@@ -103,10 +103,10 @@ class DownloadSelectionRulesDto {
         DownloadSelectionKeywordGroupDto.fromJson,
       ),
       ranking: rawRanking is List && rawRanking.isNotEmpty
-          ? rawRanking
-                .whereType<String>()
-                .map(DownloadSelectionRanking.fromApiValue)
-                .toList(growable: false)
+          ? [
+              for (final item in rawRanking.whereType<String>())
+                DownloadSelectionRanking.fromApiValue(item),
+            ]
           : const <DownloadSelectionRanking>[DownloadSelectionRanking.sizeDesc],
       indexerPriorityNames: asStringList(
         json['indexer_priority_names'],
@@ -126,14 +126,10 @@ class DownloadSelectionRulesDto {
       'max_age_days': maxAgeDays,
       'match_title': matchTitle,
       'match_description': matchDescription,
-      'required_groups': requiredGroups
-          .map((group) => group.toJson())
-          .toList(growable: false),
+      'required_groups': [for (final group in requiredGroups) group.toJson()],
       'excluded_terms': excludedTerms,
-      'preferred_groups': preferredGroups
-          .map((group) => group.toJson())
-          .toList(growable: false),
-      'ranking': ranking.map((item) => item.apiValue).toList(growable: false),
+      'preferred_groups': [for (final group in preferredGroups) group.toJson()],
+      'ranking': [for (final item in ranking) item.apiValue],
       'indexer_priority_names': indexerPriorityNames,
     };
   }

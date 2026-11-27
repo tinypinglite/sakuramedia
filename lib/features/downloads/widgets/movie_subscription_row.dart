@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -30,16 +28,28 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_left_cover_card.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
-typedef _RowActionEntry = ({
-  Key buttonKey,
-  Key menuKey,
-  IconData icon,
-  String label,
-  String subtitle,
-  bool danger,
-  bool disabled,
-  VoidCallback onTap,
-});
+class _RowAction {
+  const _RowAction({
+    required this.id,
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.onTap,
+    this.danger = false,
+    this.disabled = false,
+  });
+
+  final String id;
+  final IconData icon;
+  final String label;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool danger;
+  final bool disabled;
+
+  Key get buttonKey => Key('movie-subscription-row-$id');
+  Key get menuKey => Key('movie-subscription-row-action-$id');
+}
 
 /// 订阅列表单行卡片：直接订阅本行 pending 状态与关联下载任务，双端动作共用同一份定义。
 class MovieSubscriptionRow extends ConsumerStatefulWidget {
@@ -65,6 +75,24 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
   bool _deleting = false;
   bool _retriggering = false;
 
+  MovieSubscriptionManager get _managerNotifier => ref.read(
+    movieSubscriptionManagerProvider(
+      ref.read(movieSubscriptionStatusSelectionProvider),
+    ).notifier,
+  );
+
+  void _showError(Object error, String fallback) {
+    if (!mounted) return;
+    showToast(
+      apiErrorMessage(
+        error,
+        fallback: fallback,
+        l10n: AppLocalizations.of(context),
+      ),
+      tone: AppToastTone.error,
+    );
+  }
+
   void _openMovie() {
     final movieNumber = widget.item.movieNumber;
     if (widget.mobile) {
@@ -87,13 +115,11 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
   }
 
   void _openFiles(DownloadTaskDto task) {
-    unawaited(
-      showDownloadTaskFilesDialog(
-        context: context,
-        taskId: task.id,
-        movieNumber: widget.item.movieNumber,
-        title: widget.item.title,
-      ),
+    showDownloadTaskFilesDialog(
+      context: context,
+      taskId: task.id,
+      movieNumber: widget.item.movieNumber,
+      title: widget.item.title,
     );
   }
 
@@ -104,9 +130,7 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
 
   Future<void> _retriggerImport(DownloadTaskDto task) async {
     if (_retriggering) return;
-    final managerProvider = movieSubscriptionManagerProvider(
-      ref.read(movieSubscriptionStatusSelectionProvider),
-    );
+    final notifier = _managerNotifier;
     setState(() => _retriggering = true);
     try {
       await ref.read(downloadsApiProvider).triggerDownloadTaskImport(task.id);
@@ -116,17 +140,12 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
         tone: AppToastTone.success,
       );
       ref.invalidate(downloadTaskCenterProvider);
-      await ref.read(managerProvider.notifier).refresh();
+      await notifier.refresh();
     } catch (error) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.subscriptionImportSubmitFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
+        _showError(
+          error,
+          AppLocalizations.of(context).subscriptionImportSubmitFailed,
         );
       }
     } finally {
@@ -135,20 +154,19 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
   }
 
   Future<void> _deleteDownloads() async {
-    final tasksProvider = movieDownloadTasksProvider(widget.item.movieNumber);
-    final managerProvider = movieSubscriptionManagerProvider(
-      ref.read(movieSubscriptionStatusSelectionProvider),
-    );
+    final notifier = _managerNotifier;
     setState(() => _deleting = true);
     try {
-      final currentTasks = await ref.refresh(tasksProvider.future);
+      final currentTasks = await ref.refresh(
+        movieDownloadTasksProvider(widget.item.movieNumber).future,
+      );
       if (!mounted) return;
       if (currentTasks.isEmpty) {
         showToast(
           AppLocalizations.of(context).subscriptionDownloadTaskMissing,
           tone: AppToastTone.warning,
         );
-        await ref.read(managerProvider.notifier).refresh();
+        await notifier.refresh();
         return;
       }
       setState(() => _deleting = false);
@@ -161,19 +179,14 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
         context,
         ref,
         operation: BatchOperationType.downloadTaskDelete,
-        ids: currentTasks.map((task) => task.id).toList(growable: false),
+        ids: [for (final task in currentTasks) task.id],
         deleteFiles: deleteFiles,
       );
     } catch (error) {
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.subscriptionDownloadTasksLoadFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
+        _showError(
+          error,
+          AppLocalizations.of(context).subscriptionDownloadTasksLoadFailed,
         );
       }
     } finally {
@@ -183,90 +196,73 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
 
   Future<void> _unsubscribe() async {
     final l10n = AppLocalizations.of(context);
-    final managerProvider = movieSubscriptionManagerProvider(
-      ref.read(movieSubscriptionStatusSelectionProvider),
-    );
-    final result = await ref
-        .read(managerProvider.notifier)
-        .unsubscribe(widget.item.movieNumber);
+    final result = await _managerNotifier.unsubscribe(widget.item.movieNumber);
     showMovieSubscriptionFeedback(result, l10n: l10n);
   }
 
-  List<_RowActionEntry> _buildActions(
-    AppLocalizations l10n, {
-    required bool hasDownloads,
-    required DownloadTaskDto? completedTask,
-    required DownloadTaskDto? retriggerTask,
-  }) {
-    return <_RowActionEntry>[
+  List<_RowAction> _buildActions(
+    AppLocalizations l10n,
+    List<DownloadTaskDto>? tasks,
+  ) {
+    final hasDownloads = tasks != null && tasks.isNotEmpty;
+    final completedTask = tasks
+        ?.where((t) => t.state == 'completed')
+        .firstOrNull;
+    final retriggerTask = tasks?.where((t) => t.canRetriggerImport).firstOrNull;
+    return <_RowAction>[
       if (hasDownloads)
-        (
-          buttonKey: const Key('movie-subscription-row-downloads'),
-          menuKey: const Key('movie-subscription-row-action-downloads'),
+        _RowAction(
+          id: 'downloads',
           icon: Icons.download_outlined,
           label: l10n.subscriptionActionViewDownloads,
           subtitle: l10n.subscriptionActionViewDownloadsSubtitle,
-          danger: false,
-          disabled: false,
           onTap: _openDownloads,
         ),
       if (completedTask != null)
-        (
-          buttonKey: const Key('movie-subscription-row-files'),
-          menuKey: const Key('movie-subscription-row-action-files'),
+        _RowAction(
+          id: 'files',
           icon: Icons.folder_open_rounded,
           label: l10n.subscriptionActionViewFiles,
           subtitle: l10n.subscriptionActionViewFilesSubtitle,
-          danger: false,
-          disabled: false,
           onTap: () => _openFiles(completedTask),
         ),
       if (retriggerTask != null)
-        (
-          buttonKey: const Key('movie-subscription-row-retrigger-import'),
-          menuKey: const Key('movie-subscription-row-action-retrigger-import'),
+        _RowAction(
+          id: 'retrigger-import',
           icon: Icons.refresh_rounded,
           label: l10n.subscriptionActionRetriggerImport,
           subtitle: l10n.subscriptionActionRetriggerImportSubtitle,
-          danger: false,
           disabled: _retriggering,
-          onTap: () => unawaited(_retriggerImport(retriggerTask)),
+          onTap: () => _retriggerImport(retriggerTask),
         ),
-      (
-        buttonKey: const Key('movie-subscription-row-magnet-search'),
-        menuKey: const Key('movie-subscription-row-action-magnet-search'),
+      _RowAction(
+        id: 'magnet-search',
         icon: Icons.search_rounded,
         label: l10n.subscriptionActionSearchMagnet,
         subtitle: l10n.subscriptionActionSearchMagnetSubtitle,
-        danger: false,
-        disabled: false,
         onTap: widget.isSkeleton ? () {} : _searchMagnet,
       ),
       if (hasDownloads)
-        (
-          buttonKey: const Key('movie-subscription-row-delete-downloads'),
-          menuKey: const Key('movie-subscription-row-action-delete-downloads'),
+        _RowAction(
+          id: 'delete-downloads',
           icon: Icons.delete_outline_rounded,
           label: l10n.subscriptionActionDeleteDownloads,
           subtitle: l10n.subscriptionActionDeleteDownloadsSubtitle,
           danger: true,
-          disabled: false,
-          onTap: () => unawaited(_deleteDownloads()),
+          onTap: _deleteDownloads,
         ),
-      (
-        buttonKey: const Key('movie-subscription-row-unsubscribe'),
-        menuKey: const Key('movie-subscription-row-action-unsubscribe'),
+      _RowAction(
+        id: 'unsubscribe',
         icon: Icons.bookmark_remove_outlined,
         label: l10n.subscriptionActionUnsubscribe,
         subtitle: l10n.subscriptionActionUnsubscribeSubtitle,
         danger: true,
-        disabled: false,
-        onTap: widget.isSkeleton ? () {} : () => unawaited(_unsubscribe()),
+        onTap: widget.isSkeleton ? () {} : _unsubscribe,
       ),
     ];
   }
 
-  Future<void> _openMobileActions(List<_RowActionEntry> actions) async {
+  Future<void> _openMobileActions(List<_RowAction> actions) async {
     final number = widget.item.movieNumber.trim();
     final title = widget.item.title.trim();
     final primaryTitle = number.isNotEmpty ? number : title;
@@ -320,12 +316,7 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
-    final actions = _buildActions(
-      l10n,
-      hasDownloads: tasks != null && tasks.isNotEmpty,
-      completedTask: tasks?.where((t) => t.state == 'completed').firstOrNull,
-      retriggerTask: tasks?.where((t) => t.canRetriggerImport).firstOrNull,
-    );
+    final actions = _buildActions(l10n, tasks);
     final onTap = widget.isSkeleton
         ? () {}
         : selection != null
@@ -342,22 +333,23 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
       ),
       selected: isSelected,
       onTap: onTap,
-      cover: _CoverSlot(
-        item: item,
-        mobile: widget.mobile,
+      cover: _buildCover(
+        context,
+        item,
         selectionMode: selectionMode,
         isSelected: isSelected,
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _HeadingLine(item: item),
+          _buildHeading(context, l10n, item),
           SizedBox(height: spacing.md),
-          _SearchProgressLine(item: item),
+          _buildSearchProgress(context, l10n, item),
           if (item.status == MovieSubscriptionStatus.importFailed &&
               item.importStatusLabel?.isNotEmpty == true) ...[
             SizedBox(height: spacing.sm),
-            _LastErrorLine(
+            _buildNoticeLine(
+              context,
               movieNumber: item.movieNumber,
               message: item.isImportedMediaRemoved
                   ? l10n.subscriptionImportMediaRemovedHint
@@ -367,7 +359,8 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
           ],
           if (item.lastError?.isNotEmpty ?? false) ...[
             SizedBox(height: spacing.sm),
-            _LastErrorLine(
+            _buildNoticeLine(
+              context,
               movieNumber: item.movieNumber,
               message: item.lastError!,
             ),
@@ -385,118 +378,14 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
     );
   }
 
-  Widget _buildFooterLine(
-    BuildContext context, {
-    required AppLocalizations l10n,
+  Widget _buildCover(
+    BuildContext context,
+    MovieSubscriptionListItemDto item, {
     required bool selectionMode,
-    required bool isPending,
-    required List<_RowActionEntry> actions,
+    required bool isSelected,
   }) {
-    final item = widget.item;
-    final spacing = context.appSpacing;
-    final facts = <String>[
-      if (item.releaseDate != null)
-        l10n.subscriptionReleasedAt(formatAppDate(item.releaseDate!)),
-      if (item.subscribedAt != null)
-        l10n.subscriptionSubscribedAt(
-          formatRelativeTimeLabel(item.subscribedAt!, l10n: l10n),
-        ),
-      if (item.mediaCount > 0)
-        l10n.subscriptionLocalMediaCount(item.mediaCount),
-    ];
-    final factsLine = Row(
-      children: [
-        Icon(
-          Icons.event_outlined,
-          size: context.appComponentTokens.iconSize3xs,
-          color: context.appTextPalette.muted,
-        ),
-        SizedBox(width: spacing.xs),
-        Expanded(
-          child: Text(
-            facts.isEmpty
-                ? l10n.subscriptionRowNoReleaseInfo
-                : facts.join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.appText.captionMuted,
-          ),
-        ),
-      ],
-    );
-
-    if (widget.mobile) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          factsLine,
-          if (!selectionMode) ...[
-            SizedBox(height: spacing.sm),
-            Align(
-              alignment: Alignment.centerRight,
-              child: isPending
-                  ? const AppInlineSpinner()
-                  : AppIconButton(
-                      key: const Key('movie-subscription-row-more'),
-                      icon: const Icon(Icons.more_horiz_rounded),
-                      size: AppIconButtonSize.compact,
-                      tooltip: l10n.subscriptionRowMoreActions,
-                      semanticLabel: l10n.subscriptionRowMoreActions,
-                      onPressed: widget.isSkeleton
-                          ? null
-                          : () => unawaited(_openMobileActions(actions)),
-                    ),
-            ),
-          ],
-        ],
-      );
-    }
-
-    return Row(
-      children: [
-        Expanded(child: factsLine),
-        if (!selectionMode) ...[
-          SizedBox(width: spacing.sm),
-          if (isPending)
-            const AppInlineSpinner()
-          else
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final action in actions)
-                  AppIconButton(
-                    key: action.buttonKey,
-                    icon: Icon(action.icon),
-                    size: AppIconButtonSize.compact,
-                    tooltip: action.label,
-                    semanticLabel: action.label,
-                    onPressed: action.disabled ? null : action.onTap,
-                  ),
-              ],
-            ),
-        ],
-      ],
-    );
-  }
-}
-
-class _CoverSlot extends StatelessWidget {
-  const _CoverSlot({
-    required this.item,
-    required this.mobile,
-    required this.selectionMode,
-    required this.isSelected,
-  });
-
-  final MovieSubscriptionListItemDto item;
-  final bool mobile;
-  final bool selectionMode;
-  final bool isSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final url = mobile ? item.preferredCoverUrl : item.wideCoverUrl;
-    final fit = mobile
+    final url = widget.mobile ? item.preferredCoverUrl : item.wideCoverUrl;
+    final fit = widget.mobile
         ? (item.usesThinCover ? BoxFit.cover : BoxFit.contain)
         : (item.hasWideCover ? BoxFit.cover : BoxFit.contain);
     final image = url != null && url.isNotEmpty
@@ -530,15 +419,12 @@ class _CoverSlot extends StatelessWidget {
       ],
     );
   }
-}
 
-class _HeadingLine extends StatelessWidget {
-  const _HeadingLine({required this.item});
-
-  final MovieSubscriptionListItemDto item;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildHeading(
+    BuildContext context,
+    AppLocalizations l10n,
+    MovieSubscriptionListItemDto item,
+  ) {
     final spacing = context.appSpacing;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,49 +453,19 @@ class _HeadingLine extends StatelessWidget {
         SizedBox(width: spacing.sm),
         AppStatusChip(
           key: Key('movie-subscription-row-status-${item.movieNumber}'),
-          label: item.displayStatusLabel(AppLocalizations.of(context)),
+          label: item.displayStatusLabel(l10n),
           palette: _statusPalette(item),
           dense: true,
         ),
       ],
     );
   }
-}
 
-AppStatusChipPalette _statusPalette(MovieSubscriptionListItemDto item) {
-  if (item.isImportedMediaRemoved) {
-    return AppStatusChipPalette.muted(icon: Icons.link_off_rounded);
-  }
-  return switch (item.status) {
-    MovieSubscriptionStatus.imported => AppStatusChipPalette.success(),
-    MovieSubscriptionStatus.importFailed => AppStatusChipPalette.error(),
-    MovieSubscriptionStatus.downloading => AppStatusChipPalette.info(
-      icon: Icons.download_outlined,
-    ),
-    MovieSubscriptionStatus.exhausted => AppStatusChipPalette.warning(
-      icon: Icons.search_off_rounded,
-    ),
-    MovieSubscriptionStatus.failed => AppStatusChipPalette.error(),
-    MovieSubscriptionStatus.missing => AppStatusChipPalette.neutral(
-      icon: Icons.search_rounded,
-    ),
-    MovieSubscriptionStatus.pending => AppStatusChipPalette.forSemantic(
-      AppStatusSemantic.queued,
-    ),
-    MovieSubscriptionStatus.unknown => AppStatusChipPalette.neutral(
-      icon: Icons.help_outline_rounded,
-    ),
-  };
-}
-
-class _SearchProgressLine extends StatelessWidget {
-  const _SearchProgressLine({required this.item});
-
-  final MovieSubscriptionListItemDto item;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  Widget _buildSearchProgress(
+    BuildContext context,
+    AppLocalizations l10n,
+    MovieSubscriptionListItemDto item,
+  ) {
     final style = context.appText.captionMuted;
     final showProgress = switch (item.status) {
       MovieSubscriptionStatus.pending ||
@@ -658,21 +514,13 @@ class _SearchProgressLine extends StatelessWidget {
       ],
     );
   }
-}
 
-class _LastErrorLine extends StatelessWidget {
-  const _LastErrorLine({
-    required this.movieNumber,
-    required this.message,
-    this.keySuffix = 'error',
-  });
-
-  final String movieNumber;
-  final String message;
-  final String keySuffix;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildNoticeLine(
+    BuildContext context, {
+    required String movieNumber,
+    required String message,
+    String keySuffix = 'error',
+  }) {
     return Tooltip(
       message: message,
       child: Row(
@@ -696,4 +544,124 @@ class _LastErrorLine extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildFooterLine(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required bool selectionMode,
+    required bool isPending,
+    required List<_RowAction> actions,
+  }) {
+    final item = widget.item;
+    final spacing = context.appSpacing;
+    final facts = <String>[
+      if (item.releaseDate != null)
+        l10n.subscriptionReleasedAt(formatAppDate(item.releaseDate!)),
+      if (item.subscribedAt != null)
+        l10n.subscriptionSubscribedAt(
+          formatRelativeTimeLabel(item.subscribedAt!, l10n: l10n),
+        ),
+      if (item.mediaCount > 0)
+        l10n.subscriptionLocalMediaCount(item.mediaCount),
+    ];
+    final factsLine = Row(
+      children: [
+        Icon(
+          Icons.event_outlined,
+          size: context.appComponentTokens.iconSize3xs,
+          color: context.appTextPalette.muted,
+        ),
+        SizedBox(width: spacing.xs),
+        Expanded(
+          child: Text(
+            facts.isEmpty
+                ? l10n.subscriptionRowNoReleaseInfo
+                : facts.join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.appText.captionMuted,
+          ),
+        ),
+      ],
+    );
+
+    final Widget? actionControl = selectionMode
+        ? null
+        : isPending
+        ? const AppInlineSpinner()
+        : widget.mobile
+        ? AppIconButton(
+            key: const Key('movie-subscription-row-more'),
+            icon: const Icon(Icons.more_horiz_rounded),
+            size: AppIconButtonSize.compact,
+            tooltip: l10n.subscriptionRowMoreActions,
+            semanticLabel: l10n.subscriptionRowMoreActions,
+            onPressed: widget.isSkeleton
+                ? null
+                : () => _openMobileActions(actions),
+          )
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final action in actions)
+                AppIconButton(
+                  key: action.buttonKey,
+                  icon: Icon(action.icon),
+                  size: AppIconButtonSize.compact,
+                  tooltip: action.label,
+                  semanticLabel: action.label,
+                  onPressed: action.disabled ? null : action.onTap,
+                ),
+            ],
+          );
+
+    if (widget.mobile) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          factsLine,
+          if (actionControl != null) ...[
+            SizedBox(height: spacing.sm),
+            Align(alignment: Alignment.centerRight, child: actionControl),
+          ],
+        ],
+      );
+    }
+
+    return Row(
+      children: [
+        Expanded(child: factsLine),
+        if (actionControl != null) ...[
+          SizedBox(width: spacing.sm),
+          actionControl,
+        ],
+      ],
+    );
+  }
+}
+
+AppStatusChipPalette _statusPalette(MovieSubscriptionListItemDto item) {
+  if (item.isImportedMediaRemoved) {
+    return AppStatusChipPalette.muted(icon: Icons.link_off_rounded);
+  }
+  return switch (item.status) {
+    MovieSubscriptionStatus.imported => AppStatusChipPalette.success(),
+    MovieSubscriptionStatus.importFailed => AppStatusChipPalette.error(),
+    MovieSubscriptionStatus.downloading => AppStatusChipPalette.info(
+      icon: Icons.download_outlined,
+    ),
+    MovieSubscriptionStatus.exhausted => AppStatusChipPalette.warning(
+      icon: Icons.search_off_rounded,
+    ),
+    MovieSubscriptionStatus.failed => AppStatusChipPalette.error(),
+    MovieSubscriptionStatus.missing => AppStatusChipPalette.neutral(
+      icon: Icons.search_rounded,
+    ),
+    MovieSubscriptionStatus.pending => AppStatusChipPalette.forSemantic(
+      AppStatusSemantic.queued,
+    ),
+    MovieSubscriptionStatus.unknown => AppStatusChipPalette.neutral(
+      icon: Icons.help_outline_rounded,
+    ),
+  };
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
@@ -44,18 +42,15 @@ class _DesktopDownloadTasksPageState
     super.initState();
     _controller = ref.read(downloadTaskCenterProvider.notifier);
     _selection = SelectionController<int>(
-      orderedIds: () =>
-          ref
-              .read(downloadTaskCenterProvider)
-              .value
-              ?.paged
-              .items
-              .map((row) => row.task.id)
-              .toList(growable: false) ??
-          const <int>[],
+      orderedIds: () {
+        final items = ref.read(downloadTaskCenterProvider).value?.paged.items;
+        return items == null
+            ? const <int>[]
+            : [for (final row in items) row.task.id];
+      },
     )..addListener(_handleSelectionChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_initialize());
+      if (mounted) _initialize();
     });
   }
 
@@ -70,7 +65,7 @@ class _DesktopDownloadTasksPageState
     _initialized = true;
     if (_isPageVisible != false) {
       _pollingStarted = true;
-      unawaited(_controller.startPolling());
+      _controller.startPolling();
     }
   }
 
@@ -96,10 +91,10 @@ class _DesktopDownloadTasksPageState
       if (!mounted || _isPageVisible != isVisible || !_initialized) return;
       if (isVisible) {
         if (_pollingStarted) {
-          unawaited(_controller.resumePolling());
+          _controller.resumePolling();
         } else {
           _pollingStarted = true;
-          unawaited(_controller.startPolling());
+          _controller.startPolling();
         }
       } else {
         _controller.pausePolling();
@@ -116,7 +111,7 @@ class _DesktopDownloadTasksPageState
     if (oldNumber == nextNumber || nextNumber.isEmpty) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(_applyInitialIntent(nextNumber));
+      _applyInitialIntent(nextNumber);
       _scrollToTop();
     });
   }
@@ -133,12 +128,10 @@ class _DesktopDownloadTasksPageState
 
   void _scrollToTop() {
     if (_scrollController.hasClients) {
-      unawaited(
-        _scrollController.animateTo(
-          0,
-          duration: context.appMotion.fast,
-          curve: context.appMotion.standard,
-        ),
+      _scrollController.animateTo(
+        0,
+        duration: context.appMotion.fast,
+        curve: context.appMotion.standard,
       );
     }
   }

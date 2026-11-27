@@ -24,7 +24,7 @@ class MovieSubscriptionsApi {
       queryParameters: <String, dynamic>{
         'page': page,
         'page_size': pageSize,
-        if (statusValue != null) 'status': statusValue,
+        'status': ?statusValue,
         if (sort != null) 'sort': sort.apiValue,
         if (trimmedSearch != null && trimmedSearch.isNotEmpty)
           'search': trimmedSearch,

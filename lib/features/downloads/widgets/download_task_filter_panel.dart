@@ -78,11 +78,7 @@ class _DownloadTaskFilterSectionsState
     final clientNames = <int, String>{
       for (final option in clientOptions) option.id: option.name,
     };
-    final clientIds = <int?>{
-      null,
-      ...clientNames.keys,
-      if (filter.clientId != null) filter.clientId,
-    }.toList(growable: false);
+    final clientIds = <int?>{null, ...clientNames.keys, ?filter.clientId};
 
     return Column(
       mainAxisSize: MainAxisSize.min,

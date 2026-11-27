@@ -1,15 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
-import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_selection_policy_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_selection_policy_widgets.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_selection_preview_section.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_selection_rule_sections.dart';
+import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -125,6 +122,9 @@ class _DownloadSelectionPolicyContentState
   bool _showRuleErrors = false;
   bool _lastReportedDirty = false;
 
+  DownloadSelectionPolicy get _notifier =>
+      ref.read(downloadSelectionPolicyProvider.notifier);
+
   @override
   void dispose() {
     _minSizeController.dispose();
@@ -144,7 +144,7 @@ class _DownloadSelectionPolicyContentState
     _reportDirty(dirty);
 
     if (policyAsync.isLoading && policyState == null) {
-      return _buildBodyShell(
+      return _wrapShell(
         widget.mobile
             ? _buildMobileLoading(context)
             : const Center(child: CircularProgressIndicator.adaptive()),
@@ -157,14 +157,12 @@ class _DownloadSelectionPolicyContentState
         fallback: l10n.downloadSelectionLoadFailedFallback,
         l10n: l10n,
       );
-      Future<void> retry() =>
-          ref.read(downloadSelectionPolicyProvider.notifier).reload();
-      return _buildBodyShell(
+      return _wrapShell(
         widget.mobile
             ? AppMobileSectionError(
                 title: l10n.downloadSelectionLoadFailed,
                 message: errorText,
-                onRetry: retry,
+                onRetry: _notifier.reload,
                 retryButtonKey: const Key(
                   'mobile-download-selection-retry-button',
                 ),
@@ -172,24 +170,13 @@ class _DownloadSelectionPolicyContentState
             : AppSectionError(
                 title: l10n.downloadSelectionLoadFailed,
                 message: errorText,
-                onRetry: retry,
+                onRetry: _notifier.reload,
               ),
       );
     }
     if (policyState == null) return const SizedBox.shrink();
 
-    final indexerAsync = ref.watch(indexerSettingsProvider);
-    final availableNames =
-        (indexerAsync.value?.saved.indexers ?? const <IndexerEntryDto>[])
-            .map((item) => item.name)
-            .toList(growable: false);
-    final availableLower =
-        indexerAsync.hasValue &&
-            !indexerAsync.isLoading &&
-            !indexerAsync.hasError
-        ? availableNames.map((item) => item.toLowerCase()).toSet()
-        : null;
-
+    final indexers = watchAvailableIndexers(ref);
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return ColoredBox(
@@ -221,11 +208,7 @@ class _DownloadSelectionPolicyContentState
                       _buildVersionConflictBanner(context),
                     ],
                     SizedBox(height: spacing.lg),
-                    _buildScopeSection(
-                      policyState.draft,
-                      availableNames: availableNames,
-                      availableLower: availableLower,
-                    ),
+                    _buildScopeSection(policyState.draft, indexers),
                     SizedBox(height: spacing.lg),
                     DownloadSelectionRuleSections(
                       mobile: widget.mobile,
@@ -267,27 +250,15 @@ class _DownloadSelectionPolicyContentState
     });
   }
 
-  void _mutateDraft(
-    DownloadSelectionRulesDto Function(DownloadSelectionRulesDto rules)
-    transform,
-  ) {
-    final current = ref.read(downloadSelectionPolicyProvider).value;
-    if (current == null) return;
-    ref
-        .read(downloadSelectionPolicyProvider.notifier)
-        .updateDraft(transform(current.draft));
-  }
-
   Widget _buildScopeSection(
-    DownloadSelectionRulesDto rules, {
-    required List<String> availableNames,
-    required Set<String>? availableLower,
-  }) {
+    DownloadSelectionRulesDto rules,
+    AvailableIndexers indexers,
+  ) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final unknownNames = findUnavailableIndexerNames(
       rules.indexerNames,
-      availableLower,
+      indexers.lowerNames,
     );
     return AppSettingsGroup(
       key: const Key('download-selection-scope-section'),
@@ -313,7 +284,7 @@ class _DownloadSelectionPolicyContentState
                     tone: rules.indexerKinds.isEmpty
                         ? AppPillTone.primary
                         : AppPillTone.neutral,
-                    onTap: () => _mutateDraft(
+                    onTap: () => _notifier.mutateDraft(
                       (r) => r.copyWith(indexerKinds: const <String>[]),
                     ),
                   ),
@@ -328,7 +299,7 @@ class _DownloadSelectionPolicyContentState
                       tone: rules.indexerKinds.contains(kind)
                           ? AppPillTone.primary
                           : AppPillTone.neutral,
-                      onTap: () => _mutateDraft((r) {
+                      onTap: () => _notifier.mutateDraft((r) {
                         final next = List<String>.of(r.indexerKinds);
                         if (!next.remove(kind)) next.add(kind);
                         return r.copyWith(indexerKinds: next);
@@ -356,8 +327,7 @@ class _DownloadSelectionPolicyContentState
                     label: l10n.commonEdit,
                     size: AppTextButtonSize.xSmall,
                     emphasis: AppTextButtonEmphasis.accent,
-                    onPressed: () =>
-                        unawaited(_pickIndexerNames(rules, availableNames)),
+                    onPressed: () => _pickIndexerNames(rules, indexers.names),
                   ),
                 ],
               ),
@@ -380,75 +350,105 @@ class _DownloadSelectionPolicyContentState
           ),
         ),
         DownloadSelectionSectionPadding(
-          child: _AdaptiveFieldRow(
-            children: <Widget>[
-              AppTextField(
-                fieldKey: const Key('download-selection-min-size'),
-                controller: _minSizeController,
-                label: l10n.downloadSelectionMinSizeLabel,
-                suffix: _unitSuffix(
-                  context,
-                  key: const Key('download-selection-min-size-unit'),
-                  unit: 'GiB',
-                ),
-                tightSuffix: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: _validateMinSize,
-                onChanged: (_) => _handleNumericTextChanged(),
-              ),
-              AppTextField(
-                fieldKey: const Key('download-selection-max-size'),
-                controller: _maxSizeController,
-                label: l10n.downloadSelectionMaxSizeLabel,
-                helperText: l10n.downloadSelectionNoLimitHint,
-                suffix: _unitSuffix(
-                  context,
-                  key: const Key('download-selection-max-size-unit'),
-                  unit: 'GiB',
-                ),
-                tightSuffix: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: _validateMaxSize,
-                onChanged: (_) => _handleNumericTextChanged(),
-              ),
-            ],
+          child: _buildFieldPair(
+            context,
+            _buildSizeField(
+              fieldKey: const Key('download-selection-min-size'),
+              unitKey: const Key('download-selection-min-size-unit'),
+              controller: _minSizeController,
+              label: l10n.downloadSelectionMinSizeLabel,
+              validator: _validateMinSize,
+            ),
+            _buildSizeField(
+              fieldKey: const Key('download-selection-max-size'),
+              unitKey: const Key('download-selection-max-size-unit'),
+              controller: _maxSizeController,
+              label: l10n.downloadSelectionMaxSizeLabel,
+              helperText: l10n.downloadSelectionNoLimitHint,
+              validator: _validateMaxSize,
+            ),
           ),
         ),
         DownloadSelectionSectionPadding(
-          child: _AdaptiveFieldRow(
-            children: <Widget>[
-              AppTextField(
-                fieldKey: const Key('download-selection-min-seeders'),
-                controller: _minSeedersController,
-                label: l10n.downloadSelectionMinSeedersLabel,
-                keyboardType: TextInputType.number,
-                validator: _validateMinSeeders,
-                onChanged: (_) => _handleNumericTextChanged(),
-              ),
-              AppTextField(
-                fieldKey: const Key('download-selection-max-age'),
-                controller: _maxAgeController,
-                label: l10n.downloadSelectionMaxAgeLabel,
-                helperText: l10n.downloadSelectionNoLimitHint,
-                keyboardType: TextInputType.number,
-                validator: _validateMaxAge,
-                onChanged: (_) => _handleNumericTextChanged(),
-              ),
-            ],
+          child: _buildFieldPair(
+            context,
+            AppTextField(
+              fieldKey: const Key('download-selection-min-seeders'),
+              controller: _minSeedersController,
+              label: l10n.downloadSelectionMinSeedersLabel,
+              keyboardType: TextInputType.number,
+              validator: _validateMinSeeders,
+              onChanged: (_) => _handleNumericTextChanged(),
+            ),
+            AppTextField(
+              fieldKey: const Key('download-selection-max-age'),
+              controller: _maxAgeController,
+              label: l10n.downloadSelectionMaxAgeLabel,
+              helperText: l10n.downloadSelectionNoLimitHint,
+              keyboardType: TextInputType.number,
+              validator: _validateMaxAge,
+              onChanged: (_) => _handleNumericTextChanged(),
+            ),
           ),
         ),
       ],
     );
   }
 
+  Widget _buildSizeField({
+    required Key fieldKey,
+    required Key unitKey,
+    required TextEditingController controller,
+    required String label,
+    required FormFieldValidator<String> validator,
+    String? helperText,
+  }) {
+    final spacing = context.appSpacing;
+    return AppTextField(
+      fieldKey: fieldKey,
+      controller: controller,
+      label: label,
+      helperText: helperText,
+      suffix: Padding(
+        padding: EdgeInsetsDirectional.only(start: spacing.xs, end: spacing.md),
+        child: Text('GiB', key: unitKey, style: context.appText.captionMid),
+      ),
+      tightSuffix: true,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: validator,
+      onChanged: (_) => _handleNumericTextChanged(),
+    );
+  }
+
+  Widget _buildFieldPair(BuildContext context, Widget first, Widget second) {
+    final spacing = context.appSpacing;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < context.appLayoutTokens.breakpointCompact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              first,
+              SizedBox(height: spacing.md),
+              second,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: first),
+            SizedBox(width: spacing.md),
+            Expanded(child: second),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildSaveFooter(DownloadSelectionPolicyState state, bool dirty) {
     final spacing = context.appSpacing;
     final colors = context.appColors;
-    final badge = _buildUnsavedBadge(dirty);
     return SafeArea(
       top: false,
       child: Container(
@@ -459,7 +459,7 @@ class _DownloadSelectionPolicyContentState
         ),
         child: Row(
           children: [
-            ?badge,
+            if (dirty) _buildUnsavedBadge(),
             const Spacer(),
             ..._buildPolicyButtons(
               state,
@@ -474,7 +474,6 @@ class _DownloadSelectionPolicyContentState
 
   Widget _buildDesktopHeader(DownloadSelectionPolicyState? state, bool dirty) {
     final spacing = context.appSpacing;
-    final badge = _buildUnsavedBadge(dirty);
     return Padding(
       key: const Key('download-selection-desktop-header'),
       padding: EdgeInsets.only(right: spacing.lg, bottom: spacing.lg),
@@ -486,7 +485,7 @@ class _DownloadSelectionPolicyContentState
               style: context.appText.title,
             ),
           ),
-          if (badge != null) ...[badge, SizedBox(width: spacing.md)],
+          if (dirty) ...[_buildUnsavedBadge(), SizedBox(width: spacing.md)],
           if (state != null)
             ..._buildPolicyButtons(
               state,
@@ -498,7 +497,7 @@ class _DownloadSelectionPolicyContentState
     );
   }
 
-  Widget _buildBodyShell(Widget child) {
+  Widget _wrapShell(Widget child) {
     if (widget.mobile) return child;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -509,15 +508,12 @@ class _DownloadSelectionPolicyContentState
     );
   }
 
-  Widget? _buildUnsavedBadge(bool dirty) {
-    if (!dirty) return null;
-    return AppBadge(
-      key: const Key('download-selection-unsaved-badge'),
-      label: AppLocalizations.of(context).configUnsavedBadge,
-      tone: AppBadgeTone.warning,
-      size: AppBadgeSize.compact,
-    );
-  }
+  Widget _buildUnsavedBadge() => AppBadge(
+    key: const Key('download-selection-unsaved-badge'),
+    label: AppLocalizations.of(context).configUnsavedBadge,
+    tone: AppBadgeTone.warning,
+    size: AppBadgeSize.compact,
+  );
 
   List<Widget> _buildPolicyButtons(
     DownloadSelectionPolicyState state,
@@ -542,9 +538,7 @@ class _DownloadSelectionPolicyContentState
         variant: AppButtonVariant.primary,
         size: buttonSize,
         isLoading: state.isSaving,
-        onPressed: state.isSaving || !dirty
-            ? null
-            : () => unawaited(_save(state)),
+        onPressed: state.isSaving || !dirty ? null : () => _save(state),
       ),
     ];
   }
@@ -571,7 +565,7 @@ class _DownloadSelectionPolicyContentState
             key: const Key('download-selection-reload-button'),
             label: l10n.downloadSelectionReloadLatest,
             size: AppButtonSize.xSmall,
-            onPressed: () => unawaited(_reloadAfterConflict()),
+            onPressed: _reloadAfterConflict,
           ),
         ],
       ),
@@ -582,6 +576,14 @@ class _DownloadSelectionPolicyContentState
     final spacing = context.appSpacing;
     final colors = context.appColors;
     final radius = context.appRadius;
+    Widget box(double height, {Color? color, BorderRadius? borderRadius}) =>
+        Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: color ?? colors.surfaceMuted,
+            borderRadius: borderRadius ?? radius.mdBorder,
+          ),
+        );
     return AppSkeletonizer(
       enabled: true,
       child: SingleChildScrollView(
@@ -589,13 +591,7 @@ class _DownloadSelectionPolicyContentState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              height: 96,
-              decoration: BoxDecoration(
-                color: colors.surfaceMuted,
-                borderRadius: radius.mdBorder,
-              ),
-            ),
+            box(96),
             for (var section = 0; section < 3; section++) ...[
               SizedBox(height: spacing.lg),
               Container(
@@ -609,12 +605,10 @@ class _DownloadSelectionPolicyContentState
                   children: [
                     for (var row = 0; row < 3; row++) ...[
                       if (row > 0) SizedBox(height: spacing.md),
-                      Container(
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceCard,
-                          borderRadius: radius.smBorder,
-                        ),
+                      box(
+                        44,
+                        color: colors.surfaceCard,
+                        borderRadius: radius.smBorder,
                       ),
                     ],
                   ],
@@ -634,15 +628,13 @@ class _DownloadSelectionPolicyContentState
       _showRuleErrors = false;
       _discardRevision++;
     });
-    ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
+    _notifier.discardDraft();
   }
 
   Future<void> _save(DownloadSelectionPolicyState state) async {
     if (!_validateFormAndRules(state)) return;
     try {
-      final saved = await ref
-          .read(downloadSelectionPolicyProvider.notifier)
-          .save();
+      final saved = await _notifier.save();
       if (!mounted) return;
       if (saved) {
         setState(() {
@@ -672,20 +664,21 @@ class _DownloadSelectionPolicyContentState
     setState(() => _showRuleErrors = true);
     final formValid = _formKey.currentState?.validate() ?? false;
     final rules = state.draft;
-    if (!formValid || (!rules.matchTitle && !rules.matchDescription)) {
+    if (!formValid ||
+        (!rules.matchTitle && !rules.matchDescription) ||
+        rules.ranking.isEmpty) {
       return false;
     }
-    if (rules.ranking.isEmpty) return false;
     if (rules.ranking.contains(DownloadSelectionRanking.indexerPriority) &&
         rules.indexerPriorityNames.isEmpty) {
       return false;
     }
     final indexers = ref.read(indexerSettingsProvider).value?.saved.indexers;
     if (indexers != null) {
-      final availableLower = indexers
-          .map((item) => item.name.toLowerCase())
-          .toSet();
-      if (findUnavailableIndexerNames(<String>[
+      final availableLower = {
+        for (final item in indexers) item.name.toLowerCase(),
+      };
+      if (findUnavailableIndexerNames([
         ...rules.indexerNames,
         ...rules.indexerPriorityNames,
       ], availableLower).isNotEmpty) {
@@ -704,13 +697,12 @@ class _DownloadSelectionPolicyContentState
       confirmLabel: l10n.downloadSelectionReloadConfirm,
       confirmKey: const Key('download-selection-reload-confirm'),
     );
-    if (!confirmed || !mounted) return;
-    await ref.read(downloadSelectionPolicyProvider.notifier).reload();
+    if (confirmed && mounted) await _notifier.reload();
   }
 
   void _handleNumericTextChanged() {
     setState(() => _localTextEdits = true);
-    ref.read(downloadSelectionPolicyProvider.notifier).clearPreview();
+    _notifier.clearPreview();
     final minSize = _parseGiB(_minSizeController.text);
     final maxSizeText = _maxSizeController.text.trim();
     final maxSize = maxSizeText.isEmpty ? null : _parseGiB(maxSizeText);
@@ -723,7 +715,7 @@ class _DownloadSelectionPolicyContentState
         (maxAgeText.isNotEmpty && maxAge == null)) {
       return;
     }
-    _mutateDraft(
+    _notifier.mutateDraft(
       (r) => r.copyWith(
         minSizeBytes: minSize,
         maxSizeBytes: maxSize,
@@ -746,16 +738,15 @@ class _DownloadSelectionPolicyContentState
       selectedNames: rules.indexerNames,
     );
     if (result != null) {
-      _mutateDraft((r) => r.copyWith(indexerNames: result));
+      _notifier.mutateDraft((r) => r.copyWith(indexerNames: result));
     }
   }
 
   String? _validateMinSize(String? value) {
     final bytes = _parseGiB(value ?? '');
-    if (bytes == null || bytes < 0) {
-      return AppLocalizations.of(context).downloadSelectionSizeInvalid;
-    }
-    return null;
+    return bytes == null || bytes < 0
+        ? AppLocalizations.of(context).downloadSelectionSizeInvalid
+        : null;
   }
 
   String? _validateMaxSize(String? value) {
@@ -765,38 +756,23 @@ class _DownloadSelectionPolicyContentState
     final bytes = _parseGiB(text);
     if (bytes == null || bytes <= 0) return l10n.downloadSelectionSizeInvalid;
     final minBytes = _parseGiB(_minSizeController.text) ?? 0;
-    if (bytes < minBytes) return l10n.downloadSelectionMaxSizeTooSmall;
-    return null;
+    return bytes < minBytes ? l10n.downloadSelectionMaxSizeTooSmall : null;
   }
 
   String? _validateMinSeeders(String? value) {
     final parsed = int.tryParse(value?.trim() ?? '');
-    if (parsed == null || parsed < 0) {
-      return AppLocalizations.of(context).downloadSelectionSeedersInvalid;
-    }
-    return null;
+    return parsed == null || parsed < 0
+        ? AppLocalizations.of(context).downloadSelectionSeedersInvalid
+        : null;
   }
 
   String? _validateMaxAge(String? value) {
     final text = value?.trim() ?? '';
     if (text.isEmpty) return null;
     final parsed = int.tryParse(text);
-    if (parsed == null || parsed < 1 || parsed > 36500) {
-      return AppLocalizations.of(context).downloadSelectionMaxAgeInvalid;
-    }
-    return null;
-  }
-
-  Widget _unitSuffix(
-    BuildContext context, {
-    required Key key,
-    required String unit,
-  }) {
-    final spacing = context.appSpacing;
-    return Padding(
-      padding: EdgeInsetsDirectional.only(start: spacing.xs, end: spacing.md),
-      child: Text(unit, key: key, style: context.appText.captionMid),
-    );
+    return parsed == null || parsed < 1 || parsed > 36500
+        ? AppLocalizations.of(context).downloadSelectionMaxAgeInvalid
+        : null;
   }
 
   static int? _parseGiB(String value) {
@@ -812,40 +788,5 @@ class _DownloadSelectionPolicyContentState
         .toStringAsFixed(2)
         .replaceFirst(RegExp(r'0+$'), '')
         .replaceFirst(RegExp(r'\.$'), '');
-  }
-}
-
-class _AdaptiveFieldRow extends StatelessWidget {
-  const _AdaptiveFieldRow({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < context.appLayoutTokens.breakpointCompact) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                if (index > 0) SizedBox(height: spacing.md),
-                children[index],
-              ],
-            ],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var index = 0; index < children.length; index++) ...[
-              if (index > 0) SizedBox(width: spacing.md),
-              Expanded(child: children[index]),
-            ],
-          ],
-        );
-      },
-    );
   }
 }

@@ -147,21 +147,18 @@ class DownloadTaskCenterState {
     required this.filter,
     this.pollingState = DownloadTaskPollingState.idle,
     this.clientOptions = const <DownloadClientOption>[],
-    this.clientNames = const <int, String>{},
     this.pendingActionTaskIds = const <int>{},
   });
-
-  static const DownloadTaskCenterState initial = DownloadTaskCenterState(
-    paged: PagedListState<DownloadTaskRowState>(),
-    filter: DownloadTaskFilterState.initial,
-  );
 
   final PagedListState<DownloadTaskRowState> paged;
   final DownloadTaskFilterState filter;
   final DownloadTaskPollingState pollingState;
   final List<DownloadClientOption> clientOptions;
-  final Map<int, String> clientNames;
   final Set<int> pendingActionTaskIds;
+
+  Map<int, String> get clientNames => <int, String>{
+    for (final option in clientOptions) option.id: option.name,
+  };
 
   bool isTaskPending(int taskId) => pendingActionTaskIds.contains(taskId);
 
@@ -170,7 +167,6 @@ class DownloadTaskCenterState {
     DownloadTaskFilterState? filter,
     DownloadTaskPollingState? pollingState,
     List<DownloadClientOption>? clientOptions,
-    Map<int, String>? clientNames,
     Set<int>? pendingActionTaskIds,
   }) {
     return DownloadTaskCenterState(
@@ -178,7 +174,6 @@ class DownloadTaskCenterState {
       filter: filter ?? this.filter,
       pollingState: pollingState ?? this.pollingState,
       clientOptions: clientOptions ?? this.clientOptions,
-      clientNames: clientNames ?? this.clientNames,
       pendingActionTaskIds: pendingActionTaskIds ?? this.pendingActionTaskIds,
     );
   }
@@ -192,7 +187,6 @@ class DownloadTaskCenterState {
         other.filter == filter &&
         other.pollingState == pollingState &&
         listEquals(other.clientOptions, clientOptions) &&
-        mapEquals(other.clientNames, clientNames) &&
         setEquals(other.pendingActionTaskIds, pendingActionTaskIds);
   }
 
@@ -201,9 +195,6 @@ class DownloadTaskCenterState {
     filter,
     pollingState,
     Object.hashAll(clientOptions),
-    Object.hashAllUnordered(
-      clientNames.entries.map((entry) => Object.hash(entry.key, entry.value)),
-    ),
     Object.hashAllUnordered(pendingActionTaskIds),
     paged.currentPage,
     paged.total,
@@ -250,7 +241,6 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   bool _pollRequested = false;
   bool _pollingEnabled = true;
   List<DownloadClientOption>? _pendingClientOptions;
-  Map<int, String>? _pendingClientNames;
 
   @override
   int get pageSize => _pageSize;
@@ -304,9 +294,9 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
           sort: 'created_at:desc',
         );
     return PaginatedResponseDto<DownloadTaskRowState>(
-      items: response.items
-          .map((task) => DownloadTaskRowState(task: task))
-          .toList(growable: false),
+      items: [
+        for (final task in response.items) DownloadTaskRowState(task: task),
+      ],
       page: response.page,
       pageSize: response.pageSize,
       total: response.total,
@@ -318,13 +308,14 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   Future<DownloadTaskCenterState> build() async {
     invalidateOnSessionChange(ref);
     ref.onDispose(() => _pollTimer?.cancel());
-    unawaited(_loadClientOptionsInBackground());
+    _loadClientOptionsInBackground();
     final paged = await loadInitialPage();
-    final result = _mergePendingClientData(
-      DownloadTaskCenterState.initial.copyWith(
-        paged: paged,
-        filter: activeFilter,
-      ),
+    final pendingOptions = _pendingClientOptions;
+    _pendingClientOptions = null;
+    final result = DownloadTaskCenterState(
+      paged: paged,
+      filter: activeFilter,
+      clientOptions: pendingOptions ?? const <DownloadClientOption>[],
     );
     if (_pollRequested && _pollingEnabled && ref.mounted) _beginPolling();
     return result;
@@ -335,43 +326,48 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
 
   Future<void> startPolling() async {
     _pollRequested = true;
-    if (!ref.mounted || !_pollingEnabled || state.value == null) return;
-    _beginPolling();
-    await _pollSnapshot();
+    await _startAndPoll();
   }
 
-  void stopPolling() {
-    if (!ref.mounted) return;
-    _pollRequested = false;
-    _pollingEnabled = true;
-    _pollTimer?.cancel();
-    _pollTimer = null;
-    _setPollingState(DownloadTaskPollingState.idle);
-  }
+  void stopPolling() => _haltPolling(clearRequest: true);
 
-  void pausePolling() {
-    if (!ref.mounted) return;
-    _pollingEnabled = false;
-    _pollTimer?.cancel();
-    _pollTimer = null;
-    _setPollingState(DownloadTaskPollingState.idle);
-  }
+  void pausePolling() => _haltPolling(clearRequest: false);
 
   Future<void> resumePolling() async {
     if (_pollingEnabled) return;
     _pollingEnabled = true;
-    if (!_pollRequested || !ref.mounted || state.value == null) return;
+    await _startAndPoll();
+  }
+
+  Future<void> _startAndPoll() async {
+    if (!ref.mounted ||
+        !_pollRequested ||
+        !_pollingEnabled ||
+        state.value == null) {
+      return;
+    }
     _beginPolling();
     await _pollSnapshot();
+  }
+
+  void _haltPolling({required bool clearRequest}) {
+    if (!ref.mounted) return;
+    if (clearRequest) {
+      _pollRequested = false;
+      _pollingEnabled = true;
+    } else {
+      _pollingEnabled = false;
+    }
+    _pollTimer?.cancel();
+    _pollTimer = null;
+    _setPollingState(DownloadTaskPollingState.idle);
   }
 
   void _beginPolling() {
     if (!ref.mounted || !_pollRequested || !_pollingEnabled) return;
     _pollTimer?.cancel();
     _setPollingState(DownloadTaskPollingState.polling);
-    _pollTimer = Timer.periodic(_pollingInterval, (_) {
-      unawaited(_pollSnapshot());
-    });
+    _pollTimer = Timer.periodic(_pollingInterval, (_) => _pollSnapshot());
   }
 
   Future<void> _pollSnapshot() async {
@@ -422,22 +418,35 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
     };
     if (freshById.isEmpty) return current;
     return current.copyWith(
-      items: List<DownloadTaskRowState>.unmodifiable(<DownloadTaskRowState>[
+      items: <DownloadTaskRowState>[
         for (final row in current.items) freshById[row.task.id] ?? row,
-      ]),
+      ],
       syncedAt: firstPage.syncedAt,
     );
   }
 
-  Future<void> deleteTask(int taskId, {required bool deleteFiles}) async {
+  Future<void> deleteTask(int taskId, {required bool deleteFiles}) =>
+      _runTaskAction(taskId, () async {
+        await ref
+            .read(downloadsApiProvider)
+            .deleteDownloadTask(taskId, deleteFiles: deleteFiles);
+        if (ref.mounted) _removeItemById(taskId);
+      });
+
+  Future<void> triggerImport(int taskId) => _runTaskAction(taskId, () async {
+    await ref.read(downloadsApiProvider).triggerDownloadTaskImport(taskId);
+    await _pollSnapshot();
+  });
+
+  Future<void> _runTaskAction(
+    int taskId,
+    Future<void> Function() action,
+  ) async {
     final current = state.value;
     if (current == null || current.isTaskPending(taskId)) return;
     _setTaskPending(taskId, pending: true);
     try {
-      await ref
-          .read(downloadsApiProvider)
-          .deleteDownloadTask(taskId, deleteFiles: deleteFiles);
-      if (ref.mounted) _removeItemById(taskId);
+      await action();
     } finally {
       _setTaskPending(taskId, pending: false);
     }
@@ -447,59 +456,29 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
     final current = state.value;
     if (current == null) return const <DownloadTaskDto>[];
     final ids = taskIds.toSet();
-    return current.paged.items
-        .where((row) => ids.contains(row.task.id))
-        .map((row) => row.task)
-        .toList(growable: false);
-  }
-
-  Future<void> triggerImport(int taskId) async {
-    final current = state.value;
-    if (current == null || current.isTaskPending(taskId)) return;
-    _setTaskPending(taskId, pending: true);
-    try {
-      await ref.read(downloadsApiProvider).triggerDownloadTaskImport(taskId);
-      await _pollSnapshot();
-    } finally {
-      _setTaskPending(taskId, pending: false);
-    }
+    return [
+      for (final row in current.paged.items)
+        if (ids.contains(row.task.id)) row.task,
+    ];
   }
 
   Future<void> _loadClientOptionsInBackground() async {
     try {
       final clients = await ref.read(downloadClientsApiProvider).getClients();
       if (!ref.mounted) return;
-      final options = clients
-          .map(
-            (client) => DownloadClientOption(id: client.id, name: client.name),
-          )
-          .toList(growable: false);
-      final names = <int, String>{
-        for (final client in clients) client.id: client.name,
-      };
+      final options = [
+        for (final client in clients)
+          DownloadClientOption(id: client.id, name: client.name),
+      ];
       final current = state.value;
       if (current == null) {
         _pendingClientOptions = options;
-        _pendingClientNames = names;
       } else {
-        state = AsyncData(
-          current.copyWith(clientOptions: options, clientNames: names),
-        );
+        state = AsyncData(current.copyWith(clientOptions: options));
       }
     } catch (_) {
       // 客户端下拉为辅助信息，失败时回退到 clientId 兜底展示。
     }
-  }
-
-  DownloadTaskCenterState _mergePendingClientData(
-    DownloadTaskCenterState value,
-  ) {
-    final options = _pendingClientOptions;
-    final names = _pendingClientNames;
-    if (options == null || names == null) return value;
-    _pendingClientOptions = null;
-    _pendingClientNames = null;
-    return value.copyWith(clientOptions: options, clientNames: names);
   }
 
   void _removeItemById(int taskId) {

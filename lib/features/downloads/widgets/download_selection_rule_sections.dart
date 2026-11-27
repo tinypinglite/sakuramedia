@@ -1,9 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
-import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_selection_policy_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_selection_policy_widgets.dart';
@@ -32,45 +28,16 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     final policyState = ref.watch(downloadSelectionPolicyProvider).value;
     if (policyState == null) return const SizedBox.shrink();
     final rules = policyState.draft;
-
-    final indexerAsync = ref.watch(indexerSettingsProvider);
-    final availableNames =
-        (indexerAsync.value?.saved.indexers ?? const <IndexerEntryDto>[])
-            .map((item) => item.name)
-            .toList(growable: false);
-    final availableLower =
-        indexerAsync.hasValue &&
-            !indexerAsync.isLoading &&
-            !indexerAsync.hasError
-        ? availableNames.map((item) => item.toLowerCase()).toSet()
-        : null;
+    final indexers = watchAvailableIndexers(ref);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildKeywordSection(context, ref, rules),
         SizedBox(height: context.appSpacing.lg),
-        _buildRankingSection(
-          context,
-          ref,
-          rules,
-          availableNames: availableNames,
-          availableLower: availableLower,
-        ),
+        _buildRankingSection(context, ref, rules, indexers),
       ],
     );
-  }
-
-  void _mutate(
-    WidgetRef ref,
-    DownloadSelectionRulesDto Function(DownloadSelectionRulesDto rules)
-    transform,
-  ) {
-    final current = ref.read(downloadSelectionPolicyProvider).value;
-    if (current == null) return;
-    ref
-        .read(downloadSelectionPolicyProvider.notifier)
-        .updateDraft(transform(current.draft));
   }
 
   Widget _buildKeywordSection(
@@ -80,6 +47,9 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
   ) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
+    final mutate = ref
+        .read(downloadSelectionPolicyProvider.notifier)
+        .mutateDraft;
     final matchError =
         showRuleErrors && !rules.matchTitle && !rules.matchDescription;
     return AppSettingsGroup(
@@ -93,7 +63,7 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
             key: const Key('download-selection-match-title'),
             value: rules.matchTitle,
             onChanged: rules.matchDescription
-                ? (value) => _mutate(ref, (r) => r.copyWith(matchTitle: value))
+                ? (value) => mutate((r) => r.copyWith(matchTitle: value))
                 : null,
           ),
         ),
@@ -104,8 +74,7 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
             key: const Key('download-selection-match-description'),
             value: rules.matchDescription,
             onChanged: rules.matchTitle
-                ? (value) =>
-                      _mutate(ref, (r) => r.copyWith(matchDescription: value))
+                ? (value) => mutate((r) => r.copyWith(matchDescription: value))
                 : null,
           ),
         ),
@@ -124,12 +93,10 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
             groups: rules.requiredGroups,
             addLabel: l10n.downloadSelectionAddRequiredGroup,
             mobile: mobile,
-            onAdd: () => unawaited(_editGroup(context, ref, required: true)),
-            onEdit: (index) => unawaited(
-              _editGroup(context, ref, required: true, index: index),
-            ),
-            onRemove: (index) => _mutate(
-              ref,
+            onAdd: () => _editGroup(context, ref, required: true),
+            onEdit: (index) =>
+                _editGroup(context, ref, required: true, index: index),
+            onRemove: (index) => mutate(
               (r) => r.copyWith(
                 requiredGroups: _removedAt(r.requiredGroups, index),
               ),
@@ -163,8 +130,7 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                     label: l10n.commonEdit,
                     size: AppTextButtonSize.xSmall,
                     emphasis: AppTextButtonEmphasis.accent,
-                    onPressed: () =>
-                        unawaited(_editExcludedTerms(context, ref, rules)),
+                    onPressed: () => _editExcludedTerms(context, ref, rules),
                   ),
                 ],
               ),
@@ -184,18 +150,15 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
             groups: rules.preferredGroups,
             addLabel: l10n.downloadSelectionAddPreferredGroup,
             mobile: mobile,
-            onAdd: () => unawaited(_editGroup(context, ref, required: false)),
-            onEdit: (index) => unawaited(
-              _editGroup(context, ref, required: false, index: index),
-            ),
-            onRemove: (index) => _mutate(
-              ref,
+            onAdd: () => _editGroup(context, ref, required: false),
+            onEdit: (index) =>
+                _editGroup(context, ref, required: false, index: index),
+            onRemove: (index) => mutate(
               (r) => r.copyWith(
                 preferredGroups: _removedAt(r.preferredGroups, index),
               ),
             ),
-            onMove: (from, to) => _mutate(
-              ref,
+            onMove: (from, to) => mutate(
               (r) => r.copyWith(
                 preferredGroups: _moved(r.preferredGroups, from, to),
               ),
@@ -209,18 +172,20 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
   Widget _buildRankingSection(
     BuildContext context,
     WidgetRef ref,
-    DownloadSelectionRulesDto rules, {
-    required List<String> availableNames,
-    required Set<String>? availableLower,
-  }) {
+    DownloadSelectionRulesDto rules,
+    AvailableIndexers indexers,
+  ) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
+    final mutate = ref
+        .read(downloadSelectionPolicyProvider.notifier)
+        .mutateDraft;
     final hasIndexerPriority = rules.ranking.contains(
       DownloadSelectionRanking.indexerPriority,
     );
     final unknownPriorityNames = findUnavailableIndexerNames(
       rules.indexerPriorityNames,
-      availableLower,
+      indexers.lowerNames,
     );
     return AppSettingsGroup(
       key: const Key('download-selection-ranking-section'),
@@ -236,36 +201,15 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                   padding: EdgeInsets.only(
                     bottom: i == rules.ranking.length - 1 ? 0 : spacing.sm,
                   ),
-                  child: DownloadSelectionPolicyRow(
+                  child: _buildOrderedRow<DownloadSelectionRanking>(
                     index: i,
-                    actionTitle: _rankingLabel(l10n, rules.ranking[i]),
+                    items: rules.ranking,
+                    title: _rankingLabel(l10n, rules.ranking[i]),
                     keyPrefix: 'download-selection-ranking',
-                    mobile: mobile,
-                    onMoveUp: i > 0
-                        ? () => _mutate(
-                            ref,
-                            (r) => r.copyWith(
-                              ranking: _moved(r.ranking, i, i - 1),
-                            ),
-                          )
-                        : null,
-                    onMoveDown: i < rules.ranking.length - 1
-                        ? () => _mutate(
-                            ref,
-                            (r) => r.copyWith(
-                              ranking: _moved(r.ranking, i, i + 1),
-                            ),
-                          )
-                        : null,
-                    onRemove: rules.ranking.length > 1
-                        ? () => _mutate(
-                            ref,
-                            (r) =>
-                                r.copyWith(ranking: _removedAt(r.ranking, i)),
-                          )
-                        : null,
+                    canRemove: rules.ranking.length > 1,
                     style: DownloadSelectionRowStyle.rankingCard,
-                    removeIcon: Icons.close_rounded,
+                    onUpdate: (next) =>
+                        mutate((r) => r.copyWith(ranking: next)),
                     child: Text(
                       _rankingLabel(l10n, rules.ranking[i]),
                       style: context.appText.body,
@@ -286,14 +230,8 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                             'download-selection-ranking-add-${ranking.apiValue}',
                           ),
                           label: '+ ${_rankingLabel(l10n, ranking)}',
-                          onTap: () => _mutate(
-                            ref,
-                            (r) => r.copyWith(
-                              ranking: <DownloadSelectionRanking>[
-                                ...r.ranking,
-                                ranking,
-                              ],
-                            ),
+                          onTap: () => mutate(
+                            (r) => r.copyWith(ranking: [...r.ranking, ranking]),
                           ),
                         ),
                   ],
@@ -331,13 +269,11 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                       label: l10n.commonEdit,
                       size: AppTextButtonSize.xSmall,
                       emphasis: AppTextButtonEmphasis.accent,
-                      onPressed: () => unawaited(
-                        _pickPriorityIndexers(
-                          context,
-                          ref,
-                          rules,
-                          availableNames,
-                        ),
+                      onPressed: () => _pickPriorityIndexers(
+                        context,
+                        ref,
+                        rules,
+                        indexers.names,
                       ),
                     ),
                   ],
@@ -350,45 +286,13 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                   )
                 else
                   for (var i = 0; i < rules.indexerPriorityNames.length; i++)
-                    DownloadSelectionPolicyRow(
+                    _buildOrderedRow<String>(
                       index: i,
-                      actionTitle: rules.indexerPriorityNames[i],
+                      items: rules.indexerPriorityNames,
+                      title: rules.indexerPriorityNames[i],
                       keyPrefix: 'download-selection-priority-indexer',
-                      mobile: mobile,
-                      onMoveUp: i > 0
-                          ? () => _mutate(
-                              ref,
-                              (r) => r.copyWith(
-                                indexerPriorityNames: _moved(
-                                  r.indexerPriorityNames,
-                                  i,
-                                  i - 1,
-                                ),
-                              ),
-                            )
-                          : null,
-                      onMoveDown: i < rules.indexerPriorityNames.length - 1
-                          ? () => _mutate(
-                              ref,
-                              (r) => r.copyWith(
-                                indexerPriorityNames: _moved(
-                                  r.indexerPriorityNames,
-                                  i,
-                                  i + 1,
-                                ),
-                              ),
-                            )
-                          : null,
-                      onRemove: () => _mutate(
-                        ref,
-                        (r) => r.copyWith(
-                          indexerPriorityNames: _removedAt(
-                            r.indexerPriorityNames,
-                            i,
-                          ),
-                        ),
-                      ),
-                      removeIcon: Icons.close_rounded,
+                      onUpdate: (next) =>
+                          mutate((r) => r.copyWith(indexerPriorityNames: next)),
                       child: Text(
                         rules.indexerPriorityNames[i],
                         overflow: TextOverflow.ellipsis,
@@ -411,6 +315,34 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     );
   }
 
+  Widget _buildOrderedRow<T>({
+    required int index,
+    required List<T> items,
+    required String title,
+    required String keyPrefix,
+    required ValueChanged<List<T>> onUpdate,
+    required Widget child,
+    bool canRemove = true,
+    DownloadSelectionRowStyle style = DownloadSelectionRowStyle.plain,
+  }) {
+    return DownloadSelectionPolicyRow(
+      index: index,
+      actionTitle: title,
+      keyPrefix: keyPrefix,
+      mobile: mobile,
+      onMoveUp: index > 0
+          ? () => onUpdate(_moved(items, index, index - 1))
+          : null,
+      onMoveDown: index < items.length - 1
+          ? () => onUpdate(_moved(items, index, index + 1))
+          : null,
+      onRemove: canRemove ? () => onUpdate(_removedAt(items, index)) : null,
+      style: style,
+      removeIcon: Icons.close_rounded,
+      child: child,
+    );
+  }
+
   Future<void> _editGroup(
     BuildContext context,
     WidgetRef ref, {
@@ -423,10 +355,7 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     final groups = required
         ? current.draft.requiredGroups
         : current.draft.preferredGroups;
-    final initial = index != null && index >= 0 && index < groups.length
-        ? groups[index]
-        : null;
-    if (index != null && initial == null) return;
+    if (index != null && (index < 0 || index >= groups.length)) return;
     final group = await showDownloadSelectionKeywordGroupEditor(
       context,
       title: index != null
@@ -434,10 +363,10 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
           : required
           ? l10n.downloadSelectionAddRequiredGroup
           : l10n.downloadSelectionAddPreferredGroup,
-      initialGroup: initial,
+      initialGroup: index == null ? null : groups[index],
     );
     if (group == null) return;
-    _mutate(ref, (r) {
+    ref.read(downloadSelectionPolicyProvider.notifier).mutateDraft((r) {
       final next = List<DownloadSelectionKeywordGroupDto>.of(
         required ? r.requiredGroups : r.preferredGroups,
       );
@@ -465,7 +394,9 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
       ),
     );
     if (group != null) {
-      _mutate(ref, (r) => r.copyWith(excludedTerms: group.terms));
+      ref
+          .read(downloadSelectionPolicyProvider.notifier)
+          .mutateDraft((r) => r.copyWith(excludedTerms: group.terms));
     }
   }
 
@@ -485,7 +416,9 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
       ordered: true,
     );
     if (result != null) {
-      _mutate(ref, (r) => r.copyWith(indexerPriorityNames: result));
+      ref
+          .read(downloadSelectionPolicyProvider.notifier)
+          .mutateDraft((r) => r.copyWith(indexerPriorityNames: result));
     }
   }
 

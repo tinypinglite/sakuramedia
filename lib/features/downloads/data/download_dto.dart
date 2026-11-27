@@ -281,7 +281,7 @@ class DownloadTaskBatchImportResultDto {
     return DownloadTaskBatchImportResultDto(
       acceptedCount: asInt(json['accepted_count']),
       skippedTaskIds: rawSkipped is List
-          ? rawSkipped.map(asInt).toList(growable: false)
+          ? rawSkipped.map(asInt).toList()
           : const <int>[],
     );
   }

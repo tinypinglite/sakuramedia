@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -50,7 +48,6 @@ List<DownloadTaskRowState> _downloadTaskPlaceholders({
         movieTitle: BoneMock.words(3),
       ),
     ),
-    growable: false,
   );
 }
 
@@ -61,19 +58,12 @@ Widget buildDownloadTaskHeader({
   required VoidCallback onManualAdd,
   required SelectionController<int> selection,
 }) {
-  final header = ref.watch(
-    downloadTaskCenterProvider.select((asyncState) {
-      final state = asyncState.value;
-      return (
-        loadedCount: state?.paged.items.length ?? 0,
-        filterUpdate:
-            state?.paged.filterUpdate ?? const FilterUpdateState.idle(),
-        hasItems: state?.paged.items.isNotEmpty ?? false,
-        filter: state?.filter ?? DownloadTaskFilterState.initial,
-        clientOptions: state?.clientOptions ?? const <DownloadClientOption>[],
-      );
-    }),
-  );
+  final state = ref.watch(downloadTaskCenterProvider).value;
+  final filterUpdate =
+      state?.paged.filterUpdate ?? const FilterUpdateState.idle();
+  final hasItems = state?.paged.items.isNotEmpty ?? false;
+  final filter = state?.filter ?? DownloadTaskFilterState.initial;
+  final clientOptions = state?.clientOptions ?? const <DownloadClientOption>[];
   final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
   final notifier = ref.read(downloadTaskCenterProvider.notifier);
   final spacing = context.appSpacing;
@@ -85,9 +75,9 @@ Widget buildDownloadTaskHeader({
         _DownloadSelectionHeader(mobile: isMobile, selection: selection),
         AppFilterUpdateBar(
           key: const Key('download-tasks-reloading-indicator'),
-          state: header.filterUpdate,
-          hasPreviousItems: header.hasItems,
-          onRetry: () => unawaited(notifier.retryFilter()),
+          state: filterUpdate,
+          hasPreviousItems: hasItems,
+          onRetry: notifier.retryFilter,
         ),
         SizedBox(height: spacing.lg),
       ],
@@ -95,11 +85,7 @@ Widget buildDownloadTaskHeader({
   }
 
   final l10n = AppLocalizations.of(context);
-  final summary = downloadTaskFilterSummary(
-    header.filter,
-    header.clientOptions,
-    l10n,
-  );
+  final summary = downloadTaskFilterSummary(filter, clientOptions, l10n);
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
@@ -108,18 +94,17 @@ Widget buildDownloadTaskHeader({
           leading: AppGlassFilterPopover(
             panelKey: const Key('download-filter-panel'),
             scrollable: true,
-            isDefault: header.filter.isDefault,
-            onReset: () => unawaited(
-              notifier.applyFilter(DownloadTaskFilterState.initial),
-            ),
+            isDefault: filter.isDefault,
+            onReset: () =>
+                notifier.applyFilter(DownloadTaskFilterState.initial),
             resetKey: const Key('download-filter-reset'),
             triggerKey: const Key('download-filter-button'),
             label: summary,
             tooltip: l10n.downloadFilterTitle,
             panelBuilder: (context) => DownloadTaskFilterSections(
-              filter: header.filter,
-              clientOptions: header.clientOptions,
-              onChanged: (next) => unawaited(notifier.applyFilter(next)),
+              filter: filter,
+              clientOptions: clientOptions,
+              onChanged: notifier.applyFilter,
             ),
           ),
           trailing: AppGlassHeaderGroup(
@@ -134,16 +119,14 @@ Widget buildDownloadTaskHeader({
                 key: const Key('download-tasks-selection-entry'),
                 icon: Icons.check_circle_outline,
                 label: l10n.baseSelect,
-                enabled: header.loadedCount > 0,
-                onTap: header.loadedCount > 0
-                    ? selection.enterSelection
-                    : () {},
+                enabled: hasItems,
+                onTap: hasItems ? selection.enterSelection : () {},
               ),
             ],
           ),
-          filterUpdate: header.filterUpdate,
-          hasPreviousFilterItems: header.hasItems,
-          onRetryFilter: () => unawaited(notifier.retryFilter()),
+          filterUpdate: filterUpdate,
+          hasPreviousFilterItems: hasItems,
+          onRetryFilter: notifier.retryFilter,
         )
       else
         AppMobileListHeader(
@@ -159,23 +142,23 @@ Widget buildDownloadTaskHeader({
               key: const Key('download-tasks-selection-entry'),
               tooltip: l10n.baseSelect,
               icon: Icons.check_circle_outline,
-              onPressed: header.hasItems ? selection.enterSelection : null,
+              onPressed: hasItems ? selection.enterSelection : null,
             ),
             AppGlassFilterIconButton(
               key: const Key('mobile-download-filter-button'),
               summary: summary,
-              isActive: !header.filter.isDefault,
+              isActive: !filter.isDefault,
               onPressed: () => showDownloadTaskFilterDrawer(
                 context,
-                current: header.filter,
-                clientOptions: header.clientOptions,
-                onChanged: (next) => unawaited(notifier.applyFilter(next)),
+                current: filter,
+                clientOptions: clientOptions,
+                onChanged: notifier.applyFilter,
               ),
             ),
           ],
-          filterUpdate: header.filterUpdate,
-          hasPreviousFilterItems: header.hasItems,
-          onRetryFilter: () => unawaited(notifier.retryFilter()),
+          filterUpdate: filterUpdate,
+          hasPreviousFilterItems: hasItems,
+          onRetryFilter: notifier.retryFilter,
         ),
       SizedBox(height: spacing.lg),
     ],
@@ -214,18 +197,12 @@ class _DownloadSelectionHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final loadedIds = ref.watch(
-      downloadTaskCenterProvider.select(
-        (asyncState) =>
-            asyncState.value?.paged.items
-                .map((row) => row.task.id)
-                .toList(growable: false) ??
-            const <int>[],
-      ),
-    );
+    final items =
+        ref.watch(downloadTaskCenterProvider).value?.paged.items ??
+        const <DownloadTaskRowState>[];
+    final loadedIds = [for (final row in items) row.task.id];
     final selectionCount = selection.selectedCount;
-    final allSelected = selection.isAllSelected(loadedIds);
-    final selectAllLabel = allSelected
+    final selectAllLabel = selection.isAllSelected(loadedIds)
         ? l10n.downloadSelectionClearAll
         : l10n.downloadSelectionSelectAll(loadedIds.length);
     final onToggleAll = loadedIds.isEmpty
@@ -264,7 +241,7 @@ class _DownloadSelectionHeader extends ConsumerWidget {
           foregroundColor: context.appTextPalette.error,
           isLoading: submitting,
           onTap: selectionCount > 0 && !submitting
-              ? () => unawaited(_deleteSelectedTasks(context, ref, selection))
+              ? () => _deleteSelectedTasks(context, ref, selection)
               : null,
         ),
       ],
@@ -293,7 +270,7 @@ class _MobileSelectionBar extends ConsumerWidget {
           icon: const Icon(Icons.delete_outline_rounded),
           isLoading: submitting,
           onPressed: selectionCount > 0 && !submitting
-              ? () => unawaited(_deleteSelectedTasks(context, ref, selection))
+              ? () => _deleteSelectedTasks(context, ref, selection)
               : null,
         ),
       ],
@@ -316,7 +293,7 @@ Future<void> _deleteSelectedTasks(
     context,
     ref,
     operation: BatchOperationType.downloadTaskDelete,
-    ids: tasks.map((task) => task.id).toList(growable: false),
+    ids: [for (final task in tasks) task.id],
     deleteFiles: deleteFiles,
   );
   if (context.mounted && submitted) selection.exitSelection();
@@ -333,21 +310,12 @@ List<Widget> buildDownloadTaskSlivers({
       padWhenIdle: true,
       bottomSpacing: PagedFooterSpacing.xl,
       watchFooter: (ref) => ref.watch(
-        downloadTaskCenterProvider.select((asyncState) {
-          final paged = asyncState.value?.paged;
-          if (paged == null ||
-              paged.items.isEmpty ||
-              (!paged.hasMore && paged.loadMoreErrorMessage == null)) {
-            return null;
-          }
-          return (
-            isLoading: paged.isLoadingMore,
-            errorMessage: paged.loadMoreErrorMessage,
-          );
-        }),
+        downloadTaskCenterProvider.select(
+          (asyncState) => pagedLoadMoreFooterSnapshot(asyncState.value?.paged),
+        ),
       ),
       onLoadMore: (ref) =>
-          unawaited(ref.read(downloadTaskCenterProvider.notifier).loadMore()),
+          ref.read(downloadTaskCenterProvider.notifier).loadMore(),
     ),
   ];
 }
@@ -363,28 +331,10 @@ class _DownloadTasksBodySliver extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final body = ref.watch(
-      downloadTaskCenterProvider.select((asyncState) {
-        final state = asyncState.value;
-        return (
-          isLoading: asyncState.isLoading,
-          hasValue: asyncState.hasValue,
-          hasError: asyncState.hasError,
-          error: asyncState.error,
-          ids: state?.paged.items.map((row) => row.task.id).join(','),
-          filterUpdate:
-              state?.paged.filterUpdate ?? const FilterUpdateState.idle(),
-          isEmpty: state?.paged.items.isEmpty ?? true,
-          stateFilter:
-              state?.filter.stateFilter ?? DownloadTaskStateFilter.downloading,
-          hasSearchOrClientFilter:
-              (state?.filter.normalizedSearch.isNotEmpty ?? false) ||
-              (state?.filter.clientId != null),
-        );
-      }),
-    );
+    final asyncState = ref.watch(downloadTaskCenterProvider);
+    final state = asyncState.value;
 
-    if (body.isLoading && !body.hasValue) {
+    if (asyncState.isLoading && state == null) {
       final cardExtent =
           context.appComponentTokens.downloadTaskCardMinHeight +
           context.appSpacing.md;
@@ -401,13 +351,13 @@ class _DownloadTasksBodySliver extends ConsumerWidget {
       );
     }
 
-    if (body.hasError && !body.hasValue) {
+    if (asyncState.hasError && state == null) {
       final l10n = AppLocalizations.of(context);
       return SliverToBoxAdapter(
         child: AppErrorState(
           title: l10n.baseActionFailed,
           message: apiErrorMessage(
-            body.error!,
+            asyncState.error!,
             fallback: l10n.errorDownloadTaskLoadFailed,
             l10n: l10n,
           ),
@@ -417,31 +367,29 @@ class _DownloadTasksBodySliver extends ConsumerWidget {
       );
     }
 
-    final items =
-        ref.read(downloadTaskCenterProvider).value?.paged.items ??
-        const <DownloadTaskRowState>[];
+    final items = state?.paged.items ?? const <DownloadTaskRowState>[];
     if (items.isEmpty) {
-      if (body.filterUpdate.hasFailed) {
+      if (state?.paged.filterUpdate.hasFailed ?? false) {
         return const SliverToBoxAdapter(child: SizedBox.shrink());
       }
+      final filter = state?.filter ?? DownloadTaskFilterState.initial;
       final l10n = AppLocalizations.of(context);
       final hasFilter =
-          body.stateFilter != DownloadTaskStateFilter.all ||
-          body.hasSearchOrClientFilter;
+          filter.stateFilter != DownloadTaskStateFilter.all ||
+          filter.normalizedSearch.isNotEmpty ||
+          filter.clientId != null;
       return SliverToBoxAdapter(
         child: AppEmptyState(
           message: hasFilter ? l10n.downloadEmptyFiltered : l10n.downloadEmpty,
           icon: hasFilter ? Icons.search_off_rounded : Icons.download_outlined,
           onRetry: hasFilter
-              ? () => unawaited(
-                  ref
-                      .read(downloadTaskCenterProvider.notifier)
-                      .applyFilter(
-                        const DownloadTaskFilterState(
-                          stateFilter: DownloadTaskStateFilter.all,
-                        ),
+              ? () => ref
+                    .read(downloadTaskCenterProvider.notifier)
+                    .applyFilter(
+                      const DownloadTaskFilterState(
+                        stateFilter: DownloadTaskStateFilter.all,
                       ),
-                )
+                    )
               : onManualAdd,
           retryLabel: hasFilter
               ? l10n.downloadViewAllTasks
@@ -453,20 +401,33 @@ class _DownloadTasksBodySliver extends ConsumerWidget {
       );
     }
 
-    return _buildTaskSliverList(context, items);
+    return _buildTaskSliverList(
+      context,
+      items,
+      clientNames: state?.clientNames,
+      pendingTaskIds: state?.pendingActionTaskIds,
+    );
   }
 
   SliverList _buildTaskSliverList(
     BuildContext context,
-    List<DownloadTaskRowState> rows,
-  ) {
+    List<DownloadTaskRowState> rows, {
+    Map<int, String>? clientNames,
+    Set<int>? pendingTaskIds,
+  }) {
     return SliverList(
       delegate: SliverChildBuilderDelegate((context, index) {
+        final row = rows[index];
         final isLast = index == rows.length - 1;
         return Padding(
           padding: EdgeInsets.only(bottom: isLast ? 0 : context.appSpacing.md),
           child: RepaintBoundary(
-            child: DownloadTaskCard(row: rows[index], selection: selection),
+            child: DownloadTaskCard(
+              row: row,
+              selection: selection,
+              clientName: clientNames?[row.task.clientId],
+              isPending: pendingTaskIds?.contains(row.task.id) ?? false,
+            ),
           ),
         );
       }, childCount: rows.length),

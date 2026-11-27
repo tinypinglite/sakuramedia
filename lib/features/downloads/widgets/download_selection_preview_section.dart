@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -69,8 +67,7 @@ class _DownloadSelectionPreviewSectionState
   }
 
   Future<void> _runPreview(DownloadSelectionPolicyState state) async {
-    if (_isParsing || state.isPreviewing) return;
-    if (!widget.onValidateRules()) return;
+    if (_isParsing || state.isPreviewing || !widget.onValidateRules()) return;
     final l10n = AppLocalizations.of(context);
     final rawMovieNumber = _movieController.text.trim();
     if (rawMovieNumber.isEmpty) {
@@ -174,7 +171,7 @@ class _DownloadSelectionPreviewSectionState
                           .read(downloadSelectionPolicyProvider.notifier)
                           .clearPreview();
                     },
-                    onFieldSubmitted: (_) => unawaited(_runPreview(state)),
+                    onFieldSubmitted: (_) => _runPreview(state),
                   ),
                   if (_validationMessage != null) ...[
                     SizedBox(height: spacing.xs),
@@ -192,7 +189,7 @@ class _DownloadSelectionPreviewSectionState
                     : l10n.downloadSelectionRunPreview,
                 variant: AppButtonVariant.primary,
                 isLoading: busy,
-                onPressed: busy ? null : () => unawaited(_runPreview(state)),
+                onPressed: busy ? null : () => _runPreview(state),
               );
               if (constraints.maxWidth <
                   context.appLayoutTokens.breakpointMedium) {
@@ -229,7 +226,7 @@ class _DownloadSelectionPreviewSectionState
           ),
         DownloadSelectionSectionPadding(
           child: preview != null
-              ? _PreviewResult(preview: preview)
+              ? _buildPreviewResult(context, l10n, preview)
               : state.isPreviewing
               ? const SizedBox.shrink()
               : Text(
@@ -240,16 +237,12 @@ class _DownloadSelectionPreviewSectionState
       ],
     );
   }
-}
 
-class _PreviewResult extends StatelessWidget {
-  const _PreviewResult({required this.preview});
-
-  final DownloadSelectionPreviewDto preview;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  Widget _buildPreviewResult(
+    BuildContext context,
+    AppLocalizations l10n,
+    DownloadSelectionPreviewDto preview,
+  ) {
     final spacing = context.appSpacing;
     return Column(
       key: const Key('download-selection-preview-result'),
@@ -296,7 +289,9 @@ class _PreviewResult extends StatelessWidget {
         else
           for (var index = 0; index < preview.candidates.length; index++) ...[
             if (index > 0) SizedBox(height: spacing.sm),
-            _PreviewCandidateCard(
+            _buildCandidateCard(
+              context,
+              l10n,
               index: index,
               candidate: preview.candidates[index],
               selected:
@@ -308,21 +303,14 @@ class _PreviewResult extends StatelessWidget {
       ],
     );
   }
-}
 
-class _PreviewCandidateCard extends StatelessWidget {
-  const _PreviewCandidateCard({
-    required this.index,
-    required this.candidate,
-    required this.selected,
-  });
-
-  final int index;
-  final DownloadCandidateDto candidate;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildCandidateCard(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required int index,
+    required DownloadCandidateDto candidate,
+    required bool selected,
+  }) {
     final spacing = context.appSpacing;
     final evaluation = candidate.selectionEvaluation;
     return Container(
@@ -344,9 +332,7 @@ class _PreviewCandidateCard extends StatelessWidget {
         children: [
           if (selected) ...[
             AppBadge(
-              label: AppLocalizations.of(
-                context,
-              ).downloadSelectionPreviewSelected,
+              label: l10n.downloadSelectionPreviewSelected,
               tone: AppBadgeTone.primary,
               size: AppBadgeSize.compact,
             ),
@@ -364,9 +350,7 @@ class _PreviewCandidateCard extends StatelessWidget {
                 style: context.appText.caption,
               ),
               Text(
-                AppLocalizations.of(
-                  context,
-                ).downloadSelectionSeedersValue(candidate.seeders),
+                l10n.downloadSelectionSeedersValue(candidate.seeders),
                 style: context.appText.caption,
               ),
             ],

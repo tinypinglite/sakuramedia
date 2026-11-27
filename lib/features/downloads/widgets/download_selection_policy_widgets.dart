@@ -1,7 +1,8 @@
-import 'dart:async';
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
+import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
+import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -18,16 +19,28 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 
 enum DownloadSelectionRowStyle { groupCard, rankingCard, plain }
 
-enum _PolicyRowAction { moveUp, moveDown, edit, remove }
+typedef AvailableIndexers = ({List<String> names, Set<String>? lowerNames});
+
+AvailableIndexers watchAvailableIndexers(WidgetRef ref) {
+  final async = ref.watch(indexerSettingsProvider);
+  final indexers = async.value?.saved.indexers ?? const <IndexerEntryDto>[];
+  final names = [for (final item in indexers) item.name];
+  final ready = async.hasValue && !async.isLoading && !async.hasError;
+  return (
+    names: names,
+    lowerNames: ready ? {for (final name in names) name.toLowerCase()} : null,
+  );
+}
 
 List<String> findUnavailableIndexerNames(
   Iterable<String> names,
   Set<String>? availableLower,
 ) {
   if (availableLower == null) return const <String>[];
-  return names
-      .where((name) => !availableLower.contains(name.toLowerCase()))
-      .toList(growable: false);
+  return [
+    for (final name in names)
+      if (!availableLower.contains(name.toLowerCase())) name,
+  ];
 }
 
 class DownloadSelectionSectionPadding extends StatelessWidget {
@@ -120,6 +133,7 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
     final row = Row(
       crossAxisAlignment: style == DownloadSelectionRowStyle.plain
           ? CrossAxisAlignment.center
@@ -130,14 +144,14 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
           size: AppBadgeSize.compact,
           tone: AppBadgeTone.neutral,
         ),
-        SizedBox(width: context.appSpacing.sm),
+        SizedBox(width: spacing.sm),
         Expanded(child: child),
         if (mobile)
           AppIconButton(
             key: Key('$keyPrefix-more-$index'),
             tooltip: MaterialLocalizations.of(context).showMenuTooltip,
             size: AppIconButtonSize.regular,
-            onPressed: () => unawaited(_showActions(context)),
+            onPressed: () => _showActions(context),
             icon: const Icon(Icons.more_horiz_rounded),
           )
         else ...[
@@ -175,61 +189,52 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
         ],
       ],
     );
-    return switch (style) {
-      DownloadSelectionRowStyle.groupCard => Container(
-        padding: EdgeInsets.all(context.appSpacing.md),
-        decoration: BoxDecoration(
-          color: context.appColors.surfaceMuted,
-          borderRadius: context.appRadius.mdBorder,
-        ),
+    if (style == DownloadSelectionRowStyle.plain) {
+      return Padding(
+        padding: EdgeInsets.only(bottom: spacing.xs),
         child: row,
+      );
+    }
+    return Container(
+      padding: style == DownloadSelectionRowStyle.groupCard
+          ? EdgeInsets.all(spacing.md)
+          : EdgeInsets.symmetric(horizontal: spacing.md, vertical: spacing.sm),
+      decoration: BoxDecoration(
+        color: context.appColors.surfaceMuted,
+        borderRadius: context.appRadius.mdBorder,
       ),
-      DownloadSelectionRowStyle.rankingCard => Container(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.appSpacing.md,
-          vertical: context.appSpacing.sm,
-        ),
-        decoration: BoxDecoration(
-          color: context.appColors.surfaceMuted,
-          borderRadius: context.appRadius.mdBorder,
-        ),
-        child: row,
-      ),
-      DownloadSelectionRowStyle.plain => Padding(
-        padding: EdgeInsets.only(bottom: context.appSpacing.xs),
-        child: row,
-      ),
-    };
+      child: row,
+    );
   }
 
   Future<void> _showActions(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
-    final action = await showAppActionMenu<_PolicyRowAction>(
+    final selected = await showAppActionMenu<VoidCallback>(
       context: context,
       presentation: AppMenuPresentation.bottomDrawer,
       drawerKey: Key('$keyPrefix-actions-$index'),
       title: actionTitle,
-      items: <AppMenuItem<_PolicyRowAction>>[
+      items: <AppMenuItem<VoidCallback>>[
         AppMenuItem(
-          value: _PolicyRowAction.moveUp,
+          value: onMoveUp ?? () {},
           label: l10n.commonMoveUp,
           icon: Icons.arrow_upward_rounded,
           enabled: ordered && onMoveUp != null,
         ),
         AppMenuItem(
-          value: _PolicyRowAction.moveDown,
+          value: onMoveDown ?? () {},
           label: l10n.commonMoveDown,
           icon: Icons.arrow_downward_rounded,
           enabled: ordered && onMoveDown != null,
         ),
         if (onEdit != null)
           AppMenuItem(
-            value: _PolicyRowAction.edit,
+            value: onEdit!,
             label: l10n.commonEdit,
             icon: Icons.edit_outlined,
           ),
         AppMenuItem(
-          value: _PolicyRowAction.remove,
+          value: onRemove ?? () {},
           label: l10n.commonDelete,
           icon: Icons.delete_outline_rounded,
           tone: AppTextTone.error,
@@ -237,19 +242,7 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
         ),
       ],
     );
-    if (!context.mounted) return;
-    switch (action) {
-      case _PolicyRowAction.moveUp:
-        onMoveUp?.call();
-      case _PolicyRowAction.moveDown:
-        onMoveDown?.call();
-      case _PolicyRowAction.edit:
-        onEdit?.call();
-      case _PolicyRowAction.remove:
-        onRemove?.call();
-      case null:
-        break;
-    }
+    if (context.mounted) selected?.call();
   }
 }
 
@@ -315,11 +308,10 @@ class DownloadSelectionKeywordGroupList extends StatelessWidget {
     AppLocalizations l10n,
     AppSpacing spacing,
   ) {
-    final label = group.label?.trim();
-    final hasLabel = label != null && label.isNotEmpty;
+    final label = group.label?.trim() ?? '';
     return DownloadSelectionPolicyRow(
       index: index,
-      actionTitle: hasLabel
+      actionTitle: label.isNotEmpty
           ? label
           : l10n.downloadSelectionGroupNumber(index + 1),
       keyPrefix: 'download-selection-group',
@@ -339,7 +331,7 @@ class DownloadSelectionKeywordGroupList extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            hasLabel ? label : l10n.downloadSelectionUnnamedGroup,
+            label.isNotEmpty ? label : l10n.downloadSelectionUnnamedGroup,
             style: context.appText.bodyMid,
           ),
           SizedBox(height: spacing.xs),
@@ -410,20 +402,17 @@ class _DownloadSelectionIndexerPickerState
   @override
   void initState() {
     super.initState();
-    _availableLower = widget.availableNames
-        .map((item) => item.toLowerCase())
-        .toSet();
+    _availableLower = {
+      for (final item in widget.availableNames) item.toLowerCase(),
+    };
     final canonicalByLower = <String, String>{};
-    for (final name in <String>[
-      ...widget.selectedNames,
-      ...widget.availableNames,
-    ]) {
+    for (final name in [...widget.selectedNames, ...widget.availableNames]) {
       final trimmed = name.trim();
       if (trimmed.isNotEmpty) {
         canonicalByLower.putIfAbsent(trimmed.toLowerCase(), () => trimmed);
       }
     }
-    _options = canonicalByLower.values.toList(growable: false);
+    _options = canonicalByLower.values.toList();
     _selected = <String>[
       for (final name in widget.selectedNames)
         ?canonicalByLower[name.trim().toLowerCase()],
@@ -431,9 +420,8 @@ class _DownloadSelectionIndexerPickerState
   }
 
   void _toggle(String name) {
-    final index = _selected.indexWhere(
-      (item) => item.toLowerCase() == name.toLowerCase(),
-    );
+    final lower = name.toLowerCase();
+    final index = _selected.indexWhere((item) => item.toLowerCase() == lower);
     setState(() {
       if (index >= 0) {
         _selected.removeAt(index);
@@ -464,7 +452,7 @@ class _DownloadSelectionIndexerPickerState
         AppPickerHeader(
           title: widget.title,
           description: widget.description,
-          onDone: () => Navigator.of(context).pop(List<String>.from(_selected)),
+          onDone: () => Navigator.of(context).pop(_selected.toList()),
           doneKey: const Key('download-selection-indexer-picker-done'),
         ),
         SizedBox(height: spacing.lg),
@@ -498,30 +486,26 @@ class _DownloadSelectionIndexerPickerState
             ),
           ],
         ),
-        children: [
-          for (final name in _options)
-            Builder(
-              builder: (context) {
-                final selectedIndex = _selected.indexWhere(
-                  (item) => item.toLowerCase() == name.toLowerCase(),
-                );
-                final available = _availableLower.contains(name.toLowerCase());
-                return AppPickerIosRow(
-                  optionKey: Key('download-selection-indexer-option-$name'),
-                  selected: selectedIndex >= 0,
-                  showCheckmark: true,
-                  onTap: () => _toggle(name),
-                  title: available
-                      ? name
-                      : l10n.downloadSelectionIndexerUnavailable(name),
-                  trailingText: widget.ordered && selectedIndex >= 0
-                      ? '${selectedIndex + 1}'
-                      : null,
-                );
-              },
-            ),
-        ],
+        children: [for (final name in _options) _buildOptionRow(name, l10n)],
       ),
+    );
+  }
+
+  Widget _buildOptionRow(String name, AppLocalizations l10n) {
+    final lower = name.toLowerCase();
+    final selectedIndex = _selected.indexWhere(
+      (item) => item.toLowerCase() == lower,
+    );
+    final available = _availableLower.contains(lower);
+    return AppPickerIosRow(
+      optionKey: Key('download-selection-indexer-option-$name'),
+      selected: selectedIndex >= 0,
+      showCheckmark: true,
+      onTap: () => _toggle(name),
+      title: available ? name : l10n.downloadSelectionIndexerUnavailable(name),
+      trailingText: widget.ordered && selectedIndex >= 0
+          ? '${selectedIndex + 1}'
+          : null,
     );
   }
 }

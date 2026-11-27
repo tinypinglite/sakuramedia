@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
@@ -59,15 +57,16 @@ class _MovieSubscriptionListSectionState
     _selection = SelectionController<String>(
       orderedIds: () {
         final status = ref.read(movieSubscriptionStatusSelectionProvider);
-        return ref
-                .read(movieSubscriptionManagerProvider(status))
-                .value
-                ?.paged
-                .items
-                .map((item) => item.movieNumber)
-                .where((number) => number.isNotEmpty)
-                .toList(growable: false) ??
-            const <String>[];
+        final items = ref
+            .read(movieSubscriptionManagerProvider(status))
+            .value
+            ?.paged
+            .items;
+        if (items == null) return const <String>[];
+        return [
+          for (final item in items)
+            if (item.movieNumber.isNotEmpty) item.movieNumber,
+        ];
       },
     )..addListener(_onSelectionChanged);
   }
@@ -102,12 +101,10 @@ class _MovieSubscriptionListSectionState
       if (previous != null && next != null && previous != next) {
         _selection.exitSelection();
         if (effectiveScrollController.hasClients) {
-          unawaited(
-            effectiveScrollController.animateTo(
-              0,
-              duration: context.appMotion.fast,
-              curve: context.appMotion.standard,
-            ),
+          effectiveScrollController.animateTo(
+            0,
+            duration: context.appMotion.fast,
+            curve: context.appMotion.standard,
           );
         }
       }
@@ -159,7 +156,7 @@ class _MovieSubscriptionListSectionState
                   ),
                 ),
                 onLoadMore: (ref) =>
-                    unawaited(ref.read(managerProvider.notifier).loadMore()),
+                    ref.read(managerProvider.notifier).loadMore(),
               ),
               ...bottomSafeAreaSliver(context),
             ],
@@ -220,21 +217,17 @@ class _ListHeader extends ConsumerWidget {
     final filterUpdate =
         current?.paged.filterUpdate ?? const FilterUpdateState.idle();
     final l10n = AppLocalizations.of(context);
-
-    void applyFilter(MovieSubscriptionFilterState next) =>
-        unawaited(ref.read(managerProvider.notifier).applyFilterState(next));
-    void refresh() => unawaited(ref.read(managerProvider.notifier).refresh());
-    void retryFilter() =>
-        unawaited(ref.read(managerProvider.notifier).retryFilter());
+    final notifier = ref.read(managerProvider.notifier);
 
     final sortButton = AppSortMenuButton<MovieSubscriptionSortField>(
       fields: MovieSubscriptionSortField.values,
       selectedField: filter.sortField,
       fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
-      onFieldChanged: (value) => applyFilter(filter.withSortField(value!)),
+      onFieldChanged: (value) =>
+          notifier.applyFilterState(filter.withSortField(value!)),
       selectedDirection: filter.sortDirection,
       onDirectionChanged: (value) =>
-          applyFilter(filter.withSortDirection(value)),
+          notifier.applyFilterState(filter.withSortDirection(value)),
       directionVisibleWhen: (field) => field?.supportsDirection ?? false,
       useDrawer: mobile,
       glassGrouped: !mobile,
@@ -258,7 +251,7 @@ class _ListHeader extends ConsumerWidget {
           panelKey: const Key('movie-subscriptions-filter-panel'),
           scrollable: true,
           isDefault: filter.isPanelDefault,
-          onReset: () => applyFilter(filter.resetPanel()),
+          onReset: () => notifier.applyFilterState(filter.resetPanel()),
           resetKey: const Key('movie-subscriptions-filter-reset'),
           triggerKey: const Key('movie-subscriptions-filter-button'),
           label: filter.triggerLabel(l10n),
@@ -271,7 +264,7 @@ class _ListHeader extends ConsumerWidget {
           ],
           panelBuilder: (context) => MovieSubscriptionFilterSectionGroup(
             filterState: filter,
-            onChanged: applyFilter,
+            onChanged: notifier.applyFilterState,
           ),
         ),
         trailing: AppGlassHeaderGroup(
@@ -291,13 +284,13 @@ class _ListHeader extends ConsumerWidget {
                   ? l10n.subscriptionListRefreshing
                   : l10n.commonRefresh,
               enabled: !isInitialLoading,
-              onTap: isInitialLoading ? () {} : refresh,
+              onTap: isInitialLoading ? () {} : notifier.refresh,
             ),
           ],
         ),
         filterUpdate: filterUpdate,
         hasPreviousFilterItems: hasItems,
-        onRetryFilter: retryFilter,
+        onRetryFilter: notifier.retryFilter,
       );
     }
 
@@ -315,7 +308,7 @@ class _ListHeader extends ConsumerWidget {
           onPressed: () => showMovieSubscriptionFilterDrawer(
             context,
             filter: filter,
-            onChanged: applyFilter,
+            onChanged: notifier.applyFilterState,
           ),
         ),
         sortButton,
@@ -331,12 +324,12 @@ class _ListHeader extends ConsumerWidget {
           tooltip: isInitialLoading
               ? l10n.subscriptionListRefreshing
               : l10n.commonRefresh,
-          onPressed: isInitialLoading ? null : refresh,
+          onPressed: isInitialLoading ? null : notifier.refresh,
         ),
       ],
       filterUpdate: filterUpdate,
       hasPreviousFilterItems: hasItems,
-      onRetryFilter: retryFilter,
+      onRetryFilter: notifier.retryFilter,
     );
   }
 }
@@ -393,8 +386,8 @@ class _ListBodySliver extends ConsumerWidget {
         ),
       ),
       initialRetryKey: const Key('movie-subscriptions-initial-retry-button'),
-      onReload: () => unawaited(notifier.reload()),
-      onLoadMore: () => unawaited(notifier.loadMore()),
+      onReload: notifier.reload,
+      onLoadMore: notifier.loadMore,
       itemBuilder: (context, item, _) => MovieSubscriptionRow(
         item: item,
         mobile: mobile,

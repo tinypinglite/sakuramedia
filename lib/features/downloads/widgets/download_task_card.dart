@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
@@ -24,42 +22,31 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_left_cover_card.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
-/// 下载任务单行卡片：独立订阅对应行状态，避免轮询进度 tick 重建整表。
+/// 下载任务单行卡片。
 class DownloadTaskCard extends ConsumerWidget {
   const DownloadTaskCard({
     super.key,
     required this.row,
     required this.selection,
+    this.clientName,
+    this.isPending = false,
   });
 
   final DownloadTaskRowState row;
   final SelectionController<int> selection;
+  final String? clientName;
+  final bool isPending;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final taskId = row.task.id;
-    final liveRow = ref.watch(
-      downloadTaskCenterProvider.select(
-        (asyncState) => _rowById(asyncState.value, taskId),
-      ),
-    );
-    final isPending = ref.watch(
-      downloadTaskCenterProvider.select(
-        (asyncState) => asyncState.value?.isTaskPending(taskId) ?? false,
-      ),
-    );
-    final task = liveRow?.task ?? row.task;
-    final clientName = ref.watch(
-      downloadTaskCenterProvider.select(
-        (asyncState) => asyncState.value?.clientNames[task.clientId],
-      ),
-    );
+    final task = row.task;
+    final taskId = task.id;
     final colors = context.appColors;
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
-    final progress = (liveRow?.progress ?? row.progress).clamp(0.0, 1.0);
-    final taskState = liveRow?.state ?? row.state;
+    final progress = task.progress.clamp(0.0, 1.0);
+    final taskState = task.state;
     final isImportRunning = task.importStatus == 'running';
     final movieNumber = task.movieNumber;
     final hasMovieNumber = (movieNumber ?? '').isNotEmpty;
@@ -80,14 +67,15 @@ class DownloadTaskCard extends ConsumerWidget {
     return AppSkeletonUnite(
       borderRadius: context.appRadius.mdBorder,
       child: AppLeftCoverCard(
-        key: Key('download-task-${task.id}'),
+        key: Key('download-task-$taskId'),
         coverWidth: tokens.downloadTaskCoverWidth,
         bodyMinHeight: tokens.downloadTaskCardMinHeight,
         selected: selectionMode && isSelected,
         onTap: selectionMode
             ? () => selection.handleSelectionTap(taskId)
             : null,
-        cover: _DownloadTaskCover(
+        cover: _buildCover(
+          context,
           coverUrl: coverUrl,
           movieNumber: hasMovieNumber ? movieNumber : null,
           selectionMode: selectionMode,
@@ -189,15 +177,15 @@ class DownloadTaskCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                if (!selectionMode && task.state == 'completed') ...[
+                if (!selectionMode && taskState == 'completed') ...[
                   AppIconButton(
-                    key: Key('download-task-files-${task.id}'),
+                    key: Key('download-task-files-$taskId'),
                     icon: const Icon(Icons.folder_open_rounded),
                     size: AppIconButtonSize.compact,
                     tooltip: l10n.downloadViewFiles,
                     onPressed: () => showDownloadTaskFilesDialog(
                       context: context,
-                      taskId: task.id,
+                      taskId: taskId,
                       movieNumber: movieNumber ?? '',
                       title: displayTitle,
                     ),
@@ -206,20 +194,19 @@ class DownloadTaskCard extends ConsumerWidget {
                 ],
                 if (!selectionMode && task.canRetriggerImport) ...[
                   AppIconButton(
-                    key: Key('download-task-retrigger-import-${task.id}'),
+                    key: Key('download-task-retrigger-import-$taskId'),
                     icon: const Icon(Icons.refresh_rounded),
                     size: AppIconButtonSize.compact,
                     tooltip: l10n.downloadRetriggerImport,
                     onPressed: isPending
                         ? null
-                        : () =>
-                              unawaited(_triggerImport(context, ref, task.id)),
+                        : () => _triggerImport(context, ref, taskId),
                   ),
                   SizedBox(width: spacing.xs),
                 ],
                 if (!selectionMode)
                   AppIconButton(
-                    key: Key('download-task-delete-${task.id}'),
+                    key: Key('download-task-delete-$taskId'),
                     icon: const Icon(Icons.delete_outline_rounded),
                     size: AppIconButtonSize.compact,
                     tooltip: isImportRunning
@@ -227,7 +214,7 @@ class DownloadTaskCard extends ConsumerWidget {
                         : l10n.commonDelete,
                     onPressed: (isPending || isImportRunning)
                         ? null
-                        : () => unawaited(_deleteTask(context, ref, task)),
+                        : () => _deleteTask(context, ref, task),
                   ),
               ],
             ),
@@ -236,15 +223,49 @@ class DownloadTaskCard extends ConsumerWidget {
       ),
     );
   }
-}
 
-DownloadTaskRowState? _rowById(DownloadTaskCenterState? state, int taskId) {
-  final items = state?.paged.items;
-  if (items == null) return null;
-  for (final row in items) {
-    if (row.task.id == taskId) return row;
+  Widget _buildCover(
+    BuildContext context, {
+    required String coverUrl,
+    required String? movieNumber,
+    required VoidCallback? onTap,
+    required bool selectionMode,
+    required bool isSelected,
+  }) {
+    final image = MaskedImage(
+      url: coverUrl,
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+    );
+    final Widget content = onTap == null
+        ? image
+        : Semantics(
+            button: true,
+            label: AppLocalizations.of(
+              context,
+            ).downloadViewMovieDetails(movieNumber ?? ''),
+            child: Material(
+              color: Colors.transparent,
+              child: AppInteractiveSurface(
+                key: Key('download-task-cover-tap-${movieNumber ?? ''}'),
+                onTap: onTap,
+                child: image,
+              ),
+            ),
+          );
+    if (!selectionMode) return content;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        content,
+        PositionedDirectional(
+          top: context.appSpacing.sm,
+          start: context.appSpacing.sm,
+          child: SelectionCheckBadge(isSelected: isSelected),
+        ),
+      ],
+    );
   }
-  return null;
 }
 
 String _resolveDisplayTitle(DownloadTaskDto task) {
@@ -318,60 +339,6 @@ Future<void> _deleteTask(
     onConfirm: (deleteFiles) =>
         notifier.deleteTask(task.id, deleteFiles: deleteFiles),
   );
-}
-
-class _DownloadTaskCover extends StatelessWidget {
-  const _DownloadTaskCover({
-    required this.coverUrl,
-    required this.movieNumber,
-    required this.onTap,
-    required this.selectionMode,
-    required this.isSelected,
-  });
-
-  final String coverUrl;
-  final String? movieNumber;
-  final VoidCallback? onTap;
-  final bool selectionMode;
-  final bool isSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final image = MaskedImage(
-      url: coverUrl,
-      fit: BoxFit.cover,
-      alignment: Alignment.center,
-    );
-    final Widget content = onTap == null
-        ? image
-        : Semantics(
-            button: true,
-            label: AppLocalizations.of(
-              context,
-            ).downloadViewMovieDetails(movieNumber ?? ''),
-            child: Material(
-              color: Colors.transparent,
-              child: AppInteractiveSurface(
-                key: Key('download-task-cover-tap-${movieNumber ?? ''}'),
-                onTap: onTap,
-                child: image,
-              ),
-            ),
-          );
-
-    if (!selectionMode) return content;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        content,
-        PositionedDirectional(
-          top: context.appSpacing.sm,
-          start: context.appSpacing.sm,
-          child: SelectionCheckBadge(isSelected: isSelected),
-        ),
-      ],
-    );
-  }
 }
 
 String _labelForDownloadState(String state, AppLocalizations l10n) =>

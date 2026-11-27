@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
@@ -22,9 +21,7 @@ class DownloadSelectionPolicyState {
 
   factory DownloadSelectionPolicyState.fromPolicy(
     DownloadSelectionPolicyDto policy,
-  ) {
-    return DownloadSelectionPolicyState(saved: policy, draft: policy.rules);
-  }
+  ) => DownloadSelectionPolicyState(saved: policy, draft: policy.rules);
 
   final DownloadSelectionPolicyDto saved;
   final DownloadSelectionRulesDto draft;
@@ -42,31 +39,31 @@ class DownloadSelectionPolicyState {
     DownloadSelectionRulesDto? draft,
     bool? isSaving,
     bool? hasVersionConflict,
-    Object? preview = _sentinel,
+    DownloadSelectionPreviewDto? preview,
     bool? isPreviewing,
-    Object? previewError = _sentinel,
-    Object? previewMovieNumber = _sentinel,
+    String? previewError,
+    String? previewMovieNumber,
+    bool clearPreview = false,
+    bool clearPreviewError = false,
   }) {
     return DownloadSelectionPolicyState(
       saved: saved,
       draft: draft ?? this.draft,
       isSaving: isSaving ?? this.isSaving,
       hasVersionConflict: hasVersionConflict ?? this.hasVersionConflict,
-      preview: identical(preview, _sentinel)
-          ? this.preview
-          : preview as DownloadSelectionPreviewDto?,
-      isPreviewing: isPreviewing ?? this.isPreviewing,
-      previewError: identical(previewError, _sentinel)
-          ? this.previewError
-          : previewError as String?,
-      previewMovieNumber: identical(previewMovieNumber, _sentinel)
-          ? this.previewMovieNumber
-          : previewMovieNumber as String?,
+      preview: clearPreview ? preview : (preview ?? this.preview),
+      isPreviewing: clearPreview
+          ? (isPreviewing ?? false)
+          : (isPreviewing ?? this.isPreviewing),
+      previewError: (clearPreview || clearPreviewError)
+          ? previewError
+          : (previewError ?? this.previewError),
+      previewMovieNumber: clearPreview
+          ? previewMovieNumber
+          : (previewMovieNumber ?? this.previewMovieNumber),
     );
   }
 }
-
-const Object _sentinel = Object();
 
 final downloadSelectionPolicyProvider =
     AsyncNotifierProvider<
@@ -81,25 +78,32 @@ class DownloadSelectionPolicy
   static const versionConflictCode =
       'download_selection_policy_version_conflict';
 
-  @override
-  Future<DownloadSelectionPolicyState> build() async {
-    invalidateOnSessionChange(ref);
+  Future<DownloadSelectionPolicyState> _fetchPolicy() async {
     final policy = await ref
         .read(downloadSelectionPolicyApiProvider)
         .getPolicy();
     return DownloadSelectionPolicyState.fromPolicy(policy);
   }
 
+  @override
+  Future<DownloadSelectionPolicyState> build() async {
+    invalidateOnSessionChange(ref);
+    return _fetchPolicy();
+  }
+
   Future<void> reload() async {
     _previewGeneration++;
     state = const AsyncLoading<DownloadSelectionPolicyState>();
-    final next = await AsyncValue.guard(() async {
-      final policy = await ref
-          .read(downloadSelectionPolicyApiProvider)
-          .getPolicy();
-      return DownloadSelectionPolicyState.fromPolicy(policy);
-    });
+    final next = await AsyncValue.guard(_fetchPolicy);
     if (ref.mounted) state = next;
+  }
+
+  void mutateDraft(
+    DownloadSelectionRulesDto Function(DownloadSelectionRulesDto rules)
+    transform,
+  ) {
+    final current = state.value;
+    if (current != null) updateDraft(transform(current.draft));
   }
 
   void updateDraft(DownloadSelectionRulesDto rules) {
@@ -111,10 +115,7 @@ class DownloadSelectionPolicy
       current.copyWith(
         draft: rules,
         hasVersionConflict: false,
-        preview: null,
-        isPreviewing: false,
-        previewError: null,
-        previewMovieNumber: null,
+        clearPreview: true,
       ),
     );
   }
@@ -127,10 +128,7 @@ class DownloadSelectionPolicy
       current.copyWith(
         draft: current.saved.rules,
         hasVersionConflict: false,
-        preview: null,
-        isPreviewing: false,
-        previewError: null,
-        previewMovieNumber: null,
+        clearPreview: true,
       ),
     );
   }
@@ -178,14 +176,7 @@ class DownloadSelectionPolicy
       return;
     }
     _previewGeneration++;
-    state = AsyncData(
-      current.copyWith(
-        preview: null,
-        isPreviewing: false,
-        previewError: null,
-        previewMovieNumber: null,
-      ),
-    );
+    state = AsyncData(current.copyWith(clearPreview: true));
   }
 
   Future<void> preview(String movieNumber, {String? inputMovieNumber}) async {
@@ -196,9 +187,8 @@ class DownloadSelectionPolicy
     final generation = ++_previewGeneration;
     state = AsyncData(
       current.copyWith(
-        preview: null,
+        clearPreview: true,
         isPreviewing: true,
-        previewError: null,
         previewMovieNumber: input,
       ),
     );
@@ -213,21 +203,21 @@ class DownloadSelectionPolicy
         latest.copyWith(
           preview: result,
           isPreviewing: false,
-          previewError: null,
+          clearPreviewError: true,
         ),
       );
     } catch (error) {
       if (!ref.mounted || generation != _previewGeneration) return;
       final latest = state.value;
       if (latest == null) return;
-      final l10n = ref.read(appLocalizationsProvider);
       state = AsyncData(
         latest.copyWith(
           isPreviewing: false,
-          previewError: apiErrorMessage(
+          previewError: ref.apiErrorMessage(
             error,
-            fallback: l10n.downloadSelectionPreviewFailed,
-            l10n: l10n,
+            fallback: ref
+                .read(appLocalizationsProvider)
+                .downloadSelectionPreviewFailed,
           ),
         ),
       );

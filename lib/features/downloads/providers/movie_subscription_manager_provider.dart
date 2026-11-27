@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -264,9 +262,7 @@ class MovieSubscriptionManager
   @override
   Future<String?> refresh() async {
     ref.invalidate(movieDownloadTasksProvider);
-    unawaited(
-      ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh(),
-    );
+    ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh();
     return super.refresh();
   }
 
@@ -282,50 +278,44 @@ class MovieSubscriptionManager
       if (movieIds.isEmpty) {
         return const MovieSubscriptionActionResult.success(0);
       }
-      final response = await ref
-          .read(movieSubscriptionsApiProvider)
-          .resetSearches(movieIds: movieIds);
-      await reload();
-      unawaited(
-        ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh(),
-      );
-      return MovieSubscriptionActionResult.success(response.resetCount);
-    } catch (error) {
-      return MovieSubscriptionActionResult.failure(_resetErrorMessage(error));
+      return await _runResetSearches(movieIds: movieIds);
     } finally {
       _setPending(movieNumber, pending: false);
     }
   }
 
   Future<MovieSubscriptionActionResult> resetAllExhausted() async {
-    final current = state.value;
-    if (current != null && current.isBatchRunning) {
+    if (state.value?.isBatchRunning ?? false) {
       return const MovieSubscriptionActionResult.success(0);
     }
     _setBatchAction(MovieSubscriptionBatchAction.resetAllExhausted);
     try {
-      final response = await ref
-          .read(movieSubscriptionsApiProvider)
-          .resetSearches();
-      unawaited(
-        ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh(),
-      );
-      await reload();
-      return MovieSubscriptionActionResult.success(response.resetCount);
-    } catch (error) {
-      return MovieSubscriptionActionResult.failure(_resetErrorMessage(error));
+      return await _runResetSearches();
     } finally {
       _setBatchAction(null);
     }
   }
 
-  String _resetErrorMessage(Object error) {
-    return ref.apiErrorMessage(
-      error,
-      fallback: ref
-          .read(appLocalizationsProvider)
-          .errorResetSubscriptionSearchFailed,
-    );
+  Future<MovieSubscriptionActionResult> _runResetSearches({
+    List<int>? movieIds,
+  }) async {
+    try {
+      final response = await ref
+          .read(movieSubscriptionsApiProvider)
+          .resetSearches(movieIds: movieIds);
+      ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh();
+      await reload();
+      return MovieSubscriptionActionResult.success(response.resetCount);
+    } catch (error) {
+      return MovieSubscriptionActionResult.failure(
+        ref.apiErrorMessage(
+          error,
+          fallback: ref
+              .read(appLocalizationsProvider)
+              .errorResetSubscriptionSearchFailed,
+        ),
+      );
+    }
   }
 
   Future<MovieSubscriptionToggleResult> unsubscribe(String movieNumber) async {
@@ -370,10 +360,10 @@ class MovieSubscriptionManager
     final current = state.value;
     if (current == null || current.isBatchRunning) return emptyResult;
     final requested = movieNumbers.toSet();
-    final targets = current.paged.items
-        .map((item) => item.movieNumber)
-        .where(requested.contains)
-        .toList(growable: false);
+    final targets = [
+      for (final item in current.paged.items)
+        if (requested.contains(item.movieNumber)) item.movieNumber,
+    ];
     if (targets.isEmpty) return emptyResult;
 
     _setBatchAction(MovieSubscriptionBatchAction.unsubscribe);
@@ -388,9 +378,10 @@ class MovieSubscriptionManager
         MovieSubscriptionSkipReason.hasMedia,
       );
       final skipped = <String>{...skippedNotFound, ...skippedHasMedia};
-      final accepted = targets
-          .where((number) => !skipped.contains(number))
-          .toList(growable: false);
+      final accepted = [
+        for (final number in targets)
+          if (!skipped.contains(number)) number,
+      ];
 
       _removeRows(accepted.toSet());
       if (accepted.isNotEmpty) {
@@ -447,9 +438,7 @@ class MovieSubscriptionManager
         if (!change.isSubscribed) change.movieNumber,
     };
     if (removed.isNotEmpty) _removeRows(removed);
-    unawaited(
-      ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh(),
-    );
+    ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh();
   }
 
   void _removeRows(Set<String> movieNumbers) {
@@ -462,10 +451,7 @@ class MovieSubscriptionManager
       (item) => movieNumbers.contains(item.movieNumber),
     );
     state = AsyncData(
-      current.copyWith(
-        paged: identical(nextPaged, current.paged) ? current.paged : nextPaged,
-        pendingMovieNumbers: nextPending,
-      ),
+      current.copyWith(paged: nextPaged, pendingMovieNumbers: nextPending),
     );
   }
 

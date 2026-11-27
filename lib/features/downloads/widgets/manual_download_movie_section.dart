@@ -90,7 +90,6 @@ class ManualDownloadMovieResolver extends ChangeNotifier {
 
   ManualDownloadMovieResolution get resolution => _resolution;
   bool get isResolving => _resolution is ManualDownloadMovieResolving;
-  bool get isResolved => _resolution is ManualDownloadMovieResolved;
 
   String? get resolvedMovieNumber => switch (_resolution) {
     ManualDownloadMovieResolved(:final movie) => movie.movieNumber,
@@ -281,27 +280,26 @@ class ManualDownloadMovieResolver extends ChangeNotifier {
     List<MovieListItemDto> items,
     String query,
   ) {
-    final matches = items
-        .where(
-          (movie) => isExactMovieNumberMatch(
-            storedMovieNumber: movie.movieNumber,
-            query: query,
-          ),
-        )
-        .toList(growable: false);
-    if (matches.isEmpty) return null;
     final queryUpper = query.trim().toUpperCase();
-    for (final movie in matches) {
+    MovieListItemDto? fallback;
+    for (final movie in items) {
+      if (!isExactMovieNumberMatch(
+        storedMovieNumber: movie.movieNumber,
+        query: query,
+      )) {
+        continue;
+      }
       if (movie.movieNumber.trim().toUpperCase() == queryUpper) return movie;
+      fallback ??= movie;
     }
-    return matches.first;
+    return fallback;
   }
 
   int _invalidate() {
     final version = ++_version;
     final active = _activeSearch;
     _activeSearch = null;
-    if (active != null) unawaited(active.cancel());
+    active?.cancel();
     return version;
   }
 
@@ -333,46 +331,40 @@ class ManualDownloadMovieResolutionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    return switch (resolution) {
-      ManualDownloadMovieIdle() => const SizedBox.shrink(),
-      ManualDownloadMovieResolving(:final message) => Padding(
-        padding: EdgeInsets.only(top: spacing.sm),
-        child: Row(
-          key: const Key('manual-download-movie-resolution-loading'),
-          children: [
-            const AppInlineSpinner(),
-            SizedBox(width: spacing.sm),
-            Expanded(child: Text(message, style: context.appText.captionMuted)),
-          ],
-        ),
+    final Widget? content = switch (resolution) {
+      ManualDownloadMovieIdle() => null,
+      ManualDownloadMovieResolving(:final message) => Row(
+        key: const Key('manual-download-movie-resolution-loading'),
+        children: [
+          const AppInlineSpinner(),
+          SizedBox(width: spacing.sm),
+          Expanded(child: Text(message, style: context.appText.captionMuted)),
+        ],
       ),
-      ManualDownloadMovieFailed(:final message) => Padding(
-        padding: EdgeInsets.only(top: spacing.sm),
-        child: AppInlineErrorBanner(
-          key: const Key('manual-download-movie-resolution-error'),
-          message: message,
-          tone: AppInlineErrorTone.error,
-        ),
+      ManualDownloadMovieFailed(:final message) => AppInlineErrorBanner(
+        key: const Key('manual-download-movie-resolution-error'),
+        message: message,
+        tone: AppInlineErrorTone.error,
       ),
-      ManualDownloadMovieResolved(:final movie, :final source) => Padding(
-        padding: EdgeInsets.only(top: spacing.sm),
-        child: _ResolvedMovieCard(movie: movie, source: source),
-      ),
+      ManualDownloadMovieResolved(:final movie, :final source) =>
+        _buildResolvedCard(context, movie, source),
     };
+    if (content == null) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: spacing.sm),
+      child: content,
+    );
   }
-}
 
-class _ResolvedMovieCard extends StatelessWidget {
-  const _ResolvedMovieCard({required this.movie, required this.source});
-
-  final ManualDownloadMovieSummary movie;
-  final ManualDownloadMovieSource source;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildResolvedCard(
+    BuildContext context,
+    ManualDownloadMovieSummary movie,
+    ManualDownloadMovieSource source,
+  ) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final coverUrl = movie.coverUrl ?? '';
+    final title = movie.title.trim();
     return Container(
       key: const Key('manual-download-movie-resolution-card'),
       padding: EdgeInsets.all(spacing.md),
@@ -437,9 +429,7 @@ class _ResolvedMovieCard extends StatelessWidget {
                 ),
                 SizedBox(height: spacing.xs),
                 Text(
-                  movie.title.trim().isEmpty
-                      ? l10n.downloadUnknownTitle
-                      : movie.title.trim(),
+                  title.isEmpty ? l10n.downloadUnknownTitle : title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.caption,

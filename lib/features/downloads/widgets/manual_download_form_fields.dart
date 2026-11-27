@@ -104,14 +104,13 @@ class ManualDownloadClientField extends ConsumerWidget {
       label: showLabel ? l10n.downloadClientLabel : null,
       value: selectedClient?.id,
       placeholder: l10n.downloadSelectClient,
-      items: clients
-          .map(
-            (client) => DropdownMenuItem<int?>(
-              value: client.id,
-              child: Text(client.name, overflow: TextOverflow.ellipsis),
-            ),
-          )
-          .toList(growable: false),
+      items: [
+        for (final client in clients)
+          DropdownMenuItem<int?>(
+            value: client.id,
+            child: Text(client.name, overflow: TextOverflow.ellipsis),
+          ),
+      ],
       onChanged: isSubmitting
           ? null
           : (value) => onClientChanged(value, clients),
