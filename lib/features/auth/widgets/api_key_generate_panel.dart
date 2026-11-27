@@ -14,9 +14,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 
 /// 生成 API 密钥：先填备注名后生成，生成成功后切换为一次性明文展示与复制。
 class ApiKeyGeneratePanel extends ConsumerStatefulWidget {
-  const ApiKeyGeneratePanel({super.key, required this.keyPrefix});
-
-  final String keyPrefix;
+  const ApiKeyGeneratePanel({super.key});
 
   @override
   ConsumerState<ApiKeyGeneratePanel> createState() =>
@@ -24,12 +22,10 @@ class ApiKeyGeneratePanel extends ConsumerStatefulWidget {
 }
 
 class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
-  final TextEditingController _nameController = TextEditingController();
+  final _nameController = TextEditingController();
   bool _isGenerating = false;
   String? _errorMessage;
   ApiKeyCreatedDto? _created;
-
-  Key _key(String suffix) => Key('${widget.keyPrefix}-api-key-$suffix');
 
   @override
   void dispose() {
@@ -78,80 +74,64 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
 
   @override
   Widget build(BuildContext context) {
-    final created = _created;
-    return created == null
-        ? _buildForm(context)
-        : _buildResult(context, created);
-  }
-
-  Widget _buildForm(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final isDrawer = AppAdaptiveModalShellScope.maybeIsDrawer(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.apiKeyGenerateTitle, style: context.appText.subtitle),
-        SizedBox(height: spacing.md),
-        AppTextField(
-          controller: _nameController,
-          label: l10n.apiKeyNameLabel,
-          hintText: l10n.apiKeyNameHint,
-          enabled: !_isGenerating,
-          onFieldSubmitted: (_) => _generate(),
-        ),
-        if (_errorMessage != null) ...[
-          SizedBox(height: spacing.sm),
-          Text(_errorMessage!, style: context.appText.captionError),
-        ],
-        SizedBox(height: spacing.lg),
-        AppModalActionRow(
-          submitLabel: l10n.apiKeyGenerateAction,
-          showCancel: false,
-          equalWidth: isDrawer,
-          isSubmitting: _isGenerating,
-          onSubmit: _generate,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildResult(BuildContext context, ApiKeyCreatedDto created) {
     final spacing = context.appSpacing;
     final colors = context.appColors;
     final l10n = AppLocalizations.of(context);
+    final created = _created;
+
+    if (created == null) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.apiKeyGenerateTitle, style: context.appText.subtitle),
+          SizedBox(height: spacing.md),
+          AppTextField(
+            controller: _nameController,
+            label: l10n.apiKeyNameLabel,
+            hintText: l10n.apiKeyNameHint,
+            enabled: !_isGenerating,
+            onFieldSubmitted: (_) => _generate(),
+          ),
+          if (_errorMessage != null) ...[
+            SizedBox(height: spacing.sm),
+            Text(_errorMessage!, style: context.appText.captionError),
+          ],
+          SizedBox(height: spacing.lg),
+          AppModalActionRow(
+            submitLabel: l10n.apiKeyGenerateAction,
+            showCancel: false,
+            equalWidth: AppAdaptiveModalShellScope.maybeIsDrawer(context),
+            isSubmitting: _isGenerating,
+            onSubmit: _generate,
+          ),
+        ],
+      );
+    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.apiKeyGeneratedTitle, style: context.appText.subtitle),
         SizedBox(height: spacing.md),
-        Container(
-          padding: EdgeInsets.all(spacing.md),
-          decoration: BoxDecoration(
-            color: colors.warningSurface,
-            borderRadius: context.appRadius.mdBorder,
-            border: Border.all(
-              color: context.appTextPalette.warning.withValues(alpha: 0.2),
-            ),
-          ),
+        _boxedText(
+          context,
+          backgroundColor: colors.warningSurface,
+          borderColor: context.appTextPalette.warning.withValues(alpha: 0.2),
           child: Text(
             l10n.apiKeyOnlyOnceNotice,
             style: context.appText.captionWarning,
           ),
         ),
         SizedBox(height: spacing.md),
-        Container(
-          padding: EdgeInsets.all(spacing.md),
-          decoration: BoxDecoration(
-            color: colors.surfaceMuted,
-            borderRadius: context.appRadius.mdBorder,
-            border: Border.all(color: colors.borderSubtle),
-          ),
+        _boxedText(
+          context,
+          backgroundColor: colors.surfaceMuted,
+          borderColor: colors.borderSubtle,
           child: SelectableText(
             created.key,
-            key: _key('secret-text'),
+            key: const Key('api-key-secret-text'),
             style: context.appText.caption.copyWith(
               color: context.appTextPalette.primary,
             ),
@@ -159,19 +139,19 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
         ),
         SizedBox(height: spacing.lg),
         Row(
+          spacing: spacing.md,
           children: [
             Expanded(
               child: AppButton(
-                key: _key('copy-button'),
+                key: const Key('api-key-copy-button'),
                 label: l10n.commonCopy,
                 icon: const Icon(Icons.copy_rounded),
                 onPressed: () => _copyKey(created.key),
               ),
             ),
-            SizedBox(width: spacing.md),
             Expanded(
               child: AppButton(
-                key: _key('done-button'),
+                key: const Key('api-key-done-button'),
                 label: l10n.commonDone,
                 variant: AppButtonVariant.primary,
                 onPressed: () => Navigator.of(context).pop(),
@@ -180,6 +160,23 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _boxedText(
+    BuildContext context, {
+    required Color backgroundColor,
+    required Color borderColor,
+    required Widget child,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(context.appSpacing.md),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: context.appRadius.mdBorder,
+        border: Border.all(color: borderColor),
+      ),
+      child: child,
     );
   }
 }

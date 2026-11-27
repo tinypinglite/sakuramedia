@@ -34,6 +34,7 @@ void main() {
         // invalidateOnSessionChange 会 watch sessionStoreProvider，必须 override。
         sessionStoreProvider.overrideWithValue(sessionStore),
         accountApiProvider.overrideWithValue(bundle.accountApi),
+        authApiProvider.overrideWithValue(bundle.authApi),
       ],
       retry: (_, __) => null,
     );
@@ -281,6 +282,63 @@ void main() {
     });
     expect(container.read(accountProfileProvider).account?.username, 'account');
     expect(fetches, 3);
+  });
+
+  test(
+    'changePassword updates password and refreshes token silently',
+    () async {
+      _enqueueAccount(bundle, username: 'account');
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/account/password',
+        statusCode: 204,
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/auth/tokens',
+        statusCode: 200,
+        body: <String, dynamic>{
+          'access_token': 'new-access',
+          'refresh_token': 'new-refresh',
+          'expires_at': '2026-03-11T12:00:00Z',
+          'user': <String, dynamic>{'username': 'account'},
+        },
+      );
+
+      await _pumpUntilAccountLoaded();
+      final result = await container
+          .read(accountProfileProvider.notifier)
+          .changePassword(currentPassword: 'old-pwd', newPassword: 'new-pwd');
+
+      expect(result.ok, isTrue);
+      expect(sessionStore.accessToken, 'new-access');
+      expect(await bundle.credentialStore.readPassword(), 'new-pwd');
+    },
+  );
+
+  test('changePassword reports relogin failure without throwing', () async {
+    _enqueueAccount(bundle, username: 'account');
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/account/password',
+      statusCode: 204,
+    );
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/auth/tokens',
+      statusCode: 401,
+      body: <String, dynamic>{
+        'error': <String, dynamic>{'code': 'invalid', 'message': 'failed'},
+      },
+    );
+
+    await _pumpUntilAccountLoaded();
+    final result = await container
+        .read(accountProfileProvider.notifier)
+        .changePassword(currentPassword: 'old-pwd', newPassword: 'new-pwd');
+
+    expect(result.ok, isFalse);
+    expect(result.message, '密码已修改，但新密码登录校验失败，请重新登录确认');
   });
 }
 

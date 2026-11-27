@@ -112,6 +112,43 @@ class AccountProfile extends Notifier<AccountProfileState> {
       return false;
     }
   }
+
+  /// 修改密码并用新密码静默校验重登；失败时返回错误文案供 UI 提示。
+  Future<({bool ok, String message})> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final l10n = ref.read(appLocalizationsProvider);
+    final accountApi = ref.read(accountApiProvider);
+    try {
+      final cachedName = state.account?.username.trim() ?? '';
+      final username = cachedName.isNotEmpty
+          ? cachedName
+          : (await accountApi.getAccount()).username.trim();
+      await accountApi.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
+      );
+      try {
+        await ref
+            .read(authApiProvider)
+            .createToken(username: username, password: newPassword);
+      } catch (_) {
+        // 密码已修改成功，仅静默换取新凭据失败，提示用户手动重新登录。
+        return (ok: false, message: l10n.accountPasswordChangedReloginFailed);
+      }
+      return (ok: true, message: l10n.accountPasswordChangedRelogin);
+    } catch (error) {
+      return (
+        ok: false,
+        message: apiErrorMessage(
+          error,
+          fallback: l10n.errorChangePasswordFailed,
+          l10n: l10n,
+        ),
+      );
+    }
+  }
 }
 
 /// 把账号资料相关的错误翻译成用户可读文案，特化 `username_conflict`。

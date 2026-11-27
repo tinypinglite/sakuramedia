@@ -44,11 +44,4 @@ class AuthApi {
     );
     return dto;
   }
-
-  Future<AuthTokensDto> login({
-    required String username,
-    required String password,
-  }) {
-    return createToken(username: username, password: password);
-  }
 }

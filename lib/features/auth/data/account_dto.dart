@@ -1,3 +1,5 @@
+import 'package:sakuramedia/core/json/json_parse.dart';
+
 class AccountDto {
   const AccountDto({
     required this.username,
@@ -15,8 +17,8 @@ class AccountDto {
     return AccountDto(
       username: json['username'] as String? ?? '',
       language: json['language'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
-      lastLoginAt: DateTime.tryParse(json['last_login_at'] as String? ?? ''),
+      createdAt: asDateTime(json['created_at']),
+      lastLoginAt: asDateTime(json['last_login_at']),
     );
   }
 }
@@ -46,8 +48,8 @@ class ApiKeyDto {
       id: json['id'] as int? ?? 0,
       name: json['name'] as String? ?? '',
       keyHint: json['key_hint'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
-      lastUsedAt: DateTime.tryParse(json['last_used_at'] as String? ?? ''),
+      createdAt: asDateTime(json['created_at']),
+      lastUsedAt: asDateTime(json['last_used_at']),
       recoverable: json['recoverable'] as bool? ?? false,
       hasRecoverableFlag: json.containsKey('recoverable'),
     );
