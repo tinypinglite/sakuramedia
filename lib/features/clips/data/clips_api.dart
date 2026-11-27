@@ -105,6 +105,6 @@ class ClipsApi {
     final response = await _apiClient.getList(
       '/media-clips/$clipId/thumbnails',
     );
-    return response.map(MediaClipThumbnailDto.fromJson).toList(growable: false);
+    return response.map(MediaClipThumbnailDto.fromJson).toList();
   }
 }

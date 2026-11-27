@@ -21,8 +21,6 @@ class ClipCollectionDetailState {
   final ClipCollectionDto collection;
   final List<MediaClipDto> clips;
 
-  bool get isEmpty => clips.isEmpty;
-
   ClipCollectionDetailState copyWith({
     ClipCollectionDto? collection,
     List<MediaClipDto>? clips,
@@ -131,9 +129,7 @@ class ClipCollectionDetail extends AsyncNotifier<ClipCollectionDetailState>
     ClipCollectionDetailState current,
     int clipId,
   ) {
-    final next = current.clips
-        .where((clip) => clip.clipId != clipId)
-        .toList(growable: false);
+    final next = current.clips.where((clip) => clip.clipId != clipId).toList();
     if (next.length == current.clips.length) {
       return current;
     }

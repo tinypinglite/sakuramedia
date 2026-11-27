@@ -6,54 +6,6 @@ import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 
-/// 时刻筛选所有 section 的纵向 Column：内容类型 + 排序。
-class MomentFilterSectionGroup extends StatelessWidget {
-  const MomentFilterSectionGroup({
-    super.key,
-    required this.kindFilter,
-    required this.sortOrder,
-    required this.onKindChanged,
-    required this.onSortChanged,
-    this.keyPrefix = 'moments',
-  });
-
-  final MomentKindFilter kindFilter;
-  final MomentSortOrder sortOrder;
-  final ValueChanged<MomentKindFilter> onKindChanged;
-  final ValueChanged<MomentSortOrder> onSortChanged;
-  final String keyPrefix;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AppFilterOptionSection<MomentKindFilter>(
-          title: l10n.momentFilterKindTitle,
-          options: MomentKindFilter.values,
-          selectedValue: kindFilter,
-          optionKeyBuilder: (value) => Key('$keyPrefix-kind-${value.apiValue}'),
-          labelBuilder: (value) => value.label(l10n),
-          onSelected: onKindChanged,
-        ),
-        SizedBox(height: context.appSpacing.lg),
-        AppFilterOptionSection<MomentSortOrder>(
-          title: l10n.momentFilterSortTitle,
-          options: MomentSortOrder.values,
-          selectedValue: sortOrder,
-          optionKeyBuilder: (value) => Key(
-            '$keyPrefix-sort-'
-            '${value == MomentSortOrder.latest ? 'latest' : 'earliest'}',
-          ),
-          labelBuilder: (value) => value.label(l10n),
-          onSelected: onSortChanged,
-        ),
-      ],
-    );
-  }
-}
-
 /// 弹出移动端时刻筛选底部抽屉，即时生效。
 ///
 /// 类型与排序都是必选其一、没有「恢复默认」语义，故不带 footer。
@@ -86,13 +38,35 @@ Future<void> showMobileMomentFilterDrawer(
         }
         previous = next;
       },
-      contentBuilder: (context, local, onApply) => MomentFilterSectionGroup(
-        kindFilter: local.kindFilter,
-        sortOrder: local.sortOrder,
-        onKindChanged: (next) => onApply(local.copyWith(kindFilter: next)),
-        onSortChanged: (next) => onApply(local.copyWith(sortOrder: next)),
-        keyPrefix: keyPrefix,
-      ),
+      contentBuilder: (context, local, onApply) {
+        final l10n = AppLocalizations.of(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppFilterOptionSection<MomentKindFilter>(
+              title: l10n.momentFilterKindTitle,
+              options: MomentKindFilter.values,
+              selectedValue: local.kindFilter,
+              optionKeyBuilder: (value) =>
+                  Key('$keyPrefix-kind-${value.apiValue}'),
+              labelBuilder: (value) => value.label(l10n),
+              onSelected: (next) => onApply(local.copyWith(kindFilter: next)),
+            ),
+            SizedBox(height: context.appSpacing.lg),
+            AppFilterOptionSection<MomentSortOrder>(
+              title: l10n.momentFilterSortTitle,
+              options: MomentSortOrder.values,
+              selectedValue: local.sortOrder,
+              optionKeyBuilder: (value) => Key(
+                '$keyPrefix-sort-'
+                '${value == MomentSortOrder.latest ? 'latest' : 'earliest'}',
+              ),
+              labelBuilder: (value) => value.label(l10n),
+              onSelected: (next) => onApply(local.copyWith(sortOrder: next)),
+            ),
+          ],
+        );
+      },
     ),
   );
 }

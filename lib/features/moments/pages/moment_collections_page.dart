@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -124,11 +122,7 @@ class _MomentCollectionsContentState
   @override
   Widget build(BuildContext context) {
     ref.listen(momentCollectionMutationEventsProvider, (_, next) {
-      if (next.value != null) {
-        unawaited(
-          ref.read(momentCollectionsOverviewProvider.notifier).refresh(),
-        );
-      }
+      if (next.value != null) _refresh();
     });
 
     final l10n = AppLocalizations.of(context);

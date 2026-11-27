@@ -17,10 +17,6 @@ class ClipsFilter {
 
   final String sort;
 
-  bool get isDefault => sort == defaultSort;
-
-  ClipsFilter copyWith({String? sort}) => ClipsFilter(sort: sort ?? this.sort);
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) || (other is ClipsFilter && other.sort == sort);
@@ -114,7 +110,7 @@ class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
 
   /// 顶栏按钮切排序：值对象 `==` 短路，避免同值触发无谓请求。
   Future<void> applySort(String sort) =>
-      applyFilterState(activeFilter.copyWith(sort: sort));
+      applyFilterState(ClipsFilter(sort: sort));
 
   /// ClipMutation 广播补丁：从已加载列表中就地移除（同步扣 total / 重算 hasMore）。
   void removeClip(int clipId) {

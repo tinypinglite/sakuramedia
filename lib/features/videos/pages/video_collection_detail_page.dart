@@ -1,14 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
-import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_collection_detail_provider.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
@@ -37,8 +37,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 const _collectionDetailBatchOperations = <BatchOperationType>[
@@ -72,7 +70,7 @@ class VideoCollectionDetailContent extends ConsumerStatefulWidget {
 class _VideoCollectionDetailContentState
     extends ConsumerState<VideoCollectionDetailContent>
     with MultiSelectStateMixin<VideoCollectionDetailContent, int> {
-  late final ScrollController _itemsScrollController;
+  final _itemsScrollController = ScrollController();
   final _listHeaderKey = GlobalKey();
 
   AsyncNotifierProvider<VideoCollectionDetail, VideoCollectionDetailState>
@@ -94,14 +92,8 @@ class _VideoCollectionDetailContentState
           .value
           ?.items
           .map((item) => item.video.id)
-          .toList(growable: false) ??
+          .toList() ??
       const <int>[];
-
-  @override
-  void initState() {
-    super.initState();
-    _itemsScrollController = ScrollController();
-  }
 
   @override
   void dispose() {
@@ -113,27 +105,15 @@ class _VideoCollectionDetailContentState
   Widget build(BuildContext context) {
     final async = ref.watch(_providerRef);
     final state = async.value;
-    final notifier = ref.read(_providerRef.notifier);
     if (_isMobile) {
-      _reportTitle(state);
+      _reportTitle(state?.collection.name);
     }
 
-    final content = _buildContent(context, async);
-    if (_isMobile) {
-      return content;
-    }
-    return AppPageRefreshScope(onRefresh: notifier.refresh, child: content);
-  }
-
-  Widget _buildContent(
-    BuildContext context,
-    AsyncValue<VideoCollectionDetailState> async,
-  ) {
-    final state = async.value;
+    final Widget content;
     final isLoading = async.isLoading && state == null;
     if (!isLoading && async.hasError && state == null) {
       final l10n = AppLocalizations.of(context);
-      return AppErrorState(
+      content = AppErrorState(
         title: l10n.baseActionFailed,
         message: apiErrorMessage(
           async.error!,
@@ -142,199 +122,151 @@ class _VideoCollectionDetailContentState
         ),
         onRetry: () => ref.read(_providerRef.notifier).refresh(),
       );
-    }
-    if (!isLoading && state == null) {
-      return const SizedBox.shrink();
+    } else if (!isLoading && state == null) {
+      content = const SizedBox.shrink();
+    } else {
+      final displayState = isLoading
+          ? videoCollectionDetailPlaceholder()
+          : state!;
+      content = AppSkeletonizer(
+        enabled: isLoading,
+        child: _buildLayout(context, displayState),
+      );
     }
 
-    final displayState = isLoading
-        ? videoCollectionDetailPlaceholder()
-        : state!;
-    final hasListHeader =
-        displayState.items.isNotEmpty || !displayState.filterUpdate.isIdle;
-    return AppSkeletonizer(
-      enabled: isLoading,
-      child: _isMobile
-          ? _buildMobileLayout(
-              context,
-              displayState,
-              hasListHeader: hasListHeader,
-            )
-          : _buildDesktopLayout(
-              context,
-              displayState,
-              hasListHeader: hasListHeader,
-            ),
+    if (_isMobile) return content;
+    return AppPageRefreshScope(
+      onRefresh: ref.read(_providerRef.notifier).refresh,
+      child: content,
     );
   }
 
-  Widget _buildDesktopLayout(
-    BuildContext context,
-    VideoCollectionDetailState state, {
-    required bool hasListHeader,
-  }) {
+  Widget _buildLayout(BuildContext context, VideoCollectionDetailState state) {
+    final spacing = context.appSpacing;
+    final hasListHeader = state.items.isNotEmpty || !state.filterUpdate.isIdle;
+    final submitting = selectionMode
+        ? watchBatchOperationSubmitting(ref, _collectionDetailBatchOperations)
+        : false;
+    final header = selectionMode
+        ? _buildSelectionHeader(context, state, submitting: submitting)
+        : _buildListHeader(context, state);
+    final bodySlivers = _buildBodySlivers(context, state);
     final description = state.collection.description.trim();
+
+    final List<Widget> slivers;
+    if (_isMobile) {
+      final heroSlivers = <Widget>[
+        SliverToBoxAdapter(child: _buildMobileHero(context, state)),
+        SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
+      ];
+      slivers = hasListHeader
+          ? <Widget>[
+              AppPinnedSliverSection(
+                headerKey: _listHeaderKey,
+                before: heroSlivers,
+                header: header,
+                headerBottomSpacing: spacing.md,
+                after: bodySlivers,
+              ),
+            ]
+          : <Widget>[...heroSlivers, ...bodySlivers];
+    } else {
+      slivers = bodySlivers;
+    }
+
     return Column(
       key: Key('${widget.keyPrefix}-detail-page'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: _isMobile
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
-        if (!hasListHeader) _buildTitleBlock(context, state),
-        if (hasListHeader)
-          selectionMode
-              ? _buildSelectionHeader(context, state)
-              : _buildDesktopGlassListHeader(context, state),
-        if (hasListHeader && !selectionMode && description.isNotEmpty) ...[
-          SizedBox(height: context.appSpacing.sm),
-          Text(description, style: context.appText.bodySoft),
+        if (!_isMobile) ...[
+          if (!hasListHeader)
+            Text(
+              state.collection.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.appText.title,
+            )
+          else
+            header,
+          if ((!hasListHeader || !selectionMode) && description.isNotEmpty) ...[
+            SizedBox(height: spacing.sm),
+            Text(description, style: context.appText.bodySoft),
+          ],
+          SizedBox(height: spacing.lg),
         ],
-        SizedBox(height: context.appSpacing.lg),
         Expanded(
           child: AppFilterResultLoadingOverlay(
             surfaceColor:
-                widget.surfaceColor ?? context.appColors.surfaceElevated,
+                widget.surfaceColor ??
+                (_isMobile
+                    ? context.appColors.surfaceCard
+                    : context.appColors.surfaceElevated),
             isLoading: state.filterUpdate.isLoading,
             hasPreviousItems: state.items.isNotEmpty,
             child: CustomScrollView(
+              key: _isMobile ? Key('${widget.keyPrefix}-detail-scroll') : null,
               controller: _itemsScrollController,
-              slivers: _buildBodySlivers(context, state),
+              slivers: slivers,
             ),
           ),
         ),
+        if (_isMobile && selectionMode)
+          _buildBatchBar(context, submitting: submitting),
       ],
     );
   }
 
-  Widget _buildMobileLayout(
-    BuildContext context,
-    VideoCollectionDetailState state, {
-    required bool hasListHeader,
-  }) {
-    final spacing = context.appSpacing;
-    final heroSlivers = <Widget>[
-      SliverToBoxAdapter(
-        child: _MobileCollectionHero(
-          state: state,
-          onPlayAll: state.items.isEmpty ? null : () => _playFrom(0),
-        ),
-      ),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
-    ];
-    return Column(
-      key: Key('${widget.keyPrefix}-detail-page'),
-      children: [
-        Expanded(
-          child: AppFilterResultLoadingOverlay(
-            surfaceColor: widget.surfaceColor ?? context.appColors.surfaceCard,
-            isLoading: state.filterUpdate.isLoading,
-            hasPreviousItems: state.items.isNotEmpty,
-            child: CustomScrollView(
-              key: Key('${widget.keyPrefix}-detail-scroll'),
-              controller: _itemsScrollController,
-              slivers: hasListHeader
-                  ? <Widget>[
-                      AppPinnedSliverSection(
-                        headerKey: _listHeaderKey,
-                        before: heroSlivers,
-                        header: selectionMode
-                            ? _buildSelectionHeader(context, state)
-                            : _buildMobileListHeader(context, state),
-                        headerBottomSpacing: spacing.md,
-                        after: _buildBodySlivers(context, state),
-                      ),
-                    ]
-                  : <Widget>[
-                      ...heroSlivers,
-                      ..._buildBodySlivers(context, state),
-                    ],
-            ),
-          ),
-        ),
-        if (selectionMode) _buildBatchBar(context, state),
-      ],
-    );
-  }
-
-  Widget _buildTitleBlock(
-    BuildContext context,
-    VideoCollectionDetailState state,
-  ) {
-    final description = state.collection.description.trim();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          state.collection.name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.appText.title,
-        ),
-        if (description.isNotEmpty) ...[
-          SizedBox(height: context.appSpacing.sm),
-          Text(description, style: context.appText.bodySoft),
-        ],
-      ],
-    );
-  }
-
-  void _reportTitle(VideoCollectionDetailState? state) {
-    final name = state?.collection.name.trim() ?? '';
-    if (name.isEmpty) {
-      return;
-    }
+  void _reportTitle(String? rawName) {
+    final name = rawName?.trim() ?? '';
+    if (name.isEmpty) return;
     final notifier = AppMobileSubpageTitle.read(context);
-    if (notifier == null || notifier.value == name) {
-      return;
-    }
+    if (notifier == null || notifier.value == name) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        notifier.value = name;
-      }
+      if (mounted) notifier.value = name;
     });
   }
 
-  int _displayItemCount(VideoCollectionDetailState state) =>
-      state.collection.itemCount == 0
-      ? state.items.length
-      : state.collection.itemCount;
-
-  Widget _buildMobileListHeader(
+  Widget _buildListHeader(
     BuildContext context,
     VideoCollectionDetailState state,
   ) {
     final l10n = AppLocalizations.of(context);
-    return AppMobileListHeader(
-      leading: AppMobileHeaderText(
-        key: Key('${widget.keyPrefix}-total'),
-        countLabel: l10n.videoCollectionVideoCount(_displayItemCount(state)),
-      ),
-      actions: <Widget>[
-        _buildSortMenuButton(context, state.sort),
-        if (state.items.isNotEmpty)
-          AppGlassIconButton(
-            key: const Key('mobile-video-collection-play-all-button'),
-            tooltip: l10n.videoPlayAll,
-            icon: Icons.play_arrow_rounded,
-            onPressed: () => _playFrom(0),
-          ),
-        AppGlassIconButton(
-          key: Key('${widget.keyPrefix}-enter-selection-button'),
-          tooltip: l10n.videoSelect,
-          icon: Icons.check_circle_outline,
-          onPressed: enterSelection,
+    final itemCount = state.collection.itemCount == 0
+        ? state.items.length
+        : state.collection.itemCount;
+    final countLabel = l10n.videoCollectionVideoCount(itemCount);
+    final retrySort = ref.read(_providerRef.notifier).retrySort;
+
+    if (_isMobile) {
+      return AppMobileListHeader(
+        leading: AppMobileHeaderText(
+          key: Key('${widget.keyPrefix}-total'),
+          countLabel: countLabel,
         ),
-      ],
-      filterUpdate: state.filterUpdate,
-      hasPreviousFilterItems: state.items.isNotEmpty,
-      onRetryFilter: () =>
-          unawaited(ref.read(_providerRef.notifier).retrySort()),
-    );
-  }
+        actions: <Widget>[
+          _buildSortMenuButton(context, state.sort),
+          if (state.items.isNotEmpty)
+            AppGlassIconButton(
+              key: const Key('mobile-video-collection-play-all-button'),
+              tooltip: l10n.videoPlayAll,
+              icon: Icons.play_arrow_rounded,
+              onPressed: () => _playFrom(0),
+            ),
+          AppGlassIconButton(
+            key: Key('${widget.keyPrefix}-enter-selection-button'),
+            tooltip: l10n.videoSelect,
+            icon: Icons.check_circle_outline,
+            onPressed: enterSelection,
+          ),
+        ],
+        filterUpdate: state.filterUpdate,
+        hasPreviousFilterItems: state.items.isNotEmpty,
+        onRetryFilter: retrySort,
+      );
+    }
 
-  Widget _buildDesktopGlassListHeader(
-    BuildContext context,
-    VideoCollectionDetailState state,
-  ) {
-    final l10n = AppLocalizations.of(context);
     final collection = state.collection;
     return AppGlassListHeader(
       leading: Row(
@@ -360,7 +292,7 @@ class _VideoCollectionDetailContentState
               _buildSortMenuButton(context, state.sort),
               AppGlassHeaderText(
                 key: Key('${widget.keyPrefix}-total'),
-                label: l10n.videoCollectionVideoCount(_displayItemCount(state)),
+                label: countLabel,
               ),
             ],
           ),
@@ -386,8 +318,7 @@ class _VideoCollectionDetailContentState
       ),
       filterUpdate: state.filterUpdate,
       hasPreviousFilterItems: state.items.isNotEmpty,
-      onRetryFilter: () =>
-          unawaited(ref.read(_providerRef.notifier).retrySort()),
+      onRetryFilter: retrySort,
     );
   }
 
@@ -442,15 +373,13 @@ class _VideoCollectionDetailContentState
 
   Widget _buildSelectionHeader(
     BuildContext context,
-    VideoCollectionDetailState state,
-  ) {
+    VideoCollectionDetailState state, {
+    required bool submitting,
+  }) {
     final videoIds = state.items.map((it) => it.video.id);
     final hasSelection = selectedCount > 0;
+    final enabled = hasSelection && !submitting;
     final l10n = AppLocalizations.of(context);
-    final submitting = watchBatchOperationSubmitting(
-      ref,
-      _collectionDetailBatchOperations,
-    );
     return CollectionSelectionHeader(
       mobile: _isMobile,
       keyPrefix: widget.keyPrefix,
@@ -461,47 +390,39 @@ class _VideoCollectionDetailContentState
       deselectAllLabel: l10n.videoDeselectAll,
       countKey: Key('${widget.keyPrefix}-selection-count-text'),
       onToggleAll: () => toggleSelectAll(videoIds),
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          key: Key('${widget.keyPrefix}-batch-add-collection-button'),
-          label: l10n.videoAddToCollection,
-          icon: Icons.playlist_add_rounded,
-          isLoading: submitting && hasSelection,
-          onTap: hasSelection && !submitting
-              ? () => _batchAddToOtherCollection(state)
-              : null,
-        ),
-        AppGlassSelectionAction(
-          key: Key('${widget.keyPrefix}-batch-remove-button'),
-          label: l10n.videoRemoveFromCollectionTitle,
-          icon: Icons.playlist_remove_rounded,
-          isLoading: submitting && hasSelection,
-          onTap: hasSelection && !submitting ? () => _batchRemove(state) : null,
-        ),
-        AppGlassSelectionAction(
-          key: Key('${widget.keyPrefix}-batch-delete-button'),
-          label: l10n.videoDeleteTitle,
-          icon: Icons.delete_outline_rounded,
-          foregroundColor: context.appTextPalette.error,
-          isLoading: submitting && hasSelection,
-          onTap: hasSelection && !submitting ? () => _batchDelete(state) : null,
-        ),
-      ],
+      actions: _isMobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                key: Key('${widget.keyPrefix}-batch-add-collection-button'),
+                label: l10n.videoAddToCollection,
+                icon: Icons.playlist_add_rounded,
+                isLoading: submitting && hasSelection,
+                onTap: enabled ? _batchAddToOtherCollection : null,
+              ),
+              AppGlassSelectionAction(
+                key: Key('${widget.keyPrefix}-batch-remove-button'),
+                label: l10n.videoRemoveFromCollectionTitle,
+                icon: Icons.playlist_remove_rounded,
+                isLoading: submitting && hasSelection,
+                onTap: enabled ? _batchRemove : null,
+              ),
+              AppGlassSelectionAction(
+                key: Key('${widget.keyPrefix}-batch-delete-button'),
+                label: l10n.videoDeleteTitle,
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                isLoading: submitting && hasSelection,
+                onTap: enabled ? _batchDelete : null,
+              ),
+            ],
       onExitSelection: exitSelection,
     );
   }
 
-  Widget _buildBatchBar(
-    BuildContext context,
-    VideoCollectionDetailState state,
-  ) {
-    final hasSelection = selectedCount > 0;
+  Widget _buildBatchBar(BuildContext context, {required bool submitting}) {
     final l10n = AppLocalizations.of(context);
-    final submitting = watchBatchOperationSubmitting(
-      ref,
-      _collectionDetailBatchOperations,
-    );
-    final enabled = hasSelection && !submitting;
+    final enabled = selectedCount > 0 && !submitting;
     return AppSelectionBottomBar(
       key: Key('${widget.keyPrefix}-batch-bottom-bar'),
       actions: [
@@ -509,19 +430,19 @@ class _VideoCollectionDetailContentState
           key: Key('${widget.keyPrefix}-batch-add-collection-button'),
           label: l10n.videoAddToCollection,
           variant: AppButtonVariant.secondary,
-          onPressed: enabled ? () => _batchAddToOtherCollection(state) : null,
+          onPressed: enabled ? _batchAddToOtherCollection : null,
         ),
         AppButton(
           key: Key('${widget.keyPrefix}-batch-remove-button'),
           label: l10n.videoRemove,
           variant: AppButtonVariant.secondary,
-          onPressed: enabled ? () => _batchRemove(state) : null,
+          onPressed: enabled ? _batchRemove : null,
         ),
         AppButton(
           key: Key('${widget.keyPrefix}-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
-          onPressed: enabled ? () => _batchDelete(state) : null,
+          onPressed: enabled ? _batchDelete : null,
         ),
       ],
     );
@@ -550,11 +471,9 @@ class _VideoCollectionDetailContentState
       items: items,
       layout: AppAdaptiveCardGridLayout.masonry,
       tileAspect: (index) => items[index].video.coverAspectRatio,
-      itemBuilder: (context, item, _) => _buildMemberCard(context, item),
+      itemBuilder: (context, item, _) => _buildMemberCard(context, item.video),
     );
-    if (!_isMobile) {
-      return <Widget>[grid];
-    }
+    if (!_isMobile) return <Widget>[grid];
     return <Widget>[
       SliverPadding(
         padding: EdgeInsets.only(
@@ -565,8 +484,7 @@ class _VideoCollectionDetailContentState
     ];
   }
 
-  Widget _buildMemberCard(BuildContext context, VideoCollectionItemDto item) {
-    final video = item.video;
+  Widget _buildMemberCard(BuildContext context, VideoItemListItemDto video) {
     final prefix = widget.keyPrefix;
     return CollectionMemberCard(
       key: ValueKey<int>(video.id),
@@ -584,17 +502,17 @@ class _VideoCollectionDetailContentState
         () => _openMemberActions(context, video),
       ),
       menuKey: Key('$prefix-grid-menu-${video.id}'),
-      onPlay: _isMobile ? null : () => unawaited(_playSingle(video)),
+      onPlay: _isMobile ? null : () => _playSingle(video),
       playButtonKey: Key('$prefix-grid-play-${video.id}'),
       onThumbnails: _isMobile ? null : () => _openThumbnails(video.id),
       thumbnailsButtonKey: Key('$prefix-grid-thumbnails-${video.id}'),
       onAddToCollection: _isMobile
           ? null
-          : () => unawaited(_addToOtherCollection(video.id)),
+          : () => _addToOtherCollection(video.id),
       addToCollectionButtonKey: Key('$prefix-grid-add-collection-${video.id}'),
-      onRemove: _isMobile ? null : () => unawaited(_removeVideo(video.id)),
+      onRemove: _isMobile ? null : () => _removeVideo(video.id),
       removeButtonKey: Key('$prefix-grid-remove-${video.id}'),
-      onDelete: _isMobile ? null : () => unawaited(_deleteVideo(video)),
+      onDelete: _isMobile ? null : () => _deleteVideo(video),
       deleteButtonKey: Key('$prefix-grid-delete-${video.id}'),
       expandToParent: true,
       selectionMode: selectionMode,
@@ -602,285 +520,13 @@ class _VideoCollectionDetailContentState
     );
   }
 
-  void _openMemberActions(BuildContext context, VideoItemListItemDto video) {
-    final otherCollections = video.collections
-        .where((ref) => ref.id != widget.collectionId)
-        .toList(growable: false);
-    showVideoActions(
-      context,
-      video: video,
-      onPlay: () => unawaited(_playSingle(video)),
-      onThumbnails: () => _openThumbnails(video.id),
-      onRemoveFromCollection: () => unawaited(_removeVideo(video.id)),
-      onDelete: () => unawaited(_deleteVideo(video)),
-      collections: otherCollections,
-      onCollectionTap: (ref) => _isMobile
-          ? MobileRoutes.videoCollectionDetail(
-              collectionId: ref.id,
-            ).push(context)
-          : DesktopRoutes.videoCollectionDetail(
-              collectionId: ref.id,
-            ).push(context),
-      variant: _modalVariant,
-    );
-  }
-
-  void _openThumbnails(int videoId) {
-    if (_isMobile) {
-      MobileRoutes.videoThumbnail(videoId: videoId).push<void>(context);
-    } else {
-      DesktopRoutes.videoThumbnail(videoId: videoId).push(context);
-    }
-  }
-
-  Future<void> _playSingle(VideoItemListItemDto video) async {
-    if (await tryLaunchExternalVideoPlayback(
-      context,
-      videoId: video.id,
-      title: video.displayTitle(AppLocalizations.of(context)),
-    )) {
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-    if (_isMobile) {
-      await MobileRoutes.videoPlayer(videoId: video.id).push<void>(context);
-      return;
-    }
-    DesktopRoutes.videoPlayer(videoId: video.id).push(context);
-  }
-
-  Future<void> _removeVideo(int videoId) async {
-    final error = await ref.read(_providerRef.notifier).removeVideo(videoId);
-    if (!mounted) {
-      return;
-    }
-    if (error == null) {
-      _mutationBroadcaster.reportCollectionMembershipChanged(
-        videoId: videoId,
-        collectionId: widget.collectionId,
-      );
-    }
-    showToast(
-      error ?? AppLocalizations.of(context).videoRemovedFromCollection,
-      tone: error == null ? AppToastTone.success : AppToastTone.error,
-    );
-  }
-
-  Future<void> _deleteVideo(VideoItemListItemDto video) async {
-    final l10n = AppLocalizations.of(context);
-    final title = video.preferredTitle;
-    final label = title.isEmpty ? l10n.videoGenericVideo : '“$title”';
-    final notifier = ref.read(_providerRef.notifier);
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: l10n.videoDeleteTitle,
-      message: l10n.videoDeleteConfirmMessage(label),
-      danger: true,
-      confirmLabel: l10n.commonDelete,
-      confirmKey: Key('${widget.keyPrefix}-delete-confirm-button'),
-      dialogKey: _isMobile ? Key('${widget.keyPrefix}-delete-drawer') : null,
-      onConfirm: () => notifier.deleteVideo(video.id),
-      failureFallback: l10n.videoDeleteFailed,
-    );
-    if (!mounted || !confirmed) {
-      return;
-    }
-    _mutationBroadcaster.reportDeleted(video.id);
-    showToast(l10n.videoDeletedToast, tone: AppToastTone.success);
-  }
-
-  Future<void> _addToOtherCollection(int videoId) async {
-    final l10n = AppLocalizations.of(context);
-    final target = await showPickVideoCollectionDialog(
-      context,
-      presentation: _modalVariant,
-      excludedCollectionId: widget.collectionId,
-    );
-    if (!mounted || target == null) {
-      return;
-    }
-    try {
-      await ref
-          .read(videoCollectionsApiProvider)
-          .addVideoToCollection(collectionId: target.id, videoItemId: videoId);
-      if (!mounted) {
-        return;
-      }
-      _mutationBroadcaster.reportCollectionMembershipChanged(
-        videoId: videoId,
-        collectionId: target.id,
-      );
-      showToast(
-        l10n.videoAddedToCollection(target.name),
-        tone: AppToastTone.success,
-      );
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      showToast(
-        apiErrorMessage(
-          error,
-          fallback: l10n.videoAddToCollectionFailed,
-          l10n: l10n,
-        ),
-        tone: AppToastTone.error,
-      );
-    }
-  }
-
-  Future<void> _playFrom(int index) async {
-    final state = ref.read(_providerRef).value;
-    if (state == null) {
-      return;
-    }
-    final sort = state.sort.apiValue;
-    ref
-        .read(collectionPlaybackHandoffProvider)
-        .offerVideoItems(
-          collectionId: widget.collectionId,
-          sort: sort,
-          items: state.items,
-        );
-    if (_isMobile) {
-      MobileRoutes.videoCollectionPlay(
-        collectionId: widget.collectionId,
-        startIndex: index,
-        sort: sort,
-      ).push(context);
-      return;
-    }
-    DesktopRoutes.videoCollectionPlay(
-      collectionId: widget.collectionId,
-      startIndex: index,
-      sort: sort,
-    ).push(context);
-  }
-
-  List<int> _selectedIds(VideoCollectionDetailState state) => state.items
-      .where((it) => isSelected(it.video.id))
-      .map((it) => it.video.id)
-      .toList(growable: false);
-
-  Future<void> _submitBatch({
-    required BatchOperationType operation,
-    required List<int> ids,
-    int? targetCollectionId,
-  }) async {
-    final submitted = await submitBatchOperation(
-      context,
-      ref,
-      operation: operation,
-      targetCollectionId: targetCollectionId,
-      ids: ids,
-    );
-    if (mounted && submitted) {
-      exitSelection();
-    }
-  }
-
-  Future<void> _batchAddToOtherCollection(
+  Widget _buildMobileHero(
+    BuildContext context,
     VideoCollectionDetailState state,
-  ) async {
-    final ids = _selectedIds(state);
-    if (ids.isEmpty) {
-      return;
-    }
-    final target = await showPickVideoCollectionDialog(
-      context,
-      presentation: _modalVariant,
-      excludedCollectionId: widget.collectionId,
-    );
-    if (!mounted || target == null) {
-      return;
-    }
-    await _submitBatch(
-      operation: BatchOperationType.videoCollectionAdd,
-      targetCollectionId: target.id,
-      ids: ids,
-    );
-  }
-
-  Future<void> _confirmAndSubmitBatch(
-    VideoCollectionDetailState state, {
-    required String opKey,
-    required String title,
-    required String Function(int count) messageBuilder,
-    required String mobileConfirmLabel,
-    required BatchOperationType operation,
-    int? targetCollectionId,
-  }) async {
-    final ids = _selectedIds(state);
-    if (ids.isEmpty) {
-      return;
-    }
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: title,
-      message: messageBuilder(ids.length),
-      danger: true,
-      confirmLabel: _isMobile ? mobileConfirmLabel : l10n.videoConfirm,
-      confirmKey: Key(
-        _isMobile
-            ? '${widget.keyPrefix}-batch-$opKey-confirm-button'
-            : '${widget.keyPrefix}-batch-confirm-button',
-      ),
-      dialogKey: _isMobile
-          ? Key('${widget.keyPrefix}-batch-$opKey-drawer')
-          : null,
-      failureFallback: l10n.videoDeleteFailed,
-    );
-    if (!mounted || !confirmed) {
-      return;
-    }
-    await _submitBatch(
-      operation: operation,
-      targetCollectionId: targetCollectionId,
-      ids: ids,
-    );
-  }
-
-  Future<void> _batchRemove(VideoCollectionDetailState state) {
-    final l10n = AppLocalizations.of(context);
-    return _confirmAndSubmitBatch(
-      state,
-      opKey: 'remove',
-      title: l10n.videoRemoveFromCollectionTitle,
-      messageBuilder: l10n.videoBatchRemoveConfirmMessage,
-      mobileConfirmLabel: l10n.videoRemove,
-      operation: BatchOperationType.videoCollectionRemove,
-      targetCollectionId: widget.collectionId,
-    );
-  }
-
-  Future<void> _batchDelete(VideoCollectionDetailState state) {
-    final l10n = AppLocalizations.of(context);
-    return _confirmAndSubmitBatch(
-      state,
-      opKey: 'delete',
-      title: l10n.videoDeleteTitle,
-      messageBuilder: l10n.videoBatchDeleteConfirmMessage,
-      mobileConfirmLabel: l10n.commonDelete,
-      operation: BatchOperationType.videoDelete,
-    );
-  }
-}
-
-class _MobileCollectionHero extends StatelessWidget {
-  const _MobileCollectionHero({required this.state, required this.onPlayAll});
-
-  final VideoCollectionDetailState state;
-  final VoidCallback? onPlayAll;
-
-  @override
-  Widget build(BuildContext context) {
+  ) {
     final collection = state.collection;
     final description = collection.description.trim();
     final coverUrl = collection.coverImage?.origin.trim();
-    final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final overlay = context.appColors.mediaOverlayStrong;
 
@@ -958,13 +604,13 @@ class _MobileCollectionHero extends StatelessWidget {
                   SizedBox(width: spacing.md),
                   AppGlassIconButton(
                     key: const Key('mobile-video-collection-hero-play-button'),
-                    tooltip: l10n.videoPlayAll,
+                    tooltip: AppLocalizations.of(context).videoPlayAll,
                     icon: Icons.play_arrow_rounded,
                     foregroundColor: Theme.of(context).colorScheme.primary,
                     size: 48,
                     iconSize: 26,
                     prominent: true,
-                    onPressed: onPlayAll,
+                    onPressed: state.items.isEmpty ? null : () => _playFrom(0),
                   ),
                 ],
               ),
@@ -972,6 +618,234 @@ class _MobileCollectionHero extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  void _openMemberActions(BuildContext context, VideoItemListItemDto video) {
+    showVideoActions(
+      context,
+      video: video,
+      onPlay: () => _playSingle(video),
+      onThumbnails: () => _openThumbnails(video.id),
+      onRemoveFromCollection: () => _removeVideo(video.id),
+      onDelete: () => _deleteVideo(video),
+      collections: video.collections
+          .where((ref) => ref.id != widget.collectionId)
+          .toList(),
+      onCollectionTap: (ref) =>
+          (_isMobile
+                  ? MobileRoutes.videoCollectionDetail(collectionId: ref.id)
+                  : DesktopRoutes.videoCollectionDetail(collectionId: ref.id))
+              .push(context),
+      variant: _modalVariant,
+    );
+  }
+
+  void _openThumbnails(int videoId) {
+    (_isMobile
+            ? MobileRoutes.videoThumbnail(videoId: videoId)
+            : DesktopRoutes.videoThumbnail(videoId: videoId))
+        .push<void>(context);
+  }
+
+  Future<void> _playSingle(VideoItemListItemDto video) async {
+    if (await tryLaunchExternalVideoPlayback(
+      context,
+      videoId: video.id,
+      title: video.displayTitle(AppLocalizations.of(context)),
+    )) {
+      return;
+    }
+    if (!mounted) return;
+    await (_isMobile
+            ? MobileRoutes.videoPlayer(videoId: video.id)
+            : DesktopRoutes.videoPlayer(videoId: video.id))
+        .push<void>(context);
+  }
+
+  Future<void> _removeVideo(int videoId) async {
+    final error = await ref.read(_providerRef.notifier).removeVideo(videoId);
+    if (!mounted) return;
+    if (error == null) {
+      _mutationBroadcaster.reportCollectionMembershipChanged(
+        videoId: videoId,
+        collectionId: widget.collectionId,
+      );
+    }
+    showToast(
+      error ?? AppLocalizations.of(context).videoRemovedFromCollection,
+      tone: error == null ? AppToastTone.success : AppToastTone.error,
+    );
+  }
+
+  Future<void> _deleteVideo(VideoItemListItemDto video) async {
+    final l10n = AppLocalizations.of(context);
+    final title = video.preferredTitle;
+    final label = title.isEmpty ? l10n.videoGenericVideo : '“$title”';
+    final notifier = ref.read(_providerRef.notifier);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.videoDeleteTitle,
+      message: l10n.videoDeleteConfirmMessage(label),
+      danger: true,
+      confirmLabel: l10n.commonDelete,
+      confirmKey: Key('${widget.keyPrefix}-delete-confirm-button'),
+      dialogKey: _isMobile ? Key('${widget.keyPrefix}-delete-drawer') : null,
+      onConfirm: () => notifier.deleteVideo(video.id),
+      failureFallback: l10n.videoDeleteFailed,
+    );
+    if (!mounted || !confirmed) return;
+    _mutationBroadcaster.reportDeleted(video.id);
+    showToast(l10n.videoDeletedToast, tone: AppToastTone.success);
+  }
+
+  Future<void> _addToOtherCollection(int videoId) async {
+    final l10n = AppLocalizations.of(context);
+    final target = await showPickVideoCollectionDialog(
+      context,
+      presentation: _modalVariant,
+      excludedCollectionId: widget.collectionId,
+    );
+    if (!mounted || target == null) return;
+    try {
+      await ref
+          .read(videoCollectionsApiProvider)
+          .addVideoToCollection(collectionId: target.id, videoItemId: videoId);
+      if (!mounted) return;
+      _mutationBroadcaster.reportCollectionMembershipChanged(
+        videoId: videoId,
+        collectionId: target.id,
+      );
+      showToast(
+        l10n.videoAddedToCollection(target.name),
+        tone: AppToastTone.success,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showToast(
+        apiErrorMessage(
+          error,
+          fallback: l10n.videoAddToCollectionFailed,
+          l10n: l10n,
+        ),
+        tone: AppToastTone.error,
+      );
+    }
+  }
+
+  void _playFrom(int index) {
+    final state = ref.read(_providerRef).value;
+    if (state == null) return;
+    final sort = state.sort.apiValue;
+    ref
+        .read(collectionPlaybackHandoffProvider)
+        .offerVideoItems(
+          collectionId: widget.collectionId,
+          sort: sort,
+          items: state.items,
+        );
+    (_isMobile
+            ? MobileRoutes.videoCollectionPlay(
+                collectionId: widget.collectionId,
+                startIndex: index,
+                sort: sort,
+              )
+            : DesktopRoutes.videoCollectionPlay(
+                collectionId: widget.collectionId,
+                startIndex: index,
+                sort: sort,
+              ))
+        .push(context);
+  }
+
+  List<int> _selectedIds() => selectionOrderedIds.where(isSelected).toList();
+
+  Future<void> _submitBatch({
+    required BatchOperationType operation,
+    required List<int> ids,
+    int? targetCollectionId,
+  }) async {
+    final submitted = await submitBatchOperation(
+      context,
+      ref,
+      operation: operation,
+      targetCollectionId: targetCollectionId,
+      ids: ids,
+    );
+    if (mounted && submitted) exitSelection();
+  }
+
+  Future<void> _batchAddToOtherCollection() async {
+    final ids = _selectedIds();
+    if (ids.isEmpty) return;
+    final target = await showPickVideoCollectionDialog(
+      context,
+      presentation: _modalVariant,
+      excludedCollectionId: widget.collectionId,
+    );
+    if (!mounted || target == null) return;
+    await _submitBatch(
+      operation: BatchOperationType.videoCollectionAdd,
+      targetCollectionId: target.id,
+      ids: ids,
+    );
+  }
+
+  Future<void> _confirmAndSubmitBatch({
+    required String opKey,
+    required String title,
+    required String Function(int count) messageBuilder,
+    required String mobileConfirmLabel,
+    required BatchOperationType operation,
+    int? targetCollectionId,
+  }) async {
+    final ids = _selectedIds();
+    if (ids.isEmpty) return;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: title,
+      message: messageBuilder(ids.length),
+      danger: true,
+      confirmLabel: _isMobile ? mobileConfirmLabel : l10n.videoConfirm,
+      confirmKey: Key(
+        _isMobile
+            ? '${widget.keyPrefix}-batch-$opKey-confirm-button'
+            : '${widget.keyPrefix}-batch-confirm-button',
+      ),
+      dialogKey: _isMobile
+          ? Key('${widget.keyPrefix}-batch-$opKey-drawer')
+          : null,
+      failureFallback: l10n.videoDeleteFailed,
+    );
+    if (!mounted || !confirmed) return;
+    await _submitBatch(
+      operation: operation,
+      targetCollectionId: targetCollectionId,
+      ids: ids,
+    );
+  }
+
+  Future<void> _batchRemove() {
+    final l10n = AppLocalizations.of(context);
+    return _confirmAndSubmitBatch(
+      opKey: 'remove',
+      title: l10n.videoRemoveFromCollectionTitle,
+      messageBuilder: l10n.videoBatchRemoveConfirmMessage,
+      mobileConfirmLabel: l10n.videoRemove,
+      operation: BatchOperationType.videoCollectionRemove,
+      targetCollectionId: widget.collectionId,
+    );
+  }
+
+  Future<void> _batchDelete() {
+    final l10n = AppLocalizations.of(context);
+    return _confirmAndSubmitBatch(
+      opKey: 'delete',
+      title: l10n.videoDeleteTitle,
+      messageBuilder: l10n.videoBatchDeleteConfirmMessage,
+      mobileConfirmLabel: l10n.commonDelete,
+      operation: BatchOperationType.videoDelete,
     );
   }
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -57,8 +55,6 @@ class VideoCollectionDetailState {
   final VideoCollectionSort sort;
   final FilterUpdateState filterUpdate;
 
-  bool get isEmpty => items.isEmpty;
-
   VideoCollectionDetailState copyWith({
     VideoCollectionDto? collection,
     List<VideoCollectionItemDto>? items,
@@ -98,7 +94,7 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
       if (change == null || current == null) return;
       if (change.kind == VideoMutationKind.coverChanged) {
         if (current.items.any((item) => item.video.id == change.videoId)) {
-          unawaited(refresh());
+          refresh();
         }
         return;
       }
@@ -107,16 +103,11 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
               change.collectionId == collectionId)) {
         return;
       }
-      final items = current.items
-          .where((item) => item.video.id != change.videoId)
-          .toList();
-      if (items.length == current.items.length) return;
+      final nextState = _withoutVideo(current, change.videoId);
+      if (nextState.items.length == current.items.length) return;
       _sortRequests.cancel();
       state = AsyncData(
-        current.copyWith(
-          items: items,
-          filterUpdate: const FilterUpdateState.idle(),
-        ),
+        nextState.copyWith(filterUpdate: const FilterUpdateState.idle()),
       );
     });
     ref.onDispose(_sortRequests.dispose);
@@ -247,9 +238,7 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
     VideoCollectionDetailState s,
     int videoId,
   ) => s.copyWith(
-    items: s.items
-        .where((item) => item.video.id != videoId)
-        .toList(growable: false),
+    items: s.items.where((item) => item.video.id != videoId).toList(),
   );
 
   /// 从合集移除成员（乐观更新）；失败回滚并返回错误消息。

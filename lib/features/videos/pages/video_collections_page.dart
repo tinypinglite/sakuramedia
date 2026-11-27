@@ -33,35 +33,22 @@ class _VideoCollectionsContentState
   bool _refreshScheduled = false;
 
   void _onMutation(VideoMutationChange _) {
-    if (_refreshScheduled) {
-      return;
-    }
+    if (_refreshScheduled) return;
     _refreshScheduled = true;
     scheduleMicrotask(() {
       _refreshScheduled = false;
-      if (!mounted) {
-        return;
-      }
-      unawaited(ref.read(videoCollectionsOverviewProvider.notifier).refresh());
+      if (mounted) _refresh();
     });
   }
 
   Future<void> _refresh() =>
       ref.read(videoCollectionsOverviewProvider.notifier).refresh();
 
-  Future<void> _open(
-    BuildContext context,
-    VideoCollectionDto collection,
-  ) async {
-    if (widget.mobile) {
-      await MobileRoutes.videoCollectionDetail(
-        collectionId: collection.id,
-      ).push<void>(context);
-      return;
-    }
-    DesktopRoutes.videoCollectionDetail(
-      collectionId: collection.id,
-    ).push(context);
+  Future<void> _open(BuildContext context, VideoCollectionDto collection) {
+    return (widget.mobile
+            ? MobileRoutes.videoCollectionDetail(collectionId: collection.id)
+            : DesktopRoutes.videoCollectionDetail(collectionId: collection.id))
+        .push<void>(context);
   }
 
   Future<void> _openEditor(

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -16,6 +14,8 @@ import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -42,8 +42,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 const List<BatchOperationType> _momentBatchOperations = <BatchOperationType>[
   BatchOperationType.momentCollectionAdd,
@@ -66,8 +64,8 @@ class MomentsContent extends ConsumerStatefulWidget {
 
 class _MomentsContentState extends ConsumerState<MomentsContent>
     with MultiSelectStateMixin<MomentsContent, int> {
-  final GlobalKey _listHeaderKey = GlobalKey();
-  final ScrollController _scrollController = ScrollController();
+  final _listHeaderKey = GlobalKey();
+  final _scrollController = ScrollController();
 
   bool get _isMobile => widget.mobile;
   String get _keyPrefix => _isMobile ? 'mobile-moments' : 'moments';
@@ -76,28 +74,19 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
 
   @override
   List<int> get selectionOrderedIds =>
-      (ref.read(momentsProvider).value?.paged.items ?? const <MomentListItem>[])
+      ref
+          .read(momentsProvider)
+          .value
+          ?.paged
+          .items
           .map((item) => item.pointId)
-          .toList(growable: false);
+          .toList() ??
+      const <int>[];
 
   @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _openCollections() {
-    (_isMobile
-            ? MobileRoutes.momentCollections()
-            : DesktopRoutes.momentCollections())
-        .push(context);
-  }
-
-  void _openCollectionDetail(int collectionId) {
-    (_isMobile
-            ? MobileRoutes.momentCollectionDetail(collectionId: collectionId)
-            : DesktopRoutes.momentCollectionDetail(collectionId: collectionId))
-        .push(context);
   }
 
   @override
@@ -106,18 +95,14 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
 
     ref.listen(momentCollectionMutationEventsProvider, (_, next) {
       if (next.value != null) {
-        unawaited(
-          ref.read(momentCollectionsOverviewProvider.notifier).refresh(),
-        );
+        ref.read(momentCollectionsOverviewProvider.notifier).refresh();
       }
     });
     ref.listen(momentsProvider.select((async) => async.value?.filter), (
       previous,
       next,
     ) {
-      if (previous != null && next != null) {
-        exitSelection();
-      }
+      if (previous != null && next != null) exitSelection();
     });
 
     final paged = ref.watch(
@@ -126,10 +111,11 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       ),
     );
     final collectionsAsync = ref.watch(momentCollectionsOverviewProvider);
-    // 筛选变化频率低，与分页快照分开订阅；首次加载尚无 state 时从 notifier 读默认值。
-    final filter =
-        ref.watch(momentsProvider.select((async) => async.value?.filter)) ??
-        ref.read(momentsProvider.notifier).filter;
+    final filter = ref.watch(
+      momentsProvider.select(
+        (async) => async.value?.filter ?? MomentsFilter.initial,
+      ),
+    );
     final submitting = selectionMode
         ? watchBatchOperationSubmitting(ref, _momentBatchOperations)
         : false;
@@ -152,15 +138,13 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           : context.appSpacing.lg,
       after: [
         _buildBody(context, paged),
-        // loadMore 页脚独立订阅：翻页 loading / 失败只重建页脚。
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) => ref.watch(
             momentsProvider.select(
               (s) => pagedLoadMoreFooterSnapshot(s.value?.paged),
             ),
           ),
-          onLoadMore: (ref) =>
-              unawaited(ref.read(momentsProvider.notifier).loadMore()),
+          onLoadMore: (ref) => ref.read(momentsProvider.notifier).loadMore(),
         ),
       ],
     );
@@ -192,7 +176,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       ),
     );
     final canSubmit = selectedCount > 0 && !submitting;
-    final pageWithSelectionBar = _isMobile && selectionMode
+    final body = _isMobile && selectionMode
         ? Column(
             children: [
               Expanded(child: page),
@@ -202,17 +186,13 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
                     key: Key('$_keyPrefix-batch-add-collection-button'),
                     label: l10n.momentAddToCollection,
                     variant: AppButtonVariant.secondary,
-                    onPressed: canSubmit
-                        ? () => unawaited(_batchAddToCollection(paged.items))
-                        : null,
+                    onPressed: canSubmit ? _batchAddToCollection : null,
                   ),
                   AppButton(
                     key: Key('$_keyPrefix-batch-delete-button'),
                     label: l10n.commonDelete,
                     variant: AppButtonVariant.danger,
-                    onPressed: canSubmit
-                        ? () => unawaited(_batchDelete(paged.items))
-                        : null,
+                    onPressed: canSubmit ? _batchDelete : null,
                   ),
                 ],
               ),
@@ -220,18 +200,13 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           )
         : page;
 
-    return AppPageRefreshScope(
-      onRefresh: _handleRefresh,
-      child: pageWithSelectionBar,
-    );
+    return AppPageRefreshScope(onRefresh: _handleRefresh, child: body);
   }
 
-  Future<void> _handleRefresh() async {
-    await Future.wait<void>([
-      ref.read(momentsProvider.notifier).refresh(),
-      ref.read(momentCollectionsOverviewProvider.notifier).refresh(),
-    ]);
-  }
+  Future<void> _handleRefresh() => Future.wait<void>([
+    ref.read(momentsProvider.notifier).refresh(),
+    ref.read(momentCollectionsOverviewProvider.notifier).refresh(),
+  ]);
 
   Widget _buildCollectionsSection(
     BuildContext context,
@@ -263,7 +238,11 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
                 key: Key('$_keyPrefix-view-all-collections-button'),
                 label: l10n.momentViewAll,
                 size: AppTextButtonSize.small,
-                onPressed: _openCollections,
+                onPressed: () =>
+                    (_isMobile
+                            ? MobileRoutes.momentCollections()
+                            : DesktopRoutes.momentCollections())
+                        .push(context),
               ),
             ],
           ],
@@ -282,7 +261,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
   ) {
     final spacing = context.appSpacing;
     final itemWidth = _isMobile ? 168.0 : 210.0;
-    final itemSpacing = _isMobile ? spacing.sm : spacing.md;
     if (collectionsAsync.hasError && collections.isEmpty) {
       final l10n = AppLocalizations.of(context);
       return CollectionHintBox.error(
@@ -311,7 +289,8 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           key: Key('$_keyPrefix-collections-row'),
           scrollDirection: Axis.horizontal,
           itemCount: display.length,
-          separatorBuilder: (_, _) => SizedBox(width: itemSpacing),
+          separatorBuilder: (_, _) =>
+              SizedBox(width: _isMobile ? spacing.sm : spacing.md),
           itemBuilder: (context, index) {
             final collection = display[index];
             return SizedBox(
@@ -325,7 +304,15 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
                 coverUrl: collection.coverImage?.origin,
                 coverFit: BoxFit.cover,
                 placeholderIcon: Icons.bookmarks_outlined,
-                onTap: () => _openCollectionDetail(collection.id),
+                onTap: () =>
+                    (_isMobile
+                            ? MobileRoutes.momentCollectionDetail(
+                                collectionId: collection.id,
+                              )
+                            : DesktopRoutes.momentCollectionDetail(
+                                collectionId: collection.id,
+                              ))
+                        .push(context),
               ),
             );
           },
@@ -336,9 +323,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
 
   Future<void> _createCollection() async {
     final created = await showMomentCollectionEditor(context);
-    if (!mounted || created == null) {
-      return;
-    }
+    if (!mounted || created == null) return;
     ref
         .read(momentCollectionsOverviewProvider.notifier)
         .insertCollection(created);
@@ -366,72 +351,71 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       deselectAllLabel: l10n.momentDeselectAll,
       onToggleAll: () => toggleSelectAll(ids),
       onExitSelection: exitSelection,
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          key: Key('$_keyPrefix-selection-add-collection-button'),
-          label: l10n.momentAddToCollection,
-          icon: Icons.playlist_add_rounded,
-          onTap: canSubmit
-              ? () => unawaited(_batchAddToCollection(items))
-              : null,
-        ),
-        AppGlassSelectionAction(
-          key: Key('$_keyPrefix-selection-delete-button'),
-          label: l10n.commonDelete,
-          icon: Icons.delete_outline_rounded,
-          foregroundColor: context.appTextPalette.error,
-          onTap: canSubmit ? () => unawaited(_batchDelete(items)) : null,
-        ),
-      ],
+      actions: _isMobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                key: Key('$_keyPrefix-selection-add-collection-button'),
+                label: l10n.momentAddToCollection,
+                icon: Icons.playlist_add_rounded,
+                onTap: canSubmit ? _batchAddToCollection : null,
+              ),
+              AppGlassSelectionAction(
+                key: Key('$_keyPrefix-selection-delete-button'),
+                label: l10n.commonDelete,
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                onTap: canSubmit ? _batchDelete : null,
+              ),
+            ],
     );
   }
 
-  /// 桌面与移动共用同一条顶栏：筛选入口（当前内容类型）+ 总数信息槽。
-  /// 差别只在筛选面板的容器——桌面就地浮层，移动底部抽屉。
   Widget _buildHeader(
     BuildContext context,
     PagedViewSnapshot<MomentListItem> paged,
     MomentsFilter filter,
   ) {
     final l10n = AppLocalizations.of(context);
-    if (!_isMobile) {
-      return _buildGlassHeader(context, paged, filter);
-    }
-    return AppMobileListHeader(
-      leading: AppMobileHeaderText(
-        key: Key('$_keyPrefix-page-total'),
-        countLabel: l10n.momentCountLabel(paged.total),
-      ),
-      actions: <Widget>[
-        AppGlassFilterIconButton(
-          key: Key('$_keyPrefix-filter-trigger'),
-          summary:
-              '${filter.kindFilter.label(l10n)} · '
-              '${filter.sortOrder.label(l10n)}',
-          isActive: filter != MomentsFilter.initial,
-          onPressed: () => unawaited(_openFilterDrawer(filter)),
+    final retryFilter = ref.read(momentsProvider.notifier).retryFilter;
+    if (_isMobile) {
+      return AppMobileListHeader(
+        leading: AppMobileHeaderText(
+          key: Key('$_keyPrefix-page-total'),
+          countLabel: l10n.momentCountLabel(paged.total),
         ),
-        if (paged.items.isNotEmpty)
-          AppGlassIconButton(
-            key: Key('$_keyPrefix-enter-selection-button'),
-            tooltip: l10n.momentSelectAction,
-            icon: Icons.check_circle_outline,
-            onPressed: enterSelection,
+        actions: <Widget>[
+          AppGlassFilterIconButton(
+            key: Key('$_keyPrefix-filter-trigger'),
+            summary:
+                '${filter.kindFilter.label(l10n)} · '
+                '${filter.sortOrder.label(l10n)}',
+            isActive: filter != MomentsFilter.initial,
+            onPressed: () => showMobileMomentFilterDrawer(
+              context,
+              kindFilter: filter.kindFilter,
+              sortOrder: filter.sortOrder,
+              keyPrefix: _keyPrefix,
+              onKindChanged: (next) =>
+                  _applyFilter((c) => c.copyWith(kindFilter: next)),
+              onSortChanged: (next) =>
+                  _applyFilter((c) => c.copyWith(sortOrder: next)),
+            ),
           ),
-      ],
-      filterUpdate: paged.filterUpdate,
-      hasPreviousFilterItems: paged.items.isNotEmpty,
-      onRetryFilter: () =>
-          unawaited(ref.read(momentsProvider.notifier).retryFilter()),
-    );
-  }
+          if (paged.items.isNotEmpty)
+            AppGlassIconButton(
+              key: Key('$_keyPrefix-enter-selection-button'),
+              tooltip: l10n.momentSelectAction,
+              icon: Icons.check_circle_outline,
+              onPressed: enterSelection,
+            ),
+        ],
+        filterUpdate: paged.filterUpdate,
+        hasPreviousFilterItems: paged.items.isNotEmpty,
+        onRetryFilter: retryFilter,
+      );
+    }
 
-  Widget _buildGlassHeader(
-    BuildContext context,
-    PagedViewSnapshot<MomentListItem> paged,
-    MomentsFilter filter,
-  ) {
-    final l10n = AppLocalizations.of(context);
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
         panelKey: Key('$_keyPrefix-filter-panel'),
@@ -454,7 +438,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           ],
           selected: filter.kindFilter,
           onChanged: (next) =>
-              _applyFilter((current) => current.copyWith(kindFilter: next)),
+              _applyFilter((c) => c.copyWith(kindFilter: next)),
         ),
       ),
       trailing: AppGlassPopover(
@@ -488,40 +472,24 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
               ],
               selected: filter.sortOrder,
               onChanged: (next) =>
-                  _applyFilter((current) => current.copyWith(sortOrder: next)),
+                  _applyFilter((c) => c.copyWith(sortOrder: next)),
             ),
       ),
       filterUpdate: paged.filterUpdate,
       hasPreviousFilterItems: paged.items.isNotEmpty,
-      onRetryFilter: () =>
-          unawaited(ref.read(momentsProvider.notifier).retryFilter()),
-    );
-  }
-
-  Future<void> _openFilterDrawer(MomentsFilter filter) {
-    return showMobileMomentFilterDrawer(
-      context,
-      kindFilter: filter.kindFilter,
-      sortOrder: filter.sortOrder,
-      keyPrefix: _keyPrefix,
-      onKindChanged: (next) =>
-          _applyFilter((current) => current.copyWith(kindFilter: next)),
-      onSortChanged: (next) =>
-          _applyFilter((current) => current.copyWith(sortOrder: next)),
+      onRetryFilter: retryFilter,
     );
   }
 
   void _applyFilter(MomentsFilter Function(MomentsFilter current) update) {
-    final notifier = ref.read(momentsProvider.notifier);
-    final next = update(notifier.filter);
-    // 同值去重在这里做，避免同值时误 jumpTo(0)。
-    if (next == notifier.filter) {
-      return;
-    }
+    final current =
+        ref.read(momentsProvider).value?.filter ?? MomentsFilter.initial;
+    final next = update(current);
+    if (next == current) return;
     if (_scrollController.hasClients) {
       AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
     }
-    unawaited(notifier.applyFilterState(next));
+    ref.read(momentsProvider.notifier).applyFilterState(next);
   }
 
   Widget _buildBody(
@@ -536,8 +504,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           child: AppErrorState(
             title: l10n.baseActionFailed,
             message: l10n.errorMomentListLoadFailed,
-            onRetry: () =>
-                unawaited(ref.read(momentsProvider.notifier).reload()),
+            onRetry: () => ref.read(momentsProvider.notifier).reload(),
             variant: AppStatePanelVariant.section,
           ),
         );
@@ -549,20 +516,27 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         child: AppEmptyState(message: l10n.momentEmptyList),
       );
     }
-    // loading 用占位时刻渲染真实卡片，由 [AppSkeletonizer] 灰化。
     final items = isLoading ? momentListPlaceholders() : paged.items;
     return AppSkeletonizer.sliver(
       enabled: isLoading,
       child: MomentSliver(
         items: items,
-        onItemTap: (item) =>
-            selectionAwareTap(item.pointId, () => _openMomentPreview(item))(),
-        onItemPlay: (item) => unawaited(
-          playMomentItem(
+        onItemTap: (item) => selectionAwareTap(
+          item.pointId,
+          () => showMomentPreviewFlow(
             context: context,
             item: item,
             fallbackPath: _fallbackPath,
+            drawerKey: _isMobile
+                ? const Key('mobile-moments-preview-bottom-sheet')
+                : null,
+            onPointRemoved: _refreshAfterPointDelete,
           ),
+        )(),
+        onItemPlay: (item) => playMomentItem(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
         ),
         onItemOpenMovie: (item) => openMomentSourceMovie(
           context: context,
@@ -570,8 +544,8 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           fallbackPath: _fallbackPath,
         ),
         onItemAddToCollection: (item) =>
-            unawaited(addMomentItemToCollection(context, item: item)),
-        onItemDelete: (item) => unawaited(_deleteItem(item)),
+            addMomentItemToCollection(context, item: item),
+        onItemDelete: _deleteItem,
         selectionMode: selectionMode,
         isSelected: (item) => isSelected(item.pointId),
         onSelectedChanged: (item) => handleSelectTap(item.pointId),
@@ -582,7 +556,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     );
   }
 
-  /// 卡片悬停「删除」：删除时刻标记本体（确认后硬删并刷新列表）。
   Future<void> _deleteItem(MomentListItem item) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showAppConfirmDialog(
@@ -596,20 +569,14 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       dialogKey: Key('$_keyPrefix-delete-dialog'),
       confirmKey: Key('$_keyPrefix-delete-confirm-button'),
     );
-    if (!mounted || !confirmed) {
-      return;
-    }
+    if (!mounted || !confirmed) return;
     try {
       await ref.read(mediaApiProvider).deleteMediaPoint(pointId: item.pointId);
-      if (!mounted) {
-        return;
-      }
-      unawaited(_refreshAfterPointDelete());
+      if (!mounted) return;
+      _refreshAfterPointDelete();
       showToast(l10n.momentDeletedToast, tone: AppToastTone.success);
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       showToast(
         apiErrorMessage(
           error,
@@ -621,25 +588,11 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     }
   }
 
-  Future<void> _openMomentPreview(MomentListItem item) {
-    return showMomentPreviewFlow(
-      context: context,
-      item: item,
-      fallbackPath: _fallbackPath,
-      drawerKey: _isMobile
-          ? const Key('mobile-moments-preview-bottom-sheet')
-          : null,
-      onPointRemoved: () => unawaited(_refreshAfterPointDelete()),
-    );
-  }
+  List<int> _selectedPointIds() =>
+      selectionOrderedIds.where(isSelected).toList();
 
-  List<int> _selectedPointIds(List<MomentListItem> items) => items
-      .where((item) => isSelected(item.pointId))
-      .map((item) => item.pointId)
-      .toList(growable: false);
-
-  Future<void> _batchAddToCollection(List<MomentListItem> items) async {
-    final ids = _selectedPointIds(items);
+  Future<void> _batchAddToCollection() async {
+    final ids = _selectedPointIds();
     if (ids.isEmpty) return;
     final target = await showPickMomentCollectionDialog(context);
     if (!mounted || target == null) return;
@@ -650,8 +603,8 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     );
   }
 
-  Future<void> _batchDelete(List<MomentListItem> items) async {
-    final ids = _selectedPointIds(items);
+  Future<void> _batchDelete() async {
+    final ids = _selectedPointIds();
     if (ids.isEmpty) return;
     final l10n = AppLocalizations.of(context);
     final confirmed = await showAppConfirmDialog(

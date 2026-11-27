@@ -21,7 +21,6 @@ List<MediaClipDto> clipPlaceholders({int count = 6}) {
       streamUrl: '',
       createdAt: null,
     ),
-    growable: false,
   );
 }
 
@@ -39,7 +38,6 @@ List<ClipCollectionDto> clipCollectionPlaceholders({int count = 6}) {
       createdAt: null,
       updatedAt: null,
     ),
-    growable: false,
   );
 }
 

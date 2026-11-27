@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/file_size.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
-import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -45,6 +44,7 @@ class VideoSummaryCard extends StatelessWidget {
               : () => onSelectedChanged!(!isSelected))
         : onTap;
 
+    final coverUrl = video.coverImage?.origin.trim();
     return KeyedSubtree(
       key: Key('video-summary-card-${video.id}'),
       child: AppInteractiveSurface(
@@ -57,7 +57,12 @@ class VideoSummaryCard extends StatelessWidget {
           hoverEnabled: !selectionMode,
           selectionMode: selectionMode,
           isSelected: isSelected,
-          cover: _VideoCover(videoId: video.id, coverImage: video.coverImage),
+          cover: coverUrl != null && coverUrl.isNotEmpty
+              ? MaskedImage(url: coverUrl, fit: BoxFit.cover)
+              : ColoredBox(
+                  key: Key('video-summary-card-placeholder-${video.id}'),
+                  color: context.appColors.surfaceMuted,
+                ),
           infoBuilder: _buildHoverInfo,
         ),
       ),
@@ -112,24 +117,5 @@ class VideoSummaryCard extends StatelessWidget {
       if (video.fileSizeBytes > 0) formatFileSize(video.fileSizeBytes),
     ];
     return parts.isEmpty ? null : parts.join(' · ');
-  }
-}
-
-class _VideoCover extends StatelessWidget {
-  const _VideoCover({required this.videoId, required this.coverImage});
-
-  final int videoId;
-  final MovieImageDto? coverImage;
-
-  @override
-  Widget build(BuildContext context) {
-    final coverUrl = coverImage?.origin.trim();
-    if (coverUrl != null && coverUrl.isNotEmpty) {
-      return MaskedImage(url: coverUrl, fit: BoxFit.cover);
-    }
-    return ColoredBox(
-      key: Key('video-summary-card-placeholder-$videoId'),
-      color: context.appColors.surfaceMuted,
-    );
   }
 }

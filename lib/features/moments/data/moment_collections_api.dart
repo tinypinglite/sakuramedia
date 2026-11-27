@@ -11,7 +11,7 @@ class MomentCollectionsApi {
 
   Future<List<MomentCollectionDto>> getCollections() async {
     final response = await _apiClient.getList('/moment-collections');
-    return response.map(MomentCollectionDto.fromJson).toList(growable: false);
+    return response.map(MomentCollectionDto.fromJson).toList();
   }
 
   Future<MomentCollectionDto> createCollection({
@@ -95,8 +95,6 @@ class MomentCollectionsApi {
     final response = await _apiClient.getList(
       '/media-points/$pointId/collections',
     );
-    return response
-        .map(MomentCollectionSummaryDto.fromJson)
-        .toList(growable: false);
+    return response.map(MomentCollectionSummaryDto.fromJson).toList();
   }
 }

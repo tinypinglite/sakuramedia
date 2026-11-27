@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -57,9 +55,7 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        unawaited(_load());
-      }
+      if (mounted) _load();
     });
   }
 
@@ -74,9 +70,7 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
       final detail = await ref
           .read(videosApiProvider)
           .getVideoDetail(videoId: widget.videoId);
-      if (!mounted || request != _loadRequest) {
-        return;
-      }
+      if (!mounted || request != _loadRequest) return;
       if (detail.mediaItems.isEmpty) {
         setState(() {
           _isLoading = false;
@@ -93,19 +87,13 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
       });
       // 等首帧把 MediaThumbnailTab 挂上 ref.watch 后再发请求，避免 autoDispose 提前回收。
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _mediaId != media.mediaId) {
-          return;
-        }
-        unawaited(
-          ref
-              .read(movieDetailThumbnailProvider(media.mediaId).notifier)
-              .loadIfNeeded(),
-        );
+        if (!mounted || _mediaId != media.mediaId) return;
+        ref
+            .read(movieDetailThumbnailProvider(media.mediaId).notifier)
+            .loadIfNeeded();
       });
     } catch (error) {
-      if (!mounted || request != _loadRequest) {
-        return;
-      }
+      if (!mounted || request != _loadRequest) return;
       setState(() {
         _isLoading = false;
         _errorMessage = apiErrorMessage(
@@ -169,20 +157,18 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
               fallbackPath: desktopVideosPath,
               fileName: fileName,
             ),
-      onPlay: () async {
-        if (widget.mobile) {
-          await MobileRoutes.videoPlayer(
-            videoId: widget.videoId,
-            positionSeconds: thumbnail.offsetSeconds,
-          ).push<void>(context);
-          return;
-        }
-        DesktopRoutes.videoPlayer(
-          videoId: widget.videoId,
-          fallbackPath: desktopVideosPath,
-          positionSeconds: thumbnail.offsetSeconds,
-        ).push(context);
-      },
+      onPlay: () =>
+          (widget.mobile
+                  ? MobileRoutes.videoPlayer(
+                      videoId: widget.videoId,
+                      positionSeconds: thumbnail.offsetSeconds,
+                    )
+                  : DesktopRoutes.videoPlayer(
+                      videoId: widget.videoId,
+                      fallbackPath: desktopVideosPath,
+                      positionSeconds: thumbnail.offsetSeconds,
+                    ))
+              .push<void>(context),
       onSetCover: () => _setCover(thumbnail),
     );
   }
@@ -269,7 +255,7 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
         child: AppErrorState(
           title: l10n.videoLoadFailed,
           message: _errorMessage ?? l10n.videoDetailLoadFailed,
-          onRetry: () => unawaited(_load()),
+          onRetry: _load,
           retryLabel: l10n.videoReload,
           retryKey: const Key('video-thumbnail-retry'),
         ),

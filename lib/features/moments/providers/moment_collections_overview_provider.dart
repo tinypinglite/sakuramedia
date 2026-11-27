@@ -57,9 +57,7 @@ class MomentCollectionsOverview
     final current = state.value;
     if (current != null) {
       state = AsyncData(
-        current
-            .where((item) => item.id != collectionId)
-            .toList(growable: false),
+        current.where((item) => item.id != collectionId).toList(),
       );
     }
   }

@@ -60,9 +60,6 @@ class Moments extends AsyncNotifier<MomentsState>
   @override
   MomentsFilter get initialFilter => MomentsFilter.initial;
 
-  /// 当前选中筛选；首次加载尚无 state 时供页面渲染默认标签。
-  MomentsFilter get filter => activeFilter;
-
   @override
   PagedListState<MomentListItem> pagedOf(MomentsState s) => s.paged;
 
@@ -102,7 +99,7 @@ class Moments extends AsyncNotifier<MomentsState>
               image: item.image,
             ),
           )
-          .toList(growable: false),
+          .toList(),
       page: response.page,
       pageSize: response.pageSize,
       total: response.total,

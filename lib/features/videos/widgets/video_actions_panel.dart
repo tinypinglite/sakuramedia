@@ -76,40 +76,6 @@ class VideoActionsPanel extends StatelessWidget {
     action();
   }
 
-  List<MediaPreviewActionItem> _buildSecondaryActions(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return <MediaPreviewActionItem>[
-      if (onThumbnails != null)
-        MediaPreviewActionItem(
-          key: Key('$_keyPrefix-action-thumbnails'),
-          label: l10n.videoThumbnails,
-          icon: Icons.photo_library_outlined,
-          onTap: () => _run(context, onThumbnails!),
-        ),
-      if (onAddToCollection != null)
-        MediaPreviewActionItem(
-          key: Key('$_keyPrefix-action-add-to-collection'),
-          label: l10n.videoAddToCollection,
-          icon: Icons.playlist_add_rounded,
-          onTap: () => _run(context, onAddToCollection!),
-        ),
-      if (onRemoveFromCollection != null)
-        MediaPreviewActionItem(
-          key: Key('$_keyPrefix-action-remove-from-collection'),
-          label: l10n.videoRemoveFromCollection,
-          icon: Icons.playlist_remove_rounded,
-          onTap: () => _run(context, onRemoveFromCollection!),
-        ),
-      if (onDelete != null)
-        MediaPreviewActionItem(
-          key: Key('$_keyPrefix-action-delete'),
-          label: l10n.commonDelete,
-          icon: Icons.delete_outline_rounded,
-          onTap: () => _run(context, onDelete!),
-        ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
@@ -182,15 +148,39 @@ class VideoActionsPanel extends StatelessWidget {
                 icon: Icons.play_circle_outline_rounded,
                 onTap: video.canPlay ? () => _run(context, onPlay) : null,
               ),
-            ..._buildSecondaryActions(context),
+            if (onThumbnails != null)
+              MediaPreviewActionItem(
+                key: Key('$_keyPrefix-action-thumbnails'),
+                label: l10n.videoThumbnails,
+                icon: Icons.photo_library_outlined,
+                onTap: () => _run(context, onThumbnails!),
+              ),
+            if (onAddToCollection != null)
+              MediaPreviewActionItem(
+                key: Key('$_keyPrefix-action-add-to-collection'),
+                label: l10n.videoAddToCollection,
+                icon: Icons.playlist_add_rounded,
+                onTap: () => _run(context, onAddToCollection!),
+              ),
+            if (onRemoveFromCollection != null)
+              MediaPreviewActionItem(
+                key: Key('$_keyPrefix-action-remove-from-collection'),
+                label: l10n.videoRemoveFromCollection,
+                icon: Icons.playlist_remove_rounded,
+                onTap: () => _run(context, onRemoveFromCollection!),
+              ),
+            if (onDelete != null)
+              MediaPreviewActionItem(
+                key: Key('$_keyPrefix-action-delete'),
+                label: l10n.commonDelete,
+                icon: Icons.delete_outline_rounded,
+                onTap: () => _run(context, onDelete!),
+              ),
           ],
         ),
       ],
     );
 
-    if (!mobile) {
-      return content;
-    }
-    return SingleChildScrollView(child: content);
+    return mobile ? SingleChildScrollView(child: content) : content;
   }
 }

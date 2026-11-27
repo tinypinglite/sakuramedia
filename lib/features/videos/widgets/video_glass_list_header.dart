@@ -21,7 +21,6 @@ class VideoGlassListHeader extends StatelessWidget {
     required this.onFilterChanged,
     required this.onRetryFilter,
     this.onEnterSelection,
-    this.selectionHeader,
     this.totalKey,
   });
 
@@ -32,16 +31,10 @@ class VideoGlassListHeader extends StatelessWidget {
   final ValueChanged<VideoFilterState> onFilterChanged;
   final VoidCallback onRetryFilter;
   final VoidCallback? onEnterSelection;
-  final Widget? selectionHeader;
   final Key? totalKey;
 
   @override
   Widget build(BuildContext context) {
-    final selection = selectionHeader;
-    if (selection != null) {
-      return selection;
-    }
-
     final l10n = AppLocalizations.of(context);
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
@@ -57,10 +50,8 @@ class VideoGlassListHeader extends StatelessWidget {
             label: l10n.videoTotalCount(total),
           ),
         ],
-        panelBuilder: (context) => VideoGlassFilterPopoverContent(
-          filterState: filterState,
-          onChanged: onFilterChanged,
-        ),
+        panelBuilder: (context) =>
+            _buildVideoFilterSection(context, filterState, onFilterChanged),
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
@@ -89,32 +80,23 @@ class VideoGlassListHeader extends StatelessWidget {
   }
 }
 
-/// 桌面与移动端共用的视频筛选内容。
-class VideoGlassFilterPopoverContent extends StatelessWidget {
-  const VideoGlassFilterPopoverContent({
-    super.key,
-    required this.filterState,
-    required this.onChanged,
-  });
-
-  final VideoFilterState filterState;
-  final ValueChanged<VideoFilterState> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AppFilterChoiceSection<bool>(
-      title: l10n.videoFilterSectionCollectionOwnership,
-      controlKey: const Key('videos-filter-collection'),
-      items: <AppSegmentedItem<bool>>[
-        AppSegmentedItem(value: false, label: l10n.videoFilterAll),
-        AppSegmentedItem(value: true, label: l10n.videoFilterNotInCollection),
-      ],
-      selected: filterState.uncollected,
-      onChanged: (uncollected) =>
-          onChanged(filterState.copyWith(uncollected: uncollected)),
-    );
-  }
+Widget _buildVideoFilterSection(
+  BuildContext context,
+  VideoFilterState filterState,
+  ValueChanged<VideoFilterState> onChanged,
+) {
+  final l10n = AppLocalizations.of(context);
+  return AppFilterChoiceSection<bool>(
+    title: l10n.videoFilterSectionCollectionOwnership,
+    controlKey: const Key('videos-filter-collection'),
+    items: <AppSegmentedItem<bool>>[
+      AppSegmentedItem(value: false, label: l10n.videoFilterAll),
+      AppSegmentedItem(value: true, label: l10n.videoFilterNotInCollection),
+    ],
+    selected: filterState.uncollected,
+    onChanged: (uncollected) =>
+        onChanged(filterState.copyWith(uncollected: uncollected)),
+  );
 }
 
 /// 弹出移动端视频筛选底部抽屉，内容与桌面玻璃筛选浮层一致。
@@ -133,11 +115,7 @@ Future<void> showMobileVideoFilterDrawer(
       onChanged: onChanged,
       isDefault: (value) => !value.hasActiveFilters,
       scrollViewKey: const Key('mobile-pornbox-filter-scroll-view'),
-      contentBuilder: (context, local, onApply) =>
-          VideoGlassFilterPopoverContent(
-            filterState: local,
-            onChanged: onApply,
-          ),
+      contentBuilder: _buildVideoFilterSection,
     ),
   );
 }

@@ -41,19 +41,16 @@ class ClipCollectionsOverview extends AsyncNotifier<List<ClipCollectionDto>> {
   void replaceCollection(ClipCollectionDto collection) {
     final current = state.value;
     if (current == null) return;
-    final index = current.indexWhere((item) => item.id == collection.id);
-    if (index < 0) return;
-    final next = List<ClipCollectionDto>.from(current);
-    next[index] = collection;
-    state = AsyncData(next);
+    state = AsyncData([
+      for (final item in current)
+        if (item.id == collection.id) collection else item,
+    ]);
   }
 
   void removeCollection(int collectionId) {
     final current = state.value;
     if (current == null) return;
-    final next = current
-        .where((item) => item.id != collectionId)
-        .toList(growable: false);
+    final next = current.where((item) => item.id != collectionId).toList();
     if (next.length == current.length) return;
     state = AsyncData(next);
   }

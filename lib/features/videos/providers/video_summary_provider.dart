@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -161,7 +159,7 @@ class VideoSummary extends AsyncNotifier<VideoSummaryState>
       if (change?.kind == VideoMutationKind.deleted) {
         _removeDeletedVideo(change!.videoId);
       } else if (change?.kind == VideoMutationKind.coverChanged) {
-        unawaited(refresh());
+        refresh();
       }
     });
     final paged = await loadInitialPage();

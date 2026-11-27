@@ -19,6 +19,9 @@ import 'package:sakuramedia/features/player/widgets/clip_playback.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -46,14 +49,8 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 /// 切片首页共享内容：合集横滑区 + 全部切片网格 + 单条/批量动作。
-///
-/// 桌面与移动只在壳层不同：桌面使用玻璃顶栏、悬停卡和内联批量栏；
-/// 移动使用移动顶栏、封面卡、长按多选和底部批量条。
 class ClipsOverviewContent extends ConsumerStatefulWidget {
   const ClipsOverviewContent({super.key, required this.mobile});
 
@@ -71,15 +68,13 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     BatchOperationType.clipDelete,
   ];
 
-  final ScrollController _scrollController = ScrollController();
-  final GlobalKey _listHeaderKey = GlobalKey();
+  final _scrollController = ScrollController();
+  final _listHeaderKey = GlobalKey();
   bool _railRefreshScheduled = false;
 
   bool get _mobile => widget.mobile;
   String get _pageKeyPrefix => _mobile ? 'mobile-clips' : 'clips';
   String get _clipKeyPrefix => _mobile ? 'mobile-clip' : 'clip';
-  String get _collectionCardKeyPrefix =>
-      _mobile ? 'mobile-clip-collection-card' : 'clip-collection-card';
   AppAdaptiveModalVariant get _modalVariant =>
       _mobile ? AppAdaptiveModalVariant.drawer : AppAdaptiveModalVariant.dialog;
 
@@ -91,7 +86,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           ?.paged
           .items
           .map((clip) => clip.clipId)
-          .toList(growable: false) ??
+          .toList() ??
       const <int>[];
 
   @override
@@ -100,8 +95,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     super.dispose();
   }
 
-  /// 切片删除 / 合集成员变化都可能改变合集横滑区的封面与计数；用微任务合并同轮
-  /// 多次信号为一次刷新。切片删除时同步从「全部切片」网格精准移除。
+  /// 切片删除 / 合集成员变化合并同轮多次信号为一次合集刷新；删除同步精准移除网格项。
   void _onMutation(ClipMutationChange change) {
     if (change.kind == ClipMutationKind.deleted && change.clipId != null) {
       ref.read(clipsOverviewProvider.notifier).removeClip(change.clipId!);
@@ -110,17 +104,16 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     _railRefreshScheduled = true;
     scheduleMicrotask(() {
       _railRefreshScheduled = false;
-      if (!mounted) return;
-      unawaited(ref.read(clipCollectionsOverviewProvider.notifier).refresh());
+      if (mounted) {
+        ref.read(clipCollectionsOverviewProvider.notifier).refresh();
+      }
     });
   }
 
-  Future<void> _refresh() {
-    return Future.wait<void>([
-      ref.read(clipsOverviewProvider.notifier).refresh(),
-      ref.read(clipCollectionsOverviewProvider.notifier).refresh(),
-    ]);
-  }
+  Future<void> _refresh() => Future.wait<void>([
+    ref.read(clipsOverviewProvider.notifier).refresh(),
+    ref.read(clipCollectionsOverviewProvider.notifier).refresh(),
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -128,9 +121,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       _,
       next,
     ) {
-      if (next.value case final change?) {
-        _onMutation(change);
-      }
+      if (next.value case final change?) _onMutation(change);
     });
 
     final clipsView = ref.watch(
@@ -139,45 +130,47 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       ),
     );
     final collectionsAsync = ref.watch(clipCollectionsOverviewProvider);
+    final submitting = selectionMode
+        ? watchBatchOperationSubmitting(ref, _batchTypes)
+        : false;
 
-    if (_mobile) {
-      final isActive = ref.watch(mobileOverviewTabIndexProvider) == 1;
-      return Column(
-        children: [
-          Expanded(
-            child: _buildFilterableBody(
-              context: context,
-              clipsView: clipsView,
-              collectionsAsync: collectionsAsync,
-              autoLoadEnabled: isActive,
-            ),
+    if (!_mobile && clipsView.initialError != null) {
+      final l10n = AppLocalizations.of(context);
+      return AppPageRefreshScope(
+        onRefresh: _refresh,
+        child: AppErrorState(
+          title: l10n.errorClipLoadFailed,
+          message: apiErrorMessage(
+            clipsView.initialError!,
+            fallback: l10n.errorClipLoadFailed,
+            l10n: l10n,
           ),
-          if (selectionMode) _buildMobileBatchBar(context),
-        ],
+          retryKey: const Key('clips-initial-error-retry'),
+          onRetry: () => ref.read(clipsOverviewProvider.notifier).refresh(),
+        ),
       );
     }
 
-    final l10n = AppLocalizations.of(context);
-    return AppPageRefreshScope(
-      onRefresh: _refresh,
-      child: clipsView.initialError != null
-          ? AppErrorState(
-              title: l10n.errorClipLoadFailed,
-              message: apiErrorMessage(
-                clipsView.initialError!,
-                fallback: l10n.errorClipLoadFailed,
-                l10n: l10n,
-              ),
-              retryKey: const Key('clips-initial-error-retry'),
-              onRetry: () => ref.read(clipsOverviewProvider.notifier).refresh(),
-            )
-          : _buildFilterableBody(
-              context: context,
-              clipsView: clipsView,
-              collectionsAsync: collectionsAsync,
-              autoLoadEnabled: true,
-            ),
+    final autoLoadEnabled =
+        !_mobile || ref.watch(mobileOverviewTabIndexProvider) == 1;
+    final body = _buildFilterableBody(
+      context: context,
+      clipsView: clipsView,
+      collectionsAsync: collectionsAsync,
+      autoLoadEnabled: autoLoadEnabled,
+      submitting: submitting,
     );
+
+    if (_mobile) {
+      return Column(
+        children: [
+          Expanded(child: body),
+          if (selectionMode)
+            _buildMobileBatchBar(context, submitting: submitting),
+        ],
+      );
+    }
+    return AppPageRefreshScope(onRefresh: _refresh, child: body);
   }
 
   Widget _buildFilterableBody({
@@ -185,6 +178,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     required PagedViewSnapshot<MediaClipDto> clipsView,
     required AsyncValue<List<ClipCollectionDto>> collectionsAsync,
     required bool autoLoadEnabled,
+    required bool submitting,
   }) {
     final slivers = <Widget>[
       AppPinnedSliverSection(
@@ -194,13 +188,18 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             child: _buildCollectionsSection(context, collectionsAsync),
           ),
         ],
-        header: _buildClipsHeader(context, clipsView.items),
+        header: selectionMode
+            ? _buildSelectionHeader(
+                context,
+                clipsView.items,
+                submitting: submitting,
+              )
+            : _buildClipsHeader(context, clipsView.items),
         headerBottomSpacing: _mobile
             ? context.appSpacing.md
             : context.appSpacing.lg,
         after: <Widget>[
           _buildClipsSliver(context, clipsView),
-          // loadMore 页脚独立订阅：翻页 loading / 失败只重建页脚。
           PagedLoadMoreFooterSliver(
             hiddenSpacing: PagedFooterSpacing.lg,
             watchFooter: (ref) => ref.watch(
@@ -209,7 +208,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
               ),
             ),
             onLoadMore: (ref) =>
-                unawaited(ref.read(clipsOverviewProvider.notifier).loadMore()),
+                ref.read(clipsOverviewProvider.notifier).loadMore(),
           ),
         ],
       ),
@@ -238,8 +237,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       ),
     );
   }
-
-  // ----------------------------------------------------------- 合集区
 
   Widget _buildCollectionsSection(
     BuildContext context,
@@ -294,9 +291,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           l10n: l10n,
         ),
         retryKey: const Key('clips-collections-retry'),
-        onRetry: () => unawaited(
-          ref.read(clipCollectionsOverviewProvider.notifier).refresh(),
-        ),
+        onRetry: ref.read(clipCollectionsOverviewProvider.notifier).refresh,
       );
     }
     final isLoading = collectionsAsync.isLoading && collections.isEmpty;
@@ -308,6 +303,9 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     }
     final spacing = context.appSpacing;
     final itemWidth = _mobile ? 168.0 : 210.0;
+    final cardKeyPrefix = _mobile
+        ? 'mobile-clip-collection-card'
+        : 'clip-collection-card';
     return AppSkeletonizer(
       enabled: isLoading,
       child: SizedBox(
@@ -323,7 +321,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             return SizedBox(
               width: itemWidth,
               child: CollectionCard(
-                key: Key('$_collectionCardKeyPrefix-${collection.id}'),
+                key: Key('$cardKeyPrefix-${collection.id}'),
                 tapKey: Key('clip-collection-card-tap-${collection.id}'),
                 menuKey: Key('clip-collection-more-${collection.id}'),
                 title: collection.name,
@@ -332,7 +330,15 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
                 coverUrl: collection.coverImage?.origin,
                 coverFit: BoxFit.cover,
                 placeholderIcon: Icons.video_library_outlined,
-                onTap: () => _openCollection(collection.id),
+                onTap: () =>
+                    (_mobile
+                            ? MobileRoutes.clipCollectionDetail(
+                                collectionId: collection.id,
+                              )
+                            : DesktopRoutes.clipCollectionDetail(
+                                collectionId: collection.id,
+                              ))
+                        .push(context),
               ),
             );
           },
@@ -341,15 +347,9 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     );
   }
 
-  // ----------------------------------------------------------- 切片区
-
   Widget _buildClipsHeader(BuildContext context, List<MediaClipDto> clips) {
-    if (selectionMode) {
-      return _buildSelectionHeader(context, clips);
-    }
     final l10n = AppLocalizations.of(context);
     final hasClips = clips.isNotEmpty;
-    // 顶栏只订阅排序、总数与筛选更新态：翻页 loading/失败不重建顶栏。
     final headerView = ref.watch(
       clipsOverviewProvider.select(
         (asyncState) => (
@@ -365,6 +365,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final sortLabel = currentSort == ClipsFilter.defaultSort
         ? l10n.clipSortLatest
         : l10n.clipSortEarliest;
+    final retryFilter = ref.read(clipsOverviewProvider.notifier).retryFilter;
 
     if (_mobile) {
       return AppMobileListHeader(
@@ -393,8 +394,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         ],
         filterUpdate: headerView.filterUpdate,
         hasPreviousFilterItems: hasClips,
-        onRetryFilter: () =>
-            unawaited(ref.read(clipsOverviewProvider.notifier).retryFilter()),
+        onRetryFilter: retryFilter,
       );
     }
 
@@ -448,8 +448,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           : null,
       filterUpdate: headerView.filterUpdate,
       hasPreviousFilterItems: hasClips,
-      onRetryFilter: () =>
-          unawaited(ref.read(clipsOverviewProvider.notifier).retryFilter()),
+      onRetryFilter: retryFilter,
     );
   }
 
@@ -458,16 +457,17 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     if (_scrollController.hasClients) {
       AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
     }
-    unawaited(ref.read(clipsOverviewProvider.notifier).applySort(sort));
+    ref.read(clipsOverviewProvider.notifier).applySort(sort);
   }
 
-  Widget _buildSelectionHeader(BuildContext context, List<MediaClipDto> clips) {
+  Widget _buildSelectionHeader(
+    BuildContext context,
+    List<MediaClipDto> clips, {
+    required bool submitting,
+  }) {
     final l10n = AppLocalizations.of(context);
     final clipIds = clips.map((clip) => clip.clipId);
-    final hasSelection = selectedCount > 0;
-    final submitting = _mobile
-        ? false
-        : watchBatchOperationSubmitting(ref, _batchTypes);
+    final enabled = selectedCount > 0 && !submitting;
     return CollectionSelectionHeader(
       mobile: _mobile,
       keyPrefix: _pageKeyPrefix,
@@ -478,30 +478,34 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       deselectAllLabel: l10n.clipDeselectAll,
       onToggleAll: () => toggleSelectAll(clipIds),
       onExitSelection: exitSelection,
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          key: const Key('clips-batch-add-collection-button'),
-          label: l10n.clipAddToCollection,
-          icon: Icons.playlist_add_rounded,
-          isLoading: submitting,
-          onTap: hasSelection && !submitting ? _batchAddToCollection : null,
-        ),
-        AppGlassSelectionAction(
-          key: const Key('clips-batch-delete-button'),
-          label: l10n.commonDelete,
-          icon: Icons.delete_outline_rounded,
-          foregroundColor: context.appTextPalette.error,
-          isLoading: submitting,
-          onTap: hasSelection && !submitting ? _batchDelete : null,
-        ),
-      ],
+      actions: _mobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                key: const Key('clips-batch-add-collection-button'),
+                label: l10n.clipAddToCollection,
+                icon: Icons.playlist_add_rounded,
+                isLoading: submitting,
+                onTap: enabled ? _batchAddToCollection : null,
+              ),
+              AppGlassSelectionAction(
+                key: const Key('clips-batch-delete-button'),
+                label: l10n.commonDelete,
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                isLoading: submitting,
+                onTap: enabled ? _batchDelete : null,
+              ),
+            ],
     );
   }
 
-  Widget _buildMobileBatchBar(BuildContext context) {
+  Widget _buildMobileBatchBar(
+    BuildContext context, {
+    required bool submitting,
+  }) {
     final l10n = AppLocalizations.of(context);
-    final hasSelection = selectedCount > 0;
-    final submitting = watchBatchOperationSubmitting(ref, _batchTypes);
+    final enabled = selectedCount > 0 && !submitting;
     return AppSelectionBottomBar(
       key: const Key('mobile-clips-batch-bottom-bar'),
       actions: [
@@ -510,14 +514,14 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           label: l10n.clipAddToCollection,
           variant: AppButtonVariant.secondary,
           isLoading: submitting,
-          onPressed: hasSelection && !submitting ? _batchAddToCollection : null,
+          onPressed: enabled ? _batchAddToCollection : null,
         ),
         AppButton(
           key: const Key('mobile-clips-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           isLoading: submitting,
-          onPressed: hasSelection && !submitting ? _batchDelete : null,
+          onPressed: enabled ? _batchDelete : null,
         ),
       ],
     );
@@ -557,7 +561,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       );
     }
 
-    // loading 用占位切片渲染同一份真实网格，由 [AppSkeletonizer] 灰化。
     final display = isLoading
         ? clipPlaceholders(count: _mobile ? 6 : 8)
         : clips;
@@ -567,7 +570,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         gridKey: Key('$_pageKeyPrefix-grid'),
         items: display,
         childAspectRatio: 16 / 9,
-        itemBuilder: (context, clip, index) => ClipGridCard(
+        itemBuilder: (context, clip, _) => ClipGridCard(
           key: Key('$_clipKeyPrefix-grid-card-${clip.clipId}'),
           clip: clip,
           tapKey: Key(
@@ -592,14 +595,17 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     );
   }
 
-  // ----------------------------------------------------------- 单条动作
-
   VoidCallback? _openMovieCallback(MediaClipDto clip) {
     final movieNumber = clip.movieNumber;
-    if (movieNumber == null || movieNumber.isEmpty) {
-      return null;
-    }
-    return () => _openMovie(movieNumber);
+    if (movieNumber == null || movieNumber.isEmpty) return null;
+    return () =>
+        (_mobile
+                ? MobileRoutes.movieDetail(movieNumber: movieNumber)
+                : DesktopRoutes.movieDetail(
+                    movieNumber: movieNumber,
+                    fallbackPath: desktopClipsPath,
+                  ))
+            .push(context);
   }
 
   void _openClipActions(MediaClipDto clip) {
@@ -616,20 +622,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   }
 
   void _playClip(MediaClipDto clip) {
-    unawaited(
-      launchClipPlayback(context, streamUrl: clip.streamUrl, title: clip.title),
-    );
-  }
-
-  void _openMovie(String movieNumber) {
-    if (_mobile) {
-      MobileRoutes.movieDetail(movieNumber: movieNumber).push(context);
-      return;
-    }
-    DesktopRoutes.movieDetail(
-      movieNumber: movieNumber,
-      fallbackPath: desktopClipsPath,
-    ).push(context);
+    launchClipPlayback(context, streamUrl: clip.streamUrl, title: clip.title);
   }
 
   Future<void> _renameClip(MediaClipDto clip) async {
@@ -645,9 +638,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           .read(clipsApiProvider)
           .updateClipTitle(clipId: clip.clipId, title: newTitle);
       ref.read(clipsOverviewProvider.notifier).replaceClip(updated);
-      if (mounted) {
-        showToast(l10n.clipRenamed, tone: AppToastTone.success);
-      }
+      if (mounted) showToast(l10n.clipRenamed, tone: AppToastTone.success);
     } catch (error) {
       showToast(
         apiErrorMessage(error, fallback: l10n.clipRenameFailed, l10n: l10n),
@@ -674,7 +665,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       failureFallback: l10n.clipDeleteFailed,
     );
     if (!mounted || !confirmed) return;
-    // 广播删除信号：本页监听后从网格精准移除，并刷新合集横滑区（封面 / 计数可能变化）。
     ref.read(clipMutationEventsProvider.notifier).reportDeleted(clip.clipId);
     showToast(l10n.clipDeleted, tone: AppToastTone.success);
   }
@@ -686,7 +676,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       presentation: _modalVariant,
     );
     if (!mounted) return;
-    // 合集归属可能变化（含新建）：广播信号，由本页监听统一刷新合集横滑区。
     ref
         .read(clipMutationEventsProvider.notifier)
         .reportCollectionMembershipChanged(clipId: clip.clipId);
@@ -715,27 +704,13 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       return;
     }
     await DesktopRoutes.clipCollections().push<void>(context);
-    if (!mounted) return;
-    // 全部合集页内可能重命名/删除合集，返回后刷新首页合集横滑区。
-    await ref.read(clipCollectionsOverviewProvider.notifier).refresh();
-  }
-
-  void _openCollection(int collectionId) {
-    if (_mobile) {
-      MobileRoutes.clipCollectionDetail(
-        collectionId: collectionId,
-      ).push(context);
-      return;
+    if (mounted) {
+      await ref.read(clipCollectionsOverviewProvider.notifier).refresh();
     }
-    DesktopRoutes.clipCollectionDetail(
-      collectionId: collectionId,
-    ).push(context);
   }
-
-  // ----------------------------------------------------------- 批量动作
 
   List<int> _selectedClipIds() =>
-      selectionOrderedIds.where(isSelected).toList(growable: false);
+      selectionOrderedIds.where(isSelected).toList();
 
   Future<void> _submitBatch({
     required BatchOperationType operation,
@@ -749,9 +724,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       targetCollectionId: targetCollectionId,
       ids: ids,
     );
-    if (mounted && submitted) {
-      exitSelection();
-    }
+    if (mounted && submitted) exitSelection();
   }
 
   Future<void> _batchAddToCollection() async {

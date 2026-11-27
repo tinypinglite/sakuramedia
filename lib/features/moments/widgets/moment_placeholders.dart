@@ -16,7 +16,6 @@ List<MomentListItem> momentListPlaceholders({int count = 8}) {
       offsetSeconds: 30,
       image: null,
     ),
-    growable: false,
   );
 }
 
@@ -33,7 +32,6 @@ List<MomentCollectionDto> momentCollectionPlaceholders({int count = 6}) {
       createdAt: null,
       updatedAt: null,
     ),
-    growable: false,
   );
 }
 
@@ -63,7 +61,6 @@ MomentCollectionDetailState momentCollectionDetailPlaceholder({
         image: null,
         position: index,
       ),
-      growable: false,
     ),
   );
 }

@@ -16,7 +16,7 @@ class ClipCollectionsApi {
   /// 列出全部合集（按更新时间倒序，后端已排序）。
   Future<List<ClipCollectionDto>> getCollections() async {
     final response = await _apiClient.getList('/clip-collections');
-    return response.map(ClipCollectionDto.fromJson).toList(growable: false);
+    return response.map(ClipCollectionDto.fromJson).toList();
   }
 
   Future<ClipCollectionDto> createCollection({

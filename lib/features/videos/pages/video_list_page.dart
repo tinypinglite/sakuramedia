@@ -7,6 +7,8 @@ import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_collections_overview_provider.dart';
@@ -16,7 +18,8 @@ import 'package:sakuramedia/features/videos/widgets/video_actions_panel.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dart';
 import 'package:sakuramedia/features/videos/widgets/video_glass_list_header.dart';
 import 'package:sakuramedia/features/videos/widgets/video_overview_collections_section.dart';
-import 'package:sakuramedia/features/videos/widgets/video_overview_grid_sliver.dart';
+import 'package:sakuramedia/features/videos/widgets/video_placeholders.dart';
+import 'package:sakuramedia/features/videos/widgets/video_summary_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
@@ -24,17 +27,18 @@ import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
+import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 
 const _videoListBatchOperations = <BatchOperationType>[
   BatchOperationType.videoCollectionAdd,
@@ -53,8 +57,8 @@ class VideoListPage extends ConsumerStatefulWidget {
 
 class _VideoListPageState extends ConsumerState<VideoListPage>
     with MultiSelectStateMixin<VideoListPage, int> {
-  late final ScrollController _scrollController;
-  final GlobalKey _listHeaderKey = GlobalKey();
+  final _scrollController = ScrollController();
+  final _listHeaderKey = GlobalKey();
   bool _railRefreshScheduled = false;
 
   VideoSummaryScope get _scope =>
@@ -64,27 +68,16 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       ? AppAdaptiveModalVariant.drawer
       : AppAdaptiveModalVariant.dialog;
 
-  List<VideoItemListItemDto> get _loadedVideos =>
-      ref.read(videoSummaryProvider(_scope)).value?.paged.items ??
-      const <VideoItemListItemDto>[];
-
-  VideoFilterState get _currentFilter =>
-      ref.read(videoSummaryProvider(_scope)).value?.filter ??
-      VideoFilterState.initial;
-
-  bool get _canAutoLoadMore =>
-      ref.read(videoSummaryProvider(_scope)).value?.paged.canAutoLoadMore ??
-      false;
-
   @override
   List<int> get selectionOrderedIds =>
-      _loadedVideos.map((video) => video.id).toList(growable: false);
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
+      ref
+          .read(videoSummaryProvider(_scope))
+          .value
+          ?.paged
+          .items
+          .map((video) => video.id)
+          .toList() ??
+      const <int>[];
 
   @override
   void dispose() {
@@ -92,25 +85,17 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     super.dispose();
   }
 
-  List<int> _selectedVideoIds() => _loadedVideos
-      .where((video) => isSelected(video.id))
-      .map((video) => video.id)
-      .toList(growable: false);
-
-  Future<void> _loadMore() =>
-      ref.read(videoSummaryProvider(_scope).notifier).loadMore();
+  List<int> _selectedVideoIds() =>
+      selectionOrderedIds.where(isSelected).toList();
 
   void _scheduleCollectionsRefresh() {
-    if (_railRefreshScheduled) {
-      return;
-    }
+    if (_railRefreshScheduled) return;
     _railRefreshScheduled = true;
     scheduleMicrotask(() {
       _railRefreshScheduled = false;
-      if (!mounted) {
-        return;
+      if (mounted) {
+        ref.read(videoCollectionsOverviewProvider.notifier).refresh();
       }
-      unawaited(ref.read(videoCollectionsOverviewProvider.notifier).refresh());
     });
   }
 
@@ -120,49 +105,38 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   ]);
 
   void _applyFilter(VideoFilterState next) {
-    if (next.matches(_currentFilter)) {
-      return;
-    }
+    final current =
+        ref.read(videoSummaryProvider(_scope)).value?.filter ??
+        VideoFilterState.initial;
+    if (next.matches(current)) return;
     if (_scrollController.hasClients) {
       AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
     }
-    unawaited(
-      ref.read(videoSummaryProvider(_scope).notifier).applyFilter(next),
-    );
-  }
-
-  void _retryFilter() {
-    unawaited(ref.read(videoSummaryProvider(_scope).notifier).retryFilter());
+    ref.read(videoSummaryProvider(_scope).notifier).applyFilter(next);
   }
 
   void _pushThumbnail(int videoId) {
-    if (widget.mobile) {
-      MobileRoutes.videoThumbnail(videoId: videoId).push<void>(context);
-    } else {
-      DesktopRoutes.videoThumbnail(videoId: videoId).push(context);
-    }
+    (widget.mobile
+            ? MobileRoutes.videoThumbnail(videoId: videoId)
+            : DesktopRoutes.videoThumbnail(videoId: videoId))
+        .push<void>(context);
   }
 
   void _pushCollectionDetail(int collectionId) {
-    if (widget.mobile) {
-      MobileRoutes.videoCollectionDetail(
-        collectionId: collectionId,
-      ).push(context);
-    } else {
-      DesktopRoutes.videoCollectionDetail(
-        collectionId: collectionId,
-      ).push(context);
-    }
+    (widget.mobile
+            ? MobileRoutes.videoCollectionDetail(collectionId: collectionId)
+            : DesktopRoutes.videoCollectionDetail(collectionId: collectionId))
+        .push(context);
   }
 
   void _openActions(VideoItemListItemDto video) {
     showVideoActions(
       context,
       video: video,
-      onPlay: () => unawaited(_playVideo(video)),
+      onPlay: () => _playVideo(video),
       onThumbnails: () => _pushThumbnail(video.id),
-      onAddToCollection: () => unawaited(_addToCollection(video)),
-      onDelete: () => unawaited(_deleteVideo(video)),
+      onAddToCollection: () => _addToCollection(video),
+      onDelete: () => _deleteVideo(video),
       collections: video.collections,
       onCollectionTap: (collectionRef) =>
           _pushCollectionDetail(collectionRef.id),
@@ -178,14 +152,11 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     )) {
       return;
     }
-    if (!mounted) {
-      return;
-    }
-    if (widget.mobile) {
-      await MobileRoutes.videoPlayer(videoId: video.id).push<void>(context);
-      return;
-    }
-    DesktopRoutes.videoPlayer(videoId: video.id).push(context);
+    if (!mounted) return;
+    await (widget.mobile
+            ? MobileRoutes.videoPlayer(videoId: video.id)
+            : DesktopRoutes.videoPlayer(videoId: video.id))
+        .push<void>(context);
   }
 
   Future<void> _addToCollection(VideoItemListItemDto video) async {
@@ -195,9 +166,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       collectedRefs: video.collections,
       presentation: _modalVariant,
     );
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     ref
         .read(videoMutationEventsProvider.notifier)
         .reportCollectionMembershipChanged(videoId: video.id);
@@ -222,9 +191,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       onConfirm: () => ref.read(videosApiProvider).deleteVideo(video.id),
       failureFallback: l10n.videoDeleteFailed,
     );
-    if (!mounted || !confirmed) {
-      return;
-    }
+    if (!mounted || !confirmed) return;
     ref.read(videoMutationEventsProvider.notifier).reportDeleted(video.id);
     showToast(l10n.videoDeletedToast, tone: AppToastTone.success);
   }
@@ -241,23 +208,17 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       targetCollectionId: targetCollectionId,
       ids: ids,
     );
-    if (mounted && submitted) {
-      exitSelection();
-    }
+    if (mounted && submitted) exitSelection();
   }
 
   Future<void> _batchAddToCollection() async {
     final ids = _selectedVideoIds();
-    if (ids.isEmpty) {
-      return;
-    }
+    if (ids.isEmpty) return;
     final target = await showPickVideoCollectionDialog(
       context,
       presentation: _modalVariant,
     );
-    if (!mounted || target == null) {
-      return;
-    }
+    if (!mounted || target == null) return;
     await _submitBatch(
       operation: BatchOperationType.videoCollectionAdd,
       targetCollectionId: target.id,
@@ -267,9 +228,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
 
   Future<void> _batchDelete() async {
     final ids = _selectedVideoIds();
-    if (ids.isEmpty) {
-      return;
-    }
+    if (ids.isEmpty) return;
     final l10n = AppLocalizations.of(context);
     final confirmed = await showAppConfirmDialog(
       context,
@@ -286,9 +245,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
             : 'videos-batch-delete-confirm-button',
       ),
     );
-    if (!mounted || !confirmed) {
-      return;
-    }
+    if (!mounted || !confirmed) return;
     await _submitBatch(operation: BatchOperationType.videoDelete, ids: ids);
   }
 
@@ -299,9 +256,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           ? CollectionEditorPresentation.bottomFormSheet
           : CollectionEditorPresentation.dialog,
     );
-    if (!mounted || created == null) {
-      return;
-    }
+    if (!mounted || created == null) return;
     await ref.read(videoCollectionsOverviewProvider.notifier).refresh();
     if (widget.mobile && mounted) {
       showToast(
@@ -312,29 +267,19 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   }
 
   Future<void> _viewAllCollections() async {
-    if (widget.mobile) {
-      await MobileRoutes.videoCollections().push<void>(context);
-    } else {
-      await DesktopRoutes.videoCollections().push<void>(context);
+    await (widget.mobile
+            ? MobileRoutes.videoCollections()
+            : DesktopRoutes.videoCollections())
+        .push<void>(context);
+    if (mounted) {
+      await ref.read(videoCollectionsOverviewProvider.notifier).refresh();
     }
-    if (!mounted) {
-      return;
-    }
-    await ref.read(videoCollectionsOverviewProvider.notifier).refresh();
   }
-
-  Future<void> _openFilterDrawer() => showMobileVideoFilterDrawer(
-    context,
-    current: _currentFilter,
-    onChanged: _applyFilter,
-  );
 
   @override
   Widget build(BuildContext context) {
     ref.listen(videoMutationEventsProvider, (_, next) {
-      if (next.value != null) {
-        _scheduleCollectionsRefresh();
-      }
+      if (next.value != null) _scheduleCollectionsRefresh();
     });
     final paged = ref.watch(
       videoSummaryProvider(_scope).select(
@@ -347,67 +292,36 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       ),
     );
     final l10n = AppLocalizations.of(context);
+    final submitting = selectionMode
+        ? watchBatchOperationSubmitting(ref, _videoListBatchOperations)
+        : false;
+    final notifier = ref.read(videoSummaryProvider(_scope).notifier);
     final pinnedSection = AppPinnedSliverSection(
       key: widget.mobile ? null : const Key('videos-page-list'),
       headerKey: _listHeaderKey,
       before: _buildBeforeSlivers(context, l10n),
-      header: widget.mobile
-          ? _buildMobileHeader(context, paged, filter)
-          : VideoGlassListHeader(
-              filterState: filter,
-              total: paged.total,
-              filterUpdate: paged.filterUpdate,
-              hasPreviousFilterItems: paged.items.isNotEmpty,
-              onFilterChanged: _applyFilter,
-              onRetryFilter: _retryFilter,
-              onEnterSelection: !selectionMode && paged.items.isNotEmpty
-                  ? enterSelection
-                  : null,
-              selectionHeader: selectionMode
-                  ? _buildDesktopSelectionHeader(context)
-                  : null,
-              totalKey: const Key('videos-page-total'),
-            ),
+      header: selectionMode
+          ? _buildSelectionHeader(context, paged.items, submitting: submitting)
+          : (widget.mobile
+                ? _buildMobileHeader(context, paged, filter)
+                : VideoGlassListHeader(
+                    filterState: filter,
+                    total: paged.total,
+                    filterUpdate: paged.filterUpdate,
+                    hasPreviousFilterItems: paged.items.isNotEmpty,
+                    onFilterChanged: _applyFilter,
+                    onRetryFilter: notifier.retryFilter,
+                    onEnterSelection: paged.items.isNotEmpty
+                        ? enterSelection
+                        : null,
+                    totalKey: const Key('videos-page-total'),
+                  )),
       headerBottomSpacing: widget.mobile
           ? context.appSpacing.md
           : context.appSpacing.lg,
       after: <Widget>[
         if (!paged.filterUpdate.hasFailed || paged.items.isNotEmpty)
-          VideoOverviewGridSliver(
-            gridKey: widget.mobile
-                ? const Key('mobile-pornbox-grid')
-                : const Key('video-summary-grid'),
-            videos: paged.items,
-            isLoading: paged.isInitialLoading,
-            placeholderCount: widget.mobile ? 8 : 18,
-            errorMessage: paged.initialError != null
-                ? l10n.errorVideoListLoadFailed
-                : null,
-            onErrorRetry: () => unawaited(
-              ref.read(videoSummaryProvider(_scope).notifier).reload(),
-            ),
-            emptyMessage: l10n.videoEmptyList,
-            onVideoTap: (video) =>
-                selectionAwareTap(video.id, () => _openActions(video))(),
-            onVideoLongPress: widget.mobile
-                ? (video) => selectionLongPressHandler(video.id).call()
-                : null,
-            onVideoPlay: widget.mobile
-                ? null
-                : (video) => unawaited(_playVideo(video)),
-            onVideoThumbnails: widget.mobile
-                ? null
-                : (video) => _pushThumbnail(video.id),
-            onVideoAddToCollection: widget.mobile
-                ? null
-                : (video) => unawaited(_addToCollection(video)),
-            onVideoDelete: widget.mobile
-                ? null
-                : (video) => unawaited(_deleteVideo(video)),
-            selectionMode: selectionMode,
-            selectedIds: selectedIds,
-            onVideoToggleSelect: (video) => handleSelectTap(video.id),
-          ),
+          _buildGridSliver(context, paged),
         PagedLoadMoreFooterSliver(
           hiddenSpacing: widget.mobile
               ? PagedFooterSpacing.lg
@@ -417,16 +331,17 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
               (state) => pagedLoadMoreFooterSnapshot(state.value?.paged),
             ),
           ),
-          onLoadMore: (ref) => unawaited(
-            ref.read(videoSummaryProvider(_scope).notifier).loadMore(),
-          ),
+          onLoadMore: (ref) =>
+              ref.read(videoSummaryProvider(_scope).notifier).loadMore(),
         ),
       ],
     );
 
     final scrollChild = AppPagedLoadMoreScope(
-      canLoadMore: () => _canAutoLoadMore,
-      onLoadMore: _loadMore,
+      canLoadMore: () =>
+          ref.read(videoSummaryProvider(_scope)).value?.paged.canAutoLoadMore ??
+          false,
+      onLoadMore: notifier.loadMore,
       child: widget.mobile
           ? AppAdaptiveRefreshScrollView(
               key: const PageStorageKey<String>('mobile:pornbox:list'),
@@ -459,11 +374,58 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       return Column(
         children: [
           Expanded(child: overlay),
-          if (selectionMode) _buildMobileBatchBar(context),
+          if (selectionMode)
+            _buildMobileBatchBar(context, submitting: submitting),
         ],
       );
     }
     return AppPageRefreshScope(onRefresh: _refreshOverview, child: overlay);
+  }
+
+  Widget _buildGridSliver(
+    BuildContext context,
+    PagedViewSnapshot<VideoItemListItemDto> paged,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final isLoading = paged.isInitialLoading;
+    final items = isLoading
+        ? videoSummaryPlaceholders(count: widget.mobile ? 8 : 18)
+        : paged.items;
+    return AppSkeletonizer.sliver(
+      enabled: isLoading,
+      child: AppAdaptiveCardSliver<VideoItemListItemDto>(
+        gridKey: widget.mobile
+            ? const Key('mobile-pornbox-grid')
+            : const Key('video-summary-grid'),
+        items: items,
+        errorMessage: paged.initialError != null
+            ? l10n.errorVideoListLoadFailed
+            : null,
+        onErrorRetry: () =>
+            ref.read(videoSummaryProvider(_scope).notifier).reload(),
+        emptyMessage: l10n.videoEmptyList,
+        layout: AppAdaptiveCardGridLayout.masonry,
+        tileAspect: (index) => items[index].coverAspectRatio,
+        itemBuilder: (context, video, _) => VideoSummaryCard(
+          video: video,
+          onTap: selectionMode
+              ? null
+              : selectionAwareTap(video.id, () => _openActions(video)),
+          onLongPress: widget.mobile && !selectionMode
+              ? selectionLongPressHandler(video.id)
+              : null,
+          onPlay: widget.mobile ? null : () => _playVideo(video),
+          onThumbnails: widget.mobile ? null : () => _pushThumbnail(video.id),
+          onAddToCollection: widget.mobile
+              ? null
+              : () => _addToCollection(video),
+          onDelete: widget.mobile ? null : () => _deleteVideo(video),
+          selectionMode: selectionMode,
+          isSelected: isSelected(video.id),
+          onSelectedChanged: (_) => handleSelectTap(video.id),
+        ),
+      ),
+    );
   }
 
   List<Widget> _buildBeforeSlivers(
@@ -501,45 +463,49 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     ];
   }
 
-  Widget _buildDesktopSelectionHeader(BuildContext context) {
+  Widget _buildSelectionHeader(
+    BuildContext context,
+    List<VideoItemListItemDto> videos, {
+    required bool submitting,
+  }) {
     final l10n = AppLocalizations.of(context);
-    final videoIds = _loadedVideos.map((video) => video.id);
-    final allSelected = isAllSelected(videoIds);
+    final videoIds = videos.map((video) => video.id);
     final hasSelection = selectedCount > 0;
-    final submitting = watchBatchOperationSubmitting(
-      ref,
-      _videoListBatchOperations,
-    );
-
-    return AppGlassSelectionHeader(
+    final enabled = hasSelection && !submitting;
+    return CollectionSelectionHeader(
+      mobile: widget.mobile,
+      keyPrefix: widget.mobile ? 'mobile-pornbox' : 'videos',
+      selectedCount: selectedCount,
+      allSelected: isAllSelected(videoIds),
       selectionLabel: l10n.videoSelectedCount(selectedCount),
-      countKey: const Key('videos-selection-count-text'),
-      selectAllLabel: allSelected
-          ? l10n.videoDeselectAll
-          : l10n.videoSelectAllCount(_loadedVideos.length),
-      selectAllKey: const Key('videos-select-all-button'),
-      onToggleAll: _loadedVideos.isEmpty
-          ? null
-          : () => toggleSelectAll(videoIds),
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          key: const Key('videos-batch-add-collection-button'),
-          icon: Icons.playlist_add_rounded,
-          label: l10n.videoAddToCollection,
-          isLoading: submitting && hasSelection,
-          onTap: hasSelection && !submitting ? _batchAddToCollection : null,
-        ),
-        AppGlassSelectionAction(
-          key: const Key('videos-batch-delete-button'),
-          icon: Icons.delete_outline_rounded,
-          label: l10n.commonDelete,
-          foregroundColor: hasSelection ? context.appTextPalette.error : null,
-          isLoading: submitting && hasSelection,
-          onTap: hasSelection && !submitting ? _batchDelete : null,
-        ),
-      ],
-      exitKey: const Key('videos-exit-selection-button'),
+      selectAllLabel: l10n.videoSelectAllCount(videos.length),
+      deselectAllLabel: l10n.videoDeselectAll,
+      countKey: widget.mobile
+          ? const Key('mobile-pornbox-selection-count')
+          : const Key('videos-selection-count-text'),
+      onToggleAll: () => toggleSelectAll(videoIds),
       onExitSelection: exitSelection,
+      actions: widget.mobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                key: const Key('videos-batch-add-collection-button'),
+                icon: Icons.playlist_add_rounded,
+                label: l10n.videoAddToCollection,
+                isLoading: submitting && hasSelection,
+                onTap: enabled ? _batchAddToCollection : null,
+              ),
+              AppGlassSelectionAction(
+                key: const Key('videos-batch-delete-button'),
+                icon: Icons.delete_outline_rounded,
+                label: l10n.commonDelete,
+                foregroundColor: hasSelection
+                    ? context.appTextPalette.error
+                    : null,
+                isLoading: submitting && hasSelection,
+                onTap: enabled ? _batchDelete : null,
+              ),
+            ],
     );
   }
 
@@ -548,24 +514,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     PagedViewSnapshot<VideoItemListItemDto> paged,
     VideoFilterState filter,
   ) {
-    final videos = paged.items;
     final l10n = AppLocalizations.of(context);
-    if (selectionMode) {
-      final videoIds = videos.map((video) => video.id);
-      final allSelected = isAllSelected(videoIds);
-      return AppMobileSelectionHeader(
-        selectionLabel: l10n.videoSelectedCount(selectedCount),
-        countKey: const Key('mobile-pornbox-selection-count'),
-        exitKey: const Key('mobile-pornbox-exit-selection-button'),
-        onExitSelection: exitSelection,
-        selectAllKey: const Key('mobile-pornbox-select-all-button'),
-        selectAllTooltip: allSelected
-            ? l10n.videoDeselectAll
-            : l10n.videoSelectAllCount(videos.length),
-        onToggleAll: videos.isEmpty ? null : () => toggleSelectAll(videoIds),
-      );
-    }
-
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
         key: const Key('mobile-pornbox-total'),
@@ -577,7 +526,11 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           key: const Key('mobile-pornbox-filter-button'),
           summary: filter.triggerLabel(l10n),
           isActive: filter.hasActiveFilters,
-          onPressed: _openFilterDrawer,
+          onPressed: () => showMobileVideoFilterDrawer(
+            context,
+            current: filter,
+            onChanged: _applyFilter,
+          ),
         ),
         VideoSortMenuButton(
           triggerKey: const Key('mobile-pornbox-sort-trigger'),
@@ -596,18 +549,19 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
         ),
       ],
       filterUpdate: paged.filterUpdate,
-      hasPreviousFilterItems: videos.isNotEmpty,
-      onRetryFilter: _retryFilter,
+      hasPreviousFilterItems: paged.items.isNotEmpty,
+      onRetryFilter: ref
+          .read(videoSummaryProvider(_scope).notifier)
+          .retryFilter,
     );
   }
 
-  Widget _buildMobileBatchBar(BuildContext context) {
+  Widget _buildMobileBatchBar(
+    BuildContext context, {
+    required bool submitting,
+  }) {
     final l10n = AppLocalizations.of(context);
-    final hasSelection = selectedCount > 0;
-    final submitting = watchBatchOperationSubmitting(
-      ref,
-      _videoListBatchOperations,
-    );
+    final enabled = selectedCount > 0 && !submitting;
     return AppSelectionBottomBar(
       key: const Key('mobile-pornbox-batch-bottom-bar'),
       actions: [
@@ -615,13 +569,13 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           key: const Key('mobile-pornbox-batch-add-collection-button'),
           label: l10n.videoAddToCollection,
           variant: AppButtonVariant.secondary,
-          onPressed: hasSelection && !submitting ? _batchAddToCollection : null,
+          onPressed: enabled ? _batchAddToCollection : null,
         ),
         AppButton(
           key: const Key('mobile-pornbox-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
-          onPressed: hasSelection && !submitting ? _batchDelete : null,
+          onPressed: enabled ? _batchDelete : null,
         ),
       ],
     );

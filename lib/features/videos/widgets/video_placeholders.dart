@@ -11,7 +11,6 @@ List<VideoCollectionDto> videoCollectionPlaceholders({int count = 6}) {
       name: BoneMock.words(2),
       itemCount: 3,
     ),
-    growable: false,
   );
 }
 
@@ -32,18 +31,13 @@ VideoCollectionDetailState videoCollectionDetailPlaceholder({
         position: index,
         video: _videoPlaceholder(index),
       ),
-      growable: false,
     ),
   );
 }
 
 /// 视频瀑布流加载态占位视频：16:9 封面尺寸保证骨架与真实网格比例一致。
 List<VideoItemListItemDto> videoSummaryPlaceholders({int count = 8}) {
-  return List<VideoItemListItemDto>.generate(
-    count,
-    _videoPlaceholder,
-    growable: false,
-  );
+  return List<VideoItemListItemDto>.generate(count, _videoPlaceholder);
 }
 
 VideoItemListItemDto _videoPlaceholder(int index) {

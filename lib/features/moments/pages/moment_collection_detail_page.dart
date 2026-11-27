@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -13,6 +11,8 @@ import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -30,8 +30,6 @@ import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_stat
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 const List<BatchOperationType> _detailBatchOperations = <BatchOperationType>[
@@ -41,9 +39,6 @@ const List<BatchOperationType> _detailBatchOperations = <BatchOperationType>[
 ];
 
 /// 时刻合集详情共享实现：桌面 / 移动双端壳差异收在 [isMobile] 参数里。
-///
-/// 桌面玻璃控制条 + 内联批量操作；移动端合集名上报返回栏、长按进多选、批量动作走
-/// 贴底条；双端网格，成员点击统一弹时刻预览层。
 class MomentCollectionDetailContent extends ConsumerStatefulWidget {
   const MomentCollectionDetailContent({
     super.key,
@@ -73,12 +68,7 @@ class _MomentCollectionDetailContentState
 
   @override
   List<int> get selectionOrderedIds =>
-      ref
-          .read(_providerRef)
-          .value
-          ?.points
-          .map((point) => point.pointId)
-          .toList(growable: false) ??
+      ref.read(_providerRef).value?.points.map((p) => p.pointId).toList() ??
       const <int>[];
 
   AsyncNotifierProvider<MomentCollectionDetail, MomentCollectionDetailState>
@@ -92,7 +82,7 @@ class _MomentCollectionDetailContentState
     final async = ref.watch(_providerRef);
     final state = async.value;
     if (_isMobile) {
-      _reportTitleToShell(state?.collection);
+      _reportTitleToShell(state?.collection.name);
     }
 
     final Widget content;
@@ -134,46 +124,35 @@ class _MomentCollectionDetailContentState
             SizedBox(height: context.appSpacing.md),
             Expanded(child: _buildPoints(context, displayState)),
             if (_isMobile && selectionMode)
-              _buildBatchBar(context, displayState, submitting: submitting),
+              _buildBatchBar(context, submitting: submitting),
           ],
         ),
       );
     }
 
-    if (_isMobile) {
-      return content;
-    }
+    if (_isMobile) return content;
     return AppPageRefreshScope(
       onRefresh: ref.read(_providerRef.notifier).refresh,
       child: content,
     );
   }
 
-  /// 把合集名报给外层返回栏。数据是异步来的，所以用 post-frame 回调写。
-  void _reportTitleToShell(MomentCollectionDto? collection) {
-    final name = collection?.name.trim() ?? '';
-    if (name.isEmpty) {
-      return;
-    }
+  void _reportTitleToShell(String? rawName) {
+    final name = rawName?.trim() ?? '';
+    if (name.isEmpty) return;
     final notifier = AppMobileSubpageTitle.read(context);
-    if (notifier == null || notifier.value == name) {
-      return;
-    }
+    if (notifier == null || notifier.value == name) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        notifier.value = name;
-      }
+      if (mounted) notifier.value = name;
     });
   }
 
-  /// 标题块（仅桌面）：合集名 + 「编辑合集」。
   Widget _buildTitleBlock(
     BuildContext context,
     MomentCollectionDetailState state,
   ) {
     final l10n = AppLocalizations.of(context);
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Flexible(
           child: Text(
@@ -183,13 +162,12 @@ class _MomentCollectionDetailContentState
             style: context.appText.title,
           ),
         ),
-        // 多选态隐藏「编辑合集」，避免和批量操作混在一起误触。
         if (!selectionMode) ...[
           SizedBox(width: context.appSpacing.xs),
           AppIconButton(
             key: Key('$_keyPrefix-rename-button'),
             tooltip: l10n.momentCollectionEditTitle,
-            onPressed: () => _editCollection(context),
+            onPressed: _editCollection,
             icon: Icon(
               Icons.edit_outlined,
               size: context.appComponentTokens.iconSizeSm,
@@ -200,8 +178,6 @@ class _MomentCollectionDetailContentState
     );
   }
 
-  /// 成员列表顶栏：桌面玻璃分组，移动端紧凑图标行。
-  /// 时刻合集是手动顺序，不接筛选入口。
   Widget _buildListHeader(
     BuildContext context,
     MomentCollectionDetailState state,
@@ -219,7 +195,7 @@ class _MomentCollectionDetailContentState
               key: Key('$_keyPrefix-add-moments-button'),
               icon: Icons.bookmark_add_outlined,
               label: l10n.momentAddMomentsAction,
-              onTap: () => _addMoments(context),
+              onTap: _addMoments,
             ),
             if (state.points.isNotEmpty)
               AppGlassHeaderButton(
@@ -239,19 +215,18 @@ class _MomentCollectionDetailContentState
           key: Key('$_keyPrefix-add-moments-button'),
           tooltip: l10n.momentAddAction,
           icon: Icons.bookmark_add_outlined,
-          onPressed: () => _addMoments(context),
+          onPressed: _addMoments,
         ),
         AppGlassIconButton(
           key: Key('$_keyPrefix-rename-button'),
           tooltip: l10n.momentCollectionEditTitle,
-          onPressed: () => _editCollection(context),
+          onPressed: _editCollection,
           icon: Icons.edit_outlined,
         ),
       ],
     );
   }
 
-  /// 多选态顶栏：桌面原地改写整条顶栏（批量动作内联），移动端只留退出/计数/全选。
   Widget _buildSelectionHeader(
     BuildContext context,
     MomentCollectionDetailState state, {
@@ -269,30 +244,28 @@ class _MomentCollectionDetailContentState
       selectAllLabel: l10n.momentSelectAll,
       deselectAllLabel: l10n.momentDeselectAll,
       onToggleAll: () => toggleSelectAll(pointIds),
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          key: Key('$_keyPrefix-batch-remove-button'),
-          label: l10n.momentCollectionRemoveAction,
-          icon: Icons.playlist_remove_rounded,
-          onTap: canSubmit ? () => _batchRemove(state) : null,
-        ),
-        AppGlassSelectionAction(
-          key: Key('$_keyPrefix-batch-delete-button'),
-          label: l10n.momentDeleteTitle,
-          icon: Icons.delete_outline_rounded,
-          foregroundColor: context.appTextPalette.error,
-          onTap: canSubmit ? () => _batchDelete(state) : null,
-        ),
-      ],
+      actions: _isMobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                key: Key('$_keyPrefix-batch-remove-button'),
+                label: l10n.momentCollectionRemoveAction,
+                icon: Icons.playlist_remove_rounded,
+                onTap: canSubmit ? _batchRemove : null,
+              ),
+              AppGlassSelectionAction(
+                key: Key('$_keyPrefix-batch-delete-button'),
+                label: l10n.momentDeleteTitle,
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                onTap: canSubmit ? _batchDelete : null,
+              ),
+            ],
       onExitSelection: exitSelection,
     );
   }
 
-  Widget _buildBatchBar(
-    BuildContext context,
-    MomentCollectionDetailState state, {
-    required bool submitting,
-  }) {
+  Widget _buildBatchBar(BuildContext context, {required bool submitting}) {
     final canSubmit = selectedCount > 0 && !submitting;
     final l10n = AppLocalizations.of(context);
     return AppSelectionBottomBar(
@@ -302,19 +275,19 @@ class _MomentCollectionDetailContentState
           key: Key('$_keyPrefix-batch-add-collection-button'),
           label: l10n.momentAddToCollection,
           variant: AppButtonVariant.secondary,
-          onPressed: canSubmit ? () => _batchAddToOtherCollection(state) : null,
+          onPressed: canSubmit ? _batchAddToOtherCollection : null,
         ),
         AppButton(
           key: Key('$_keyPrefix-batch-remove-button'),
           label: l10n.momentRemoveAction,
           variant: AppButtonVariant.secondary,
-          onPressed: canSubmit ? () => _batchRemove(state) : null,
+          onPressed: canSubmit ? _batchRemove : null,
         ),
         AppButton(
           key: Key('$_keyPrefix-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
-          onPressed: canSubmit ? () => _batchDelete(state) : null,
+          onPressed: canSubmit ? _batchDelete : null,
         ),
       ],
     );
@@ -341,8 +314,6 @@ class _MomentCollectionDetailContentState
         );
         return GridView.builder(
           key: Key('$_keyPrefix-detail-grid'),
-          // 底部 = 区块留白 + 底部安全区：外壳不吞安全区，多选态底部操作条之上
-          // 也要留出 home indicator 的高度。
           padding: _isMobile
               ? EdgeInsets.only(
                   bottom: spacing.lg + MediaQuery.paddingOf(context).bottom,
@@ -355,10 +326,8 @@ class _MomentCollectionDetailContentState
             childAspectRatio: 16 / 9,
           ),
           itemCount: points.length,
-          itemBuilder: (context, index) {
-            final point = points[index];
-            return _buildGridCard(context, point);
-          },
+          itemBuilder: (context, index) =>
+              _buildGridCard(context, points[index]),
         );
       },
     );
@@ -374,18 +343,16 @@ class _MomentCollectionDetailContentState
       title: item.localizedDisplayLabel(l10n),
       subtitle: item.localizedHoverMeta(l10n),
       onPlay: item.mediaId > 0 && !_isMobile
-          ? () => unawaited(
-              playMomentItem(
-                context: context,
-                item: item,
-                fallbackPath: _fallbackPath,
-              ),
+          ? () => playMomentItem(
+              context: context,
+              item: item,
+              fallbackPath: _fallbackPath,
             )
           : null,
       playButtonKey: _isMobile
           ? null
           : Key('$_keyPrefix-grid-play-${point.pointId}'),
-      onTap: selectionAwareTap(point.pointId, () => _preview(context, item)),
+      onTap: selectionAwareTap(point.pointId, () => _preview(item)),
       menuKey: Key('$_keyPrefix-grid-menu-${point.pointId}'),
       onOpenSource: !_isMobile && item.hasSourceMovie
           ? () => openMomentSourceMovie(
@@ -409,7 +376,7 @@ class _MomentCollectionDetailContentState
     );
   }
 
-  Future<void> _preview(BuildContext context, MomentListItem item) {
+  Future<void> _preview(MomentListItem item) {
     return showMomentPreviewFlow(
       context: context,
       item: item,
@@ -428,15 +395,11 @@ class _MomentCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     try {
       await ref.read(_providerRef.notifier).removePoint(point.pointId);
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       _mutationBroadcaster.reportChanged(widget.collectionId);
       showToast(l10n.momentCollectionRemovedToast, tone: AppToastTone.success);
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       showToast(
         apiErrorMessage(
           error,
@@ -448,7 +411,6 @@ class _MomentCollectionDetailContentState
     }
   }
 
-  /// 彻底删除时刻标记本体（由后端从所有合集级联移除，不可恢复）。
   Future<void> _deletePoint(MomentCollectionPointDto point) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await _confirm(
@@ -461,32 +423,26 @@ class _MomentCollectionDetailContentState
       onConfirm: () =>
           ref.read(_providerRef.notifier).deletePoint(point.pointId),
     );
-    if (!mounted || !confirmed) {
-      return;
-    }
+    if (!mounted || !confirmed) return;
     _mutationBroadcaster.reportChanged(widget.collectionId);
     showToast(l10n.momentDeletedToast, tone: AppToastTone.success);
   }
 
-  Future<void> _editCollection(BuildContext context) async {
+  Future<void> _editCollection() async {
     final collection = ref.read(_providerRef).value?.collection;
-    if (collection == null) {
-      return;
-    }
+    if (collection == null) return;
     final l10n = AppLocalizations.of(context);
     final updated = await showMomentCollectionEditor(
       context,
       collection: collection,
     );
-    if (!mounted || updated == null) {
-      return;
-    }
+    if (!mounted || updated == null) return;
     ref.read(_providerRef.notifier).replaceCollection(updated);
     _mutationBroadcaster.reportChanged(widget.collectionId);
     showToast(l10n.commonSaved, tone: AppToastTone.success);
   }
 
-  Future<void> _addMoments(BuildContext context) async {
+  Future<void> _addMoments() async {
     final currentPoints =
         ref.read(_providerRef).value?.points ??
         const <MomentCollectionPointDto>[];
@@ -495,26 +451,17 @@ class _MomentCollectionDetailContentState
       collectionId: widget.collectionId,
       memberPointIds: currentPoints.map((point) => point.pointId).toSet(),
     );
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     await ref.read(_providerRef.notifier).refresh();
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     _mutationBroadcaster.reportChanged(widget.collectionId);
   }
 
-  List<int> _selectedPointIds(MomentCollectionDetailState state) => state.points
-      .where((point) => isSelected(point.pointId))
-      .map((point) => point.pointId)
-      .toList(growable: false);
+  List<int> _selectedPointIds() =>
+      selectionOrderedIds.where(isSelected).toList();
 
-  /// 「加入其它合集」批量动作仅移动端提供。
-  Future<void> _batchAddToOtherCollection(
-    MomentCollectionDetailState state,
-  ) async {
-    final ids = _selectedPointIds(state);
+  Future<void> _batchAddToOtherCollection() async {
+    final ids = _selectedPointIds();
     if (ids.isEmpty) return;
     final target = await showPickMomentCollectionDialog(
       context,
@@ -528,38 +475,50 @@ class _MomentCollectionDetailContentState
     );
   }
 
-  Future<void> _batchRemove(MomentCollectionDetailState state) async {
-    final ids = _selectedPointIds(state);
+  Future<void> _confirmAndSubmitBatch({
+    required String title,
+    required String Function(int count) messageBuilder,
+    required String mobileConfirmLabel,
+    required String keySlug,
+    required BatchOperationType operation,
+    int? targetCollectionId,
+  }) async {
+    final ids = _selectedPointIds();
     if (ids.isEmpty) return;
-    final l10n = AppLocalizations.of(context);
     final confirmed = await _confirm(
-      title: l10n.momentCollectionRemoveAction,
-      message: l10n.momentCollectionBatchRemoveMessage(ids.length),
-      mobileConfirmLabel: l10n.momentRemoveAction,
-      keySlug: 'batch-remove',
+      title: title,
+      message: messageBuilder(ids.length),
+      mobileConfirmLabel: mobileConfirmLabel,
+      keySlug: keySlug,
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(
-      operation: BatchOperationType.momentCollectionRemove,
+      operation: operation,
       ids: ids,
+      targetCollectionId: targetCollectionId,
+    );
+  }
+
+  Future<void> _batchRemove() {
+    final l10n = AppLocalizations.of(context);
+    return _confirmAndSubmitBatch(
+      title: l10n.momentCollectionRemoveAction,
+      messageBuilder: l10n.momentCollectionBatchRemoveMessage,
+      mobileConfirmLabel: l10n.momentRemoveAction,
+      keySlug: 'batch-remove',
+      operation: BatchOperationType.momentCollectionRemove,
       targetCollectionId: widget.collectionId,
     );
   }
 
-  Future<void> _batchDelete(MomentCollectionDetailState state) async {
-    final ids = _selectedPointIds(state);
-    if (ids.isEmpty) return;
+  Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await _confirm(
+    return _confirmAndSubmitBatch(
       title: l10n.momentDeleteTitle,
-      message: l10n.momentBatchDeleteConfirmMessage(ids.length),
+      messageBuilder: l10n.momentBatchDeleteConfirmMessage,
       mobileConfirmLabel: l10n.commonDelete,
       keySlug: 'batch-delete',
-    );
-    if (!mounted || !confirmed) return;
-    await _submitBatch(
       operation: BatchOperationType.mediaPointDelete,
-      ids: ids,
     );
   }
 

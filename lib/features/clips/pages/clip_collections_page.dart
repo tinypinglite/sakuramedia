@@ -41,51 +41,44 @@ class _ClipCollectionsContentState
     _refreshScheduled = true;
     scheduleMicrotask(() {
       _refreshScheduled = false;
-      if (!mounted) return;
-      unawaited(ref.read(clipCollectionsOverviewProvider.notifier).refresh());
+      if (mounted) _refresh();
     });
   }
 
-  Future<void> _refresh() {
-    return ref.read(clipCollectionsOverviewProvider.notifier).refresh();
-  }
+  Future<void> _refresh() =>
+      ref.read(clipCollectionsOverviewProvider.notifier).refresh();
 
   Future<void> _open(BuildContext context, ClipCollectionDto collection) {
-    final route = widget.mobile
-        ? MobileRoutes.clipCollectionDetail(collectionId: collection.id)
-        : DesktopRoutes.clipCollectionDetail(collectionId: collection.id);
-    return route.push<void>(context);
+    return (widget.mobile
+            ? MobileRoutes.clipCollectionDetail(collectionId: collection.id)
+            : DesktopRoutes.clipCollectionDetail(collectionId: collection.id))
+        .push<void>(context);
   }
 
-  Future<void> _create(BuildContext context) async {
-    final created = await showCreateClipCollectionDialog(
-      context,
-      presentation: _editorPresentation,
-    );
-    if (!mounted || created == null) return;
-    ref
-        .read(clipCollectionsOverviewProvider.notifier)
-        .insertCollection(created);
-    showToast(
-      AppLocalizations.of(this.context).clipCollectionCreatedToast,
-      tone: AppToastTone.success,
-    );
-  }
-
-  Future<void> _edit(BuildContext context, ClipCollectionDto collection) async {
-    final updated = await showEditClipCollectionDialog(
-      context,
-      collection: collection,
-      presentation: _editorPresentation,
-    );
-    if (!mounted || updated == null) return;
-    ref
-        .read(clipCollectionsOverviewProvider.notifier)
-        .replaceCollection(updated);
-    showToast(
-      AppLocalizations.of(this.context).commonSaved,
-      tone: AppToastTone.success,
-    );
+  Future<void> _openEditor(
+    BuildContext context, {
+    ClipCollectionDto? collection,
+  }) async {
+    final saved = collection == null
+        ? await showCreateClipCollectionDialog(
+            context,
+            presentation: _editorPresentation,
+          )
+        : await showEditClipCollectionDialog(
+            context,
+            collection: collection,
+            presentation: _editorPresentation,
+          );
+    if (!mounted || saved == null) return;
+    final notifier = ref.read(clipCollectionsOverviewProvider.notifier);
+    final l10n = AppLocalizations.of(this.context);
+    if (collection == null) {
+      notifier.insertCollection(saved);
+      showToast(l10n.clipCollectionCreatedToast, tone: AppToastTone.success);
+    } else {
+      notifier.replaceCollection(saved);
+      showToast(l10n.commonSaved, tone: AppToastTone.success);
+    }
   }
 
   Future<void> _delete(
@@ -186,8 +179,9 @@ class _ClipCollectionsContentState
             onDelete: onDelete,
           ),
       onOpen: _open,
-      onCreate: _create,
-      onEdit: _edit,
+      onCreate: (context) => _openEditor(context),
+      onEdit: (context, collection) =>
+          _openEditor(context, collection: collection),
       onDelete: _delete,
     );
   }

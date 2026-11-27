@@ -95,7 +95,7 @@ class MomentCollectionDetail extends AsyncNotifier<MomentCollectionDetailState>
   ) {
     final points = current.points
         .where((point) => point.pointId != pointId)
-        .toList(growable: false);
+        .toList();
     if (points.length == current.points.length) return current;
     final collection = current.collection;
     return current.copyWith(

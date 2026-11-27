@@ -38,53 +38,6 @@ class ClipActionsPanel extends StatelessWidget {
     action();
   }
 
-  List<MediaPreviewActionItem> _buildActions(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return <MediaPreviewActionItem>[
-      MediaPreviewActionItem(
-        key: Key('$keyPrefix-action-play'),
-        label: l10n.widgetClipActionPlay,
-        icon: Icons.play_circle_outline_rounded,
-        onTap: () => _run(context, onPlay),
-      ),
-      if (onOpenMovie != null)
-        MediaPreviewActionItem(
-          key: Key('$keyPrefix-action-movie'),
-          label: l10n.widgetClipActionMovie,
-          icon: Icons.movie_outlined,
-          onTap: () => _run(context, onOpenMovie!),
-        ),
-      if (onAddToCollection != null)
-        MediaPreviewActionItem(
-          key: Key('$keyPrefix-action-add-to-collection'),
-          label: l10n.widgetClipActionAddToCollection,
-          icon: Icons.playlist_add_rounded,
-          onTap: () => _run(context, onAddToCollection!),
-        ),
-      if (onRename != null)
-        MediaPreviewActionItem(
-          key: Key('$keyPrefix-action-rename'),
-          label: l10n.widgetClipActionRename,
-          icon: Icons.edit_outlined,
-          onTap: () => _run(context, onRename!),
-        ),
-      if (onRemoveFromCollection != null)
-        MediaPreviewActionItem(
-          key: Key('$keyPrefix-action-remove-from-collection'),
-          label: l10n.widgetClipActionRemoveFromCollection,
-          icon: Icons.playlist_remove_rounded,
-          onTap: () => _run(context, onRemoveFromCollection!),
-        ),
-      if (onDelete != null)
-        MediaPreviewActionItem(
-          key: Key('$keyPrefix-action-delete'),
-          label: l10n.commonDelete,
-          icon: Icons.delete_outline_rounded,
-          onTap: () => _run(context, onDelete!),
-        ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
@@ -109,7 +62,49 @@ class ClipActionsPanel extends StatelessWidget {
             layout: MediaPreviewActionGridLayout.horizontalScroll,
             spacing: spacing.xs,
             tileWidth: 64,
-            actions: _buildActions(context),
+            actions: <MediaPreviewActionItem>[
+              MediaPreviewActionItem(
+                key: Key('$keyPrefix-action-play'),
+                label: l10n.widgetClipActionPlay,
+                icon: Icons.play_circle_outline_rounded,
+                onTap: () => _run(context, onPlay),
+              ),
+              if (onOpenMovie != null)
+                MediaPreviewActionItem(
+                  key: Key('$keyPrefix-action-movie'),
+                  label: l10n.widgetClipActionMovie,
+                  icon: Icons.movie_outlined,
+                  onTap: () => _run(context, onOpenMovie!),
+                ),
+              if (onAddToCollection != null)
+                MediaPreviewActionItem(
+                  key: Key('$keyPrefix-action-add-to-collection'),
+                  label: l10n.widgetClipActionAddToCollection,
+                  icon: Icons.playlist_add_rounded,
+                  onTap: () => _run(context, onAddToCollection!),
+                ),
+              if (onRename != null)
+                MediaPreviewActionItem(
+                  key: Key('$keyPrefix-action-rename'),
+                  label: l10n.widgetClipActionRename,
+                  icon: Icons.edit_outlined,
+                  onTap: () => _run(context, onRename!),
+                ),
+              if (onRemoveFromCollection != null)
+                MediaPreviewActionItem(
+                  key: Key('$keyPrefix-action-remove-from-collection'),
+                  label: l10n.widgetClipActionRemoveFromCollection,
+                  icon: Icons.playlist_remove_rounded,
+                  onTap: () => _run(context, onRemoveFromCollection!),
+                ),
+              if (onDelete != null)
+                MediaPreviewActionItem(
+                  key: Key('$keyPrefix-action-delete'),
+                  label: l10n.commonDelete,
+                  icon: Icons.delete_outline_rounded,
+                  onTap: () => _run(context, onDelete!),
+                ),
+            ],
           ),
         ],
       ),
