@@ -183,7 +183,9 @@ class MovieSubscriptionListSection extends HookConsumerWidget {
         mobile: mobile,
         selection: selection,
         batchDeleting: batchDeleting.value,
+        onDeletingChanged: (value) => batchDeleting.value = value,
         batchImporting: batchImporting.value,
+        onImportingChanged: (value) => batchImporting.value = value,
       ),
       headerBottomSpacing: context.appSpacing.lg,
       child: AppFilterResultLoadingOverlay(
@@ -252,13 +254,17 @@ class _ListHeader extends ConsumerWidget {
     required this.mobile,
     required this.selection,
     required this.batchDeleting,
+    required this.onDeletingChanged,
     required this.batchImporting,
+    required this.onImportingChanged,
   });
 
   final bool mobile;
   final SelectionController<String> selection;
   final bool batchDeleting;
+  final ValueChanged<bool> onDeletingChanged;
   final bool batchImporting;
+  final ValueChanged<bool> onImportingChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -268,14 +274,15 @@ class _ListHeader extends ConsumerWidget {
     final asyncState = ref.watch(managerProvider);
     final current = asyncState.value;
     if (current != null && selection.active) {
-      return mobile
-          ? _MobileSelectionHeader(
-              state: current,
-              selection: selection,
-              batchDeleting: batchDeleting,
-              batchImporting: batchImporting,
-            )
-          : _SelectionHeader(state: current, selection: selection);
+      return _SelectionHeader(
+        mobile: mobile,
+        state: current,
+        selection: selection,
+        batchDeleting: batchDeleting,
+        onDeletingChanged: onDeletingChanged,
+        batchImporting: batchImporting,
+        onImportingChanged: onImportingChanged,
+      );
     }
 
     final filter =
@@ -437,19 +444,28 @@ void _refresh(WidgetRef ref) {
 
 // --- 多选态顶栏 --------------------------------------------------------------
 
-class _SelectionHeader extends HookConsumerWidget {
-  const _SelectionHeader({required this.state, required this.selection});
+class _SelectionHeader extends ConsumerWidget {
+  const _SelectionHeader({
+    required this.mobile,
+    required this.state,
+    required this.selection,
+    required this.batchDeleting,
+    required this.onDeletingChanged,
+    required this.batchImporting,
+    required this.onImportingChanged,
+  });
 
+  final bool mobile;
   final MovieSubscriptionManagerState state;
   final SelectionController<String> selection;
+  final bool batchDeleting;
+  final ValueChanged<bool> onDeletingChanged;
+  final bool batchImporting;
+  final ValueChanged<bool> onImportingChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final loadingDownloads = useState(false);
-    final loadingImports = useState(false);
-    final busy =
-        state.isBatchRunning || loadingDownloads.value || loadingImports.value;
-
+    final busy = state.isBatchRunning || batchDeleting || batchImporting;
     final loadedIds = state.paged.items
         .map((item) => item.movieNumber)
         .toList(growable: false);
@@ -460,6 +476,21 @@ class _SelectionHeader extends HookConsumerWidget {
     final selectAllLabel = allSelected
         ? l10n.subscriptionSelectionClearAll
         : l10n.subscriptionSelectionSelectAll(loadedIds.length);
+    final onToggleAll = busy || loadedIds.isEmpty
+        ? null
+        : () => selection.toggleSelectAll(loadedIds);
+
+    if (mobile) {
+      return AppMobileSelectionHeader(
+        key: const Key('movie-subscriptions-selection-header'),
+        selectionLabel: l10n.subscriptionSelectionCount(selectionCount),
+        exitKey: const Key('movie-subscriptions-selection-exit'),
+        onExitSelection: busy ? null : selection.exitSelection,
+        selectAllKey: const Key('movie-subscriptions-select-all-button'),
+        selectAllTooltip: selectAllLabel,
+        onToggleAll: onToggleAll,
+      );
+    }
 
     return AppGlassSelectionHeader(
       key: const Key('movie-subscriptions-selection-header'),
@@ -467,9 +498,7 @@ class _SelectionHeader extends HookConsumerWidget {
       countKey: const Key('movie-subscriptions-selection-count'),
       selectAllLabel: selectAllLabel,
       selectAllKey: const Key('movie-subscriptions-select-all-button'),
-      onToggleAll: busy || loadedIds.isEmpty
-          ? null
-          : () => selection.toggleSelectAll(loadedIds),
+      onToggleAll: onToggleAll,
       exitKey: const Key('movie-subscriptions-selection-exit'),
       onExitSelection: busy ? null : selection.exitSelection,
       actions: <AppGlassSelectionAction>[
@@ -485,7 +514,7 @@ class _SelectionHeader extends HookConsumerWidget {
                     ref,
                     state,
                     selection,
-                    onLoadingChanged: (value) => loadingImports.value = value,
+                    onLoadingChanged: onImportingChanged,
                   ),
                 ),
         ),
@@ -502,7 +531,7 @@ class _SelectionHeader extends HookConsumerWidget {
                     ref,
                     state,
                     selection,
-                    onLoadingChanged: (value) => loadingDownloads.value = value,
+                    onLoadingChanged: onDeletingChanged,
                   ),
                 ),
         ),
@@ -518,46 +547,6 @@ class _SelectionHeader extends HookConsumerWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-/// 移动端多选态顶栏：与 PornBox / 媒体管理共用紧凑玻璃多选头。
-class _MobileSelectionHeader extends ConsumerWidget {
-  const _MobileSelectionHeader({
-    required this.state,
-    required this.selection,
-    required this.batchDeleting,
-    required this.batchImporting,
-  });
-
-  final MovieSubscriptionManagerState state;
-  final SelectionController<String> selection;
-  final bool batchDeleting;
-  final bool batchImporting;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final busy = state.isBatchRunning || batchDeleting || batchImporting;
-    final loadedIds = state.paged.items
-        .map((item) => item.movieNumber)
-        .toList(growable: false);
-    final selectionCount = selection.selectedCount;
-    final allSelected = selection.isAllSelected(loadedIds);
-    final l10n = AppLocalizations.of(context);
-
-    return AppMobileSelectionHeader(
-      key: const Key('movie-subscriptions-selection-header'),
-      selectionLabel: l10n.subscriptionSelectionCount(selectionCount),
-      exitKey: const Key('movie-subscriptions-selection-exit'),
-      onExitSelection: busy ? null : selection.exitSelection,
-      selectAllKey: const Key('movie-subscriptions-select-all-button'),
-      selectAllTooltip: allSelected
-          ? l10n.subscriptionSelectionClearAll
-          : l10n.subscriptionSelectionSelectAll(loadedIds.length),
-      onToggleAll: busy || loadedIds.isEmpty
-          ? null
-          : () => selection.toggleSelectAll(loadedIds),
     );
   }
 }
@@ -584,96 +573,65 @@ class _MobileSelectionBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentState = state;
     if (currentState == null) return const SizedBox.shrink();
+    final busy = currentState.isBatchRunning || deleting || importing;
+    final hasSelection = selection.selectedCount > 0;
+    final l10n = AppLocalizations.of(context);
     return AppSelectionBottomBar(
-      actions: _buildBatchActions(
-        context,
-        ref,
-        currentState,
-        selection,
-        compactLabels: true,
-        loadingDownloads: deleting,
-        loadingImports: importing,
-        onRetriggerImports: () => unawaited(
-          _retriggerSelectedImports(
-            context,
-            ref,
-            currentState,
-            selection,
-            onLoadingChanged: onImportingChanged,
-          ),
+      actions: <Widget>[
+        AppButton(
+          key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
+          label: l10n.subscriptionActionRetriggerImport,
+          isLoading: importing,
+          onPressed: busy || !hasSelection
+              ? null
+              : () => unawaited(
+                  _retriggerSelectedImports(
+                    context,
+                    ref,
+                    currentState,
+                    selection,
+                    onLoadingChanged: onImportingChanged,
+                  ),
+                ),
         ),
-        onDeleteDownloads: () => unawaited(
-          _deleteSelectedDownloads(
-            context,
-            ref,
-            currentState,
-            selection,
-            onLoadingChanged: onDeletingChanged,
-          ),
+        AppButton(
+          key: const Key('movie-subscriptions-batch-delete-downloads-button'),
+          label: l10n.subscriptionBatchDeleteTasksLabel,
+          variant: AppButtonVariant.danger,
+          isLoading: deleting,
+          onPressed: busy || !hasSelection
+              ? null
+              : () => unawaited(
+                  _deleteSelectedDownloads(
+                    context,
+                    ref,
+                    currentState,
+                    selection,
+                    onLoadingChanged: onDeletingChanged,
+                  ),
+                ),
         ),
-      ),
+        AppButton(
+          key: const Key('movie-subscriptions-batch-unsubscribe-button'),
+          label: l10n.subscriptionActionUnsubscribe,
+          variant: AppButtonVariant.danger,
+          isLoading: currentState.isBatchActionRunning(
+            MovieSubscriptionBatchAction.unsubscribe,
+          ),
+          onPressed: busy || !hasSelection
+              ? null
+              : () => unawaited(
+                  _confirmBatchUnsubscribe(
+                    context,
+                    ref,
+                    currentState,
+                    selection,
+                  ),
+                ),
+        ),
+      ],
     );
   }
-}
-
-/// 多选态的批量操作按钮。桌面放进 `AppGlassSelectionHeader.actions`（small），
-/// 移动贴底 `AppSelectionBottomBar` 用默认 medium 撑满等宽。
-///
-/// 移动端三个按钮平分宽度，图标 + 长标签会省略；[compactLabels] 用不带图标的
-/// 短标签（已选数量由顶栏「已选 N 部」表达）。
-List<Widget> _buildBatchActions(
-  BuildContext context,
-  WidgetRef ref,
-  MovieSubscriptionManagerState state,
-  SelectionController<String> selection, {
-  AppButtonSize size = AppButtonSize.medium,
-  bool compactLabels = false,
-  required bool loadingDownloads,
-  required bool loadingImports,
-  required VoidCallback onRetriggerImports,
-  required VoidCallback onDeleteDownloads,
-}) {
-  final busy = state.isBatchRunning || loadingDownloads || loadingImports;
-  final hasSelection = selection.selectedCount > 0;
-  final l10n = AppLocalizations.of(context);
-  return <Widget>[
-    AppButton(
-      key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
-      label: l10n.subscriptionActionRetriggerImport,
-      size: size,
-      icon: compactLabels ? null : const Icon(Icons.refresh_rounded),
-      isLoading: loadingImports,
-      onPressed: busy || !hasSelection ? null : onRetriggerImports,
-    ),
-    AppButton(
-      key: const Key('movie-subscriptions-batch-delete-downloads-button'),
-      label: compactLabels
-          ? l10n.subscriptionBatchDeleteTasksLabel
-          : l10n.subscriptionActionDeleteDownloads,
-      size: size,
-      variant: AppButtonVariant.danger,
-      icon: compactLabels ? null : const Icon(Icons.delete_outline_rounded),
-      isLoading: loadingDownloads,
-      onPressed: busy || !hasSelection ? null : onDeleteDownloads,
-    ),
-    AppButton(
-      key: const Key('movie-subscriptions-batch-unsubscribe-button'),
-      label: compactLabels
-          ? l10n.subscriptionActionUnsubscribe
-          : l10n.subscriptionBatchUnsubscribeWithCount(selection.selectedCount),
-      size: size,
-      variant: AppButtonVariant.danger,
-      icon: compactLabels ? null : const Icon(Icons.bookmark_remove_outlined),
-      isLoading: state.isBatchActionRunning(
-        MovieSubscriptionBatchAction.unsubscribe,
-      ),
-      onPressed: busy || !hasSelection
-          ? null
-          : () => unawaited(
-              _confirmBatchUnsubscribe(context, ref, state, selection),
-            ),
-    ),
-  ];
 }
 
 /// 批量删除所选影片的下载任务：查询 → 确认 → 提交后端批量任务。

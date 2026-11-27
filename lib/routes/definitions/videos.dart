@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collection_play_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_player_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_detail_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_play_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collections_content.dart';
@@ -11,6 +9,7 @@ import 'package:sakuramedia/features/videos/presentation/pages/shared/video_thum
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/definitions/query_params.dart';
+import 'package:sakuramedia/widgets/domain/movies/player/landscape_player_system_ui.dart';
 
 final AppRouteDefinition desktopVideosRoute = AppRouteDefinition(
   id: AppRouteId.desktopVideos,
@@ -136,9 +135,17 @@ final AppRouteDefinition mobileVideoPlayerRoute = AppRouteDefinition(
   queryParameters: videoPlaybackQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(videoPlaybackQueryParameters, state);
-    return MobileVideoPlayerPage(
-      videoId: int.parse(state.pathParameters['videoId']!),
-      initialPositionSeconds: query.integer('positionSeconds'),
+    final videoId = int.parse(state.pathParameters['videoId']!);
+    final initialPositionSeconds = query.integer('positionSeconds');
+    return MobileLandscapePlayerShell(
+      builder: (orientationLock) => VideoPlayerContent(
+        videoId: videoId,
+        fallbackPath: mobilePornboxPath,
+        initialPositionSeconds: initialPositionSeconds,
+        imageSearchRoutePath: mobileImageSearchPath,
+        useTouchOptimizedControls: true,
+        orientationLock: orientationLock,
+      ),
     );
   },
   title: (l10n, [_]) => l10n.routeVideosTitle,
@@ -199,10 +206,18 @@ final AppRouteDefinition mobileVideoCollectionPlayRoute = AppRouteDefinition(
   queryParameters: collectionPlayQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(collectionPlayQueryParameters, state);
-    return MobileVideoCollectionPlayPage(
-      collectionId: int.parse(state.pathParameters['collectionId']!),
-      startIndex: query.integer('startIndex') ?? 0,
-      sort: query.string('sort'),
+    final collectionId = int.parse(state.pathParameters['collectionId']!);
+    final startIndex = query.integer('startIndex') ?? 0;
+    final sort = query.string('sort');
+    return MobileLandscapePlayerShell(
+      builder: (orientationLock) => VideoCollectionPlayContent(
+        collectionId: collectionId,
+        startIndex: startIndex,
+        sort: sort,
+        imageSearchRoutePath: mobileImageSearchPath,
+        useTouchOptimizedControls: true,
+        orientationLock: orientationLock,
+      ),
     );
   },
   title: (l10n, [_]) => l10n.routeCollectionDetailsTitle,

@@ -4,7 +4,7 @@ import 'package:sakuramedia/features/account/presentation/widgets/account_securi
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/activity_page.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/notifications_page.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/mobile/notifications_page.dart';
-import 'package:sakuramedia/features/agent_connect/presentation/pages/shared/agent_connect_page.dart';
+import 'package:sakuramedia/features/agent_connect/presentation/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/desktop/configuration_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/mobile/mobile_download_selection_policy_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/downloaders_page.dart';
@@ -124,7 +124,10 @@ final AppRouteDefinition desktopAgentConnectRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopAgentConnectPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const AgentConnectPage(isMobile: false),
+  pageBuilder: (context, state) => const SingleChildScrollView(
+    key: Key('agent-connect-page'),
+    child: AgentConnectCard(isMobile: false),
+  ),
   title: (l10n, [_]) => l10n.agentConnectTitle,
   nav: AppNavDestination(
     groupId: 'agent-connect',
@@ -393,7 +396,10 @@ final AppRouteDefinition mobileAgentConnectRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(),
-  pageBuilder: (context, state) => const AgentConnectPage(isMobile: true),
+  pageBuilder: (context, state) => const SingleChildScrollView(
+    key: Key('agent-connect-page'),
+    child: AgentConnectCard(isMobile: true),
+  ),
   title: (l10n, [_]) => l10n.agentConnectTitle,
   backTarget: (state) => mobileOverviewPath,
 );

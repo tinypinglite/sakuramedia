@@ -1,8 +1,10 @@
 import 'dart:convert';
 
-import 'package:sakuramedia/config/app_agent_skills.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/features/agent_connect/data/agent_skill_dto.dart';
+
+const String _agentSkillsCatalogUrl =
+    'https://tinypinglite.github.io/sakuramedia-plugin-market/skills/index.json';
 
 class AgentSkillsApi {
   const AgentSkillsApi(this._apiClient);
@@ -11,7 +13,7 @@ class AgentSkillsApi {
 
   Future<AgentSkillsCatalogDto> getCatalog() async {
     final raw = await _apiClient.getText(
-      AppAgentSkills.catalogUrl,
+      _agentSkillsCatalogUrl,
       requiresAuth: false,
       receiveTimeout: const Duration(seconds: 15),
     );

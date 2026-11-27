@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/desktop/movie_player_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/mobile/movie_player_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page.dart';
+import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_merged_play_content.dart';
+import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_player_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/rated_movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/series_movies_content.dart';
@@ -10,6 +10,8 @@ import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/definitions/query_params.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
+import 'package:sakuramedia/widgets/domain/movies/player/landscape_player_system_ui.dart';
 
 final AppRouteDefinition desktopMoviesRoute = AppRouteDefinition(
   id: AppRouteId.desktopMovies,
@@ -90,7 +92,8 @@ final AppRouteDefinition desktopMoviePlayerRoute = AppRouteDefinition(
   pageBuilder: (context, state) {
     final movieNumber = state.pathParameters['movieNumber']!;
     final query = AppQueryValues(moviePlaybackQueryParameters, state);
-    return DesktopMoviePlayerPage(
+    return _buildMoviePlayerPage(
+      mobile: false,
       movieNumber: movieNumber,
       mergedLibraryId: query.integer('mergedLibraryId'),
       mergedMediaIds: parseMergedMediaIds(query.string('mergedMediaIds')),
@@ -190,18 +193,66 @@ final AppRouteDefinition mobileMoviePlayerRoute = AppRouteDefinition(
   transition: AppRouteTransition.cupertino,
   queryParameters: moviePlaybackQueryParameters,
   pageBuilder: (context, state) {
+    final movieNumber = state.pathParameters['movieNumber']!;
     final query = AppQueryValues(moviePlaybackQueryParameters, state);
-    return MobileMoviePlayerPage(
-      movieNumber: state.pathParameters['movieNumber']!,
-      mergedLibraryId: query.integer('mergedLibraryId'),
-      mergedMediaIds: parseMergedMediaIds(query.string('mergedMediaIds')),
-      initialMediaId: query.integer('mediaId'),
-      initialPositionSeconds: query.integer('positionSeconds'),
+    return MobileLandscapePlayerShell(
+      builder: (orientationLock) => _buildMoviePlayerPage(
+        mobile: true,
+        movieNumber: movieNumber,
+        mergedLibraryId: query.integer('mergedLibraryId'),
+        mergedMediaIds: parseMergedMediaIds(query.string('mergedMediaIds')),
+        fallbackPath: _mobileMovieDetailLocation(movieNumber),
+        initialMediaId: query.integer('mediaId'),
+        initialPositionSeconds: query.integer('positionSeconds'),
+        orientationLock: orientationLock,
+      ),
     );
   },
   title: (l10n, [_]) => l10n.routeMovieDetailsTitle,
 );
 
+const double _mobilePlayerDividerHandleBuffer = 12;
+
+Widget _buildMoviePlayerPage({
+  required bool mobile,
+  required String movieNumber,
+  required String fallbackPath,
+  int? initialMediaId,
+  int? mergedLibraryId,
+  List<int>? mergedMediaIds,
+  int? initialPositionSeconds,
+  PlayerOrientationLock? orientationLock,
+}) {
+  final imageSearchPath = mobile
+      ? mobileImageSearchPath
+      : desktopImageSearchPath;
+  if (mergedLibraryId != null) {
+    return MovieMergedPlayContent(
+      movieNumber: movieNumber,
+      libraryId: mergedLibraryId,
+      mediaIds: mergedMediaIds,
+      fallbackPath: fallbackPath,
+      useTouchOptimizedControls: mobile,
+      imageSearchRoutePath: imageSearchPath,
+      orientationLock: orientationLock,
+    );
+  }
+  return MoviePlayerContent(
+    movieNumber: movieNumber,
+    initialMediaId: initialMediaId,
+    initialPositionSeconds: initialPositionSeconds,
+    fallbackPath: fallbackPath,
+    imageSearchRoutePath: imageSearchPath,
+    useTouchOptimizedControls: mobile,
+    dividerHandleBuffer: mobile ? _mobilePlayerDividerHandleBuffer : 0,
+    orientationLock: orientationLock,
+  );
+}
+
 String _desktopMovieDetailLocation(String movieNumber) {
   return '$desktopMoviesPath/${Uri.encodeComponent(movieNumber)}';
+}
+
+String _mobileMovieDetailLocation(String movieNumber) {
+  return '$mobileMoviesPath/${Uri.encodeComponent(movieNumber)}';
 }

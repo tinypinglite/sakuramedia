@@ -3,9 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/actors/data/api/actors_api.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_tag_filter_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
+import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 
@@ -33,7 +34,10 @@ void main() {
       ],
       retry: (_, _) => null,
     );
-    container.listen(actorTagFilterProvider(7), (_, _) {});
+    container.listen(
+      tagSelectionProvider(TagSelectionScope.actor(actorId: 7)),
+      (_, _) {},
+    );
   });
 
   tearDown(() {
@@ -43,7 +47,7 @@ void main() {
   });
 
   test('标签数据懒加载，选择与匹配模式独立保留', () async {
-    final provider = actorTagFilterProvider(7);
+    final provider = tagSelectionProvider(TagSelectionScope.actor(actorId: 7));
     expect(container.read(provider).hasLoadedOnce, isFalse);
     expect(adapter.requests, isEmpty);
 

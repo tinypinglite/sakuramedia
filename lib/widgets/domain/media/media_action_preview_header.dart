@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/domain/media/media_center_play_button.dart';
-import 'package:sakuramedia/widgets/domain/media/media_duration_badge.dart';
 
 /// 媒体动作弹层的封面预览头：16:9 封面 + 时长角标 + 可选播放键 + 标题/副标题。
 class MediaActionPreviewHeader extends StatelessWidget {
@@ -63,7 +63,7 @@ class MediaActionPreviewHeader extends StatelessWidget {
                   Positioned(
                     right: spacing.xs,
                     bottom: spacing.xs,
-                    child: MediaDurationBadge(seconds: duration),
+                    child: AppMediaBadge.duration(seconds: duration),
                   ),
                 if (onPlay != null)
                   MediaCenterPlayButton(

@@ -12,8 +12,11 @@ import 'package:sakuramedia/features/clip_collections/presentation/clip_collecti
 import 'package:sakuramedia/features/clip_collections/presentation/providers/clip_collection_detail_provider.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/providers/clip_collection_detail_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/clip_collections/presentation/widgets/add_clips_to_collection_dialog.dart';
+import 'package:sakuramedia/features/clip_collections/presentation/widgets/create_clip_collection_dialog.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/widgets/pick_clip_collection_dialog.dart';
 import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
+import 'package:sakuramedia/features/clips/presentation/actions/clip_playback_launcher.dart';
 import 'package:sakuramedia/features/clips/presentation/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
@@ -25,6 +28,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -34,109 +38,26 @@ import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bot
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
+import 'package:sakuramedia/widgets/domain/clips/clip_actions_panel.dart';
 import 'package:sakuramedia/widgets/domain/clips/clip_cover_card.dart';
+import 'package:sakuramedia/widgets/domain/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/widgets/domain/collections/collection_member_views.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-typedef ClipPlaySingle =
-    Future<void> Function(BuildContext context, MediaClipDto clip);
-
-typedef ClipConfirm =
-    Future<bool> Function(
-      BuildContext context, {
-      required String title,
-      required String message,
-      required String confirmLabel,
-      required Key confirmKey,
-      Key? drawerKey,
-      Future<void> Function()? onConfirm,
-    });
-
-typedef ClipPlayAllBuilder =
-    Widget Function(
-      BuildContext context, {
-      required bool enabled,
-      required VoidCallback onPlayFrom,
-    });
-
-/// 单条切片动作的执行器（由共享 State 绑定后交给壳渲染动作抽屉 / 直接播放）。
-class ClipCollectionMemberActions {
-  const ClipCollectionMemberActions({
-    required this.playSingle,
-    required this.remove,
-    required this.delete,
-  });
-
-  final ClipPlaySingle playSingle;
-  final Future<void> Function(MediaClipDto clip) remove;
-  final Future<void> Function(MediaClipDto clip) delete;
-}
-
-/// 切片合集详情共享实现（桌面 / 移动双端壳收敛的 content 层）。
+/// 切片合集详情双端共享页：平台差异收敛在单一 [mobile] 参数。
 ///
-/// 平台差异收在壳参数与钩子里：`keyPrefix` /
-/// `useMobileSelectionLayout` / `hoistTitleToSubpageShell`,
-///以及动作抽屉（`onMemberTap`）、单集播放（`playSingle`）、来源影片（`onOpenMovie`）、
-/// 确认弹层（`confirm`）、播放全部（`playAllBuilder`）、改名 / 添加切片（`onEditCollection` /
-/// `onAddClips`）。批量动作 / 删除 / 连播交接 / 列数推导等逐字重复块全部下沉本层。
-/// **「加入其它合集」批量动作是移动独有**；桌面单卡悬停动作行同样提供「加入合集」
-/// 单卡入口，本层按 `useMobileSelectionLayout` 门控悬停动作。
+/// 桌面端使用标题块 + 内联批量顶栏 + 悬停动作卡；移动端把标题上报至子页壳、
+/// 长按进多选、批量动作放贴底操作条（含移动端独有的「加入其它合集」）。
 class ClipCollectionDetailContent extends ConsumerStatefulWidget {
   const ClipCollectionDetailContent({
     super.key,
     required this.collectionId,
-    required this.keyPrefix,
-    this.useMobileSelectionLayout = false,
-    this.hoistTitleToSubpageShell = false,
-    this.playAllBuilder,
-    this.onMemberTap,
-    this.playSingle,
-    this.onOpenMovie,
-    this.confirm,
-    this.onEditCollection,
-    this.onAddClips,
+    required this.mobile,
   });
 
   final int collectionId;
-  final String keyPrefix;
-
-  /// 移动端多选布局：多选态顶栏只留退出/计数/全选，批量动作走贴底
-  /// `AppSelectionBottomBar`；桌面端批量动作内联在顶栏。
-  final bool useMobileSelectionLayout;
-
-  /// 把合集名报给外层移动子页壳的返回栏；桌面端 `false`——标题块留在页内。
-  final bool hoistTitleToSubpageShell;
-
-  final ClipPlayAllBuilder? playAllBuilder;
-
-  /// 单条切片点击后的动作（桌面直接播放 / 移动动作抽屉），由壳实现。
-  final void Function(
-    BuildContext context,
-    MediaClipDto clip,
-    ClipCollectionMemberActions actions,
-  )?
-  onMemberTap;
-
-  /// 单集播放（统一走 `launchClipPlayback`：桌面轻量弹窗 / 移动全屏页），由壳实现。
-  final ClipPlaySingle? playSingle;
-
-  /// 「来源影片」（桌面 push / 移动 push 路由），由壳实现。
-  final void Function(BuildContext context, MediaClipDto clip)? onOpenMovie;
-
-  /// 确认弹层（桌面 dialog / 移动 drawer），由壳实现；`drawerKey` 仅移动端使用。
-  final ClipConfirm? confirm;
-
-  /// 改名 / 编辑合集（桌面对话框 / 移动底部抽屉），由壳实现；返回更新后的合集。
-  final Future<ClipCollectionDto?> Function(
-    BuildContext context,
-    ClipCollectionDto collection,
-  )?
-  onEditCollection;
-
-  /// 添加切片（桌面对话框 / 移动底部抽屉），由壳实现；返回后 content 统一刷新广播。
-  final Future<void> Function(BuildContext context, Set<int> memberClipIds)?
-  onAddClips;
+  final bool mobile;
 
   @override
   ConsumerState<ClipCollectionDetailContent> createState() =>
@@ -152,7 +73,9 @@ class _ClipCollectionDetailContentState
   ClipMutationEvents get _mutationBroadcaster =>
       ref.read(clipMutationEventsProvider.notifier);
 
-  bool get _isMobile => widget.useMobileSelectionLayout;
+  bool get _isMobile => widget.mobile;
+  String get _keyPrefix =>
+      _isMobile ? 'mobile-clip-collection' : 'clip-collection';
 
   @override
   List<int> get selectionOrderedIds =>
@@ -168,7 +91,7 @@ class _ClipCollectionDetailContentState
   Widget build(BuildContext context) {
     final async = ref.watch(_providerRef);
     final state = async.value;
-    if (widget.hoistTitleToSubpageShell) {
+    if (_isMobile) {
       _reportTitleToShell(state?.collection);
     }
     final isLoading = async.isLoading && state == null;
@@ -200,14 +123,14 @@ class _ClipCollectionDetailContentState
         return AppSkeletonizer(
           enabled: isLoading,
           child: Column(
-            key: Key('${widget.keyPrefix}-detail-page-body'),
+            key: Key('$_keyPrefix-detail-page-body'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 移动端标题报到返回栏，页面内不再写第二遍大标题。
-              if (!widget.hoistTitleToSubpageShell)
+              if (!_isMobile) ...[
                 _buildTitleBlock(context, displayState),
-              if (!widget.hoistTitleToSubpageShell)
                 SizedBox(height: context.appSpacing.md),
+              ],
               if (selectionMode)
                 _buildSelectionHeader(context, displayState)
               else
@@ -239,7 +162,6 @@ class _ClipCollectionDetailContentState
     ClipCollectionDetailState state,
   ) {
     final collection = state.collection;
-    final playAllBuilder = widget.playAllBuilder;
     final l10n = AppLocalizations.of(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -262,7 +184,7 @@ class _ClipCollectionDetailContentState
               if (!selectionMode) ...[
                 SizedBox(width: context.appSpacing.xs),
                 AppIconButton(
-                  key: Key('${widget.keyPrefix}-rename-button'),
+                  key: Key('$_keyPrefix-rename-button'),
                   tooltip: l10n.clipCollectionEdit,
                   onPressed: () => _editCollection(context),
                   icon: Icon(
@@ -274,13 +196,14 @@ class _ClipCollectionDetailContentState
             ],
           ),
         ),
-        if (!selectionMode && playAllBuilder != null)
+        if (!selectionMode)
           // 主行动保留品牌底色会显得「加载中也可用」，用 shade 随骨架一起灰化。
           Skeleton.shade(
-            child: playAllBuilder(
-              context,
-              enabled: state.clips.isNotEmpty,
-              onPlayFrom: () => _playFrom(0),
+            child: AppButton(
+              key: const Key('clip-collection-play-all-button'),
+              label: l10n.clipCollectionPlayAll,
+              variant: AppButtonVariant.primary,
+              onPressed: state.clips.isNotEmpty ? () => _playFrom(0) : null,
             ),
           ),
       ],
@@ -323,14 +246,14 @@ class _ClipCollectionDetailContentState
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: Key('${widget.keyPrefix}-add-clips-button'),
+              key: Key('$_keyPrefix-add-clips-button'),
               icon: Icons.playlist_add_rounded,
               label: l10n.clipCollectionAddClips,
               onTap: () => _addClips(context),
             ),
             if (hasClips)
               AppGlassHeaderButton(
-                key: Key('${widget.keyPrefix}-enter-selection-button'),
+                key: Key('$_keyPrefix-enter-selection-button'),
                 icon: Icons.check_circle_outline,
                 label: l10n.baseSelect,
                 onTap: enterSelection,
@@ -344,19 +267,19 @@ class _ClipCollectionDetailContentState
       actions: <Widget>[
         if (hasClips)
           AppGlassIconButton(
-            key: Key('${widget.keyPrefix}-play-all-button'),
+            key: Key('$_keyPrefix-play-all-button'),
             tooltip: l10n.clipCollectionPlayAll,
             icon: Icons.play_arrow_rounded,
             onPressed: () => _playFrom(0),
           ),
         AppGlassIconButton(
-          key: Key('${widget.keyPrefix}-add-clips-button'),
+          key: Key('$_keyPrefix-add-clips-button'),
           tooltip: l10n.clipCollectionAdd,
           icon: Icons.playlist_add_rounded,
           onPressed: () => _addClips(context),
         ),
         AppGlassIconButton(
-          key: Key('${widget.keyPrefix}-rename-button'),
+          key: Key('$_keyPrefix-rename-button'),
           tooltip: l10n.clipCollectionEdit,
           onPressed: () => _editCollection(context),
           icon: Icons.edit_outlined,
@@ -382,7 +305,7 @@ class _ClipCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     return CollectionSelectionHeader(
       mobile: _isMobile,
-      keyPrefix: widget.keyPrefix,
+      keyPrefix: _keyPrefix,
       selectedCount: selectedCount,
       allSelected: allSelected,
       selectionLabel: l10n.clipCollectionSelectedCount(selectedCount),
@@ -391,14 +314,14 @@ class _ClipCollectionDetailContentState
       onToggleAll: () => toggleSelectAll(clipIds),
       actions: <AppGlassSelectionAction>[
         AppGlassSelectionAction(
-          key: Key('${widget.keyPrefix}-batch-remove-button'),
+          key: Key('$_keyPrefix-batch-remove-button'),
           label: l10n.clipCollectionRemoveFromCollection,
           icon: Icons.playlist_remove_rounded,
           isLoading: submitting,
           onTap: hasSelection && !submitting ? () => _batchRemove(state) : null,
         ),
         AppGlassSelectionAction(
-          key: Key('${widget.keyPrefix}-batch-delete-button'),
+          key: Key('$_keyPrefix-batch-delete-button'),
           label: l10n.clipCollectionDeleteClips,
           icon: Icons.delete_outline_rounded,
           foregroundColor: context.appTextPalette.error,
@@ -419,10 +342,10 @@ class _ClipCollectionDetailContentState
     ]);
     final l10n = AppLocalizations.of(context);
     return AppSelectionBottomBar(
-      key: Key('${widget.keyPrefix}-batch-bottom-bar'),
+      key: Key('$_keyPrefix-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: Key('${widget.keyPrefix}-batch-add-collection-button'),
+          key: Key('$_keyPrefix-batch-add-collection-button'),
           label: l10n.clipCollectionAddToCollection,
           variant: AppButtonVariant.secondary,
           isLoading: submitting,
@@ -431,7 +354,7 @@ class _ClipCollectionDetailContentState
               : null,
         ),
         AppButton(
-          key: Key('${widget.keyPrefix}-batch-remove-button'),
+          key: Key('$_keyPrefix-batch-remove-button'),
           label: l10n.clipCollectionRemove,
           variant: AppButtonVariant.secondary,
           isLoading: submitting,
@@ -440,7 +363,7 @@ class _ClipCollectionDetailContentState
               : null,
         ),
         AppButton(
-          key: Key('${widget.keyPrefix}-batch-delete-button'),
+          key: Key('$_keyPrefix-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           isLoading: submitting,
@@ -479,7 +402,7 @@ class _ClipCollectionDetailContentState
           orientation: AppCardGridOrientation.landscape,
         );
         final grid = GridView.builder(
-          key: Key('${widget.keyPrefix}-detail-grid'),
+          key: Key('$_keyPrefix-detail-grid'),
           // 底部 = 区块留白 + 底部安全区：外壳不吞安全区，多选态底部操作条之上
           // 也要留出 home indicator 的高度。
           padding: _isMobile
@@ -516,7 +439,6 @@ class _ClipCollectionDetailContentState
                 ? clip.movieNumber!
                 : l10n.clipCollectionNoMovieNumber;
             final duration = formatMediaTimecode(clip.durationSeconds);
-            final playSingle = widget.playSingle;
             final openMovie = _openMovieCallback(clip);
             return CollectionMemberCard(
               key: ValueKey<int>(clip.clipId),
@@ -524,34 +446,24 @@ class _ClipCollectionDetailContentState
               coverAspectRatio: 16 / 9,
               title: number,
               subtitle: duration,
-              onPlay: playSingle == null
-                  ? null
-                  : () => playSingle(context, clip),
-              playButtonKey: Key(
-                '${widget.keyPrefix}-grid-play-${clip.clipId}',
-              ),
+              onPlay: () => _playSingle(context, clip),
+              playButtonKey: Key('$_keyPrefix-grid-play-${clip.clipId}'),
               onTap: selectionAwareTap(
                 clip.clipId,
                 () => _openMemberActions(context, clip),
               ),
-              menuKey: Key('${widget.keyPrefix}-grid-menu-${clip.clipId}'),
+              menuKey: Key('$_keyPrefix-grid-menu-${clip.clipId}'),
               onOpenSource: openMovie,
               openSourceLabel: l10n.clipCollectionMovieSource,
-              openSourceButtonKey: Key(
-                '${widget.keyPrefix}-grid-movie-${clip.clipId}',
-              ),
+              openSourceButtonKey: Key('$_keyPrefix-grid-movie-${clip.clipId}'),
               onAddToCollection: () => _addToOtherCollection(clip),
               addToCollectionButtonKey: Key(
-                '${widget.keyPrefix}-grid-add-collection-${clip.clipId}',
+                '$_keyPrefix-grid-add-collection-${clip.clipId}',
               ),
               onRemove: () => _removeClip(clip),
-              removeButtonKey: Key(
-                '${widget.keyPrefix}-grid-remove-${clip.clipId}',
-              ),
+              removeButtonKey: Key('$_keyPrefix-grid-remove-${clip.clipId}'),
               onDelete: () => _deleteClip(clip),
-              deleteButtonKey: Key(
-                '${widget.keyPrefix}-grid-delete-${clip.clipId}',
-              ),
+              deleteButtonKey: Key('$_keyPrefix-grid-delete-${clip.clipId}'),
               deleteLabel: l10n.clipCollectionDeleteClips,
               selectionMode: selectionMode,
               isSelected: isSelected(clip.clipId),
@@ -565,19 +477,25 @@ class _ClipCollectionDetailContentState
 
   // --------------------------------------------------------- 单条动作
 
-  void _openMemberActions(BuildContext context, MediaClipDto clip) {
-    final handler = widget.onMemberTap;
-    if (handler == null) {
-      return;
-    }
-    handler(
+  Future<void> _playSingle(BuildContext context, MediaClipDto clip) {
+    return launchClipPlayback(
       context,
-      clip,
-      ClipCollectionMemberActions(
-        playSingle: widget.playSingle ?? (_, __) async {},
-        remove: _removeClip,
-        delete: _deleteClip,
-      ),
+      streamUrl: clip.streamUrl,
+      title: clip.title,
+    );
+  }
+
+  void _openMemberActions(BuildContext context, MediaClipDto clip) {
+    showClipActions(
+      context,
+      clip: clip,
+      onPlay: () => _playSingle(context, clip),
+      onOpenMovie: _openMovieCallback(clip),
+      onRemoveFromCollection: () => _removeClip(clip),
+      onDelete: () => _deleteClip(clip),
+      variant: _isMobile
+          ? AppAdaptiveModalVariant.drawer
+          : AppAdaptiveModalVariant.dialog,
     );
   }
 
@@ -586,11 +504,11 @@ class _ClipCollectionDetailContentState
     if (movieNumber == null || movieNumber.isEmpty) {
       return null;
     }
-    final onOpenMovie = widget.onOpenMovie;
-    if (onOpenMovie == null) {
-      return null;
-    }
-    return () => onOpenMovie(context, clip);
+    return () =>
+        (_isMobile
+                ? MobileRoutes.movieDetail(movieNumber: movieNumber)
+                : DesktopRoutes.movieDetail(movieNumber: movieNumber))
+            .push(context);
   }
 
   Future<void> _playFrom(int index) async {
@@ -644,8 +562,8 @@ class _ClipCollectionDetailContentState
       title: l10n.clipCollectionDeleteClips,
       message: l10n.clipCollectionDeleteClipMessage(label),
       confirmLabel: l10n.commonDelete,
-      confirmKey: Key('${widget.keyPrefix}-delete-confirm-button'),
-      drawerKey: _isMobile ? Key('${widget.keyPrefix}-delete-drawer') : null,
+      confirmKey: Key('$_keyPrefix-delete-confirm-button'),
+      drawerKey: _isMobile ? Key('$_keyPrefix-delete-drawer') : null,
       onConfirm: () => notifier.deleteClip(clip.clipId),
     );
     if (!mounted || !confirmed) {
@@ -662,19 +580,17 @@ class _ClipCollectionDetailContentState
     required Key confirmKey,
     Key? drawerKey,
     Future<void> Function()? onConfirm,
-  }) async {
-    final handler = widget.confirm;
-    if (handler == null) {
-      return false;
-    }
-    return handler(
+  }) {
+    return showAppConfirmDialog(
       context,
       title: title,
       message: message,
+      danger: true,
       confirmLabel: confirmLabel,
+      dialogKey: _isMobile ? drawerKey : null,
       confirmKey: confirmKey,
-      drawerKey: drawerKey,
       onConfirm: onConfirm,
+      failureFallback: AppLocalizations.of(context).clipCollectionDeleteFailed,
     );
   }
 
@@ -728,11 +644,13 @@ class _ClipCollectionDetailContentState
     if (collection == null) {
       return;
     }
-    final onEditCollection = widget.onEditCollection;
-    if (onEditCollection == null) {
-      return;
-    }
-    final updated = await onEditCollection(context, collection);
+    final updated = await showEditClipCollectionDialog(
+      context,
+      collection: collection,
+      presentation: _isMobile
+          ? CollectionEditorPresentation.drawer
+          : CollectionEditorPresentation.dialog,
+    );
     if (!mounted || updated == null) {
       return;
     }
@@ -747,11 +665,11 @@ class _ClipCollectionDetailContentState
   Future<void> _addClips(BuildContext context) async {
     final currentClips =
         ref.read(_providerRef).value?.clips ?? const <MediaClipDto>[];
-    final onAddClips = widget.onAddClips;
-    if (onAddClips == null) {
-      return;
-    }
-    await onAddClips(context, currentClips.map((clip) => clip.clipId).toSet());
+    await showAddClipsToCollectionDialog(
+      context,
+      collectionId: widget.collectionId,
+      memberClipIds: currentClips.map((clip) => clip.clipId).toSet(),
+    );
     if (!mounted) {
       return;
     }
@@ -814,9 +732,7 @@ class _ClipCollectionDetailContentState
           ? l10n.clipCollectionRemove
           : l10n.clipCollectionConfirm,
       confirmKey: _batchConfirmKey('remove'),
-      drawerKey: _isMobile
-          ? Key('${widget.keyPrefix}-batch-remove-drawer')
-          : null,
+      drawerKey: _isMobile ? Key('$_keyPrefix-batch-remove-drawer') : null,
     );
     if (!mounted || !confirmed) {
       return;
@@ -845,9 +761,7 @@ class _ClipCollectionDetailContentState
       message: l10n.clipCollectionBatchDeleteMessage(selected.length),
       confirmLabel: _isMobile ? l10n.commonDelete : l10n.clipCollectionConfirm,
       confirmKey: _batchConfirmKey('delete'),
-      drawerKey: _isMobile
-          ? Key('${widget.keyPrefix}-batch-delete-drawer')
-          : null,
+      drawerKey: _isMobile ? Key('$_keyPrefix-batch-delete-drawer') : null,
     );
     if (!mounted || !confirmed) {
       return;
@@ -868,8 +782,8 @@ class _ClipCollectionDetailContentState
   /// 移动端按操作区分（remove / delete）。
   Key _batchConfirmKey(String op) {
     if (_isMobile) {
-      return Key('${widget.keyPrefix}-batch-$op-confirm-button');
+      return Key('$_keyPrefix-batch-$op-confirm-button');
     }
-    return Key('${widget.keyPrefix}-batch-confirm-button');
+    return Key('$_keyPrefix-batch-confirm-button');
   }
 }

@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/mobile/clip_collection_play_page.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_page.dart';
+import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_content.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_play_content.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collections_content.dart';
 import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
@@ -11,6 +10,7 @@ import 'package:sakuramedia/features/moments/presentation/pages/shared/moments_c
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/definitions/query_params.dart';
+import 'package:sakuramedia/widgets/domain/movies/player/landscape_player_system_ui.dart';
 
 final AppRouteDefinition desktopClipsRoute = AppRouteDefinition(
   id: AppRouteId.desktopClips,
@@ -63,7 +63,7 @@ final AppRouteDefinition desktopClipCollectionDetailRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: '$desktopClipCollectionsPath/:collectionId',
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => ClipCollectionDetailPage(
+  pageBuilder: (context, state) => ClipCollectionDetailContent(
     collectionId: int.parse(state.pathParameters['collectionId']!),
     mobile: false,
   ),
@@ -136,7 +136,7 @@ final AppRouteDefinition mobileClipCollectionDetailRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => ClipCollectionDetailPage(
+  pageBuilder: (context, state) => ClipCollectionDetailContent(
     collectionId: int.parse(state.pathParameters['collectionId']!),
     mobile: true,
   ),
@@ -154,9 +154,15 @@ final AppRouteDefinition mobileClipCollectionPlayRoute = AppRouteDefinition(
   queryParameters: startIndexQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(startIndexQueryParameters, state);
-    return MobileClipCollectionPlayPage(
-      collectionId: int.parse(state.pathParameters['collectionId']!),
-      startIndex: query.integer('startIndex') ?? 0,
+    final collectionId = int.parse(state.pathParameters['collectionId']!);
+    final startIndex = query.integer('startIndex') ?? 0;
+    return MobileLandscapePlayerShell(
+      builder: (orientationLock) => ClipCollectionPlayContent(
+        collectionId: collectionId,
+        startIndex: startIndex,
+        useTouchOptimizedControls: true,
+        orientationLock: orientationLock,
+      ),
     );
   },
   title: (l10n, [_]) => l10n.routeClipCollectionsTitle,

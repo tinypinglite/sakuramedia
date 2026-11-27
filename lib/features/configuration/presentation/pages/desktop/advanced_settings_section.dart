@@ -10,7 +10,6 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/validation/url_validators.dart';
 import 'package:sakuramedia/features/configuration/data/api/config_api.dart';
 import 'package:sakuramedia/features/configuration/data/dto/config_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/restart_messages.dart';
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -761,7 +760,7 @@ String buildAdvancedConfigSaveSuccessMessage(
   if (restartRequired.isEmpty) {
     return saved;
   }
-  return buildRestartRequiredMessage(saved, l10n);
+  return l10n.restartRequiredMessage(saved);
 }
 
 class _AdvancedCard extends StatelessWidget {

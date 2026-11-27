@@ -8,7 +8,7 @@ import 'package:sakuramedia/features/moment_collections/presentation/widgets/add
 import 'package:sakuramedia/features/moments/presentation/moment_listing_models.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_playback_launcher.dart';
 import 'package:sakuramedia/features/videos/presentation/actions/video_playback_launcher.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_player_page.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_player_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_navigation.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -17,6 +17,7 @@ import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.da
 import 'package:sakuramedia/widgets/domain/media/quick_play_dialog.dart';
 import 'package:sakuramedia/widgets/domain/moments/moment_image.dart';
 import 'package:sakuramedia/widgets/domain/moments/moment_preview_launcher.dart';
+import 'package:sakuramedia/widgets/domain/movies/player/landscape_player_system_ui.dart';
 
 /// 时刻预览统一流程：全部时刻列表、时刻合集详情与发现推荐时刻都走这里。
 ///
@@ -244,7 +245,16 @@ Future<void> playMomentItem({
   }
   await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
-      builder: (_) => MobileVideoPlayerPage(videoId: videoId, title: title),
+      builder: (_) => MobileLandscapePlayerShell(
+        builder: (orientationLock) => VideoPlayerContent(
+          videoId: videoId,
+          initialTitle: title,
+          fallbackPath: mobilePornboxPath,
+          imageSearchRoutePath: mobileImageSearchPath,
+          useTouchOptimizedControls: true,
+          orientationLock: orientationLock,
+        ),
+      ),
     ),
   );
 }

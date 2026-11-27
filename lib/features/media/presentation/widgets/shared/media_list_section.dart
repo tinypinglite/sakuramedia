@@ -744,40 +744,25 @@ class _MediaListBodySliver extends ConsumerWidget {
       ),
     );
 
-    Widget buildRow(BuildContext context, MediaListItemDto item) => mobile
-        ? _MediaMobileRowConsumer(
-            keyPrefix: keyPrefix,
-            item: item,
-            selection: selection,
-            onOpenMovieDetail: onOpenMovieDetail,
-            isDeleting: isDeleting,
-            isTransferring: isTransferring,
-            isResettingThumbnails: isResettingThumbnails,
-            onDeleteItem: onDeleteItem,
-            deletingItemId: deletingItemId,
-            onTransferItem: onTransferItem,
-            transferringItemId: transferringItemId,
-            onRetryThumbnails: onRetryThumbnails,
-            retryingThumbnailMediaId: retryingThumbnailMediaId,
-            onOpenRowActions: onOpenRowActions,
-            onEditTags: onEditTags,
-          )
-        : _MediaRowConsumer(
-            keyPrefix: keyPrefix,
-            item: item,
-            selection: selection,
-            onOpenMovieDetail: onOpenMovieDetail,
-            isDeleting: isDeleting,
-            isTransferring: isTransferring,
-            isResettingThumbnails: isResettingThumbnails,
-            onDeleteItem: onDeleteItem,
-            deletingItemId: deletingItemId,
-            onTransferItem: onTransferItem,
-            transferringItemId: transferringItemId,
-            onRetryThumbnails: onRetryThumbnails,
-            retryingThumbnailMediaId: retryingThumbnailMediaId,
-            onEditTags: onEditTags,
-          );
+    Widget buildRow(BuildContext context, MediaListItemDto item) =>
+        _MediaRowConsumer(
+          keyPrefix: keyPrefix,
+          mobile: mobile,
+          item: item,
+          selection: selection,
+          onOpenMovieDetail: onOpenMovieDetail,
+          isDeleting: isDeleting,
+          isTransferring: isTransferring,
+          isResettingThumbnails: isResettingThumbnails,
+          onDeleteItem: onDeleteItem,
+          deletingItemId: deletingItemId,
+          onTransferItem: onTransferItem,
+          transferringItemId: transferringItemId,
+          onRetryThumbnails: onRetryThumbnails,
+          retryingThumbnailMediaId: retryingThumbnailMediaId,
+          onOpenRowActions: mobile ? onOpenRowActions : null,
+          onEditTags: onEditTags,
+        );
 
     return SliverPagedAsyncSection<
       PagedListState<MediaListItemDto>,
@@ -811,140 +796,6 @@ class _MediaListBodySliver extends ConsumerWidget {
       itemBuilder: (context, item, _) => buildRow(context, item),
       // 页脚由 PagedLoadMoreFooterSliver 独立渲染。
       showLoadMoreFooter: false,
-    );
-  }
-}
-
-/// 移动端行 consumer：订阅选中态 / 媒体库，组装 [MediaListItemCard]。
-class _MediaMobileRowConsumer extends ConsumerWidget {
-  const _MediaMobileRowConsumer({
-    required this.keyPrefix,
-    required this.item,
-    required this.selection,
-    this.onOpenMovieDetail,
-    required this.isDeleting,
-    required this.isTransferring,
-    required this.isResettingThumbnails,
-    required this.onDeleteItem,
-    required this.deletingItemId,
-    required this.onTransferItem,
-    required this.transferringItemId,
-    required this.onRetryThumbnails,
-    required this.retryingThumbnailMediaId,
-    required this.onOpenRowActions,
-    required this.onEditTags,
-  });
-
-  final String keyPrefix;
-  final MediaListItemDto item;
-  final SelectionController<int> selection;
-  final void Function(BuildContext context, String movieNumber)?
-  onOpenMovieDetail;
-  final bool isDeleting;
-  final bool isTransferring;
-  final bool isResettingThumbnails;
-  final Future<void> Function(MediaListItemDto item)? onDeleteItem;
-  final ValueListenable<int?>? deletingItemId;
-  final Future<void> Function(MediaListItemDto item)? onTransferItem;
-  final ValueListenable<int?>? transferringItemId;
-  final Future<void> Function(MediaListItemDto item)? onRetryThumbnails;
-  final ValueListenable<int?>? retryingThumbnailMediaId;
-  final Future<void> Function(MediaListItemDto item)? onOpenRowActions;
-  final Future<void> Function(MediaListItemDto item)? onEditTags;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final isSelected = selection.isSelected(item.id);
-    final librariesById = ref.watch(
-      mediaLibrariesProvider.select(
-        (asyncState) =>
-            asyncState.value?.librariesById ?? const <int, MediaLibraryDto>{},
-      ),
-    );
-    final library = item.libraryId == null
-        ? null
-        : librariesById[item.libraryId];
-
-    Widget buildCard(int? deletingId, int? transferringId, int? retryingId) {
-      final isRegenerateThumbnails =
-          item.thumbnailGenerationState ==
-          MediaThumbnailGenerationState.succeeded;
-      final isRetryable =
-          !selection.active &&
-          (item.thumbnailGenerationState ==
-                  MediaThumbnailGenerationState.terminal ||
-              isRegenerateThumbnails);
-      final isRetrying = retryingId == item.id;
-      final busy =
-          isDeleting ||
-          isTransferring ||
-          isResettingThumbnails ||
-          deletingId != null ||
-          transferringId != null ||
-          retryingId != null;
-      return MediaListItemCard(
-        keyPrefix: keyPrefix,
-        item: item,
-        library: library,
-        mobile: true,
-        selected: isSelected,
-        onTap: selection.tapHandler(
-          item.id,
-          () => unawaited(
-            openMediaRowActions(
-              context,
-              ref,
-              item,
-              mobile: true,
-              onOpenMovieDetail: onOpenMovieDetail,
-            ),
-          ),
-        ),
-        onLongPress: selection.active
-            ? null
-            : selection.longPressHandler(item.id),
-        onDelete: selection.active || onDeleteItem == null
-            ? null
-            : () => unawaited(onDeleteItem!(item)),
-        onEditTags:
-            selection.active || busy || !item.isJav || onEditTags == null
-            ? null
-            : () => unawaited(onEditTags!(item)),
-        isDeleting: deletingId == item.id,
-        canDelete: !busy,
-        onTransfer: selection.active || onTransferItem == null
-            ? null
-            : () => unawaited(onTransferItem!(item)),
-        isTransferring: transferringId == item.id,
-        canTransfer: !busy,
-        onRetryThumbnails: isRetryable && onRetryThumbnails != null
-            ? () => unawaited(onRetryThumbnails!(item))
-            : null,
-        isRetryingThumbnails: isRetrying,
-        canRetryThumbnails: isRetryable && !busy,
-        retryThumbnailsLabel: isRegenerateThumbnails
-            ? l10n.mediaListActionRegenerateThumbnails
-            : l10n.mediaListActionRetryThumbnails,
-        onOpenActions: selection.active || onOpenRowActions == null
-            ? null
-            : () => unawaited(onOpenRowActions!(item)),
-      );
-    }
-
-    final listenables = <Listenable>[
-      ?deletingItemId,
-      ?transferringItemId,
-      ?retryingThumbnailMediaId,
-    ];
-    if (listenables.isEmpty) return buildCard(null, null, null);
-    return ListenableBuilder(
-      listenable: Listenable.merge(listenables),
-      builder: (context, child) => buildCard(
-        deletingItemId?.value,
-        transferringItemId?.value,
-        retryingThumbnailMediaId?.value,
-      ),
     );
   }
 }
@@ -1031,6 +882,7 @@ class _MediaMobileSelectionBar extends ConsumerWidget {
 class _MediaRowConsumer extends ConsumerWidget {
   const _MediaRowConsumer({
     required this.keyPrefix,
+    required this.mobile,
     required this.item,
     required this.selection,
     this.onOpenMovieDetail,
@@ -1043,10 +895,12 @@ class _MediaRowConsumer extends ConsumerWidget {
     required this.transferringItemId,
     required this.onRetryThumbnails,
     required this.retryingThumbnailMediaId,
+    this.onOpenRowActions,
     required this.onEditTags,
   });
 
   final String keyPrefix;
+  final bool mobile;
   final MediaListItemDto item;
   final SelectionController<int> selection;
   final void Function(BuildContext context, String movieNumber)?
@@ -1060,6 +914,7 @@ class _MediaRowConsumer extends ConsumerWidget {
   final ValueListenable<int?>? transferringItemId;
   final Future<void> Function(MediaListItemDto item)? onRetryThumbnails;
   final ValueListenable<int?>? retryingThumbnailMediaId;
+  final Future<void> Function(MediaListItemDto item)? onOpenRowActions;
   final Future<void> Function(MediaListItemDto item)? onEditTags;
 
   @override
@@ -1097,7 +952,7 @@ class _MediaRowConsumer extends ConsumerWidget {
         keyPrefix: keyPrefix,
         item: item,
         library: library,
-        mobile: false,
+        mobile: mobile,
         selected: isSelected,
         onTap: selection.tapHandler(
           item.id,
@@ -1106,11 +961,14 @@ class _MediaRowConsumer extends ConsumerWidget {
               context,
               ref,
               item,
-              mobile: false,
+              mobile: mobile,
               onOpenMovieDetail: onOpenMovieDetail,
             ),
           ),
         ),
+        onLongPress: mobile && !selection.active
+            ? selection.longPressHandler(item.id)
+            : null,
         onDelete: selection.active || onDeleteItem == null
             ? null
             : () => unawaited(onDeleteItem!(item)),
@@ -1133,7 +991,10 @@ class _MediaRowConsumer extends ConsumerWidget {
         retryThumbnailsLabel: isRegenerateThumbnails
             ? l10n.mediaListActionRegenerateThumbnails
             : l10n.mediaListActionRetryThumbnails,
-        showUpdatedAt: true,
+        onOpenActions: mobile && !selection.active && onOpenRowActions != null
+            ? () => unawaited(onOpenRowActions!(item))
+            : null,
+        showUpdatedAt: !mobile,
       );
     }
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_tag_filter_provider.dart';
+import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
 import 'package:sakuramedia/widgets/domain/tags/tag_selector_panel.dart';
 
 /// 女优详情的独立标签筛选面板。
@@ -14,8 +15,9 @@ class ActorTagFilterPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(actorTagFilterProvider(actorId));
-    final notifier = ref.read(actorTagFilterProvider(actorId).notifier);
+    final scope = TagSelectionScope.actor(actorId: actorId);
+    final state = ref.watch(tagSelectionProvider(scope));
+    final notifier = ref.read(tagSelectionProvider(scope).notifier);
     return TagSelectorPanel(
       keyPrefix: 'actor-tags',
       selection: state,

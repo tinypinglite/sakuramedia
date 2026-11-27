@@ -11,7 +11,6 @@ import 'package:sakuramedia/features/actors/presentation/providers/actor_detail_
 import 'package:sakuramedia/features/actors/presentation/providers/actor_mutation_events_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_removal_events_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_tag_filter_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_chrome.dart';
 import 'package:sakuramedia/features/actors/presentation/widgets/actor_merge_dialog.dart';
@@ -23,6 +22,8 @@ import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_summ
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
+import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -224,7 +225,9 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         .reportRemoved(result.sourceActorIds);
     // 影片归属发生变化：重拉作品列表与懒加载的年份筛选。
     ref.invalidate(movieSummaryProvider(_scope));
-    ref.invalidate(actorTagFilterProvider(widget.actorId));
+    ref.invalidate(
+      tagSelectionProvider(TagSelectionScope.actor(actorId: widget.actorId)),
+    );
     setState(() {
       _hasLoadedMovieYears = false;
       _movieYearOptions = const <MovieFilterYearOption>[];
@@ -407,16 +410,19 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
     final actorState = actorAsync.value;
     // 保持作品列表与女优详情并行首拉；loading/error 外壳仍由本页先接管。
     ref.watch(movieSummaryProvider(_scope).select((state) => state.hasValue));
-    ref.listen(actorTagFilterProvider(widget.actorId), (previous, next) {
-      if (previous == null) {
-        return;
-      }
-      if (listEquals(previous.selectedTagIds, next.selectedTagIds) &&
-          previous.matchMode == next.matchMode) {
-        return;
-      }
-      _applyTagSelection(next);
-    });
+    ref.listen(
+      tagSelectionProvider(TagSelectionScope.actor(actorId: widget.actorId)),
+      (previous, next) {
+        if (previous == null) {
+          return;
+        }
+        if (listEquals(previous.selectedTagIds, next.selectedTagIds) &&
+            previous.matchMode == next.matchMode) {
+          return;
+        }
+        _applyTagSelection(next);
+      },
+    );
     final mobile = widget.mobile;
     final sectionSpacing = mobile
         ? context.appSpacing.md

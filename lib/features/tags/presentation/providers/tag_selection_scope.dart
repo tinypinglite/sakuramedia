@@ -10,6 +10,7 @@ class TagSelectionScope {
   const TagSelectionScope._({
     required this.instanceKey,
     this.cacheKey,
+    this.actorId,
     this.initialSelectedTagIds = const <int>[],
     this.initialMatchMode = TagMatchMode.or,
     this.preload = true,
@@ -20,6 +21,14 @@ class TagSelectionScope {
 
   const TagSelectionScope.mobileRoot()
     : this._(instanceKey: 'mobile:tags:list', cacheKey: 'mobile:tags:list');
+
+  /// 女优详情作品区的标签筛选：只加载该女优的作品标签，首次打开面板时懒加载。
+  TagSelectionScope.actor({required int actorId})
+    : this._(
+        instanceKey: 'actor:tags:$actorId',
+        actorId: actorId,
+        preload: false,
+      );
 
   const TagSelectionScope.custom({
     required String instanceKey,
@@ -49,6 +58,9 @@ class TagSelectionScope {
 
   final String instanceKey;
   final String? cacheKey;
+
+  /// 非空时从该女优的作品标签接口拉取并按作品数倒序，而非全站标签。
+  final int? actorId;
   final List<int> initialSelectedTagIds;
   final TagMatchMode initialMatchMode;
 
@@ -61,6 +73,7 @@ class TagSelectionScope {
     return other is TagSelectionScope &&
         other.instanceKey == instanceKey &&
         other.cacheKey == cacheKey &&
+        other.actorId == actorId &&
         listEquals(other.initialSelectedTagIds, initialSelectedTagIds) &&
         other.initialMatchMode == initialMatchMode &&
         other.preload == preload;
@@ -70,6 +83,7 @@ class TagSelectionScope {
   int get hashCode => Object.hash(
     instanceKey,
     cacheKey,
+    actorId,
     Object.hashAll(initialSelectedTagIds),
     initialMatchMode,
     preload,

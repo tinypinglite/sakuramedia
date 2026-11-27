@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
+import 'package:sakuramedia/features/tags/data/tag_list_item_dto.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -44,12 +45,27 @@ class TagSelection extends Notifier<TagSelectionState> {
   }
 
   Future<void> load() async {
-    if (state.isLoading) {
+    final actorId = scope.actorId;
+    if (state.isLoading || (actorId != null && state.hasLoadedOnce)) {
       return;
     }
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final tags = await ref.read(tagsApiProvider).getTags();
+      final List<TagListItemDto> tags;
+      if (actorId != null) {
+        final raw = await ref
+            .read(actorsApiProvider)
+            .getActorTags(actorId: actorId);
+        tags = List<TagListItemDto>.of(raw)
+          ..sort((left, right) {
+            final countOrder = right.movieCount.compareTo(left.movieCount);
+            return countOrder != 0
+                ? countOrder
+                : left.name.compareTo(right.name);
+          });
+      } else {
+        tags = await ref.read(tagsApiProvider).getTags();
+      }
       if (_disposed) {
         return;
       }
