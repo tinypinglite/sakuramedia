@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/broadcast_event_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 视频跨页变更的类别。
 enum VideoMutationKind {

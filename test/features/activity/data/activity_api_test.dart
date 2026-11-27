@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/activity/data/task_run_dto.dart';
+import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
 import '../../../support/test_api_bundle.dart';

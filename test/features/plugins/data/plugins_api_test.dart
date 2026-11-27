@@ -4,10 +4,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_market_dto.dart';
-import 'package:sakuramedia/features/plugins/data/plugin_market_source.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
 
 import '../../../support/fake_http_client_adapter.dart';
 import '../../../support/logged_in_session_store.dart';

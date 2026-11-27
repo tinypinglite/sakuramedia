@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_summary_card.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 
 /// 累计分页排行榜使用的 Sliver 网格版本。
 class RankedMovieSummarySliver extends StatelessWidget {

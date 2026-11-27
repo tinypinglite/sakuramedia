@@ -11,7 +11,7 @@ import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dar
 import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
-import 'package:sakuramedia/widgets/domain/settings/network_proxy_dialog.dart';
+import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 
 class LoginTopBar extends StatelessWidget {
   const LoginTopBar({

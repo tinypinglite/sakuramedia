@@ -2,14 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/actors/data/api/actors_api.dart';
-import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
-import 'package:sakuramedia/features/actors/presentation/controllers/listing/actor_filter_state.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_mutation_events_provider.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_removal_events_provider.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_summary_provider.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_summary_scope.dart';
+import 'package:sakuramedia/features/actors/data/actors_api.dart';
+import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/providers/actor_summary_provider.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 

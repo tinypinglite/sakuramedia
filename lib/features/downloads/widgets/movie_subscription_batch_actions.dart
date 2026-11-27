@@ -10,7 +10,7 @@ import 'package:sakuramedia/features/downloads/providers/movie_subscription_mana
 import 'package:sakuramedia/features/downloads/widgets/download_task_dialogs.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

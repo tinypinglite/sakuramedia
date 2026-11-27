@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/configuration/data/dto/provider_catalog_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/forms/provider_login_session_reset.dart';
+import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
+import 'package:sakuramedia/features/settings/widgets/provider_login_session_reset.dart';
 
 void main() {
   const login = ProviderLoginDto(

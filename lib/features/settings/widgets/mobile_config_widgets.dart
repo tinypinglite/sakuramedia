@@ -1,0 +1,377 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
+
+/// 配置域标准删除流程：danger 确认 → 调 [onDelete] → 成功 toast + 返回 true。
+///
+/// 封装 `showAppConfirmDialog(danger: true, onConfirm: ..., failureFallback: ...)`
+/// + 成功 toast 三步曲。onConfirm 失败(抛异常)时对话框内部自动展示错误 toast、
+/// 保持对话框不 pop，返回 false。
+///
+/// 调用方拿到 `true` 后再做「本地 setState / 后台对账 / 重新加载」这类
+/// 无法封装的副作用。
+Future<bool> showAppConfigDeleteConfirm({
+  required BuildContext context,
+  required String title,
+  required String message,
+  required Future<void> Function() onDelete,
+  required String successToast,
+  required String failureFallback,
+  String? confirmLabel,
+  Key? dialogKey,
+  Key? confirmKey,
+  Key? cancelKey,
+}) async {
+  final confirmed = await showAppConfirmDialog(
+    context,
+    title: title,
+    message: message,
+    danger: true,
+    confirmLabel: confirmLabel ?? AppLocalizations.of(context).commonDelete,
+    dialogKey: dialogKey,
+    confirmKey: confirmKey,
+    cancelKey: cancelKey,
+    failureFallback: failureFallback,
+    onConfirm: onDelete,
+  );
+  if (confirmed && context.mounted) {
+    showToast(successToast, tone: AppToastTone.success);
+  }
+  return confirmed;
+}
+
+/// 移动端配置页统一可下拉刷新滚动壳。
+class MobileConfigRefreshBody extends StatelessWidget {
+  const MobileConfigRefreshBody({
+    super.key,
+    required this.onRefresh,
+    required this.child,
+    this.padding,
+  });
+
+  final Future<void> Function() onRefresh;
+  final Widget child;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    return AppAdaptiveRefreshScrollView(
+      onRefresh: onRefresh,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding:
+              padding ?? EdgeInsets.only(top: spacing.md, bottom: spacing.lg),
+          sliver: SliverToBoxAdapter(child: child),
+        ),
+      ],
+    );
+  }
+}
+
+/// 移动端配置页底部主操作条（全宽主按钮 + 可选顶部分割线）。
+class MobileConfigBottomAction extends StatelessWidget {
+  const MobileConfigBottomAction({
+    super.key,
+    required this.buttonKey,
+    required this.label,
+    required this.onPressed,
+    this.padding,
+    this.showTopBorder = true,
+  });
+
+  final Key buttonKey;
+  final String label;
+  final VoidCallback? onPressed;
+  final EdgeInsetsGeometry? padding;
+  final bool showTopBorder;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final button = SizedBox(
+      width: double.infinity,
+      child: AppButton(
+        key: buttonKey,
+        label: label,
+        variant: AppButtonVariant.primary,
+        icon: const Icon(Icons.add_rounded),
+        onPressed: onPressed,
+      ),
+    );
+    final resolvedPadding = padding ?? EdgeInsets.all(context.appSpacing.md);
+    if (!showTopBorder) {
+      return Padding(padding: resolvedPadding, child: button);
+    }
+    return Container(
+      padding: resolvedPadding,
+      decoration: BoxDecoration(
+        color: colors.surfaceCard,
+        border: Border(top: BorderSide(color: colors.divider)),
+      ),
+      child: button,
+    );
+  }
+}
+
+/// 移动端配置页列表加载骨架：用真实卡片加占位 DTO 灰化渲染。
+class MobileConfigSkeletonList<T> extends StatelessWidget {
+  const MobileConfigSkeletonList({
+    super.key,
+    required this.items,
+    required this.itemBuilder,
+  });
+
+  final List<T> items;
+  final Widget Function(BuildContext context, T item) itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing.sm;
+    return AppSkeletonizer(
+      enabled: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < items.length; index++) ...[
+            if (index > 0) SizedBox(height: spacing),
+            itemBuilder(context, items[index]),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 移动端配置页的空态卡壳：外框内套 [AppEmptyState]。
+class MobileConfigEmptyCard extends StatelessWidget {
+  const MobileConfigEmptyCard({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      padding: EdgeInsets.symmetric(
+        horizontal: context.appSpacing.md,
+        vertical: context.appSpacing.xl,
+      ),
+      child: AppEmptyState(message: message),
+    );
+  }
+}
+
+/// 配置页移动端的统一列表体：loading / error / empty / 卡片列表。
+class MobileConfigListBody<T> extends StatelessWidget {
+  const MobileConfigListBody({
+    super.key,
+    required this.loading,
+    required this.error,
+    required this.items,
+    required this.loadingBuilder,
+    required this.errorTitle,
+    required this.errorMessage,
+    required this.emptyMessage,
+    required this.onRetry,
+    required this.cardBuilder,
+    this.emptyKey,
+    this.errorKey,
+    this.retryKey,
+  });
+
+  final bool loading;
+  final Object? error;
+  final List<T> items;
+  final WidgetBuilder loadingBuilder;
+  final String errorTitle;
+  final String errorMessage;
+  final String emptyMessage;
+  final Future<void> Function() onRetry;
+  final Widget Function(BuildContext context, T item) cardBuilder;
+  final Key? emptyKey;
+  final Key? errorKey;
+  final Key? retryKey;
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return loadingBuilder(context);
+    if (error != null) {
+      return AppMobileSectionError(
+        key: errorKey,
+        title: errorTitle,
+        message: errorMessage,
+        onRetry: onRetry,
+        retryButtonKey: retryKey,
+      );
+    }
+    if (items.isEmpty) {
+      return MobileConfigEmptyCard(key: emptyKey, message: emptyMessage);
+    }
+    final spacing = context.appSpacing.sm;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var index = 0; index < items.length; index++) ...[
+          if (index > 0) SizedBox(height: spacing),
+          cardBuilder(context, items[index]),
+        ],
+      ],
+    );
+  }
+}
+
+/// 移动端配置流程/引导卡：标题 + 描述 + 可选 tip + 可选状态 badge + 底部按钮。
+class MobileConfigOnboardingCard extends StatelessWidget {
+  const MobileConfigOnboardingCard({
+    super.key,
+    required this.title,
+    required this.description,
+    required this.actionLabel,
+    required this.onActionTap,
+    this.tip,
+    this.badgeLabel,
+    this.badgeTone,
+  });
+
+  final String title;
+  final String description;
+  final String actionLabel;
+  final VoidCallback onActionTap;
+  final String? tip;
+  final String? badgeLabel;
+  final AppBadgeTone? badgeTone;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    return AppContentCard(
+      title: title,
+      headerTrailing: badgeLabel == null
+          ? null
+          : AppBadge(
+              label: badgeLabel!,
+              tone: badgeTone ?? AppBadgeTone.warning,
+              size: AppBadgeSize.compact,
+            ),
+      headerBottomSpacing: tip != null ? spacing.sm : spacing.xs,
+      padding: EdgeInsets.all(spacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(description, style: context.appText.caption),
+          if (tip != null) ...[
+            SizedBox(height: spacing.sm),
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(spacing.sm),
+              decoration: BoxDecoration(
+                color: context.appColors.surfaceMuted,
+                borderRadius: context.appRadius.mdBorder,
+              ),
+              child: Text(tip!, style: context.appText.captionMuted),
+            ),
+          ],
+          SizedBox(height: spacing.md),
+          AppButton(
+            label: actionLabel,
+            size: AppButtonSize.xSmall,
+            onPressed: onActionTap,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 移动端配置页共用的实体列表卡片外壳。
+class MobileEntityListCard extends StatelessWidget {
+  const MobileEntityListCard({
+    super.key,
+    this.outerKey,
+    this.bodyKey,
+    required this.leading,
+    required this.title,
+    this.titleTrailing,
+    required this.body,
+    required this.onTap,
+    this.trailingAction,
+  });
+
+  final Key? outerKey;
+  final Key? bodyKey;
+  final Widget leading;
+  final Widget title;
+  final Widget? titleTrailing;
+  final List<Widget> body;
+  final VoidCallback onTap;
+  final Widget? trailingAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final tapArea = Material(
+      color: Colors.transparent,
+      child: AppInteractiveSurface(
+        key: bodyKey,
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(spacing.md),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              leading,
+              SizedBox(width: spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: title),
+                        if (titleTrailing != null) ...[
+                          SizedBox(width: spacing.sm),
+                          titleTrailing!,
+                        ],
+                      ],
+                    ),
+                    ...body,
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return AppContentCard(
+      key: outerKey,
+      title: null,
+      padding: EdgeInsets.zero,
+      child: trailingAction == null
+          ? tapArea
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: tapArea),
+                Padding(
+                  padding: EdgeInsets.only(top: spacing.sm, right: spacing.sm),
+                  child: trailingAction,
+                ),
+              ],
+            ),
+    );
+  }
+}

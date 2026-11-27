@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_provider.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_detail_provider.dart';
 import '../../../../support/test_api_bundle.dart';
 
 void main() {

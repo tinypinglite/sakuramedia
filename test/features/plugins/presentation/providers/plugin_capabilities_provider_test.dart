@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_binding_dto.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_bindings_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 
 void main() {
   test('capabilities require available bound sources', () async {

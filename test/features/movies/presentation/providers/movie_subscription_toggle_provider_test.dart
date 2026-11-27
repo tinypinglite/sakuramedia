@@ -3,8 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_subscription_toggle_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import '../../../../support/test_api_bundle.dart';
 
 void main() {

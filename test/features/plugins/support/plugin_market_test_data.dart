@@ -1,4 +1,4 @@
-import 'package:sakuramedia/features/plugins/data/dto/plugin_market_dto.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 
 /// 市场索引单个插件条目的 JSON 夹具，字段与 sakuramedia-plugin-market 对齐。
 Map<String, dynamic> pluginMarketItemJson({

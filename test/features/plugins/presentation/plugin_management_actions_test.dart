@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/plugins/presentation/plugin_management_actions.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../support/logged_in_session_store.dart';

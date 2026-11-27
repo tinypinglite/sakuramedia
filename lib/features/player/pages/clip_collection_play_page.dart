@@ -20,7 +20,7 @@ import 'package:sakuramedia/features/player/widgets/merged_position_indicator.da
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
-import 'package:sakuramedia/features/shared/presentation/collection_playback_handoff.dart';
+import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';

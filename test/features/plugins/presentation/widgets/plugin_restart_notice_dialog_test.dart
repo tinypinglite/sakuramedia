@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_restart_notice_dialog.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_restart_notice_dialog.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';

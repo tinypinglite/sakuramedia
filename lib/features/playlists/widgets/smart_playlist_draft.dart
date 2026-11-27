@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 

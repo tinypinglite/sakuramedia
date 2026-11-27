@@ -11,6 +11,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_wrap.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
@@ -299,5 +300,106 @@ class _CollectionListContentState<T>
         ),
       ),
     ];
+  }
+}
+
+enum CollectionHintBoxVariant { empty, error }
+
+/// 合集横滑区的轻量提示条：用于空态与加载失败的文案占位。
+class CollectionHintBox extends StatelessWidget {
+  const CollectionHintBox({
+    super.key,
+    required this.message,
+    this.variant = CollectionHintBoxVariant.empty,
+    this.onRetry,
+    this.retryKey,
+  }) : assert(
+         variant == CollectionHintBoxVariant.empty || onRetry != null,
+         'error variant 必须提供 onRetry',
+       );
+
+  /// 加载失败提示：始终带重试动作，和普通空态区分。
+  const CollectionHintBox.error({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    this.retryKey,
+  }) : variant = CollectionHintBoxVariant.error;
+
+  final String message;
+  final CollectionHintBoxVariant variant;
+  final VoidCallback? onRetry;
+  final Key? retryKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final isError = variant == CollectionHintBoxVariant.error;
+    return AppContentCard(
+      padding: EdgeInsets.all(context.appSpacing.md),
+      borderRadius: context.appRadius.mdBorder,
+      backgroundColor: isError ? context.appColors.errorSurface : null,
+      child: isError
+          ? AppErrorState.inline(
+              message: message,
+              onRetry: onRetry,
+              retryKey: retryKey,
+            )
+          : Text(message, style: context.appText.caption),
+    );
+  }
+}
+
+/// 合集详情页的多选顶栏：桌面内联批量动作，移动端只留退出 / 计数 / 全选。
+class CollectionSelectionHeader extends StatelessWidget {
+  const CollectionSelectionHeader({
+    super.key,
+    required this.mobile,
+    required this.keyPrefix,
+    required this.selectedCount,
+    required this.allSelected,
+    required this.selectionLabel,
+    required this.selectAllLabel,
+    required this.deselectAllLabel,
+    required this.onToggleAll,
+    required this.onExitSelection,
+    required this.actions,
+    this.countKey,
+  });
+
+  final bool mobile;
+  final String keyPrefix;
+  final int selectedCount;
+  final bool allSelected;
+  final String selectionLabel;
+  final String selectAllLabel;
+  final String deselectAllLabel;
+  final VoidCallback onToggleAll;
+  final VoidCallback onExitSelection;
+  final List<AppGlassSelectionAction> actions;
+  final Key? countKey;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mobile) {
+      return AppMobileSelectionHeader(
+        selectionLabel: selectionLabel,
+        countKey: countKey,
+        exitKey: Key('$keyPrefix-exit-selection-button'),
+        onExitSelection: onExitSelection,
+        selectAllKey: Key('$keyPrefix-select-all-button'),
+        selectAllTooltip: allSelected ? deselectAllLabel : selectAllLabel,
+        onToggleAll: onToggleAll,
+      );
+    }
+    return AppGlassSelectionHeader(
+      selectionLabel: selectionLabel,
+      countKey: countKey,
+      selectAllLabel: allSelected ? deselectAllLabel : selectAllLabel,
+      selectAllKey: Key('$keyPrefix-select-all-button'),
+      onToggleAll: onToggleAll,
+      actions: actions,
+      exitKey: Key('$keyPrefix-exit-selection-button'),
+      onExitSelection: onExitSelection,
+    );
   }
 }

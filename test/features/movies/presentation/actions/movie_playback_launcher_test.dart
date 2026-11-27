@@ -8,7 +8,7 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 
 MovieMediaItemDto _media({
   int mediaId = 1,

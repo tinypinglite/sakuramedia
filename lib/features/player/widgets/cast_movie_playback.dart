@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/player/data/cast_director.dart';
 import 'package:sakuramedia/features/player/data/cast_models.dart';
 import 'package:sakuramedia/features/player/providers/cast_providers.dart';

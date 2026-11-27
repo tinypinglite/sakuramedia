@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations_en.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 

@@ -177,11 +177,18 @@ class _VideoCollectionsContentState
             required onTap,
             required onEdit,
             required onDelete,
-          }) => CollectionCard.video(
+          }) => CollectionCard(
             key: widget.mobile
                 ? Key('mobile-video-collection-card-${collection.id}')
                 : null,
-            collection: collection,
+            tapKey: Key('video-collection-card-tap-${collection.id}'),
+            menuKey: Key('video-collection-more-${collection.id}'),
+            title: collection.name,
+            count: collection.itemCount,
+            countIcon: Icons.video_collection_rounded,
+            coverUrl: collection.coverImage?.origin,
+            coverFit: BoxFit.contain,
+            placeholderIcon: Icons.video_collection_outlined,
             coverBackdrop: widget.mobile,
             onTap: onTap,
             onEdit: onEdit,

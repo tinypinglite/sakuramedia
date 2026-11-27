@@ -16,9 +16,8 @@ import 'package:sakuramedia/features/clips/widgets/clip_grid_card.dart';
 import 'package:sakuramedia/features/clips/widgets/clip_placeholders.dart';
 import 'package:sakuramedia/features/player/widgets/clip_playback.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
-import 'package:sakuramedia/features/shared/presentation/collection_playback_handoff.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
@@ -39,7 +38,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_selection_header.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 

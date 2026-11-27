@@ -1,5 +1,4 @@
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/subscription_movie_list_item.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 export 'package:sakuramedia/core/format/sort_direction.dart'

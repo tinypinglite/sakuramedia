@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/app/language/app_language.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_market_dto.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 
 import '../support/plugin_market_test_data.dart';
 

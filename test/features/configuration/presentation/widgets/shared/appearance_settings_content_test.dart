@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/appearance_store.dart';
 import 'package:sakuramedia/app/providers/appearance_providers.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/shared/appearance_settings_content.dart';
+import 'package:sakuramedia/features/settings/widgets/appearance_settings_content.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 

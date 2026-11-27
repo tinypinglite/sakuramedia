@@ -8,7 +8,7 @@ import 'package:sakuramedia/config/app_image_config.dart';
 import 'package:sakuramedia/core/media/app_image_provider.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_plot_thumbnail.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_plot_thumbnail.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';

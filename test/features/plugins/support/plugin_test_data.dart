@@ -1,4 +1,4 @@
-import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 
 /// 插件列表项的 JSON 夹具，字段与后端 `GET /system/plugins` 对齐。
 Map<String, dynamic> pluginSummaryJson({

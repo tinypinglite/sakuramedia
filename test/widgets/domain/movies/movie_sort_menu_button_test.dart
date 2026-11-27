@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_sort_menu_button.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
 
 void main() {
   testWidgets('影片排序切换字段时清空个人评分维度', (tester) async {

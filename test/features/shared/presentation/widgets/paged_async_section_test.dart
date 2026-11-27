@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_async_section.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 
 import '../../../../support/pump_with_providers.dart';
 

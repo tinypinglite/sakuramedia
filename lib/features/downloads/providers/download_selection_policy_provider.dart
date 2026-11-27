@@ -5,8 +5,7 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 @immutable
 class DownloadSelectionPolicyState {

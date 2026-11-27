@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 
 /// 最近浏览列表（最新在前，一次拉后端保留上限）。
 ///

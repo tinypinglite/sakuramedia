@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/indexer_settings_provider.dart';
+import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
+import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_selection_policy_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_selection_policy_widgets.dart';

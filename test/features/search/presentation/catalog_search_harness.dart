@@ -1,15 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/actors/data/api/actors_api.dart';
-import 'package:sakuramedia/features/actors/data/dto/actor_detail_dto.dart';
-import 'package:sakuramedia/features/actors/presentation/actor_subscription_toggle_result.dart';
+import 'package:sakuramedia/features/actors/data/actors_api.dart';
+import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
-import 'package:sakuramedia/features/search/presentation/providers/catalog_search_provider.dart';
-import 'package:sakuramedia/features/search/presentation/providers/catalog_search_scope.dart';
-import 'package:sakuramedia/features/search/presentation/providers/catalog_search_state.dart';
+import 'package:sakuramedia/features/movies/data/movies_api.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/search/providers/catalog_search_provider.dart';
 
 /// 让原控制器语义用 provider 实例验收的最小测试适配层。
 class CatalogSearchHarness {

@@ -4,14 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/synced_at_label.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/ranked_movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranking_filter_widgets.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_view_snapshot.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/stable_set_selection.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -30,7 +30,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_batch_selection.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
 
 typedef _RankingsPageView = ({
   PagedViewSnapshot<RankedMovieListItemDto> paged,

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_detail_provider.dart';
+import 'package:sakuramedia/features/actors/providers/actor_detail_provider.dart';
 
 import '../../../../support/test_api_bundle.dart';
 

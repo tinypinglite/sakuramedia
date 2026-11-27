@@ -1,4 +1,8 @@
 import 'package:sakuramedia/core/json/json_parse.dart';
+import 'package:sakuramedia/core/network/api_client.dart';
+
+/// 后端批量写接口的统一单次条数上限。
+const int maxBatchItems = 1000;
 
 /// 后端批量操作任务的操作类型；`wireValue` 与后端 `BatchOperationType` 枚举一致。
 enum BatchOperationType {
@@ -20,10 +24,6 @@ enum BatchOperationType {
 }
 
 /// `POST /batch-operations` 的受理结果：任务已进入后端队列。
-///
-/// 只保留 `task_run_id`：它是「提交后自动同步」这一后续扩展的唯一抓手
-/// （见 `lib/features/AGENTS.md` 的批量操作条目）；`task_key` 固定为
-/// `batch_operation`、`state` 固定为 `pending`，当前无消费方，不再解析。
 class BatchOperationAcceptedDto {
   const BatchOperationAcceptedDto({required this.taskRunId});
 
@@ -31,5 +31,32 @@ class BatchOperationAcceptedDto {
 
   factory BatchOperationAcceptedDto.fromJson(Map<String, dynamic> json) {
     return BatchOperationAcceptedDto(taskRunId: asInt(json['task_run_id']));
+  }
+}
+
+/// 批量操作任务提交入口：一次 POST 把整批操作交给后端任务队列执行。
+class BatchOperationsApi {
+  const BatchOperationsApi({required ApiClient apiClient})
+    : _apiClient = apiClient;
+
+  final ApiClient _apiClient;
+
+  Future<BatchOperationAcceptedDto> submit({
+    required BatchOperationType operation,
+    required List<int> ids,
+    int? targetCollectionId,
+    bool deleteFiles = false,
+  }) async {
+    final response = await _apiClient.post(
+      '/batch-operations',
+      data: <String, dynamic>{
+        'operation': operation.wireValue,
+        'ids': ids,
+        if (targetCollectionId != null)
+          'target_collection_id': targetCollectionId,
+        'delete_files': deleteFiles,
+      },
+    );
+    return BatchOperationAcceptedDto.fromJson(response);
   }
 }

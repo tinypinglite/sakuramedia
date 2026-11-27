@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
 
 class MomentCollectionDetailState {
   const MomentCollectionDetailState({

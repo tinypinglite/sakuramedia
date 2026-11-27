@@ -6,13 +6,13 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_subscription_mutation_mixin.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_mutation_mixin.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 
 /// 榜单页的 family 身份，隔离桌面与移动各自的筛选、分页状态。
 @immutable

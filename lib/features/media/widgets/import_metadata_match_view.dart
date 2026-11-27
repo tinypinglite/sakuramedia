@@ -16,7 +16,7 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_left_cover_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
-import 'package:sakuramedia/widgets/domain/search/catalog_search_field.dart';
+import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
 
 /// 失败文件的人工元数据匹配视图：输入番号 → 选择候选 → 提交重试。
 class ImportMetadataMatchView extends ConsumerStatefulWidget {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_hint_box.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 import '../../../support/pump_with_providers.dart';
 

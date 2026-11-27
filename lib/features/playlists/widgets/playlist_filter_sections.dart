@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_filter_sections.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/configuration/data/dto/download_client_dto.dart';
+import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
 
 import '../../support/test_api_bundle.dart';
 

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 「默认外部播放器」偏好（keepAlive AsyncNotifier）。

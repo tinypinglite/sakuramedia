@@ -1,7 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/image_search/presentation/image_search_file_picker.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
 void main() {

@@ -6,8 +6,8 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

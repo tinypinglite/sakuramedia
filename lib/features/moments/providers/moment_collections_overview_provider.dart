@@ -1,8 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/broadcast_event_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 时刻合集跨页变更广播；监听方重新读取合集摘要以同步数量和封面。
 final momentCollectionMutationEventsProvider =

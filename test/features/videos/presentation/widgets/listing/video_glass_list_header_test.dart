@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/videos/providers/video_summary_provider.dart';
 import 'package:sakuramedia/features/videos/widgets/video_glass_list_header.dart';
 import 'package:sakuramedia/theme.dart';

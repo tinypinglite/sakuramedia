@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/image_file_extension.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/features/image_search/presentation/actions/image_search_launcher.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_collection_dialogs.dart';
 import 'package:sakuramedia/features/player/pages/video_player_page.dart';

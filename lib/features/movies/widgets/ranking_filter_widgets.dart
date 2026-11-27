@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -10,7 +10,7 @@ import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_filter_sections.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 排行榜加载态占位数据：真实 DTO + [BoneMock] 文案，

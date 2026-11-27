@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/indexer_connection_test_provider.dart';
+import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
+import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 
 IndexerConnectionTestResultDto _result({bool healthy = true}) =>
     IndexerConnectionTestResultDto(

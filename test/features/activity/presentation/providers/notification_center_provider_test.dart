@@ -4,8 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/app_language.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
-import 'package:sakuramedia/features/activity/presentation/providers/notification_center_state.dart';
+import 'package:sakuramedia/features/activity/providers/notification_center_provider.dart';
 
 import '../../../../support/test_api_bundle.dart';
 

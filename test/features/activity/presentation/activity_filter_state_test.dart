@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/activity/presentation/activity_filter_state.dart';
+import 'package:sakuramedia/features/activity/providers/activity_center_provider.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 
 void main() {

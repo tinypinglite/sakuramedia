@@ -4,8 +4,8 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
 
 /// 切片合集详情 State：合集元信息 + 有序切片列表。
 ///

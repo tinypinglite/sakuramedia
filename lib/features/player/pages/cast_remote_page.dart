@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
-import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/player/data/cast_models.dart';
 import 'package:sakuramedia/features/player/data/cast_remote_controller.dart';
 import 'package:sakuramedia/features/player/data/cast_transport.dart';

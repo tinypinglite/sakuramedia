@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_thumbnail_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_plot_preview_overlay.dart';
+import 'package:sakuramedia/features/movies/providers/movie_detail_thumbnail_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_plot_preview_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';

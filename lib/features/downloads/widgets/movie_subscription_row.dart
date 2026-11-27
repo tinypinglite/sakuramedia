@@ -12,9 +12,9 @@ import 'package:sakuramedia/features/downloads/providers/download_task_center_pr
 import 'package:sakuramedia/features/downloads/providers/movie_subscription_manager_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_task_dialogs.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_magnet_search_launcher.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_magnet_search_panel.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';

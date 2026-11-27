@@ -5,7 +5,7 @@ import 'package:http_parser/http_parser.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
-import 'package:sakuramedia/features/shared/data/batch_limits.dart';
+import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 
 class DownloadsApi {
   const DownloadsApi({required ApiClient apiClient}) : _apiClient = apiClient;

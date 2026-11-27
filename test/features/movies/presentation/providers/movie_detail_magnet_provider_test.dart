@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_magnet_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_detail_magnet_provider.dart';
 
 void main() {
   test('policy rank sorting puts eligible candidates first by rank', () {

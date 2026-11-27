@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 export 'package:sakuramedia/core/format/sort_direction.dart'
     show SortDirection, SortDirectionX;
-export 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart'
+export 'package:sakuramedia/features/movies/data/movie_filter_state.dart'
     show
         MovieStatusFilter,
         MovieStatusFilterX,

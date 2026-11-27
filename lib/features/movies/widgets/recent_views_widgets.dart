@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_toggle_provider.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
-import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -21,8 +21,8 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_scroll_rail.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
-import 'package:sakuramedia/widgets/domain/actors/actor_summary_card.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_summary_card.dart';
+import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 
 /// 「最近浏览」条目卡：影片 / 女优都直接复用全站标准海报卡。
 ///

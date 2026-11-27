@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/agent_connect/data/agent_skill_dto.dart';
-import 'package:sakuramedia/features/agent_connect/presentation/providers/agent_skills_provider.dart';
-import 'package:sakuramedia/features/agent_connect/presentation/widgets/agent_connect_card.dart';
+import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
+import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';

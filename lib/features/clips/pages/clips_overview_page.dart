@@ -14,14 +14,12 @@ import 'package:sakuramedia/features/clips/widgets/clip_collection_dialogs.dart'
 import 'package:sakuramedia/features/clips/widgets/clip_grid_card.dart';
 import 'package:sakuramedia/features/clips/widgets/clip_placeholders.dart';
 import 'package:sakuramedia/features/clips/widgets/rename_clip_dialog.dart';
-import 'package:sakuramedia/features/overview/presentation/providers/mobile_overview_tab_index_provider.dart';
+import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_provider.dart';
 import 'package:sakuramedia/features/player/widgets/clip_playback.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_view_snapshot.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -50,8 +48,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_hint_box.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_selection_header.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 /// 切片首页共享内容：合集横滑区 + 全部切片网格 + 单条/批量动作。
 ///
@@ -325,9 +322,16 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             final collection = display[index];
             return SizedBox(
               width: itemWidth,
-              child: CollectionCard.clip(
+              child: CollectionCard(
                 key: Key('$_collectionCardKeyPrefix-${collection.id}'),
-                collection: collection,
+                tapKey: Key('clip-collection-card-tap-${collection.id}'),
+                menuKey: Key('clip-collection-more-${collection.id}'),
+                title: collection.name,
+                count: collection.clipCount,
+                countIcon: Icons.video_library_rounded,
+                coverUrl: collection.coverImage?.origin,
+                coverFit: BoxFit.cover,
+                placeholderIcon: Icons.video_library_outlined,
                 onTap: () => _openCollection(collection.id),
               ),
             );

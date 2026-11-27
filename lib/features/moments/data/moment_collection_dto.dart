@@ -1,6 +1,6 @@
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 
 class MomentCollectionDto {
   const MomentCollectionDto({

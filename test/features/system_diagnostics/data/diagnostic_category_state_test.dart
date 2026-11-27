@@ -1,9 +1,7 @@
 import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_category_state.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_kind.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_state.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_status.dart';
+import 'package:sakuramedia/features/settings/providers/system_diagnostics_controller.dart';
+import 'package:sakuramedia/features/settings/data/system_diagnostics_dto.dart';
 
 DiagnosticItemState _item(DiagnosticItemStatus status, {String key = 'k'}) {
   switch (status) {

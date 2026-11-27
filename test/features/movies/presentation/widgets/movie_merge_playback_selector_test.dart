@@ -1,10 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_merge_playback_candidates.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_merge_playback_models.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_merge_playback_selector.dart';
+import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_merge_playback_candidates.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_merge_playback_selector.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';

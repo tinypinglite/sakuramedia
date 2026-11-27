@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_poster_cover.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/logged_in_session_store.dart';

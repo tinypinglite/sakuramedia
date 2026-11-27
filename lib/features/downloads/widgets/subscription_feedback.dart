@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/actors/presentation/actor_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_toggle_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

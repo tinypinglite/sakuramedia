@@ -7,9 +7,8 @@ import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
-import 'package:sakuramedia/features/shared/presentation/collection_playback_handoff.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_collection_detail_provider.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
@@ -39,7 +38,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_selection_header.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 const _collectionDetailBatchOperations = <BatchOperationType>[

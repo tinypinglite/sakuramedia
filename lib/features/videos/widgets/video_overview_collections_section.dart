@@ -11,7 +11,7 @@ import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_hint_box.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 /// PornBox 首页的合集横滑区。
 class VideoOverviewCollectionsSection extends ConsumerWidget {
@@ -131,11 +131,18 @@ class VideoOverviewCollectionsSection extends ConsumerWidget {
               SizedBox(width: mobile ? spacing.sm : spacing.md),
           itemBuilder: (context, index) {
             final collection = display[index];
-            final card = CollectionCard.video(
+            final card = CollectionCard(
               key: mobile
                   ? Key('mobile-video-collection-card-${collection.id}')
                   : null,
-              collection: collection,
+              tapKey: Key('video-collection-card-tap-${collection.id}'),
+              menuKey: Key('video-collection-more-${collection.id}'),
+              title: collection.name,
+              count: collection.itemCount,
+              countIcon: Icons.video_collection_rounded,
+              coverUrl: collection.coverImage?.origin,
+              coverFit: BoxFit.contain,
+              placeholderIcon: Icons.video_collection_outlined,
               coverBackdrop: mobile,
               onTap: () => onCollectionTap(collection),
             );

@@ -6,11 +6,11 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oktoast/oktoast.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/shared/plugin_settings_content.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_settings_content.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_settings_schema.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_settings_form.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 

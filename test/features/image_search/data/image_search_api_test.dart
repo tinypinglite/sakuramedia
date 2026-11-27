@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/image_search/data/image_search_api.dart';
-import 'package:sakuramedia/features/image_search/data/image_search_target.dart';
+import 'package:sakuramedia/features/search/data/image_search_api.dart';
+import 'package:sakuramedia/features/search/data/image_search_dto.dart';
 
 import '../../../support/fake_http_client_adapter.dart';
 

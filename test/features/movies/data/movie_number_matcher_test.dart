@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/data/movie_number_matcher.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 
 void main() {
   group('isExactMovieNumberMatch', () {

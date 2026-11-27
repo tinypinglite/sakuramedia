@@ -6,16 +6,13 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/configuration/data/api/download_clients_api.dart';
-import 'package:sakuramedia/features/configuration/data/api/indexer_settings_api.dart';
-import 'package:sakuramedia/features/configuration/data/api/media_libraries_api.dart';
-import 'package:sakuramedia/features/configuration/data/dto/download_client_dto.dart';
-import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
-import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/download_clients_provider.dart';
+import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
+import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
+import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
+import 'package:sakuramedia/features/settings/providers/download_clients_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/indexer_settings_provider.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/media_libraries_provider.dart';
+import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
+import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/media/providers/media_libraries_provider.dart'
     as media;
 

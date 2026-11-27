@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 
 MovieImageDto _img(int id) => MovieImageDto(id: id, origin: '/f$id.webp');

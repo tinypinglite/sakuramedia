@@ -7,7 +7,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/player/pages/movie_merged_play_page.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/merged_playback_factory_provider.dart';
+import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 

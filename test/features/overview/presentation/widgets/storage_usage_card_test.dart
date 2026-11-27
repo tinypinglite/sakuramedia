@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/overview/presentation/widgets/storage_usage_card.dart';
-import 'package:sakuramedia/features/status/data/status_dto.dart';
+import 'package:sakuramedia/features/home/widgets/storage_usage_card.dart';
+import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/configuration/presentation/pages/desktop/advanced_settings_section.dart';
+import 'package:sakuramedia/features/settings/widgets/advanced_settings_section.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';

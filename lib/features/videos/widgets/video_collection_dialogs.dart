@@ -8,7 +8,6 @@ import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_picker_results.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
 
 CollectionEditorPresentation _editorPresentation(bool isDrawer) => isDrawer

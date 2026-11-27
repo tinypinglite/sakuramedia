@@ -9,10 +9,10 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 
 import '../../support/plugin_test_data.dart';
 

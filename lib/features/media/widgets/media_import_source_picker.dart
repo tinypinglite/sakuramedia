@@ -6,7 +6,7 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/file_size.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
+import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/media/data/media_import_api.dart';
 import 'package:sakuramedia/features/media/data/media_import_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

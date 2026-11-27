@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_test_content.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_test_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 

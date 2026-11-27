@@ -7,7 +7,7 @@ import 'package:sakuramedia/features/media/providers/duplicate_media_provider.da
 import 'package:sakuramedia/features/media/widgets/media_file_group_card.dart';
 import 'package:sakuramedia/features/media/widgets/media_group_batch_selection.dart';
 import 'package:sakuramedia/features/media/widgets/media_placeholders.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
+import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_chips.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';

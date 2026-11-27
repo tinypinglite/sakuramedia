@@ -11,7 +11,7 @@ import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
-import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/features/player/widgets/collection_playback_page_mixin.dart';
@@ -20,7 +20,7 @@ import 'package:sakuramedia/features/player/widgets/merged_position_indicator.da
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/merged_playback_factory_provider.dart';
+import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';

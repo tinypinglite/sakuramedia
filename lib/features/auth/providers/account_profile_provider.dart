@@ -9,7 +9,7 @@ import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/session/providers/credential_store_provider.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/auth/data/account_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 账号资料 State（含加载/保存中标志与错误消息）。

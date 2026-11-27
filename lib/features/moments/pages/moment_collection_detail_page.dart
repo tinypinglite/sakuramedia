@@ -12,8 +12,7 @@ import 'package:sakuramedia/features/moments/widgets/moment_collection_dialogs.d
 import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -32,7 +31,7 @@ import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart'
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_selection_header.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 const List<BatchOperationType> _detailBatchOperations = <BatchOperationType>[

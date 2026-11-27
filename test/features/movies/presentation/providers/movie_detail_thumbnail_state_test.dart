@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_thumbnail_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_detail_thumbnail_provider.dart';
 
 void main() {
   test('缩略图首次加载完成前按骨架处理', () {

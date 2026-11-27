@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_detail_action_menu.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_detail_action_menu.dart';
 import 'package:sakuramedia/l10n/app_localizations_en.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 

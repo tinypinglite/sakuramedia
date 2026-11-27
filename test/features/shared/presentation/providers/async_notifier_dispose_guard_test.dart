@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 class _GuardNotifier extends AsyncNotifier<String>
     with AsyncNotifierDisposeGuardMixin<String> {

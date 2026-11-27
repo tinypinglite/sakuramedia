@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/plugins/data/plugin_market_source.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_market_content.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_market_content.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';
 

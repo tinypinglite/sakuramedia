@@ -4,8 +4,8 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 
 /// 我的切片列表的筛选值对象。目前只有排序字段，值对象化是为了套用
 /// `FilterablePagedAsyncNotifierMixin`（`F` 必须是不可变可 `==` 值对象）。

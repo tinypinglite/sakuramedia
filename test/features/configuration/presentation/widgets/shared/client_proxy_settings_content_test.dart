@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/shared/client_proxy_settings_content.dart';
+import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../../support/pump_with_providers.dart';

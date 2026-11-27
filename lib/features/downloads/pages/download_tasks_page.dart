@@ -7,7 +7,7 @@ import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_task_pane.dart';
 import 'package:sakuramedia/features/downloads/widgets/manual_download_dialog.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';

@@ -156,8 +156,15 @@ class _MomentCollectionsContentState
             required onTap,
             required onEdit,
             required onDelete,
-          }) => CollectionCard.moment(
-            collection: collection,
+          }) => CollectionCard(
+            tapKey: Key('moment-collection-card-${collection.id}'),
+            menuKey: Key('moment-collection-more-${collection.id}'),
+            title: collection.name,
+            count: collection.pointCount,
+            countIcon: Icons.bookmarks_rounded,
+            coverUrl: collection.coverImage?.origin,
+            coverFit: BoxFit.cover,
+            placeholderIcon: Icons.bookmarks_outlined,
             onTap: onTap,
             onEdit: onEdit,
             onDelete: onDelete,

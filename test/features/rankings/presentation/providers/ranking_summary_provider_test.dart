@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
+import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/features/movies/data/rankings_api.dart';
 import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';

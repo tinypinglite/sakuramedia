@@ -168,12 +168,19 @@ class _ClipCollectionsContentState
             required onTap,
             required onEdit,
             required onDelete,
-          }) => CollectionCard.clip(
+          }) => CollectionCard(
             key: Key(
               '${widget.mobile ? 'mobile-' : ''}'
               'clip-collection-card-${collection.id}',
             ),
-            collection: collection,
+            tapKey: Key('clip-collection-card-tap-${collection.id}'),
+            menuKey: Key('clip-collection-more-${collection.id}'),
+            title: collection.name,
+            count: collection.clipCount,
+            countIcon: Icons.video_library_rounded,
+            coverUrl: collection.coverImage?.origin,
+            coverFit: BoxFit.cover,
+            placeholderIcon: Icons.video_library_outlined,
             onTap: onTap,
             onEdit: onEdit,
             onDelete: onDelete,

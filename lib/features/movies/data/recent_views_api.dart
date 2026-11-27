@@ -1,6 +1,6 @@
 import 'package:sakuramedia/core/network/api_client.dart';
-import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 
 /// 最近浏览的实体类型：与后端 `view_history.entity_type` 一一对应。
 enum RecentViewEntityType {

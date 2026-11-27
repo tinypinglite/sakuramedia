@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/actors/presentation/actor_subscription_toggle_result.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/search/presentation/providers/catalog_search_state.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/search/providers/catalog_search_provider.dart';
 
 import '../../../support/test_api_bundle.dart';
 import 'catalog_search_harness.dart';

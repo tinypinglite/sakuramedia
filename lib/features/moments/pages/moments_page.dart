@@ -14,10 +14,9 @@ import 'package:sakuramedia/features/moments/widgets/moment_filter_sections.dart
 import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_view_snapshot.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -44,8 +43,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_hint_box.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_selection_header.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 const List<BatchOperationType> _momentBatchOperations = <BatchOperationType>[
   BatchOperationType.momentCollectionAdd,
@@ -318,8 +316,15 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             final collection = display[index];
             return SizedBox(
               width: itemWidth,
-              child: CollectionCard.moment(
-                collection: collection,
+              child: CollectionCard(
+                tapKey: Key('moment-collection-card-${collection.id}'),
+                menuKey: Key('moment-collection-more-${collection.id}'),
+                title: collection.name,
+                count: collection.pointCount,
+                countIcon: Icons.bookmarks_rounded,
+                coverUrl: collection.coverImage?.origin,
+                coverFit: BoxFit.cover,
+                placeholderIcon: Icons.bookmarks_outlined,
                 onTap: () => _openCollectionDetail(collection.id),
               ),
             );

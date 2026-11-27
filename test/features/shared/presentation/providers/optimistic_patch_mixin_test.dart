@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
+import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
 
 class _Row {
   const _Row(this.id, {this.on = false});

@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
+import 'package:sakuramedia/features/activity/data/announcements_api.dart';
 
 void main() {
   test('parses localized text and filters by active version range', () {

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/activity/presentation/providers/task_run_history_provider.dart';
+import 'package:sakuramedia/features/activity/providers/activity_center_provider.dart';
 
 import '../../../../support/test_api_bundle.dart';
 

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/activity/data/task_run_dto.dart';
+import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/features/media/data/media_import_dto.dart';
 
 /// 导入页「最近一次导入」状态卡的数据源。

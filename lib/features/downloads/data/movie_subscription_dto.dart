@@ -1,6 +1,6 @@
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 订阅影片的七个互斥资源查询状态；[unknown] 兜底后端将来新增取值。

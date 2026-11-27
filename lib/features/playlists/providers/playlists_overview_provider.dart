@@ -6,7 +6,7 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_order_store.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 播放列表顺序的持久化桥；测试可用 `overrideWithValue(InMemoryPlaylistOrderStore())` 替换。
 final playlistOrderStoreProvider = Provider<PlaylistOrderStore>(

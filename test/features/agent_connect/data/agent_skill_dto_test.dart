@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/agent_connect/data/agent_skill_dto.dart';
+import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
 
 void main() {
   group('AgentSkillsCatalogDto', () {

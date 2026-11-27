@@ -3,11 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/mobile/movie_filter_drawer.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_summary_list_content.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
+import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/tag_browse_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -16,7 +15,6 @@ import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/domain/movies/movie_sort_menu_button.dart';
 
 /// 标签页：标签浏览态 + 所选标签下的影片列表。
 ///

@@ -10,7 +10,7 @@ import 'package:sakuramedia/core/network/network_proxy.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/domain/settings/network_proxy_dialog.dart';
+import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 
 import '../../../support/logged_in_session_store.dart';
 import '../../../support/preview_helpers.dart';

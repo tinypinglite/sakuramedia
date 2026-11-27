@@ -5,10 +5,8 @@ import 'package:sakuramedia/app/app_version_info_state.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
-import 'package:sakuramedia/features/announcements/data/announcements_api.dart';
-import 'package:sakuramedia/features/announcements/presentation/announcement_state_store.dart';
-import 'package:sakuramedia/features/announcements/presentation/providers/announcement_feed_provider.dart';
+import 'package:sakuramedia/features/activity/data/announcements_api.dart';
+import 'package:sakuramedia/features/activity/providers/announcement_feed_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
 AnnouncementDto buildAnnouncement(

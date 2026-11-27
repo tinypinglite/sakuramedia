@@ -2,14 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/configuration/data/api/metadata_sources_api.dart';
+import 'package:sakuramedia/features/settings/data/config_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_category_state.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_kind.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_state.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_status.dart';
-import 'package:sakuramedia/features/system_diagnostics/presentation/controllers/system_diagnostics_controller.dart';
+import 'package:sakuramedia/features/settings/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/providers/system_diagnostics_controller.dart';
+import 'package:sakuramedia/features/settings/data/system_diagnostics_dto.dart';
 
 import '../../../../support/test_api_bundle.dart';
 

@@ -1,6 +1,6 @@
 import 'package:sakuramedia/core/json/json_parse.dart';
-import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
-import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 视频标题兜底：数据层只保留后端原始标题，空标题在展示层回落到语言包。

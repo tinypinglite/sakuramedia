@@ -7,12 +7,11 @@ import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
 import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/config/app_release_channels.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_state.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/widgets/domain/updates/sidebar_version_info.dart';
+import 'package:sakuramedia/features/activity/widgets/sidebar_version_info.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/logged_in_session_store.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/broadcast_event_notifier.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 enum PlaylistMutationKind { created, updated, deleted }
 

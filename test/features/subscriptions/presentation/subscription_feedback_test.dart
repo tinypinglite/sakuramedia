@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/actors/presentation/actor_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations_en.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';

@@ -2,10 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_version_info_state.dart';
 import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
-import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
+import 'package:sakuramedia/features/activity/data/announcements_api.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/updates/sidebar_version_footer.dart';
+import 'package:sakuramedia/features/activity/widgets/sidebar_version_info.dart';
 
 void main() {
   testWidgets('footer exposes version actions without provider access', (

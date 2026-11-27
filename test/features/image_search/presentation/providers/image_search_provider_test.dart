@@ -6,12 +6,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
-import 'package:sakuramedia/features/image_search/data/image_search_target.dart';
-import 'package:sakuramedia/features/image_search/presentation/image_search_filter_state.dart';
-import 'package:sakuramedia/features/image_search/presentation/providers/image_search_provider.dart';
-import 'package:sakuramedia/features/image_search/presentation/providers/image_search_scope.dart';
-import 'package:sakuramedia/features/image_search/presentation/providers/image_search_state.dart';
+import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/search/data/image_search_dto.dart';
+import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
 
 import '../../../../support/test_api_bundle.dart';
 

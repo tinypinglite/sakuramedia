@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/announcements/data/announcements_api.dart';
+import 'package:sakuramedia/features/activity/data/announcements_api.dart';
 
 import '../../../support/fake_http_client_adapter.dart';
 

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/providers/external_url_provider.dart';
-import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
-import 'package:sakuramedia/features/announcements/presentation/widgets/announcement_detail_dialog.dart';
+import 'package:sakuramedia/features/activity/data/announcements_api.dart';
+import 'package:sakuramedia/features/activity/widgets/announcement_dialogs.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

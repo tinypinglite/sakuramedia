@@ -7,9 +7,8 @@ import 'package:sakuramedia/features/downloads/providers/movie_subscription_mana
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_batch_actions.dart';
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_filter_sections.dart';
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_row.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_async_section.dart';
-import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
+import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

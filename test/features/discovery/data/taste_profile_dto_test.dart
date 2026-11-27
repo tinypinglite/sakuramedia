@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/discovery/data/taste_profile_dto.dart';
+import 'package:sakuramedia/features/home/data/discovery_dto.dart';
 
 void main() {
   test('fromJson derives the subscribed group and parses recommendations', () {

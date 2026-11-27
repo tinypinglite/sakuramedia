@@ -5,7 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/image_search/presentation/pages/shared/image_search_content.dart';
+import 'package:sakuramedia/features/search/pages/image_search_page.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../support/pump_with_providers.dart';

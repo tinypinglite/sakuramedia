@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/activity/data/job_metadata_dto.dart';
-import 'package:sakuramedia/features/activity/presentation/activity_job_sections.dart';
-import 'package:sakuramedia/features/activity/presentation/activity_plugin_names.dart';
-import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
+import 'package:sakuramedia/features/activity/data/activity_dto.dart';
+import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
+import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 
 void main() {
   test(

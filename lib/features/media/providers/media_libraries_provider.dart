@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/media_libraries_provider.dart'
+import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
+import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart'
     as configuration;
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 媒体库列表 + 按 id 索引。媒体内容只依赖 provider-neutral 的媒体库 DTO，
 /// 不在 media 域重新引入存储后端分支。

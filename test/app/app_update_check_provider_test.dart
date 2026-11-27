@@ -8,8 +8,8 @@ import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/status/data/status_api.dart';
-import 'package:sakuramedia/features/status/data/status_dto.dart';
+import 'package:sakuramedia/features/activity/data/status_api.dart';
+import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../support/fake_http_client_adapter.dart';

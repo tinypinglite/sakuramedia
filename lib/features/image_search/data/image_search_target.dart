@@ -1,1 +1,0 @@
-enum ImageSearchTarget { thumbnail, plot }

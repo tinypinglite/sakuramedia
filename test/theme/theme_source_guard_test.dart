@@ -77,10 +77,10 @@ bool _isImmersiveMediaFile(String path) {
   const allowedFiles = <String>{
     'lib/widgets/base/interaction/app_cover_hover_info.dart',
     'lib/widgets/base/interaction/selection/selection_check_badge.dart',
-    'lib/features/image_search/presentation/widgets/image_search_result_card.dart',
-    'lib/features/movies/presentation/widgets/detail/movie_detail_hero_card.dart',
+    'lib/features/search/widgets/image_search_result_card.dart',
+    'lib/features/movies/widgets/movie_detail_hero_card.dart',
     'lib/features/media/widgets/media_preview_stage.dart',
-    'lib/features/movies/presentation/widgets/detail/movie_media_point_gallery.dart',
+    'lib/features/movies/widgets/movie_media_point_gallery.dart',
   };
   if (allowedFiles.contains(normalizedPath)) {
     return true;

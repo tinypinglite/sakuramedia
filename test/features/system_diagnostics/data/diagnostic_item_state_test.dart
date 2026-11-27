@@ -1,8 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_fix_target.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_kind.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_state.dart';
-import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_status.dart';
+import 'package:sakuramedia/features/settings/data/system_diagnostics_dto.dart';
 
 void main() {
   group('DiagnosticItemState factories', () {

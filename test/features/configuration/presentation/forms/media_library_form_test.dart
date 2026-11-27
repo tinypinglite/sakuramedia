@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/configuration/data/dto/provider_catalog_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/forms/media_library_form.dart';
-import 'package:sakuramedia/features/configuration/presentation/forms/provider_config_form.dart';
+import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
+import 'package:sakuramedia/features/settings/widgets/media_library_form.dart';
+import 'package:sakuramedia/features/settings/widgets/provider_config_form.dart';
 
 void main() {
   test('form value serializes provider key and config for create/edit', () {
