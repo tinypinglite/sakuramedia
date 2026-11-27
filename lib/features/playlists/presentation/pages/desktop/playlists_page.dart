@@ -13,7 +13,7 @@ import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_edi
 import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_type_chooser.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/smart_playlist_editor.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_navigation.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';

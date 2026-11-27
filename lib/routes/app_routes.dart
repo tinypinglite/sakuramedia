@@ -1,125 +1,100 @@
-import 'package:sakuramedia/routes/app_route.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_route_target.dart';
 
 abstract final class DesktopRoutes {
-  static AppRouteTarget login() =>
-      const AppRouteTarget(id: AppRouteId.desktopLogin);
+  static AppRouteTarget login() => const AppRouteTarget(loginPath);
 
-  static AppRouteTarget overview() =>
-      const AppRouteTarget(id: AppRouteId.desktopOverview);
+  static AppRouteTarget overview() => const AppRouteTarget(desktopOverviewPath);
 
-  static AppRouteTarget discover() =>
-      const AppRouteTarget(id: AppRouteId.desktopDiscover);
+  static AppRouteTarget discover() => const AppRouteTarget(desktopDiscoverPath);
 
-  static AppRouteTarget movies() =>
-      const AppRouteTarget(id: AppRouteId.desktopMovies);
+  static AppRouteTarget movies() => const AppRouteTarget(desktopMoviesPath);
 
-  static AppRouteTarget actors() =>
-      const AppRouteTarget(id: AppRouteId.desktopActors);
+  static AppRouteTarget actors() => const AppRouteTarget(desktopActorsPath);
 
-  static AppRouteTarget tags() =>
-      const AppRouteTarget(id: AppRouteId.desktopTags);
+  static AppRouteTarget tags() => const AppRouteTarget(desktopTagsPath);
 
-  static AppRouteTarget moments() =>
-      const AppRouteTarget(id: AppRouteId.desktopMoments);
+  static AppRouteTarget moments() => const AppRouteTarget(desktopMomentsPath);
 
   static AppRouteTarget playlists() =>
-      const AppRouteTarget(id: AppRouteId.desktopPlaylists);
+      const AppRouteTarget(desktopPlaylistsPath);
 
   static AppRouteTarget favorites() =>
-      const AppRouteTarget(id: AppRouteId.desktopFavorites);
+      const AppRouteTarget(desktopFavoritesPath);
 
   static AppRouteTarget recentlyPlayed() =>
-      const AppRouteTarget(id: AppRouteId.desktopRecentlyPlayed);
+      const AppRouteTarget(desktopRecentlyPlayedPath);
 
   static AppRouteTarget recentViews() =>
-      const AppRouteTarget(id: AppRouteId.desktopRecentViews);
+      const AppRouteTarget(desktopRecentViewsPath);
 
   static AppRouteTarget ratedMovies() =>
-      const AppRouteTarget(id: AppRouteId.desktopRatedMovies);
+      const AppRouteTarget(desktopRatingsPath);
 
-  static AppRouteTarget clips() =>
-      const AppRouteTarget(id: AppRouteId.desktopClips);
+  static AppRouteTarget clips() => const AppRouteTarget(desktopClipsPath);
 
-  static AppRouteTarget videos() =>
-      const AppRouteTarget(id: AppRouteId.desktopVideos);
+  static AppRouteTarget videos() => const AppRouteTarget(desktopVideosPath);
 
-  static AppRouteTarget rankings() =>
-      const AppRouteTarget(id: AppRouteId.desktopRankings);
+  static AppRouteTarget rankings() => const AppRouteTarget(desktopRankingsPath);
 
-  static AppRouteTarget activity() =>
-      const AppRouteTarget(id: AppRouteId.desktopActivity);
+  static AppRouteTarget activity() => const AppRouteTarget(desktopActivityPath);
 
   static AppRouteTarget downloadTasks({String? movieNumber}) => AppRouteTarget(
-    id: AppRouteId.desktopDownloadTasks,
-    queryParameters: {'downloadMovieNumber': movieNumber},
+    buildRouteLocation(desktopDownloadTasksPath, {
+      'downloadMovieNumber': movieNumber,
+    }),
   );
 
-  static AppRouteTarget media() =>
-      const AppRouteTarget(id: AppRouteId.desktopMedia);
+  static AppRouteTarget media() => const AppRouteTarget(desktopMediaPath);
 
   static AppRouteTarget notifications() =>
-      const AppRouteTarget(id: AppRouteId.desktopNotifications);
+      const AppRouteTarget(desktopNotificationsPath);
 
   static AppRouteTarget agentConnect() =>
-      const AppRouteTarget(id: AppRouteId.desktopAgentConnect);
+      const AppRouteTarget(desktopAgentConnectPath);
 
   static AppRouteTarget configuration() =>
-      const AppRouteTarget(id: AppRouteId.desktopConfiguration);
+      const AppRouteTarget(desktopConfigurationPath);
 
   static AppRouteTarget mediaImport() =>
-      const AppRouteTarget(id: AppRouteId.desktopMediaImport);
+      const AppRouteTarget(desktopMediaImportPath);
 
   static AppRouteTarget movieSubscriptions() =>
-      const AppRouteTarget(id: AppRouteId.desktopMovieSubscriptions);
+      const AppRouteTarget(desktopMovieSubscriptionsPath);
 
   static AppRouteTarget discoverMovies() =>
-      const AppRouteTarget(id: AppRouteId.desktopDiscoverMovies);
+      const AppRouteTarget(desktopDiscoverMoviesPath);
 
   static AppRouteTarget discoverMoments() =>
-      const AppRouteTarget(id: AppRouteId.desktopDiscoverMoments);
+      const AppRouteTarget(desktopDiscoverMomentsPath);
 
   static AppRouteTarget hotActressReleases() =>
-      const AppRouteTarget(id: AppRouteId.desktopHotActressReleases);
+      const AppRouteTarget(desktopHotActressReleasesPath);
 
-  static AppRouteTarget follow() =>
-      const AppRouteTarget(id: AppRouteId.desktopFollow);
+  static AppRouteTarget follow() => const AppRouteTarget(desktopFollowPath);
 
   static AppRouteTarget latestMovies() =>
-      const AppRouteTarget(id: AppRouteId.desktopLatestMovies);
+      const AppRouteTarget(desktopLatestMoviesPath);
 
   static AppRouteTarget recentlySubscribedMovies() =>
-      const AppRouteTarget(id: AppRouteId.desktopRecentlySubscribedMovies);
+      const AppRouteTarget(desktopRecentlySubscribedMoviesPath);
 
   static AppRouteTarget videoCollections() =>
-      const AppRouteTarget(id: AppRouteId.desktopVideoCollections);
+      const AppRouteTarget(desktopVideoCollectionsPath);
 
   static AppRouteTarget systemDiagnostics() =>
-      const AppRouteTarget(id: AppRouteId.desktopSystemDiagnostics);
+      const AppRouteTarget(desktopSystemDiagnosticsPath);
 
   static AppRouteTarget search({
     String query = '',
     bool useOnlineSearch = false,
     String? fallbackPath,
-  }) {
-    final trimmed = query.trim();
-    final queryParameters = <String, String?>{
-      'useOnlineSearch': useOnlineSearch ? 'true' : null,
-    };
-    if (trimmed.isEmpty) {
-      return AppRouteTarget(
-        id: AppRouteId.desktopSearch,
-        queryParameters: queryParameters,
-        fallbackPath: fallbackPath,
-      );
-    }
-    return AppRouteTarget(
-      id: AppRouteId.desktopSearchQuery,
-      pathParameters: {'query': trimmed},
-      queryParameters: queryParameters,
-      fallbackPath: fallbackPath,
-    );
-  }
+  }) => _searchTarget(
+    desktopSearchPath,
+    query: query,
+    useOnlineSearch: useOnlineSearch,
+    fallbackPath: fallbackPath,
+  );
 
   static AppRouteTarget imageSearch({
     String? draftId,
@@ -127,14 +102,12 @@ abstract final class DesktopRoutes {
     String currentMovieScope = 'all',
     String mode = 'image',
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.desktopImageSearch,
-    queryParameters: {
-      'draftId': draftId,
-      'currentMovieNumber': currentMovieNumber,
-      'currentMovieScope': currentMovieScope,
-      'mode': mode,
-    },
+  }) => _imageSearchTarget(
+    desktopImageSearchPath,
+    draftId: draftId,
+    currentMovieNumber: currentMovieNumber,
+    currentMovieScope: currentMovieScope,
+    mode: mode,
     fallbackPath: fallbackPath,
   );
 
@@ -142,14 +115,10 @@ abstract final class DesktopRoutes {
     required int seriesId,
     String? seriesName,
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.desktopMovieSeries,
-    pathParameters: {'seriesId': '$seriesId'},
-    queryParameters: {
-      'seriesName': seriesName != null && seriesName.trim().isNotEmpty
-          ? seriesName.trim()
-          : null,
-    },
+  }) => _movieSeriesTarget(
+    desktopMovieSeriesPathPrefix,
+    seriesId: seriesId,
+    seriesName: seriesName,
     fallbackPath: fallbackPath,
   );
 
@@ -157,8 +126,7 @@ abstract final class DesktopRoutes {
     required String movieNumber,
     String? fallbackPath,
   }) => AppRouteTarget(
-    id: AppRouteId.desktopMovieDetail,
-    pathParameters: {'movieNumber': movieNumber},
+    '$desktopMoviesPath/${Uri.encodeComponent(movieNumber)}',
     fallbackPath: fallbackPath,
   );
 
@@ -169,15 +137,13 @@ abstract final class DesktopRoutes {
     List<int>? mergedMediaIds,
     int? positionSeconds,
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.desktopMoviePlayer,
-    pathParameters: {'movieNumber': movieNumber},
-    queryParameters: {
-      'mediaId': mediaId?.toString(),
-      'mergedLibraryId': mergedLibraryId?.toString(),
-      'mergedMediaIds': mergedMediaIds?.join(','),
-      'positionSeconds': positionSeconds?.toString(),
-    },
+  }) => _moviePlayerTarget(
+    desktopMoviesPath,
+    movieNumber: movieNumber,
+    mediaId: mediaId,
+    mergedLibraryId: mergedLibraryId,
+    mergedMediaIds: mergedMediaIds,
+    positionSeconds: positionSeconds,
     fallbackPath: fallbackPath,
   );
 
@@ -185,131 +151,95 @@ abstract final class DesktopRoutes {
     required int playlistId,
     String? fallbackPath,
   }) => AppRouteTarget(
-    id: AppRouteId.desktopPlaylistDetail,
-    pathParameters: {'playlistId': '$playlistId'},
+    '$desktopPlaylistsPath/$playlistId',
     fallbackPath: fallbackPath,
   );
 
   static AppRouteTarget clipCollections() =>
-      const AppRouteTarget(id: AppRouteId.desktopClipCollections);
+      const AppRouteTarget(desktopClipCollectionsPath);
 
   static AppRouteTarget clipCollectionDetail({required int collectionId}) =>
-      AppRouteTarget(
-        id: AppRouteId.desktopClipCollectionDetail,
-        pathParameters: {'collectionId': '$collectionId'},
-      );
+      AppRouteTarget('$desktopClipCollectionsPath/$collectionId');
 
   static AppRouteTarget clipCollectionPlay({
     required int collectionId,
     int startIndex = 0,
   }) => AppRouteTarget(
-    id: AppRouteId.desktopClipCollectionPlay,
-    pathParameters: {'collectionId': '$collectionId'},
-    queryParameters: {'startIndex': startIndex.toString()},
+    buildRouteLocation('$desktopClipCollectionsPath/$collectionId/play', {
+      'startIndex': startIndex == 0 ? null : '$startIndex',
+    }),
   );
 
   static AppRouteTarget momentCollections() =>
-      const AppRouteTarget(id: AppRouteId.desktopMomentCollections);
+      const AppRouteTarget(desktopMomentCollectionsPath);
 
   static AppRouteTarget momentCollectionDetail({required int collectionId}) =>
-      AppRouteTarget(
-        id: AppRouteId.desktopMomentCollectionDetail,
-        pathParameters: {'collectionId': '$collectionId'},
-      );
+      AppRouteTarget('$desktopMomentCollectionsPath/$collectionId');
 
   static AppRouteTarget actorDetail({
     required int actorId,
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.desktopActorDetail,
-    pathParameters: {'actorId': '$actorId'},
-    fallbackPath: fallbackPath,
-  );
+  }) =>
+      AppRouteTarget('$desktopActorsPath/$actorId', fallbackPath: fallbackPath);
 
-  static AppRouteTarget tagMovies({required int tagId}) => AppRouteTarget(
-    id: AppRouteId.desktopTagMovies,
-    pathParameters: {'tagId': '$tagId'},
-  );
+  static AppRouteTarget tagMovies({required int tagId}) =>
+      AppRouteTarget('$desktopTagsPath/$tagId');
 
   static AppRouteTarget videoCollectionDetail({required int collectionId}) =>
-      AppRouteTarget(
-        id: AppRouteId.desktopVideoCollectionDetail,
-        pathParameters: {'collectionId': '$collectionId'},
-      );
+      AppRouteTarget('$desktopVideoCollectionsPath/$collectionId');
 
   static AppRouteTarget videoCollectionPlay({
     required int collectionId,
     int startIndex = 0,
     String? sort,
   }) => AppRouteTarget(
-    id: AppRouteId.desktopVideoCollectionPlay,
-    pathParameters: {'collectionId': '$collectionId'},
-    queryParameters: {'startIndex': startIndex.toString(), 'sort': sort},
+    buildRouteLocation('$desktopVideoCollectionsPath/$collectionId/play', {
+      'startIndex': startIndex == 0 ? null : '$startIndex',
+      'sort': sort,
+    }),
   );
 
   static AppRouteTarget videoThumbnail({required int videoId}) =>
-      AppRouteTarget(
-        id: AppRouteId.desktopVideoThumbnail,
-        pathParameters: {'videoId': '$videoId'},
-      );
+      AppRouteTarget('$desktopVideosPath/$videoId/thumbnails');
 
   static AppRouteTarget videoPlayer({
     required int videoId,
     int? positionSeconds,
     String? fallbackPath,
   }) => AppRouteTarget(
-    id: AppRouteId.desktopVideoPlayer,
-    pathParameters: {'videoId': '$videoId'},
-    queryParameters: {'positionSeconds': positionSeconds?.toString()},
+    buildRouteLocation('$desktopVideosPath/$videoId/player', {
+      'positionSeconds': positionSeconds?.toString(),
+    }),
     fallbackPath: fallbackPath,
   );
 
   static AppRouteTarget castRemote() =>
-      const AppRouteTarget(id: AppRouteId.desktopCastRemote);
+      const AppRouteTarget(desktopCastRemotePath);
 }
 
 abstract final class MobileRoutes {
-  static AppRouteTarget login() =>
-      const AppRouteTarget(id: AppRouteId.mobileLogin);
+  static AppRouteTarget login() => const AppRouteTarget(loginPath);
 
-  static AppRouteTarget overview() =>
-      const AppRouteTarget(id: AppRouteId.mobileOverview);
+  static AppRouteTarget overview() => const AppRouteTarget(mobileOverviewPath);
 
-  static AppRouteTarget movies() =>
-      const AppRouteTarget(id: AppRouteId.mobileMovies);
+  static AppRouteTarget movies() => const AppRouteTarget(mobileMoviesPath);
 
-  static AppRouteTarget actors() =>
-      const AppRouteTarget(id: AppRouteId.mobileActors);
+  static AppRouteTarget actors() => const AppRouteTarget(mobileActorsPath);
 
-  static AppRouteTarget rankings() =>
-      const AppRouteTarget(id: AppRouteId.mobileRankings);
+  static AppRouteTarget rankings() => const AppRouteTarget(mobileRankingsPath);
 
-  static AppRouteTarget pornbox() =>
-      const AppRouteTarget(id: AppRouteId.mobilePornbox);
+  static AppRouteTarget pornbox() => const AppRouteTarget(mobilePornboxPath);
 
   static AppRouteTarget search({
     String query = '',
     bool useOnlineSearch = false,
     String? fallbackPath,
-  }) {
-    final trimmed = query.trim();
-    final queryParameters = <String, String?>{
-      'useOnlineSearch': useOnlineSearch ? 'true' : null,
-    };
-    if (trimmed.isEmpty) {
-      return AppRouteTarget(
-        id: AppRouteId.mobileSearch,
-        queryParameters: queryParameters,
-        fallbackPath: fallbackPath,
-      );
-    }
-    return AppRouteTarget(
-      id: AppRouteId.mobileSearchQuery,
-      pathParameters: {'query': trimmed},
-      queryParameters: queryParameters,
-      fallbackPath: fallbackPath,
-    );
-  }
+  }) => _searchTarget(
+    mobileSearchPath,
+    query: query,
+    useOnlineSearch: useOnlineSearch,
+    fallbackPath: fallbackPath,
+  );
 
   static AppRouteTarget imageSearch({
     String? draftId,
@@ -317,96 +247,94 @@ abstract final class MobileRoutes {
     String currentMovieScope = 'all',
     String mode = 'image',
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.mobileImageSearch,
-    queryParameters: {
-      'draftId': draftId,
-      'currentMovieNumber': currentMovieNumber,
-      'currentMovieScope': currentMovieScope,
-      'mode': mode,
-    },
+  }) => _imageSearchTarget(
+    mobileImageSearchPath,
+    draftId: draftId,
+    currentMovieNumber: currentMovieNumber,
+    currentMovieScope: currentMovieScope,
+    mode: mode,
     fallbackPath: fallbackPath,
   );
 
   static AppRouteTarget settingsMediaLibraries() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsMediaLibraries);
+      const AppRouteTarget(mobileSettingsMediaLibrariesPath);
 
   static AppRouteTarget settingsMediaTags() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsMediaTags);
+      const AppRouteTarget(mobileSettingsMediaTagsPath);
 
   static AppRouteTarget settingsMetadataSources() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsMetadataSources);
+      const AppRouteTarget(mobileSettingsMetadataSourcesPath);
 
   static AppRouteTarget settingsPlugins() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsPlugins);
+      const AppRouteTarget(mobileSettingsPluginsPath);
 
   static AppRouteTarget settingsPluginMarket() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsPluginMarket);
+      const AppRouteTarget(mobileSettingsPluginMarketPath);
 
   static AppRouteTarget latestMovies() =>
-      const AppRouteTarget(id: AppRouteId.mobileLatestMovies);
+      const AppRouteTarget(mobileLatestMoviesPath);
 
   static AppRouteTarget recentlySubscribedMovies() =>
-      const AppRouteTarget(id: AppRouteId.mobileRecentlySubscribedMovies);
+      const AppRouteTarget(mobileRecentlySubscribedMoviesPath);
 
   static AppRouteTarget recentViews() =>
-      const AppRouteTarget(id: AppRouteId.mobileRecentViews);
+      const AppRouteTarget(mobileRecentViewsPath);
 
   static AppRouteTarget favorites() =>
-      const AppRouteTarget(id: AppRouteId.mobileFavorites);
+      const AppRouteTarget(mobileFavoritesPath);
 
   static AppRouteTarget recentlyPlayed() =>
-      const AppRouteTarget(id: AppRouteId.mobileRecentlyPlayed);
+      const AppRouteTarget(mobileRecentlyPlayedPath);
 
   static AppRouteTarget ratedMovies() =>
-      const AppRouteTarget(id: AppRouteId.mobileRatedMovies);
+      const AppRouteTarget(mobileRatingsPath);
 
   static AppRouteTarget systemOverview() =>
-      const AppRouteTarget(id: AppRouteId.mobileSystemOverview);
+      const AppRouteTarget(mobileSystemOverviewPath);
 
   static AppRouteTarget mediaImport() =>
-      const AppRouteTarget(id: AppRouteId.mobileMediaImport);
+      const AppRouteTarget(mobileMediaImportPath);
 
-  static AppRouteTarget activity() =>
-      const AppRouteTarget(id: AppRouteId.mobileActivity);
+  static AppRouteTarget activity() => const AppRouteTarget(mobileActivityPath);
 
   static AppRouteTarget downloadTasks({String? movieNumber}) => AppRouteTarget(
-    id: AppRouteId.mobileDownloadTasks,
-    queryParameters: {'downloadMovieNumber': movieNumber},
+    buildRouteLocation(mobileDownloadTasksPath, {
+      'downloadMovieNumber': movieNumber,
+    }),
   );
 
   static AppRouteTarget notifications() =>
-      const AppRouteTarget(id: AppRouteId.mobileNotifications);
+      const AppRouteTarget(mobileNotificationsPath);
 
   static AppRouteTarget mediaManagement() =>
-      const AppRouteTarget(id: AppRouteId.mobileMediaManagement);
+      const AppRouteTarget(mobileMediaManagementPath);
 
   static AppRouteTarget movieSubscriptions() =>
-      const AppRouteTarget(id: AppRouteId.mobileMovieSubscriptions);
+      const AppRouteTarget(mobileMovieSubscriptionsPath);
 
   static AppRouteTarget settingsDownloaders() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsDownloaders);
+      const AppRouteTarget(mobileSettingsDownloadersPath);
 
   static AppRouteTarget settingsIndexers() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsIndexers);
+      const AppRouteTarget(mobileSettingsIndexersPath);
 
   static AppRouteTarget settingsDownloadSelection() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsDownloadSelection);
+      const AppRouteTarget(mobileSettingsDownloadSelectionPath);
 
   static AppRouteTarget agentConnect() =>
-      const AppRouteTarget(id: AppRouteId.mobileAgentConnect);
+      const AppRouteTarget(mobileAgentConnectPath);
 
   static AppRouteTarget settingsSystemMaintenance() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsSystemMaintenance);
+      const AppRouteTarget(mobileSettingsSystemMaintenancePath);
 
   static AppRouteTarget settingsExternalPlayer() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsExternalPlayer);
+      const AppRouteTarget(mobileSettingsExternalPlayerPath);
 
   static AppRouteTarget settingsAppearance() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsAppearance);
+      const AppRouteTarget(mobileSettingsAppearancePath);
 
   static AppRouteTarget settingsAccountSecurity() =>
-      const AppRouteTarget(id: AppRouteId.mobileSettingsAccountSecurity);
+      const AppRouteTarget(mobileSettingsAccountSecurityPath);
 
   static AppRouteTarget moviePlayer({
     required String movieNumber,
@@ -414,119 +342,95 @@ abstract final class MobileRoutes {
     int? mergedLibraryId,
     List<int>? mergedMediaIds,
     int? positionSeconds,
-  }) => AppRouteTarget(
-    id: AppRouteId.mobileMoviePlayer,
-    pathParameters: {'movieNumber': movieNumber},
-    queryParameters: {
-      'mediaId': mediaId?.toString(),
-      'mergedLibraryId': mergedLibraryId?.toString(),
-      'mergedMediaIds': mergedMediaIds?.join(','),
-      'positionSeconds': positionSeconds?.toString(),
-    },
+  }) => _moviePlayerTarget(
+    mobileMoviesPath,
+    movieNumber: movieNumber,
+    mediaId: mediaId,
+    mergedLibraryId: mergedLibraryId,
+    mergedMediaIds: mergedMediaIds,
+    positionSeconds: positionSeconds,
   );
 
   static AppRouteTarget castRemote() =>
-      const AppRouteTarget(id: AppRouteId.mobileCastRemote);
+      const AppRouteTarget(mobileCastRemotePath);
 
   static AppRouteTarget videoPlayer({
     required int videoId,
     int? positionSeconds,
   }) => AppRouteTarget(
-    id: AppRouteId.mobileVideoPlayer,
-    pathParameters: {'videoId': '$videoId'},
-    queryParameters: {'positionSeconds': positionSeconds?.toString()},
+    buildRouteLocation('$mobileVideosPath/$videoId/player', {
+      'positionSeconds': positionSeconds?.toString(),
+    }),
   );
 
   static AppRouteTarget videoThumbnail({required int videoId}) =>
-      AppRouteTarget(
-        id: AppRouteId.mobileVideoThumbnail,
-        pathParameters: {'videoId': '$videoId'},
-      );
+      AppRouteTarget('$mobileVideosPath/$videoId/thumbnails');
 
-  static AppRouteTarget tags() =>
-      const AppRouteTarget(id: AppRouteId.mobileTags);
+  static AppRouteTarget tags() => const AppRouteTarget(mobileTagsPath);
 
-  static AppRouteTarget tagMovies({required int tagId}) => AppRouteTarget(
-    id: AppRouteId.mobileTagMovies,
-    pathParameters: {'tagId': '$tagId'},
-  );
+  static AppRouteTarget tagMovies({required int tagId}) =>
+      AppRouteTarget('$mobileTagsPath/$tagId');
 
   static AppRouteTarget clipCollections() =>
-      const AppRouteTarget(id: AppRouteId.mobileClipCollections);
+      const AppRouteTarget(mobileClipCollectionsPath);
 
   static AppRouteTarget clipCollectionDetail({required int collectionId}) =>
-      AppRouteTarget(
-        id: AppRouteId.mobileClipCollectionDetail,
-        pathParameters: {'collectionId': '$collectionId'},
-      );
+      AppRouteTarget('$mobileClipCollectionsPath/$collectionId');
 
   static AppRouteTarget clipCollectionPlay({
     required int collectionId,
     int startIndex = 0,
   }) => AppRouteTarget(
-    id: AppRouteId.mobileClipCollectionPlay,
-    pathParameters: {'collectionId': '$collectionId'},
-    queryParameters: {'startIndex': startIndex.toString()},
+    buildRouteLocation('$mobileClipCollectionsPath/$collectionId/play', {
+      'startIndex': startIndex == 0 ? null : '$startIndex',
+    }),
   );
 
   static AppRouteTarget momentCollections() =>
-      const AppRouteTarget(id: AppRouteId.mobileMomentCollections);
+      const AppRouteTarget(mobileMomentCollectionsPath);
 
   static AppRouteTarget momentCollectionDetail({required int collectionId}) =>
-      AppRouteTarget(
-        id: AppRouteId.mobileMomentCollectionDetail,
-        pathParameters: {'collectionId': '$collectionId'},
-      );
+      AppRouteTarget('$mobileMomentCollectionsPath/$collectionId');
 
   static AppRouteTarget videoCollections() =>
-      const AppRouteTarget(id: AppRouteId.mobileVideoCollections);
+      const AppRouteTarget(mobileVideoCollectionsPath);
 
   static AppRouteTarget videoCollectionDetail({required int collectionId}) =>
-      AppRouteTarget(
-        id: AppRouteId.mobileVideoCollectionDetail,
-        pathParameters: {'collectionId': '$collectionId'},
-      );
+      AppRouteTarget('$mobileVideoCollectionsPath/$collectionId');
 
   static AppRouteTarget videoCollectionPlay({
     required int collectionId,
     int startIndex = 0,
     String? sort,
   }) => AppRouteTarget(
-    id: AppRouteId.mobileVideoCollectionPlay,
-    pathParameters: {'collectionId': '$collectionId'},
-    queryParameters: {'startIndex': startIndex.toString(), 'sort': sort},
+    buildRouteLocation('$mobileVideoCollectionsPath/$collectionId/play', {
+      'startIndex': startIndex == 0 ? null : '$startIndex',
+      'sort': sort,
+    }),
   );
 
-  static AppRouteTarget follow() =>
-      const AppRouteTarget(id: AppRouteId.mobileFollow);
+  static AppRouteTarget follow() => const AppRouteTarget(mobileFollowPath);
 
   static AppRouteTarget discoverMovies() =>
-      const AppRouteTarget(id: AppRouteId.mobileDiscoverMovies);
+      const AppRouteTarget(mobileDiscoverMoviesPath);
 
   static AppRouteTarget discoverMoments() =>
-      const AppRouteTarget(id: AppRouteId.mobileDiscoverMoments);
+      const AppRouteTarget(mobileDiscoverMomentsPath);
 
   static AppRouteTarget hotActressReleases() =>
-      const AppRouteTarget(id: AppRouteId.mobileHotActressReleases);
+      const AppRouteTarget(mobileHotActressReleasesPath);
 
   static AppRouteTarget playlistDetail({required int playlistId}) =>
-      AppRouteTarget(
-        id: AppRouteId.mobilePlaylistDetail,
-        pathParameters: {'playlistId': '$playlistId'},
-      );
+      AppRouteTarget('$mobileOverviewPath/playlists/$playlistId');
 
   static AppRouteTarget movieSeries({
     required int seriesId,
     String? seriesName,
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.mobileMovieSeries,
-    pathParameters: {'seriesId': '$seriesId'},
-    queryParameters: {
-      'seriesName': seriesName != null && seriesName.trim().isNotEmpty
-          ? seriesName.trim()
-          : null,
-    },
+  }) => _movieSeriesTarget(
+    mobileMovieSeriesPathPrefix,
+    seriesId: seriesId,
+    seriesName: seriesName,
     fallbackPath: fallbackPath,
   );
 
@@ -534,17 +438,92 @@ abstract final class MobileRoutes {
     required String movieNumber,
     String? fallbackPath,
   }) => AppRouteTarget(
-    id: AppRouteId.mobileMovieDetail,
-    pathParameters: {'movieNumber': movieNumber},
+    '$mobileMoviesPath/${Uri.encodeComponent(movieNumber)}',
     fallbackPath: fallbackPath,
   );
 
   static AppRouteTarget actorDetail({
     required int actorId,
     String? fallbackPath,
-  }) => AppRouteTarget(
-    id: AppRouteId.mobileActorDetail,
-    pathParameters: {'actorId': '$actorId'},
+  }) =>
+      AppRouteTarget('$mobileActorsPath/$actorId', fallbackPath: fallbackPath);
+}
+
+AppRouteTarget _searchTarget(
+  String basePath, {
+  required String query,
+  required bool useOnlineSearch,
+  String? fallbackPath,
+}) {
+  final trimmed = query.trim();
+  final path = trimmed.isEmpty
+      ? basePath
+      : '$basePath/${Uri.encodeComponent(trimmed)}';
+  return AppRouteTarget(
+    buildRouteLocation(path, {
+      'useOnlineSearch': useOnlineSearch ? 'true' : null,
+    }),
+    fallbackPath: fallbackPath,
+  );
+}
+
+AppRouteTarget _imageSearchTarget(
+  String basePath, {
+  String? draftId,
+  String? currentMovieNumber,
+  required String currentMovieScope,
+  required String mode,
+  String? fallbackPath,
+}) {
+  return AppRouteTarget(
+    buildRouteLocation(basePath, {
+      'draftId': draftId,
+      'currentMovieNumber': currentMovieNumber,
+      'currentMovieScope': currentMovieScope == 'all'
+          ? null
+          : currentMovieScope,
+      'mode': mode == 'image' ? null : mode,
+    }),
+    fallbackPath: fallbackPath,
+  );
+}
+
+AppRouteTarget _movieSeriesTarget(
+  String basePath, {
+  required int seriesId,
+  String? seriesName,
+  String? fallbackPath,
+}) {
+  final trimmedName = seriesName?.trim();
+  return AppRouteTarget(
+    buildRouteLocation('$basePath/$seriesId', {
+      'seriesName': trimmedName != null && trimmedName.isNotEmpty
+          ? trimmedName
+          : null,
+    }),
+    fallbackPath: fallbackPath,
+  );
+}
+
+AppRouteTarget _moviePlayerTarget(
+  String moviesBasePath, {
+  required String movieNumber,
+  int? mediaId,
+  int? mergedLibraryId,
+  List<int>? mergedMediaIds,
+  int? positionSeconds,
+  String? fallbackPath,
+}) {
+  return AppRouteTarget(
+    buildRouteLocation(
+      '$moviesBasePath/${Uri.encodeComponent(movieNumber)}/player',
+      {
+        'mediaId': mediaId?.toString(),
+        'mergedLibraryId': mergedLibraryId?.toString(),
+        'mergedMediaIds': mergedMediaIds?.join(','),
+        'positionSeconds': positionSeconds?.toString(),
+      },
+    ),
     fallbackPath: fallbackPath,
   );
 }

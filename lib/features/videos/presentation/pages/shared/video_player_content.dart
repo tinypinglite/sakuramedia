@@ -20,7 +20,7 @@ import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thum
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/videos/presentation/video_display_title.dart';
-import 'package:sakuramedia/routes/app_navigation.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';

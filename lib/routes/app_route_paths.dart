@@ -39,6 +39,8 @@ const String desktopMediaImportPath = '/desktop/system/media-import';
 const String desktopMovieSubscriptionsPath =
     '/desktop/system/movie-subscriptions';
 const String desktopSystemDiagnosticsPath = '/desktop/system/diagnostics';
+const String desktopCastRemotePath = '/desktop/cast/remote';
+
 const String mobileOverviewPath = '/mobile/overview';
 const String mobileFollowPath = '$mobileOverviewPath/discover/follow';
 const String mobileDiscoverMoviesPath = '$mobileOverviewPath/discover/movies';
@@ -91,6 +93,7 @@ const String mobileSettingsExternalPlayerPath =
 const String mobileSettingsAppearancePath = '/mobile/settings/appearance';
 const String mobileSettingsAccountSecurityPath =
     '/mobile/settings/account-security';
+const String mobileCastRemotePath = '/mobile/cast/remote';
 
 const String loginPath = '/login';
 

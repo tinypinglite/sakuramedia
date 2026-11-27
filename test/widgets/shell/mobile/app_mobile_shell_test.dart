@@ -1,11 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/routes/app_route.dart';
-import 'package:sakuramedia/routes/app_route_spec.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_tab_bar.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_shell.dart';
+import 'package:sakuramedia/widgets/shell/shell_models.dart';
 
 void main() {
   testWidgets('tapping a destination invokes the optional callback', (
@@ -140,29 +139,23 @@ void main() {
 
 List<AppNavItem> _navItems() {
   return <AppNavItem>[
-    AppNavItem(
-      routeId: AppRouteId.mobileOverview,
+    const AppNavItem(
       name: 'overview',
       label: 'Overview',
       path: '/mobile/overview',
       icon: Icons.space_dashboard_outlined,
-      description: 'Overview',
     ),
-    AppNavItem(
-      routeId: AppRouteId.mobileMovies,
+    const AppNavItem(
       name: 'movies',
       label: 'Movies',
       path: '/mobile/library/movies',
       icon: Icons.movie_outlined,
-      description: 'Movies',
     ),
-    AppNavItem(
-      routeId: AppRouteId.mobileActors,
+    const AppNavItem(
       name: 'actors',
       label: 'Actors',
       path: '/mobile/library/actors',
       icon: Icons.people_outline_rounded,
-      description: 'Actors',
     ),
   ];
 }
@@ -171,20 +164,16 @@ List<AppNavItem> _fiveNavItems() {
   return <AppNavItem>[
     ..._navItems(),
     const AppNavItem(
-      routeId: AppRouteId.mobileRankings,
       name: 'rankings',
       label: 'Rankings',
       path: '/mobile/rankings',
       icon: Icons.local_fire_department_outlined,
-      description: 'Rankings',
     ),
     const AppNavItem(
-      routeId: AppRouteId.mobilePornbox,
       name: 'pornbox',
       label: 'PornBox',
       path: '/mobile/pornbox',
       icon: Icons.video_library_outlined,
-      description: 'PornBox',
     ),
   ];
 }

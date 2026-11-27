@@ -19,8 +19,7 @@ import 'package:sakuramedia/features/recent_views/presentation/widgets/recent_vi
 import 'package:sakuramedia/features/status/data/status_dto.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_navigation.dart';
-import 'package:sakuramedia/routes/app_route.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
@@ -156,8 +155,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
               child: OverviewPageHeader(
                 isConnected:
                     systemInfo.status != null && systemInfo.statusError == null,
-                onImportTap: () =>
-                    context.goPrimary(AppRouteId.desktopMediaImport),
+                onImportTap: () => DesktopRoutes.mediaImport().go(context),
               ),
             ),
           ),
@@ -192,8 +190,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
               downloading: downloadTasks.downloading,
               importing: downloadTasks.importing,
               imported: downloadTasks.imported,
-              onAllTasksTap: () =>
-                  context.goPrimary(AppRouteId.desktopDownloadTasks),
+              onAllTasksTap: () => DesktopRoutes.downloadTasks().go(context),
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.xl)),

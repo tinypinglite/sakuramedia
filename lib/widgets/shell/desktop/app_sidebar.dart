@@ -1,18 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/configuration_tab_request_provider.dart';
 import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
-import 'package:sakuramedia/routes/app_route.dart';
-import 'package:sakuramedia/routes/app_navigation.dart';
-import 'package:sakuramedia/routes/app_route_spec.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/shell/app_sidebar_account_card.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_sidebar_item.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_sidebar_nav_scroll_area.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
+import 'package:sakuramedia/widgets/shell/shell_models.dart';
 import 'package:sakuramedia/widgets/shell/window/app_window_drag_area.dart';
 
 export 'app_sidebar_item.dart';
@@ -22,10 +20,12 @@ class AppSidebar extends ConsumerWidget {
     super.key,
     required this.currentPath,
     required this.navItems,
+    this.onOpenPluginUpdates,
   });
 
   final String currentPath;
   final List<AppNavItem> navItems;
+  final VoidCallback? onOpenPluginUpdates;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -152,12 +152,7 @@ class AppSidebar extends ConsumerWidget {
                 onLogout: () {
                   context.logOut();
                 },
-                onOpenPluginUpdates: () {
-                  ref
-                      .read(configurationTabRequestProvider.notifier)
-                      .request('configuration-tab-plugins');
-                  context.goPrimary(AppRouteId.desktopConfiguration);
-                },
+                onOpenPluginUpdates: onOpenPluginUpdates ?? () {},
               ),
             ),
         ],
@@ -223,12 +218,19 @@ class _AppSidebarDestination extends ConsumerWidget {
         label: item.label,
         selected: _isPrimaryPathSelected(currentPath, item.path),
         badgeCount: badgeCount,
-        onTap: () => context.goPrimary(item.routeId),
+        onTap: () {
+          GoRouter.optionURLReflectsImperativeAPIs = true;
+          if (item.pushMode) {
+            context.push(item.path);
+          } else {
+            context.go(item.path);
+          }
+        },
       );
     }
 
     // 仅「通知」目的地订阅全局未读数，其它目的地不监听、避免无谓重建。
-    if (item.routeId != AppRouteId.desktopNotifications) {
+    if (item.badge != AppDrawerBadge.notifications) {
       return buildItem(null);
     }
     final unreadCount = ref.watch(

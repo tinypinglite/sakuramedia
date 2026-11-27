@@ -1,12 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/downloads/presentation/pages/desktop/download_tasks_page.dart';
-import 'package:sakuramedia/routes/app_route.dart';
-import 'package:sakuramedia/routes/app_route_registry.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_target.dart';
+import 'package:sakuramedia/routes/app_router.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
-import 'package:sakuramedia/routes/definitions/query_params.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/test_api_bundle.dart';
 
 void main() {
   test('desktop fallback metadata only accepts desktop paths', () {
@@ -45,6 +52,14 @@ void main() {
       DesktopRoutes.movieDetail(movieNumber: 'ABC 001').path,
       '/desktop/library/movies/ABC%20001',
     );
+    expect(
+      MobileRoutes.movieDetail(movieNumber: 'ABC 001').path,
+      '/mobile/library/movies/ABC%20001',
+    );
+    expect(
+      DesktopRoutes.search(query: 'hello world').path,
+      '/desktop/search/hello%20world',
+    );
   });
 
   test('merged playback media ids keep click order in route query', () {
@@ -64,6 +79,23 @@ void main() {
     expect(parseMergedMediaIds('12,0'), isEmpty);
     expect(parseMergedMediaIds('12,x'), isEmpty);
     expect(parseMergedMediaIds(null), isNull);
+  });
+
+  test('default query values are omitted from outbound URLs', () {
+    expect(DesktopRoutes.search(query: 'abc').location, '/desktop/search/abc');
+    expect(DesktopRoutes.imageSearch().location, '/desktop/search/image');
+    expect(
+      DesktopRoutes.clipCollectionPlay(collectionId: 5).location,
+      '/desktop/library/clip-collections/5/play',
+    );
+    expect(
+      DesktopRoutes.videoCollectionPlay(collectionId: 5).location,
+      '/desktop/library/video-collections/5/play',
+    );
+    expect(
+      DesktopRoutes.movieSeries(seriesId: 7, seriesName: '   ').location,
+      '/desktop/library/movies/series/7',
+    );
   });
 
   testWidgets('desktop detail targets keep fallback metadata in route extra', (
@@ -251,27 +283,68 @@ void main() {
   testWidgets('mobile download tasks uses camelCase and accepts legacy alias', (
     tester,
   ) async {
-    late BuildContext actionContext;
-    late BuildContext routeContext;
-    late GoRouterState routeState;
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final session = SessionStore.inMemory();
+    await session.saveBaseUrl('https://api.example.com');
+    await session.saveTokens(
+      accessToken: 'test',
+      refreshToken: 'test',
+      expiresAt: DateTime(2099),
+    );
+    addTearDown(session.dispose);
+    final bundle = await createTestApiBundle(session);
+    addTearDown(bundle.dispose);
+
     const downloadsPath = '/mobile/system/download-tasks';
+    final router = buildMobileRouter(sessionStore: session);
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: bundle.riverpodOverrides(),
+        child: MaterialApp.router(
+          theme: sakuraMobileThemeData,
+          locale: const Locale('zh'),
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          builder: (context, child) =>
+              OKToast(child: child ?? const SizedBox.shrink()),
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final target = MobileRoutes.downloadTasks(movieNumber: 'SSIS-801');
+    final targetUri = Uri.parse(target.location);
+    expect(targetUri.queryParameters['downloadMovieNumber'], 'SSIS-801');
+    expect(
+      targetUri.queryParameters.containsKey('download-movie-number'),
+      isFalse,
+    );
+
+    router.go('$downloadsPath?download-movie-number=SSIS-801');
+    await tester.pumpAndSettle();
+    final page = tester.widget<DesktopDownloadTasksPage>(
+      find.byType(DesktopDownloadTasksPage),
+    );
+    expect(page.initialDownloadMovieNumber, 'SSIS-801');
+  });
+
+  testWidgets('query helpers prefer canonical camelCase and fall back to alias', (
+    tester,
+  ) async {
+    late GoRouterState captured;
     final router = GoRouter(
-      initialLocation: '/home',
+      initialLocation: '/probe?media-id=9&start-index=3&use-online-search=true',
       routes: <RouteBase>[
         GoRoute(
-          path: '/home',
-          builder: (context, state) => Builder(
-            builder: (context) {
-              actionContext = context;
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-        GoRoute(
-          path: downloadsPath,
-          builder: (context, state) {
-            routeContext = context;
-            routeState = state;
+          path: '/probe',
+          builder: (_, state) {
+            captured = state;
             return const SizedBox.shrink();
           },
         ),
@@ -280,22 +353,41 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-
-    MobileRoutes.downloadTasks(movieNumber: 'SSIS-801').go(actionContext);
     await tester.pumpAndSettle();
-    final uri = router.routeInformationProvider.value.uri;
-    expect(uri.queryParameters['downloadMovieNumber'], 'SSIS-801');
-    expect(uri.queryParameters.containsKey('download-movie-number'), isFalse);
 
-    router.go('$downloadsPath?download-movie-number=SSIS-801');
-    await tester.pumpAndSettle();
-    final page = appRoutes
-        .byId(AppRouteId.mobileDownloadTasks)
-        .pageBuilder(routeContext, routeState);
-    expect(page, isA<DesktopDownloadTasksPage>());
+    expect(routeQueryInt(captured, 'mediaId', alias: 'media-id'), 9);
     expect(
-      (page as DesktopDownloadTasksPage).initialDownloadMovieNumber,
-      'SSIS-801',
+      routeQueryInt(
+        captured,
+        'startIndex',
+        alias: 'start-index',
+        defaultValue: 0,
+      ),
+      3,
+    );
+    expect(
+      routeQueryBool(captured, 'useOnlineSearch', alias: 'use-online-search'),
+      isTrue,
+    );
+
+    router.go(
+      '/probe?mediaId=42&media-id=9&useOnlineSearch=false&use-online-search=true',
+    );
+    await tester.pumpAndSettle();
+
+    expect(routeQueryInt(captured, 'mediaId', alias: 'media-id'), 42);
+    expect(
+      routeQueryInt(
+        captured,
+        'startIndex',
+        alias: 'start-index',
+        defaultValue: 0,
+      ),
+      0,
+    );
+    expect(
+      routeQueryBool(captured, 'useOnlineSearch', alias: 'use-online-search'),
+      isFalse,
     );
   });
 

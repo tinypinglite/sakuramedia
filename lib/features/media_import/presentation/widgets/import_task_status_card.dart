@@ -9,8 +9,8 @@ import 'package:sakuramedia/features/activity/data/task_run_dto.dart';
 import 'package:sakuramedia/features/activity/presentation/widgets/activity_task_run_card.dart';
 import 'package:sakuramedia/features/media_import/presentation/providers/import_task_run_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_navigation.dart';
-import 'package:sakuramedia/routes/app_route.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
@@ -162,6 +162,6 @@ class ImportTaskStatusCard extends ConsumerWidget {
       context.push(mobileActivityPath);
       return;
     }
-    context.goPrimary(AppRouteId.desktopActivity);
+    DesktopRoutes.activity().go(context);
   }
 }

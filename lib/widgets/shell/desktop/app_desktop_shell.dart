@@ -5,8 +5,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/routes/app_route_spec.dart';
-import 'package:sakuramedia/routes/desktop_top_bar_config.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_controller.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
@@ -17,6 +15,7 @@ import 'package:sakuramedia/widgets/shell/desktop/app_top_bar.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_window_controls.dart';
+import 'package:sakuramedia/widgets/shell/shell_models.dart';
 import 'package:sakuramedia/widgets/shell/window/app_window_drag_area.dart';
 import 'package:sakuramedia/widgets/shell/window/app_windows_caption.dart';
 
@@ -30,6 +29,7 @@ class AppDesktopShell extends ConsumerStatefulWidget {
     required this.navItems,
     required this.child,
     this.showTopBar = true,
+    this.onOpenPluginUpdates,
   });
 
   final String currentPath;
@@ -43,6 +43,7 @@ class AppDesktopShell extends ConsumerStatefulWidget {
   /// 顶部仍保留标题栏高度的留白，并保留侧栏、macOS 红绿灯和
   /// Windows 窗口按钮。
   final bool showTopBar;
+  final VoidCallback? onOpenPluginUpdates;
 
   @override
   ConsumerState<AppDesktopShell> createState() => _AppDesktopShellState();
@@ -199,6 +200,7 @@ class _AppDesktopShellState extends ConsumerState<AppDesktopShell> {
                       AppSidebar(
                         currentPath: widget.currentPath,
                         navItems: widget.navItems,
+                        onOpenPluginUpdates: widget.onOpenPluginUpdates,
                       ),
                       Expanded(
                         child: Container(

@@ -23,8 +23,6 @@ import 'package:sakuramedia/features/videos/presentation/widgets/collections/pic
 import 'package:sakuramedia/features/videos/presentation/widgets/collections/video_collection_picker_field.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/domain/collections/collection_editor_dialog.dart';
-import 'package:sakuramedia/routes/app_navigation.dart';
-import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -724,7 +722,7 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
     if (isMobile) {
       MobileRoutes.settingsDownloaders().push(widget.hostContext);
     } else {
-      widget.hostContext.goPrimary(AppRouteId.desktopConfiguration);
+      DesktopRoutes.configuration().go(widget.hostContext);
     }
   }
 

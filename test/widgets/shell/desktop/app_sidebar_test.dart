@@ -9,11 +9,10 @@ import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugins_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_route.dart';
-import 'package:sakuramedia/routes/app_route_spec.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_focus_ring.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_sidebar.dart';
+import 'package:sakuramedia/widgets/shell/shell_models.dart';
 import 'package:sakuramedia/widgets/shell/window/app_window_drag_area.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -262,21 +261,17 @@ bool _isSelected(WidgetTester tester, String groupId) {
 
 const List<AppNavItem> _navItems = <AppNavItem>[
   AppNavItem(
-    routeId: AppRouteId.desktopMovies,
     name: 'movies',
     label: 'Movies',
     path: '/desktop/library/movies',
     icon: Icons.movie_outlined,
-    description: 'Browse movies',
     sectionLabel: 'Browse',
   ),
   AppNavItem(
-    routeId: AppRouteId.desktopActors,
     name: 'actors',
     label: 'Actors',
     path: '/desktop/library/actors',
     icon: Icons.people_outline_rounded,
-    description: 'Browse actors',
     sectionLabel: 'Browse',
   ),
 ];
@@ -284,12 +279,10 @@ const List<AppNavItem> _navItems = <AppNavItem>[
 final List<AppNavItem> _manyNavItems = List<AppNavItem>.generate(
   20,
   (index) => AppNavItem(
-    routeId: AppRouteId.desktopMovies,
     name: 'group-$index',
     label: 'Group $index',
     path: '/desktop/library/group-$index',
     icon: Icons.movie_outlined,
-    description: 'Group $index',
     sectionLabel: 'Browse',
   ),
 );

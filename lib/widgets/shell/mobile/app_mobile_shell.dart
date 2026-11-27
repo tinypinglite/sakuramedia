@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/core/platform/haptic_feedback.dart';
-import 'package:sakuramedia/routes/app_route_spec.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_tab_bar.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_system_overlay.dart';
+import 'package:sakuramedia/widgets/shell/shell_models.dart';
 
 class AppMobileShell extends StatelessWidget {
   const AppMobileShell({
