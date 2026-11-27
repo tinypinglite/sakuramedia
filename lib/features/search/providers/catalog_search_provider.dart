@@ -7,35 +7,23 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/metadata/metadata_source_error_dto.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/data/actors_api.dart';
 import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
-import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/search/data/catalog_search_stream_stats.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
 
 enum CatalogSearchKind { movies, actors }
 
-const MovieFilterState initialCatalogSearchMovieFilter = MovieFilterState(
+const initialCatalogSearchMovieFilter = MovieFilterState(
   collectionType: MovieCollectionTypeFilter.all,
 );
 
-/// 搜索页的 family 身份，以完整路由 location 隔离不同查询页的状态与在途流。
-@immutable
-class CatalogSearchScope {
-  const CatalogSearchScope(this.key);
-
-  final String key;
-
-  @override
-  bool operator ==(Object other) =>
-      other is CatalogSearchScope && other.key == key;
-
-  @override
-  int get hashCode => key.hashCode;
-}
+const Object _unset = Object();
 
 class CatalogSearchStreamStatus {
   const CatalogSearchStreamStatus({
@@ -52,14 +40,10 @@ class CatalogSearchStreamStatus {
   final bool isFailure;
   final int? current;
   final int? total;
-
-  /// 统计摘要文案；由 provider 按当前语言渲染后写入。
   final String? statsLabel;
 
-  String? get progressLabel {
-    if (current == null || total == null) return null;
-    return '$current / $total';
-  }
+  String? get progressLabel =>
+      current != null && total != null ? '$current / $total' : null;
 }
 
 @immutable
@@ -72,20 +56,20 @@ class CatalogSearchState {
     this.useOnlineSearch = false,
     this.errorMessage,
     this.streamStatus,
-    this.movieResults = const <MovieListItemDto>[],
-    this.actorResults = const <ActorListItemDto>[],
-    this.actorCandidates = const <ActorCandidateDto>[],
-    this.importingActorCandidateIds = const <String>{},
+    this.movieResults = const [],
+    this.actorResults = const [],
+    this.actorCandidates = const [],
+    this.importingActorCandidateIds = const {},
     this.movieFilter = initialCatalogSearchMovieFilter,
     this.movieSortField,
     this.movieSortDirection = SortDirection.desc,
-    this.updatingMovieNumbers = const <String>{},
-    this.updatingActorIds = const <int>{},
+    this.updatingMovieNumbers = const {},
+    this.updatingActorIds = const {},
     this.hasBootstrapped = false,
-    this.sourceErrors = const <MetadataSourceErrorDto>[],
+    this.sourceErrors = const [],
   });
 
-  static const CatalogSearchState initial = CatalogSearchState();
+  static const initial = CatalogSearchState();
 
   final String query;
   final CatalogSearchKind activeKind;
@@ -120,12 +104,9 @@ class CatalogSearchState {
 
   bool get hasActiveMovieFilters => hasActiveMovieFilterConditions(movieFilter);
 
-  String? get movieSortExpression {
-    final field = movieSortField;
-    return field == null
-        ? null
-        : '${field.apiValue}:${movieSortDirection.apiValue}';
-  }
+  String? get movieSortExpression => movieSortField == null
+      ? null
+      : '${movieSortField!.apiValue}:${movieSortDirection.apiValue}';
 
   bool isMovieSubscriptionUpdating(String movieNumber) =>
       updatingMovieNumbers.contains(movieNumber);
@@ -139,87 +120,70 @@ class CatalogSearchState {
     bool? isLoading,
     bool? isOnlineSearchActive,
     bool? useOnlineSearch,
-    Object? errorMessage = _sentinel,
-    Object? streamStatus = _sentinel,
+    Object? errorMessage = _unset,
+    Object? streamStatus = _unset,
     List<MovieListItemDto>? movieResults,
     List<ActorListItemDto>? actorResults,
     List<ActorCandidateDto>? actorCandidates,
     Set<String>? importingActorCandidateIds,
     MovieFilterState? movieFilter,
-    Object? movieSortField = _sentinel,
+    Object? movieSortField = _unset,
     SortDirection? movieSortDirection,
     Set<String>? updatingMovieNumbers,
     Set<int>? updatingActorIds,
     bool? hasBootstrapped,
     List<MetadataSourceErrorDto>? sourceErrors,
-  }) {
-    return CatalogSearchState(
-      query: query ?? this.query,
-      activeKind: activeKind ?? this.activeKind,
-      isLoading: isLoading ?? this.isLoading,
-      isOnlineSearchActive: isOnlineSearchActive ?? this.isOnlineSearchActive,
-      useOnlineSearch: useOnlineSearch ?? this.useOnlineSearch,
-      errorMessage: identical(errorMessage, _sentinel)
-          ? this.errorMessage
-          : errorMessage as String?,
-      streamStatus: identical(streamStatus, _sentinel)
-          ? this.streamStatus
-          : streamStatus as CatalogSearchStreamStatus?,
-      movieResults: List<MovieListItemDto>.unmodifiable(
-        movieResults ?? this.movieResults,
-      ),
-      actorResults: List<ActorListItemDto>.unmodifiable(
-        actorResults ?? this.actorResults,
-      ),
-      actorCandidates: List<ActorCandidateDto>.unmodifiable(
-        actorCandidates ?? this.actorCandidates,
-      ),
-      importingActorCandidateIds: Set<String>.unmodifiable(
+  }) => CatalogSearchState(
+    query: query ?? this.query,
+    activeKind: activeKind ?? this.activeKind,
+    isLoading: isLoading ?? this.isLoading,
+    isOnlineSearchActive: isOnlineSearchActive ?? this.isOnlineSearchActive,
+    useOnlineSearch: useOnlineSearch ?? this.useOnlineSearch,
+    errorMessage: identical(errorMessage, _unset)
+        ? this.errorMessage
+        : errorMessage as String?,
+    streamStatus: identical(streamStatus, _unset)
+        ? this.streamStatus
+        : streamStatus as CatalogSearchStreamStatus?,
+    movieResults: movieResults ?? this.movieResults,
+    actorResults: actorResults ?? this.actorResults,
+    actorCandidates: actorCandidates ?? this.actorCandidates,
+    importingActorCandidateIds:
         importingActorCandidateIds ?? this.importingActorCandidateIds,
-      ),
-      movieFilter: movieFilter ?? this.movieFilter,
-      movieSortField: identical(movieSortField, _sentinel)
-          ? this.movieSortField
-          : movieSortField as MovieSortField?,
-      movieSortDirection: movieSortDirection ?? this.movieSortDirection,
-      updatingMovieNumbers: Set<String>.unmodifiable(
-        updatingMovieNumbers ?? this.updatingMovieNumbers,
-      ),
-      updatingActorIds: Set<int>.unmodifiable(
-        updatingActorIds ?? this.updatingActorIds,
-      ),
-      hasBootstrapped: hasBootstrapped ?? this.hasBootstrapped,
-      sourceErrors: List<MetadataSourceErrorDto>.unmodifiable(
-        sourceErrors ?? this.sourceErrors,
-      ),
-    );
-  }
+    movieFilter: movieFilter ?? this.movieFilter,
+    movieSortField: identical(movieSortField, _unset)
+        ? this.movieSortField
+        : movieSortField as MovieSortField?,
+    movieSortDirection: movieSortDirection ?? this.movieSortDirection,
+    updatingMovieNumbers: updatingMovieNumbers ?? this.updatingMovieNumbers,
+    updatingActorIds: updatingActorIds ?? this.updatingActorIds,
+    hasBootstrapped: hasBootstrapped ?? this.hasBootstrapped,
+    sourceErrors: sourceErrors ?? this.sourceErrors,
+  );
 }
 
-const Object _sentinel = Object();
-
-/// 按路由隔离的目录搜索状态。
+/// 按路由 location 隔离的目录搜索状态。
 final catalogSearchProvider = NotifierProvider.autoDispose
-    .family<CatalogSearch, CatalogSearchState, CatalogSearchScope>(
-      CatalogSearch.new,
-    );
+    .family<CatalogSearch, CatalogSearchState, String>(CatalogSearch.new);
 
 class CatalogSearch extends Notifier<CatalogSearchState> {
-  CatalogSearch(this.scope);
+  CatalogSearch(this.scopeKey);
 
-  final CatalogSearchScope scope;
+  final String scopeKey;
 
-  static const int _localSearchPageSize = 50;
+  static const _localSearchPageSize = 50;
 
   StreamSubscription<Object?>? _activeSearchSubscription;
   int _requestVersion = 0;
-  bool _isDisposed = false;
+
+  MoviesApi get _moviesApi => ref.read(moviesApiProvider);
+  ActorsApi get _actorsApi => ref.read(actorsApiProvider);
+  AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
 
   @override
   CatalogSearchState build() {
     ref.onDispose(() {
-      _isDisposed = true;
-      unawaited(_activeSearchSubscription?.cancel());
+      _activeSearchSubscription?.cancel();
       _activeSearchSubscription = null;
     });
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
@@ -243,7 +207,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
         return;
       }
       state = state.copyWith(movieFilter: filter, movieSortField: sortField);
-      unawaited(_refreshLocalMovies());
+      _refreshLocalMovies();
     });
     return CatalogSearchState.initial;
   }
@@ -258,7 +222,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       hasBootstrapped: true,
     );
     if (initialQuery.trim().isNotEmpty) {
-      unawaited(submit(initialQuery, useOnlineSearch: initialUseOnlineSearch));
+      submit(initialQuery, useOnlineSearch: initialUseOnlineSearch);
     }
   }
 
@@ -268,10 +232,16 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     }
   }
 
+  void setActiveKind(CatalogSearchKind kind) {
+    if (state.activeKind != kind) {
+      state = state.copyWith(activeKind: kind);
+    }
+  }
+
   Future<void> submit(String rawQuery, {required bool useOnlineSearch}) async {
     final trimmed = rawQuery.trim();
     await _cancelActiveSearch();
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     if (trimmed.isEmpty) {
       state = state.copyWith(
         query: '',
@@ -286,7 +256,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       return;
     }
 
-    final requestVersion = ++_requestVersion;
+    final version = ++_requestVersion;
     state = state.copyWith(
       query: trimmed,
       isLoading: true,
@@ -301,46 +271,30 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
 
     try {
       if (useOnlineSearch) {
-        await _submitOnlineSearch(
-          requestVersion: requestVersion,
-          query: trimmed,
-        );
+        await _submitOnlineSearch(version, trimmed);
       } else {
-        await _submitLocalSearch(
-          requestVersion: requestVersion,
-          query: trimmed,
-        );
+        await _submitLocalSearch(version, trimmed);
       }
     } catch (error) {
-      if (_isCurrent(requestVersion)) {
-        _setSearchError(error);
-      }
+      if (_isCurrent(version)) _setSearchError(error);
     }
   }
 
-  Future<void> _submitOnlineSearch({
-    required int requestVersion,
-    required String query,
-  }) async {
-    final parsed = await ref
-        .read(moviesApiProvider)
-        .parseMovieNumber(query: query);
-    if (!_isCurrent(requestVersion)) return;
+  Future<void> _submitOnlineSearch(int version, String query) async {
+    final parsed = await _moviesApi.parseMovieNumber(query: query);
+    if (!_isCurrent(version)) return;
 
     if (parsed.parsed && (parsed.movieNumber?.isNotEmpty ?? false)) {
       state = state.copyWith(
         activeKind: CatalogSearchKind.movies,
         isOnlineSearchActive: true,
         streamStatus: CatalogSearchStreamStatus(
-          message: ref.read(appLocalizationsProvider).sseMovieSearchingExternal,
+          message: _l10n.sseMovieSearchingExternal,
           isRunning: true,
           isFailure: false,
         ),
       );
-      await _consumeMovieOnlineSearch(
-        requestVersion: requestVersion,
-        movieNumber: parsed.movieNumber!,
-      );
+      await _consumeMovieOnlineSearch(version, parsed.movieNumber!);
       return;
     }
 
@@ -350,24 +304,30 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       streamStatus: null,
       isLoading: true,
     );
-    await _loadActorCandidates(requestVersion: requestVersion, query: query);
+    final candidates = await _actorsApi.searchActorCandidates(query: query);
+    if (!_isCurrent(version)) return;
+    state = state.copyWith(
+      isLoading: false,
+      movieResults: const [],
+      actorResults: const [],
+      actorCandidates: candidates,
+      errorMessage: null,
+    );
   }
 
-  Future<void> _submitLocalSearch({
-    required int requestVersion,
-    required String query,
-  }) async {
+  Future<void> _submitLocalSearch(int version, String query) async {
     final moviePage = await _fetchLocalMovies(query);
-    if (!_isCurrent(requestVersion)) return;
-    final actorPage = await ref
-        .read(actorsApiProvider)
-        .getActors(query: query, pageSize: _localSearchPageSize);
-    if (!_isCurrent(requestVersion)) return;
+    if (!_isCurrent(version)) return;
+    final actorPage = await _actorsApi.getActors(
+      query: query,
+      pageSize: _localSearchPageSize,
+    );
+    if (!_isCurrent(version)) return;
     final resolvedKind = moviePage.items.isNotEmpty
         ? CatalogSearchKind.movies
-        : (actorPage.items.isNotEmpty
-              ? CatalogSearchKind.actors
-              : state.activeKind);
+        : actorPage.items.isNotEmpty
+        ? CatalogSearchKind.actors
+        : state.activeKind;
     state = state.copyWith(
       activeKind: resolvedKind,
       isOnlineSearchActive: false,
@@ -416,53 +376,47 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     final sort = !statsEnabled && state.movieSortField == MovieSortField.heat
         ? null
         : state.movieSortExpression;
-    return ref
-        .read(moviesApiProvider)
-        .getMovies(
-          query: query,
-          pageSize: _localSearchPageSize,
-          status: filter.status,
-          watchStatus: filter.watchStatus,
-          collectionType: filter.collectionType,
-          numberSource: filter.numberSource,
-          sort: sort,
-          years: filter.years.toList(growable: false),
-          interaction: filter.interaction,
-          actorAgeMin: filter.actorAgeMin,
-          actorAgeMax: filter.actorAgeMax,
-          resolution: filter.resolution?.apiValue,
-        );
+    return _moviesApi.getMovies(
+      query: query,
+      pageSize: _localSearchPageSize,
+      status: filter.status,
+      watchStatus: filter.watchStatus,
+      collectionType: filter.collectionType,
+      numberSource: filter.numberSource,
+      sort: sort,
+      years: filter.years.toList(),
+      interaction: filter.interaction,
+      actorAgeMin: filter.actorAgeMin,
+      actorAgeMax: filter.actorAgeMax,
+      resolution: filter.resolution?.apiValue,
+    );
   }
 
   Future<void> _refreshLocalMovies() async {
-    if (state.isOnlineSearchActive || state.useOnlineSearch) return;
-    final query = state.query;
-    if (query.isEmpty) return;
-    final requestVersion = ++_requestVersion;
+    if (state.isOnlineSearchActive ||
+        state.useOnlineSearch ||
+        state.query.isEmpty) {
+      return;
+    }
+    final version = ++_requestVersion;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final page = await _fetchLocalMovies(query);
-      if (!_isCurrent(requestVersion)) return;
+      final page = await _fetchLocalMovies(state.query);
+      if (!_isCurrent(version)) return;
       state = state.copyWith(
         isLoading: false,
         movieResults: page.items,
         errorMessage: null,
       );
     } catch (error) {
-      if (!_isCurrent(requestVersion)) return;
+      if (!_isCurrent(version)) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: ref.apiErrorMessage(
           error,
-          fallback: ref.read(appLocalizationsProvider).errorSearchFailed,
+          fallback: _l10n.errorSearchFailed,
         ),
       );
-    }
-  }
-
-  void setActiveKind(CatalogSearchKind kind) {
-    if (state.activeKind != kind) {
-      state = state.copyWith(activeKind: kind);
     }
   }
 
@@ -475,18 +429,17 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     if (movie == null || state.isMovieSubscriptionUpdating(movieNumber)) {
       return const MovieSubscriptionToggleResult.ignored();
     }
-    _setMovieSubscriptionUpdating(movieNumber, true);
+    state = state.copyWith(
+      updatingMovieNumbers: {...state.updatingMovieNumbers, movieNumber},
+    );
     final subscribe = !movie.isSubscribed;
     try {
-      final api = ref.read(moviesApiProvider);
       if (subscribe) {
-        await api.subscribeMovie(movieNumber: movieNumber);
+        await _moviesApi.subscribeMovie(movieNumber: movieNumber);
       } else {
-        await api.unsubscribeMovie(movieNumber: movieNumber);
+        await _moviesApi.unsubscribeMovie(movieNumber: movieNumber);
       }
-      if (_isDisposed) {
-        return const MovieSubscriptionToggleResult.ignored();
-      }
+      if (!ref.mounted) return const MovieSubscriptionToggleResult.ignored();
       applyMovieSubscriptionChange(
         movieNumber: movieNumber,
         isSubscribed: subscribe,
@@ -501,18 +454,20 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       if (isMovieSubscriptionBlockedByMedia(error)) {
         return const MovieSubscriptionToggleResult.blockedByMedia();
       }
-      final l10n = ref.read(appLocalizationsProvider);
       return MovieSubscriptionToggleResult.failed(
         message: ref.apiErrorMessage(
           error,
           fallback: subscribe
-              ? l10n.searchSubscribeMovieFailed
-              : l10n.errorUnsubscribeMovieFailed,
+              ? _l10n.searchSubscribeMovieFailed
+              : _l10n.errorUnsubscribeMovieFailed,
         ),
       );
     } finally {
-      if (!_isDisposed) {
-        _setMovieSubscriptionUpdating(movieNumber, false);
+      if (ref.mounted) {
+        state = state.copyWith(
+          updatingMovieNumbers: {...state.updatingMovieNumbers}
+            ..remove(movieNumber),
+        );
       }
     }
   }
@@ -526,26 +481,23 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     if (actor == null || state.isActorSubscriptionUpdating(actorId)) {
       return const ActorSubscriptionToggleResult.ignored();
     }
-    _setActorSubscriptionUpdating(actorId, true);
+    state = state.copyWith(
+      updatingActorIds: {...state.updatingActorIds, actorId},
+    );
     final subscribe = !actor.isSubscribed;
     try {
-      final api = ref.read(actorsApiProvider);
       if (subscribe) {
-        await api.subscribeActor(actorId: actorId);
+        await _actorsApi.subscribeActor(actorId: actorId);
       } else {
-        await api.unsubscribeActor(actorId: actorId);
+        await _actorsApi.unsubscribeActor(actorId: actorId);
       }
-      if (_isDisposed) {
-        return const ActorSubscriptionToggleResult.ignored();
-      }
-      final items = state.actorResults
-          .map(
-            (item) => item.id == actorId
-                ? item.copyWith(isSubscribed: subscribe)
-                : item,
-          )
-          .toList(growable: false);
-      state = state.copyWith(actorResults: items);
+      if (!ref.mounted) return const ActorSubscriptionToggleResult.ignored();
+      state = state.copyWith(
+        actorResults: [
+          for (final item in state.actorResults)
+            item.id == actorId ? item.copyWith(isSubscribed: subscribe) : item,
+        ],
+      );
       ref
           .read(actorSubscriptionEventsProvider.notifier)
           .reportChange(actorId: actorId, isSubscribed: subscribe);
@@ -553,27 +505,26 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
           ? const ActorSubscriptionToggleResult.subscribed()
           : const ActorSubscriptionToggleResult.unsubscribed();
     } catch (error) {
-      final l10n = ref.read(appLocalizationsProvider);
       return ActorSubscriptionToggleResult.failed(
         message: ref.apiErrorMessage(
           error,
           fallback: subscribe
-              ? l10n.searchSubscribeActorFailed
-              : l10n.searchUnsubscribeActorFailed,
+              ? _l10n.searchSubscribeActorFailed
+              : _l10n.searchUnsubscribeActorFailed,
         ),
       );
     } finally {
-      if (!_isDisposed) {
-        _setActorSubscriptionUpdating(actorId, false);
+      if (ref.mounted) {
+        state = state.copyWith(
+          updatingActorIds: {...state.updatingActorIds}..remove(actorId),
+        );
       }
     }
   }
 
   void applyActorSubscriptionChange(ActorSubscriptionChange change) {
-    if (_isDisposed) return;
-    final index = state.actorResults.indexWhere(
-      (actor) => actor.id == change.actorId,
-    );
+    if (!ref.mounted) return;
+    final index = state.actorResults.indexWhere((a) => a.id == change.actorId);
     if (index < 0 ||
         state.actorResults[index].isSubscribed == change.isSubscribed) {
       return;
@@ -584,7 +535,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
   }
 
   void applyMovieSubscriptionChanges(List<MovieSubscriptionChange> changes) {
-    if (changes.isEmpty || _isDisposed) return;
+    if (changes.isEmpty || !ref.mounted) return;
     for (final change in changes) {
       applyMovieSubscriptionChange(
         movieNumber: change.movieNumber,
@@ -598,14 +549,15 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     required bool isSubscribed,
     bool removeIfUnsubscribed = false,
   }) {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     final index = state.movieResults.indexWhere(
-      (movie) => movie.movieNumber == movieNumber,
+      (m) => m.movieNumber == movieNumber,
     );
     if (index < 0) return;
     if (!isSubscribed && removeIfUnsubscribed) {
-      final items = List.of(state.movieResults)..removeAt(index);
-      state = state.copyWith(movieResults: items);
+      state = state.copyWith(
+        movieResults: List.of(state.movieResults)..removeAt(index),
+      );
       return;
     }
     if (state.movieResults[index].isSubscribed == isSubscribed) return;
@@ -614,30 +566,25 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     state = state.copyWith(movieResults: items);
   }
 
-  Future<void> _consumeMovieOnlineSearch({
-    required int requestVersion,
-    required String movieNumber,
-  }) async {
+  Future<void> _consumeMovieOnlineSearch(
+    int version,
+    String movieNumber,
+  ) async {
     final completer = Completer<void>();
-    final subscription = ref
-        .read(moviesApiProvider)
+    final subscription = _moviesApi
         .searchOnlineMoviesStream(movieNumber: movieNumber)
         .listen(
           (update) {
-            if (_isCurrent(requestVersion)) {
-              _applyMovieSearchStreamUpdate(update);
-            }
+            if (_isCurrent(version)) _applyMovieSearchStreamUpdate(update);
           },
-          onError: (Object error, StackTrace stackTrace) {
-            if (_isCurrent(requestVersion)) {
+          onError: (Object error, StackTrace _) {
+            if (_isCurrent(version)) {
               _setSearchError(error, clearCandidates: false);
             }
             if (!completer.isCompleted) completer.complete();
           },
           onDone: () {
-            if (_isCurrent(requestVersion)) {
-              state = state.copyWith(isLoading: false);
-            }
+            if (_isCurrent(version)) state = state.copyWith(isLoading: false);
             if (!completer.isCompleted) completer.complete();
           },
           cancelOnError: false,
@@ -646,29 +593,6 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     await completer.future;
     if (identical(_activeSearchSubscription, subscription)) {
       _activeSearchSubscription = null;
-    }
-  }
-
-  Future<void> _loadActorCandidates({
-    required int requestVersion,
-    required String query,
-  }) async {
-    try {
-      final candidates = await ref
-          .read(actorsApiProvider)
-          .searchActorCandidates(query: query);
-      if (!_isCurrent(requestVersion)) return;
-      state = state.copyWith(
-        isLoading: false,
-        movieResults: const [],
-        actorResults: const [],
-        actorCandidates: candidates,
-        errorMessage: null,
-      );
-    } catch (error) {
-      if (_isCurrent(requestVersion)) {
-        _setSearchError(error);
-      }
     }
   }
 
@@ -681,35 +605,32 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       },
     );
     try {
-      final actor = await ref
-          .read(actorsApiProvider)
-          .importActorCandidate(candidateId: candidateId);
-      if (!_isDisposed) {
-        final done = Set<String>.of(state.importingActorCandidateIds)
-          ..remove(candidateId);
+      final actor = await _actorsApi.importActorCandidate(
+        candidateId: candidateId,
+      );
+      if (ref.mounted) {
         state = state.copyWith(
-          importingActorCandidateIds: done,
-          actorCandidates: state.actorCandidates
-              .map(
-                (candidate) => candidate.candidateId == candidateId
-                    ? candidate.copyWith(existingActorId: actor.summary.id)
-                    : candidate,
-              )
-              .toList(growable: false),
+          actorCandidates: [
+            for (final candidate in state.actorCandidates)
+              candidate.candidateId == candidateId
+                  ? candidate.copyWith(existingActorId: actor.summary.id)
+                  : candidate,
+          ],
         );
       }
       return actor;
-    } catch (_) {
-      if (!_isDisposed) {
-        final done = Set<String>.of(state.importingActorCandidateIds)
-          ..remove(candidateId);
-        state = state.copyWith(importingActorCandidateIds: done);
+    } finally {
+      if (ref.mounted) {
+        state = state.copyWith(
+          importingActorCandidateIds: {...state.importingActorCandidateIds}
+            ..remove(candidateId),
+        );
       }
-      rethrow;
     }
   }
 
   void _applyMovieSearchStreamUpdate(MovieSearchStreamUpdate update) {
+    final stats = update.stats;
     state = state.copyWith(
       streamStatus: CatalogSearchStreamStatus(
         message: update.message,
@@ -720,7 +641,14 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
             update.reason != 'movie_not_found',
         current: update.current,
         total: update.total,
-        statsLabel: _statsLabelOf(update.stats),
+        statsLabel: stats == null
+            ? null
+            : _l10n.searchStatsLabel(
+                stats.total,
+                stats.createdCount,
+                stats.alreadyExistsCount,
+                stats.failedCount,
+              ),
       ),
       movieResults: update.isComplete ? update.results : null,
       actorResults: update.isComplete ? const [] : null,
@@ -739,7 +667,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       actorCandidates: clearCandidates ? const [] : null,
       errorMessage: ref.apiErrorMessage(
         error,
-        fallback: ref.read(appLocalizationsProvider).errorSearchFailed,
+        fallback: _l10n.errorSearchFailed,
       ),
       isLoading: false,
     );
@@ -751,34 +679,5 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     await subscription?.cancel();
   }
 
-  bool _isCurrent(int requestVersion) =>
-      !_isDisposed && requestVersion == _requestVersion;
-
-  String? _statsLabelOf(CatalogSearchStreamStats? stats) {
-    if (stats == null) return null;
-    return ref
-        .read(appLocalizationsProvider)
-        .searchStatsLabel(
-          stats.total,
-          stats.createdCount,
-          stats.alreadyExistsCount,
-          stats.failedCount,
-        );
-  }
-
-  void _setMovieSubscriptionUpdating(String movieNumber, bool updating) {
-    final next = Set<String>.of(state.updatingMovieNumbers);
-    final changed = updating ? next.add(movieNumber) : next.remove(movieNumber);
-    if (changed) {
-      state = state.copyWith(updatingMovieNumbers: next);
-    }
-  }
-
-  void _setActorSubscriptionUpdating(int actorId, bool updating) {
-    final next = Set<int>.of(state.updatingActorIds);
-    final changed = updating ? next.add(actorId) : next.remove(actorId);
-    if (changed) {
-      state = state.copyWith(updatingActorIds: next);
-    }
-  }
+  bool _isCurrent(int version) => ref.mounted && version == _requestVersion;
 }

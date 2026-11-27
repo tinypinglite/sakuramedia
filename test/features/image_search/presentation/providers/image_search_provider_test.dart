@@ -15,7 +15,7 @@ import '../../../../support/test_api_bundle.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const scope = ImageSearchScope('desktop:image-search:test');
+  const scope = 'desktop:image-search:test';
   late SessionStore sessionStore;
   late TestApiBundle bundle;
   late ProviderContainer container;
@@ -322,7 +322,7 @@ void main() {
   test(
     'different route scopes keep source, filters and results isolated',
     () async {
-      const otherScope = ImageSearchScope('mobile:image-search:test');
+      const otherScope = 'mobile:image-search:test';
       final otherSubscription = container.listen(
         imageSearchProvider(otherScope),
         (_, __) {},

@@ -29,7 +29,7 @@ class CatalogSearchHarness {
     );
   }
 
-  static const _scope = CatalogSearchScope('test:catalog-search');
+  static const _scope = 'test:catalog-search';
 
   final ProviderContainer _container;
   late final ProviderSubscription<CatalogSearchState> _subscription;

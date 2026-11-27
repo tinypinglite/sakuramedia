@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -23,29 +21,10 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
 /// 图搜结果卡的预览、右键菜单、相似图搜、保存本地与标记/合集动作。
 class ImageSearchResultActions {
-  const ImageSearchResultActions({
-    required this.mobile,
-    required this.resultPreviewPresentation,
-    this.fallbackPath,
-    this.onSearchSimilar,
-    this.onOpenPlayer,
-    this.onOpenMovieDetail,
-    this.onOpenActorDetail,
-  });
+  const ImageSearchResultActions({required this.mobile, this.fallbackPath});
 
   final bool mobile;
   final String? fallbackPath;
-  final AppAdaptiveModalVariant resultPreviewPresentation;
-  final Future<bool> Function(
-    BuildContext context,
-    ImageSearchResultItemDto item,
-  )?
-  onSearchSimilar;
-  final void Function(BuildContext context, ImageSearchResultItemDto item)?
-  onOpenPlayer;
-  final void Function(BuildContext context, ImageSearchResultItemDto item)?
-  onOpenMovieDetail;
-  final void Function(BuildContext context, int actorId)? onOpenActorDetail;
 
   Future<void> openPreviewDialog(
     BuildContext context,
@@ -55,8 +34,10 @@ class ImageSearchResultActions {
     int? selectedActorId;
     final action = await showMediaPreviewOverlay(
       context: context,
-      variant: resultPreviewPresentation,
-      drawerKey: resultPreviewPresentation == AppAdaptiveModalVariant.drawer
+      variant: mobile
+          ? AppAdaptiveModalVariant.drawer
+          : AppAdaptiveModalVariant.dialog,
+      drawerKey: mobile
           ? const Key('image-search-result-preview-bottom-sheet')
           : null,
       builder: (_) => ImageSearchResultPreviewDialog(
@@ -66,19 +47,15 @@ class ImageSearchResultActions {
     );
     if (!context.mounted) return;
     if (selectedActorId case final actorId?) {
-      if (onOpenActorDetail != null) {
-        onOpenActorDetail!(context, actorId);
-      } else if (mobile) {
-        MobileRoutes.actorDetail(actorId: actorId).push(context);
-      } else {
-        DesktopRoutes.actorDetail(
-          actorId: actorId,
-          fallbackPath: desktopImageSearchPath,
-        ).push(context);
-      }
+      final route = mobile
+          ? MobileRoutes.actorDetail(actorId: actorId)
+          : DesktopRoutes.actorDetail(
+              actorId: actorId,
+              fallbackPath: desktopImageSearchPath,
+            );
+      route.push(context);
       return;
     }
-    if (action == null) return;
     switch (action) {
       case MediaPreviewAction.searchSimilar:
         await searchSimilar(context, item);
@@ -88,6 +65,8 @@ class ImageSearchResultActions {
         openMovieDetail(context, item);
       case MediaPreviewAction.addToCollection:
         await _addToCollection(context, ref, item);
+      case null:
+        break;
     }
   }
 
@@ -95,15 +74,12 @@ class ImageSearchResultActions {
     BuildContext context,
     ImageSearchResultItemDto item,
   ) async {
-    if (onSearchSimilar != null) {
-      return onSearchSimilar!(context, item);
-    }
     if (mobile) {
       final imageUrl = item.image.origin;
       final fileName =
           'image_search_${item.movieNumber}_${item.thumbnailId}.${guessImageFileExtension(imageUrl)}';
       try {
-        final imageBytes = await ProviderScope.containerOf(
+        final bytes = await ProviderScope.containerOf(
           context,
           listen: false,
         ).read(apiClientProvider).getBytes(imageUrl);
@@ -111,7 +87,7 @@ class ImageSearchResultActions {
         final nextDraftId = saveImageSearchDraft(
           context,
           fileName: fileName,
-          bytes: imageBytes,
+          bytes: bytes,
           mimeType: guessImageMimeType(fileName),
         );
         await MobileRoutes.imageSearch(
@@ -154,26 +130,16 @@ class ImageSearchResultActions {
   }
 
   void openPlayer(BuildContext context, ImageSearchResultItemDto item) {
-    if (onOpenPlayer != null) {
-      onOpenPlayer!(context, item);
-      return;
-    }
-    unawaited(
-      launchMoviePlayback(
-        context,
-        movieNumber: item.movieNumber,
-        mediaId: item.mediaId > 0 ? item.mediaId : null,
-        positionSeconds: item.offsetSeconds,
-        inAppFallbackPath: mobile ? null : desktopImageSearchPath,
-      ),
+    launchMoviePlayback(
+      context,
+      movieNumber: item.movieNumber,
+      mediaId: item.mediaId > 0 ? item.mediaId : null,
+      positionSeconds: item.offsetSeconds,
+      inAppFallbackPath: mobile ? null : desktopImageSearchPath,
     );
   }
 
   void openMovieDetail(BuildContext context, ImageSearchResultItemDto item) {
-    if (onOpenMovieDetail != null) {
-      onOpenMovieDetail!(context, item);
-      return;
-    }
     final route = mobile
         ? MobileRoutes.movieDetail(movieNumber: item.movieNumber)
         : DesktopRoutes.movieDetail(
@@ -196,7 +162,7 @@ class ImageSearchResultActions {
     final action = await showAppActionMenu<AppImageActionType>(
       context: context,
       globalPosition: globalPosition,
-      items: buildImageActionMenuItems(<AppImageActionDescriptor>[
+      items: buildImageActionMenuItems([
         AppImageActionDescriptor(
           type: AppImageActionType.searchSimilar,
           label: l10n.imageSearchSimilarAction,
@@ -295,10 +261,7 @@ class ImageSearchResultActions {
     final points = await ref
         .read(mediaApiProvider)
         .getMediaPoints(mediaId: item.mediaId);
-    for (final point in points) {
-      if (point.thumbnailId == item.thumbnailId) return point;
-    }
-    return null;
+    return points.where((p) => p.thumbnailId == item.thumbnailId).firstOrNull;
   }
 
   Future<void> _togglePoint(
@@ -309,29 +272,23 @@ class ImageSearchResultActions {
   ) async {
     if (item.mediaId <= 0 || item.thumbnailId <= 0) return;
     try {
+      final api = ref.read(mediaApiProvider);
       if (point == null) {
-        await ref
-            .read(mediaApiProvider)
-            .createMediaPoint(
-              mediaId: item.mediaId,
-              thumbnailId: item.thumbnailId,
-            );
-        if (context.mounted) {
-          showToast(
-            AppLocalizations.of(context).imageSearchMarkAdded,
-            tone: AppToastTone.success,
-          );
-        }
+        await api.createMediaPoint(
+          mediaId: item.mediaId,
+          thumbnailId: item.thumbnailId,
+        );
       } else {
-        await ref
-            .read(mediaApiProvider)
-            .deleteMediaPoint(pointId: point.pointId);
-        if (context.mounted) {
-          showToast(
-            AppLocalizations.of(context).imageSearchMarkRemoved,
-            tone: AppToastTone.success,
-          );
-        }
+        await api.deleteMediaPoint(pointId: point.pointId);
+      }
+      if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
+        showToast(
+          point == null
+              ? l10n.imageSearchMarkAdded
+              : l10n.imageSearchMarkRemoved,
+          tone: AppToastTone.success,
+        );
       }
     } catch (_) {
       if (context.mounted) {
@@ -350,13 +307,13 @@ class ImageSearchResultActions {
     MediaPointDto? point,
   }) async {
     if (item.mediaId <= 0 || item.thumbnailId <= 0) return;
-    final existingPoint = point ?? await _loadMatchingPoint(ref, item);
+    final existing = point ?? await _loadMatchingPoint(ref, item);
     if (!context.mounted) return;
     await showAddToMomentCollectionDialog(
       context,
-      pointId: existingPoint?.pointId,
-      mediaId: existingPoint == null ? item.mediaId : null,
-      thumbnailId: existingPoint == null ? item.thumbnailId : null,
+      pointId: existing?.pointId,
+      mediaId: existing == null ? item.mediaId : null,
+      thumbnailId: existing == null ? item.thumbnailId : null,
     );
   }
 }

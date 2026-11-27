@@ -198,7 +198,7 @@ class ImageSearchFilterPanel extends StatelessWidget {
             label: filterState.selectedActors.isEmpty
                 ? l10n.imageSearchSelectSubscribedActors
                 : l10n.imageSearchSelectedActorsCount(
-                    filterState.selectedActorCount,
+                    filterState.selectedActors.length,
                   ),
             icon: const Icon(Icons.groups_2_outlined),
             trailingIcon: const Icon(Icons.chevron_right_rounded),

@@ -1,10 +1,10 @@
-import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_plot_thumbnail.dart';
@@ -15,7 +15,6 @@ import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dar
 import 'package:sakuramedia/features/search/widgets/image_search_filter_panel.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_actions.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_card.dart';
-import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -35,7 +34,6 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_footer.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -59,20 +57,14 @@ class ImageSearchDraftPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mobile = platform == AppPlatform.mobile;
     final draft = ref.read(imageSearchDraftStoreProvider).get(draftId);
-    if (platform == AppPlatform.desktop) {
-      return ImageSearchContent(
-        surfaceColor: context.appColors.surfaceElevated,
-        fallbackPath: fallbackPath,
-        initialFileName: draft?.fileName,
-        initialFileBytes: draft?.bytes,
-        initialMimeType: draft?.mimeType,
-        currentMovieNumber: currentMovieNumber,
-        initialCurrentMovieScope: initialCurrentMovieScope,
-        initialInputKind: initialInputKind,
-      );
-    }
-    return MobileImageSearchPage(
+    return ImageSearchContent(
+      mobile: mobile,
+      surfaceColor: mobile
+          ? context.appColors.surfaceCard
+          : context.appColors.surfaceElevated,
+      fallbackPath: mobile ? null : fallbackPath,
       initialFileName: draft?.fileName,
       initialFileBytes: draft?.bytes,
       initialMimeType: draft?.mimeType,
@@ -83,61 +75,19 @@ class ImageSearchDraftPage extends ConsumerWidget {
   }
 }
 
-/// 移动画面搜索入口：复用 [ImageSearchContent] 并将动作与预览切换为移动端形态。
-class MobileImageSearchPage extends StatelessWidget {
-  const MobileImageSearchPage({
-    super.key,
-    this.initialFileName,
-    this.initialFileBytes,
-    this.initialMimeType,
-    this.currentMovieNumber,
-    this.initialCurrentMovieScope = ImageSearchCurrentMovieScope.all,
-    this.initialInputKind = ImageSearchInputKind.image,
-  });
-
-  final String? initialFileName;
-  final Uint8List? initialFileBytes;
-  final String? initialMimeType;
-  final String? currentMovieNumber;
-  final ImageSearchCurrentMovieScope initialCurrentMovieScope;
-  final ImageSearchInputKind initialInputKind;
-
-  @override
-  Widget build(BuildContext context) {
-    return ImageSearchContent(
-      mobile: true,
-      surfaceColor: context.appColors.surfaceCard,
-      initialFileName: initialFileName,
-      initialFileBytes: initialFileBytes,
-      initialMimeType: initialMimeType,
-      currentMovieNumber: currentMovieNumber,
-      initialCurrentMovieScope: initialCurrentMovieScope,
-      initialInputKind: initialInputKind,
-      imagePicker: (l10n) => pickMobileImageSearchFile(l10n: l10n),
-      resultPreviewPresentation: AppAdaptiveModalVariant.drawer,
+List<ImageSearchResultItemDto> _resultPlaceholders({int count = 8}) =>
+    List.generate(
+      count,
+      (i) => ImageSearchResultItemDto(
+        thumbnailId: i + 1,
+        mediaId: 0,
+        movieId: 0,
+        movieNumber: BoneMock.words(1),
+        offsetSeconds: 0,
+        score: 0.9,
+        image: const MovieImageDto(id: 0, origin: ''),
+      ),
     );
-  }
-}
-
-Future<ImageSearchPickedFile?> _defaultImageSearchFilePicker(
-  AppLocalizations l10n,
-) => pickImageSearchFile(l10n: l10n);
-
-List<ImageSearchResultItemDto> _imageSearchResultPlaceholders({int count = 8}) {
-  return List<ImageSearchResultItemDto>.generate(
-    count,
-    (index) => ImageSearchResultItemDto(
-      thumbnailId: index + 1,
-      mediaId: 0,
-      movieId: 0,
-      movieNumber: BoneMock.words(1),
-      offsetSeconds: 0,
-      score: 0.9,
-      image: const MovieImageDto(id: 0, origin: ''),
-    ),
-    growable: false,
-  );
-}
 
 class ImageSearchContent extends ConsumerStatefulWidget {
   const ImageSearchContent({
@@ -151,12 +101,7 @@ class ImageSearchContent extends ConsumerStatefulWidget {
     this.currentMovieNumber,
     this.initialCurrentMovieScope = ImageSearchCurrentMovieScope.all,
     this.initialInputKind = ImageSearchInputKind.image,
-    this.imagePicker = _defaultImageSearchFilePicker,
-    this.onSearchSimilar,
-    this.onOpenPlayer,
-    this.onOpenMovieDetail,
-    this.onOpenActorDetail,
-    this.resultPreviewPresentation = AppAdaptiveModalVariant.dialog,
+    this.imagePicker,
   });
 
   final Color surfaceColor;
@@ -168,52 +113,35 @@ class ImageSearchContent extends ConsumerStatefulWidget {
   final String? currentMovieNumber;
   final ImageSearchCurrentMovieScope initialCurrentMovieScope;
   final ImageSearchInputKind initialInputKind;
-  final LocalizedImageSearchFilePicker imagePicker;
-  final Future<bool> Function(
-    BuildContext context,
-    ImageSearchResultItemDto item,
-  )?
-  onSearchSimilar;
-  final void Function(BuildContext context, ImageSearchResultItemDto item)?
-  onOpenPlayer;
-  final void Function(BuildContext context, ImageSearchResultItemDto item)?
-  onOpenMovieDetail;
-  final void Function(BuildContext context, int actorId)? onOpenActorDetail;
-  final AppAdaptiveModalVariant resultPreviewPresentation;
+  final LocalizedImageSearchFilePicker? imagePicker;
 
   @override
   ConsumerState<ImageSearchContent> createState() => _ImageSearchContentState();
 }
 
 class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
-  static const int _maxAutoLoadNoGrowthStreak = 2;
+  static const _maxAutoLoadNoGrowthStreak = 2;
 
-  late final ImageSearchScope _scope;
-  final ScrollController _scrollController = ScrollController();
-  final TextEditingController _textController = TextEditingController();
+  late final String _scopeKey;
+  final _scrollController = ScrollController();
+  final _textController = TextEditingController();
   ImageSearchFilterState? _desktopFilterDraft;
   int _autoLoadNoGrowthStreak = 0;
   bool _autoLoadHalted = false;
 
-  ImageSearchState get _searchState => ref.read(imageSearchProvider(_scope));
-  ImageSearch get _notifier => ref.read(imageSearchProvider(_scope).notifier);
-  ImageSearchFilterState get _filterState => _searchState.filterState;
-
-  ImageSearchResultActions get _resultActions => ImageSearchResultActions(
+  ImageSearchState get _searchState => ref.read(imageSearchProvider(_scopeKey));
+  ImageSearch get _notifier =>
+      ref.read(imageSearchProvider(_scopeKey).notifier);
+  ImageSearchResultActions get _actions => ImageSearchResultActions(
     mobile: widget.mobile,
     fallbackPath: widget.fallbackPath,
-    resultPreviewPresentation: widget.resultPreviewPresentation,
-    onSearchSimilar: widget.onSearchSimilar,
-    onOpenPlayer: widget.onOpenPlayer,
-    onOpenMovieDetail: widget.onOpenMovieDetail,
-    onOpenActorDetail: widget.onOpenActorDetail,
   );
 
   @override
   void initState() {
     super.initState();
-    _scope = ImageSearchScope(_resolveStateKey());
-    _scheduleInitialSourceBootstrap(initialize: true);
+    _scopeKey = _resolveStateKey();
+    _scheduleBootstrap(initialize: true);
   }
 
   @override
@@ -224,12 +152,11 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         if (mounted) _notifier.selectInputKind(widget.initialInputKind);
       });
     }
-    if (oldWidget.initialFileName == widget.initialFileName &&
-        oldWidget.initialFileBytes == widget.initialFileBytes &&
-        oldWidget.initialMimeType == widget.initialMimeType) {
-      return;
+    if (oldWidget.initialFileName != widget.initialFileName ||
+        oldWidget.initialFileBytes != widget.initialFileBytes ||
+        oldWidget.initialMimeType != widget.initialMimeType) {
+      _scheduleBootstrap();
     }
-    _scheduleInitialSourceBootstrap();
   }
 
   @override
@@ -239,11 +166,11 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     super.dispose();
   }
 
-  void _scheduleInitialSourceBootstrap({bool initialize = false}) {
+  void _scheduleBootstrap({bool initialize = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        final capabilities = await ref.read(serverCapabilitiesProvider.future);
-        if (!mounted || !capabilities.imageSearch) return;
+        final caps = await ref.read(serverCapabilitiesProvider.future);
+        if (!mounted || !caps.imageSearch) return;
       } catch (_) {
         return;
       }
@@ -273,7 +200,9 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     );
     if (_searchState.bootstrappedSourceSignature == signature) return;
     _notifier.updateFilter(
-      _filterState.copyWith(currentMovieScope: widget.initialCurrentMovieScope),
+      _searchState.filterState.copyWith(
+        currentMovieScope: widget.initialCurrentMovieScope,
+      ),
     );
     _notifier.setSource(
       fileBytes: bytes,
@@ -282,43 +211,54 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
       bootstrappedSourceSignature: signature,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_runSearch());
+      if (mounted) _runSearch();
     });
-  }
-
-  Future<void> _handleTopBarRefresh() async {
-    if (_searchState.hasSource) {
-      await _runSearch();
-    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
-    final searchState = ref.watch(imageSearchProvider(_scope));
+    final searchState = ref.watch(imageSearchProvider(_scopeKey));
     final capabilities = ref.watch(serverCapabilitiesProvider);
+
     if (capabilities.isLoading) {
-      return _buildCapabilitiesLoading(context, isMobile: isMobile);
-    }
-    Future<void> retryCapabilities() async {
-      ref.invalidate(serverCapabilitiesProvider);
-      _scheduleInitialSourceBootstrap(initialize: true);
+      return AppSkeletonizer(
+        enabled: true,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _buildSearchComposer(context, searchState),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.md)),
+            ImageSearchResultSliver(
+              items: _resultPlaceholders(count: isMobile ? 6 : 8),
+              onItemTap: (_) {},
+            ),
+          ],
+        ),
+      );
     }
 
     if (capabilities.hasError) {
+      Future<void> retry() async {
+        ref.invalidate(serverCapabilitiesProvider);
+        _scheduleBootstrap(initialize: true);
+      }
+
       return isMobile
           ? AppMobileSectionError(
               title: l10n.imageSearchCapabilitiesLoadFailed,
               message: l10n.imageSearchCapabilitiesLoadFailedMessage,
-              onRetry: retryCapabilities,
+              onRetry: retry,
             )
           : AppSectionError(
               title: l10n.imageSearchCapabilitiesLoadFailed,
               message: l10n.imageSearchCapabilitiesLoadFailedMessage,
-              onRetry: retryCapabilities,
+              onRetry: retry,
             );
     }
+
     if (capabilities.value?.imageSearch == false) {
       return AppEmptyState(
         icon: Icons.image_search_outlined,
@@ -332,11 +272,13 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     }
 
     final spacing = context.appSpacing;
-    final loadMoreFooter = searchState.hasSource
+    final footer = searchState.hasSource
         ? _buildLoadMoreFooter(context, searchState)
         : null;
     return AppPageRefreshScope(
-      onRefresh: _handleTopBarRefresh,
+      onRefresh: () async {
+        if (_searchState.hasSource) await _runSearch();
+      },
       child: Material(
         color: Colors.transparent,
         child: AppPagedLoadMoreScope(
@@ -347,7 +289,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
             isLoading: searchState.isSearching && searchState.items.isNotEmpty,
             hasPreviousItems: searchState.items.isNotEmpty,
             child: CustomScrollView(
-              key: PageStorageKey<String>('image-search-scroll:${_scope.key}'),
+              key: PageStorageKey('image-search-scroll:$_scopeKey'),
               controller: _scrollController,
               slivers: [
                 SliverToBoxAdapter(
@@ -373,16 +315,12 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
                   ),
                 ],
                 SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
-                _buildResultSectionSliver(
-                  context,
-                  searchState,
-                  isMobile: isMobile,
-                ),
-                if (loadMoreFooter != null)
+                _buildResultSliver(context, searchState, isMobile: isMobile),
+                if (footer != null)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: EdgeInsets.only(top: spacing.md),
-                      child: loadMoreFooter,
+                      child: footer,
                     ),
                   ),
                 ...bottomSafeAreaSliver(context),
@@ -393,30 +331,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
       ),
     );
   }
-
-  Widget _buildCapabilitiesLoading(
-    BuildContext context, {
-    required bool isMobile,
-  }) {
-    final spacing = context.appSpacing;
-    return AppSkeletonizer(
-      enabled: true,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: _buildSearchComposer(context, _searchState),
-          ),
-          SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
-          ImageSearchResultSliver(
-            items: _imageSearchResultPlaceholders(count: isMobile ? 6 : 8),
-            onItemTap: _ignoreResult,
-          ),
-        ],
-      ),
-    );
-  }
-
-  static void _ignoreResult(ImageSearchResultItemDto _) {}
 
   Widget _buildSearchComposer(
     BuildContext context,
@@ -457,9 +371,9 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         ],
       ),
     );
-    final searchInput = searchState.inputKind == ImageSearchInputKind.image
-        ? _buildImageSearchInput(context, searchState)
-        : _buildTextSearchInput(context, searchState);
+    final input = searchState.inputKind == ImageSearchInputKind.image
+        ? _buildImageInput(context, searchState)
+        : _buildTextInput(context, searchState);
     final filterButton = _buildFilterControl(context, searchState);
 
     return AppContentCard(
@@ -474,7 +388,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
               children: [
                 Row(children: [modeSwitch, const Spacer(), filterButton]),
                 SizedBox(height: spacing.md),
-                searchInput,
+                input,
               ],
             );
           }
@@ -482,7 +396,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
             children: [
               modeSwitch,
               SizedBox(width: spacing.md),
-              Expanded(child: searchInput),
+              Expanded(child: input),
               SizedBox(width: spacing.sm),
               filterButton,
             ],
@@ -514,9 +428,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
 
     final platform = AppPlatformScope.maybeOf(context);
     final usesMobileFilter =
-        platform == AppPlatform.mobile ||
-        (platform == null &&
-            widget.resultPreviewPresentation == AppAdaptiveModalVariant.drawer);
+        platform == AppPlatform.mobile || (platform == null && widget.mobile);
     if (usesMobileFilter) {
       return AppIconButton(
         key: const Key('desktop-image-search-toggle-filter'),
@@ -524,9 +436,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         semanticLabel: l10n.imageSearchAdvancedFilter,
         icon: icon,
         isSelected: hasActiveFilter,
-        onPressed: isEnabled
-            ? () => unawaited(_openMobileFilterDrawer())
-            : null,
+        onPressed: isEnabled ? _openMobileFilterDrawer : null,
       );
     }
 
@@ -544,7 +454,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         filterState: draft,
         currentMovieNumber: widget.currentMovieNumber,
         onChanged: (filter) => setState(() => _desktopFilterDraft = filter),
-        onSelectActors: () => unawaited(_selectDesktopActors()),
+        onSelectActors: _selectDesktopActors,
       ),
       footerBuilder: (context, close) => ImageSearchFilterFooter(
         filterState: draft,
@@ -555,7 +465,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         onApply: () {
           close();
           _notifier.updateFilter(draft);
-          unawaited(_runSearch());
+          _runSearch();
         },
       ),
       triggerBuilder: (context, toggle) => AppIconButton(
@@ -569,10 +479,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     );
   }
 
-  Widget _buildImageSearchInput(
-    BuildContext context,
-    ImageSearchState searchState,
-  ) {
+  Widget _buildImageInput(BuildContext context, ImageSearchState searchState) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     if (!searchState.hasSource) {
@@ -660,10 +567,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     );
   }
 
-  Widget _buildTextSearchInput(
-    BuildContext context,
-    ImageSearchState searchState,
-  ) {
+  Widget _buildTextInput(BuildContext context, ImageSearchState searchState) {
     final textQuery = searchState.textQuery;
     if (textQuery != null &&
         textQuery.isNotEmpty &&
@@ -683,7 +587,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     );
   }
 
-  Widget _buildResultSectionSliver(
+  Widget _buildResultSliver(
     BuildContext context,
     ImageSearchState searchState, {
     required bool isMobile,
@@ -696,12 +600,11 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         enabled: true,
         child: ImageSearchResultSliver(
           key: const Key('desktop-image-search-loading-indicator'),
-          items: _imageSearchResultPlaceholders(count: isMobile ? 6 : 8),
-          onItemTap: _ignoreResult,
+          items: _resultPlaceholders(count: isMobile ? 6 : 8),
+          onItemTap: (_) {},
         ),
       );
     }
-
     if (searchState.errorMessage != null && searchState.items.isEmpty) {
       return SliverToBoxAdapter(
         child: AppErrorState(
@@ -709,11 +612,10 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
           message: searchState.errorMessage!,
           variant: AppStatePanelVariant.section,
           retryKey: const Key('image-search-initial-error-retry'),
-          onRetry: () => unawaited(_runSearch()),
+          onRetry: _runSearch,
         ),
       );
     }
-
     if (searchState.items.isEmpty) {
       return SliverToBoxAdapter(
         child: AppEmptyState(
@@ -722,17 +624,14 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
       );
     }
 
-    final actions = _resultActions;
+    final actions = _actions;
     return ImageSearchResultSliver(
       items: searchState.items,
-      onItemTap: (item) =>
-          unawaited(actions.openPreviewDialog(context, ref, item)),
+      onItemTap: (item) => actions.openPreviewDialog(context, ref, item),
       onItemMenuRequested: (item, pos) =>
-          unawaited(actions.showContextMenu(context, ref, item, pos)),
-      onItemSearchSimilar: (item) =>
-          unawaited(actions.searchSimilar(context, item)),
-      onItemSaveToLocal: (item) =>
-          unawaited(actions.saveToLocal(context, ref, item)),
+          actions.showContextMenu(context, ref, item, pos),
+      onItemSearchSimilar: (item) => actions.searchSimilar(context, item),
+      onItemSaveToLocal: (item) => actions.saveToLocal(context, ref, item),
       onItemPlay: (item) => actions.openPlayer(context, item),
       onItemMovieDetail: (item) => actions.openMovieDetail(context, item),
     );
@@ -743,13 +642,14 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     ImageSearchState searchState,
   ) {
     if (searchState.items.isEmpty) return null;
-    final hasLoadMoreError = searchState.isLoadMoreFailed;
-    if (searchState.isLoadingMore || hasLoadMoreError) {
+    if (searchState.isLoadingMore || searchState.isLoadMoreFailed) {
       return AppPagedLoadMoreFooter(
         isLoading: searchState.isLoadingMore,
-        errorMessage: hasLoadMoreError ? searchState.errorMessage : null,
+        errorMessage: searchState.isLoadMoreFailed
+            ? searchState.errorMessage
+            : null,
         retryKey: const Key('image-search-load-more-retry'),
-        onRetry: () => unawaited(_notifier.loadMore()),
+        onRetry: _notifier.loadMore,
       );
     }
     if (!_autoLoadHalted || !searchState.hasMore) return null;
@@ -792,7 +692,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     _autoLoadNoGrowthStreak = 0;
     _autoLoadHalted = false;
     return _notifier.search(
-      filter: _filterState,
+      filter: _searchState.filterState,
       currentMovieNumber: widget.currentMovieNumber,
     );
   }
@@ -810,28 +710,24 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     if ((widget.fallbackPath ?? '').startsWith('/mobile/')) {
       return 'mobile:image-search:${widget.fallbackPath!}';
     }
-    final location =
-        routeLocation ?? widget.fallbackPath ?? desktopImageSearchPath;
-    return 'desktop:image-search:$location';
+    return 'desktop:image-search:${routeLocation ?? widget.fallbackPath ?? desktopImageSearchPath}';
   }
 
   bool _canAutoLoadMore() {
-    final searchState = _searchState;
-    final hasLoadMoreError =
-        searchState.isLoadMoreFailed && searchState.items.isNotEmpty;
-    if (!searchState.hasMore ||
-        searchState.isSearching ||
-        searchState.isLoadingMore ||
+    final s = _searchState;
+    if (!s.hasMore ||
+        s.isSearching ||
+        s.isLoadingMore ||
         _autoLoadHalted ||
-        hasLoadMoreError) {
+        (s.isLoadMoreFailed && s.items.isNotEmpty)) {
       return false;
     }
-    if (searchState.items.isEmpty) {
-      final currentMovieNumber = widget.currentMovieNumber?.trim();
-      return _filterState.currentMovieScope !=
+    if (s.items.isEmpty) {
+      final movieNumber = widget.currentMovieNumber?.trim();
+      return s.filterState.currentMovieScope !=
               ImageSearchCurrentMovieScope.all &&
-          currentMovieNumber != null &&
-          currentMovieNumber.isNotEmpty;
+          movieNumber != null &&
+          movieNumber.isNotEmpty;
     }
     return true;
   }
@@ -842,12 +738,9 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     if (!mounted) return;
     if (_searchState.items.length > baseline) {
       _autoLoadNoGrowthStreak = 0;
-    } else {
-      _autoLoadNoGrowthStreak += 1;
-      if (_autoLoadNoGrowthStreak >= _maxAutoLoadNoGrowthStreak &&
-          !_autoLoadHalted) {
-        setState(() => _autoLoadHalted = true);
-      }
+    } else if (++_autoLoadNoGrowthStreak >= _maxAutoLoadNoGrowthStreak &&
+        !_autoLoadHalted) {
+      setState(() => _autoLoadHalted = true);
     }
   }
 
@@ -867,7 +760,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
   Future<void> _openMobileFilterDrawer() async {
     final filter = await showMobileImageSearchFilterDrawer(
       context,
-      initialFilter: _filterState,
+      initialFilter: _searchState.filterState,
       currentMovieNumber: widget.currentMovieNumber,
       isSearching:
           _searchState.isSearching || _searchState.isResolvingActorMovieIds,
@@ -881,8 +774,8 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
   Future<List<ActorListItemDto>?> _loadSubscribedActors() async {
     await _notifier.ensureSubscribedActorsLoaded();
     if (!mounted) return null;
-    if (_searchState.subscribedActorsErrorMessage case final errorMessage?) {
-      showToast(errorMessage, tone: AppToastTone.error);
+    if (_searchState.subscribedActorsErrorMessage case final error?) {
+      showToast(error, tone: AppToastTone.error);
       return null;
     }
     return _searchState.subscribedActors;
@@ -891,25 +784,32 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
   Future<void> _selectDesktopActors() async {
     final actors = await _loadSubscribedActors();
     if (!mounted || actors == null) return;
-    final draft = _desktopFilterDraft ?? _filterState;
+    final draft = _desktopFilterDraft ?? _searchState.filterState;
     await showActorSelectorDialog(
       context,
       actors: actors,
       initialSelectedActors: draft.selectedActors,
-      onSelectionChanged: (selectedActors) {
+      onSelectionChanged: (selected) {
         if (!mounted) return;
         setState(() {
-          _desktopFilterDraft = (_desktopFilterDraft ?? _filterState).copyWith(
-            selectedActors: selectedActors,
-          );
+          _desktopFilterDraft =
+              (_desktopFilterDraft ?? _searchState.filterState).copyWith(
+                selectedActors: selected,
+              );
         });
       },
     );
   }
 
   Future<void> _pickAndSearchImage() async {
+    final l10n = AppLocalizations.of(context);
     try {
-      final pickedFile = await widget.imagePicker(AppLocalizations.of(context));
+      final picker =
+          widget.imagePicker ??
+          (widget.mobile
+              ? (AppLocalizations l) => pickMobileImageSearchFile(l10n: l)
+              : (AppLocalizations l) => pickImageSearchFile(l10n: l));
+      final pickedFile = await picker(l10n);
       if (pickedFile == null || !mounted) return;
       _notifier.setSource(
         fileBytes: pickedFile.bytes,
@@ -921,10 +821,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
       if (mounted) showToast(error.message, tone: AppToastTone.error);
     } catch (_) {
       if (mounted) {
-        showToast(
-          AppLocalizations.of(context).imageSearchPickImageFailed,
-          tone: AppToastTone.error,
-        );
+        showToast(l10n.imageSearchPickImageFailed, tone: AppToastTone.error);
       }
     }
   }
