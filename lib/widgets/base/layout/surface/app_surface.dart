@@ -268,3 +268,25 @@ Widget buildAppGlassTabBar(
     unselectedLabelStyle: unselectedLabelStyle,
   );
 }
+
+Widget buildAppGlassPopover(
+  BuildContext context, {
+  required Widget Function(BuildContext context, VoidCallback toggle)
+  triggerBuilder,
+  required Widget Function(BuildContext context, VoidCallback close)
+  contentBuilder,
+  required double popoverWidth,
+  required double popoverBorderRadius,
+  required EdgeInsets screenPadding,
+  VoidCallback? onOpen,
+}) {
+  return buildLiquidGlassPopover(
+    context,
+    triggerBuilder: triggerBuilder,
+    contentBuilder: contentBuilder,
+    popoverWidth: popoverWidth,
+    popoverBorderRadius: popoverBorderRadius,
+    screenPadding: screenPadding,
+    onOpen: onOpen,
+  );
+}

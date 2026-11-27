@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/theme.dart';
@@ -45,17 +46,35 @@ class AppGlassPopover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassAnchoredMenu(
-      width: 468,
-      minWidth: 468,
-      maxWidth: 468,
-      estimatedHeight: 360,
-      borderRadius: context.appOverlayTokens.popoverBorderRadius,
-      wrapInScrollView: false,
-      panelKey: panelKey,
+    final useFlatShell =
+        AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat ||
+        (MediaQuery.maybeHighContrastOf(context) ?? false);
+    if (useFlatShell) {
+      return AppGlassAnchoredMenu(
+        width: 468,
+        minWidth: 468,
+        maxWidth: 468,
+        estimatedHeight: 360,
+        borderRadius: context.appOverlayTokens.popoverBorderRadius,
+        wrapInScrollView: false,
+        panelKey: panelKey,
+        onOpen: onOpened,
+        triggerBuilder: (context, _, toggle) => triggerBuilder(context, toggle),
+        contentBuilder: _buildPanel,
+      );
+    }
+
+    return buildAppGlassPopover(
+      context,
+      popoverWidth: 468,
+      popoverBorderRadius: context.appOverlayTokens.popoverRadius,
+      screenPadding: EdgeInsets.all(context.appSpacing.lg),
+      triggerBuilder: triggerBuilder,
       onOpen: onOpened,
-      triggerBuilder: (context, _, toggle) => triggerBuilder(context, toggle),
-      contentBuilder: _buildPanel,
+      contentBuilder: (context, close) => _AppGlassPopoverEscapeScope(
+        onEscape: close,
+        child: KeyedSubtree(key: panelKey, child: _buildPanel(context, close)),
+      ),
     );
   }
 
@@ -88,6 +107,65 @@ class AppGlassPopover extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _AppGlassPopoverEscapeScope extends StatefulWidget {
+  const _AppGlassPopoverEscapeScope({
+    required this.onEscape,
+    required this.child,
+  });
+
+  final VoidCallback onEscape;
+  final Widget child;
+
+  @override
+  State<_AppGlassPopoverEscapeScope> createState() =>
+      _AppGlassPopoverEscapeScopeState();
+}
+
+class _AppGlassPopoverEscapeScopeState
+    extends State<_AppGlassPopoverEscapeScope> {
+  final FocusScopeNode _focusScopeNode = FocusScopeNode(
+    debugLabel: 'AppGlassPopover',
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      // GlassPopover 首帧先在 Offstage 里测量固有高度，避免那次挂载抢走焦点。
+      final offstage = context.findAncestorWidgetOfExactType<Offstage>();
+      if (offstage?.offstage ?? false) {
+        return;
+      }
+      _focusScopeNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusScopeNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusScope(
+      node: _focusScopeNode,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape) {
+          widget.onEscape();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: widget.child,
     );
   }
 }
@@ -186,10 +264,7 @@ class AppGlassFilterFooter extends StatelessWidget {
           style: context.appText.captionMuted,
         ),
         const Spacer(),
-        AppGlassResetButton(
-          enabled: !isDefault,
-          onPressed: onReset,
-        ),
+        AppGlassResetButton(enabled: !isDefault, onPressed: onReset),
       ],
     );
   }

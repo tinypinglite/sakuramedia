@@ -358,6 +358,109 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'liquid popover animates open and close while flat mode snaps immediately',
+    (tester) async {
+      Future<({int openFrames, int closeFrames})> measureMorph(
+        AppSurfaceStyle style,
+      ) async {
+        await pumpWithProviders(
+          tester,
+          physicalSize: const Size(800, 600),
+          theme: sakuraDesktopThemeData,
+          wrap: (child) => AppSurfaceStyleScope(style: style, child: child),
+          home: Scaffold(
+            body: Center(
+              child: AppGlassPopover(
+                panelKey: Key('morph-panel-${style.name}'),
+                triggerBuilder: (context, toggle) => TextButton(
+                  key: Key('morph-trigger-${style.name}'),
+                  onPressed: toggle,
+                  child: const Text('打开弹层'),
+                ),
+                contentBuilder: (context, close) => TextButton(
+                  key: Key('morph-close-${style.name}'),
+                  onPressed: close,
+                  child: const Text('关闭弹层'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(Key('morph-trigger-${style.name}')));
+        await tester.pump();
+        if (style == AppSurfaceStyle.liquid) {
+          expect(find.byKey(Key('morph-panel-${style.name}')), findsNothing);
+        } else {
+          expect(find.byKey(Key('morph-panel-${style.name}')), findsOneWidget);
+        }
+
+        final openFrames = await tester.pumpAndSettle();
+        expect(find.byKey(Key('morph-panel-${style.name}')), findsOneWidget);
+
+        await tester.tap(find.byKey(Key('morph-close-${style.name}')));
+        await tester.pump();
+        if (style == AppSurfaceStyle.flat) {
+          expect(find.byKey(Key('morph-panel-${style.name}')), findsNothing);
+        }
+
+        final closeFrames = await tester.pumpAndSettle();
+        expect(find.byKey(Key('morph-panel-${style.name}')), findsNothing);
+        return (openFrames: openFrames, closeFrames: closeFrames);
+      }
+
+      final liquid = await measureMorph(AppSurfaceStyle.liquid);
+      final flat = await measureMorph(AppSurfaceStyle.flat);
+
+      expect(liquid.openFrames, greaterThan(flat.openFrames));
+      expect(liquid.closeFrames, greaterThan(flat.closeFrames));
+    },
+  );
+
+  testWidgets('high-contrast liquid popover falls back to anchored menu', (
+    tester,
+  ) async {
+    await pumpWithProviders(
+      tester,
+      physicalSize: const Size(800, 600),
+      theme: sakuraDesktopThemeData,
+      wrap: (child) => MediaQuery(
+        data: const MediaQueryData(highContrast: true, size: Size(800, 600)),
+        child: AppSurfaceStyleScope(
+          style: AppSurfaceStyle.liquid,
+          child: child,
+        ),
+      ),
+      home: Scaffold(
+        body: Center(
+          child: AppGlassPopover(
+            panelKey: const Key('high-contrast-popover-panel'),
+            triggerBuilder: (context, toggle) => TextButton(
+              key: const Key('high-contrast-popover-trigger'),
+              onPressed: toggle,
+              child: const Text('打开弹层'),
+            ),
+            contentBuilder: (context, close) => const Text('高对比度内容'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('high-contrast-popover-trigger')));
+    await tester.pump();
+    expect(
+      find.byKey(const Key('high-contrast-popover-panel')),
+      findsOneWidget,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byKey(const Key('high-contrast-popover-panel')), findsNothing);
+    await tester.pumpAndSettle();
+  });
 }
 
 Future<void> _pumpMenu(

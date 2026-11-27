@@ -163,3 +163,27 @@ Widget buildLiquidGlassTabBar(
     quality: AppGlassStyle.qualityFor(AppSurfaceRole.bar),
   );
 }
+
+Widget buildLiquidGlassPopover(
+  BuildContext context, {
+  required Widget Function(BuildContext context, VoidCallback toggle)
+  triggerBuilder,
+  required Widget Function(BuildContext context, VoidCallback close)
+  contentBuilder,
+  required double popoverWidth,
+  required double popoverBorderRadius,
+  required EdgeInsets screenPadding,
+  VoidCallback? onOpen,
+}) {
+  return GlassPopover(
+    popoverWidth: popoverWidth,
+    popoverBorderRadius: popoverBorderRadius,
+    autoAdjustToScreen: true,
+    screenPadding: screenPadding,
+    settings: AppGlassStyle.settingsFor(context, AppSurfaceRole.popover),
+    quality: AppGlassStyle.qualityFor(AppSurfaceRole.popover),
+    triggerBuilder: triggerBuilder,
+    onOpen: onOpen,
+    contentBuilder: contentBuilder,
+  );
+}
