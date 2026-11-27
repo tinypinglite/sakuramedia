@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
@@ -213,17 +211,15 @@ void launchMovieDetailPlayback(
   if (ref.read(provider).isLaunchingPlayback) return;
   final notifier = ref.read(provider.notifier);
   notifier.setPlaybackLaunching(true);
-  unawaited(
-    launchMoviePlayback(
-      context,
-      movieNumber: movieNumber,
-      mediaId: mediaId,
-      positionSeconds: positionSeconds,
-      movie: mobile ? null : movie,
-      target: target,
-      externalPlayer: externalPlayer,
-    ).whenComplete(() => notifier.setPlaybackLaunching(false)),
-  );
+  launchMoviePlayback(
+    context,
+    movieNumber: movieNumber,
+    mediaId: mediaId,
+    positionSeconds: positionSeconds,
+    movie: mobile ? null : movie,
+    target: target,
+    externalPlayer: externalPlayer,
+  ).whenComplete(() => notifier.setPlaybackLaunching(false));
 }
 
 Future<void> toggleMovieDetailSubscription(
@@ -341,6 +337,13 @@ Future<void> showAndExecuteMovieDetailActionMenu(
   );
   if (!context.mounted || action == null) return;
 
+  Future<void> runWithFeedback(
+    Future<MovieDetailActionResult> Function() action,
+  ) async {
+    final result = await action();
+    if (context.mounted) showMovieDetailActionFeedback(context, result);
+  }
+
   final notifier = ref.read(
     movieDetailInteractionProvider(movie.movieNumber).notifier,
   );
@@ -403,8 +406,9 @@ Future<void> showAndExecuteMovieDetailActionMenu(
               !context.mounted)) {
         return;
       }
-      final result = await notifier.setBlacklisted(isBlacklisted: blacklist);
-      if (context.mounted) showMovieDetailActionFeedback(context, result);
+      await runWithFeedback(
+        () => notifier.setBlacklisted(isBlacklisted: blacklist),
+      );
     case MovieDetailActionType.refreshMetadata:
       final confirmed = await confirmMovieRefreshMetadata(
         context,
@@ -412,23 +416,19 @@ Future<void> showAndExecuteMovieDetailActionMenu(
         isActorsManuallyManaged: movie.isActorsManuallyManaged,
       );
       if (!context.mounted || !confirmed) return;
-      final result = await notifier.refreshMetadata();
-      if (context.mounted) showMovieDetailActionFeedback(context, result);
+      await runWithFeedback(notifier.refreshMetadata);
     case MovieDetailActionType.toggleCollectionType:
-      final result = await notifier.toggleCollection(
-        isCollection: derived.isCollection,
+      await runWithFeedback(
+        () => notifier.toggleCollection(isCollection: derived.isCollection),
       );
-      if (context.mounted) showMovieDetailActionFeedback(context, result);
     case MovieDetailActionType.markWatched:
-      final result = await notifier.setWatchState(
-        MovieWatchStatusFilter.watched,
+      await runWithFeedback(
+        () => notifier.setWatchState(MovieWatchStatusFilter.watched),
       );
-      if (context.mounted) showMovieDetailActionFeedback(context, result);
     case MovieDetailActionType.markUnwatched:
-      final result = await notifier.setWatchState(
-        MovieWatchStatusFilter.unwatched,
+      await runWithFeedback(
+        () => notifier.setWatchState(MovieWatchStatusFilter.unwatched),
       );
-      if (context.mounted) showMovieDetailActionFeedback(context, result);
   }
 }
 

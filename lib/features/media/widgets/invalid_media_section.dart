@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -56,15 +54,12 @@ class InvalidMediaSection extends ConsumerStatefulWidget {
 class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
     with MultiSelectStateMixin<InvalidMediaSection, int> {
   @override
-  List<int> get selectionOrderedIds =>
-      ref
-          .read(invalidMediaProvider)
-          .value
-          ?.paged
-          .items
-          .map((item) => item.id)
-          .toList(growable: false) ??
-      const <int>[];
+  List<int> get selectionOrderedIds => [
+    for (final item
+        in ref.read(invalidMediaProvider).value?.paged.items ??
+            const <InvalidMediaDto>[])
+      item.id,
+  ];
 
   Future<void> _batchDelete(List<int> mediaIds) async {
     if (mediaIds.isEmpty) return;
@@ -91,36 +86,292 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
     if (submitted) exitSelection();
   }
 
+  Future<void> _deleteItem(InvalidMediaDto item) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.mediaListInvalidDeleteTitle,
+      message: l10n.mediaListInvalidDeleteMessage(item.displayTitle(l10n)),
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+      dialogKey: const Key('invalid-media-delete-confirm-dialog'),
+      confirmKey: const Key('invalid-media-delete-confirm-button'),
+      cancelKey: const Key('invalid-media-delete-cancel-button'),
+    );
+    if (!confirmed || !mounted) return;
+    try {
+      await ref
+          .read(invalidMediaProvider.notifier)
+          .deleteInvalidMedia(mediaId: item.id);
+      if (mounted) {
+        showToast(l10n.mediaListInvalidDeleted, tone: AppToastTone.success);
+      }
+    } catch (error) {
+      if (mounted) {
+        showToast(
+          apiErrorMessage(
+            error,
+            fallback: l10n.mediaListInvalidDeleteFailed,
+            l10n: l10n,
+          ),
+          tone: AppToastTone.error,
+        );
+      }
+    }
+  }
+
+  Widget _buildHeader() {
+    return Consumer(
+      builder: (context, ref, _) {
+        final l10n = AppLocalizations.of(context);
+        final state = ref.watch(
+          invalidMediaProvider.select(
+            (asyncState) => (
+              ids: [
+                for (final item
+                    in asyncState.value?.paged.items ??
+                        const <InvalidMediaDto>[])
+                  item.id,
+              ],
+              isInitialLoading: asyncState.isLoading && !asyncState.hasValue,
+            ),
+          ),
+        );
+        final loadedIds = state.ids;
+        final selectAllLabel = isAllSelected(loadedIds)
+            ? l10n.mediaListClearSelectAllLoaded
+            : l10n.mediaListSelectAllLoaded;
+
+        if (selectionMode) {
+          if (widget.mobile) {
+            return AppMobileSelectionHeader(
+              key: const Key('invalid-media-selection-header'),
+              selectionLabel: l10n.mediaListSelectedItems(selectedCount),
+              exitKey: const Key('invalid-media-exit-selection-button'),
+              onExitSelection: exitSelection,
+              selectAllKey: const Key('invalid-media-select-all-button'),
+              selectAllTooltip: selectAllLabel,
+              onToggleAll: loadedIds.isEmpty
+                  ? null
+                  : () => toggleSelectAll(loadedIds),
+            );
+          }
+          final submitting = watchBatchOperationSubmitting(ref, const [
+            BatchOperationType.mediaDelete,
+          ]);
+          return AppGlassSelectionHeader(
+            selectionLabel: l10n.mediaListSelectedRecords(selectedCount),
+            countKey: const Key('invalid-media-selection-count'),
+            selectAllKey: const Key('invalid-media-select-all-button'),
+            exitKey: const Key('invalid-media-exit-selection-button'),
+            selectAllLabel: selectAllLabel,
+            onToggleAll: loadedIds.isEmpty
+                ? null
+                : () => toggleSelectAll(loadedIds),
+            onExitSelection: exitSelection,
+            actions: <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                key: const Key('invalid-media-batch-delete-button'),
+                label: l10n.mediaListBatchDelete(selectedCount),
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                onTap: selectedCount == 0 || submitting
+                    ? null
+                    : () => _batchDelete(selectedIds.toList()),
+              ),
+            ],
+          );
+        }
+
+        final canEnterSelection =
+            loadedIds.isNotEmpty && !state.isInitialLoading;
+        final refreshLabel = state.isInitialLoading
+            ? l10n.mediaListRefreshing
+            : l10n.commonRefresh;
+        final header = widget.mobile
+            ? AppMobileListHeader(
+                leading: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    AppGlassIconButton(
+                      key: const Key('invalid-media-enter-selection-button'),
+                      tooltip: l10n.mediaListEnterSelection,
+                      icon: Icons.check_circle_outline,
+                      onPressed: canEnterSelection ? enterSelection : null,
+                    ),
+                    SizedBox(width: context.appSpacing.xs),
+                    AppGlassIconButton(
+                      key: const Key('invalid-media-refresh-button'),
+                      tooltip: refreshLabel,
+                      icon: Icons.refresh_rounded,
+                      onPressed: state.isInitialLoading
+                          ? null
+                          : widget.onRefresh,
+                    ),
+                  ],
+                ),
+              )
+            : AppGlassListHeader(
+                leading: AppGlassHeaderGroup(
+                  children: <Widget>[
+                    AppGlassHeaderButton(
+                      key: const Key('invalid-media-enter-selection-button'),
+                      icon: Icons.check_circle_outline,
+                      label: l10n.mediaListEnterSelection,
+                      enabled: canEnterSelection,
+                      onTap: canEnterSelection ? enterSelection : () {},
+                    ),
+                    AppGlassHeaderButton(
+                      key: const Key('invalid-media-refresh-button'),
+                      icon: Icons.refresh_rounded,
+                      label: refreshLabel,
+                      enabled: !state.isInitialLoading,
+                      onTap: state.isInitialLoading ? () {} : widget.onRefresh,
+                    ),
+                  ],
+                ),
+              );
+        if (widget.refreshError == null) return header;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Padding(
+              padding: EdgeInsets.only(top: context.appSpacing.sm),
+              child: AppInlineErrorBanner(
+                message: widget.refreshError!,
+                onRetry: widget.onRefresh,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildRow(
+    BuildContext context,
+    InvalidMediaDto item, {
+    required Map<int, MediaLibraryDto> librariesById,
+    required int? deletingId,
+    required bool interactive,
+  }) {
+    final mediaItem = _toMediaListItem(item);
+    return MediaListItemCard(
+      keyPrefix: 'invalid-media',
+      item: mediaItem,
+      library: item.libraryId == null ? null : librariesById[item.libraryId],
+      mobile: widget.mobile,
+      selected: interactive && selectedIds.contains(item.id),
+      onTap: interactive
+          ? SelectionInteraction.tap(
+              active: selectionMode,
+              onGesture: (gesture) =>
+                  handleSelectTap(item.id, gesture: gesture),
+              onNormalTap: () => openMediaRowActions(
+                context,
+                ref,
+                mediaItem,
+                mobile: widget.mobile,
+                onOpenMovieDetail: widget.onOpenMovieDetail,
+                previewWhenNoActions: true,
+              ),
+            )
+          : () {},
+      onLongPress: interactive && widget.mobile && !selectionMode
+          ? () => enterSelection(initial: item.id)
+          : null,
+      showUpdatedAt: !widget.mobile,
+      statusMessage: item.displayInvalidReason(AppLocalizations.of(context)),
+      actions: MediaListItemActions(
+        onDelete: !interactive || selectionMode
+            ? null
+            : () => _deleteItem(item),
+        isDeleting: interactive && deletingId == item.id,
+        canDelete: deletingId == null,
+      ),
+    );
+  }
+
+  Widget _buildBodySliver() {
+    return Consumer(
+      builder: (context, ref, _) {
+        final l10n = AppLocalizations.of(context);
+        final asyncPaged = ref.watch(
+          invalidMediaProvider.select(
+            (asyncState) => asyncState.whenData(
+              (state) => withoutLoadMoreStatus(state.paged),
+            ),
+          ),
+        );
+        final deletingId = ref.watch(
+          invalidMediaProvider.select(
+            (asyncState) => asyncState.value?.deletingMediaId,
+          ),
+        );
+        final librariesById = ref.watch(
+          mediaLibrariesProvider.select(
+            (asyncState) =>
+                asyncState.value?.librariesById ??
+                const <int, MediaLibraryDto>{},
+          ),
+        );
+        return SliverPagedAsyncSection<
+          PagedListState<InvalidMediaDto>,
+          InvalidMediaDto
+        >(
+          asyncState: asyncPaged,
+          pagedOf: (state) => state,
+          itemSpacing: context.appSpacing.md,
+          initialErrorMessage: l10n.errorInvalidMediaLoadFailed,
+          emptyMessage: l10n.mediaListInvalidEmpty,
+          skeletonBuilder: (context) {
+            final placeholders = invalidMediaPlaceholders();
+            return AppSkeletonizer(
+              enabled: true,
+              child: Column(
+                children: [
+                  for (var index = 0; index < placeholders.length; index++) ...[
+                    if (index > 0) SizedBox(height: context.appSpacing.md),
+                    _buildRow(
+                      context,
+                      placeholders[index],
+                      librariesById: librariesById,
+                      deletingId: null,
+                      interactive: false,
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+          initialRetryKey: const Key('invalid-media-initial-retry-button'),
+          onReload: () => ref.read(invalidMediaProvider.notifier).reload(),
+          onLoadMore: () => ref.read(invalidMediaProvider.notifier).loadMore(),
+          itemBuilder: (context, item, _) => _buildRow(
+            context,
+            item,
+            librariesById: librariesById,
+            deletingId: deletingId,
+            interactive: true,
+          ),
+          showLoadMoreFooter: false,
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final content = AppFixedHeaderLayout(
-      header: _InvalidMediaHeader(
-        mobile: widget.mobile,
-        selectionMode: selectionMode,
-        selectedIds: selectedIds,
-        isAllSelected: isAllSelected,
-        onEnterSelection: enterSelection,
-        onExitSelection: exitSelection,
-        onToggleAll: toggleSelectAll,
-        onBatchDelete: _batchDelete,
-        onRefresh: widget.onRefresh,
-        refreshError: widget.refreshError,
-      ),
+      header: _buildHeader(),
       headerBottomSpacing: context.appSpacing.lg,
       child: CustomScrollView(
         key: const Key('invalid-media-scroll-view'),
         controller: widget.scrollController,
         slivers: [
-          _InvalidMediaBodySliver(
-            mobile: widget.mobile,
-            selectionMode: selectionMode,
-            selectedIds: selectedIds,
-            onSelectionGesture: (id, gesture) =>
-                handleSelectTap(id, gesture: gesture),
-            onOpenMovieDetail: widget.onOpenMovieDetail,
-            onEnterSelection: (id) => enterSelection(initial: id),
-          ),
+          _buildBodySliver(),
           PagedLoadMoreFooterSliver(
             watchFooter: (ref) => ref.watch(
               invalidMediaProvider.select(
@@ -128,7 +379,7 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
               ),
             ),
             onLoadMore: (ref) =>
-                unawaited(ref.read(invalidMediaProvider.notifier).loadMore()),
+                ref.read(invalidMediaProvider.notifier).loadMore(),
           ),
           SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.xxl)),
           ...bottomSafeAreaSliver(context),
@@ -157,339 +408,11 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
               icon: const Icon(Icons.delete_outline_rounded),
               onPressed: selectedCount == 0 || submitting
                   ? null
-                  : () => _batchDelete(selectedIds.toList(growable: false)),
+                  : () => _batchDelete(selectedIds.toList()),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _InvalidMediaHeader extends ConsumerWidget {
-  const _InvalidMediaHeader({
-    required this.mobile,
-    required this.selectionMode,
-    required this.selectedIds,
-    required this.isAllSelected,
-    required this.onEnterSelection,
-    required this.onExitSelection,
-    required this.onToggleAll,
-    required this.onBatchDelete,
-    required this.onRefresh,
-    required this.refreshError,
-  });
-
-  final bool mobile;
-  final bool selectionMode;
-  final Set<int> selectedIds;
-  final bool Function(List<int> ids) isAllSelected;
-  final VoidCallback onEnterSelection;
-  final VoidCallback onExitSelection;
-  final void Function(List<int> ids) onToggleAll;
-  final Future<void> Function(List<int> mediaIds) onBatchDelete;
-  final Future<void> Function() onRefresh;
-  final String? refreshError;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final state = ref.watch(
-      invalidMediaProvider.select(
-        (asyncState) => (
-          ids:
-              asyncState.value?.paged.items
-                  .map((item) => item.id)
-                  .toList(growable: false) ??
-              const <int>[],
-          isInitialLoading: asyncState.isLoading && !asyncState.hasValue,
-        ),
-      ),
-    );
-    final loadedIds = state.ids;
-    final selectedCount = selectedIds.length;
-    final selectAllLabel = isAllSelected(loadedIds)
-        ? l10n.mediaListClearSelectAllLoaded
-        : l10n.mediaListSelectAllLoaded;
-
-    if (selectionMode) {
-      if (mobile) {
-        return AppMobileSelectionHeader(
-          key: const Key('invalid-media-selection-header'),
-          selectionLabel: l10n.mediaListSelectedItems(selectedCount),
-          exitKey: const Key('invalid-media-exit-selection-button'),
-          onExitSelection: onExitSelection,
-          selectAllKey: const Key('invalid-media-select-all-button'),
-          selectAllTooltip: selectAllLabel,
-          onToggleAll: loadedIds.isEmpty ? null : () => onToggleAll(loadedIds),
-        );
-      }
-      final submitting = watchBatchOperationSubmitting(ref, const [
-        BatchOperationType.mediaDelete,
-      ]);
-      return AppGlassSelectionHeader(
-        selectionLabel: l10n.mediaListSelectedRecords(selectedCount),
-        countKey: const Key('invalid-media-selection-count'),
-        selectAllKey: const Key('invalid-media-select-all-button'),
-        exitKey: const Key('invalid-media-exit-selection-button'),
-        selectAllLabel: selectAllLabel,
-        onToggleAll: loadedIds.isEmpty ? null : () => onToggleAll(loadedIds),
-        onExitSelection: onExitSelection,
-        actions: <AppGlassSelectionAction>[
-          AppGlassSelectionAction(
-            key: const Key('invalid-media-batch-delete-button'),
-            label: l10n.mediaListBatchDelete(selectedCount),
-            icon: Icons.delete_outline_rounded,
-            foregroundColor: context.appTextPalette.error,
-            onTap: selectedCount == 0 || submitting
-                ? null
-                : () => onBatchDelete(selectedIds.toList(growable: false)),
-          ),
-        ],
-      );
-    }
-
-    final canEnterSelection = loadedIds.isNotEmpty && !state.isInitialLoading;
-    final refreshLabel = state.isInitialLoading
-        ? l10n.mediaListRefreshing
-        : l10n.commonRefresh;
-    final header = mobile
-        ? AppMobileListHeader(
-            leading: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                AppGlassIconButton(
-                  key: const Key('invalid-media-enter-selection-button'),
-                  tooltip: l10n.mediaListEnterSelection,
-                  icon: Icons.check_circle_outline,
-                  onPressed: canEnterSelection ? onEnterSelection : null,
-                ),
-                SizedBox(width: context.appSpacing.xs),
-                AppGlassIconButton(
-                  key: const Key('invalid-media-refresh-button'),
-                  tooltip: refreshLabel,
-                  icon: Icons.refresh_rounded,
-                  onPressed: state.isInitialLoading
-                      ? null
-                      : () => unawaited(onRefresh()),
-                ),
-              ],
-            ),
-          )
-        : AppGlassListHeader(
-            leading: AppGlassHeaderGroup(
-              children: <Widget>[
-                AppGlassHeaderButton(
-                  key: const Key('invalid-media-enter-selection-button'),
-                  icon: Icons.check_circle_outline,
-                  label: l10n.mediaListEnterSelection,
-                  enabled: canEnterSelection,
-                  onTap: canEnterSelection ? onEnterSelection : () {},
-                ),
-                AppGlassHeaderButton(
-                  key: const Key('invalid-media-refresh-button'),
-                  icon: Icons.refresh_rounded,
-                  label: refreshLabel,
-                  enabled: !state.isInitialLoading,
-                  onTap: state.isInitialLoading
-                      ? () {}
-                      : () => unawaited(onRefresh()),
-                ),
-              ],
-            ),
-          );
-    if (refreshError == null) return header;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        header,
-        Padding(
-          padding: EdgeInsets.only(top: context.appSpacing.sm),
-          child: AppInlineErrorBanner(
-            message: refreshError!,
-            onRetry: onRefresh,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _InvalidMediaBodySliver extends ConsumerWidget {
-  const _InvalidMediaBodySliver({
-    required this.mobile,
-    required this.selectionMode,
-    required this.selectedIds,
-    required this.onSelectionGesture,
-    this.onOpenMovieDetail,
-    required this.onEnterSelection,
-  });
-
-  final bool mobile;
-  final bool selectionMode;
-  final Set<int> selectedIds;
-  final void Function(int id, SelectionGesture gesture) onSelectionGesture;
-  final void Function(BuildContext context, String movieNumber)?
-  onOpenMovieDetail;
-  final ValueChanged<int> onEnterSelection;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final asyncPaged = ref.watch(
-      invalidMediaProvider.select(
-        (asyncState) =>
-            asyncState.whenData((state) => withoutLoadMoreStatus(state.paged)),
-      ),
-    );
-    return SliverPagedAsyncSection<
-      PagedListState<InvalidMediaDto>,
-      InvalidMediaDto
-    >(
-      asyncState: asyncPaged,
-      pagedOf: (state) => state,
-      itemSpacing: context.appSpacing.md,
-      initialErrorMessage: l10n.errorInvalidMediaLoadFailed,
-      emptyMessage: l10n.mediaListInvalidEmpty,
-      skeletonBuilder: (context) {
-        final placeholders = invalidMediaPlaceholders();
-        return AppSkeletonizer(
-          enabled: true,
-          child: Column(
-            children: [
-              for (var index = 0; index < placeholders.length; index++) ...[
-                if (index > 0) SizedBox(height: context.appSpacing.md),
-                _InvalidMediaRowConsumer(
-                  item: placeholders[index],
-                  mobile: mobile,
-                  selectionMode: false,
-                  selected: false,
-                  onSelectionGesture: (_) {},
-                  onOpenMovieDetail: null,
-                  onEnterSelection: () {},
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-      initialRetryKey: const Key('invalid-media-initial-retry-button'),
-      onReload: () =>
-          unawaited(ref.read(invalidMediaProvider.notifier).reload()),
-      onLoadMore: () =>
-          unawaited(ref.read(invalidMediaProvider.notifier).loadMore()),
-      itemBuilder: (context, item, _) => _InvalidMediaRowConsumer(
-        item: item,
-        mobile: mobile,
-        selectionMode: selectionMode,
-        selected: selectedIds.contains(item.id),
-        onSelectionGesture: (gesture) => onSelectionGesture(item.id, gesture),
-        onOpenMovieDetail: onOpenMovieDetail,
-        onEnterSelection: () => onEnterSelection(item.id),
-      ),
-      showLoadMoreFooter: false,
-    );
-  }
-}
-
-class _InvalidMediaRowConsumer extends ConsumerWidget {
-  const _InvalidMediaRowConsumer({
-    required this.item,
-    required this.mobile,
-    required this.selectionMode,
-    required this.selected,
-    required this.onSelectionGesture,
-    required this.onOpenMovieDetail,
-    required this.onEnterSelection,
-  });
-
-  final InvalidMediaDto item;
-  final bool mobile;
-  final bool selectionMode;
-  final bool selected;
-  final ValueChanged<SelectionGesture> onSelectionGesture;
-  final void Function(BuildContext context, String movieNumber)?
-  onOpenMovieDetail;
-  final VoidCallback onEnterSelection;
-
-  Future<void> _handleDelete(WidgetRef ref, BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: l10n.mediaListInvalidDeleteTitle,
-      message: l10n.mediaListInvalidDeleteMessage(item.displayTitle(l10n)),
-      confirmLabel: l10n.commonDelete,
-      danger: true,
-      dialogKey: const Key('invalid-media-delete-confirm-dialog'),
-      confirmKey: const Key('invalid-media-delete-confirm-button'),
-      cancelKey: const Key('invalid-media-delete-cancel-button'),
-    );
-    if (!confirmed || !context.mounted) return;
-    try {
-      await ref
-          .read(invalidMediaProvider.notifier)
-          .deleteInvalidMedia(mediaId: item.id);
-      if (context.mounted) {
-        showToast(l10n.mediaListInvalidDeleted, tone: AppToastTone.success);
-      }
-    } catch (error) {
-      if (context.mounted) {
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.mediaListInvalidDeleteFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
-        );
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final deletingId = ref.watch(
-      invalidMediaProvider.select(
-        (asyncState) => asyncState.value?.deletingMediaId,
-      ),
-    );
-    final librariesById = ref.watch(
-      mediaLibrariesProvider.select(
-        (asyncState) =>
-            asyncState.value?.librariesById ?? const <int, MediaLibraryDto>{},
-      ),
-    );
-    final mediaItem = _toMediaListItem(item);
-    return MediaListItemCard(
-      keyPrefix: 'invalid-media',
-      item: mediaItem,
-      library: item.libraryId == null ? null : librariesById[item.libraryId],
-      mobile: mobile,
-      selected: selected,
-      onTap: SelectionInteraction.tap(
-        active: selectionMode,
-        onGesture: onSelectionGesture,
-        onNormalTap: () => unawaited(
-          openMediaRowActions(
-            context,
-            ref,
-            mediaItem,
-            mobile: mobile,
-            onOpenMovieDetail: onOpenMovieDetail,
-            previewWhenNoActions: true,
-          ),
-        ),
-      ),
-      onLongPress: mobile && !selectionMode ? onEnterSelection : null,
-      showUpdatedAt: !mobile,
-      statusMessage: item.displayInvalidReason(AppLocalizations.of(context)),
-      actions: MediaListItemActions(
-        onDelete: selectionMode
-            ? null
-            : () => unawaited(_handleDelete(ref, context)),
-        isDeleting: deletingId == item.id,
-        canDelete: deletingId == null,
-      ),
     );
   }
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
@@ -148,15 +146,12 @@ class _MovieSummaryListContentState
       _notifier.blacklistMovies;
 
   @override
-  List<String> get batchSelectableNumbers =>
-      ref
-          .read(movieSummaryProvider(widget.scope))
-          .value
-          ?.paged
-          .items
-          .map((movie) => movie.movieNumber)
-          .toList(growable: false) ??
-      const <String>[];
+  List<String> get batchSelectableNumbers => [
+    for (final movie
+        in ref.read(movieSummaryProvider(widget.scope)).value?.paged.items ??
+            const <MovieListItemDto>[])
+      movie.movieNumber,
+  ];
 
   @override
   void dispose() {
@@ -181,7 +176,7 @@ class _MovieSummaryListContentState
     if (nextState.matches(current)) return;
     if (selectionMode) exitSelection();
     _scrollToStart();
-    unawaited(_notifier.applyMovieFilter(nextState));
+    _notifier.applyMovieFilter(nextState);
   }
 
   Future<void> _toggleMovieSubscription(String movieNumber) async {
@@ -301,7 +296,7 @@ class _MovieSummaryListContentState
       child: MovieSummarySliver(
         items: isInitialLoading ? movieListItemPlaceholders(count: 24) : items,
         errorMessage: initialErrorMessage,
-        onErrorRetry: () => unawaited(_notifier.reload()),
+        onErrorRetry: _notifier.reload,
         errorRetryKey: Key('$batchKeyPrefix-initial-error-retry'),
         trailingLabelForMovie: widget.trailingLabelForMovie,
         onMovieTap: (movie) => selectionAwareTap(
@@ -309,21 +304,20 @@ class _MovieSummaryListContentState
           () => widget.onMovieTap(context, movie.movieNumber),
         )(),
         onMovieLongPress: widget.useMobileSelectionLayout
-            ? (movie) => selectionLongPressHandler(movie.movieNumber).call()
+            ? (movie) => selectionLongPressHandler(movie.movieNumber)()
             : null,
-        onMovieMenuRequest: (movie, globalPosition) => unawaited(
-          showMovieCollectionFeatureActionMenu(
-            context: context,
-            movieNumber: movie.movieNumber,
-            globalPosition: globalPosition,
-            isSubscribed: movie.isSubscribed,
-            onBlacklisted: () =>
-                _notifier.removeMovies(<String>[movie.movieNumber]),
-            onEnterSelection: widget.useMobileSelectionLayout
-                ? () => enterSelection(initial: movie.movieNumber)
-                : null,
-          ),
-        ),
+        onMovieMenuRequest: (movie, globalPosition) =>
+            showMovieCollectionFeatureActionMenu(
+              context: context,
+              movieNumber: movie.movieNumber,
+              globalPosition: globalPosition,
+              isSubscribed: movie.isSubscribed,
+              onBlacklisted: () =>
+                  _notifier.removeMovies(<String>[movie.movieNumber]),
+              onEnterSelection: widget.useMobileSelectionLayout
+                  ? () => enterSelection(initial: movie.movieNumber)
+                  : null,
+            ),
         onMovieSubscriptionTap: (movie) =>
             _toggleMovieSubscription(movie.movieNumber),
         onMovieToggleCollectionType: _hoverFeatureActions.toggleCollectionType,
@@ -351,9 +345,8 @@ class _MovieSummaryListContentState
               widget.scope,
             ).select((s) => pagedLoadMoreFooterSnapshot(s.value?.paged)),
           ),
-          onLoadMore: (ref) => unawaited(
-            ref.read(movieSummaryProvider(widget.scope).notifier).loadMore(),
-          ),
+          onLoadMore: (ref) =>
+              ref.read(movieSummaryProvider(widget.scope).notifier).loadMore(),
         ),
       ],
     );
@@ -455,7 +448,7 @@ class _MovieSummaryListContentState
               ? null
               : enterSelection,
           filterUpdate: paged.filterUpdate,
-          onRetryFilter: () => unawaited(_notifier.retryFilter()),
+          onRetryFilter: _notifier.retryFilter,
         ),
       );
     }
@@ -498,7 +491,7 @@ class _MovieSummaryListContentState
       ),
       filterUpdate: paged.filterUpdate,
       hasPreviousFilterItems: hasItems,
-      onRetryFilter: () => unawaited(_notifier.retryFilter()),
+      onRetryFilter: _notifier.retryFilter,
     );
   }
 }

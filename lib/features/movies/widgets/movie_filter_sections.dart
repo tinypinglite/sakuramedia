@@ -65,93 +65,80 @@ class MovieFilterSectionGroup extends ConsumerWidget {
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
     final resolvedYearOptions =
         yearOptions ?? buildDefaultMovieFilterYearOptions();
+    final sections = <Widget>[
+      AppFilterOptionSection<MovieStatusFilter>(
+        title: l10n.widgetMovieFilterStatusTitle,
+        options: MovieStatusFilter.values,
+        selectedValue: filterState.status,
+        labelBuilder: (value) => value.labelWith(l10n),
+        onSelected: (value) => onChanged(filterState.copyWith(status: value)),
+      ),
+      AppFilterOptionSection<MovieWatchStatusFilter>(
+        title: l10n.movieFilterWatchStatusTitle,
+        options: MovieWatchStatusFilter.values,
+        selectedValue: filterState.watchStatus,
+        labelBuilder: (value) => value.labelWith(l10n),
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(watchStatus: value)),
+      ),
+      AppFilterOptionSection<PlaylistResolutionFilter?>(
+        title: l10n.widgetMovieFilterResolutionTitle,
+        options: const [null, ...PlaylistResolutionFilter.values],
+        selectedValue: filterState.resolution,
+        labelBuilder: (value) => value?.label ?? l10n.widgetMovieFilterAll,
+        enabled: filterState.status == MovieStatusFilter.playable,
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(resolution: value)),
+      ),
+      AppFilterOptionSection<MovieCollectionTypeFilter>(
+        title: l10n.widgetMovieFilterCollectionTypeTitle,
+        options: MovieCollectionTypeFilter.values,
+        selectedValue: filterState.collectionType,
+        labelBuilder: (value) => value.labelWith(l10n),
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(collectionType: value)),
+      ),
+      AppFilterOptionSection<MovieNumberSourceFilter>(
+        title: l10n.widgetMovieFilterNumberSourceTitle,
+        options: MovieNumberSourceFilter.values,
+        selectedValue: filterState.numberSource,
+        labelBuilder: (value) => value.labelWith(l10n),
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(numberSource: value)),
+      ),
+      if (statsEnabled)
+        MovieInteractionRangeFilterSectionGroup(
+          filter: filterState.interaction,
+          onChanged: (interaction) =>
+              onChanged(filterState.copyWith(interaction: interaction)),
+        ),
+      if (showActorAgeSection)
+        MovieActorAgeRangeFilterSection(
+          actorAgeMin: filterState.actorAgeMin,
+          actorAgeMax: filterState.actorAgeMax,
+          onChanged: (range) => onChanged(
+            filterState.copyWith(actorAgeMin: range.$1, actorAgeMax: range.$2),
+          ),
+        ),
+      if (_shouldShowYearSection)
+        MovieYearFilterSection(
+          options: resolvedYearOptions,
+          selectedYears: filterState.years,
+          isLoading: isYearOptionsLoading,
+          errorMessage: yearOptionsErrorMessage,
+          onRetry: onYearOptionsRetry,
+          onChanged: (value) => onChanged(filterState.copyWith(years: value)),
+        ),
+      ?tagSection,
+      ?mediaTagSection,
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppFilterOptionSection<MovieStatusFilter>(
-          title: l10n.widgetMovieFilterStatusTitle,
-          options: MovieStatusFilter.values,
-          selectedValue: filterState.status,
-          labelBuilder: (value) => value.labelWith(l10n),
-          onSelected: (value) => onChanged(filterState.copyWith(status: value)),
-        ),
-        SizedBox(height: context.appSpacing.lg),
-        AppFilterOptionSection<MovieWatchStatusFilter>(
-          title: l10n.movieFilterWatchStatusTitle,
-          options: MovieWatchStatusFilter.values,
-          selectedValue: filterState.watchStatus,
-          labelBuilder: (value) => value.labelWith(l10n),
-          onSelected: (value) =>
-              onChanged(filterState.copyWith(watchStatus: value)),
-        ),
-        SizedBox(height: context.appSpacing.lg),
-        AppFilterOptionSection<PlaylistResolutionFilter?>(
-          title: l10n.widgetMovieFilterResolutionTitle,
-          options: const [null, ...PlaylistResolutionFilter.values],
-          selectedValue: filterState.resolution,
-          labelBuilder: (value) => value?.label ?? l10n.widgetMovieFilterAll,
-          enabled: filterState.status == MovieStatusFilter.playable,
-          onSelected: (value) =>
-              onChanged(filterState.copyWith(resolution: value)),
-        ),
-        SizedBox(height: context.appSpacing.lg),
-        AppFilterOptionSection<MovieCollectionTypeFilter>(
-          title: l10n.widgetMovieFilterCollectionTypeTitle,
-          options: MovieCollectionTypeFilter.values,
-          selectedValue: filterState.collectionType,
-          labelBuilder: (value) => value.labelWith(l10n),
-          onSelected: (value) =>
-              onChanged(filterState.copyWith(collectionType: value)),
-        ),
-        SizedBox(height: context.appSpacing.lg),
-        AppFilterOptionSection<MovieNumberSourceFilter>(
-          title: l10n.widgetMovieFilterNumberSourceTitle,
-          options: MovieNumberSourceFilter.values,
-          selectedValue: filterState.numberSource,
-          labelBuilder: (value) => value.labelWith(l10n),
-          onSelected: (value) =>
-              onChanged(filterState.copyWith(numberSource: value)),
-        ),
-        if (statsEnabled) ...[
-          SizedBox(height: context.appSpacing.lg),
-          MovieInteractionRangeFilterSectionGroup(
-            filter: filterState.interaction,
-            onChanged: (interaction) =>
-                onChanged(filterState.copyWith(interaction: interaction)),
-          ),
-        ],
-        if (showActorAgeSection) ...[
-          SizedBox(height: context.appSpacing.lg),
-          MovieActorAgeRangeFilterSection(
-            actorAgeMin: filterState.actorAgeMin,
-            actorAgeMax: filterState.actorAgeMax,
-            onChanged: (range) => onChanged(
-              filterState.copyWith(
-                actorAgeMin: range.$1,
-                actorAgeMax: range.$2,
-              ),
-            ),
-          ),
-        ],
-        if (_shouldShowYearSection) ...[
-          SizedBox(height: context.appSpacing.lg),
-          MovieYearFilterSection(
-            options: resolvedYearOptions,
-            selectedYears: filterState.years,
-            isLoading: isYearOptionsLoading,
-            errorMessage: yearOptionsErrorMessage,
-            onRetry: onYearOptionsRetry,
-            onChanged: (value) => onChanged(filterState.copyWith(years: value)),
-          ),
-        ],
-        if (tagSection != null) ...[
-          SizedBox(height: context.appSpacing.lg),
-          tagSection!,
-        ],
-        if (mediaTagSection != null) ...[
-          SizedBox(height: context.appSpacing.lg),
-          mediaTagSection!,
+        for (var i = 0; i < sections.length; i++) ...[
+          if (i > 0) SizedBox(height: context.appSpacing.lg),
+          sections[i],
         ],
       ],
     );
@@ -496,23 +483,7 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
           style: context.appText.captionMid,
         ),
         SizedBox(height: context.appSpacing.sm),
-        if (widget.isLoading)
-          // 首次打开面板时年份选项还在加载：用同形年份药丸撑住两行高度，
-          // 避免整节塌陷成一行「年份加载中」再展开。
-          AppSkeletonizer(
-            child: LayoutBuilder(
-              builder: (context, constraints) => _buildYearChoices(
-                context,
-                constraints,
-                // 刷新时沿用已有年份，保持与加载前完全同形；首次加载才用占位项。
-                options: widget.options.isNotEmpty
-                    ? widget.options
-                    : movieFilterYearPlaceholders(),
-                interactive: false,
-              ),
-            ),
-          )
-        else if (widget.errorMessage != null)
+        if (widget.errorMessage != null && !widget.isLoading)
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -526,12 +497,18 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
             ],
           )
         else
-          LayoutBuilder(
-            builder: (context, constraints) => _buildYearChoices(
-              context,
-              constraints,
-              options: widget.options,
-              interactive: true,
+          AppSkeletonizer(
+            enabled: widget.isLoading,
+            child: LayoutBuilder(
+              builder: (context, constraints) => _buildYearChoices(
+                context,
+                constraints,
+                // 刷新时沿用已有年份，保持与加载前完全同形；首次加载才用占位项。
+                options: widget.isLoading && widget.options.isEmpty
+                    ? movieFilterYearPlaceholders()
+                    : widget.options,
+                interactive: !widget.isLoading,
+              ),
             ),
           ),
       ],
@@ -546,9 +523,8 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
   }) {
     final l10n = AppLocalizations.of(context);
     final choices = <_MovieYearChoice>[
-      _MovieYearChoice(value: null, label: l10n.widgetMovieFilterAllYears),
-      for (final option in options)
-        _MovieYearChoice(value: option.year, label: option.label),
+      (value: null, label: l10n.widgetMovieFilterAllYears),
+      for (final option in options) (value: option.year, label: option.label),
     ];
     final collapsedCount = _collapsedChoiceCount(
       context,
@@ -608,9 +584,4 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
   }
 }
 
-class _MovieYearChoice {
-  const _MovieYearChoice({required this.value, required this.label});
-
-  final int? value;
-  final String label;
-}
+typedef _MovieYearChoice = ({int? value, String label});

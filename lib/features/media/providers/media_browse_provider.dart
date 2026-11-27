@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -277,7 +275,7 @@ class MediaBrowse extends AsyncNotifier<MediaBrowseState>
       if (enabled) return;
       final sanitized = activeFilter.withoutStatsFeatures();
       if (identical(sanitized, activeFilter)) return;
-      unawaited(applyFilterState(sanitized));
+      applyFilterState(sanitized);
     });
     final paged = await loadInitialPage();
     return MediaBrowseState(paged: paged, filter: activeFilter);
@@ -332,19 +330,15 @@ class MediaBrowse extends AsyncNotifier<MediaBrowseState>
   }) {
     final current = state.value;
     if (current == null) return;
-    final index = current.paged.items.indexWhere((item) => item.id == mediaId);
-    if (index < 0) return;
-    final items = List<MediaListItemDto>.from(current.paged.items);
-    items[index] = items[index].copyWithTags(
-      tags: tags,
-      isMediaTagsManuallyManaged: isManuallyManaged,
-    );
-    state = AsyncData(
-      current.copyWith(
-        paged: current.paged.copyWith(
-          items: List<MediaListItemDto>.unmodifiable(items),
-        ),
+    final paged = current.paged.patchWhere(
+      (item) => item.id == mediaId,
+      (item) => item.copyWithTags(
+        tags: tags,
+        isMediaTagsManuallyManaged: isManuallyManaged,
       ),
     );
+    if (!identical(paged, current.paged)) {
+      state = AsyncData(current.copyWith(paged: paged));
+    }
   }
 }

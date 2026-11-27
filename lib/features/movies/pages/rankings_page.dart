@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/synced_at_label.dart';
@@ -102,15 +100,12 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       _ranking.batchToggleSubscription;
 
   @override
-  List<String> get batchSelectableNumbers =>
-      ref
-          .read(rankingSummaryProvider(_scope))
-          .value
-          ?.paged
-          .items
-          .map((movie) => movie.movieNumber)
-          .toList(growable: false) ??
-      const <String>[];
+  List<String> get batchSelectableNumbers => [
+    for (final movie
+        in ref.read(rankingSummaryProvider(_scope)).value?.paged.items ??
+            const <RankedMovieListItemDto>[])
+      movie.movieNumber,
+  ];
 
   @override
   void dispose() {
@@ -135,7 +130,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     } else if (_scrollController.hasClients) {
       _scrollController.jumpTo(_scrollController.position.minScrollExtent);
     }
-    unawaited(action());
+    action();
   }
 
   void _openMovie(RankedMovieListItemDto movie) {
@@ -340,7 +335,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       ),
       filterUpdate: view.paged.filterUpdate,
       hasPreviousFilterItems: view.paged.items.isNotEmpty,
-      onRetryFilter: () => unawaited(_ranking.retryFilter()),
+      onRetryFilter: _ranking.retryFilter,
     );
   }
 
@@ -390,7 +385,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       ],
       filterUpdate: view.paged.filterUpdate,
       hasPreviousFilterItems: view.paged.items.isNotEmpty,
-      onRetryFilter: () => unawaited(_ranking.retryFilter()),
+      onRetryFilter: _ranking.retryFilter,
     );
   }
 
@@ -411,7 +406,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
           child: RankedMovieSummarySliver(
             items: loading ? rankedMoviePlaceholders(count: 24) : items,
             errorMessage: view.initialErrorMessage,
-            onErrorRetry: () => unawaited(_ranking.reloadFiltersAndData()),
+            onErrorRetry: _ranking.reloadFiltersAndData,
             onMovieTap: (movie) =>
                 selectionAwareTap(movie.movieNumber, () => _openMovie(movie))(),
             onMovieLongPress: widget.mobile
@@ -446,7 +441,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
             _scope,
           ).select((state) => pagedLoadMoreFooterSnapshot(state.value?.paged)),
         ),
-        onLoadMore: (ref) => unawaited(_ranking.loadMore()),
+        onLoadMore: (ref) => _ranking.loadMore(),
       ),
     ];
   }

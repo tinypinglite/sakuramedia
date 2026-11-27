@@ -278,17 +278,15 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
     final stride = math.max(1, selectedIntervalSeconds ~/ stepSeconds);
     if (stride <= 1) return thumbnails;
 
-    return List<MovieMediaThumbnailDto>.generate(
-      (thumbnails.length / stride).ceil(),
-      (index) => thumbnails[index * stride],
-      growable: false,
-    );
+    return [
+      for (var index = 0; index < thumbnails.length; index += stride)
+        thumbnails[index],
+    ];
   }
 
   int _resolveSourceFrameStepSeconds(List<MovieMediaThumbnailDto> thumbnails) {
     if (thumbnails.length < 2) return _defaultIntervalSeconds;
-    final offsets =
-        thumbnails.map((t) => t.offsetSeconds).toList(growable: false)..sort();
+    final offsets = [for (final t in thumbnails) t.offsetSeconds]..sort();
     int? minPositiveDiff;
     for (var i = 1; i < offsets.length; i++) {
       final diff = offsets[i] - offsets[i - 1];

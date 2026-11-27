@@ -9,14 +9,8 @@ import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 /// 不在 media 域重新引入存储后端分支。
 @immutable
 class MediaLibrariesState {
-  MediaLibrariesState({
-    List<MediaLibraryDto> libraries = const <MediaLibraryDto>[],
-  }) : libraries = List<MediaLibraryDto>.unmodifiable(libraries),
-       librariesById = Map<int, MediaLibraryDto>.unmodifiable(
-         <int, MediaLibraryDto>{
-           for (final library in libraries) library.id: library,
-         },
-       );
+  MediaLibrariesState({this.libraries = const <MediaLibraryDto>[]})
+    : librariesById = {for (final library in libraries) library.id: library};
 
   static const MediaLibrariesState empty = MediaLibrariesState._empty();
 

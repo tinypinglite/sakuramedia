@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -117,12 +115,10 @@ class _MultiVersionMoviesSectionState
 
   void _scrollToTop() {
     if (!widget.scrollController.hasClients) return;
-    unawaited(
-      widget.scrollController.animateTo(
-        0,
-        duration: context.appMotion.fast,
-        curve: context.appMotion.standard,
-      ),
+    widget.scrollController.animateTo(
+      0,
+      duration: context.appMotion.fast,
+      curve: context.appMotion.standard,
     );
   }
 
@@ -290,7 +286,7 @@ class _MultiVersionMoviesSectionState
       keyPrefix: '$keyPrefix-version',
       mobile: widget.mobile,
       onOpen: () => widget.onOpenMovieDetail(context, group.movieNumber),
-      onDelete: (item) => unawaited(_deleteVersion(group, item)),
+      onDelete: (item) => _deleteVersion(group, item),
       selectedIds: _selection.selectionMode ? _selection.selectedIds : null,
       statusLabel: group.isProcessed
           ? l10n.mediaListVersionsProcessedBadge
@@ -309,7 +305,7 @@ class _MultiVersionMoviesSectionState
         isLoading: updating,
         onPressed: _updatingMovieNumber != null || _selection.deleting
             ? null
-            : () => unawaited(_setProcessed(group, !group.isProcessed)),
+            : () => _setProcessed(group, !group.isProcessed),
       ),
       onToggle: _selection.toggle,
     );
@@ -373,9 +369,7 @@ class _MultiVersionMoviesSectionState
                 key: Key('$keyPrefix-versions-refresh'),
                 tooltip: l10n.commonRefresh,
                 icon: Icons.refresh_rounded,
-                onPressed: asyncState.isLoading
-                    ? null
-                    : () => unawaited(_refresh()),
+                onPressed: asyncState.isLoading ? null : _refresh,
               ),
             ],
           )
@@ -408,9 +402,7 @@ class _MultiVersionMoviesSectionState
                   icon: Icons.refresh_rounded,
                   label: l10n.commonRefresh,
                   enabled: !asyncState.isLoading,
-                  onTap: asyncState.isLoading
-                      ? () {}
-                      : () => unawaited(_refresh()),
+                  onTap: asyncState.isLoading ? () {} : _refresh,
                 ),
               ],
             ),
@@ -454,13 +446,12 @@ class _MultiVersionMoviesSectionState
           initialErrorMessage: l10n.errorMultiVersionMovieLoadFailed,
           emptyMessage: l10n.mediaListVersionsEmpty,
           initialRetryKey: Key('$keyPrefix-versions-retry'),
-          onReload: () => unawaited(ref.read(provider.notifier).reload()),
-          onLoadMore: () => unawaited(ref.read(provider.notifier).loadMore()),
+          onReload: () => ref.read(provider.notifier).reload(),
+          onLoadMore: () => ref.read(provider.notifier).loadMore(),
           watchFooter: (ref) => ref.watch(
             provider.select((s) => pagedLoadMoreFooterSnapshot(s.value)),
           ),
-          footerLoadMore: (ref) =>
-              unawaited(ref.read(provider.notifier).loadMore()),
+          footerLoadMore: (ref) => ref.read(provider.notifier).loadMore(),
         ),
       ),
     );

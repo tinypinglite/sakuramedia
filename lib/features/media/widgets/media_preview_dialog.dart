@@ -481,18 +481,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
               ),
               if (movie.actors.isNotEmpty) ...[
                 SizedBox(width: spacing.sm),
-                Expanded(
-                  child: _MovieActorStrip(
-                    actors: movie.actors,
-                    controller: _actorScrollController,
-                    onActorTap: widget.onActorSelected == null
-                        ? null
-                        : (actorId) {
-                            widget.onActorSelected!(actorId);
-                            Navigator.of(context).pop();
-                          },
-                  ),
-                ),
+                Expanded(child: _buildActorStrip(context, movie.actors)),
               ],
             ],
           ),
@@ -506,6 +495,84 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
           color: dividerColor,
         ),
       ],
+    );
+  }
+
+  Widget _buildActorStrip(BuildContext context, List<MovieActorDto> actors) {
+    final spacing = context.appSpacing;
+    final tokens = context.appComponentTokens;
+    final itemHeight =
+        tokens.movieDetailActorAvatarSize +
+        spacing.xs +
+        spacing.lg +
+        spacing.sm;
+    final onActorSelected = widget.onActorSelected;
+
+    return SizedBox(
+      key: const Key('image-search-result-preview-actor-strip'),
+      height: itemHeight,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: ListView.separated(
+          key: const Key('image-search-result-preview-actor-list'),
+          controller: _actorScrollController,
+          scrollDirection: Axis.horizontal,
+          primary: false,
+          itemCount: actors.length,
+          separatorBuilder: (_, _) => SizedBox(width: spacing.sm),
+          itemBuilder: (context, index) {
+            final actor = actors[index];
+            final canTap = actor.id > 0 && onActorSelected != null;
+            return Tooltip(
+              message: actor.displayName,
+              child: AppInteractiveSurface(
+                key: actor.id > 0
+                    ? Key('image-search-result-preview-actor-${actor.id}')
+                    : Key('image-search-result-preview-actor-index-$index'),
+                enabled: canTap,
+                focusRingRadius: context.appRadius.smBorder,
+                semanticLabel: actor.displayName,
+                onTap: canTap
+                    ? () {
+                        onActorSelected(actor.id);
+                        Navigator.of(context).pop();
+                      }
+                    : null,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ActorAvatar(
+                      imageUrl: actor.profileImage?.origin,
+                      size: tokens.movieDetailActorAvatarSize,
+                    ),
+                    SizedBox(height: spacing.sm),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: tokens.movieDetailActorCardWidth,
+                      ),
+                      child: Text(
+                        actor.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: context.appText.caption,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  void _showErrorToast(Object error, AppLocalizations l10n, String fallback) {
+    if (!mounted) return;
+    showToast(
+      apiErrorMessage(error, fallback: fallback, l10n: l10n),
+      tone: AppToastTone.error,
     );
   }
 
@@ -536,16 +603,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
         );
       }
     } catch (error) {
-      if (mounted) {
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.widgetMediaSaveImageFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
-        );
-      }
+      _showErrorToast(error, l10n, l10n.widgetMediaSaveImageFailed);
     } finally {
       if (mounted) setState(() => _isSavingImage = false);
     }
@@ -576,95 +634,9 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
         if (widget.closeOnPointRemoved) Navigator.of(context).pop();
       }
     } catch (error) {
-      if (mounted) {
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.widgetMediaMarkUpdateFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
-        );
-      }
+      _showErrorToast(error, l10n, l10n.widgetMediaMarkUpdateFailed);
     } finally {
       if (mounted) setState(() => _isTogglingPoint = false);
     }
-  }
-}
-
-class _MovieActorStrip extends StatelessWidget {
-  const _MovieActorStrip({
-    required this.actors,
-    required this.controller,
-    this.onActorTap,
-  });
-
-  final List<MovieActorDto> actors;
-  final ScrollController controller;
-  final ValueChanged<int>? onActorTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final tokens = context.appComponentTokens;
-    final itemHeight =
-        tokens.movieDetailActorAvatarSize +
-        spacing.xs +
-        spacing.lg +
-        spacing.sm;
-
-    return SizedBox(
-      key: const Key('image-search-result-preview-actor-strip'),
-      height: itemHeight,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-        child: ListView.separated(
-          key: const Key('image-search-result-preview-actor-list'),
-          controller: controller,
-          scrollDirection: Axis.horizontal,
-          primary: false,
-          itemCount: actors.length,
-          separatorBuilder: (_, _) => SizedBox(width: spacing.sm),
-          itemBuilder: (context, index) {
-            final actor = actors[index];
-            final canTap = actor.id > 0 && onActorTap != null;
-            return Tooltip(
-              message: actor.displayName,
-              child: AppInteractiveSurface(
-                key: actor.id > 0
-                    ? Key('image-search-result-preview-actor-${actor.id}')
-                    : Key('image-search-result-preview-actor-index-$index'),
-                enabled: canTap,
-                focusRingRadius: context.appRadius.smBorder,
-                semanticLabel: actor.displayName,
-                onTap: canTap ? () => onActorTap!(actor.id) : null,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ActorAvatar(
-                      imageUrl: actor.profileImage?.origin,
-                      size: tokens.movieDetailActorAvatarSize,
-                    ),
-                    SizedBox(height: spacing.sm),
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: tokens.movieDetailActorCardWidth,
-                      ),
-                      child: Text(
-                        actor.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: context.appText.caption,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
   }
 }

@@ -71,13 +71,11 @@ class _MediaImportSourcePickerState
     super.initState();
     _mediaImportApi = ref.read(mediaImportApiProvider);
     if (widget.selectedLibrary case final library?) {
-      unawaited(
-        _navigateTo(
-          libraryId: library.id,
-          path: const <_BrowseSegment>[],
-          parentRef: null,
-          deferClearSelection: true,
-        ),
+      _navigateTo(
+        libraryId: library.id,
+        path: const <_BrowseSegment>[],
+        parentRef: null,
+        deferClearSelection: true,
       );
     }
     _clampSourceDispositionIfUnsupported();
@@ -88,13 +86,11 @@ class _MediaImportSourcePickerState
     super.didUpdateWidget(oldWidget);
     if (oldWidget.selectedLibrary?.id != widget.selectedLibrary?.id &&
         widget.selectedLibrary != null) {
-      unawaited(
-        _navigateTo(
-          libraryId: widget.selectedLibrary!.id,
-          path: const <_BrowseSegment>[],
-          parentRef: null,
-          deferClearSelection: true,
-        ),
+      _navigateTo(
+        libraryId: widget.selectedLibrary!.id,
+        path: const <_BrowseSegment>[],
+        parentRef: null,
+        deferClearSelection: true,
       );
     }
     _clampSourceDispositionIfUnsupported();
@@ -106,13 +102,12 @@ class _MediaImportSourcePickerState
     super.dispose();
   }
 
-  List<SourceDisposition> get _supportedDispositions => SourceDisposition.values
-      .where(
-        (disposition) =>
-            disposition != SourceDisposition.inPlace ||
-            (widget.selectedLibrary?.supportsInPlaceImport ?? false),
-      )
-      .toList(growable: false);
+  List<SourceDisposition> get _supportedDispositions => [
+    for (final disposition in SourceDisposition.values)
+      if (disposition != SourceDisposition.inPlace ||
+          (widget.selectedLibrary?.supportsInPlaceImport ?? false))
+        disposition,
+  ];
 
   void _clampSourceDispositionIfUnsupported() {
     if (_supportedDispositions.contains(widget.sourceDisposition)) return;
@@ -263,12 +258,10 @@ class _MediaImportSourcePickerState
       _browseError = null;
       _isBrowsing = true;
     });
-    unawaited(
-      _fetchPage(
-        generation: generation,
-        libraryId: library.id,
-        parentRef: _parentRef,
-      ),
+    _fetchPage(
+      generation: generation,
+      libraryId: library.id,
+      parentRef: _parentRef,
     );
   }
 
@@ -333,7 +326,7 @@ class _MediaImportSourcePickerState
           key: const Key('media-import-picker-up-button'),
           icon: const Icon(Icons.arrow_upward_rounded),
           tooltip: l10n.widgetMediaImportGoUp,
-          onPressed: canGoUp ? () => unawaited(_browseParent()) : null,
+          onPressed: canGoUp ? _browseParent : null,
         ),
         SizedBox(width: context.appSpacing.sm),
         Expanded(
@@ -396,7 +389,7 @@ class _MediaImportSourcePickerState
           selected: identical(entry, _selectedEntry),
           canSelect: !entry.isDirectory && widget.allowFileSource,
           onTap: entry.isDirectory
-              ? () => unawaited(_browseFolder(entry))
+              ? () => _browseFolder(entry)
               : () => _selectFile(entry),
         );
       },
@@ -422,7 +415,7 @@ class _MediaImportSourcePickerState
                 ? l10n.widgetMediaImportLoadMore
                 : l10n.widgetMediaImportRetryLoad,
             size: AppButtonSize.small,
-            onPressed: () => unawaited(_loadMore()),
+            onPressed: _loadMore,
           ),
         ],
       ),
@@ -444,14 +437,13 @@ class _MediaImportSourcePickerState
           key: const Key('media-import-picker-source-disposition-select'),
           label: l10n.widgetMediaImportDispositionLabel,
           value: selectedDisposition,
-          items: dispositions
-              .map(
-                (disposition) => DropdownMenuItem<SourceDisposition>(
-                  value: disposition,
-                  child: Text(disposition.labelWith(l10n: l10n)),
-                ),
-              )
-              .toList(growable: false),
+          items: [
+            for (final disposition in dispositions)
+              DropdownMenuItem<SourceDisposition>(
+                value: disposition,
+                child: Text(disposition.labelWith(l10n: l10n)),
+              ),
+          ],
           onChanged: (value) {
             if (value != null) widget.onSourceDispositionChanged(value);
           },

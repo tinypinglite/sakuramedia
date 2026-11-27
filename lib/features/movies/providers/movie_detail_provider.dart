@@ -230,16 +230,14 @@ class MovieDetail extends Notifier<MovieDetailState> {
       for (final change in changes) change.movieNumber: change.isSubscribed,
     };
     var changed = false;
-    final similarMovies = state.similarMovies
-        .map((movie) {
-          final isSubscribed = statuses[movie.movieNumber];
-          if (isSubscribed == null || isSubscribed == movie.isSubscribed) {
-            return movie;
-          }
-          changed = true;
-          return movie.copyWithSubscriptionStatus(isSubscribed);
-        })
-        .toList(growable: false);
+    final similarMovies = state.similarMovies.map((movie) {
+      final isSubscribed = statuses[movie.movieNumber];
+      if (isSubscribed == null || isSubscribed == movie.isSubscribed) {
+        return movie;
+      }
+      changed = true;
+      return movie.copyWithSubscriptionStatus(isSubscribed);
+    }).toList();
     if (changed) {
       state = state.copyWith(similarMovies: similarMovies);
     }
@@ -267,7 +265,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
           .getSimilarMovies(movieNumber: movieNumber, limit: 15);
       if (!ref.mounted) return;
       state = state.copyWith(
-        similarMovies: movies.take(15).toList(growable: false),
+        similarMovies: movies.take(15).toList(),
         similarMoviesErrorMessage: null,
       );
     } catch (_) {

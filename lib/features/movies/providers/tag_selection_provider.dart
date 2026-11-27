@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -122,20 +120,17 @@ class TagSelectionState {
     final byId = <int, TagListItemDto>{
       for (final tag in allTags) tag.tagId: tag,
     };
-    return List<TagListItemDto>.unmodifiable(
-      selectedTagIds.map((id) => byId[id]).whereType<TagListItemDto>(),
-    );
+    return [for (final id in selectedTagIds) ?byId[id]];
   }
 
   /// 按搜索词过滤后的标签云数据，不做数量截断；收起态由面板按数量裁剪。
   List<TagListItemDto> get filteredTags {
     final keyword = searchQuery.trim().toLowerCase();
-    if (keyword.isEmpty) {
-      return allTags;
-    }
-    return List<TagListItemDto>.unmodifiable(
-      allTags.where((tag) => tag.name.toLowerCase().contains(keyword)),
-    );
+    if (keyword.isEmpty) return allTags;
+    return [
+      for (final tag in allTags)
+        if (tag.name.toLowerCase().contains(keyword)) tag,
+    ];
   }
 
   TagSelectionState copyWith({
@@ -149,10 +144,8 @@ class TagSelectionState {
     TagMatchMode? matchMode,
   }) {
     return TagSelectionState(
-      allTags: List<TagListItemDto>.unmodifiable(allTags ?? this.allTags),
-      selectedTagIds: List<int>.unmodifiable(
-        selectedTagIds ?? this.selectedTagIds,
-      ),
+      allTags: allTags ?? this.allTags,
+      selectedTagIds: selectedTagIds ?? this.selectedTagIds,
       isLoading: isLoading ?? this.isLoading,
       hasLoadedOnce: hasLoadedOnce ?? this.hasLoadedOnce,
       errorMessage: identical(errorMessage, _tagSelectionUnset)

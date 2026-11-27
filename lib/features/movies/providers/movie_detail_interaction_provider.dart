@@ -132,17 +132,14 @@ class MovieDetailInteractionState {
   }
 
   List<MovieMediaItemDto> resolveMediaItems(MovieDetailDto movie) {
-    if (pointOverrides.isEmpty) {
-      return movie.mediaItems;
-    }
-    return movie.mediaItems
-        .map((item) {
-          final pointsOverride = pointOverrides[item.mediaId];
-          return pointsOverride == null
-              ? item
-              : item.copyWith(points: pointsOverride);
-        })
-        .toList(growable: false);
+    if (pointOverrides.isEmpty) return movie.mediaItems;
+    return [
+      for (final item in movie.mediaItems)
+        if (pointOverrides[item.mediaId] case final points?)
+          item.copyWith(points: points)
+        else
+          item,
+    ];
   }
 
   MovieDetailDerived derive(MovieDetailDto movie) {
@@ -393,7 +390,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
         mediaItem.mediaId,
         mediaItem.points
             .where((candidate) => candidate.pointId != existingPoint.pointId)
-            .toList(growable: false),
+            .toList(),
       );
       return MovieDetailActionResult.success(_l10n.moviePageMarkRemoved);
     } catch (error) {
@@ -471,16 +468,14 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   Future<MovieDetailActionResult> toggleFavorite({
     required MovieDetailDto movie,
     required bool isFavorite,
-  }) {
+  }) async {
     if (state.isActionLocked) {
-      return Future<MovieDetailActionResult>.value(
-        const MovieDetailActionResult.ignored(),
-      );
+      return const MovieDetailActionResult.ignored();
     }
     final playlistId = movie.favoritePlaylistId;
     if (playlistId == null) {
-      return Future<MovieDetailActionResult>.value(
-        MovieDetailActionResult.warning(_l10n.moviePageFavoriteListNotReady),
+      return MovieDetailActionResult.warning(
+        _l10n.moviePageFavoriteListNotReady,
       );
     }
     return _runLockedAction(

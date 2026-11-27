@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -102,8 +100,8 @@ class RankingFilterState {
       errorMessage: identical(errorMessage, _sentinel)
           ? this.errorMessage
           : errorMessage as String?,
-      sources: List<RankingSourceDto>.unmodifiable(sources ?? this.sources),
-      boards: List<RankingBoardDto>.unmodifiable(boards ?? this.boards),
+      sources: sources ?? this.sources,
+      boards: boards ?? this.boards,
       selectedSource: identical(selectedSource, _sentinel)
           ? this.selectedSource
           : selectedSource as RankingSourceDto?,
@@ -156,10 +154,9 @@ class RankingSummaryState
       initialErrorMessage: identical(initialErrorMessage, _sentinel)
           ? this.initialErrorMessage
           : initialErrorMessage as String?,
-      subscriptionUpdatingMovieNumbers: Set<String>.unmodifiable(
-        subscriptionUpdatingMovieNumbers ??
-            this.subscriptionUpdatingMovieNumbers,
-      ),
+      subscriptionUpdatingMovieNumbers:
+          subscriptionUpdatingMovieNumbers ??
+          this.subscriptionUpdatingMovieNumbers,
     );
   }
 
@@ -259,7 +256,7 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
       if (current == null) return;
       final sanitized = current.filters.withoutStatsFeatures();
       if (!identical(sanitized, current.filters)) {
-        unawaited(_applyFiltersAndReload(current, sanitized));
+        _applyFiltersAndReload(current, sanitized);
       }
     });
 
@@ -356,11 +353,11 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
     });
   }
 
-  Future<void> selectSource(RankingSourceDto source) {
+  Future<void> selectSource(RankingSourceDto source) async {
     final current = state.value;
     if (current == null ||
         source.sourceKey == current.filters.selectedSource?.sourceKey) {
-      return Future<void>.value();
+      return;
     }
     final filters = current.filters.copyWith(
       isLoading: true,
@@ -430,70 +427,54 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
     }
   }
 
-  Future<void> selectBoard(RankingBoardDto board) {
+  Future<void> _updateFilter(
+    bool Function(RankingFilterState filters) isSame,
+    RankingFilterState Function(RankingFilterState filters) buildNext,
+  ) async {
     final current = state.value;
     if (current == null ||
         current.filters.isLoading ||
-        board.boardKey == current.filters.selectedBoard?.boardKey) {
-      return Future<void>.value();
+        isSame(current.filters)) {
+      return;
     }
     return _applyFiltersAndReload(
       current,
-      current.filters.copyWith(
-        errorMessage: null,
-        selectedBoard: board,
-        selectedPeriod: _defaultPeriod(board),
-      ),
+      _sanitize(buildNext(current.filters)),
     );
   }
 
-  Future<void> selectPeriod(String period) {
-    final current = state.value;
-    if (current == null ||
-        current.filters.isLoading ||
-        period == current.filters.selectedPeriod) {
-      return Future<void>.value();
-    }
-    return _applyFiltersAndReload(
-      current,
-      current.filters.copyWith(errorMessage: null, selectedPeriod: period),
-    );
-  }
+  Future<void> selectBoard(RankingBoardDto board) => _updateFilter(
+    (filters) => board.boardKey == filters.selectedBoard?.boardKey,
+    (filters) => filters.copyWith(
+      errorMessage: null,
+      selectedBoard: board,
+      selectedPeriod: _defaultPeriod(board),
+    ),
+  );
 
-  Future<void> selectInteraction(MovieInteractionFilter interaction) {
-    final current = state.value;
-    if (current == null ||
-        current.filters.isLoading ||
-        interaction.matches(current.filters.interaction)) {
-      return Future<void>.value();
-    }
-    return _applyFiltersAndReload(
-      current,
-      _sanitize(
-        current.filters.copyWith(errorMessage: null, interaction: interaction),
-      ),
-    );
-  }
+  Future<void> selectPeriod(String period) => _updateFilter(
+    (filters) => period == filters.selectedPeriod,
+    (filters) => filters.copyWith(errorMessage: null, selectedPeriod: period),
+  );
 
-  Future<void> selectSort(RankingSortField? field, SortDirection direction) {
-    final current = state.value;
-    if (current == null ||
-        current.filters.isLoading ||
-        (field == current.filters.selectedSortField &&
-            direction == current.filters.selectedSortDirection)) {
-      return Future<void>.value();
-    }
-    return _applyFiltersAndReload(
-      current,
-      _sanitize(
-        current.filters.copyWith(
+  Future<void> selectInteraction(MovieInteractionFilter interaction) =>
+      _updateFilter(
+        (filters) => interaction.matches(filters.interaction),
+        (filters) =>
+            filters.copyWith(errorMessage: null, interaction: interaction),
+      );
+
+  Future<void> selectSort(RankingSortField? field, SortDirection direction) =>
+      _updateFilter(
+        (filters) =>
+            field == filters.selectedSortField &&
+            direction == filters.selectedSortDirection,
+        (filters) => filters.copyWith(
           errorMessage: null,
           selectedSortField: field,
           selectedSortDirection: direction,
         ),
-      ),
-    );
-  }
+      );
 
   @override
   Future<String?> refresh() async {
@@ -508,11 +489,9 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
     return state.value?.paged.filterUpdate.errorMessage;
   }
 
-  Future<void> retryFilter() {
+  Future<void> retryFilter() async {
     final current = state.value;
-    if (current == null) {
-      return Future<void>.value();
-    }
+    if (current == null) return;
     final source = current.filters.selectedSource;
     if (source != null &&
         (current.filters.selectedBoard == null ||
@@ -526,17 +505,15 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
         (requestId) => _loadSource(requestId, source),
       );
     }
-    if (current.filters.isLoading) return Future<void>.value();
+    if (current.filters.isLoading) return;
     _setPending(current, filterUpdate: const FilterUpdateState.loading());
     return _filterRequests.runNow(_reloadItems);
   }
 
   @override
-  Future<void> loadMore() {
+  Future<void> loadMore() async {
     final current = state.value;
-    if (current != null && !current.paged.filterUpdate.isIdle) {
-      return Future<void>.value();
-    }
+    if (current != null && !current.paged.filterUpdate.isIdle) return;
     return super.loadMore();
   }
 

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_thumbnail_provider.dart';
@@ -145,9 +143,7 @@ class MediaThumbnailTab extends ConsumerWidget {
         controller.selectIndex(index);
         showMoviePlotPreviewOverlay(
           context: context,
-          plotImages: thumbnails
-              .map((item) => item.image)
-              .toList(growable: false),
+          plotImages: [for (final item in thumbnails) item.image],
           initialIndex: index,
           onRequestImageMenu: onThumbnailMenuRequested == null
               ? null
@@ -222,27 +218,23 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
     final clipTooltip = clipSelectionMode
         ? l10n.widgetMediaClipSelectionExit
         : l10n.widgetMediaClipSelectionEnter;
-    void pickInterval() => unawaited(
-      _pickOption(
-        context,
-        segment: 'interval',
-        title: l10n.widgetMediaThumbnailInterval,
-        options: MediaThumbnailTab._intervalOptions,
-        selectedValue: selectedIntervalSeconds,
-        labelBuilder: l10n.widgetMediaThumbnailSeconds,
-        onSelect: onSelectInterval,
-      ),
+    void pickInterval() => _pickOption(
+      context,
+      segment: 'interval',
+      title: l10n.widgetMediaThumbnailInterval,
+      options: MediaThumbnailTab._intervalOptions,
+      selectedValue: selectedIntervalSeconds,
+      labelBuilder: l10n.widgetMediaThumbnailSeconds,
+      onSelect: onSelectInterval,
     );
-    void pickColumns() => unawaited(
-      _pickOption(
-        context,
-        segment: 'columns',
-        title: l10n.widgetMediaThumbnailColumns,
-        options: MediaThumbnailTab._columnOptions,
-        selectedValue: selectedColumns,
-        labelBuilder: l10n.widgetMediaThumbnailColumnCount,
-        onSelect: onSelectColumns,
-      ),
+    void pickColumns() => _pickOption(
+      context,
+      segment: 'columns',
+      title: l10n.widgetMediaThumbnailColumns,
+      options: MediaThumbnailTab._columnOptions,
+      selectedValue: selectedColumns,
+      labelBuilder: l10n.widgetMediaThumbnailColumnCount,
+      onSelect: onSelectColumns,
     );
 
     if (glassChrome) {

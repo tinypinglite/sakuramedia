@@ -99,14 +99,14 @@ class DuplicateMedia
     final group = now.items[groupIndex];
     final remainingItems = group.mediaItems
         .where((item) => item.id != mediaId)
-        .toList(growable: false);
+        .toList();
     final nextItems = List<DuplicateMediaGroupDto>.of(now.items);
     if (remainingItems.length < 2) {
       nextItems.removeAt(groupIndex);
       final nextTotal = (now.total - 1).clamp(0, 1 << 30).toInt();
       state = AsyncData(
         now.copyWith(
-          items: List<DuplicateMediaGroupDto>.unmodifiable(nextItems),
+          items: nextItems,
           total: nextTotal,
           hasMore: nextItems.length < nextTotal,
         ),
@@ -119,9 +119,7 @@ class DuplicateMedia
       mediaCount: remainingItems.length,
       mediaItems: remainingItems,
     );
-    state = AsyncData(
-      now.copyWith(items: List<DuplicateMediaGroupDto>.unmodifiable(nextItems)),
-    );
+    state = AsyncData(now.copyWith(items: nextItems));
     await refresh();
   }
 }

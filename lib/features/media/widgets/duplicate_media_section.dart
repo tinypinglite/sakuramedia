@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
@@ -148,7 +146,7 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
           first.isJav && first.movieNumber != null && onOpenMovieDetail != null
           ? () => onOpenMovieDetail(context, first.movieNumber!)
           : null,
-      onDelete: (item) => unawaited(_deleteMedia(group, item)),
+      onDelete: (item) => _deleteMedia(group, item),
       selectedIds: _selection.selectionMode ? _selection.selectedIds : null,
       onToggle: _selection.toggle,
       itemSupplement: (item) {
@@ -254,16 +252,15 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
           initialErrorMessage: l10n.errorDuplicateMediaLoadFailed,
           emptyMessage: l10n.mediaListDuplicateEmpty,
           initialRetryKey: Key('$keyPrefix-duplicate-initial-retry-button'),
-          onReload: () => unawaited(ref.read(provider.notifier).reload()),
-          onLoadMore: () => unawaited(ref.read(provider.notifier).loadMore()),
+          onReload: () => ref.read(provider.notifier).reload(),
+          onLoadMore: () => ref.read(provider.notifier).loadMore(),
           watchFooter: (ref) => ref.watch(
             duplicateMediaProvider(
               kind,
             ).select((s) => pagedLoadMoreFooterSnapshot(s.value)),
           ),
-          footerLoadMore: (ref) => unawaited(
-            ref.read(duplicateMediaProvider(kind).notifier).loadMore(),
-          ),
+          footerLoadMore: (ref) =>
+              ref.read(duplicateMediaProvider(kind).notifier).loadMore(),
         ),
       ),
     );
@@ -407,9 +404,7 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
               icon: Icons.refresh_rounded,
               label: refreshLabel,
               enabled: !header.isInitialLoading,
-              onTap: header.isInitialLoading
-                  ? () {}
-                  : () => unawaited(widget.onRefresh()),
+              onTap: header.isInitialLoading ? () {} : widget.onRefresh,
             ),
           ],
         ),

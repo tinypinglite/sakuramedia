@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
@@ -90,16 +88,14 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
     required this.itemsOf,
   }) {
     _selection = SelectionController<int>(
-      orderedIds: () => currentGroups()
-          .expand(itemsOf)
-          .map((item) => item.id)
-          .toList(growable: false),
+      orderedIds: () => [
+        for (final group in currentGroups())
+          for (final item in itemsOf(group)) item.id,
+      ],
       policy: SelectionPolicy<int>(
         canSelect: (id, selected) {
           for (final group in currentGroups()) {
-            final ids = itemsOf(
-              group,
-            ).map((item) => item.id).toList(growable: false);
+            final ids = [for (final item in itemsOf(group)) item.id];
             if (!ids.contains(id)) continue;
             final selectedInGroup = ids.where(selected.contains).length;
             return selectedInGroup < ids.length - 1;
@@ -168,7 +164,7 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
       context,
       ref,
       operation: BatchOperationType.mediaDelete,
-      ids: targets.toList(growable: false),
+      ids: targets.toList(),
     );
     if (!context.mounted) return;
     _deleting = false;
@@ -211,7 +207,7 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
           label: l10n.mediaListBatchDeleteSelected,
           icon: Icons.delete_outline_rounded,
           foregroundColor: context.appTextPalette.error,
-          onTap: canAct ? () => unawaited(onDeleteSelected()) : null,
+          onTap: canAct ? onDeleteSelected : null,
         ),
       ],
     );
@@ -232,7 +228,7 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
           icon: const Icon(Icons.delete_outline_rounded),
           variant: AppButtonVariant.danger,
           isLoading: _deleting,
-          onPressed: canAct ? () => unawaited(onDeleteSelected()) : null,
+          onPressed: canAct ? onDeleteSelected : null,
         ),
       ],
     );

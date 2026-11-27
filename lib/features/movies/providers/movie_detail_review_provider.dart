@@ -4,11 +4,9 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
 
-/// 影片评论区状态（自写分页，非 `PagedAsyncNotifierMixin`）。排序切换同步更新
-/// 选中态、保留旧评论并通过共享防抖器刷新第一页。迁移前对应
-/// `MovieDetailReviewController extends ChangeNotifier with DisposeSafeNotifier`,
-/// 由 `movie_detail_inspector_panel.dart` initState 里 new 出。
+/// 影片评论区状态。排序切换同步更新选中态、保留旧评论并通过共享防抖器刷新第一页。
 @immutable
 class MovieDetailReviewState {
   const MovieDetailReviewState({
@@ -98,21 +96,28 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
 
   static const int _pageSize = 20;
 
-  bool _isDisposed = false;
   int _contentGeneration = 0;
   late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();
 
+  AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
+
   @override
   MovieDetailReviewState build() {
-    ref.onDispose(() {
-      _isDisposed = true;
-      _filterRequests.dispose();
-    });
+    ref.onDispose(_filterRequests.dispose);
     return MovieDetailReviewState.initial;
   }
 
+  Future<List<MovieReviewDto>> _fetchPage(int page, MovieReviewSort sort) => ref
+      .read(moviesApiProvider)
+      .getMovieReviews(
+        movieNumber: movieNumber,
+        page: page,
+        pageSize: _pageSize,
+        sort: sort,
+      );
+
   Future<void> loadInitial() async {
-    if (_isDisposed || state.isInitialLoading) return;
+    if (!ref.mounted || state.isInitialLoading) return;
 
     _filterRequests.cancel();
     final generation = ++_contentGeneration;
@@ -126,15 +131,8 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
     );
 
     try {
-      final reviews = await ref
-          .read(moviesApiProvider)
-          .getMovieReviews(
-            movieNumber: movieNumber,
-            page: 1,
-            pageSize: _pageSize,
-            sort: sort,
-          );
-      if (_isDisposed ||
+      final reviews = await _fetchPage(1, sort);
+      if (!ref.mounted ||
           generation != _contentGeneration ||
           state.sort != sort) {
         return;
@@ -146,25 +144,25 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
         initialErrorMessage: null,
       );
     } catch (error) {
-      if (_isDisposed || generation != _contentGeneration) return;
+      if (!ref.mounted || generation != _contentGeneration) return;
       state = state.copyWith(
         items: const <MovieReviewDto>[],
         loadedPage: 0,
         hasNextPage: true,
         initialErrorMessage: ref.apiErrorMessage(
           error,
-          fallback: ref.read(appLocalizationsProvider).errorReviewLoadFailed,
+          fallback: _l10n.errorReviewLoadFailed,
         ),
       );
     } finally {
-      if (!_isDisposed && generation == _contentGeneration) {
+      if (ref.mounted && generation == _contentGeneration) {
         state = state.copyWith(isInitialLoading: false, hasLoaded: true);
       }
     }
   }
 
-  Future<void> setSort(MovieReviewSort nextSort) {
-    if (_isDisposed || state.sort == nextSort) return Future<void>.value();
+  Future<void> setSort(MovieReviewSort nextSort) async {
+    if (!ref.mounted || state.sort == nextSort) return;
     _contentGeneration++;
     state = state.copyWith(
       sort: nextSort,
@@ -175,8 +173,8 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
     return _filterRequests.schedule(_loadSortedFirstPage);
   }
 
-  Future<void> retrySort() {
-    if (_isDisposed) return Future<void>.value();
+  Future<void> retrySort() async {
+    if (!ref.mounted) return;
     _contentGeneration++;
     state = state.copyWith(
       isLoadingMore: false,
@@ -188,18 +186,11 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
 
   Future<void> _loadSortedFirstPage(int requestId) async {
     final sort = state.sort;
-    if (_isDisposed || !_filterRequests.isCurrent(requestId)) return;
+    if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
     state = state.copyWith(filterUpdate: const FilterUpdateState.loading());
     try {
-      final reviews = await ref
-          .read(moviesApiProvider)
-          .getMovieReviews(
-            movieNumber: movieNumber,
-            page: 1,
-            pageSize: _pageSize,
-            sort: sort,
-          );
-      if (_isDisposed ||
+      final reviews = await _fetchPage(1, sort);
+      if (!ref.mounted ||
           !_filterRequests.isCurrent(requestId) ||
           state.sort != sort) {
         return;
@@ -215,16 +206,14 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
         filterUpdate: const FilterUpdateState.idle(),
       );
     } catch (error) {
-      if (_isDisposed || !_filterRequests.isCurrent(requestId)) return;
+      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
       state = state.copyWith(
         hasLoaded: true,
         isInitialLoading: false,
         filterUpdate: FilterUpdateState.failed(
           ref.apiErrorMessage(
             error,
-            fallback: ref
-                .read(appLocalizationsProvider)
-                .errorReviewFilterUpdateFailed,
+            fallback: _l10n.errorReviewFilterUpdateFailed,
           ),
         ),
       );
@@ -232,7 +221,7 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
   }
 
   Future<void> loadMore() async {
-    if (_isDisposed ||
+    if (!ref.mounted ||
         state.isInitialLoading ||
         state.isLoadingMore ||
         !state.filterUpdate.isIdle ||
@@ -247,15 +236,8 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
     final sort = state.sort;
     final nextPage = state.loadedPage + 1;
     try {
-      final reviews = await ref
-          .read(moviesApiProvider)
-          .getMovieReviews(
-            movieNumber: movieNumber,
-            page: nextPage,
-            pageSize: _pageSize,
-            sort: sort,
-          );
-      if (_isDisposed ||
+      final reviews = await _fetchPage(nextPage, sort);
+      if (!ref.mounted ||
           generation != _contentGeneration ||
           state.sort != sort) {
         return;
@@ -271,17 +253,15 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
         );
       }
     } catch (error) {
-      if (_isDisposed || generation != _contentGeneration) return;
+      if (!ref.mounted || generation != _contentGeneration) return;
       state = state.copyWith(
         loadMoreErrorMessage: ref.apiErrorMessage(
           error,
-          fallback: ref
-              .read(appLocalizationsProvider)
-              .errorReviewLoadMoreFailed,
+          fallback: _l10n.errorReviewLoadMoreFailed,
         ),
       );
     } finally {
-      if (!_isDisposed && generation == _contentGeneration) {
+      if (ref.mounted && generation == _contentGeneration) {
         state = state.copyWith(isLoadingMore: false);
       }
     }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
@@ -59,7 +57,7 @@ class MediaBrowseHeader extends ConsumerWidget {
   }
 
   void _applyFilter(WidgetRef ref, MediaBrowseFilterState next) {
-    unawaited(ref.read(mediaBrowseProvider.notifier).applyFilterState(next));
+    ref.read(mediaBrowseProvider.notifier).applyFilterState(next);
   }
 
   void _resetFilter(WidgetRef ref) {
@@ -92,12 +90,6 @@ class MediaBrowseHeader extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref, {
     required MediaBrowseFilterState filter,
-    required bool useDrawer,
-    required bool glassGrouped,
-    required bool iconOnly,
-    required Key triggerKey,
-    Key? panelKey,
-    Key? drawerKey,
   }) {
     final l10n = AppLocalizations.of(context);
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
@@ -114,12 +106,14 @@ class MediaBrowseHeader extends ConsumerWidget {
       allowDefaultOption: true,
       defaultOptionLabel: l10n.widgetMediaSortDefault,
       directionVisibleWhen: (field) => field != null,
-      useDrawer: useDrawer,
-      glassGrouped: glassGrouped,
-      iconOnly: iconOnly,
-      triggerKey: triggerKey,
-      panelKey: panelKey,
-      drawerKey: drawerKey,
+      useDrawer: mobile,
+      glassGrouped: !mobile,
+      iconOnly: mobile,
+      triggerKey: mobile
+          ? Key('$keyPrefix-sort-trigger')
+          : const Key('media-management-sort-trigger'),
+      panelKey: mobile ? null : const Key('media-management-sort-panel'),
+      drawerKey: mobile ? Key('$keyPrefix-sort-drawer') : null,
       fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
       directionKeyBuilder: (value) =>
           Key('$keyPrefix-sort-direction-${value.name}'),
@@ -142,17 +136,16 @@ class MediaBrowseHeader extends ConsumerWidget {
         currentState != null && currentState.paged.items.isNotEmpty;
     final filter = currentState?.filter ?? MediaBrowseFilterState.initial;
     final isInitialLoading = asyncState.isLoading && !asyncState.hasValue;
-    final loadedIds =
-        currentState?.paged.items
-            .map((item) => item.id)
-            .toList(growable: false) ??
-        const <int>[];
+    final loadedIds = [
+      for (final item
+          in currentState?.paged.items ?? const <MediaListItemDto>[])
+        item.id,
+    ];
     final allLoadedSelected = selection.isAllSelected(loadedIds);
     final filterUpdate =
         currentState?.paged.filterUpdate ?? const FilterUpdateState.idle();
-    void retryFilter() =>
-        unawaited(ref.read(mediaBrowseProvider.notifier).retryFilter());
-    void refresh() => unawaited((onRefresh ?? () => _defaultRefresh(ref))());
+    void retryFilter() => ref.read(mediaBrowseProvider.notifier).retryFilter();
+    void refresh() => (onRefresh ?? () => _defaultRefresh(ref))();
 
     if (selection.active) {
       if (mobile) {
@@ -262,16 +255,7 @@ class MediaBrowseHeader extends ConsumerWidget {
             ),
           ),
           if (!searchExpanded) ...[
-            _buildSortButton(
-              context,
-              ref,
-              filter: filter,
-              useDrawer: true,
-              glassGrouped: false,
-              iconOnly: true,
-              triggerKey: Key('$keyPrefix-sort-trigger'),
-              drawerKey: Key('$keyPrefix-sort-drawer'),
-            ),
+            _buildSortButton(context, ref, filter: filter),
             AppGlassIconButton(
               key: Key('$keyPrefix-refresh-button'),
               tooltip: isInitialLoading
@@ -324,16 +308,7 @@ class MediaBrowseHeader extends ConsumerWidget {
             : <Widget>[
                 AppGlassHeaderGroup(
                   children: <Widget>[
-                    _buildSortButton(
-                      context,
-                      ref,
-                      filter: filter,
-                      useDrawer: false,
-                      glassGrouped: true,
-                      iconOnly: false,
-                      triggerKey: const Key('media-management-sort-trigger'),
-                      panelKey: const Key('media-management-sort-panel'),
-                    ),
+                    _buildSortButton(context, ref, filter: filter),
                     if (hasItems)
                       AppGlassHeaderButton(
                         key: const Key(

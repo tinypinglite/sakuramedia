@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
@@ -53,13 +51,11 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final movieNumber = widget.movieNumber;
-      unawaited(ref.read(movieDetailProvider(movieNumber).notifier).load());
-      unawaited(ref.read(movieClipsProvider(movieNumber).notifier).load());
-      unawaited(
-        ref
-            .read(movieDetailInteractionProvider(movieNumber).notifier)
-            .loadMovieCollectionStatus(),
-      );
+      ref.read(movieDetailProvider(movieNumber).notifier).load();
+      ref.read(movieClipsProvider(movieNumber).notifier).load();
+      ref
+          .read(movieDetailInteractionProvider(movieNumber).notifier)
+          .loadMovieCollectionStatus();
     });
   }
 
@@ -129,7 +125,18 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
       );
     }
 
-    final transition = _MovieDetailStateTransition(child: child);
+    final transition = AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : context.appMotion.slow,
+      switchInCurve: context.appMotion.standard,
+      switchOutCurve: Curves.easeIn,
+      layoutBuilder: (currentChild, previousChildren) => Stack(
+        fit: StackFit.expand,
+        children: <Widget>[...previousChildren, ?currentChild],
+      ),
+      child: child,
+    );
     if (!widget.mobile) return transition;
     return ColoredBox(
       key: const Key('mobile-movie-detail-page-surface'),
@@ -190,7 +197,7 @@ class _MovieDetailBody extends StatelessWidget {
           ),
         ),
       if (movie.playlists.isNotEmpty)
-        _MoviePlaylistMembership(playlists: movie.playlists),
+        _buildPlaylistMembership(context, l10n, movie.playlists),
       ..._buildInlineMetaItems(
         context,
         movie,
@@ -208,18 +215,17 @@ class _MovieDetailBody extends StatelessWidget {
           title: l10n.moviePageSectionTags,
           child: MovieDetailPillWrap(
             emptyMessage: l10n.movieWidgetNoTags,
-            items: movie.tags
-                .map(
-                  (tag) => MovieDetailPillItem(
-                    label: tag.name,
-                    onTap: () =>
-                        (mobile
-                                ? MobileRoutes.tagMovies(tagId: tag.tagId)
-                                : DesktopRoutes.tagMovies(tagId: tag.tagId))
-                            .push(context),
-                  ),
-                )
-                .toList(growable: false),
+            items: [
+              for (final tag in movie.tags)
+                MovieDetailPillItem(
+                  label: tag.name,
+                  onTap: () =>
+                      (mobile
+                              ? MobileRoutes.tagMovies(tagId: tag.tagId)
+                              : DesktopRoutes.tagMovies(tagId: tag.tagId))
+                          .push(context),
+                ),
+            ],
           ),
         ),
       MovieActorSection(
@@ -252,12 +258,7 @@ class _MovieDetailBody extends StatelessWidget {
 
     return Stack(
       children: [
-        Positioned.fill(
-          child: _MovieDetailBackground(
-            url: previewUrl,
-            baseColor: surfaceColor,
-          ),
-        ),
+        Positioned.fill(child: _buildBackground(context)),
         Positioned.fill(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -336,16 +337,36 @@ class _MovieDetailBody extends StatelessWidget {
       ],
     );
   }
-}
 
-class _MoviePlaylistMembership extends StatelessWidget {
-  const _MoviePlaylistMembership({required this.playlists});
+  Widget _buildBackground(BuildContext context) {
+    if (!_hasCover) return ColoredBox(color: surfaceColor);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: surfaceColor),
+        MaskedImage(
+          url: previewUrl!,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          memCacheWidth: MovieDetailVeil.backgroundDecodeWidth,
+          filterQuality: FilterQuality.high,
+          placeholderColor: surfaceColor,
+          animateReveal: false,
+        ),
+        ColoredBox(
+          color: surfaceColor.withValues(
+            alpha: MovieDetailVeil.veilAlphaFor(Theme.of(context).brightness),
+          ),
+        ),
+      ],
+    );
+  }
 
-  final List<MoviePlaylistSummaryDto> playlists;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  Widget _buildPlaylistMembership(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<MoviePlaylistSummaryDto> playlists,
+  ) {
     final style = context.appText.captionMuted;
     return LayoutBuilder(
       builder: (context, constraints) => Padding(
@@ -431,7 +452,7 @@ List<Widget> _buildInlineMetaItems(
         value: movie.metadataSourceName!,
         onTap: null,
       ),
-  ].where((item) => item.value.isNotEmpty).toList(growable: false);
+  ].where((item) => item.value.isNotEmpty).toList();
 
   if (items.isEmpty) return const <Widget>[];
   return <Widget>[
@@ -514,38 +535,6 @@ double _resolveHeroHeight(
   return (viewportHeight * 0.42).clamp(260.0, 440.0).toDouble();
 }
 
-class _MovieDetailBackground extends StatelessWidget {
-  const _MovieDetailBackground({required this.url, required this.baseColor});
-
-  final String? url;
-  final Color baseColor;
-
-  @override
-  Widget build(BuildContext context) {
-    if (url == null || url!.isEmpty) return ColoredBox(color: baseColor);
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ColoredBox(color: baseColor),
-        MaskedImage(
-          url: url!,
-          fit: BoxFit.cover,
-          alignment: Alignment.center,
-          memCacheWidth: MovieDetailVeil.backgroundDecodeWidth,
-          filterQuality: FilterQuality.high,
-          placeholderColor: baseColor,
-          animateReveal: false,
-        ),
-        ColoredBox(
-          color: baseColor.withValues(
-            alpha: MovieDetailVeil.veilAlphaFor(Theme.of(context).brightness),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class MovieDetailErrorState extends StatelessWidget {
   const MovieDetailErrorState({
     super.key,
@@ -562,29 +551,6 @@ class MovieDetailErrorState extends StatelessWidget {
       title: AppLocalizations.of(context).baseActionFailed,
       message: message,
       onRetry: onRetry,
-    );
-  }
-}
-
-class _MovieDetailStateTransition extends StatelessWidget {
-  const _MovieDetailStateTransition({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : context.appMotion.slow;
-    return AnimatedSwitcher(
-      duration: duration,
-      switchInCurve: context.appMotion.standard,
-      switchOutCurve: Curves.easeIn,
-      layoutBuilder: (currentChild, previousChildren) => Stack(
-        fit: StackFit.expand,
-        children: <Widget>[...previousChildren, ?currentChild],
-      ),
-      child: child,
     );
   }
 }

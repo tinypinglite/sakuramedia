@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -88,9 +86,7 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>> {
     if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
-    state = AsyncData(
-      current.where((tag) => tag.id != tagId).toList(growable: false),
-    );
+    state = AsyncData(current.where((tag) => tag.id != tagId).toList());
   }
 
   Future<void> triggerRetag() async {
@@ -103,7 +99,7 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>> {
     if (current == null) {
       // 列表还没加载成功（错误态）时无法就地合并；改为重新拉取，
       // 否则新建/编辑的结果会被静默丢弃，用户看不到自己刚存的规则。
-      unawaited(reload());
+      reload();
       return;
     }
     final index = current.indexWhere((item) => item.id == tag.id);
@@ -117,6 +113,6 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>> {
       final byCount = b.mediaCount.compareTo(a.mediaCount);
       return byCount != 0 ? byCount : a.name.compareTo(b.name);
     });
-    state = AsyncData(List<MediaTagDto>.unmodifiable(next));
+    state = AsyncData(next);
   }
 }

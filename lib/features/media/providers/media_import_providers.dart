@@ -60,17 +60,13 @@ class ImportMetadataMatch extends Notifier<ImportMetadataMatchState> {
   ImportMetadataMatch(this.key);
 
   final ImportMetadataMatchKey key;
-  bool _isDisposed = false;
 
   @override
-  ImportMetadataMatchState build() {
-    ref.onDispose(() => _isDisposed = true);
-    return const ImportMetadataMatchState();
-  }
+  ImportMetadataMatchState build() => const ImportMetadataMatchState();
 
   Future<void> search(String movieNumber) async {
     final number = movieNumber.trim();
-    if (_isDisposed || state.isLoading || number.isEmpty) return;
+    if (!ref.mounted || state.isLoading || number.isEmpty) return;
     state = const ImportMetadataMatchState(isLoading: true, hasSearched: true);
     ImportMetadataSearchResponseDto? response;
     String? errorMessage;
@@ -87,7 +83,7 @@ class ImportMetadataMatch extends Notifier<ImportMetadataMatchState> {
           .read(appLocalizationsProvider)
           .mediaImportMetadataSearchFailed;
     }
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     state = ImportMetadataMatchState(
       hasSearched: true,
       response: response,

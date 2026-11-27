@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
@@ -22,15 +20,12 @@ enum _MovieCollectionFeatureMenuAction {
   blacklist,
 }
 
-class _MovieCollectionStatusLookupResult {
-  const _MovieCollectionStatusLookupResult({this.status, this.errorMessage});
+typedef _MovieCollectionStatusLookupResult = ({
+  MovieCollectionStatusDto? status,
+  String? errorMessage,
+});
 
-  final MovieCollectionStatusDto? status;
-  final String? errorMessage;
-}
-
-/// 列表页右键/长按菜单的便捷入口:免去各处重复的
-/// `unawaited(showMovieCollectionFeatureActionMenu(...))` 闭包。
+/// 列表页右键/长按菜单的便捷入口。
 ///
 /// [isSubscribed] 为 null 时菜单不显示"订阅/取消订阅"项;
 /// 传入布尔值时按当前状态显示"订阅影片" / "取消订阅"。
@@ -41,14 +36,12 @@ void requestMovieCollectionMenu(
   bool? isSubscribed,
   VoidCallback? onEnterSelection,
 }) {
-  unawaited(
-    showMovieCollectionFeatureActionMenu(
-      context: context,
-      movieNumber: movieNumber,
-      globalPosition: globalPosition,
-      isSubscribed: isSubscribed,
-      onEnterSelection: onEnterSelection,
-    ),
+  showMovieCollectionFeatureActionMenu(
+    context: context,
+    movieNumber: movieNumber,
+    globalPosition: globalPosition,
+    isSubscribed: isSubscribed,
+    onEnterSelection: onEnterSelection,
   );
 }
 
@@ -210,20 +203,16 @@ MovieCardHoverFeatureActions movieCardHoverFeatureActions(
   void Function(String movieNumber)? onBlacklisted,
 }) {
   return (
-    toggleCollectionType: (movie) => unawaited(
-      toggleMovieCollectionType(
-        context: context,
-        movieNumber: movie.movieNumber,
-      ),
+    toggleCollectionType: (movie) => toggleMovieCollectionType(
+      context: context,
+      movieNumber: movie.movieNumber,
     ),
-    blacklist: (movie) => unawaited(
-      blacklistMovie(
-        context: context,
-        movieNumber: movie.movieNumber,
-        onBlacklisted: onBlacklisted == null
-            ? null
-            : () => onBlacklisted(movie.movieNumber),
-      ),
+    blacklist: (movie) => blacklistMovie(
+      context: context,
+      movieNumber: movie.movieNumber,
+      onBlacklisted: onBlacklisted == null
+          ? null
+          : () => onBlacklisted(movie.movieNumber),
     ),
   );
 }
@@ -315,9 +304,10 @@ Future<_MovieCollectionStatusLookupResult> _lookupCollectionStatus({
     final status = await moviesApi.getMovieCollectionStatus(
       movieNumber: movieNumber,
     );
-    return _MovieCollectionStatusLookupResult(status: status);
+    return (status: status, errorMessage: null);
   } catch (error) {
-    return _MovieCollectionStatusLookupResult(
+    return (
+      status: null,
       errorMessage: apiErrorMessage(
         error,
         fallback: l10n.movieActionCollectionStatusLoadFailed,

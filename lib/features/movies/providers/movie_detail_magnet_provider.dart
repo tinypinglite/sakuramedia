@@ -58,7 +58,7 @@ class MovieDetailMagnetState {
       if (primary != 0) return primary;
       return (positions[left] ?? 0).compareTo(positions[right] ?? 0);
     });
-    return List<DownloadCandidateDto>.unmodifiable(sorted);
+    return sorted;
   }
 
   int _compare(DownloadCandidateDto left, DownloadCandidateDto right) {

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
@@ -360,24 +358,20 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
             derived.isBlacklisted ||
             isSubscriptionUpdating
         ? null
-        : () => unawaited(
-            toggleMovieDetailSubscription(
-              context,
-              ref,
-              movieNumber: widget.movieNumber,
-              isSubscribed: derived.isSubscribed,
-            ),
+        : () => toggleMovieDetailSubscription(
+            context,
+            ref,
+            movieNumber: widget.movieNumber,
+            isSubscribed: derived.isSubscribed,
           );
     final onFavoriteTap =
         placeholder || derived.isActionControlsLocked || isFavoriteUpdating
         ? null
-        : () => unawaited(
-            toggleMovieDetailFavorite(
-              context,
-              ref,
-              movie: movie,
-              isFavorite: isFavorite,
-            ),
+        : () => toggleMovieDetailFavorite(
+            context,
+            ref,
+            movie: movie,
+            isFavorite: isFavorite,
           );
     final onMoreActionsTap = placeholder || derived.isActionControlsLocked
         ? null
@@ -394,15 +388,13 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
 
     VoidCallback inspectorTap(MovieDetailInspectorPane pane) => placeholder
         ? () {}
-        : () => unawaited(
-            openMovieDetailInspector(
-              context,
-              ref,
-              movie: movie,
-              selectedMedia: selectedMedia,
-              pane: pane,
-              mobile: widget.mobile,
-            ),
+        : () => openMovieDetailInspector(
+            context,
+            ref,
+            movie: movie,
+            selectedMedia: selectedMedia,
+            pane: pane,
+            mobile: widget.mobile,
           );
 
     final keys = <Widget>[
@@ -438,13 +430,11 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
             : l10n.moviePagePlaylistManageAction,
         onTap: placeholder
             ? () {}
-            : () => unawaited(
-                openMovieDetailPlaylistPicker(
-                  context,
-                  ref,
-                  movie: movie,
-                  mobile: widget.mobile,
-                ),
+            : () => openMovieDetailPlaylistPicker(
+                context,
+                ref,
+                movie: movie,
+                mobile: widget.mobile,
               ),
         child: Icon(
           Icons.playlist_add_rounded,
@@ -496,7 +486,12 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
           color: secondary,
         ),
       ),
-      _InfoMoreKey(isUpdating: isMoreActionsUpdating, onTap: onMoreActionsTap),
+      _buildMoreKey(
+        context,
+        l10n: l10n,
+        isUpdating: isMoreActionsUpdating,
+        onTap: onMoreActionsTap,
+      ),
     ];
 
     return Column(
@@ -504,7 +499,10 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (onPlayTap != null || isPlayLoading)
-          _InfoPlayButton(
+          _buildPlayButton(
+            context,
+            l10n: l10n,
+            iconDuration: iconDuration,
             onPlayTap: isPlayLoading ? null : onPlayTap,
             isPlayLoading: isPlayLoading,
             playLabel: resumePosition == null ? null : l10n.baseResumeContinue,
@@ -530,9 +528,113 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
       ],
     );
   }
+
+  Widget _buildPlayButton(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required Duration iconDuration,
+    required VoidCallback? onPlayTap,
+    required bool isPlayLoading,
+    required String? playLabel,
+  }) {
+    final tokens = context.appComponentTokens;
+    final colorScheme = Theme.of(context).colorScheme;
+    final foreground = colorScheme.onPrimary;
+    final labelText = playLabel ?? l10n.movieWidgetPlay;
+
+    return Container(
+      height: tokens.buttonHeightMd,
+      decoration: BoxDecoration(
+        color: colorScheme.primary,
+        borderRadius: context.appRadius.pillBorder,
+      ),
+      child: AppInteractiveSurface(
+        enabled: onPlayTap != null,
+        key: const Key('movie-detail-hero-play-button'),
+        onTap: onPlayTap,
+        child: Center(
+          child: _InfoActionStateSwitcher(
+            duration: iconDuration,
+            child: isPlayLoading
+                ? AppInlineSpinner(
+                    key: const ValueKey<String>(
+                      'movie-detail-hero-play-loading',
+                    ),
+                    color: foreground,
+                  )
+                : Row(
+                    key: ValueKey<String>(
+                      'movie-detail-hero-play-idle-$labelText',
+                    ),
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.play_arrow_rounded,
+                        size: tokens.iconSizeSm,
+                        color: foreground,
+                      ),
+                      SizedBox(width: tokens.buttonGapMd),
+                      Text(
+                        labelText,
+                        style: context.appText.bodyMid.copyWith(
+                          color: foreground,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMoreKey(
+    BuildContext context, {
+    required AppLocalizations l10n,
+    required bool isUpdating,
+    required Future<void> Function(Offset globalPosition)? onTap,
+  }) {
+    final tokens = context.appComponentTokens;
+    final button = SizedBox(
+      key: const Key('movie-detail-hero-more-actions-button'),
+      height: tokens.buttonHeightMd,
+      child: Center(
+        child: isUpdating
+            ? AppInlineSpinner(
+                key: const Key('movie-detail-hero-more-actions-loading'),
+                color: context.appTextPalette.secondary,
+              )
+            : Icon(
+                Icons.more_horiz_rounded,
+                size: tokens.iconSizeSm,
+                color: context.appTextPalette.secondary,
+              ),
+      ),
+    );
+    final enabled = onTap != null && !isUpdating;
+    return Tooltip(
+      message: l10n.movieWidgetMoreActions,
+      child: enabled
+          ? AppInteractiveSurface(
+              onTap: () {},
+              onTapDown: (details) => onTap(details.globalPosition),
+              focusRingRadius: context.appRadius.smBorder,
+              child: button,
+            )
+          : button,
+    );
+  }
 }
 
 typedef _MetaItem = ({Key? key, IconData? icon, Color? iconColor, String text});
+
+_MetaItem _metaItem(
+  String text, {
+  Key? key,
+  IconData? icon,
+  Color? iconColor,
+}) => (key: key, icon: icon, iconColor: iconColor, text: text);
 
 MovieMediaProgressDto? _latestProgress(MovieDetailDto movie) {
   MovieMediaProgressDto? latest;
@@ -584,11 +686,9 @@ List<_MetaItem> _resolveMetaItems(
                   ? value.toDouble().toStringAsFixed(1)
                   : formatAppCompactCount(value.round());
               final unit = field?.unit?.trim() ?? '';
-              return (
+              return _metaItem(
+                '$label $formatted$unit',
                 key: Key('movie-detail-meta-stat-${entry.key}'),
-                icon: null,
-                iconColor: null,
-                text: '$label $formatted$unit',
               );
             })
       : const <_MetaItem>[];
@@ -596,40 +696,24 @@ List<_MetaItem> _resolveMetaItems(
   return <_MetaItem>[
     ...interactionItems,
     if (showStats && movie.heat > 0)
-      (
+      _metaItem(
+        formatAppCompactCount(movie.heat),
         key: const Key('movie-detail-meta-heat'),
         icon: Icons.local_fire_department_rounded,
         iconColor: colors.movieDetailHeatIcon,
-        text: formatAppCompactCount(movie.heat),
       ),
     if (movie.releaseDate != null)
-      (
-        key: null,
-        icon: null,
-        iconColor: null,
-        text: l10n.moviePageMetaReleased(formatAppDate(movie.releaseDate!)),
-      ),
+      _metaItem(l10n.moviePageMetaReleased(formatAppDate(movie.releaseDate!))),
     if (movie.durationMinutes > 0)
-      (
-        key: null,
+      _metaItem(
+        l10n.moviePageMetaDuration(movie.durationMinutes),
         icon: Icons.schedule_outlined,
         iconColor: colors.movieDetailDurationIcon,
-        text: l10n.moviePageMetaDuration(movie.durationMinutes),
       ),
     if (movie.makerName.trim().isNotEmpty)
-      (
-        key: null,
-        icon: null,
-        iconColor: null,
-        text: l10n.moviePageMetaStudio(movie.makerName.trim()),
-      ),
+      _metaItem(l10n.moviePageMetaStudio(movie.makerName.trim())),
     if (movie.directorName.trim().isNotEmpty)
-      (
-        key: null,
-        icon: null,
-        iconColor: null,
-        text: l10n.moviePageMetaDirector(movie.directorName.trim()),
-      ),
+      _metaItem(l10n.moviePageMetaDirector(movie.directorName.trim())),
   ];
 }
 
@@ -665,75 +749,6 @@ String _fallbackInteractionLabel(String key, AppLocalizations l10n) =>
       _ => key,
     };
 
-class _InfoPlayButton extends StatelessWidget {
-  const _InfoPlayButton({
-    required this.onPlayTap,
-    required this.isPlayLoading,
-    required this.playLabel,
-  });
-
-  final VoidCallback? onPlayTap;
-  final bool isPlayLoading;
-  final String? playLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.appComponentTokens;
-    final colorScheme = Theme.of(context).colorScheme;
-    final foreground = colorScheme.onPrimary;
-    final labelText = playLabel ?? AppLocalizations.of(context).movieWidgetPlay;
-    final iconDuration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : context.appMotion.fast;
-
-    return Container(
-      height: tokens.buttonHeightMd,
-      decoration: BoxDecoration(
-        color: colorScheme.primary,
-        borderRadius: context.appRadius.pillBorder,
-      ),
-      child: AppInteractiveSurface(
-        enabled: onPlayTap != null,
-        key: const Key('movie-detail-hero-play-button'),
-        onTap: onPlayTap,
-        child: Center(
-          child: _InfoActionStateSwitcher(
-            duration: iconDuration,
-            child: isPlayLoading
-                ? AppInlineSpinner(
-                    key: const ValueKey<String>(
-                      'movie-detail-hero-play-loading',
-                    ),
-                    color: foreground,
-                  )
-                : Row(
-                    key: ValueKey<String>(
-                      'movie-detail-hero-play-idle-$labelText',
-                    ),
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.play_arrow_rounded,
-                        size: tokens.iconSizeSm,
-                        color: foreground,
-                      ),
-                      SizedBox(width: tokens.buttonGapMd),
-                      Text(
-                        labelText,
-                        style: context.appText.bodyMid.copyWith(
-                          color: foreground,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _InfoActionKey extends StatelessWidget {
   const _InfoActionKey({
     super.key,
@@ -758,47 +773,6 @@ class _InfoActionKey extends StatelessWidget {
           height: context.appComponentTokens.buttonHeightMd,
           child: Center(child: child),
         ),
-      ),
-    );
-  }
-}
-
-class _InfoMoreKey extends StatelessWidget {
-  const _InfoMoreKey({required this.isUpdating, required this.onTap});
-
-  final bool isUpdating;
-  final Future<void> Function(Offset globalPosition)? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.appComponentTokens;
-    final button = SizedBox(
-      key: const Key('movie-detail-hero-more-actions-button'),
-      height: tokens.buttonHeightMd,
-      child: Center(
-        child: isUpdating
-            ? AppInlineSpinner(
-                key: const Key('movie-detail-hero-more-actions-loading'),
-                color: context.appTextPalette.secondary,
-              )
-            : Icon(
-                Icons.more_horiz_rounded,
-                size: tokens.iconSizeSm,
-                color: context.appTextPalette.secondary,
-              ),
-      ),
-    );
-    final tooltip = AppLocalizations.of(context).movieWidgetMoreActions;
-    if (onTap == null || isUpdating) {
-      return Tooltip(message: tooltip, child: button);
-    }
-    return Tooltip(
-      message: tooltip,
-      child: AppInteractiveSurface(
-        onTap: () {},
-        onTapDown: (details) => onTap!(details.globalPosition),
-        focusRingRadius: context.appRadius.smBorder,
-        child: button,
       ),
     );
   }

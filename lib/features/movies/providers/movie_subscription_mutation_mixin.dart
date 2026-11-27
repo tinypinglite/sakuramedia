@@ -89,7 +89,7 @@ mixin MovieSubscriptionMutationMixin<
     final ordered = <String>{
       for (final movieNumber in movieNumbers)
         if (movieNumber.isNotEmpty) movieNumber,
-    }.toList(growable: false);
+    }.toList();
     if (ordered.isEmpty) {
       return const MovieSubscriptionBatchToggleResult(
         requestedCount: 0,
@@ -109,18 +109,16 @@ mixin MovieSubscriptionMutationMixin<
         await withBatchOptimisticPatch<String, MovieSubscriptionBatchResultDto>(
           keys: ordered,
           apply: (current, applying) {
-            final items = current.paged.items
-                .map((item) {
-                  if (!applying.contains(item.movieNumber) ||
-                      item.isSubscribed == subscribe) {
-                    return item;
-                  }
-                  patched.add(item.movieNumber);
-                  return item.copyWithSubscriptionStatus(subscribe);
-                })
-                .toList(growable: false);
+            final items = current.paged.items.map((item) {
+              if (!applying.contains(item.movieNumber) ||
+                  item.isSubscribed == subscribe) {
+                return item;
+              }
+              patched.add(item.movieNumber);
+              return item.copyWithSubscriptionStatus(subscribe);
+            }).toList();
             return current.applySubscriptionMutation(
-              paged: current.paged.copyWith(items: List.unmodifiable(items)),
+              paged: current.paged.copyWith(items: items),
             );
           },
           action: (numbers) async {
@@ -240,15 +238,14 @@ mixin MovieSubscriptionMutationMixin<
     final originals = <String, T>{
       for (final item in original.paged.items) item.movieNumber: item,
     };
-    final items = current.paged.items
-        .map(
-          (item) => movieNumbers.contains(item.movieNumber)
-              ? (originals[item.movieNumber] ?? item)
-              : item,
-        )
-        .toList(growable: false);
+    final items = [
+      for (final item in current.paged.items)
+        movieNumbers.contains(item.movieNumber)
+            ? (originals[item.movieNumber] ?? item)
+            : item,
+    ];
     return current.applySubscriptionMutation(
-      paged: current.paged.copyWith(items: List.unmodifiable(items)),
+      paged: current.paged.copyWith(items: items),
     );
   }
 

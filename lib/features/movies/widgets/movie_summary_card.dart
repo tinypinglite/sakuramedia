@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -266,7 +264,10 @@ class MovieSummaryCard extends ConsumerWidget {
                 ],
                 if (rank case final rank?) ...[
                   SizedBox(width: spacing.sm),
-                  _RankBadge(rank: rank, movieNumber: movie.movieNumber),
+                  AppMediaBadge(
+                    key: Key('movie-summary-card-rank-${movie.movieNumber}'),
+                    label: '#$rank',
+                  ),
                 ],
               ],
             ),
@@ -441,12 +442,10 @@ class MovieSummaryCard extends ConsumerWidget {
 
   /// 播放：走统一播放入口，并把当前路由作为应用内播放页的返回落点。
   void _handlePlay(BuildContext context) {
-    unawaited(
-      launchMoviePlayback(
-        context,
-        movieNumber: movie.movieNumber,
-        inAppFallbackPath: _currentLocationOrNull(context),
-      ),
+    launchMoviePlayback(
+      context,
+      movieNumber: movie.movieNumber,
+      inAppFallbackPath: _currentLocationOrNull(context),
     );
   }
 
@@ -469,19 +468,4 @@ String _metaLine(MovieListItemDto movie, AppLocalizations l10n) {
     return duration;
   }
   return l10n.widgetMovieDurationWithDate(duration, datePart);
-}
-
-class _RankBadge extends StatelessWidget {
-  const _RankBadge({required this.rank, required this.movieNumber});
-
-  final int rank;
-  final String movieNumber;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppMediaBadge(
-      key: Key('movie-summary-card-rank-$movieNumber'),
-      label: '#$rank',
-    );
-  }
 }

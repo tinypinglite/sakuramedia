@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -153,7 +151,7 @@ Future<MovieSubscriptionBatchToggleResult?> runMovieSubscriptionBatch({
   required bool subscribe,
   required String keyPrefix,
 }) async {
-  final numbers = movieNumbers.toList(growable: false);
+  final numbers = movieNumbers.toList();
   if (numbers.isEmpty) {
     return null;
   }
@@ -331,13 +329,13 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
           .read(playlistsApiProvider)
           .addMoviesToPlaylist(
             playlistId: target.id,
-            movieNumbers: selectedIds.toList(growable: false),
+            movieNumbers: selectedIds.toList(),
           );
       if (!mounted) {
         return;
       }
       if (result.updatedCount > 0) {
-        unawaited(_refreshPlaylistAfterBatchAdd(target.id));
+        _refreshPlaylistAfterBatchAdd(target.id);
       }
       final skipped = result.skipped.map((item) => item.movieNumber).toSet();
       if (skipped.isEmpty) {

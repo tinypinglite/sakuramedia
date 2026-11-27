@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/file_size.dart';
@@ -103,7 +101,7 @@ class MovieMediaItemList extends ConsumerWidget {
                 semanticLabel: l10n.movieMediaTagsEdit,
                 size: AppIconButtonSize.mini,
                 onPressed: () =>
-                    unawaited(_editMediaTags(context, notifier, selectedItem)),
+                    _editMediaTags(context, notifier, selectedItem),
               ),
               SizedBox(width: context.appSpacing.md),
               AppIconButton(
@@ -117,9 +115,7 @@ class MovieMediaItemList extends ConsumerWidget {
                 iconColor: context.appTextPalette.error,
                 onPressed: isDeletingSelectedMedia
                     ? null
-                    : () => unawaited(
-                        _deleteMedia(context, notifier, selectedItem),
-                      ),
+                    : () => _deleteMedia(context, notifier, selectedItem),
               ),
             ],
           ),
@@ -161,9 +157,8 @@ class MovieMediaItemList extends ConsumerWidget {
           SizedBox(height: contentGap),
           MovieMediaPointGallery(
             points: selectedItem.points,
-            onOpenPreview: (point) => unawaited(
-              _openMediaPointPreview(context, ref, selectedItem, point),
-            ),
+            onOpenPreview: (point) =>
+                _openMediaPointPreview(context, ref, selectedItem, point),
             onRequestPointMenu: (menuContext, point, globalPosition) =>
                 _showMediaPointActions(
                   menuContext,
@@ -183,15 +178,14 @@ class MovieMediaItemList extends ConsumerWidget {
       children: [
         MovieDetailPillWrap(
           emptyMessage: l10n.movieWidgetNoMediaSources,
-          items: mediaItems
-              .map(
-                (item) => MovieDetailPillItem(
-                  label: formatFileSize(item.fileSizeBytes),
-                  isSelected: item.mediaId == selectedMediaId,
-                  onTap: () => notifier.selectMedia(item),
-                ),
-              )
-              .toList(growable: false),
+          items: [
+            for (final item in mediaItems)
+              MovieDetailPillItem(
+                label: formatFileSize(item.fileSizeBytes),
+                isSelected: item.mediaId == selectedMediaId,
+                onTap: () => notifier.selectMedia(item),
+              ),
+          ],
         ),
         AnimatedSize(
           duration: duration,
@@ -265,7 +259,7 @@ class MovieMediaItemList extends ConsumerWidget {
           media.mediaId,
           media.points
               .where((candidate) => candidate.pointId != point.pointId)
-              .toList(growable: false),
+              .toList(),
         ),
         closeOnPointRemoved: true,
       ),

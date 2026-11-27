@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -32,9 +29,9 @@ import 'package:sakuramedia/widgets/base/interaction/selection/selection_control
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 
-enum _RowBusyKind { delete, transfer, retryThumbnails }
+enum _MediaActionKind { delete, transfer, retryThumbnails }
 
-typedef _RowBusyState = ({int mediaId, _RowBusyKind kind});
+typedef _RowBusyState = ({int mediaId, _MediaActionKind kind});
 
 /// 「媒体管理」列表 tab 主体：筛选头 + 媒体卡片列表 + 单项/批量操作（桌面 / 移动共用）。
 class MediaListSection extends ConsumerStatefulWidget {
@@ -64,22 +61,20 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     null,
   );
   bool _searchExpanded = false;
-  bool _isDeleting = false;
-  bool _isTransferring = false;
-  bool _isResettingThumbnails = false;
+  _MediaActionKind? _batchBusy;
 
-  bool get _isBatchBusy =>
-      _isDeleting || _isTransferring || _isResettingThumbnails;
+  bool get _isBatchBusy => _batchBusy != null;
 
   @override
   void initState() {
     super.initState();
     _selection = SelectionController<int>(
-      orderedIds: () =>
-          (ref.read(mediaBrowseProvider).value?.paged.items ??
-                  const <MediaListItemDto>[])
-              .map((item) => item.id)
-              .toList(growable: false),
+      orderedIds: () => [
+        for (final item
+            in ref.read(mediaBrowseProvider).value?.paged.items ??
+                const <MediaListItemDto>[])
+          item.id,
+      ],
     )..addListener(_onSelectionChanged);
   }
 
@@ -95,9 +90,9 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
   void _onSelectionChanged() => setState(() {});
 
   Future<void> _openBatchDeleteDialog() async {
-    if (_isDeleting) return;
+    if (_batchBusy == _MediaActionKind.delete) return;
     final l10n = AppLocalizations.of(context);
-    final selectedIds = _selection.selectedIds.toList(growable: false);
+    final selectedIds = _selection.selectedIds.toList();
     if (selectedIds.isEmpty) return;
 
     final confirmed = await showAppConfirmDialog(
@@ -112,7 +107,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     );
     if (!confirmed || !mounted) return;
 
-    setState(() => _isDeleting = true);
+    setState(() => _batchBusy = _MediaActionKind.delete);
     final submitted = await submitBatchOperation(
       context,
       ref,
@@ -120,7 +115,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
       ids: selectedIds,
     );
     if (!mounted) return;
-    setState(() => _isDeleting = false);
+    setState(() => _batchBusy = null);
     if (submitted) _selection.exitSelection();
   }
 
@@ -139,7 +134,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     );
     if (!confirmed || !mounted) return;
 
-    _rowBusy.value = (mediaId: item.id, kind: _RowBusyKind.delete);
+    _rowBusy.value = (mediaId: item.id, kind: _MediaActionKind.delete);
     try {
       await ref.read(mediaBrowseProvider.notifier).deleteMediaFile(item);
       if (item.isVideo && item.videoItemId != null) {
@@ -171,7 +166,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
   Future<void> _openBatchTransferDialog() async {
     if (_selection.selectedIds.isEmpty) return;
     await _submitTransfer(
-      mediaIds: _selection.selectedIds.toList(growable: false),
+      mediaIds: _selection.selectedIds.toList(),
       clearSelectionOnSuccess: true,
     );
   }
@@ -182,11 +177,14 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     bool clearSelectionOnSuccess = false,
     bool markRowLoading = false,
   }) async {
-    if (_isTransferring || mediaIds.isEmpty) return;
+    if (_batchBusy == _MediaActionKind.transfer || mediaIds.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    setState(() => _isTransferring = true);
+    setState(() => _batchBusy = _MediaActionKind.transfer);
     if (markRowLoading) {
-      _rowBusy.value = (mediaId: mediaIds.first, kind: _RowBusyKind.transfer);
+      _rowBusy.value = (
+        mediaId: mediaIds.first,
+        kind: _MediaActionKind.transfer,
+      );
     }
     try {
       final mediaApi = ref.read(mediaApiProvider);
@@ -194,7 +192,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
         mediaIds: mediaIds,
       );
       if (!mounted) return;
-      setState(() => _isTransferring = false);
+      setState(() => _batchBusy = null);
       if (markRowLoading) _rowBusy.value = null;
       if (candidates.targets.isEmpty) {
         showToast(l10n.mediaListTransferNoTarget, tone: AppToastTone.warning);
@@ -206,9 +204,12 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
         candidates: candidates,
       );
       if (targetLibraryId == null || !mounted) return;
-      setState(() => _isTransferring = true);
+      setState(() => _batchBusy = _MediaActionKind.transfer);
       if (markRowLoading) {
-        _rowBusy.value = (mediaId: mediaIds.first, kind: _RowBusyKind.transfer);
+        _rowBusy.value = (
+          mediaId: mediaIds.first,
+          kind: _MediaActionKind.transfer,
+        );
       }
       final accepted = await mediaApi.createMediaTransfer(
         mediaIds: mediaIds,
@@ -233,16 +234,21 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isTransferring = false);
+        if (_batchBusy == _MediaActionKind.transfer) {
+          setState(() => _batchBusy = null);
+        }
         if (markRowLoading) _rowBusy.value = null;
       }
     }
   }
 
   Future<void> _openBatchThumbnailResetDialog() async {
-    if (_isResettingThumbnails || _selection.selectedIds.isEmpty) return;
+    if (_batchBusy == _MediaActionKind.retryThumbnails ||
+        _selection.selectedIds.isEmpty) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
-    final selectedIds = _selection.selectedIds.toList(growable: false);
+    final selectedIds = _selection.selectedIds.toList();
     final filter =
         ref.read(mediaBrowseProvider).value?.filter ??
         MediaBrowseFilterState.initial;
@@ -314,13 +320,13 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     bool markRowLoading = false,
     bool force = false,
   }) async {
-    if (_isResettingThumbnails) return;
+    if (_batchBusy == _MediaActionKind.retryThumbnails) return;
     final l10n = AppLocalizations.of(context);
-    setState(() => _isResettingThumbnails = true);
+    setState(() => _batchBusy = _MediaActionKind.retryThumbnails);
     if (markRowLoading) {
       _rowBusy.value = (
         mediaId: mediaIds.first,
-        kind: _RowBusyKind.retryThumbnails,
+        kind: _MediaActionKind.retryThumbnails,
       );
     }
     try {
@@ -361,7 +367,9 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     } finally {
       if (mounted) {
         if (markRowLoading) _rowBusy.value = null;
-        setState(() => _isResettingThumbnails = false);
+        if (_batchBusy == _MediaActionKind.retryThumbnails) {
+          setState(() => _batchBusy = null);
+        }
       }
     }
   }
@@ -423,6 +431,188 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     );
   }
 
+  Widget _buildRow(
+    BuildContext context,
+    MediaListItemDto item,
+    Map<int, MediaLibraryDto> librariesById,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final mobile = widget.mobile;
+    final isRegenerate =
+        item.thumbnailGenerationState ==
+        MediaThumbnailGenerationState.succeeded;
+    final isRetryable =
+        !_selection.active &&
+        (item.thumbnailGenerationState ==
+                MediaThumbnailGenerationState.terminal ||
+            isRegenerate);
+
+    return ValueListenableBuilder<_RowBusyState?>(
+      valueListenable: _rowBusy,
+      builder: (context, activeBusy, _) {
+        final busy = _isBatchBusy || activeBusy != null;
+        final isSelf = activeBusy?.mediaId == item.id;
+        return MediaListItemCard(
+          keyPrefix: widget.keyPrefix,
+          item: item,
+          library: item.libraryId == null
+              ? null
+              : librariesById[item.libraryId],
+          mobile: mobile,
+          selected: _selection.isSelected(item.id),
+          onTap: _selection.tapHandler(
+            item.id,
+            () => openMediaRowActions(
+              context,
+              ref,
+              item,
+              mobile: mobile,
+              onOpenMovieDetail: widget.onOpenMovieDetail,
+            ),
+          ),
+          onLongPress: mobile && !_selection.active
+              ? _selection.longPressHandler(item.id)
+              : null,
+          showUpdatedAt: !mobile,
+          actions: MediaListItemActions(
+            onDelete: _selection.active
+                ? null
+                : () => _openSingleDeleteDialog(item),
+            isDeleting: isSelf && activeBusy?.kind == _MediaActionKind.delete,
+            canDelete: !busy,
+            onTransfer: _selection.active
+                ? null
+                : () => _submitTransfer(
+                    mediaIds: [item.id],
+                    markRowLoading: true,
+                  ),
+            isTransferring:
+                isSelf && activeBusy?.kind == _MediaActionKind.transfer,
+            canTransfer: !busy,
+            onRetryThumbnails: isRetryable
+                ? () => _handleItemThumbnailAction(item)
+                : null,
+            isRetryingThumbnails:
+                isSelf && activeBusy?.kind == _MediaActionKind.retryThumbnails,
+            canRetryThumbnails: isRetryable && !busy,
+            retryThumbnailsLabel: isRegenerate
+                ? l10n.mediaListActionRegenerateThumbnails
+                : l10n.mediaListActionRetryThumbnails,
+            onEditTags: _selection.active || busy || !item.isJav
+                ? null
+                : () => _editMediaTags(item),
+            onOpenActions: mobile && !_selection.active
+                ? () => _openMobileRowActions(item)
+                : null,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildBodySliver() {
+    return Consumer(
+      builder: (context, ref, _) {
+        final l10n = AppLocalizations.of(context);
+        final asyncPaged = ref.watch(
+          mediaBrowseProvider.select(
+            (asyncState) => asyncState.whenData(
+              (state) => withoutLoadMoreStatus(state.paged),
+            ),
+          ),
+        );
+        final librariesById = ref.watch(
+          mediaLibrariesProvider.select(
+            (asyncState) =>
+                asyncState.value?.librariesById ??
+                const <int, MediaLibraryDto>{},
+          ),
+        );
+        return SliverPagedAsyncSection<
+          PagedListState<MediaListItemDto>,
+          MediaListItemDto
+        >(
+          asyncState: asyncPaged,
+          pagedOf: (state) => state,
+          itemSpacing: context.appSpacing.sm,
+          initialErrorMessage: l10n.errorMediaListLoadFailed,
+          emptyMessage: l10n.mediaListEmpty,
+          skeletonBuilder: (context) {
+            final placeholders = mediaListItemPlaceholders();
+            return AppSkeletonizer(
+              enabled: true,
+              child: Column(
+                children: [
+                  for (var index = 0; index < placeholders.length; index++) ...[
+                    if (index > 0) SizedBox(height: context.appSpacing.sm),
+                    _buildRow(context, placeholders[index], librariesById),
+                  ],
+                ],
+              ),
+            );
+          },
+          initialRetryKey: Key('${widget.keyPrefix}-initial-retry-button'),
+          onReload: () => ref.read(mediaBrowseProvider.notifier).reload(),
+          onLoadMore: () => ref.read(mediaBrowseProvider.notifier).loadMore(),
+          itemBuilder: (context, item, _) =>
+              _buildRow(context, item, librariesById),
+          showLoadMoreFooter: false,
+        );
+      },
+    );
+  }
+
+  Widget _buildMobileSelectionBar(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    final resetMode = ref.watch(
+      mediaBrowseProvider.select(
+        (asyncState) => asyncState.value?.filter.thumbnailGenerationState,
+      ),
+    );
+    final resetLabel = switch (resetMode) {
+      MediaBrowseThumbnailGenerationFilter.terminal =>
+        l10n.mediaListBatchRetryThumbnails,
+      MediaBrowseThumbnailGenerationFilter.succeeded =>
+        l10n.mediaListBatchRegenerateThumbnails,
+      _ => null,
+    };
+    final disabled = _isBatchBusy || _selection.selectedCount == 0;
+    return AppSelectionBottomBar(
+      actions: [
+        AppButton(
+          key: Key('$keyPrefix-batch-transfer-button'),
+          label: l10n.mediaListActionTransfer,
+          size: AppButtonSize.small,
+          icon: const Icon(Icons.drive_file_move_outline),
+          isLoading: _batchBusy == _MediaActionKind.transfer,
+          onPressed: disabled ? null : _openBatchTransferDialog,
+        ),
+        AppButton(
+          key: Key('$keyPrefix-batch-delete-button'),
+          label: l10n.commonDelete,
+          size: AppButtonSize.small,
+          variant: AppButtonVariant.danger,
+          icon: const Icon(Icons.delete_outline_rounded),
+          isLoading: _batchBusy == _MediaActionKind.delete,
+          onPressed: disabled ? null : _openBatchDeleteDialog,
+        ),
+        if (resetLabel != null)
+          AppButton(
+            key: Key('$keyPrefix-batch-reset-thumbnails-button'),
+            label: resetLabel,
+            size: AppButtonSize.small,
+            // 「重新生成」比「重试」长，去掉图标保证 4 字完整显示。
+            icon: resetMode == MediaBrowseThumbnailGenerationFilter.terminal
+                ? const Icon(Icons.refresh_rounded)
+                : null,
+            isLoading: _batchBusy == _MediaActionKind.retryThumbnails,
+            onPressed: disabled ? null : _openBatchThumbnailResetDialog,
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final keyPrefix = widget.keyPrefix;
@@ -435,12 +625,10 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
       if (previous != null && next != null && previous != next) {
         _selection.exitSelection();
         if (widget.scrollController.hasClients) {
-          unawaited(
-            widget.scrollController.animateTo(
-              0,
-              duration: context.appMotion.fast,
-              curve: context.appMotion.standard,
-            ),
+          widget.scrollController.animateTo(
+            0,
+            duration: context.appMotion.fast,
+            curve: context.appMotion.standard,
           );
         }
       }
@@ -450,20 +638,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
       key: Key('$keyPrefix-list-scroll-view'),
       controller: widget.scrollController,
       slivers: [
-        _MediaListBodySliver(
-          keyPrefix: keyPrefix,
-          mobile: mobile,
-          selection: _selection,
-          batchBusy: _isBatchBusy,
-          rowBusy: _rowBusy,
-          onOpenMovieDetail: widget.onOpenMovieDetail,
-          onDeleteItem: _openSingleDeleteDialog,
-          onTransferItem: (item) =>
-              _submitTransfer(mediaIds: [item.id], markRowLoading: true),
-          onRetryThumbnails: _handleItemThumbnailAction,
-          onOpenRowActions: _openMobileRowActions,
-          onEditTags: _editMediaTags,
-        ),
+        _buildBodySliver(),
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) => ref.watch(
             mediaBrowseProvider.select(
@@ -471,7 +646,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
             ),
           ),
           onLoadMore: (ref) =>
-              unawaited(ref.read(mediaBrowseProvider.notifier).loadMore()),
+              ref.read(mediaBrowseProvider.notifier).loadMore(),
         ),
         ...bottomSafeAreaSliver(context),
       ],
@@ -509,292 +684,8 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     return Column(
       children: [
         Expanded(child: resultView),
-        _MediaMobileSelectionBar(
-          keyPrefix: keyPrefix,
-          selection: _selection,
-          isDeleting: _isDeleting,
-          isTransferring: _isTransferring,
-          isResettingThumbnails: _isResettingThumbnails,
-          onBatchDelete: _openBatchDeleteDialog,
-          onBatchTransfer: _openBatchTransferDialog,
-          onBatchResetThumbnails: _openBatchThumbnailResetDialog,
-        ),
+        _buildMobileSelectionBar(context),
       ],
-    );
-  }
-}
-
-class _MediaListBodySliver extends ConsumerWidget {
-  const _MediaListBodySliver({
-    required this.keyPrefix,
-    required this.mobile,
-    required this.selection,
-    required this.batchBusy,
-    required this.rowBusy,
-    required this.onOpenMovieDetail,
-    required this.onDeleteItem,
-    required this.onTransferItem,
-    required this.onRetryThumbnails,
-    required this.onOpenRowActions,
-    required this.onEditTags,
-  });
-
-  final String keyPrefix;
-  final bool mobile;
-  final SelectionController<int> selection;
-  final bool batchBusy;
-  final ValueListenable<_RowBusyState?> rowBusy;
-  final void Function(BuildContext context, String movieNumber)?
-  onOpenMovieDetail;
-  final Future<void> Function(MediaListItemDto item) onDeleteItem;
-  final Future<void> Function(MediaListItemDto item) onTransferItem;
-  final Future<void> Function(MediaListItemDto item) onRetryThumbnails;
-  final Future<void> Function(MediaListItemDto item) onOpenRowActions;
-  final Future<void> Function(MediaListItemDto item) onEditTags;
-
-  Widget _buildRow(MediaListItemDto item) => _MediaRowConsumer(
-    keyPrefix: keyPrefix,
-    mobile: mobile,
-    item: item,
-    selection: selection,
-    batchBusy: batchBusy,
-    rowBusy: rowBusy,
-    onOpenMovieDetail: onOpenMovieDetail,
-    onDeleteItem: onDeleteItem,
-    onTransferItem: onTransferItem,
-    onRetryThumbnails: onRetryThumbnails,
-    onOpenRowActions: onOpenRowActions,
-    onEditTags: onEditTags,
-  );
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final asyncPaged = ref.watch(
-      mediaBrowseProvider.select(
-        (asyncState) =>
-            asyncState.whenData((state) => withoutLoadMoreStatus(state.paged)),
-      ),
-    );
-    return SliverPagedAsyncSection<
-      PagedListState<MediaListItemDto>,
-      MediaListItemDto
-    >(
-      asyncState: asyncPaged,
-      pagedOf: (state) => state,
-      itemSpacing: context.appSpacing.sm,
-      initialErrorMessage: l10n.errorMediaListLoadFailed,
-      emptyMessage: l10n.mediaListEmpty,
-      skeletonBuilder: (context) {
-        final placeholders = mediaListItemPlaceholders();
-        return AppSkeletonizer(
-          enabled: true,
-          child: Column(
-            children: [
-              for (var index = 0; index < placeholders.length; index++) ...[
-                if (index > 0) SizedBox(height: context.appSpacing.sm),
-                _buildRow(placeholders[index]),
-              ],
-            ],
-          ),
-        );
-      },
-      initialRetryKey: Key('$keyPrefix-initial-retry-button'),
-      onReload: () =>
-          unawaited(ref.read(mediaBrowseProvider.notifier).reload()),
-      onLoadMore: () =>
-          unawaited(ref.read(mediaBrowseProvider.notifier).loadMore()),
-      itemBuilder: (context, item, _) => _buildRow(item),
-      showLoadMoreFooter: false,
-    );
-  }
-}
-
-class _MediaMobileSelectionBar extends ConsumerWidget {
-  const _MediaMobileSelectionBar({
-    required this.keyPrefix,
-    required this.selection,
-    required this.isDeleting,
-    required this.isTransferring,
-    required this.isResettingThumbnails,
-    required this.onBatchDelete,
-    required this.onBatchTransfer,
-    required this.onBatchResetThumbnails,
-  });
-
-  final String keyPrefix;
-  final SelectionController<int> selection;
-  final bool isDeleting;
-  final bool isTransferring;
-  final bool isResettingThumbnails;
-  final Future<void> Function() onBatchDelete;
-  final Future<void> Function() onBatchTransfer;
-  final Future<void> Function() onBatchResetThumbnails;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final selectionCount = selection.selectedCount;
-    final resetMode = ref.watch(
-      mediaBrowseProvider.select(
-        (asyncState) => asyncState.value?.filter.thumbnailGenerationState,
-      ),
-    );
-    final resetLabel = switch (resetMode) {
-      MediaBrowseThumbnailGenerationFilter.terminal =>
-        l10n.mediaListBatchRetryThumbnails,
-      MediaBrowseThumbnailGenerationFilter.succeeded =>
-        l10n.mediaListBatchRegenerateThumbnails,
-      _ => null,
-    };
-    final disabled =
-        isDeleting ||
-        isTransferring ||
-        isResettingThumbnails ||
-        selectionCount == 0;
-    return AppSelectionBottomBar(
-      actions: [
-        AppButton(
-          key: Key('$keyPrefix-batch-transfer-button'),
-          label: l10n.mediaListActionTransfer,
-          size: AppButtonSize.small,
-          icon: const Icon(Icons.drive_file_move_outline),
-          isLoading: isTransferring,
-          onPressed: disabled ? null : onBatchTransfer,
-        ),
-        AppButton(
-          key: Key('$keyPrefix-batch-delete-button'),
-          label: l10n.commonDelete,
-          size: AppButtonSize.small,
-          variant: AppButtonVariant.danger,
-          icon: const Icon(Icons.delete_outline_rounded),
-          isLoading: isDeleting,
-          onPressed: disabled ? null : onBatchDelete,
-        ),
-        if (resetLabel != null)
-          AppButton(
-            key: Key('$keyPrefix-batch-reset-thumbnails-button'),
-            label: resetLabel,
-            size: AppButtonSize.small,
-            // 「重新生成」比「重试」长，去掉图标保证 4 字完整显示。
-            icon: resetMode == MediaBrowseThumbnailGenerationFilter.terminal
-                ? const Icon(Icons.refresh_rounded)
-                : null,
-            isLoading: isResettingThumbnails,
-            onPressed: disabled ? null : onBatchResetThumbnails,
-          ),
-      ],
-    );
-  }
-}
-
-class _MediaRowConsumer extends ConsumerWidget {
-  const _MediaRowConsumer({
-    required this.keyPrefix,
-    required this.mobile,
-    required this.item,
-    required this.selection,
-    required this.batchBusy,
-    required this.rowBusy,
-    required this.onOpenMovieDetail,
-    required this.onDeleteItem,
-    required this.onTransferItem,
-    required this.onRetryThumbnails,
-    required this.onOpenRowActions,
-    required this.onEditTags,
-  });
-
-  final String keyPrefix;
-  final bool mobile;
-  final MediaListItemDto item;
-  final SelectionController<int> selection;
-  final bool batchBusy;
-  final ValueListenable<_RowBusyState?> rowBusy;
-  final void Function(BuildContext context, String movieNumber)?
-  onOpenMovieDetail;
-  final Future<void> Function(MediaListItemDto item) onDeleteItem;
-  final Future<void> Function(MediaListItemDto item) onTransferItem;
-  final Future<void> Function(MediaListItemDto item) onRetryThumbnails;
-  final Future<void> Function(MediaListItemDto item) onOpenRowActions;
-  final Future<void> Function(MediaListItemDto item) onEditTags;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final librariesById = ref.watch(
-      mediaLibrariesProvider.select(
-        (asyncState) =>
-            asyncState.value?.librariesById ?? const <int, MediaLibraryDto>{},
-      ),
-    );
-    final library = item.libraryId == null
-        ? null
-        : librariesById[item.libraryId];
-    final isRegenerate =
-        item.thumbnailGenerationState ==
-        MediaThumbnailGenerationState.succeeded;
-    final isRetryable =
-        !selection.active &&
-        (item.thumbnailGenerationState ==
-                MediaThumbnailGenerationState.terminal ||
-            isRegenerate);
-
-    return ValueListenableBuilder<_RowBusyState?>(
-      valueListenable: rowBusy,
-      builder: (context, activeBusy, _) {
-        final busy = batchBusy || activeBusy != null;
-        final isSelf = activeBusy?.mediaId == item.id;
-        return MediaListItemCard(
-          keyPrefix: keyPrefix,
-          item: item,
-          library: library,
-          mobile: mobile,
-          selected: selection.isSelected(item.id),
-          onTap: selection.tapHandler(
-            item.id,
-            () => unawaited(
-              openMediaRowActions(
-                context,
-                ref,
-                item,
-                mobile: mobile,
-                onOpenMovieDetail: onOpenMovieDetail,
-              ),
-            ),
-          ),
-          onLongPress: mobile && !selection.active
-              ? selection.longPressHandler(item.id)
-              : null,
-          showUpdatedAt: !mobile,
-          actions: MediaListItemActions(
-            onDelete: selection.active
-                ? null
-                : () => unawaited(onDeleteItem(item)),
-            isDeleting: isSelf && activeBusy?.kind == _RowBusyKind.delete,
-            canDelete: !busy,
-            onTransfer: selection.active
-                ? null
-                : () => unawaited(onTransferItem(item)),
-            isTransferring: isSelf && activeBusy?.kind == _RowBusyKind.transfer,
-            canTransfer: !busy,
-            onRetryThumbnails: isRetryable
-                ? () => unawaited(onRetryThumbnails(item))
-                : null,
-            isRetryingThumbnails:
-                isSelf && activeBusy?.kind == _RowBusyKind.retryThumbnails,
-            canRetryThumbnails: isRetryable && !busy,
-            retryThumbnailsLabel: isRegenerate
-                ? l10n.mediaListActionRegenerateThumbnails
-                : l10n.mediaListActionRetryThumbnails,
-            onEditTags: selection.active || busy || !item.isJav
-                ? null
-                : () => unawaited(onEditTags(item)),
-            onOpenActions: mobile && !selection.active
-                ? () => unawaited(onOpenRowActions(item))
-                : null,
-          ),
-        );
-      },
     );
   }
 }

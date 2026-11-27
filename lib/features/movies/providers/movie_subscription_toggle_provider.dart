@@ -112,7 +112,7 @@ class MovieSubscriptionToggle extends Notifier<Set<String>> {
         message: l10n.movieProviderForceUnsubscribeBusy,
       );
     }
-    state = Set.unmodifiable({...state, ...numbers});
+    state = {...state, ...numbers};
     var deletedCount = 0;
     var step = l10n.movieProviderReadMovieMediaFailed;
     try {
@@ -165,7 +165,9 @@ class MovieSubscriptionToggle extends Notifier<Set<String>> {
           // 已删除的媒体不能回滚，尽力同步这一部影片的实际状态。
           try {
             await _reportMediaState(number);
-          } catch (_) {}
+          } catch (_) {
+            // 同步状态失败不掩盖原始删除异常。
+          }
           rethrow;
         }
         step = l10n.movieProviderRefreshMovieMediaFailed(number);
@@ -217,7 +219,7 @@ class MovieSubscriptionToggle extends Notifier<Set<String>> {
       );
     } finally {
       if (ref.mounted) {
-        state = Set.unmodifiable(state.difference(numbers));
+        state = state.difference(numbers);
       }
     }
   }
@@ -246,7 +248,7 @@ class MovieSubscriptionToggle extends Notifier<Set<String>> {
         state.contains(normalizedMovieNumber)) {
       return const MovieSubscriptionToggleResult.ignored();
     }
-    state = Set<String>.unmodifiable(<String>{...state, normalizedMovieNumber});
+    state = <String>{...state, normalizedMovieNumber};
     final subscribe = !isSubscribed;
     try {
       final api = ref.read(moviesApiProvider);
@@ -281,9 +283,7 @@ class MovieSubscriptionToggle extends Notifier<Set<String>> {
         ),
       );
     } finally {
-      state = Set<String>.unmodifiable(
-        state.where((number) => number != normalizedMovieNumber),
-      );
+      state = state.where((number) => number != normalizedMovieNumber).toSet();
     }
   }
 }

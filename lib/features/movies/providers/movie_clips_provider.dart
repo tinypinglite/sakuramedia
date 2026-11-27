@@ -99,15 +99,13 @@ class MovieClips extends Notifier<MovieClipsState> {
     if (index < 0) return;
     final next = List<MediaClipDto>.of(state.clips);
     next[index] = updated;
-    state = state.copyWith(clips: List<MediaClipDto>.unmodifiable(next));
+    state = state.copyWith(clips: next);
   }
 
   /// 从列表精准移除指定切片（删除广播 / 本地删除共用）。
   void removeClip(int clipId) {
     if (!ref.mounted) return;
-    final next = state.clips
-        .where((c) => c.clipId != clipId)
-        .toList(growable: false);
+    final next = state.clips.where((c) => c.clipId != clipId).toList();
     if (next.length != state.clips.length) {
       state = state.copyWith(clips: next);
     }

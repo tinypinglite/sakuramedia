@@ -403,7 +403,7 @@ class MovieFilterState {
       actorAgeMax: identical(actorAgeMax, _movieFilterUnset)
           ? this.actorAgeMax
           : actorAgeMax as int?,
-      mediaTagIds: List<int>.unmodifiable(mediaTagIds ?? this.mediaTagIds),
+      mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
     );
   }

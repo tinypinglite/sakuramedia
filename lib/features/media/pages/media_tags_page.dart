@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -120,12 +118,10 @@ class MediaTagsPage extends ConsumerWidget {
                       AppSettingInlineActions(
                         editKey: Key('media-tag-edit-${tag.id}'),
                         deleteKey: Key('media-tag-delete-${tag.id}'),
-                        onEdit: () => unawaited(
-                          showMediaTagRuleEditor(
-                            context,
-                            mobile: false,
-                            initialTag: tag,
-                          ),
+                        onEdit: () => showMediaTagRuleEditor(
+                          context,
+                          mobile: false,
+                          initialTag: tag,
                         ),
                         onDelete: () => _deleteTag(context, ref, tag),
                       ),
@@ -140,8 +136,7 @@ class MediaTagsPage extends ConsumerWidget {
             AppSettingCreateCell(
               key: const Key('media-tag-create-button'),
               title: l10n.mediaTagsAdd,
-              onTap: () =>
-                  unawaited(showMediaTagRuleEditor(context, mobile: false)),
+              onTap: () => showMediaTagRuleEditor(context, mobile: false),
             ),
           ],
         ),

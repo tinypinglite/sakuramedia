@@ -116,7 +116,7 @@ class MediaTagsLine extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final visibleTags = maxTags == null
         ? item.tags
-        : item.tags.take(maxTags!).toList(growable: false);
+        : item.tags.take(maxTags!).toList();
     final overflow = item.tags.length - visibleTags.length;
     final tagsKey = keyPrefix == null
         ? '${item.id}-media-tags'

@@ -148,43 +148,30 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
     }
   }
 
-  int _normalizeIndex(int index) {
-    if (widget.plotImages.isEmpty) {
-      return 0;
-    }
-    return index.clamp(0, widget.plotImages.length - 1);
-  }
+  int _normalizeIndex(int index) => widget.plotImages.isEmpty
+      ? 0
+      : index.clamp(0, widget.plotImages.length - 1);
 
-  void _goToIndex(int index) {
+  void _selectIndex(int index, {required bool animatePage}) {
     final normalized = _normalizeIndex(index);
-    if (normalized == _currentIndex) {
-      return;
-    }
-    setState(() {
-      _currentIndex = normalized;
-    });
-    _pageController.animateToPage(
-      normalized,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
-    );
-    _scrollThumbnailsToCurrent();
-  }
-
-  void _syncFullscreenImageIndex(int index) {
-    final normalized = _normalizeIndex(index);
-    if (normalized == _currentIndex) {
-      return;
-    }
-
-    setState(() {
-      _currentIndex = normalized;
-    });
-    if (_pageController.hasClients) {
+    if (normalized == _currentIndex) return;
+    setState(() => _currentIndex = normalized);
+    if (animatePage) {
+      _pageController.animateToPage(
+        normalized,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+      );
+    } else if (_pageController.hasClients) {
       _pageController.jumpToPage(normalized);
     }
     _scrollThumbnailsToCurrent();
   }
+
+  void _goToIndex(int index) => _selectIndex(index, animatePage: true);
+
+  void _syncFullscreenImageIndex(int index) =>
+      _selectIndex(index, animatePage: false);
 
   void _scrollThumbnailsToCurrent() {
     if (widget.thumbnailStripLayout ==
@@ -274,9 +261,10 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
-    final fullscreenGalleryItems = widget.plotImages
-        .map((image) => AppFullscreenImageItem(url: image.origin))
-        .toList(growable: false);
+    final fullscreenGalleryItems = [
+      for (final image in widget.plotImages)
+        AppFullscreenImageItem(url: image.origin),
+    ];
 
     return KeyboardListener(
       focusNode: _focusNode,
@@ -299,7 +287,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
               ],
             ),
           ),
-          // SizedBox(height: spacing.md),
           Expanded(
             child: PageView.builder(
               key: const Key('movie-plot-preview-page-view'),
@@ -360,10 +347,18 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                 controller: _thumbnailScrollController,
                 scrollDirection: Axis.horizontal,
                 itemCount: widget.plotImages.length,
-                separatorBuilder: (_, __) => SizedBox(width: spacing.sm),
+                separatorBuilder: (_, _) => SizedBox(width: spacing.sm),
                 itemBuilder: (context, index) {
                   final image = widget.plotImages[index];
                   final isCurrent = index == _currentIndex;
+                  final thumbnail = MoviePlotThumbnail(
+                    maxHeight: tokens.movieDetailPlotPreviewThumbnailHeight,
+                    fallbackAspectRatio:
+                        tokens.movieDetailPlotPreviewThumbnailWidth /
+                        tokens.movieDetailPlotPreviewThumbnailHeight,
+                    borderRadius: context.appRadius.mdBorder,
+                    url: image.origin,
+                  );
                   final animatedThumbnail = AnimatedScale(
                     key: _thumbnailKeys[index],
                     duration: const Duration(milliseconds: 180),
@@ -371,10 +366,15 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                     child: AnimatedOpacity(
                       duration: const Duration(milliseconds: 180),
                       opacity: isCurrent ? 1 : 0.58,
-                      child: _PreviewStripThumbnail(
-                        image: image,
-                        thumbnailStripLayout: widget.thumbnailStripLayout,
-                      ),
+                      child:
+                          widget.thumbnailStripLayout ==
+                              MoviePlotPreviewThumbnailStripLayout.fixed
+                          ? SizedBox(
+                              width:
+                                  tokens.movieDetailPlotPreviewThumbnailWidth,
+                              child: thumbnail,
+                            )
+                          : thumbnail,
                     ),
                   );
                   return widget.onRequestImageMenu == null
@@ -405,38 +405,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
         ],
       ),
     );
-  }
-}
-
-class _PreviewStripThumbnail extends StatelessWidget {
-  const _PreviewStripThumbnail({
-    required this.image,
-    required this.thumbnailStripLayout,
-  });
-
-  final MovieImageDto image;
-  final MoviePlotPreviewThumbnailStripLayout thumbnailStripLayout;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.appComponentTokens;
-
-    final thumbnail = MoviePlotThumbnail(
-      maxHeight: tokens.movieDetailPlotPreviewThumbnailHeight,
-      fallbackAspectRatio:
-          tokens.movieDetailPlotPreviewThumbnailWidth /
-          tokens.movieDetailPlotPreviewThumbnailHeight,
-      borderRadius: context.appRadius.mdBorder,
-      url: image.origin,
-    );
-
-    return switch (thumbnailStripLayout) {
-      MoviePlotPreviewThumbnailStripLayout.adaptive => thumbnail,
-      MoviePlotPreviewThumbnailStripLayout.fixed => SizedBox(
-        width: tokens.movieDetailPlotPreviewThumbnailWidth,
-        child: thumbnail,
-      ),
-    };
   }
 }
 

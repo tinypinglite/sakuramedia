@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
@@ -210,7 +208,7 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
         message: selection.errorMessage!,
         variant: AppStatePanelVariant.section,
         retryKey: const Key('tags-browse-error-retry'),
-        onRetry: () => unawaited(notifier.retry()),
+        onRetry: notifier.retry,
       );
     }
     if (selection.allTags.isEmpty) {
@@ -275,9 +273,10 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
     TagSelection notifier,
   ) {
     final keyword = _query.trim().toLowerCase();
-    final results = selection.allTags
-        .where((tag) => tag.name.toLowerCase().contains(keyword))
-        .toList(growable: false);
+    final results = [
+      for (final tag in selection.allTags)
+        if (tag.name.toLowerCase().contains(keyword)) tag,
+    ];
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -419,10 +418,25 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
       style: context.appText.caption,
     );
     final matchToggle = selection.selectedCount > 1
-        ? _MatchModeToggle(
-            selection: selection,
-            notifier: notifier,
-            mobile: widget.mobile,
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (!widget.mobile) ...<Widget>[
+                Text(l10n.tagMatch, style: context.appText.micro),
+                SizedBox(width: spacing.xs),
+              ],
+              for (var i = 0; i < TagMatchMode.values.length; i++) ...<Widget>[
+                if (i > 0) SizedBox(width: spacing.xs),
+                AppTextButton(
+                  key: Key('tags-browse-match-${TagMatchMode.values[i].name}'),
+                  label: TagMatchMode.values[i].labelWith(l10n),
+                  size: AppTextButtonSize.xSmall,
+                  isSelected: selection.matchMode == TagMatchMode.values[i],
+                  onPressed: () =>
+                      notifier.setMatchMode(TagMatchMode.values[i]),
+                ),
+              ],
+            ],
           )
         : null;
 
@@ -538,29 +552,27 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
         profile.tags.isEmpty) {
       return const <TagListItemDto>[];
     }
-    return profile.tags
-        .take(6)
-        .map(
-          (tag) => TagListItemDto(
-            tagId: tag.tagId,
-            name: tag.name,
-            movieCount: tag.matchedMovieCount,
-          ),
-        )
-        .toList(growable: false);
+    return [
+      for (final tag in profile.tags.take(6))
+        TagListItemDto(
+          tagId: tag.tagId,
+          name: tag.name,
+          movieCount: tag.matchedMovieCount,
+        ),
+    ];
   }
 
   List<TagListItemDto> _popularTags(
     List<TagListItemDto> allTags,
     List<TagListItemDto> tasteTags,
   ) {
-    final tasteIds = tasteTags.map((tag) => tag.tagId).toSet();
+    final tasteIds = {for (final tag in tasteTags) tag.tagId};
     final sorted = List<TagListItemDto>.of(allTags)
       ..sort((a, b) => b.movieCount.compareTo(a.movieCount));
     return sorted
         .where((tag) => !tasteIds.contains(tag.tagId))
         .take(widget.mobile ? _mobilePopularCount : _desktopPopularCount)
-        .toList(growable: false);
+        .toList();
   }
 
   int _tierFor(int index, TagListItemDto tag, {required bool personalized}) {
@@ -730,41 +742,4 @@ class _TagCloudItem extends StatelessWidget {
     (false, 2) => text.subtitle,
     (false, _) => text.body,
   };
-}
-
-class _MatchModeToggle extends StatelessWidget {
-  const _MatchModeToggle({
-    required this.selection,
-    required this.notifier,
-    required this.mobile,
-  });
-
-  final TagSelectionState selection;
-  final TagSelection notifier;
-  final bool mobile;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        if (!mobile) ...<Widget>[
-          Text(l10n.tagMatch, style: context.appText.micro),
-          SizedBox(width: spacing.xs),
-        ],
-        for (var i = 0; i < TagMatchMode.values.length; i++) ...<Widget>[
-          if (i > 0) SizedBox(width: spacing.xs),
-          AppTextButton(
-            key: Key('tags-browse-match-${TagMatchMode.values[i].name}'),
-            label: TagMatchMode.values[i].labelWith(l10n),
-            size: AppTextButtonSize.xSmall,
-            isSelected: selection.matchMode == TagMatchMode.values[i],
-            onPressed: () => notifier.setMatchMode(TagMatchMode.values[i]),
-          ),
-        ],
-      ],
-    );
-  }
 }

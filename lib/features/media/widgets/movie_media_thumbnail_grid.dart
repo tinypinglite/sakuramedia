@@ -389,9 +389,9 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       availableWidth: gridWidth,
       crossAxisSpacing: spacing,
       mainAxisSpacing: spacing,
-      items: widget.thumbnails
-          .map((t) => (width: t.width, height: t.height))
-          .toList(growable: false),
+      items: [
+        for (final t in widget.thumbnails) (width: t.width, height: t.height),
+      ],
     );
     _staggeredLayout = result;
     _staggeredLayoutWidth = gridWidth;

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,15 +102,13 @@ Future<void> showMovieDetailInspector({
           onPlay(thumbnail);
           return;
         }
-        unawaited(
-          launchMoviePlayback(
-            context,
-            movieNumber: movieNumber,
-            mediaId: thumbnail.mediaId > 0
-                ? thumbnail.mediaId
-                : (mobile ? selectedMedia?.mediaId : null),
-            positionSeconds: thumbnail.offsetSeconds,
-          ),
+        launchMoviePlayback(
+          context,
+          movieNumber: movieNumber,
+          mediaId: thumbnail.mediaId > 0
+              ? thumbnail.mediaId
+              : (mobile ? selectedMedia?.mediaId : null),
+          positionSeconds: thumbnail.offsetSeconds,
         );
       },
     );
@@ -196,11 +193,11 @@ class _MovieDetailInspectorPanelState
       if (!mounted) return;
       switch (widget.pane) {
         case MovieDetailInspectorPane.review:
-          unawaited(_reviewController.loadInitial());
+          _reviewController.loadInitial();
         case MovieDetailInspectorPane.magnetSearch:
           break;
         case MovieDetailInspectorPane.thumbnail:
-          unawaited(_thumbnailController.loadIfNeeded());
+          _thumbnailController.loadIfNeeded();
       }
     });
   }
@@ -366,7 +363,7 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
   void _handleSortChange(MovieReviewSort sort) {
     if (_state.sort == sort) return;
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    unawaited(_controller.setSort(sort));
+    _controller.setSort(sort);
   }
 
   Future<void> _addDownloadFromReview(DownloadSourceLink link) async {
@@ -443,7 +440,7 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
       return const SizedBox.shrink();
     }
     if (state.shouldShowInitialSkeleton) {
-      return const _MovieDetailReviewLoadingList();
+      return _buildLoadingList(context);
     }
     if (state.initialErrorMessage != null && state.items.isEmpty) {
       return AppErrorState(
@@ -512,6 +509,35 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
       );
     }
     return const SizedBox.shrink();
+  }
+
+  Widget _buildLoadingList(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final spacing = context.appSpacing;
+        final availableHeight = constraints.maxHeight;
+        final itemHeight = (spacing.md * 2) + (12 * 3) + (spacing.xs * 2);
+        final itemCount = availableHeight.isFinite
+            ? math.max(
+                3,
+                ((availableHeight + spacing.sm) / (itemHeight + spacing.sm))
+                    .ceil(),
+              )
+            : 3;
+        final placeholders = movieReviewPlaceholders(count: itemCount);
+        return AppSkeletonizer(
+          enabled: true,
+          child: ListView.separated(
+            itemCount: itemCount,
+            separatorBuilder: (context, index) => SizedBox(height: spacing.sm),
+            itemBuilder: (context, index) => KeyedSubtree(
+              key: Key('movie-detail-review-skeleton-$index'),
+              child: _MovieDetailReviewCard(review: placeholders[index]),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -646,52 +672,6 @@ class _MovieDetailReviewCard extends StatelessWidget {
         SizedBox(width: context.appSpacing.xs),
         Text(text, style: context.appText.captionMuted),
       ],
-    );
-  }
-}
-
-class _MovieDetailReviewLoadingList extends StatelessWidget {
-  const _MovieDetailReviewLoadingList();
-
-  static const int _minimumSkeletonCount = 3;
-  static const double _skeletonLineHeight = 12;
-  static const int _skeletonLineCount = 3;
-  static const int _internalGapCount = 2;
-
-  int _resolveSkeletonCount(BuildContext context, BoxConstraints constraints) {
-    final availableHeight = constraints.maxHeight;
-    if (!availableHeight.isFinite) return _minimumSkeletonCount;
-    final spacing = context.appSpacing;
-    final itemHeight =
-        (spacing.md * 2) +
-        (_skeletonLineHeight * _skeletonLineCount) +
-        (spacing.xs * _internalGapCount);
-    final separatorHeight = spacing.sm;
-    final estimatedCount =
-        ((availableHeight + separatorHeight) / (itemHeight + separatorHeight))
-            .ceil();
-    return math.max(_minimumSkeletonCount, estimatedCount);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final itemCount = _resolveSkeletonCount(context, constraints);
-        final placeholders = movieReviewPlaceholders(count: itemCount);
-        return AppSkeletonizer(
-          enabled: true,
-          child: ListView.separated(
-            itemCount: itemCount,
-            separatorBuilder: (context, index) =>
-                SizedBox(height: context.appSpacing.sm),
-            itemBuilder: (context, index) => KeyedSubtree(
-              key: Key('movie-detail-review-skeleton-$index'),
-              child: _MovieDetailReviewCard(review: placeholders[index]),
-            ),
-          ),
-        );
-      },
     );
   }
 }

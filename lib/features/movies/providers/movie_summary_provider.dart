@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -227,7 +225,7 @@ class MovieSummaryFilter {
     return MovieSummaryFilter(
       movie: movie ?? this.movie,
       playlist: playlist ?? this.playlist,
-      tagIds: List<int>.unmodifiable(tagIds ?? this.tagIds),
+      tagIds: tagIds ?? this.tagIds,
       tagMatch: tagMatch ?? this.tagMatch,
     );
   }
@@ -291,10 +289,9 @@ class MovieSummaryState
     return MovieSummaryState(
       paged: paged ?? this.paged,
       filter: filter ?? this.filter,
-      subscriptionUpdatingMovieNumbers: Set<String>.unmodifiable(
-        subscriptionUpdatingMovieNumbers ??
-            this.subscriptionUpdatingMovieNumbers,
-      ),
+      subscriptionUpdatingMovieNumbers:
+          subscriptionUpdatingMovieNumbers ??
+          this.subscriptionUpdatingMovieNumbers,
     );
   }
 
@@ -346,18 +343,20 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       scope.source == MovieSummarySource.actor ||
       scope.source == MovieSummarySource.rated;
 
+  MovieSummaryFilter _sanitize(MovieSummaryFilter filter) =>
+      ref.read(statsFeaturesEnabledProvider)
+      ? filter
+      : filter.withoutStatsFeatures();
+
   @override
-  MovieSummaryFilter get initialFilter {
-    final filter = MovieSummaryFilter(
+  MovieSummaryFilter get initialFilter => _sanitize(
+    MovieSummaryFilter(
       movie: scope.initialMovieFilter ?? MovieFilterState.initial,
       playlist: scope.initialPlaylistFilter ?? PlaylistFilterState.initial,
       tagIds: scope.initialTagIds,
       tagMatch: scope.initialTagMatch,
-    );
-    return ref.read(statsFeaturesEnabledProvider)
-        ? filter
-        : filter.withoutStatsFeatures();
-  }
+    ),
+  );
 
   @override
   PagedListState<MovieListItemDto> pagedOf(MovieSummaryState state) =>
@@ -380,9 +379,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     int page,
     int pageSize,
   ) {
-    final filter = ref.read(statsFeaturesEnabledProvider)
-        ? activeFilter
-        : activeFilter.withoutStatsFeatures();
+    final filter = _sanitize(activeFilter);
     final moviesApi = ref.read(moviesApiProvider);
     final movie = filter.movie;
     return switch (scope.source) {
@@ -445,18 +442,19 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
               page: page,
               pageSize: pageSize,
               sort: filter.playlist.sortExpression,
-              statuses: filter.playlist.statuses
-                  .map((value) => value.apiValue)
-                  .toList(growable: false),
+              statuses: [
+                for (final value in filter.playlist.statuses) value.apiValue,
+              ],
               statusMatch: filter.playlist.statusMatch.apiValue,
-              watchStatuses: filter.playlist.watchStatuses
-                  .map((value) => value.apiValue)
-                  .toList(growable: false),
+              watchStatuses: [
+                for (final value in filter.playlist.watchStatuses)
+                  value.apiValue,
+              ],
               watchMatch: filter.playlist.watchMatch.apiValue,
-              years: filter.playlist.years.toList(growable: false),
-              resolutions: filter.playlist.resolutions
-                  .map((value) => value.apiValue)
-                  .toList(growable: false),
+              years: filter.playlist.years.toList(),
+              resolutions: [
+                for (final value in filter.playlist.resolutions) value.apiValue,
+              ],
               tagIds: filter.tagIds,
               tagMatch: filter.tagMatch.apiValue,
               mediaTagIds: filter.playlist.mediaTagIds,
@@ -515,7 +513,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       if (enabled) return;
       final sanitized = activeFilter.withoutStatsFeatures();
       if (sanitized != activeFilter) {
-        unawaited(applyFilterState(sanitized));
+        applyFilterState(sanitized);
       }
     });
     if (scope.source == MovieSummarySource.tags &&
@@ -557,10 +555,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
           if (seen.add(item.movieNumber)) item,
       ];
       if (fresh.isEmpty && paged.total == response.total) return;
-      final items = List<MovieListItemDto>.unmodifiable(<MovieListItemDto>[
-        ...fresh,
-        ...paged.items,
-      ]);
+      final items = <MovieListItemDto>[...fresh, ...paged.items];
       state = AsyncData(
         applyPaged(
           latest,
@@ -577,50 +572,42 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     }
   }
 
-  Future<void> applyMovieFilter(MovieFilterState filter) {
-    final effective = ref.read(statsFeaturesEnabledProvider)
-        ? filter
-        : filter.withoutStatsFeatures();
-    return applyFilterState(activeFilter.copyWith(movie: effective));
-  }
+  Future<void> applyMovieFilter(MovieFilterState filter) =>
+      applyFilterState(_sanitize(activeFilter.copyWith(movie: filter)));
 
-  Future<void> applyPlaylistFilter(PlaylistFilterState filter) {
-    final effective = ref.read(statsFeaturesEnabledProvider)
-        ? filter
-        : filter.withoutStatsFeatures();
-    return applyFilterState(activeFilter.copyWith(playlist: effective));
-  }
+  Future<void> applyPlaylistFilter(PlaylistFilterState filter) =>
+      applyFilterState(_sanitize(activeFilter.copyWith(playlist: filter)));
 
   Future<void> applyPlaylistViewFilter(
     PlaylistFilterState filter, {
     required List<int> tagIds,
     required TagMatchMode tagMatch,
     bool refreshIfUnchanged = false,
-  }) {
-    final effective = ref.read(statsFeaturesEnabledProvider)
-        ? filter
-        : filter.withoutStatsFeatures();
-    final next = activeFilter.copyWith(
-      playlist: effective,
-      tagIds: List<int>.unmodifiable(tagIds),
-      tagMatch: tagMatch,
+  }) async {
+    final next = _sanitize(
+      activeFilter.copyWith(
+        playlist: filter,
+        tagIds: tagIds,
+        tagMatch: tagMatch,
+      ),
     );
     if (refreshIfUnchanged && activeFilter == next) {
-      return refresh().then<void>((_) {});
+      await refresh();
+      return;
     }
-    return applyFilterState(next);
+    await applyFilterState(next);
   }
 
   Future<void> applyTagFilter({
     required Iterable<int> tagIds,
     required TagMatchMode tagMatch,
-  }) {
+  }) async {
     final ordered = <int>{
       for (final tagId in tagIds)
         if (tagId > 0) tagId,
-    }.toList(growable: false);
-    if (ordered.isEmpty) return Future<void>.value();
-    return applyFilterState(
+    }.toList();
+    if (ordered.isEmpty) return;
+    await applyFilterState(
       activeFilter.copyWith(tagIds: ordered, tagMatch: tagMatch),
     );
   }
@@ -635,7 +622,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     final ordered = <String>{
       for (final movieNumber in movieNumbers)
         if (movieNumber.isNotEmpty) movieNumber,
-    }.toList(growable: false);
+    }.toList();
     if (ordered.isEmpty) return;
     await ref
         .read(moviesApiProvider)

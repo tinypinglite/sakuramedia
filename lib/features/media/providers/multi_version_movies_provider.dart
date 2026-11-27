@@ -212,7 +212,7 @@ class MultiVersionMovies
     final group = paged.items[groupIndex];
     final remainingItems = group.mediaItems
         .where((media) => media.id != item.id)
-        .toList(growable: false);
+        .toList();
     if (remainingItems.length < 2) {
       paged = paged.removeWhere(
         (candidate) => candidate.movieNumber == group.movieNumber,
@@ -224,9 +224,7 @@ class MultiVersionMovies
         mediaItems: remainingItems,
         isProcessed: false,
       );
-      paged = paged.copyWith(
-        items: List<MultiVersionMovieDto>.unmodifiable(nextItems),
-      );
+      paged = paged.copyWith(items: nextItems);
     }
     state = AsyncData(paged);
   }

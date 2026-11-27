@@ -53,7 +53,7 @@ class MovieSubscriptionEvents
   /// 批量变更一次广播；空列表 no-op。
   void reportBatch(List<MovieSubscriptionChange> changes) {
     if (changes.isEmpty) return;
-    emit(List<MovieSubscriptionChange>.unmodifiable(changes));
+    emit(changes);
   }
 }
 

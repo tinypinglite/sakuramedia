@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
@@ -81,7 +79,7 @@ class RecentViews extends AsyncNotifier<List<RecentViewEntryDto>> {
       next.add(updated);
     }
     if (changed) {
-      state = AsyncData(List.unmodifiable(next));
+      state = AsyncData(next);
     }
   }
 }
@@ -102,7 +100,7 @@ void reportRecentView(
   if (entityId <= 0) {
     return;
   }
-  unawaited(_recordAndInvalidate(ref, entityType, entityId));
+  _recordAndInvalidate(ref, entityType, entityId);
 }
 
 Future<void> _recordAndInvalidate(

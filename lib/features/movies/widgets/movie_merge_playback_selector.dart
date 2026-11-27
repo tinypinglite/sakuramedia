@@ -132,16 +132,79 @@ class _MovieMergePlaybackSelectorState
           ),
           SizedBox(height: context.appSpacing.md),
         ],
-        _SelectionFooter(
-          selected: _selected,
-          selectedLibraryName: selectedLibraryName,
-          isSubmitting: _isSubmitting,
-          canSubmit: _canSubmit,
-          onClear: _clearSelection,
-          onCancel: _isSubmitting
-              ? null
-              : () => Navigator.of(context).maybePop(),
-          onSubmit: _canSubmit && !_isSubmitting ? _submit : null,
+        _buildFooter(context, l10n, selectedLibraryName),
+      ],
+    );
+  }
+
+  Widget _buildFooter(
+    BuildContext context,
+    AppLocalizations l10n,
+    String selectedLibraryName,
+  ) {
+    final spacing = context.appSpacing;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _selected.isEmpty
+                        ? l10n.movieMergePlaybackSelectHint
+                        : l10n.movieMergePlaybackSelectedSummary(
+                            _selected.length,
+                            selectedLibraryName,
+                          ),
+                    style: context.appText.bodyMid,
+                  ),
+                  if (_selected.isNotEmpty) ...[
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      '${l10n.movieMergePlaybackOrderHint} · '
+                      '${l10n.movieMergePlaybackSameLibraryHint}',
+                      style: context.appText.captionMuted,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (_selected.isNotEmpty && !_isSubmitting)
+              AppTextButton(
+                key: const Key('movie-merge-playback-clear'),
+                label: l10n.movieMergePlaybackClearSelection,
+                onPressed: _clearSelection,
+                emphasis: AppTextButtonEmphasis.secondary,
+              ),
+          ],
+        ),
+        SizedBox(height: spacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                label: l10n.commonCancel,
+                variant: AppButtonVariant.secondary,
+                onPressed: _isSubmitting
+                    ? null
+                    : () => Navigator.of(context).maybePop(),
+              ),
+            ),
+            SizedBox(width: spacing.sm),
+            Expanded(
+              flex: 2,
+              child: AppButton(
+                key: const Key('movie-merge-playback-submit'),
+                label: l10n.moviePageMergedPlayback,
+                variant: AppButtonVariant.primary,
+                isLoading: _isSubmitting,
+                onPressed: _canSubmit && !_isSubmitting ? _submit : null,
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -157,7 +220,7 @@ class _MovieMergePlaybackSelectorState
     final libraryIds = grouped.keys.toList()..sort();
     return [
       for (final libraryId in libraryIds)
-        _LibraryGroup(
+        (
           libraryId: libraryId,
           mediaItems: grouped[libraryId]!..sort(_compareMediaForDisplay),
         ),
@@ -220,7 +283,7 @@ class _MovieMergePlaybackSelectorState
       _errorMessage = null;
     });
     final selection = MovieMergePlaybackSelection(
-      mediaItems: List<MovieMediaItemDto>.unmodifiable(_selected),
+      mediaItems: List<MovieMediaItemDto>.of(_selected),
     );
     try {
       final submission = await widget.onSubmit(selection);
@@ -478,123 +541,32 @@ class _MediaSelectionRow extends StatelessWidget {
   }
 }
 
-class _SelectionFooter extends StatelessWidget {
-  const _SelectionFooter({
-    required this.selected,
-    required this.selectedLibraryName,
-    required this.isSubmitting,
-    required this.canSubmit,
-    required this.onClear,
-    required this.onCancel,
-    required this.onSubmit,
-  });
-
-  final List<MovieMediaItemDto> selected;
-  final String selectedLibraryName;
-  final bool isSubmitting;
-  final bool canSubmit;
-  final VoidCallback onClear;
-  final VoidCallback? onCancel;
-  final VoidCallback? onSubmit;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    selected.isEmpty
-                        ? l10n.movieMergePlaybackSelectHint
-                        : l10n.movieMergePlaybackSelectedSummary(
-                            selected.length,
-                            selectedLibraryName,
-                          ),
-                    style: context.appText.bodyMid,
-                  ),
-                  if (selected.isNotEmpty) ...[
-                    SizedBox(height: spacing.xs),
-                    Text(
-                      '${l10n.movieMergePlaybackOrderHint} · '
-                      '${l10n.movieMergePlaybackSameLibraryHint}',
-                      style: context.appText.captionMuted,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (selected.isNotEmpty && !isSubmitting)
-              AppTextButton(
-                key: const Key('movie-merge-playback-clear'),
-                label: l10n.movieMergePlaybackClearSelection,
-                onPressed: onClear,
-                emphasis: AppTextButtonEmphasis.secondary,
-              ),
-          ],
-        ),
-        SizedBox(height: spacing.md),
-        Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                label: l10n.commonCancel,
-                variant: AppButtonVariant.secondary,
-                onPressed: onCancel,
-              ),
-            ),
-            SizedBox(width: spacing.sm),
-            Expanded(
-              flex: 2,
-              child: AppButton(
-                key: const Key('movie-merge-playback-submit'),
-                label: l10n.moviePageMergedPlayback,
-                variant: AppButtonVariant.primary,
-                isLoading: isSubmitting,
-                onPressed: canSubmit || isSubmitting ? onSubmit : null,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _LibraryGroup {
-  const _LibraryGroup({required this.libraryId, required this.mediaItems});
-
-  final int libraryId;
-  final List<MovieMediaItemDto> mediaItems;
-}
+typedef _LibraryGroup = ({int libraryId, List<MovieMediaItemDto> mediaItems});
 
 int _compareMediaForDisplay(MovieMediaItemDto a, MovieMediaItemDto b) {
   final resolutionCompare = _resolutionHeight(
     b.resolution,
   ).compareTo(_resolutionHeight(a.resolution));
-  if (resolutionCompare != 0) {
-    return resolutionCompare;
-  }
-  return _naturalCompare(a.fileName, b.fileName);
+  return resolutionCompare != 0
+      ? resolutionCompare
+      : _naturalCompare(a.fileName, b.fileName);
 }
 
 int _resolutionHeight(String? resolution) {
   final parts = resolution?.toLowerCase().split('x');
-  if (parts == null || parts.length != 2) {
-    return 0;
-  }
+  if (parts == null || parts.length != 2) return 0;
   return int.tryParse(parts.last.trim()) ?? 0;
 }
 
+final RegExp _naturalTokenPattern = RegExp(r'\d+|\D+');
+
 int _naturalCompare(String left, String right) {
-  final leftParts = _naturalParts(left);
-  final rightParts = _naturalParts(right);
+  final leftParts = [
+    for (final m in _naturalTokenPattern.allMatches(left)) m[0]!,
+  ];
+  final rightParts = [
+    for (final m in _naturalTokenPattern.allMatches(right)) m[0]!,
+  ];
   final length = leftParts.length < rightParts.length
       ? leftParts.length
       : rightParts.length;
@@ -606,29 +578,7 @@ int _naturalCompare(String left, String right) {
     final compare = leftNumber != null && rightNumber != null
         ? leftNumber.compareTo(rightNumber)
         : leftPart.toLowerCase().compareTo(rightPart.toLowerCase());
-    if (compare != 0) {
-      return compare;
-    }
+    if (compare != 0) return compare;
   }
   return leftParts.length.compareTo(rightParts.length);
-}
-
-List<String> _naturalParts(String value) {
-  final parts = <String>[];
-  final buffer = StringBuffer();
-  bool? digit;
-  for (final rune in value.runes) {
-    final char = String.fromCharCode(rune);
-    final currentDigit = RegExp(r'\d').hasMatch(char);
-    if (digit != null && digit != currentDigit) {
-      parts.add(buffer.toString());
-      buffer.clear();
-    }
-    buffer.write(char);
-    digit = currentDigit;
-  }
-  if (buffer.isNotEmpty) {
-    parts.add(buffer.toString());
-  }
-  return parts;
 }

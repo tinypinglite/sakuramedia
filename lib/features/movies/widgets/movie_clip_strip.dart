@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -76,23 +74,21 @@ class MovieClipStrip extends ConsumerWidget {
       content = MovieDetailStripScroller(
         scrollViewKey: const Key('movie-clip-strip-scroll'),
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: state.clips
-            .map(
-              (clip) => SizedBox(
-                width: cardWidth,
-                child: ClipGridCard(
-                  key: Key('movie-clip-strip-card-${clip.clipId}'),
-                  clip: clip,
-                  onTap: () => unawaited(_openActions(context, ref, clip)),
-                  onPlay: () => unawaited(_playClip(context, clip)),
-                  onRename: () => unawaited(_renameClip(context, ref, clip)),
-                  onDelete: () => unawaited(_deleteClip(context, ref, clip)),
-                  onAddToCollection: () =>
-                      unawaited(_addToCollection(context, ref, clip)),
-                ),
+        children: [
+          for (final clip in state.clips)
+            SizedBox(
+              width: cardWidth,
+              child: ClipGridCard(
+                key: Key('movie-clip-strip-card-${clip.clipId}'),
+                clip: clip,
+                onTap: () => _openActions(context, ref, clip),
+                onPlay: () => _playClip(context, clip),
+                onRename: () => _renameClip(context, ref, clip),
+                onDelete: () => _deleteClip(context, ref, clip),
+                onAddToCollection: () => _addToCollection(context, ref, clip),
               ),
-            )
-            .toList(growable: false),
+            ),
+        ],
       );
     }
 
