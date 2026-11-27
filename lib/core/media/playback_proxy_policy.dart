@@ -2,6 +2,9 @@ import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
 
+const String playbackProxyVideoRole = 'v';
+const String playbackProxyAudioRole = 'a';
+
 /// Transport policy for the loopback byte-range proxy.
 ///
 /// Providers opt in when their playback endpoint needs the proxy's transport
@@ -11,8 +14,9 @@ class PlaybackProxyPolicy {
   const PlaybackProxyPolicy({
     required this.providerKey,
     required this.enabled,
-    this.maxConcurrentUpstreamRequests = 1,
+    this.maxConcurrentUpstreamRequests = 2,
     this.upstreamWindowBytes = 128 * 1024 * 1024,
+    this.audioUpstreamWindowBytes = 8 * 1024 * 1024,
     this.upstreamTimeout = const Duration(seconds: 30),
     this.downstreamFlushTimeout = const Duration(minutes: 5),
     this.retryDelay = const Duration(milliseconds: 400),
@@ -24,12 +28,14 @@ class PlaybackProxyPolicy {
     this.volatileQueryKeys = const <String>{},
   }) : assert(maxConcurrentUpstreamRequests > 0),
        assert(upstreamWindowBytes > 0),
+       assert(audioUpstreamWindowBytes > 0),
        assert(maxAttempts > 0);
 
   const PlaybackProxyPolicy.disabled(this.providerKey)
     : enabled = false,
       maxConcurrentUpstreamRequests = 1,
       upstreamWindowBytes = 1,
+      audioUpstreamWindowBytes = 1,
       upstreamTimeout = const Duration(seconds: 30),
       downstreamFlushTimeout = const Duration(minutes: 5),
       retryDelay = Duration.zero,
@@ -49,6 +55,7 @@ class PlaybackProxyPolicy {
   /// 按链接下发的（不同链接上限不同）。
   final int maxConcurrentUpstreamRequests;
   final int upstreamWindowBytes;
+  final int audioUpstreamWindowBytes;
   final Duration upstreamTimeout;
   final Duration downstreamFlushTimeout;
   final Duration retryDelay;
@@ -63,6 +70,7 @@ class PlaybackProxyPolicy {
     bool? enabled,
     int? maxConcurrentUpstreamRequests,
     int? upstreamWindowBytes,
+    int? audioUpstreamWindowBytes,
     Duration? upstreamTimeout,
     Duration? downstreamFlushTimeout,
     Duration? retryDelay,
@@ -78,6 +86,8 @@ class PlaybackProxyPolicy {
     maxConcurrentUpstreamRequests:
         maxConcurrentUpstreamRequests ?? this.maxConcurrentUpstreamRequests,
     upstreamWindowBytes: upstreamWindowBytes ?? this.upstreamWindowBytes,
+    audioUpstreamWindowBytes:
+        audioUpstreamWindowBytes ?? this.audioUpstreamWindowBytes,
     upstreamTimeout: upstreamTimeout ?? this.upstreamTimeout,
     downstreamFlushTimeout:
         downstreamFlushTimeout ?? this.downstreamFlushTimeout,
@@ -102,7 +112,7 @@ const Set<String> _signedPlaybackVolatileQueryKeys = <String>{
 const PlaybackProxyPolicy cloud115PlaybackProxyPolicy = PlaybackProxyPolicy(
   providerKey: cloud115PlaybackProviderKey,
   enabled: true,
-  maxConcurrentUpstreamRequests: 1,
+  maxConcurrentUpstreamRequests: 2,
   defaultUpstreamHeaders: <String, String>{'Referer': 'https://115.com/'},
   volatileQueryKeys: <String>{
     'expires',
@@ -195,6 +205,12 @@ String playbackProxyCacheKey({
   }
   final suffix = stableQuery.isEmpty ? '' : '?${stableQuery.join('&')}';
   return '$providerKey:${uri.host}${uri.path}$suffix';
+}
+
+Uri playbackProxyUriWithRole(Uri localUrl, {required String role}) {
+  final query = Map<String, String>.from(localUrl.queryParameters);
+  query['r'] = role;
+  return localUrl.replace(queryParameters: query);
 }
 
 String? _headerValue(Map<String, String>? headers, String name) {

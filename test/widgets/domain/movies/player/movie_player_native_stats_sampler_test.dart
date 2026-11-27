@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/media/playback_interleave.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_native_stats_sampler.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_playback_info.dart';
 
 void main() {
   test(
@@ -123,17 +124,25 @@ void main() {
     expect(sampler.snapshot.value.interleaveDetailLabel, isNull);
   });
 
-  test('reflects audio-disabled status in playback info snapshot', () {
+  test('reflects interleave mode status in playback info snapshot', () {
     final sampler = MoviePlayerNativeStatsSampler(
       readNativeProperty: (_) async => null,
       originalUrl: 'https://backend.example/media/1/play/',
     );
     addTearDown(sampler.dispose);
 
-    sampler.updateAudioDisabled(true);
+    sampler.updateTrack(
+      const Track(audio: AudioTrack('2', null, null, codec: 'aac')),
+    );
+    sampler.updateInterleaveMode(MoviePlayerInterleaveMode.splitAudio);
+    expect(sampler.snapshot.value.interleaveStatusLabel, '异常（分轨兼容）');
+    expect(sampler.snapshot.value.audioCodecLabel, 'aac');
+
+    sampler.updateInterleaveMode(MoviePlayerInterleaveMode.audioDisabled);
     expect(sampler.snapshot.value.audioCodecLabel, '已关闭音频');
 
     sampler.reset();
-    expect(sampler.snapshot.value.audioCodecLabel, '--');
+    expect(sampler.snapshot.value.audioCodecLabel, 'aac');
+    expect(sampler.snapshot.value.interleaveStatusLabel, isNull);
   });
 }

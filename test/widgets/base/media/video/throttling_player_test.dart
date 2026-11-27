@@ -297,6 +297,32 @@ void main() {
       'demuxer-max-back-bytes': '33554432',
     });
   });
+
+  test('resolveSplitAudioTrackUri 为代理媒体附带音频角色参数，普通媒体返回原地址', () async {
+    player = ThrottlingPlayer(
+      platformPlayer: nativePlayer,
+      playbackProxy: _FakePlaybackRangeProxy(),
+    );
+    await player!.open(
+      Media(
+        'http://api.local/media/42/play/?expires=1',
+        extras: playbackExtrasForProvider(cloud115PlaybackProviderKey),
+      ),
+    );
+
+    expect(
+      player!.resolveSplitAudioTrackUri(
+        'http://api.local/media/42/play/?expires=1',
+      ),
+      'http://127.0.0.1:1234/v?k=cloud115%3Aapi.local%2Fmedia%2F42%2Fplay%2F&r=a',
+    );
+
+    await player!.open(Media('https://example.test/direct.mp4'));
+    expect(
+      player!.resolveSplitAudioTrackUri('https://example.test/direct.mp4'),
+      'https://example.test/direct.mp4',
+    );
+  });
 }
 
 class _FakePlaybackRangeProxy implements PlaybackRangeProxy {
