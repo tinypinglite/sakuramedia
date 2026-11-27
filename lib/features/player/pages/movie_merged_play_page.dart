@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,14 +124,11 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
         );
         _isLoading = false;
       });
-      unawaited(frames.start(priorityEpisode: 0));
+      frames.start(priorityEpisode: 0);
       await playback.player.open(playlist);
     } catch (error) {
       if (!mounted) return;
       disposePlayback();
-      player = null;
-      videoController = null;
-      filmstrip = null;
       final l10n = AppLocalizations.of(context);
       setState(() {
         _isLoading = false;
@@ -223,7 +218,7 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
           ),
           onTap: () {
             Navigator.of(panelContext).pop();
-            unawaited(jumpTo(index));
+            jumpTo(index);
           },
         ),
       );

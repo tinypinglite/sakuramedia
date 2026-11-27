@@ -126,9 +126,7 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
     this.checkSlotKey,
     this.overflow,
     this.maxLines,
-    this.background,
     this.trailing,
-    this.labelTone = AppTextTone.primary,
   });
 
   final String label;
@@ -139,55 +137,50 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
   final Key? checkSlotKey;
   final TextOverflow? overflow;
   final int? maxLines;
-  final Color? background;
   final Widget? trailing;
-  final AppTextTone labelTone;
 
   @override
   Widget build(BuildContext context) {
     final overlayTokens = context.appOverlayTokens;
     return SizedBox(
       height: overlayTokens.menuItemHeight,
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: background),
-        child: Row(
-          children: [
-            SizedBox(width: overlayTokens.controlSideGap),
-            Expanded(
-              child: Text(
-                label,
-                key: labelKey,
-                overflow: overflow,
-                maxLines: maxLines,
-                style: context.appText.body.copyWith(
-                  color: context.appTextPalette.colorFor(
-                    selected ? AppTextTone.accent : labelTone,
-                  ),
+      child: Row(
+        children: [
+          SizedBox(width: overlayTokens.controlSideGap),
+          Expanded(
+            child: Text(
+              label,
+              key: labelKey,
+              overflow: overflow,
+              maxLines: maxLines,
+              style: context.appText.body.copyWith(
+                color: context.appTextPalette.colorFor(
+                  selected ? AppTextTone.accent : AppTextTone.primary,
                 ),
               ),
             ),
-            SizedBox(
-              width: overlayTokens.controlCheckSlotWidth,
-              child: Center(
-                child:
-                    trailing ??
-                    (selected
-                        ? Icon(
-                            Icons.check_rounded,
-                            key: checkKey,
-                            size: overlayTokens.controlCheckIconSize,
-                            color: checkColor,
-                          )
-                        : SizedBox(
-                            key: checkSlotKey,
-                            width: overlayTokens.controlCheckIconSize,
-                            height: overlayTokens.controlCheckIconSize,
-                          )),
-              ),
+          ),
+          SizedBox(
+            width: overlayTokens.controlCheckSlotWidth,
+            child: Center(
+              child:
+                  trailing ??
+                  (selected
+                      ? Icon(
+                          Icons.check_rounded,
+                          key: checkKey,
+                          size: overlayTokens.controlCheckIconSize,
+                          color: checkColor,
+                        )
+                      : SizedBox(
+                          key: checkSlotKey,
+                          width: overlayTokens.controlCheckIconSize,
+                          height: overlayTokens.controlCheckIconSize,
+                        )),
             ),
-            SizedBox(width: overlayTokens.controlTrailingGap),
-          ],
-        ),
+          ),
+          SizedBox(width: overlayTokens.controlTrailingGap),
+        ],
       ),
     );
   }
@@ -424,17 +417,27 @@ class MoviePlayerSubtitleSettingsView extends ConsumerWidget {
           ],
         ),
         SizedBox(height: spacing.md),
-        _SubtitleSettingSlider(
+        Column(
           key: const Key('movie-player-subtitle-settings-scale'),
-          sliderKey: const Key('movie-player-subtitle-settings-scale-slider'),
-          label:
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
               '${l10n.moviePlayerSubtitleSizeLabel}  '
               '${preference.scale.toStringAsFixed(2)}x',
-          value: preference.scale,
-          min: PlayerSubtitlePreference.minScale,
-          max: PlayerSubtitlePreference.maxScale,
-          divisions: 25,
-          onChanged: controller.setScale,
+              style: context.appText.caption,
+            ),
+            Slider(
+              key: const Key('movie-player-subtitle-settings-scale-slider'),
+              value: preference.scale.clamp(
+                PlayerSubtitlePreference.minScale,
+                PlayerSubtitlePreference.maxScale,
+              ),
+              min: PlayerSubtitlePreference.minScale,
+              max: PlayerSubtitlePreference.maxScale,
+              divisions: 25,
+              onChanged: controller.setScale,
+            ),
+          ],
         ),
         SizedBox(height: spacing.md),
         Align(
@@ -445,69 +448,6 @@ class MoviePlayerSubtitleSettingsView extends ConsumerWidget {
             size: AppTextButtonSize.small,
             onPressed: controller.reset,
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SubtitleSettingSlider extends StatefulWidget {
-  const _SubtitleSettingSlider({
-    super.key,
-    required this.sliderKey,
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.onChanged,
-  });
-
-  final Key sliderKey;
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final ValueChanged<double> onChanged;
-
-  @override
-  State<_SubtitleSettingSlider> createState() => _SubtitleSettingSliderState();
-}
-
-class _SubtitleSettingSliderState extends State<_SubtitleSettingSlider> {
-  late double _value;
-
-  @override
-  void initState() {
-    super.initState();
-    _value = widget.value;
-  }
-
-  @override
-  void didUpdateWidget(covariant _SubtitleSettingSlider oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.value != widget.value) {
-      _value = widget.value;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(widget.label, style: context.appText.caption),
-        Slider(
-          key: widget.sliderKey,
-          value: _value.clamp(widget.min, widget.max),
-          min: widget.min,
-          max: widget.max,
-          divisions: widget.divisions,
-          onChanged: (value) {
-            setState(() => _value = value);
-            widget.onChanged(value);
-          },
         ),
       ],
     );

@@ -92,10 +92,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       resolveMediaId: () => _media?.mediaId,
       shouldDeferReport: () => _isResumeDecisionPending,
     );
-    final initialTitle = widget.initialTitle?.trim();
-    if (initialTitle != null && initialTitle.isNotEmpty) {
-      _title = initialTitle;
-    }
+    _title = widget.initialTitle?.trim() ?? '';
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -104,7 +101,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     _thumbnailRequestVersion++;
     _positionSubscription?.cancel();
     _playingSubscription?.cancel();
-    unawaited(_progressController.flush());
+    _progressController.flush();
     _progressController.dispose();
     _activeThumbnailIndex.dispose();
     _player?.dispose();
@@ -133,17 +130,15 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       _title = detail.displayTitle(AppLocalizations.of(context));
       _progressController.reset();
       final initialPositionSeconds = widget.initialPositionSeconds;
-      if (initialPositionSeconds != null && initialPositionSeconds >= 0) {
-        _resumePosition = null;
-        _isResumeDecisionPending = false;
-      } else {
-        _resumePosition = resolvePlaybackResumePosition(
-          storedPositionSeconds:
-              playable.media.progress?.lastPositionSeconds ?? 0,
-          durationSeconds: playable.media.durationSeconds,
-        );
-        _isResumeDecisionPending = _resumePosition != null;
-      }
+      _resumePosition =
+          (initialPositionSeconds != null && initialPositionSeconds >= 0)
+          ? null
+          : resolvePlaybackResumePosition(
+              storedPositionSeconds:
+                  playable.media.progress?.lastPositionSeconds ?? 0,
+              durationSeconds: playable.media.durationSeconds,
+            );
+      _isResumeDecisionPending = _resumePosition != null;
       _positionSubscription = playback.player.stream.position.listen(
         _handlePlaybackPosition,
       );
@@ -152,11 +147,10 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       );
       setState(() {
         _isLoading = false;
-        _isThumbnailLoading = true;
         _player = playback.player;
         _controller = playback.videoController;
       });
-      unawaited(_loadThumbnails(mediaApi, playable.media.mediaId));
+      _loadThumbnails(mediaApi, playable.media.mediaId);
       await _openMedia(
         playback.player,
         playable.url,
@@ -216,7 +210,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
           l10n: AppLocalizations.of(context),
         );
       });
-      _setActiveThumbnailIndex(null);
+      _activeThumbnailIndex.value = null;
     }
   }
 
@@ -227,9 +221,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     for (final media in mediaItems) {
       if (!media.hasPlayableUrl) continue;
       final url = resolveMediaUrl(rawUrl: media.playUrl, baseUrl: baseUrl);
-      if (url != null && url.isNotEmpty) {
-        return (media: media, url: url);
-      }
+      if (url != null && url.isNotEmpty) return (media: media, url: url);
     }
     return null;
   }
@@ -263,26 +255,18 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
   }
 
   void _updateActiveThumbnailIndex() {
-    _setActiveThumbnailIndex(
-      resolveActiveThumbnailIndex(
-        _thumbnails,
-        _progressController.currentPlaybackSeconds,
-      ),
+    _activeThumbnailIndex.value = resolveActiveThumbnailIndex(
+      _thumbnails,
+      _progressController.currentPlaybackSeconds,
     );
-  }
-
-  void _setActiveThumbnailIndex(int? index) {
-    if (_activeThumbnailIndex.value != index) {
-      _activeThumbnailIndex.value = index;
-    }
   }
 
   void _handleThumbnailTap(int index) {
     if (index < 0 || index >= _thumbnails.length || _player == null) return;
     final seconds = _thumbnails[index].offsetSeconds;
     _progressController.setCurrentPlaybackSeconds(seconds);
-    _setActiveThumbnailIndex(index);
-    unawaited(_player!.seek(Duration(seconds: seconds)));
+    _activeThumbnailIndex.value = index;
+    _player!.seek(Duration(seconds: seconds));
   }
 
   Future<void> _showThumbnailActions(int index, Offset globalPosition) async {
@@ -323,24 +307,19 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     BuildContext context,
     PlayerOrientationLock? orientationLock,
   ) {
-    if (_errorMessage != null) {
+    final controller = _controller;
+    if (_errorMessage != null || _isLoading || controller == null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
         backButtonKey: const Key('video-player-back-button'),
         child: Center(
-          child: AppErrorState(
-            title: AppLocalizations.of(context).videoLoadFailed,
-            message: _errorMessage!,
-          ),
+          child: _errorMessage != null
+              ? AppErrorState(
+                  title: AppLocalizations.of(context).videoLoadFailed,
+                  message: _errorMessage!,
+                )
+              : const VideoLoadingIndicator(),
         ),
-      );
-    }
-    final controller = _controller;
-    if (_isLoading || controller == null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        backButtonKey: const Key('video-player-back-button'),
-        child: const Center(child: VideoLoadingIndicator()),
       );
     }
 
@@ -440,7 +419,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
           onRetry: () {
             final mediaId = _media?.mediaId;
             if (mediaId != null) {
-              unawaited(_loadThumbnails(ref.read(mediaApiProvider), mediaId));
+              _loadThumbnails(ref.read(mediaApiProvider), mediaId);
             }
           },
         );

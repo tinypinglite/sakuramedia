@@ -94,11 +94,9 @@ class CastDirector {
         );
         // getDevices 负责发出 M-SEARCH；设备响应由上面的监听流式转发，
         // 这里只等窗口结束，不使用其返回值。
-        unawaited(
-          localDiscoverer.getDevices(
-            timeout: _discoveryWindow,
-            searchTarget: UpnpDeviceType.mediaRenderer.urn(),
-          ),
+        localDiscoverer.getDevices(
+          timeout: _discoveryWindow,
+          searchTarget: UpnpDeviceType.mediaRenderer.urn(),
         );
         await Future<void>.delayed(
           _discoveryWindow + const Duration(milliseconds: 500),
@@ -113,7 +111,7 @@ class CastDirector {
     }
 
     controller.onCancel = cleanUp;
-    unawaited(run());
+    run();
     return controller.stream;
   }
 

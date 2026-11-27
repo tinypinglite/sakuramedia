@@ -137,8 +137,8 @@ class CastRemoteController extends ChangeNotifier {
   void start() {
     if (_disposed) return;
     _pollTimer?.cancel();
-    unawaited(_poll());
-    _pollTimer = Timer.periodic(_pollInterval, (_) => unawaited(_poll()));
+    _poll();
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _poll());
   }
 
   /// 暂停轮询（退出遥控页时调用；会话由外层保留）。
@@ -160,10 +160,7 @@ class CastRemoteController extends ChangeNotifier {
       _state.copyWith(position: clamped, isSeeking: true, errorMessage: null),
     );
     _seekDebounceTimer?.cancel();
-    _seekDebounceTimer = Timer(
-      _seekDebounce,
-      () => unawaited(_flushPendingSeek()),
-    );
+    _seekDebounceTimer = Timer(_seekDebounce, _flushPendingSeek);
   }
 
   /// 相对跳转（快退传负值）。
@@ -227,7 +224,7 @@ class CastRemoteController extends ChangeNotifier {
           ),
         ),
       );
-      unawaited(_poll());
+      _poll();
     }
   }
 
@@ -236,7 +233,7 @@ class CastRemoteController extends ChangeNotifier {
     _disposed = true;
     stopPolling();
     _seekDebounceTimer?.cancel();
-    unawaited(_progress.flush());
+    _progress.flush();
     _progress.dispose();
     super.dispose();
   }
@@ -256,15 +253,13 @@ class CastRemoteController extends ChangeNotifier {
         ),
       );
       // 尽快让轮询校正乐观状态。
-      unawaited(_poll());
+      _poll();
       return;
     }
     // 控制成功后延迟校正一次，避免电视状态切换期间按钮闪回。
     _followUpPollTimer?.cancel();
     _followUpPollTimer = Timer(const Duration(milliseconds: 600), () {
-      if (!_disposed) {
-        unawaited(_poll());
-      }
+      if (!_disposed) _poll();
     });
   }
 
@@ -280,7 +275,7 @@ class CastRemoteController extends ChangeNotifier {
       _resumePositionAt = DateTime.now().add(_seekCooldown);
       _emit(_state.copyWith(position: target, isSeeking: false));
       _progress.handlePlaybackPosition(target);
-      unawaited(_progress.flush());
+      _progress.flush();
     } catch (error) {
       if (_disposed) return;
       _emit(

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
 
@@ -10,12 +8,10 @@ class MoviePlayerPlaybackRateCoordinator extends ChangeNotifier {
     required double initialRate,
   }) : _setRate = setRate,
        _currentRate = initialRate,
-       _mobileSpeedDisplay = ValueNotifier(
-         MoviePlayerMobileSpeedDisplayState(
-           rate: initialRate,
-           hasExplicitSelection: false,
-         ),
-       );
+       _mobileSpeedDisplay = ValueNotifier((
+         rate: initialRate,
+         hasExplicitSelection: false,
+       ));
 
   final Future<void> Function(double rate) _setRate;
   final ValueNotifier<MoviePlayerMobileSpeedDisplayState> _mobileSpeedDisplay;
@@ -30,22 +26,16 @@ class MoviePlayerPlaybackRateCoordinator extends ChangeNotifier {
 
   void onRateStreamEvent(double rate) {
     final pendingRate = _pendingRate;
-    if (pendingRate != null && (pendingRate - rate).abs() >= 0.001) {
-      return;
-    }
-    if (pendingRate != null) {
-      _pendingRate = null;
-    }
+    if (pendingRate != null && (pendingRate - rate).abs() >= 0.001) return;
+    _pendingRate = null;
     final display = _mobileSpeedDisplay.value;
     if ((display.rate - rate).abs() >= 0.001) {
-      _mobileSpeedDisplay.value = MoviePlayerMobileSpeedDisplayState(
+      _mobileSpeedDisplay.value = (
         rate: rate,
         hasExplicitSelection: display.hasExplicitSelection,
       );
     }
-    if ((_currentRate - rate).abs() < 0.001) {
-      return;
-    }
+    if ((_currentRate - rate).abs() < 0.001) return;
     _currentRate = rate;
     notifyListeners();
   }
@@ -59,29 +49,26 @@ class MoviePlayerPlaybackRateCoordinator extends ChangeNotifier {
     notifyListeners();
     try {
       await _setRate(rate);
-      _pendingRate = null;
     } catch (_) {
-      _pendingRate = null;
       _currentRate = previousRate;
       _hasExplicitSelection = previousSelection;
       notifyListeners();
+    } finally {
+      _pendingRate = null;
     }
   }
 
   Future<void> selectFromMobile(double rate) async {
-    _mobileSpeedDisplay.value = MoviePlayerMobileSpeedDisplayState(
-      rate: rate,
-      hasExplicitSelection: true,
-    );
+    _mobileSpeedDisplay.value = (rate: rate, hasExplicitSelection: true);
     await select(rate);
-    _mobileSpeedDisplay.value = MoviePlayerMobileSpeedDisplayState(
+    _mobileSpeedDisplay.value = (
       rate: _currentRate,
       hasExplicitSelection: _hasExplicitSelection,
     );
   }
 
   void resetMobileDisplayForNewMedia(double newInitialRate) {
-    _mobileSpeedDisplay.value = MoviePlayerMobileSpeedDisplayState(
+    _mobileSpeedDisplay.value = (
       rate: newInitialRate,
       hasExplicitSelection: false,
     );
@@ -156,17 +143,13 @@ class MoviePlayerResumePromptCoordinator extends ChangeNotifier {
   }
 
   void onPosition(Duration position) {
-    if (!_visible || _resolved) {
-      return;
-    }
+    if (!_visible || _resolved) return;
     final previousPosition = _lastPosition;
     final previousAt = _lastPositionAt;
     final now = DateTime.now();
     _lastPosition = position;
     _lastPositionAt = now;
-    if (previousPosition == null || previousAt == null) {
-      return;
-    }
+    if (previousPosition == null || previousAt == null) return;
     final elapsedMs = now.difference(previousAt).inMilliseconds;
     final expectedForwardMs = (elapsedMs * _playbackRate()).round() + 2000;
     final deltaMs = position.inMilliseconds - previousPosition.inMilliseconds;
@@ -176,9 +159,7 @@ class MoviePlayerResumePromptCoordinator extends ChangeNotifier {
   }
 
   void resolve() {
-    if (_resolved) {
-      return;
-    }
+    if (_resolved) return;
     _resolved = true;
     _visible = false;
     notifyListeners();
@@ -193,14 +174,16 @@ class MoviePlayerResumePromptCoordinator extends ChangeNotifier {
     _resolved = true;
     _visible = false;
     notifyListeners();
-    unawaited(() async {
-      try {
-        await _seek(position);
-        await _play();
-      } finally {
-        _onResumeCompleted?.call();
-      }
-    }());
+    _performResume(position);
+  }
+
+  Future<void> _performResume(Duration position) async {
+    try {
+      await _seek(position);
+      await _play();
+    } finally {
+      _onResumeCompleted?.call();
+    }
   }
 }
 
@@ -244,9 +227,7 @@ class MoviePlayerStartupSeekCoordinator {
 
   void onPosition(Duration currentPosition) {
     final target = _target;
-    if (target == null || _settled || !_isSurfaceReady()) {
-      return;
-    }
+    if (target == null || _settled || !_isSurfaceReady()) return;
     final startedAt = _startedAt;
     if (startedAt == null) {
       _settled = true;
@@ -255,19 +236,13 @@ class MoviePlayerStartupSeekCoordinator {
     final elapsedMs = _now().difference(startedAt).inMilliseconds;
     final isNearTarget =
         currentPosition.inSeconds >= target.inSeconds - toleranceSeconds;
-    if (isNearTarget) {
-      _nearTargetSamples++;
-    } else {
-      _nearTargetSamples = 0;
-    }
+    _nearTargetSamples = isNearTarget ? _nearTargetSamples + 1 : 0;
     if (_nearTargetSamples >= minNearSamples || elapsedMs >= maxWindowMs) {
       _settled = true;
       return;
     }
-    if (elapsedMs < retryDelayMs || _retryCount >= maxRetries) {
-      return;
-    }
+    if (elapsedMs < retryDelayMs || _retryCount >= maxRetries) return;
     _retryCount++;
-    unawaited(_seek(target));
+    _seek(target);
   }
 }

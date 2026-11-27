@@ -125,7 +125,7 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
                     max(0.0, width - _cardWidth),
                   ),
                   child: IgnorePointer(
-                    child: _SeekBarPreviewCard(thumbnail: preview),
+                    child: _buildPreviewCard(context, preview),
                   ),
                 ),
             ],
@@ -134,15 +134,11 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
       },
     );
   }
-}
 
-class _SeekBarPreviewCard extends StatelessWidget {
-  const _SeekBarPreviewCard({required this.thumbnail});
-
-  final MovieMediaThumbnailDto thumbnail;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildPreviewCard(
+    BuildContext context,
+    MovieMediaThumbnailDto thumbnail,
+  ) {
     final theme = Theme.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(

@@ -97,17 +97,16 @@ class MoviePlayerSubtitleState {
   final String? errorMessage;
 }
 
-const Object _unsetMoviePlayerValue = Object();
+const Object _unset = Object();
 
 @immutable
 class MoviePlayerState {
-  MoviePlayerState({
+  const MoviePlayerState({
     this.movie,
     this.selectedMedia,
-    List<MovieMediaThumbnailDto> thumbnails = const <MovieMediaThumbnailDto>[],
+    this.thumbnails = const <MovieMediaThumbnailDto>[],
     this.isLoading = true,
     this.isThumbnailLoading = false,
-    this.isSubtitleLoading = false,
     this.isThumbnailScrollLocked = true,
     this.thumbnailColumns,
     this.hasManualThumbnailColumnOverride = false,
@@ -116,25 +115,17 @@ class MoviePlayerState {
     this.clipEndIndex,
     this.errorMessage,
     this.thumbnailErrorMessage,
-    this.subtitleErrorMessage,
-    this.subtitleFetchStatus = 'pending',
-    List<MoviePlayerSubtitleOption> subtitleOptions =
-        const <MoviePlayerSubtitleOption>[],
-    this.selectedSubtitleId,
+    this.subtitleState = MoviePlayerSubtitleState.empty,
     this.startupPlaybackPosition,
     this.resumePlaybackPosition,
     this.isResumeDecisionPending = false,
-  }) : thumbnails = List<MovieMediaThumbnailDto>.unmodifiable(thumbnails),
-       subtitleOptions = List<MoviePlayerSubtitleOption>.unmodifiable(
-         subtitleOptions,
-       );
+  });
 
   final MovieDetailDto? movie;
   final MovieMediaItemDto? selectedMedia;
   final List<MovieMediaThumbnailDto> thumbnails;
   final bool isLoading;
   final bool isThumbnailLoading;
-  final bool isSubtitleLoading;
   final bool isThumbnailScrollLocked;
   final int? thumbnailColumns;
   final bool hasManualThumbnailColumnOverride;
@@ -143,125 +134,87 @@ class MoviePlayerState {
   final int? clipEndIndex;
   final String? errorMessage;
   final String? thumbnailErrorMessage;
-  final String? subtitleErrorMessage;
-  final String subtitleFetchStatus;
-  final List<MoviePlayerSubtitleOption> subtitleOptions;
-  final int? selectedSubtitleId;
+  final MoviePlayerSubtitleState subtitleState;
   final Duration? startupPlaybackPosition;
   final Duration? resumePlaybackPosition;
   final bool isResumeDecisionPending;
 
-  bool get usesAutoThumbnailColumns => !hasManualThumbnailColumnOverride;
+  bool get isSubtitleLoading => subtitleState.isLoading;
+  String? get subtitleErrorMessage => subtitleState.errorMessage;
+  String get subtitleFetchStatus => subtitleState.fetchStatus;
+  List<MoviePlayerSubtitleOption> get subtitleOptions => subtitleState.options;
+  int? get selectedSubtitleId => subtitleState.selectedSubtitleId;
 
+  bool get usesAutoThumbnailColumns => !hasManualThumbnailColumnOverride;
   MovieMediaThumbnailDto? get clipStartThumbnail =>
       _thumbnailAt(clipStartIndex);
-
   MovieMediaThumbnailDto? get clipEndThumbnail => _thumbnailAt(clipEndIndex);
 
-  bool get canCreateClip {
-    final start = clipStartIndex;
-    final end = clipEndIndex;
-    return start != null && end != null && start != end;
-  }
+  bool get canCreateClip =>
+      clipStartIndex != null &&
+      clipEndIndex != null &&
+      clipStartIndex != clipEndIndex;
 
   int? get clipSelectionDurationSeconds {
     final start = clipStartThumbnail;
     final end = clipEndThumbnail;
-    if (start == null || end == null) {
-      return null;
-    }
-    return (end.offsetSeconds - start.offsetSeconds).abs();
+    return (start == null || end == null)
+        ? null
+        : (end.offsetSeconds - start.offsetSeconds).abs();
   }
-
-  MoviePlayerSubtitleState get subtitleState => MoviePlayerSubtitleState(
-    options: subtitleOptions,
-    selectedSubtitleId: selectedSubtitleId,
-    isLoading: isSubtitleLoading,
-    fetchStatus: subtitleFetchStatus,
-    errorMessage: subtitleErrorMessage,
-  );
 
   String? resolvedPlayUrl(String baseUrl) =>
       resolveMediaUrl(rawUrl: selectedMedia?.playUrl, baseUrl: baseUrl);
 
-  MovieMediaThumbnailDto? _thumbnailAt(int? index) {
-    if (index == null || index < 0 || index >= thumbnails.length) {
-      return null;
-    }
-    return thumbnails[index];
-  }
+  MovieMediaThumbnailDto? _thumbnailAt(int? index) =>
+      (index == null || index < 0 || index >= thumbnails.length)
+      ? null
+      : thumbnails[index];
 
-  MoviePlayerState copyWith({
-    Object? movie = _unsetMoviePlayerValue,
-    Object? selectedMedia = _unsetMoviePlayerValue,
+  MoviePlayerState _copyWith({
     List<MovieMediaThumbnailDto>? thumbnails,
     bool? isLoading,
     bool? isThumbnailLoading,
-    bool? isSubtitleLoading,
     bool? isThumbnailScrollLocked,
-    Object? thumbnailColumns = _unsetMoviePlayerValue,
+    int? thumbnailColumns,
     bool? hasManualThumbnailColumnOverride,
     bool? clipSelectionMode,
-    Object? clipStartIndex = _unsetMoviePlayerValue,
-    Object? clipEndIndex = _unsetMoviePlayerValue,
-    Object? errorMessage = _unsetMoviePlayerValue,
-    Object? thumbnailErrorMessage = _unsetMoviePlayerValue,
-    Object? subtitleErrorMessage = _unsetMoviePlayerValue,
-    String? subtitleFetchStatus,
-    List<MoviePlayerSubtitleOption>? subtitleOptions,
-    Object? selectedSubtitleId = _unsetMoviePlayerValue,
-    Object? startupPlaybackPosition = _unsetMoviePlayerValue,
-    Object? resumePlaybackPosition = _unsetMoviePlayerValue,
+    Object? clipStartIndex = _unset,
+    Object? clipEndIndex = _unset,
+    Object? errorMessage = _unset,
+    Object? thumbnailErrorMessage = _unset,
+    MoviePlayerSubtitleState? subtitleState,
+    Object? resumePlaybackPosition = _unset,
     bool? isResumeDecisionPending,
   }) {
     return MoviePlayerState(
-      movie: identical(movie, _unsetMoviePlayerValue)
-          ? this.movie
-          : movie as MovieDetailDto?,
-      selectedMedia: identical(selectedMedia, _unsetMoviePlayerValue)
-          ? this.selectedMedia
-          : selectedMedia as MovieMediaItemDto?,
+      movie: movie,
+      selectedMedia: selectedMedia,
       thumbnails: thumbnails ?? this.thumbnails,
       isLoading: isLoading ?? this.isLoading,
       isThumbnailLoading: isThumbnailLoading ?? this.isThumbnailLoading,
-      isSubtitleLoading: isSubtitleLoading ?? this.isSubtitleLoading,
       isThumbnailScrollLocked:
           isThumbnailScrollLocked ?? this.isThumbnailScrollLocked,
-      thumbnailColumns: identical(thumbnailColumns, _unsetMoviePlayerValue)
-          ? this.thumbnailColumns
-          : thumbnailColumns as int?,
+      thumbnailColumns: thumbnailColumns ?? this.thumbnailColumns,
       hasManualThumbnailColumnOverride:
           hasManualThumbnailColumnOverride ??
           this.hasManualThumbnailColumnOverride,
       clipSelectionMode: clipSelectionMode ?? this.clipSelectionMode,
-      clipStartIndex: identical(clipStartIndex, _unsetMoviePlayerValue)
+      clipStartIndex: identical(clipStartIndex, _unset)
           ? this.clipStartIndex
           : clipStartIndex as int?,
-      clipEndIndex: identical(clipEndIndex, _unsetMoviePlayerValue)
+      clipEndIndex: identical(clipEndIndex, _unset)
           ? this.clipEndIndex
           : clipEndIndex as int?,
-      errorMessage: identical(errorMessage, _unsetMoviePlayerValue)
+      errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
-      thumbnailErrorMessage:
-          identical(thumbnailErrorMessage, _unsetMoviePlayerValue)
+      thumbnailErrorMessage: identical(thumbnailErrorMessage, _unset)
           ? this.thumbnailErrorMessage
           : thumbnailErrorMessage as String?,
-      subtitleErrorMessage:
-          identical(subtitleErrorMessage, _unsetMoviePlayerValue)
-          ? this.subtitleErrorMessage
-          : subtitleErrorMessage as String?,
-      subtitleFetchStatus: subtitleFetchStatus ?? this.subtitleFetchStatus,
-      subtitleOptions: subtitleOptions ?? this.subtitleOptions,
-      selectedSubtitleId: identical(selectedSubtitleId, _unsetMoviePlayerValue)
-          ? this.selectedSubtitleId
-          : selectedSubtitleId as int?,
-      startupPlaybackPosition:
-          identical(startupPlaybackPosition, _unsetMoviePlayerValue)
-          ? this.startupPlaybackPosition
-          : startupPlaybackPosition as Duration?,
-      resumePlaybackPosition:
-          identical(resumePlaybackPosition, _unsetMoviePlayerValue)
+      subtitleState: subtitleState ?? this.subtitleState,
+      startupPlaybackPosition: startupPlaybackPosition,
+      resumePlaybackPosition: identical(resumePlaybackPosition, _unset)
           ? this.resumePlaybackPosition
           : resumePlaybackPosition as Duration?,
       isResumeDecisionPending:
@@ -313,7 +266,6 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   final ValueNotifier<int?> _activeThumbnailIndexNotifier = ValueNotifier<int?>(
     null,
   );
-  bool _isDisposed = false;
   int _loadVersion = 0;
   int _thumbnailVersion = 0;
   int _subtitleVersion = 0;
@@ -332,8 +284,13 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       shouldDeferReport: () => state.isResumeDecisionPending,
       reportInterval: scope.progressReportInterval,
     );
-    ref.onDispose(_disposeResources);
-    return MoviePlayerState();
+    ref.onDispose(() {
+      // 页面 dispose 会先显式 flush；这里不再重复：ref 生命周期回调中读 state 会
+      // 触发 riverpod 3.x 的 `_debugCallbackStack` 断言。
+      _progressController.dispose();
+      _activeThumbnailIndexNotifier.dispose();
+    });
+    return const MoviePlayerState();
   }
 
   int get currentPlaybackSeconds => _progressController.currentPlaybackSeconds;
@@ -346,7 +303,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     _thumbnailVersion += 1;
     _subtitleVersion += 1;
     _progressController.reset();
-    state = state.copyWith(
+    state = state._copyWith(
       isLoading: true,
       errorMessage: null,
       isResumeDecisionPending: false,
@@ -357,12 +314,14 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       final movie = await _dependencies.fetchMovieDetail(
         movieNumber: scope.movieNumber,
       );
-      if (!_isCurrentLoad(requestVersion)) {
-        return;
-      }
+      if (!_isCurrentLoad(requestVersion)) return;
       final selectedMedia = _resolveInitialMedia(movie.mediaItems);
+      final initialSeconds = scope.initialPositionSeconds;
       final resolvedStartupPosition =
-          startupPosition ?? _resolveExplicitStartupPlaybackPosition();
+          startupPosition ??
+          (initialSeconds != null && initialSeconds > 0
+              ? Duration(seconds: initialSeconds)
+              : null);
       final resumePosition = resolvedStartupPosition == null
           ? resolvePlaybackResumePosition(
               storedPositionSeconds:
@@ -370,53 +329,43 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
               durationSeconds: selectedMedia?.durationSeconds ?? 0,
             )
           : null;
-      state = _resetSubtitleState(
-        state.copyWith(
-          movie: movie,
-          selectedMedia: selectedMedia,
-          thumbnails: const <MovieMediaThumbnailDto>[],
-          thumbnailErrorMessage: null,
-          isThumbnailLoading: false,
-          startupPlaybackPosition: resolvedStartupPosition,
-          resumePlaybackPosition: resumePosition,
-          isResumeDecisionPending: resumePosition != null,
-          clipStartIndex: null,
-          clipEndIndex: null,
-        ),
+      state = MoviePlayerState(
+        movie: movie,
+        selectedMedia: selectedMedia,
+        isLoading: state.isLoading,
+        isThumbnailScrollLocked: state.isThumbnailScrollLocked,
+        thumbnailColumns: state.thumbnailColumns,
+        hasManualThumbnailColumnOverride:
+            state.hasManualThumbnailColumnOverride,
+        clipSelectionMode: state.clipSelectionMode,
+        startupPlaybackPosition: resolvedStartupPosition,
+        resumePlaybackPosition: resumePosition,
+        isResumeDecisionPending: resumePosition != null,
       );
       _progressController.reset(
         currentPlaybackSeconds: resolvedStartupPosition?.inSeconds ?? 0,
         lastReportedPositionSeconds: resolvedStartupPosition?.inSeconds,
       );
-      _setActiveThumbnailIndex(null);
+      _activeThumbnailIndexNotifier.value = null;
       await Future.wait<void>(<Future<void>>[
         if (selectedMedia != null) loadThumbnails(),
         loadSubtitles(),
       ]);
-      if (_isCurrentLoad(requestVersion)) {
-        state = state.copyWith(errorMessage: null);
-      }
     } catch (error) {
-      if (!_isCurrentLoad(requestVersion)) {
-        return;
-      }
-      state = _resetSubtitleState(
-        state.copyWith(
-          movie: null,
-          selectedMedia: null,
-          thumbnails: const <MovieMediaThumbnailDto>[],
-          thumbnailErrorMessage: null,
-          isThumbnailLoading: false,
-          startupPlaybackPosition: null,
-          resumePlaybackPosition: null,
-          isResumeDecisionPending: false,
-          errorMessage: _messageForError(error),
-        ),
+      if (!_isCurrentLoad(requestVersion)) return;
+      state = MoviePlayerState(
+        isLoading: false,
+        isThumbnailScrollLocked: state.isThumbnailScrollLocked,
+        thumbnailColumns: state.thumbnailColumns,
+        hasManualThumbnailColumnOverride:
+            state.hasManualThumbnailColumnOverride,
+        clipSelectionMode: state.clipSelectionMode,
+        errorMessage: _messageForError(error),
       );
-      _setActiveThumbnailIndex(null);
+      _activeThumbnailIndexNotifier.value = null;
     } finally {
-      if (_isCurrentLoad(requestVersion)) {
-        state = state.copyWith(isLoading: false);
+      if (_isCurrentLoad(requestVersion) && state.isLoading) {
+        state = state._copyWith(isLoading: false);
       }
     }
   }
@@ -424,15 +373,15 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   Future<void> loadThumbnails() async {
     final media = state.selectedMedia;
     if (media == null) {
-      state = state.copyWith(
+      state = state._copyWith(
         thumbnails: const <MovieMediaThumbnailDto>[],
         thumbnailErrorMessage: null,
       );
-      _setActiveThumbnailIndex(null);
+      _activeThumbnailIndexNotifier.value = null;
       return;
     }
     final requestVersion = ++_thumbnailVersion;
-    state = state.copyWith(
+    state = state._copyWith(
       isThumbnailLoading: true,
       thumbnailErrorMessage: null,
       clipStartIndex: null,
@@ -442,25 +391,21 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       final thumbnails = await _dependencies.fetchMediaThumbnails(
         mediaId: media.mediaId,
       );
-      if (!_isCurrentThumbnail(requestVersion, media.mediaId)) {
-        return;
-      }
-      state = state.copyWith(thumbnails: thumbnails);
+      if (!_isCurrentThumbnail(requestVersion, media.mediaId)) return;
+      state = state._copyWith(thumbnails: thumbnails);
       _updateActiveThumbnailIndex();
     } catch (_) {
-      if (!_isCurrentThumbnail(requestVersion, media.mediaId)) {
-        return;
-      }
-      state = state.copyWith(
+      if (!_isCurrentThumbnail(requestVersion, media.mediaId)) return;
+      state = state._copyWith(
         thumbnails: const <MovieMediaThumbnailDto>[],
         thumbnailErrorMessage: ref
             .read(appLocalizationsProvider)
             .movieProviderRetryLater,
       );
-      _setActiveThumbnailIndex(null);
+      _activeThumbnailIndexNotifier.value = null;
     } finally {
       if (_isCurrentThumbnail(requestVersion, media.mediaId)) {
-        state = state.copyWith(isThumbnailLoading: false);
+        state = state._copyWith(isThumbnailLoading: false);
       }
     }
   }
@@ -469,52 +414,63 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   Future<void> loadSubtitles() async {
     final fetch = _dependencies.fetchMovieSubtitles;
     if (fetch == null) {
-      state = _resetSubtitleState(
-        state,
-      ).copyWith(subtitleFetchStatus: 'unsupported');
+      state = state._copyWith(
+        subtitleState: const MoviePlayerSubtitleState(
+          options: <MoviePlayerSubtitleOption>[],
+          selectedSubtitleId: null,
+          isLoading: false,
+          fetchStatus: 'unsupported',
+          errorMessage: null,
+        ),
+      );
       return;
     }
     final requestVersion = ++_subtitleVersion;
-    final previousSelectedSubtitleId = state.selectedSubtitleId;
-    state = state.copyWith(isSubtitleLoading: true, subtitleErrorMessage: null);
+    final previous = state.subtitleState;
+    state = state._copyWith(
+      subtitleState: MoviePlayerSubtitleState(
+        options: previous.options,
+        selectedSubtitleId: previous.selectedSubtitleId,
+        isLoading: true,
+        fetchStatus: previous.fetchStatus,
+        errorMessage: null,
+      ),
+    );
     try {
       final result = await fetch(movieNumber: scope.movieNumber);
-      if (!_isCurrentSubtitle(requestVersion)) {
-        return;
-      }
+      if (!_isCurrentSubtitle(requestVersion)) return;
       final options = result.items
           .map(_buildSubtitleOption)
           .whereType<MoviePlayerSubtitleOption>()
-          .toList(growable: false);
-      final keepsPreviousSelection = options.any(
-        (item) => item.subtitleId == previousSelectedSubtitleId,
+          .toList();
+      final keepsPrevious = options.any(
+        (item) => item.subtitleId == previous.selectedSubtitleId,
       );
-      state = state.copyWith(
-        subtitleFetchStatus: result.fetchStatus.trim().isEmpty
-            ? 'pending'
-            : result.fetchStatus.trim(),
-        subtitleOptions: options,
-        selectedSubtitleId: keepsPreviousSelection
-            ? previousSelectedSubtitleId
-            : null,
-        subtitleErrorMessage: _subtitleErrorMessageFromResult(result),
+      final fetchStatus = result.fetchStatus.trim();
+      state = state._copyWith(
+        subtitleState: MoviePlayerSubtitleState(
+          options: options,
+          selectedSubtitleId: keepsPrevious
+              ? previous.selectedSubtitleId
+              : null,
+          isLoading: false,
+          fetchStatus: fetchStatus.isEmpty ? 'pending' : fetchStatus,
+          errorMessage: _subtitleErrorMessageFromResult(result),
+        ),
       );
     } catch (_) {
-      if (!_isCurrentSubtitle(requestVersion)) {
-        return;
-      }
-      state = state.copyWith(
-        subtitleFetchStatus: 'failed',
-        subtitleOptions: const <MoviePlayerSubtitleOption>[],
-        selectedSubtitleId: null,
-        subtitleErrorMessage: ref
-            .read(appLocalizationsProvider)
-            .movieProviderRetryLater,
+      if (!_isCurrentSubtitle(requestVersion)) return;
+      state = state._copyWith(
+        subtitleState: MoviePlayerSubtitleState(
+          options: const <MoviePlayerSubtitleOption>[],
+          selectedSubtitleId: null,
+          isLoading: false,
+          fetchStatus: 'failed',
+          errorMessage: ref
+              .read(appLocalizationsProvider)
+              .movieProviderRetryLater,
+        ),
       );
-    } finally {
-      if (_isCurrentSubtitle(requestVersion)) {
-        state = state.copyWith(isSubtitleLoading: false);
-      }
     }
   }
 
@@ -523,7 +479,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
         state.thumbnailColumns == count) {
       return;
     }
-    state = state.copyWith(thumbnailColumns: count);
+    state = state._copyWith(thumbnailColumns: count);
   }
 
   void setThumbnailColumns(int count) {
@@ -531,21 +487,21 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
         state.hasManualThumbnailColumnOverride) {
       return;
     }
-    state = state.copyWith(
+    state = state._copyWith(
       thumbnailColumns: count,
       hasManualThumbnailColumnOverride: true,
     );
   }
 
   void toggleThumbnailScrollLock() {
-    state = state.copyWith(
+    state = state._copyWith(
       isThumbnailScrollLocked: !state.isThumbnailScrollLocked,
     );
   }
 
   void toggleClipSelectionMode() {
     final entering = !state.clipSelectionMode;
-    state = state.copyWith(
+    state = state._copyWith(
       clipSelectionMode: entering,
       clipStartIndex: null,
       clipEndIndex: null,
@@ -554,51 +510,51 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   }
 
   void handleClipSelectionTap(int index) {
-    if (index < 0 || index >= state.thumbnails.length) {
-      return;
-    }
+    if (index < 0 || index >= state.thumbnails.length) return;
     if (state.clipStartIndex == null || state.clipEndIndex != null) {
-      state = state.copyWith(clipStartIndex: index, clipEndIndex: null);
+      state = state._copyWith(clipStartIndex: index, clipEndIndex: null);
     } else if (index != state.clipStartIndex) {
-      state = state.copyWith(clipEndIndex: index);
+      state = state._copyWith(clipEndIndex: index);
     }
   }
 
   void clearClipSelection() {
-    if (state.clipStartIndex == null && state.clipEndIndex == null) {
-      return;
-    }
-    state = state.copyWith(clipStartIndex: null, clipEndIndex: null);
+    if (state.clipStartIndex == null && state.clipEndIndex == null) return;
+    state = state._copyWith(clipStartIndex: null, clipEndIndex: null);
   }
 
   void setSelectedSubtitleId(int? subtitleId) {
+    final current = state.subtitleState;
     if (subtitleId != null &&
-        !state.subtitleOptions.any((item) => item.subtitleId == subtitleId)) {
+        !current.options.any((item) => item.subtitleId == subtitleId)) {
       return;
     }
-    if (state.selectedSubtitleId == subtitleId) {
-      return;
-    }
-    state = state.copyWith(selectedSubtitleId: subtitleId);
+    if (current.selectedSubtitleId == subtitleId) return;
+    state = state._copyWith(
+      subtitleState: MoviePlayerSubtitleState(
+        options: current.options,
+        selectedSubtitleId: subtitleId,
+        isLoading: current.isLoading,
+        fetchStatus: current.fetchStatus,
+        errorMessage: current.errorMessage,
+      ),
+    );
   }
 
   void handleThumbnailTap(int index) {
-    if (index < 0 || index >= state.thumbnails.length) {
-      return;
-    }
+    if (index < 0 || index >= state.thumbnails.length) return;
     _progressController.setCurrentPlaybackSeconds(
       state.thumbnails[index].offsetSeconds,
     );
-    _setActiveThumbnailIndex(index);
+    _activeThumbnailIndexNotifier.value = index;
   }
 
   void handlePlaybackPosition(Duration position) {
     final previousSeconds = _progressController.currentPlaybackSeconds;
     _progressController.handlePlaybackPosition(position);
-    if (previousSeconds == _progressController.currentPlaybackSeconds) {
-      return;
+    if (previousSeconds != _progressController.currentPlaybackSeconds) {
+      _updateActiveThumbnailIndex();
     }
-    _updateActiveThumbnailIndex();
   }
 
   void handlePlaybackPlayingChanged(bool isPlaying) {
@@ -606,10 +562,8 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   }
 
   void resolveResumePrompt() {
-    if (!state.isResumeDecisionPending) {
-      return;
-    }
-    state = state.copyWith(
+    if (!state.isResumeDecisionPending) return;
+    state = state._copyWith(
       isResumeDecisionPending: false,
       resumePlaybackPosition: null,
     );
@@ -621,9 +575,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     final initialMediaId = scope.initialMediaId;
     MovieMediaItemDto? fallback;
     for (final item in items) {
-      if (!item.hasPlayableUrl) {
-        continue;
-      }
+      if (!item.hasPlayableUrl) continue;
       if (initialMediaId != null && item.mediaId == initialMediaId) {
         return item;
       }
@@ -632,19 +584,12 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     return fallback;
   }
 
-  Duration? _resolveExplicitStartupPlaybackPosition() {
-    final seconds = scope.initialPositionSeconds;
-    return seconds != null && seconds > 0 ? Duration(seconds: seconds) : null;
-  }
-
   MoviePlayerSubtitleOption? _buildSubtitleOption(MovieSubtitleItemDto item) {
     final resolvedUrl = resolveMediaUrl(
       rawUrl: item.url,
       baseUrl: scope.baseUrl,
     );
-    if (resolvedUrl == null || resolvedUrl.isEmpty) {
-      return null;
-    }
+    if (resolvedUrl == null || resolvedUrl.isEmpty) return null;
     final label = item.displayName(ref.read(appLocalizationsProvider));
     return MoviePlayerSubtitleOption(
       subtitleId: item.subtitleId,
@@ -656,28 +601,16 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
 
   String? _subtitleErrorMessageFromResult(MovieSubtitleListDto result) {
     final lastError = result.lastError?.trim();
-    if (lastError != null && lastError.isNotEmpty) {
-      return lastError;
-    }
+    if (lastError != null && lastError.isNotEmpty) return lastError;
     return result.fetchStatus == 'failed'
         ? ref.read(appLocalizationsProvider).movieProviderSubtitleFetchFailed
         : null;
   }
 
-  MoviePlayerState _resetSubtitleState(MoviePlayerState current) {
-    return current.copyWith(
-      isSubtitleLoading: false,
-      subtitleErrorMessage: null,
-      subtitleFetchStatus: 'pending',
-      subtitleOptions: const <MoviePlayerSubtitleOption>[],
-      selectedSubtitleId: null,
-    );
-  }
-
   void _updateActiveThumbnailIndex() {
     final thumbnails = state.thumbnails;
     if (thumbnails.isEmpty) {
-      _setActiveThumbnailIndex(null);
+      _activeThumbnailIndexNotifier.value = null;
       return;
     }
     var candidate = 0;
@@ -685,17 +618,11 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       if (thumbnails[index].offsetSeconds <=
           _progressController.currentPlaybackSeconds) {
         candidate = index;
-        continue;
+      } else {
+        break;
       }
-      break;
     }
-    _setActiveThumbnailIndex(candidate);
-  }
-
-  void _setActiveThumbnailIndex(int? index) {
-    if (_activeThumbnailIndexNotifier.value != index) {
-      _activeThumbnailIndexNotifier.value = index;
-    }
+    _activeThumbnailIndexNotifier.value = candidate;
   }
 
   String _messageForError(Object error) {
@@ -708,24 +635,13 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   }
 
   bool _isCurrentLoad(int requestVersion) =>
-      !_isDisposed && requestVersion == _loadVersion;
+      ref.mounted && requestVersion == _loadVersion;
 
   bool _isCurrentThumbnail(int requestVersion, int mediaId) =>
-      !_isDisposed &&
+      ref.mounted &&
       requestVersion == _thumbnailVersion &&
       state.selectedMedia?.mediaId == mediaId;
 
   bool _isCurrentSubtitle(int requestVersion) =>
-      !_isDisposed && requestVersion == _subtitleVersion;
-
-  void _disposeResources() {
-    // 页面 dispose 会先显式 flush；这里不再重复：ref 生命周期回调中读 state 会
-    // 触发 riverpod 3.x 的 `_debugCallbackStack` 断言。
-    _isDisposed = true;
-    _loadVersion += 1;
-    _thumbnailVersion += 1;
-    _subtitleVersion += 1;
-    _progressController.dispose();
-    _activeThumbnailIndexNotifier.dispose();
-  }
+      ref.mounted && requestVersion == _subtitleVersion;
 }

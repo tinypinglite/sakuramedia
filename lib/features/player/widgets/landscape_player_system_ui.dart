@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/immersive_system_ui.dart';
-import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_screen_orientation.dart';
 
 /// 播放页统一声明沉浸式系统栏样式。
@@ -38,43 +35,6 @@ Future<void> restoreSystemUiAfterLandscapePlayer() async {
   await setImmersiveSystemUi(enabled: false);
   await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(setImmersiveSystemUi(enabled: false));
+    setImmersiveSystemUi(enabled: false);
   });
-}
-
-/// 移动播放页的方向锁状态 + 横屏沉浸生命周期。
-mixin PlayerOrientationLockStateMixin<T extends StatefulWidget> on State<T> {
-  final PlayerOrientationLock orientationLock = PlayerOrientationLock();
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(enterLandscapePlayerSystemUi());
-  }
-
-  @override
-  void dispose() {
-    orientationLock.dispose();
-    unawaited(restoreSystemUiAfterLandscapePlayer());
-    super.dispose();
-  }
-}
-
-/// 移动端横屏沉浸播放页通用壳：承接方向锁、横屏系统栏生命周期与浅色状态栏覆盖。
-class MobileLandscapePlayerShell extends StatefulWidget {
-  const MobileLandscapePlayerShell({super.key, required this.builder});
-
-  final Widget Function(PlayerOrientationLock orientationLock) builder;
-
-  @override
-  State<MobileLandscapePlayerShell> createState() =>
-      _MobileLandscapePlayerShellState();
-}
-
-class _MobileLandscapePlayerShellState extends State<MobileLandscapePlayerShell>
-    with PlayerOrientationLockStateMixin<MobileLandscapePlayerShell> {
-  @override
-  Widget build(BuildContext context) {
-    return wrapWithPlayerImmersiveOverlay(widget.builder(orientationLock));
-  }
 }

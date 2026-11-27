@@ -62,12 +62,8 @@ class CollectionFilmstripController extends ChangeNotifier {
     required CollectionEpisodeFrameLoader frameLoader,
   }) : _episodeCount = math.max(0, episodeCount),
        _frameLoader = frameLoader {
-    _episodeFrames = List<List<CollectionFrame>?>.filled(
-      _episodeCount,
-      null,
-      growable: false,
-    );
-    _episodeStartIndex = List<int>.filled(_episodeCount, 0, growable: false);
+    _episodeFrames = List<List<CollectionFrame>?>.filled(_episodeCount, null);
+    _episodeStartIndex = List<int>.filled(_episodeCount, 0);
     _episodeOrder = List<int>.generate(_episodeCount, (index) => index);
   }
 
@@ -92,18 +88,17 @@ class CollectionFilmstripController extends ChangeNotifier {
   bool _usesAutoColumns = true;
   bool _isScrollLocked = true;
 
-  List<MovieMediaThumbnailDto> get thumbnails => _thumbnailsCache ??= _frames
-      .map(
-        (frame) => MovieMediaThumbnailDto(
-          thumbnailId: frame.thumbnailId,
-          mediaId: frame.mediaId,
-          offsetSeconds: frame.offsetInEpisodeSeconds,
-          image: frame.image,
-          width: frame.width,
-          height: frame.height,
-        ),
-      )
-      .toList(growable: false);
+  List<MovieMediaThumbnailDto> get thumbnails => _thumbnailsCache ??= [
+    for (final frame in _frames)
+      MovieMediaThumbnailDto(
+        thumbnailId: frame.thumbnailId,
+        mediaId: frame.mediaId,
+        offsetSeconds: frame.offsetInEpisodeSeconds,
+        image: frame.image,
+        width: frame.width,
+        height: frame.height,
+      ),
+  ];
 
   int get episodeCount => _episodeOrder.length;
   int get loadedEpisodeCount => _attemptedCount;
@@ -113,9 +108,7 @@ class CollectionFilmstripController extends ChangeNotifier {
   bool get isScrollLocked => _isScrollLocked;
 
   Future<void> start({int priorityEpisode = 0}) async {
-    if (_started || _isDisposed || _episodeCount == 0) {
-      return;
-    }
+    if (_started || _isDisposed || _episodeCount == 0) return;
     _started = true;
     final order = <int>[
       if (priorityEpisode >= 0 && priorityEpisode < _episodeCount)
@@ -124,9 +117,7 @@ class CollectionFilmstripController extends ChangeNotifier {
         if (ep != priorityEpisode) ep,
     ];
     for (final ep in order) {
-      if (_isDisposed) {
-        return;
-      }
+      if (_isDisposed) return;
       if (_episodeOrder.contains(ep)) {
         await _loadEpisode(ep);
       }
@@ -138,39 +129,25 @@ class CollectionFilmstripController extends ChangeNotifier {
     try {
       raw = await _frameLoader(episodeIndex);
     } catch (_) {
-      raw =
-          const <
-            ({
-              int offsetSeconds,
-              MovieImageDto image,
-              int mediaId,
-              int thumbnailId,
-              int? width,
-              int? height,
-            })
-          >[];
+      raw = const [];
     }
-    if (_isDisposed || !_episodeOrder.contains(episodeIndex)) {
-      return;
-    }
+    if (_isDisposed || !_episodeOrder.contains(episodeIndex)) return;
     final frames =
-        raw
-            .map(
-              (frame) => CollectionFrame(
-                episodeIndex: episodeIndex,
-                offsetInEpisodeSeconds: frame.offsetSeconds,
-                image: frame.image,
-                mediaId: frame.mediaId,
-                thumbnailId: frame.thumbnailId,
-                width: frame.width,
-                height: frame.height,
-              ),
-            )
-            .toList(growable: false)
-          ..sort(
-            (a, b) =>
-                a.offsetInEpisodeSeconds.compareTo(b.offsetInEpisodeSeconds),
-          );
+        [
+          for (final frame in raw)
+            CollectionFrame(
+              episodeIndex: episodeIndex,
+              offsetInEpisodeSeconds: frame.offsetSeconds,
+              image: frame.image,
+              mediaId: frame.mediaId,
+              thumbnailId: frame.thumbnailId,
+              width: frame.width,
+              height: frame.height,
+            ),
+        ]..sort(
+          (a, b) =>
+              a.offsetInEpisodeSeconds.compareTo(b.offsetInEpisodeSeconds),
+        );
     _episodeFrames[episodeIndex] = frames;
     _attemptedCount++;
     _rebuild();
@@ -182,9 +159,7 @@ class CollectionFilmstripController extends ChangeNotifier {
     for (final ep in _episodeOrder) {
       _episodeStartIndex[ep] = flat.length;
       final bucket = _episodeFrames[ep];
-      if (bucket != null) {
-        flat.addAll(bucket);
-      }
+      if (bucket != null) flat.addAll(bucket);
     }
     _frames = flat;
     _thumbnailsCache = null;
@@ -192,9 +167,7 @@ class CollectionFilmstripController extends ChangeNotifier {
   }
 
   void updatePosition(int episodeIndex, int positionSeconds) {
-    if (_isDisposed) {
-      return;
-    }
+    if (_isDisposed) return;
     _currentEpisode = episodeIndex >= 0 && episodeIndex < episodeCount
         ? _episodeOrder[episodeIndex]
         : null;
@@ -204,11 +177,9 @@ class CollectionFilmstripController extends ChangeNotifier {
 
   void _recomputeActive() {
     final ep = _currentEpisode;
-    if (ep == null || ep < 0 || ep >= _episodeCount) {
-      activeIndex.value = null;
-      return;
-    }
-    final bucket = _episodeFrames[ep];
+    final bucket = (ep == null || ep < 0 || ep >= _episodeCount)
+        ? null
+        : _episodeFrames[ep];
     if (bucket == null || bucket.isEmpty) {
       activeIndex.value = null;
       return;
@@ -221,13 +192,11 @@ class CollectionFilmstripController extends ChangeNotifier {
         break;
       }
     }
-    activeIndex.value = local == null ? null : _episodeStartIndex[ep] + local;
+    activeIndex.value = local == null ? null : _episodeStartIndex[ep!] + local;
   }
 
   ({int episodeIndex, int offsetSeconds})? resolveTarget(int globalIndex) {
-    if (globalIndex < 0 || globalIndex >= _frames.length) {
-      return null;
-    }
+    if (globalIndex < 0 || globalIndex >= _frames.length) return null;
     final frame = _frames[globalIndex];
     return (
       episodeIndex: _episodeOrder.indexOf(frame.episodeIndex),
@@ -236,50 +205,36 @@ class CollectionFilmstripController extends ChangeNotifier {
   }
 
   void removeEpisode(int index) {
-    if (_isDisposed || index < 0 || index >= episodeCount) {
-      return;
-    }
+    if (_isDisposed || index < 0 || index >= episodeCount) return;
     final originalIndex = _episodeOrder.removeAt(index);
-    if (_episodeFrames[originalIndex] != null) {
-      _attemptedCount--;
-    }
+    if (_episodeFrames[originalIndex] != null) _attemptedCount--;
     _episodeFrames[originalIndex] = null;
-    if (_currentEpisode == originalIndex) {
-      _currentEpisode = null;
-    }
+    if (_currentEpisode == originalIndex) _currentEpisode = null;
     _rebuild();
     _notifySafely();
   }
 
   void applyAutoColumns(int columns) {
-    if (!_usesAutoColumns || _columns == columns || _isDisposed) {
-      return;
-    }
+    if (!_usesAutoColumns || _columns == columns || _isDisposed) return;
     _columns = columns;
     _notifySafely();
   }
 
   void setColumns(int columns) {
-    if (_isDisposed) {
-      return;
-    }
+    if (_isDisposed) return;
     _usesAutoColumns = false;
     _columns = columns;
     _notifySafely();
   }
 
   void toggleScrollLock() {
-    if (_isDisposed) {
-      return;
-    }
+    if (_isDisposed) return;
     _isScrollLocked = !_isScrollLocked;
     _notifySafely();
   }
 
   void _notifySafely() {
-    if (!_isDisposed) {
-      notifyListeners();
-    }
+    if (!_isDisposed) notifyListeners();
   }
 
   @override

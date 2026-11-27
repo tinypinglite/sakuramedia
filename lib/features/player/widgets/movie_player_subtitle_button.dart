@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
@@ -117,7 +115,7 @@ class _MoviePlayerSubtitleButtonState extends State<MoviePlayerSubtitleButton>
           keyPrefix: 'movie-player-subtitle-menu',
           subtitleStateListenable: widget.subtitleStateListenable,
           isApplyingListenable: widget.isApplyingListenable,
-          onSubtitleSelected: (id) => unawaited(_handleSubtitleSelected(id)),
+          onSubtitleSelected: _handleSubtitleSelected,
         ),
       ),
     );

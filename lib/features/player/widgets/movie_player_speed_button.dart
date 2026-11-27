@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_menu_widgets.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -108,7 +106,7 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
           keyPrefix: 'movie-player-speed-menu',
           currentRate: _displayRate,
           includeLabelKeys: true,
-          onRateSelected: (rate) => unawaited(_handleRateSelected(rate)),
+          onRateSelected: _handleRateSelected,
         ),
       ),
     );

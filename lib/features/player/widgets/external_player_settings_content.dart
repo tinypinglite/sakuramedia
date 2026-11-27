@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
@@ -42,51 +40,40 @@ class _ExternalPlayerSettingsContentState
   }
 
   void _loadIfActive() {
-    if (!widget.active || _initialized) {
-      return;
-    }
+    if (!widget.active || _initialized) return;
     _initialized = true;
-    unawaited(_loadPlayers());
+    _loadPlayers();
   }
 
   Future<void> _loadPlayers() async {
     setState(() => _isLoading = true);
-    const channel = ExternalPlayerChannel();
     final baseUrl = ref.read(sessionStoreProvider).baseUrl;
-    final players = await channel.listPlayers(
+    final players = await const ExternalPlayerChannel().listPlayers(
       sampleUrl: baseUrl.isNotEmpty ? baseUrl : null,
     );
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     setState(() {
       _players = players;
       _isLoading = false;
     });
   }
 
-  Future<void> _selectInApp() {
-    return ref.read(externalPlayerPreferenceProvider.notifier).useInAppPlayer();
-  }
-
-  Future<void> _selectPlayer(ExternalPlayerApp player) {
-    return ref
-        .read(externalPlayerPreferenceProvider.notifier)
-        .selectExternalPlayer(playerId: player.id, label: player.label);
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (!_initialized) {
-      return const SizedBox.shrink();
-    }
+    if (!_initialized) return const SizedBox.shrink();
 
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final selection = ref.watch(externalPlayerPreferenceProvider).value;
+    final preference = ref.read(externalPlayerPreferenceProvider.notifier);
     final selectedPlayerId = selection?.playerId;
     final playbackMode =
         selection?.playbackMode ?? ExternalPlaybackMode.followBackend;
+    final checkMark = Icon(
+      Icons.check_circle_rounded,
+      size: context.appComponentTokens.iconSizeMd,
+      color: Theme.of(context).colorScheme.primary,
+    );
 
     final cells = <Widget>[
       AppSettingCell(
@@ -94,20 +81,21 @@ class _ExternalPlayerSettingsContentState
         icon: Icons.phonelink_ring_outlined,
         title: l10n.externalPlayerInAppTitle,
         subtitle: l10n.externalPlayerInAppSubtitle,
-        trailing: selectedPlayerId == null ? const _SelectionCheckMark() : null,
-        onTap: selection == null ? null : () => unawaited(_selectInApp()),
+        trailing: selectedPlayerId == null ? checkMark : null,
+        onTap: selection == null ? null : preference.useInAppPlayer,
       ),
       for (final player in _players)
         AppSettingCell(
           key: Key('external-player-${player.id}'),
           icon: Icons.ondemand_video_outlined,
           title: player.label,
-          trailing: selectedPlayerId == player.id
-              ? const _SelectionCheckMark()
-              : null,
+          trailing: selectedPlayerId == player.id ? checkMark : null,
           onTap: selection == null
               ? null
-              : () => unawaited(_selectPlayer(player)),
+              : () => preference.selectExternalPlayer(
+                  playerId: player.id,
+                  label: player.label,
+                ),
         ),
       if (_isLoading)
         AppSettingCell(
@@ -139,7 +127,7 @@ class _ExternalPlayerSettingsContentState
               key: const Key('external-player-refresh'),
               label: l10n.externalPlayerRescan,
               size: AppTextButtonSize.small,
-              onPressed: _isLoading ? null : () => unawaited(_loadPlayers()),
+              onPressed: _isLoading ? null : _loadPlayers,
             ),
           ],
         ),
@@ -154,19 +142,16 @@ class _ExternalPlayerSettingsContentState
         RadioGroup<ExternalPlaybackMode>(
           groupValue: playbackMode,
           onChanged: (mode) {
-            if (mode == null || selection == null) return;
-            unawaited(
-              ref
-                  .read(externalPlayerPreferenceProvider.notifier)
-                  .selectPlaybackMode(mode),
-            );
+            if (mode != null && selection != null) {
+              preference.selectPlaybackMode(mode);
+            }
           },
           child: AppSettingsGroup(
             footer: l10n.externalPlayerModeFooter,
             children: [
               for (final mode in ExternalPlaybackMode.values)
-                _PlaybackModeOption(
-                  key: Key('external-playback-mode-${mode.name}'),
+                _buildPlaybackModeOption(
+                  context,
                   mode: mode,
                   selected: mode == playbackMode,
                   enabled: selection != null,
@@ -177,22 +162,13 @@ class _ExternalPlayerSettingsContentState
       ],
     );
   }
-}
 
-class _PlaybackModeOption extends StatelessWidget {
-  const _PlaybackModeOption({
-    super.key,
-    required this.mode,
-    required this.selected,
-    required this.enabled,
-  });
-
-  final ExternalPlaybackMode mode;
-  final bool selected;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildPlaybackModeOption(
+    BuildContext context, {
+    required ExternalPlaybackMode mode,
+    required bool selected,
+    required bool enabled,
+  }) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final (title, description) = switch (mode) {
@@ -210,6 +186,7 @@ class _PlaybackModeOption extends StatelessWidget {
       ),
     };
     return Material(
+      key: Key('external-playback-mode-${mode.name}'),
       color: Colors.transparent,
       child: RadioListTile<ExternalPlaybackMode>(
         value: mode,
@@ -231,19 +208,6 @@ class _PlaybackModeOption extends StatelessWidget {
         ),
         subtitle: Text(description, style: context.appText.caption),
       ),
-    );
-  }
-}
-
-class _SelectionCheckMark extends StatelessWidget {
-  const _SelectionCheckMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Icon(
-      Icons.check_circle_rounded,
-      size: context.appComponentTokens.iconSizeMd,
-      color: Theme.of(context).colorScheme.primary,
     );
   }
 }

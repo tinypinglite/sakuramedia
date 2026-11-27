@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/file_size.dart';
@@ -66,13 +64,13 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
     _controller = ref.read(moviePlayerProvider(_scope).notifier);
     _surfaceController = MoviePlayerSurfaceController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_controller.load());
+      if (mounted) _controller.load();
     });
   }
 
   @override
   void dispose() {
-    unawaited(_controller.flushPlaybackProgress());
+    _controller.flushPlaybackProgress();
     _surfaceController.dispose();
     super.dispose();
   }
@@ -91,7 +89,6 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
           : colors.movieDetailHeroBackgroundStart,
       builder: (context, orientationLock, isAppFullscreen, _) {
         final fullBleed = isAppFullscreen || widget.mobile;
-        final content = _buildContent(context, playerState, orientationLock);
         // 进/退全屏保持同一种 widget 类型与 Key，避免 PlayerSurface 重建从头起播。
         return DecoratedBox(
           key: const Key('movie-player-page-frame'),
@@ -103,7 +100,7 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
                 ? BorderRadius.zero
                 : context.appRadius.lgBorder,
           ),
-          child: content,
+          child: _buildContent(context, playerState, orientationLock),
         );
       },
     );
@@ -114,70 +111,55 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
     MoviePlayerState playerState,
     PlayerOrientationLock? orientationLock,
   ) {
-    if (playerState.isLoading) {
+    if (playerState.isLoading || playerState.errorMessage != null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
-        child: const MoviePlayerLoadingState(),
-      );
-    }
-    if (playerState.errorMessage != null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: MoviePlayerErrorState(
-          message: playerState.errorMessage!,
-          onRetry: _controller.load,
-        ),
+        child: playerState.isLoading
+            ? const MoviePlayerLoadingState()
+            : MoviePlayerErrorState(
+                message: playerState.errorMessage!,
+                onRetry: _controller.load,
+              ),
       );
     }
     final primaryResolvedUrl = playerState.resolvedPlayUrl(_scope.baseUrl);
-    final rightChild = playerState.selectedMedia == null
-        ? const SizedBox.expand()
-        : _buildThumbnailPanel();
-    if (primaryResolvedUrl == null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: _buildSplitLayout(
-          panelAvailable: playerState.selectedMedia != null,
-          left: const MoviePlayerEmptyState(),
-          right: rightChild,
-        ),
-      );
-    }
-    return _buildSplitLayout(
-      panelAvailable: playerState.selectedMedia != null,
-      left: PlayerAppFullscreenDoubleTap(
-        enabled: !widget.mobile,
-        child: LayoutBuilder(
-          builder: (context, constraints) => _buildPlayerSurface(
-            context,
-            primaryResolvedUrl,
-            orientationLock: orientationLock,
-            compactControls: shouldUseCompactPlayerControls(
-              constraints: constraints,
-            ),
-          ),
-        ),
-      ),
-      right: rightChild,
-    );
-  }
-
-  Widget _buildSplitLayout({
-    required bool panelAvailable,
-    required Widget left,
-    required Widget right,
-  }) {
-    return PlayerSplitLayout(
+    final split = PlayerSplitLayout(
       handleKey: const Key('movie-player-panel-handle'),
       leftPanelKey: const Key('movie-player-left-panel'),
       rightPanelKey: const Key('movie-player-thumbnail-panel'),
       dividerHandleBuffer: widget.mobile ? _mobileDividerHandleBuffer : 0,
       collapsible: true,
-      panelAvailable: panelAvailable,
+      panelAvailable: playerState.selectedMedia != null,
       collapseWhenPortrait: widget.mobile,
-      left: left,
-      right: right,
+      left: primaryResolvedUrl == null
+          ? MoviePlayerPanelMessage(
+              title: AppLocalizations.of(context).moviePagePlayerEmptyTitle,
+              message: AppLocalizations.of(context).moviePagePlayerEmptyMessage,
+              icon: Icons.play_circle_outline_rounded,
+            )
+          : PlayerAppFullscreenDoubleTap(
+              enabled: !widget.mobile,
+              child: LayoutBuilder(
+                builder: (context, constraints) => _buildPlayerSurface(
+                  context,
+                  primaryResolvedUrl,
+                  orientationLock: orientationLock,
+                  compactControls: shouldUseCompactPlayerControls(
+                    constraints: constraints,
+                  ),
+                ),
+              ),
+            ),
+      right: playerState.selectedMedia == null
+          ? const SizedBox.expand()
+          : _buildThumbnailPanel(),
     );
+    return primaryResolvedUrl == null
+        ? wrapWithMoviePlayerBackButton(
+            onBackPressed: _handleBack,
+            child: split,
+          )
+        : split;
   }
 
   Widget _buildPlayerSurface(
@@ -186,7 +168,6 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
     required PlayerOrientationLock? orientationLock,
     required bool compactControls,
   }) {
-    final providerKey = _playerState.selectedMedia?.providerKey;
     return MoviePlayerSurface(
       movieNumber: widget.movieNumber,
       resolvedUrl: resolvedUrl,
@@ -198,20 +179,16 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       onPlayingChanged: _controller.handlePlaybackPlayingChanged,
       subtitleState: _playerState.subtitleState,
       onSubtitleSelectionChanged: _controller.setSelectedSubtitleId,
-      onReloadRequested: (position) {
-        unawaited(
-          _controller.load(
-            startupPosition: position > Duration.zero ? position : null,
-          ),
-        );
-      },
+      onReloadRequested: (position) => _controller.load(
+        startupPosition: position > Duration.zero ? position : null,
+      ),
       onBackPressed: _handleBack,
       compactControls: compactControls,
       useTouchOptimizedControls: widget.mobile,
       orientationLock: orientationLock,
       mediaInfo: _buildMediaInfo(),
       thumbnails: _playerState.thumbnails,
-      playerProviderKey: providerKey,
+      playerProviderKey: _playerState.selectedMedia?.providerKey,
     );
   }
 

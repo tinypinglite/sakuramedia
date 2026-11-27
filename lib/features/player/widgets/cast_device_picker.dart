@@ -74,7 +74,7 @@ class _CastDevicePickerBodyState extends State<CastDevicePickerBody> {
   }
 
   void _startScan() {
-    unawaited(_subscription?.cancel());
+    _subscription?.cancel();
     setState(() {
       _devices.clear();
       _scanning = true;
@@ -221,9 +221,7 @@ class _CastDevicePickerBodyState extends State<CastDevicePickerBody> {
           title: device.name,
           subtitle: device.address,
           trailing: isCasting ? const AppInlineSpinner() : null,
-          onTap: _castingDeviceId != null
-              ? null
-              : () => unawaited(_cast(device)),
+          onTap: _castingDeviceId != null ? null : () => _cast(device),
         ),
       );
       if (_failedDeviceId == device.id && _castErrorMessage != null) {

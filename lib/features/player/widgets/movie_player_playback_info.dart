@@ -8,10 +8,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 
-enum MoviePlayerDecodingMode { hardware, software, unknown }
-
-enum MoviePlayerDynamicRangeMode { hdr, sdr, unknown }
-
 const double _kLabelColumnWidth = 88;
 const Set<String> _kHttpFileFormats = <String>{
   'mov',
@@ -132,12 +128,8 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
   String? interleaveStatusLabel,
   String? interleaveDetailLabel,
 }) {
-  final parsedUri = _parseUrl(originalUrl);
-  final decodingMode = _resolveDecodingMode(
-    hwdecCurrent: hwdecCurrent,
-    hwPixelformat: videoParams.hwPixelformat,
-  );
-  final dynamicRangeMode = _resolveDynamicRangeMode(videoParams);
+  final rawUrl = _trimmedNonEmpty(originalUrl);
+  final parsedUri = rawUrl == null ? null : Uri.tryParse(rawUrl);
   final mediaFrameRate = track.video.fps;
   final actualOutputFrameRate = calculateMoviePlayerActualOutputFpsEstimate(
     targetFps: estimatedVfFps ?? mediaFrameRate,
@@ -147,12 +139,12 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
 
   return (
     decodingModeLabel: _buildDecodingModeLabel(
-      decodingMode,
-      hwdecCurrent,
-      l10n,
+      hwdecCurrent: hwdecCurrent,
+      hwPixelformat: videoParams.hwPixelformat,
+      l10n: l10n,
     ),
-    videoCodecLabel: _normalizeTechnicalText(track.video.codec),
-    videoDecoderLabel: _normalizeTechnicalText(track.video.decoder),
+    videoCodecLabel: _trimmedNonEmpty(track.video.codec) ?? '--',
+    videoDecoderLabel: _trimmedNonEmpty(track.video.decoder) ?? '--',
     videoResolutionLabel: _buildResolutionLabel(
       width: videoParams.dw ?? track.video.w,
       height: videoParams.dh ?? track.video.h,
@@ -184,7 +176,7 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
       l10n: l10n,
     ),
     videoPixelFormatLabel: _buildPixelFormatLabel(videoParams),
-    audioCodecLabel: _normalizeTechnicalText(track.audio.codec),
+    audioCodecLabel: _trimmedNonEmpty(track.audio.codec) ?? '--',
     audioChannelsLabel: _buildAudioChannelsLabel(
       audioParams.hrChannels ?? audioParams.channels ?? track.audio.channels,
       track.audio.audiochannels ?? audioParams.channelCount,
@@ -196,16 +188,12 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
     audioBitrateLabel: _formatBitrateLabel(
       audioBitrate ?? track.audio.bitrate?.toDouble(),
     ),
-    dynamicRangeLabel: switch (dynamicRangeMode) {
-      MoviePlayerDynamicRangeMode.hdr => 'HDR',
-      MoviePlayerDynamicRangeMode.sdr => 'SDR',
-      MoviePlayerDynamicRangeMode.unknown => l10n.commonUnknown,
-    },
+    dynamicRangeLabel: _buildDynamicRangeLabel(videoParams, l10n),
     dynamicRangeDetailLabel: _buildDynamicRangeDetailLabel(videoParams, l10n),
     playbackGatewayHostLabel: _extractHost(parsedUri),
     playbackGatewayRequestPathLabel: _extractPath(parsedUri),
     playbackModeLabel: playbackModeLabel,
-    playbackDemuxerFormatLabel: _normalizeTechnicalText(fileFormat),
+    playbackDemuxerFormatLabel: _trimmedNonEmpty(fileFormat) ?? '--',
     playbackStreamTypeLabel: _resolveStreamType(fileFormat, parsedUri, l10n),
     playbackSourceBufferLabel: _buildBufferLabel(
       cacheDurationSeconds: bufferCacheDurationSeconds,
@@ -219,11 +207,6 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
   );
 }
 
-Uri? _parseUrl(String? url) {
-  final trimmed = url?.trim();
-  return (trimmed == null || trimmed.isEmpty) ? null : Uri.tryParse(trimmed);
-}
-
 String _resolveStreamType(
   String? fileFormat,
   Uri? parsedUri,
@@ -234,9 +217,7 @@ String _resolveStreamType(
       .split(',')
       .map((s) => s.trim())
       .toSet();
-  if (formats.contains('hls') || formats.contains('applehttp')) {
-    return 'HLS';
-  }
+  if (formats.contains('hls') || formats.contains('applehttp')) return 'HLS';
   final scheme = parsedUri?.scheme.toLowerCase();
   if ((scheme == 'http' || scheme == 'https') &&
       formats.any(_kHttpFileFormats.contains)) {
@@ -246,16 +227,14 @@ String _resolveStreamType(
 }
 
 String? _extractHost(Uri? uri) {
-  final host = uri?.host.trim();
-  if (uri == null || host == null || host.isEmpty) {
-    return null;
-  }
+  final host = _trimmedNonEmpty(uri?.host);
+  if (uri == null || host == null) return null;
   return (uri.hasPort && uri.port != 0) ? '$host:${uri.port}' : host;
 }
 
 String? _extractPath(Uri? uri) {
-  final path = uri?.path.trim();
-  return (path == null || path.isEmpty || path == '/') ? null : path;
+  final path = _trimmedNonEmpty(uri?.path);
+  return (path == null || path == '/') ? null : path;
 }
 
 String? _buildBufferLabel({
@@ -304,66 +283,43 @@ double? calculateMoviePlayerActualOutputFpsEstimate({
     return null;
   }
   final effectiveDrop = renderDropPerSecond + decoderDropPerSecond;
-  if (!effectiveDrop.isFinite || effectiveDrop < 0) {
-    return null;
-  }
+  if (!effectiveDrop.isFinite || effectiveDrop < 0) return null;
   final estimated = targetFps - effectiveDrop;
-  if (!estimated.isFinite) {
-    return null;
-  }
+  if (!estimated.isFinite) return null;
   return estimated <= 0 ? 0 : estimated;
 }
 
-String _buildDecodingModeLabel(
-  MoviePlayerDecodingMode mode,
-  String? hwdecCurrent,
-  AppLocalizations l10n,
-) {
-  final trimmed = hwdecCurrent?.trim();
-  return switch (mode) {
-    MoviePlayerDecodingMode.hardware =>
-      (trimmed == null || trimmed.isEmpty || trimmed.toLowerCase() == 'yes')
-          ? l10n.widgetMoviePlayerHardwareDecode
-          : l10n.widgetMoviePlayerHardwareDecodeWith(trimmed),
-    MoviePlayerDecodingMode.software => l10n.widgetMoviePlayerSoftwareDecode,
-    MoviePlayerDecodingMode.unknown => l10n.commonUnknown,
-  };
-}
-
-MoviePlayerDecodingMode _resolveDecodingMode({
+String _buildDecodingModeLabel({
   required String? hwdecCurrent,
   required String? hwPixelformat,
+  required AppLocalizations l10n,
 }) {
-  final normalizedHwdec = hwdecCurrent?.trim().toLowerCase();
-  if (normalizedHwdec != null && normalizedHwdec.isNotEmpty) {
-    return normalizedHwdec == 'no'
-        ? MoviePlayerDecodingMode.software
-        : MoviePlayerDecodingMode.hardware;
+  final hwdec = _trimmedNonEmpty(hwdecCurrent);
+  if (hwdec != null) {
+    final lower = hwdec.toLowerCase();
+    if (lower == 'no') return l10n.widgetMoviePlayerSoftwareDecode;
+    return lower == 'yes'
+        ? l10n.widgetMoviePlayerHardwareDecode
+        : l10n.widgetMoviePlayerHardwareDecodeWith(hwdec);
   }
-  final normalizedHwPixelFormat = hwPixelformat?.trim();
-  if (normalizedHwPixelFormat != null && normalizedHwPixelFormat.isNotEmpty) {
-    return MoviePlayerDecodingMode.hardware;
-  }
-  return MoviePlayerDecodingMode.unknown;
+  return _trimmedNonEmpty(hwPixelformat) != null
+      ? l10n.widgetMoviePlayerHardwareDecode
+      : l10n.commonUnknown;
 }
 
-String _buildResolutionLabel({required int? width, required int? height}) {
-  if (width == null || height == null || width <= 0 || height <= 0) {
-    return '--';
-  }
-  return '${width}x$height';
-}
+String _buildResolutionLabel({required int? width, required int? height}) =>
+    (width == null || height == null || width <= 0 || height <= 0)
+    ? '--'
+    : '${width}x$height';
 
 String _buildPixelFormatLabel(VideoParams videoParams) {
-  final pixelFormat = videoParams.pixelformat?.trim() ?? '';
-  final hwPixelFormat = videoParams.hwPixelformat?.trim() ?? '';
-  if (pixelFormat.isEmpty && hwPixelFormat.isEmpty) {
-    return '--';
-  }
-  if (pixelFormat.isNotEmpty && hwPixelFormat.isNotEmpty) {
+  final pixelFormat = _trimmedNonEmpty(videoParams.pixelformat);
+  final hwPixelFormat = _trimmedNonEmpty(videoParams.hwPixelformat);
+  if (pixelFormat != null && hwPixelFormat != null) {
     return '$pixelFormat / hw: $hwPixelFormat';
   }
-  return hwPixelFormat.isNotEmpty ? 'hw: $hwPixelFormat' : pixelFormat;
+  if (hwPixelFormat != null) return 'hw: $hwPixelFormat';
+  return pixelFormat ?? '--';
 }
 
 String _buildAudioChannelsLabel(
@@ -371,10 +327,7 @@ String _buildAudioChannelsLabel(
   int? channelCount,
   AppLocalizations l10n,
 ) {
-  final normalizedText = channelsText?.trim();
-  if (normalizedText != null && normalizedText.isNotEmpty) {
-    return normalizedText;
-  }
+  if (_trimmedNonEmpty(channelsText) case final text?) return text;
   if (channelCount != null && channelCount > 0) {
     return l10n.widgetMoviePlayerAudioChannels(channelCount);
   }
@@ -382,22 +335,15 @@ String _buildAudioChannelsLabel(
 }
 
 String _formatSampleRateLabel(int? sampleRate) {
-  if (sampleRate == null || sampleRate <= 0) {
-    return '--';
-  }
-  if (sampleRate % 1000 == 0) {
-    return '${sampleRate ~/ 1000} kHz';
-  }
-  return '${(sampleRate / 1000).toStringAsFixed(1)} kHz';
+  if (sampleRate == null || sampleRate <= 0) return '--';
+  return sampleRate % 1000 == 0
+      ? '${sampleRate ~/ 1000} kHz'
+      : '${(sampleRate / 1000).toStringAsFixed(1)} kHz';
 }
 
 String _formatFpsLabel(double? fps) {
-  if (fps == null || fps <= 0) {
-    return '--';
-  }
-  if ((fps - fps.roundToDouble()).abs() < 0.001) {
-    return '${fps.round()} fps';
-  }
+  if (fps == null || fps <= 0) return '--';
+  if ((fps - fps.roundToDouble()).abs() < 0.001) return '${fps.round()} fps';
   final formatted = fps
       .toStringAsFixed(2)
       .replaceFirst(RegExp(r'0+$'), '')
@@ -406,9 +352,7 @@ String _formatFpsLabel(double? fps) {
 }
 
 String _formatBitrateLabel(double? bitrate) {
-  if (bitrate == null || bitrate <= 0) {
-    return '--';
-  }
+  if (bitrate == null || bitrate <= 0) return '--';
   final mbps = bitrate / 1000000;
   return '${mbps.toStringAsFixed(mbps >= 10 ? 1 : 2)} Mbps';
 }
@@ -432,12 +376,7 @@ String _formatCounterValue(double value) =>
     ? value.round().toString()
     : value.toStringAsFixed(2);
 
-String _normalizeTechnicalText(String? value) {
-  final normalized = value?.trim();
-  return (normalized == null || normalized.isEmpty) ? '--' : normalized;
-}
-
-MoviePlayerDynamicRangeMode _resolveDynamicRangeMode(VideoParams videoParams) {
+String _buildDynamicRangeLabel(VideoParams videoParams, AppLocalizations l10n) {
   final light = videoParams.light?.trim().toLowerCase();
   final gamma = videoParams.gamma?.trim().toLowerCase();
   final primaries = videoParams.primaries?.trim().toLowerCase();
@@ -448,12 +387,10 @@ MoviePlayerDynamicRangeMode _resolveDynamicRangeMode(VideoParams videoParams) {
       primaries == 'bt.2020' ||
       primaries == 'bt2020' ||
       (sigPeak != null && sigPeak > 1.2)) {
-    return MoviePlayerDynamicRangeMode.hdr;
+    return 'HDR';
   }
-  if (light == 'sdr' || gamma == 'bt.1886') {
-    return MoviePlayerDynamicRangeMode.sdr;
-  }
-  return MoviePlayerDynamicRangeMode.unknown;
+  if (light == 'sdr' || gamma == 'bt.1886') return 'SDR';
+  return l10n.commonUnknown;
 }
 
 String _buildDynamicRangeDetailLabel(
@@ -510,33 +447,86 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
                 children: [
                   _PlaybackInfoSection(
                     title: l10n.widgetMoviePlayerSectionPlaybackChain,
-                    rows: _buildRouteRows(info, l10n),
+                    rows: [
+                      if (info.playbackGatewayHostLabel case final host?)
+                        _PlaybackInfoRow(
+                          l10n.widgetMoviePlayerGatewayHost,
+                          host,
+                          'playback-gateway-host',
+                          copyable: true,
+                        ),
+                      if (info.playbackGatewayRequestPathLabel case final path?)
+                        _PlaybackInfoRow(
+                          l10n.widgetMoviePlayerGatewayPath,
+                          path,
+                          'playback-gateway-path',
+                          copyable: true,
+                        ),
+                      _PlaybackInfoRow(
+                        l10n.widgetMoviePlayerPlaybackMode,
+                        info.playbackModeLabel ??
+                            l10n.widgetMoviePlayerModePending,
+                        'playback-mode',
+                      ),
+                      _PlaybackInfoRow(
+                        l10n.widgetMoviePlayerStreamType,
+                        info.playbackStreamTypeLabel ??
+                            l10n.widgetMoviePlayerModeUnconfirmed,
+                        'stream-type',
+                      ),
+                      _PlaybackInfoRow(
+                        l10n.widgetMoviePlayerDemuxerFormat,
+                        info.playbackDemuxerFormatLabel,
+                        'playback-demuxer-format',
+                      ),
+                      if (info.interleaveStatusLabel case final status?)
+                        _PlaybackInfoRow(
+                          l10n.widgetMoviePlayerInterleave,
+                          info.interleaveDetailLabel == null
+                              ? status
+                              : '$status · ${info.interleaveDetailLabel}',
+                          'interleave',
+                          warning: true,
+                        ),
+                      if (info.playbackSourceBufferLabel case final buffer?)
+                        _PlaybackInfoRow(
+                          l10n.widgetMoviePlayerBuffer,
+                          buffer,
+                          'playback-source-buffer',
+                        ),
+                      if (info.playbackSourceDownloadRateLabel case final rate?)
+                        _PlaybackInfoRow(
+                          l10n.widgetMoviePlayerDownloadRate,
+                          rate,
+                          'playback-source-download-rate',
+                        ),
+                    ],
                   ),
                   if (mediaInfo != null) ...[
                     _PlaybackInfoSection(
                       title: l10n.widgetMoviePlayerSectionMedia,
                       rows: [
-                        _row(
+                        _PlaybackInfoRow(
                           l10n.widgetMoviePlayerStorageSource,
                           mediaInfo.sourceLabel,
                           'media-source',
                         ),
-                        _row(
+                        _PlaybackInfoRow(
                           l10n.widgetMoviePlayerMediaLibrary,
                           mediaInfo.libraryLabel,
                           'media-library',
                         ),
-                        _row(
+                        _PlaybackInfoRow(
                           l10n.widgetMoviePlayerFileSize,
                           mediaInfo.fileSizeLabel,
                           'media-file-size',
                         ),
-                        _row(
+                        _PlaybackInfoRow(
                           l10n.widgetMoviePlayerDuration,
                           mediaInfo.durationLabel,
                           'media-duration',
                         ),
-                        _row(
+                        _PlaybackInfoRow(
                           l10n.widgetMoviePlayerRecordedResolution,
                           mediaInfo.resolutionLabel,
                           'media-resolution',
@@ -548,17 +538,17 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
                   _PlaybackInfoSection(
                     title: l10n.widgetMoviePlayerSectionDecode,
                     rows: [
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerDecodeMode,
                         info.decodingModeLabel,
                         'decoding-mode',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerDynamicRange,
                         info.dynamicRangeLabel,
                         'dynamic-range',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerDynamicRangeDetail,
                         info.dynamicRangeDetailLabel,
                         'dynamic-range-detail',
@@ -569,63 +559,63 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
                   _PlaybackInfoSection(
                     title: l10n.widgetMoviePlayerSectionVideo,
                     rows: [
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerCodec,
                         info.videoCodecLabel,
                         'video-codec',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerDecoder,
                         info.videoDecoderLabel,
                         'video-decoder',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerResolution,
                         info.videoResolutionLabel,
                         'video-resolution',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerMediaFrameRate,
                         info.mediaFrameRateLabel,
                         'video-media-fps',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerFilterChainFrameRate,
                         info.filterChainFrameRateLabel,
                         'video-filter-fps',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerActualOutputFrameRate,
                         info.actualOutputFrameRateLabel,
                         'video-actual-fps',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerBitrate,
                         info.videoBitrateLabel,
                         'video-bitrate',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerRenderDropped,
                         info.renderDropFrameLabel,
                         'video-render-drop',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerDecodeDropped,
                         info.decoderDropFrameLabel,
                         'video-decoder-drop',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerDelayedFrames,
                         info.delayedFrameLabel,
                         'video-delayed-frame',
                       ),
                       if (info.mistimedFrameLabel != '--')
-                        _row(
+                        _PlaybackInfoRow(
                           l10n.widgetMoviePlayerMistimedFrames,
                           info.mistimedFrameLabel,
                           'video-mistimed-frame',
                         ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerPixelFormat,
                         info.videoPixelFormatLabel,
                         'video-pixelformat',
@@ -636,22 +626,22 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
                   _PlaybackInfoSection(
                     title: l10n.widgetMoviePlayerSectionAudio,
                     rows: [
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerCodec,
                         info.audioCodecLabel,
                         'audio-codec',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerChannels,
                         info.audioChannelsLabel,
                         'audio-channels',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerSampleRate,
                         info.audioSampleRateLabel,
                         'audio-sample-rate',
                       ),
-                      _row(
+                      _PlaybackInfoRow(
                         l10n.widgetMoviePlayerBitrate,
                         info.audioBitrateLabel,
                         'audio-bitrate',
@@ -666,84 +656,13 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
       },
     );
   }
-
-  static _PlaybackInfoRowData _row(
-    String label,
-    String value,
-    String keySuffix, {
-    bool copyable = false,
-    bool warning = false,
-  }) {
-    return _PlaybackInfoRowData(
-      label: label,
-      value: value,
-      valueKey: Key('movie-player-info-value-$keySuffix'),
-      copyable: copyable,
-      copyButtonKey: copyable ? Key('movie-player-info-copy-$keySuffix') : null,
-      warning: warning,
-    );
-  }
-
-  static List<_PlaybackInfoRowData> _buildRouteRows(
-    MoviePlayerPlaybackInfoSnapshot info,
-    AppLocalizations l10n,
-  ) {
-    return <_PlaybackInfoRowData>[
-      if (info.playbackGatewayHostLabel case final host?)
-        _row(
-          l10n.widgetMoviePlayerGatewayHost,
-          host,
-          'playback-gateway-host',
-          copyable: true,
-        ),
-      if (info.playbackGatewayRequestPathLabel case final path?)
-        _row(
-          l10n.widgetMoviePlayerGatewayPath,
-          path,
-          'playback-gateway-path',
-          copyable: true,
-        ),
-      _row(
-        l10n.widgetMoviePlayerPlaybackMode,
-        info.playbackModeLabel ?? l10n.widgetMoviePlayerModePending,
-        'playback-mode',
-      ),
-      _row(
-        l10n.widgetMoviePlayerStreamType,
-        info.playbackStreamTypeLabel ?? l10n.widgetMoviePlayerModeUnconfirmed,
-        'stream-type',
-      ),
-      _row(
-        l10n.widgetMoviePlayerDemuxerFormat,
-        info.playbackDemuxerFormatLabel,
-        'playback-demuxer-format',
-      ),
-      if (info.interleaveStatusLabel case final status?)
-        _row(
-          l10n.widgetMoviePlayerInterleave,
-          info.interleaveDetailLabel == null
-              ? status
-              : '$status · ${info.interleaveDetailLabel}',
-          'interleave',
-          warning: true,
-        ),
-      if (info.playbackSourceBufferLabel case final buffer?)
-        _row(l10n.widgetMoviePlayerBuffer, buffer, 'playback-source-buffer'),
-      if (info.playbackSourceDownloadRateLabel case final rate?)
-        _row(
-          l10n.widgetMoviePlayerDownloadRate,
-          rate,
-          'playback-source-download-rate',
-        ),
-    ];
-  }
 }
 
 class _PlaybackInfoSection extends StatelessWidget {
   const _PlaybackInfoSection({required this.title, required this.rows});
 
   final String title;
-  final List<_PlaybackInfoRowData> rows;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
@@ -756,7 +675,7 @@ class _PlaybackInfoSection extends StatelessWidget {
           Text(title, style: context.appText.body),
           SizedBox(height: spacing.sm),
           for (int i = 0; i < rows.length; i++) ...[
-            _PlaybackInfoRow(data: rows[i]),
+            rows[i],
             if (i != rows.length - 1) SizedBox(height: spacing.xs),
           ],
           SizedBox(height: spacing.sm),
@@ -768,38 +687,29 @@ class _PlaybackInfoSection extends StatelessWidget {
   }
 }
 
-class _PlaybackInfoRowData {
-  const _PlaybackInfoRowData({
-    required this.label,
-    required this.value,
-    required this.valueKey,
+class _PlaybackInfoRow extends StatelessWidget {
+  const _PlaybackInfoRow(
+    this.label,
+    this.value,
+    this.keySuffix, {
     this.copyable = false,
-    this.copyButtonKey,
     this.warning = false,
   });
 
   final String label;
   final String value;
-  final Key valueKey;
+  final String keySuffix;
   final bool copyable;
-  final Key? copyButtonKey;
   final bool warning;
-}
-
-class _PlaybackInfoRow extends StatelessWidget {
-  const _PlaybackInfoRow({required this.data});
-
-  final _PlaybackInfoRowData data;
 
   Future<void> _handleCopy(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
-    await Clipboard.setData(ClipboardData(text: data.value));
+    await Clipboard.setData(ClipboardData(text: value));
     showToast(l10n.widgetMoviePlayerCopied, tone: AppToastTone.success);
   }
 
   @override
   Widget build(BuildContext context) {
-    final warning = data.warning;
     final caption = context.appText.caption;
     final palette = context.appTextPalette;
     return Row(
@@ -808,7 +718,7 @@ class _PlaybackInfoRow extends StatelessWidget {
         SizedBox(
           width: _kLabelColumnWidth,
           child: Text(
-            data.label,
+            label,
             style: warning
                 ? caption.copyWith(
                     fontWeight: FontWeight.w500,
@@ -820,8 +730,8 @@ class _PlaybackInfoRow extends StatelessWidget {
         SizedBox(width: context.appSpacing.sm),
         Expanded(
           child: Text(
-            data.value,
-            key: data.valueKey,
+            value,
+            key: Key('movie-player-info-value-$keySuffix'),
             style: warning
                 ? caption.copyWith(
                     fontWeight: FontWeight.w600,
@@ -830,10 +740,10 @@ class _PlaybackInfoRow extends StatelessWidget {
                 : caption.copyWith(color: palette.primary),
           ),
         ),
-        if (data.copyable) ...[
+        if (copyable) ...[
           SizedBox(width: context.appSpacing.xs),
           AppIconButton(
-            key: data.copyButtonKey,
+            key: Key('movie-player-info-copy-$keySuffix'),
             size: AppIconButtonSize.mini,
             tooltip: AppLocalizations.of(context).commonCopy,
             onPressed: () => _handleCopy(context),

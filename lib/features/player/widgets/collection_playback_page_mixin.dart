@@ -101,6 +101,9 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
     _pendingSeekSub?.cancel();
     filmstrip?.dispose();
     player?.dispose();
+    player = null;
+    videoController = null;
+    filmstrip = null;
   }
 
   Future<void> jumpTo(int index) async {
@@ -270,7 +273,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
     }
     _clearPendingSeek();
     _pendingSeek = target;
-    unawaited(activePlayer.jump(episodeIndex));
+    activePlayer.jump(episodeIndex);
   }
 
   void _clearPendingSeek() {

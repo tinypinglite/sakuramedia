@@ -80,7 +80,7 @@ class MediaPlaybackInfoController {
     }
     final attemptId = uri.queryParameters['playback_attempt_id'];
     if (attemptId != null && RegExp(r'/media/\d+/play/$').hasMatch(uri.path)) {
-      unawaited(_confirmMode(attemptId, generation));
+      _confirmMode(attemptId, generation);
     }
   }
 
@@ -113,31 +113,35 @@ class MediaPlaybackInfoController {
     if (_isDisposed || _panelOpen) return;
     _panelOpen = true;
     _localPanelEntry = OverlayEntry(
-      builder: (overlayContext) => Material(
-        type: MaterialType.transparency,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            buildMoviePlayerInfoSideDrawerOverlay(
-              context: overlayContext,
-              isOpen: true,
-              onDismiss: _dismissLocalPanel,
-              infoListenable: _sampler.snapshot,
-            ),
-          ],
-        ),
-      ),
+      builder: (overlayContext) =>
+          _buildInfoDrawerLayer(overlayContext, onDismiss: _dismissLocalPanel),
     );
     Overlay.of(context).insert(_localPanelEntry!);
   }
+
+  Widget _buildInfoDrawerLayer(
+    BuildContext context, {
+    required VoidCallback onDismiss,
+  }) => Material(
+    type: MaterialType.transparency,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        buildMoviePlayerInfoSideDrawerOverlay(
+          context: context,
+          isOpen: true,
+          onDismiss: onDismiss,
+          infoListenable: _sampler.snapshot,
+        ),
+      ],
+    ),
+  );
 
   void _dismissLocalPanel() {
     final entry = _localPanelEntry;
     _localPanelEntry = null;
     _panelOpen = false;
-    if (entry?.mounted == true) {
-      entry!.remove();
-    }
+    if (entry?.mounted == true) entry!.remove();
   }
 
   void dispose() {
@@ -146,7 +150,7 @@ class MediaPlaybackInfoController {
     _dismissLocalPanel();
     _generation++;
     for (final subscription in _subscriptions) {
-      unawaited(subscription.cancel());
+      subscription.cancel();
     }
     _subscriptions.clear();
     _sampler.dispose();
@@ -161,16 +165,12 @@ class MediaPlaybackInfoButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MoviePlayerInfoButton(
-    onPressed: () => unawaited(
-      showGeneralDialog<void>(
-        context: context,
-        barrierLabel: AppLocalizations.of(
-          context,
-        ).widgetMediaPlaybackInfoDismiss,
-        barrierDismissible: true,
-        barrierColor: Colors.transparent,
-        pageBuilder: (_, _, _) => _MediaPlaybackInfoDialog(player: player),
-      ),
+    onPressed: () => showGeneralDialog<void>(
+      context: context,
+      barrierLabel: AppLocalizations.of(context).widgetMediaPlaybackInfoDismiss,
+      barrierDismissible: true,
+      barrierColor: Colors.transparent,
+      pageBuilder: (_, _, _) => _MediaPlaybackInfoDialog(player: player),
     ),
   );
 }
@@ -206,18 +206,8 @@ class _MediaPlaybackInfoDialogState
   }
 
   @override
-  Widget build(BuildContext context) => Material(
-    type: MaterialType.transparency,
-    child: Stack(
-      fit: StackFit.expand,
-      children: [
-        buildMoviePlayerInfoSideDrawerOverlay(
-          context: context,
-          isOpen: true,
-          onDismiss: () => Navigator.of(context).pop(),
-          infoListenable: _controller!._sampler.snapshot,
-        ),
-      ],
-    ),
+  Widget build(BuildContext context) => _controller!._buildInfoDrawerLayer(
+    context,
+    onDismiss: () => Navigator.of(context).pop(),
   );
 }

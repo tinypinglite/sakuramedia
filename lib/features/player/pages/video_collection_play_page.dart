@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -10,8 +8,9 @@ import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
-import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
+import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/features/player/widgets/collection_playback_page_mixin.dart';
@@ -21,7 +20,6 @@ import 'package:sakuramedia/features/player/widgets/merged_position_indicator.da
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
-import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
@@ -38,7 +36,6 @@ import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dar
 import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
-import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 
 /// 视频合集连播页（桌面 / 移动双端共用）。
 class VideoCollectionPlayPage extends ConsumerStatefulWidget {
@@ -121,9 +118,7 @@ class _VideoCollectionPlayPageState
       final playableDurations = <int>[];
       var resolvedStartIndex = 0;
       for (var i = 0; i < items.length; i++) {
-        if (i == widget.startIndex) {
-          resolvedStartIndex = playUrls.length;
-        }
+        if (i == widget.startIndex) resolvedStartIndex = playUrls.length;
         final rawUrl = items[i].playUrl;
         if (rawUrl == null || rawUrl.isEmpty) continue;
         final playUrl = resolveMediaUrl(rawUrl: rawUrl, baseUrl: baseUrl);
@@ -144,27 +139,14 @@ class _VideoCollectionPlayPageState
       }
       final startIndex = resolvedStartIndex.clamp(0, playUrls.length - 1);
       final playback = ref.read(mergedPlaybackFactoryProvider)();
-      final firstMediaIds = List<int?>.unmodifiable(playableFirstMediaIds);
       final filmstrip = CollectionFilmstripController(
-        episodeCount: firstMediaIds.length,
+        episodeCount: playableFirstMediaIds.length,
         frameLoader: (episodeIndex) async {
-          final mediaId = firstMediaIds[episodeIndex];
-          if (mediaId == null) {
-            return const <
-              ({
-                int offsetSeconds,
-                MovieImageDto image,
-                int mediaId,
-                int thumbnailId,
-                int? width,
-                int? height,
-              })
-            >[];
-          }
-          final thumbnails = await mediaApi.getMediaThumbnails(
-            mediaId: mediaId,
+          final mediaId = playableFirstMediaIds[episodeIndex];
+          if (mediaId == null) return const [];
+          return mapMediaThumbnailsToEpisodeFrames(
+            await mediaApi.getMediaThumbnails(mediaId: mediaId),
           );
-          return mapMediaThumbnailsToEpisodeFrames(thumbnails);
         },
       );
       final playbackInfoController = MediaPlaybackInfoController(
@@ -183,11 +165,11 @@ class _VideoCollectionPlayPageState
           videoController: playback.videoController,
           filmstrip: filmstrip,
           startIndex: startIndex,
-          episodeDurationsSeconds: List<int>.unmodifiable(playableDurations),
+          episodeDurationsSeconds: playableDurations,
         );
         _isLoading = false;
       });
-      unawaited(filmstrip.start(priorityEpisode: startIndex));
+      filmstrip.start(priorityEpisode: startIndex);
       await _openPlaylist(playback.player, startIndex);
     } catch (error) {
       if (!mounted) return;
@@ -252,36 +234,37 @@ class _VideoCollectionPlayPageState
 
   Widget _buildEpisodeItem(BuildContext panelContext, int index) {
     final video = _videos[index];
+    final canAct = _mutatingVideoId == null;
     return VideoEpisodeQueueItem(
       key: ValueKey(video.id),
       video: video,
       index: index,
       isCurrent: index == currentIndex,
       isBusy: _mutatingVideoId == video.id,
-      onPlay: _mutatingVideoId != null
-          ? null
-          : () {
+      onPlay: canAct
+          ? () {
               Navigator.of(panelContext).pop();
               jumpTo(index);
-            },
-      onContextActions: _mutatingVideoId != null
-          ? null
-          : (position) => _showEpisodeActions(
+            }
+          : null,
+      onContextActions: canAct
+          ? (position) => _showEpisodeActions(
               panelContext,
               video,
               position,
               AppMenuPresentation.popup,
-            ),
-      onMoreActions: _mutatingVideoId != null
-          ? null
-          : (position) => _showEpisodeActions(
+            )
+          : null,
+      onMoreActions: canAct
+          ? (position) => _showEpisodeActions(
               panelContext,
               video,
               position,
               widget.mobile
                   ? AppMenuPresentation.bottomDrawer
                   : AppMenuPresentation.popup,
-            ),
+            )
+          : null,
     );
   }
 
@@ -377,7 +360,7 @@ class _VideoCollectionPlayPageState
           tone: AppToastTone.success,
         );
       }
-    } catch (error) {
+    } catch (_) {
       if (!committed) rethrow;
       if (mounted) {
         await player?.stop();
@@ -397,10 +380,9 @@ class _VideoCollectionPlayPageState
 
   String _currentVideoTitle() {
     final l10n = AppLocalizations.of(context);
-    if (currentIndex < 0 || currentIndex >= _videos.length) {
-      return l10n.videoContinuousPlayback;
-    }
-    return _videos[currentIndex].displayTitle(l10n);
+    return (currentIndex < 0 || currentIndex >= _videos.length)
+        ? l10n.videoContinuousPlayback
+        : _videos[currentIndex].displayTitle(l10n);
   }
 
   Future<void> _showThumbnailActions(int index, Offset globalPosition) async {
@@ -445,32 +427,22 @@ class _VideoCollectionPlayPageState
   }
 
   Widget _buildBody(BuildContext context) {
-    if (_isLoading) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: const Center(
-          child: VideoLoadingIndicator(
-            key: Key('video-collection-play-loading'),
-          ),
-        ),
-      );
-    }
-    if (_errorMessage != null) {
+    final videoController = this.videoController;
+    if (_isLoading || _errorMessage != null || videoController == null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
         child: Center(
-          child: AppErrorState(
-            title: AppLocalizations.of(context).videoLoadFailed,
-            message: _errorMessage!,
-          ),
+          child: _errorMessage != null
+              ? AppErrorState(
+                  title: AppLocalizations.of(context).videoLoadFailed,
+                  message: _errorMessage!,
+                )
+              : VideoLoadingIndicator(
+                  key: _isLoading
+                      ? const Key('video-collection-play-loading')
+                      : null,
+                ),
         ),
-      );
-    }
-    final videoController = this.videoController;
-    if (videoController == null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: const Center(child: VideoLoadingIndicator()),
       );
     }
     _playerOverlayEntry ??= OverlayEntry(

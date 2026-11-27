@@ -196,7 +196,6 @@ class MoviePlayerSurface extends ConsumerStatefulWidget {
 }
 
 class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
-  final GlobalKey<VideoState> _videoStateKey = GlobalKey<VideoState>();
   final ValueNotifier<bool> _isSurfaceReady = ValueNotifier<bool>(false);
   final ValueNotifier<bool> _isApplyingSubtitleNotifier = ValueNotifier<bool>(
     false,
@@ -281,7 +280,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _player.stream.error.listen(_markPlaybackFailed),
     ]);
     _statsSampler.start();
-    unawaited(_openMedia());
+    _openMedia();
   }
 
   @override
@@ -311,7 +310,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _hasPlaybackError = false;
       _retryInFlight = false;
       _quickRetryAttempted = false;
-      unawaited(_openMedia());
+      _openMedia();
     }
     if (oldWidget.resumePosition != widget.resumePosition) {
       if (widget.resumePosition == null) {
@@ -349,7 +348,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     _subtitleStateNotifier.dispose();
     _isApplyingSubtitleNotifier.dispose();
     _isSurfaceReady.dispose();
-    unawaited(_systemControls.resetBrightness());
+    _systemControls.resetBrightness();
     _player.dispose();
     super.dispose();
   }
@@ -365,7 +364,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _handleSurfaceSeekRequested,
     );
     _playSubscription = widget.surfaceController.playStream.listen((_) {
-      unawaited(_player.play());
+      _player.play();
     });
   }
 
@@ -374,13 +373,11 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _systemControlsReady = true;
       return;
     }
-    unawaited(
-      _systemControls.initialize().whenComplete(() {
-        if (mounted && widget.useTouchOptimizedControls) {
-          setState(() => _systemControlsReady = true);
-        }
-      }),
-    );
+    _systemControls.initialize().whenComplete(() {
+      if (mounted && widget.useTouchOptimizedControls) {
+        setState(() => _systemControlsReady = true);
+      }
+    });
   }
 
   Future<void> _openMedia({Duration? retryPosition}) async {
@@ -409,9 +406,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     );
     _isSurfaceReady.value = false;
     await _configureSeekFramedrop();
-    if (!mounted || requestId != _openRequestId) {
-      return;
-    }
+    if (!mounted || requestId != _openRequestId) return;
     try {
       await openMoviePlayerSurface(
         open: (url, {required startPosition, required play}) => _player.open(
@@ -446,14 +441,12 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       return;
     }
     if (playbackAttemptId != null && playbackAttemptId.isNotEmpty) {
-      unawaited(
-        _refreshPlaybackMode(
-          requestId: requestId,
-          playbackAttemptId: playbackAttemptId,
-        ),
+      _refreshPlaybackMode(
+        requestId: requestId,
+        playbackAttemptId: playbackAttemptId,
       );
     }
-    unawaited(_statsSampler.refreshNative());
+    _statsSampler.refreshNative();
   }
 
   Future<void> _refreshPlaybackMode({
@@ -487,7 +480,9 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     if (platformPlayer == null) return;
     try {
       await (platformPlayer as dynamic).setProperty('hr-seek-framedrop', 'yes');
-    } catch (_) {}
+    } catch (_) {
+      // 非 mpv 后端不支持该属性时忽略。
+    }
   }
 
   void _handleSurfaceSeekRequested(Duration position) {
@@ -496,7 +491,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _pendingInitialSeek = position;
       return;
     }
-    unawaited(_player.seek(position));
+    _player.seek(position);
   }
 
   void _markSurfaceReady() {
@@ -508,9 +503,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     _isSurfaceReady.value = true;
     final pendingSeek = _pendingInitialSeek;
     _pendingInitialSeek = null;
-    if (pendingSeek != null) {
-      unawaited(_player.seek(pendingSeek));
-    }
+    if (pendingSeek != null) _player.seek(pendingSeek);
     if (!_resumePrompt.isResolved && widget.resumePosition != null) {
       _resumePrompt.show();
     }
@@ -597,7 +590,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     if (_subtitleStateNotifier.value.options.any(
       (option) => option.subtitleId == selectedId,
     )) {
-      unawaited(_handleSubtitleSelected(selectedId));
+      _handleSubtitleSelected(selectedId);
     }
   }
 
@@ -621,6 +614,13 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     });
   }
 
+  void _toggleMobileDrawer(MoviePlayerMobileDrawerType type) {
+    _setDrawers(
+      activeDrawer: _activeDrawer == type ? null : type,
+      infoSideOpen: false,
+    );
+  }
+
   Future<void> _toggleInfoSideDrawer() async {
     if (_isInfoSideOpen) {
       _setDrawers(activeDrawer: _activeDrawer, infoSideOpen: false);
@@ -631,10 +631,6 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _setDrawers(activeDrawer: null, infoSideOpen: true);
     }
   }
-
-  Future<void> _applyOrientationLock() => applyPlayerOrientationLock(
-    locked: widget.orientationLock?.isLocked ?? true,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -658,18 +654,10 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     final mobileBottomControls = buildMoviePlayerMobileBottomControls(
       activeDrawer: _activeDrawer,
       speedDisplayListenable: _playbackRate.mobileSpeedDisplay,
-      onSpeedButtonPressed: () => _setDrawers(
-        activeDrawer: _activeDrawer == MoviePlayerMobileDrawerType.speed
-            ? null
-            : MoviePlayerMobileDrawerType.speed,
-        infoSideOpen: false,
-      ),
-      onSubtitleButtonPressed: () => _setDrawers(
-        activeDrawer: _activeDrawer == MoviePlayerMobileDrawerType.subtitle
-            ? null
-            : MoviePlayerMobileDrawerType.subtitle,
-        infoSideOpen: false,
-      ),
+      onSpeedButtonPressed: () =>
+          _toggleMobileDrawer(MoviePlayerMobileDrawerType.speed),
+      onSubtitleButtonPressed: () =>
+          _toggleMobileDrawer(MoviePlayerMobileDrawerType.subtitle),
       compact: widget.compactControls,
     );
     final mobileFullscreenBottomControls = buildMoviePlayerMobileBottomControls(
@@ -690,6 +678,9 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     );
     final backgroundColor = context.appColors.movieDetailHeroBackgroundStart;
     final reserveTopRightToggle = widget.mediaInfo != null;
+    Future<void> applyOrientationLock() => applyPlayerOrientationLock(
+      locked: widget.orientationLock?.isLocked ?? true,
+    );
 
     final player = MaterialVideoControlsTheme(
       normal: buildMoviePlayerMobileControlsThemeData(
@@ -723,7 +714,6 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
             fit: StackFit.expand,
             children: [
               Video(
-                key: _videoStateKey,
                 controller: _controller,
                 width: double.infinity,
                 height: double.infinity,
@@ -740,13 +730,13 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
                 onEnterFullscreen: () async {
                   if (!_player.state.playing) await _player.play();
                   if (widget.useTouchOptimizedControls) {
-                    await _applyOrientationLock();
+                    await applyOrientationLock();
                   } else {
                     await defaultEnterNativeFullscreen();
                   }
                 },
                 onExitFullscreen: widget.useTouchOptimizedControls
-                    ? _applyOrientationLock
+                    ? applyOrientationLock
                     : defaultExitNativeFullscreen,
               ),
               if (_interleaveSignal != null && !_interleaveBannerDismissed)
@@ -808,7 +798,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       ),
     );
 
-    final framedPlayer = ValueListenableBuilder<bool>(
+    return ValueListenableBuilder<bool>(
       valueListenable: _isSurfaceReady,
       child: player,
       builder: (context, isReady, child) => Stack(
@@ -829,22 +819,12 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
                 ),
               ),
             ),
-          if (!isReady && widget.onBackPressed != null)
+          if (_hasPlaybackError)
+            MoviePlayerPlaybackErrorOverlay(onRetry: _retryPlayback),
+          if ((!isReady || _hasPlaybackError) && widget.onBackPressed != null)
             MoviePlayerBackOverlay(onPressed: widget.onBackPressed!),
         ],
       ),
-    );
-    if (!_hasPlaybackError) {
-      return framedPlayer;
-    }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        framedPlayer,
-        MoviePlayerPlaybackErrorOverlay(onRetry: _retryPlayback),
-        if (widget.onBackPressed case final onBackPressed?)
-          MoviePlayerBackOverlay(onPressed: onBackPressed),
-      ],
     );
   }
 
@@ -876,11 +856,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           ),
           IconButton(
             tooltip: l10n.widgetMoviePlayerInterleaveDismiss,
-            onPressed: () {
-              if (!_interleaveBannerDismissed) {
-                setState(() => _interleaveBannerDismissed = true);
-              }
-            },
+            onPressed: () => setState(() => _interleaveBannerDismissed = true),
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),

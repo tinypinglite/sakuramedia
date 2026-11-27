@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,7 +63,7 @@ class _PlayerPageShellState extends State<PlayerPageShell>
     super.initState();
     if (widget.mobile) {
       _orientationLock = PlayerOrientationLock();
-      unawaited(enterLandscapePlayerSystemUi());
+      enterLandscapePlayerSystemUi();
     }
   }
 
@@ -75,7 +73,7 @@ class _PlayerPageShellState extends State<PlayerPageShell>
     final lock = _orientationLock;
     if (lock != null) {
       lock.dispose();
-      unawaited(restoreSystemUiAfterLandscapePlayer());
+      restoreSystemUiAfterLandscapePlayer();
     }
     super.dispose();
   }
@@ -260,20 +258,6 @@ class MoviePlayerErrorState extends StatelessWidget {
       icon: Icons.play_disabled_outlined,
       actionLabel: l10n.commonRetry,
       onAction: onRetry,
-    );
-  }
-}
-
-class MoviePlayerEmptyState extends StatelessWidget {
-  const MoviePlayerEmptyState({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return MoviePlayerPanelMessage(
-      title: l10n.moviePagePlayerEmptyTitle,
-      message: l10n.moviePagePlayerEmptyMessage,
-      icon: Icons.play_circle_outline_rounded,
     );
   }
 }

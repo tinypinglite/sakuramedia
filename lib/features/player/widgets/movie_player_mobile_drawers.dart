@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
@@ -11,15 +9,10 @@ import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 enum MoviePlayerMobileDrawerType { speed, subtitle }
 
-class MoviePlayerMobileSpeedDisplayState {
-  const MoviePlayerMobileSpeedDisplayState({
-    required this.rate,
-    required this.hasExplicitSelection,
-  });
-
-  final double rate;
-  final bool hasExplicitSelection;
-}
+typedef MoviePlayerMobileSpeedDisplayState = ({
+  double rate,
+  bool hasExplicitSelection,
+});
 
 const Duration _moviePlayerMobileDrawerAnimationDuration = Duration(
   milliseconds: 220,
@@ -71,6 +64,9 @@ Widget buildMoviePlayerMobileDrawerOverlay({
   required Future<void> Function(int subtitleId) onSubtitleSelected,
 }) {
   final overlayTokens = context.appOverlayTokens;
+  final verticalPadding = EdgeInsets.symmetric(
+    vertical: overlayTokens.drawerVerticalPadding,
+  );
   return _buildSideDrawerHost(
     context: context,
     layerKey: const Key('movie-player-mobile-drawer-layer'),
@@ -78,39 +74,37 @@ Widget buildMoviePlayerMobileDrawerOverlay({
     ignoring: activeDrawer == null,
     onDismiss: onDismiss,
     child: switch (activeDrawer) {
-      MoviePlayerMobileDrawerType.speed => _MoviePlayerSideDrawerSurface(
+      MoviePlayerMobileDrawerType.speed => _buildSideDrawerSurface(
+        context,
         key: const ValueKey<String>('movie-player-mobile-speed-drawer'),
         width: overlayTokens.playerDrawerWidth,
         scrollable: true,
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            vertical: overlayTokens.drawerVerticalPadding,
-          ),
+          padding: verticalPadding,
           child: MoviePlayerSpeedOptionList(
             keyPrefix: 'movie-player-mobile-speed-drawer',
             currentRate: currentRate,
             focusRing: false,
-            onRateSelected: (rate) => unawaited(onRateSelected(rate)),
+            onRateSelected: onRateSelected,
           ),
         ),
       ),
       MoviePlayerMobileDrawerType.subtitle => AppSurfaceStyleScope(
         key: const ValueKey<String>('movie-player-mobile-subtitle-drawer'),
         style: AppSurfaceStyle.flat,
-        child: _MoviePlayerSideDrawerSurface(
+        child: _buildSideDrawerSurface(
+          context,
           width: overlayTokens.playerDrawerWidth,
           scrollable: true,
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: overlayTokens.drawerVerticalPadding,
-            ),
+            padding: verticalPadding,
             child: MoviePlayerSubtitleMenuBody(
               keyPrefix: 'movie-player-mobile-subtitle-drawer',
               subtitleState: subtitleState,
               isApplyingListenable: isApplyingSubtitleListenable,
               focusRing: false,
               disableSettingsWhileApplying: false,
-              onSubtitleSelected: (id) => unawaited(onSubtitleSelected(id)),
+              onSubtitleSelected: onSubtitleSelected,
             ),
           ),
         ),
@@ -129,7 +123,6 @@ Widget buildMoviePlayerInfoSideDrawerOverlay({
   required ValueListenable<MoviePlayerPlaybackInfoSnapshot> infoListenable,
   MoviePlayerMediaInfo? mediaInfo,
 }) {
-  final overlayTokens = context.appOverlayTokens;
   return _buildSideDrawerHost(
     context: context,
     layerKey: const Key('movie-player-info-side-drawer-layer'),
@@ -137,9 +130,10 @@ Widget buildMoviePlayerInfoSideDrawerOverlay({
     ignoring: !isOpen,
     onDismiss: onDismiss,
     child: isOpen
-        ? _MoviePlayerSideDrawerSurface(
+        ? _buildSideDrawerSurface(
+            context,
             key: const ValueKey<String>('movie-player-info-side-drawer'),
-            width: overlayTokens.playerInfoDrawerWidth,
+            width: context.appOverlayTokens.playerInfoDrawerWidth,
             padding: EdgeInsets.all(context.appSpacing.md),
             child: MoviePlayerPlaybackInfoPanel(
               infoListenable: infoListenable,
@@ -160,7 +154,6 @@ Widget _buildSideDrawerHost({
   required VoidCallback onDismiss,
   required Widget child,
 }) {
-  final overlayTokens = context.appOverlayTokens;
   return IgnorePointer(
     key: layerKey,
     ignoring: ignoring,
@@ -172,7 +165,7 @@ Widget _buildSideDrawerHost({
         alignment: Alignment.centerRight,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: overlayTokens.playerDrawerHorizontalInset,
+            horizontal: context.appOverlayTokens.playerDrawerHorizontalInset,
           ),
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -197,32 +190,23 @@ Widget _buildSideDrawerHost({
   );
 }
 
-class _MoviePlayerSideDrawerSurface extends StatelessWidget {
-  const _MoviePlayerSideDrawerSurface({
-    super.key,
-    required this.width,
-    required this.child,
-    this.padding,
-    this.scrollable = false,
-  });
-
-  final double width;
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-  final bool scrollable;
-
-  @override
-  Widget build(BuildContext context) {
-    final overlayTokens = context.appOverlayTokens;
-    return AppSurface(
-      width: width,
-      height: double.infinity,
-      borderRadius: BorderRadius.horizontal(
-        left: Radius.circular(overlayTokens.surfaceRadius),
-      ),
-      role: AppSurfaceRole.popover,
-      padding: padding,
-      child: scrollable ? SingleChildScrollView(child: child) : child,
-    );
-  }
+Widget _buildSideDrawerSurface(
+  BuildContext context, {
+  Key? key,
+  required double width,
+  required Widget child,
+  EdgeInsetsGeometry? padding,
+  bool scrollable = false,
+}) {
+  return AppSurface(
+    key: key,
+    width: width,
+    height: double.infinity,
+    borderRadius: BorderRadius.horizontal(
+      left: Radius.circular(context.appOverlayTokens.surfaceRadius),
+    ),
+    role: AppSurfaceRole.popover,
+    padding: padding,
+    child: scrollable ? SingleChildScrollView(child: child) : child,
+  );
 }

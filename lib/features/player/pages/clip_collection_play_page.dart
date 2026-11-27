@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
@@ -10,6 +8,7 @@ import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_episode_queue_item.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
@@ -20,7 +19,6 @@ import 'package:sakuramedia/features/player/widgets/merged_position_indicator.da
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
-import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
@@ -82,9 +80,7 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
       final playableDurations = <int>[];
       var resolvedStartIndex = 0;
       for (var i = 0; i < clips.length; i++) {
-        if (i == widget.startIndex) {
-          resolvedStartIndex = medias.length;
-        }
+        if (i == widget.startIndex) resolvedStartIndex = medias.length;
         final clip = clips[i];
         final url = resolveMediaUrl(rawUrl: clip.streamUrl, baseUrl: baseUrl);
         if (url == null || url.isEmpty) continue;
@@ -104,9 +100,7 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
       }
       final startIndex = resolvedStartIndex.clamp(0, medias.length - 1);
       final playback = createManagedVideoPlayback();
-      final clipIds = playableClips
-          .map((clip) => clip.clipId)
-          .toList(growable: false);
+      final clipIds = [for (final clip in playableClips) clip.clipId];
       final filmstrip = CollectionFilmstripController(
         episodeCount: clipIds.length,
         frameLoader: (episodeIndex) async {
@@ -133,11 +127,11 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
           videoController: playback.videoController,
           filmstrip: filmstrip,
           startIndex: startIndex,
-          episodeDurationsSeconds: List<int>.unmodifiable(playableDurations),
+          episodeDurationsSeconds: playableDurations,
         );
         _isLoading = false;
       });
-      unawaited(filmstrip.start(priorityEpisode: startIndex));
+      filmstrip.start(priorityEpisode: startIndex);
       await playback.player.open(Playlist(medias, index: startIndex));
     } catch (error) {
       if (!mounted) return;
@@ -160,15 +154,14 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
       _isLoading = true;
       _errorMessage = null;
     });
-    unawaited(_load());
+    _load();
   }
 
   String _currentClipTitle() {
     final l10n = AppLocalizations.of(context);
-    if (currentIndex < 0 || currentIndex >= _clips.length) {
-      return l10n.clipCollectionContinuousPlay;
-    }
-    return _clips[currentIndex].displayTitle(l10n);
+    return (currentIndex < 0 || currentIndex >= _clips.length)
+        ? l10n.clipCollectionContinuousPlay
+        : _clips[currentIndex].displayTitle(l10n);
   }
 
   @override
@@ -185,34 +178,26 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
     BuildContext context,
     PlayerOrientationLock? orientationLock,
   ) {
-    if (_isLoading) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: const Center(
-          child: VideoLoadingIndicator(
-            key: Key('clip-collection-play-loading'),
-          ),
-        ),
-      );
-    }
-    if (_errorMessage != null) {
+    final videoController = this.videoController;
+    if (_isLoading || _errorMessage != null || videoController == null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
         child: Center(
-          child: AppErrorState(
-            title: AppLocalizations.of(context).clipCollectionPlayLoadFailed,
-            message: _errorMessage!,
-            retryKey: const Key('clip-collection-play-error-retry'),
-            onRetry: _retryLoad,
-          ),
+          child: _errorMessage != null
+              ? AppErrorState(
+                  title: AppLocalizations.of(
+                    context,
+                  ).clipCollectionPlayLoadFailed,
+                  message: _errorMessage!,
+                  retryKey: const Key('clip-collection-play-error-retry'),
+                  onRetry: _retryLoad,
+                )
+              : VideoLoadingIndicator(
+                  key: _isLoading
+                      ? const Key('clip-collection-play-loading')
+                      : null,
+                ),
         ),
-      );
-    }
-    final videoController = this.videoController;
-    if (videoController == null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: const Center(child: VideoLoadingIndicator()),
       );
     }
     return PlayerSplitLayout.collection(

@@ -146,10 +146,11 @@ class MoviePlayerNativeStatsSampler {
 
   void start() {
     _refreshSnapshot();
-    _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
-      unawaited(refreshNative());
-    });
-    unawaited(refreshNative());
+    _timer ??= Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => refreshNative(),
+    );
+    refreshNative();
   }
 
   void updateTrack(Track track) {

@@ -89,21 +89,16 @@ class _MobileClipPlayerPageState extends ConsumerState<MobileClipPlayerPage> {
     PlayerOrientationLock? orientationLock,
   ) {
     final l10n = AppLocalizations.of(context);
-    if (!_hasResolvedUrl) {
+    final controller = _controller;
+    if (!_hasResolvedUrl || controller == null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
         backButtonKey: const Key('mobile-clip-player-back-button'),
         child: Center(
-          child: AppEmptyState(message: l10n.clipInvalidPlaybackUrl),
+          child: !_hasResolvedUrl
+              ? AppEmptyState(message: l10n.clipInvalidPlaybackUrl)
+              : const VideoLoadingIndicator(),
         ),
-      );
-    }
-    final controller = _controller;
-    if (controller == null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        backButtonKey: const Key('mobile-clip-player-back-button'),
-        child: const Center(child: VideoLoadingIndicator()),
       );
     }
     final title = widget.title.trim();

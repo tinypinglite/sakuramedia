@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
@@ -42,7 +40,7 @@ class _ExternalPlayerPickerBodyState
   @override
   void initState() {
     super.initState();
-    unawaited(_loadPlayers());
+    _loadPlayers();
   }
 
   Future<void> _loadPlayers() async {
@@ -81,7 +79,7 @@ class _ExternalPlayerPickerBodyState
               key: const Key('external-player-picker-rescan'),
               label: l10n.externalPlayerRescan,
               size: AppTextButtonSize.small,
-              onPressed: _isLoading ? null : () => unawaited(_loadPlayers()),
+              onPressed: _isLoading ? null : _loadPlayers,
             ),
           ],
         ),
