@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -45,10 +46,9 @@ class _VideoCollectionsContentState
       ref.read(videoCollectionsOverviewProvider.notifier).refresh();
 
   Future<void> _open(BuildContext context, VideoCollectionDto collection) {
-    return (widget.mobile
-            ? MobileRoutes.videoCollectionDetail(collectionId: collection.id)
-            : DesktopRoutes.videoCollectionDetail(collectionId: collection.id))
-        .push<void>(context);
+    return context.push<void>(
+      AppPaths.videoCollectionDetail(collection.id, mobile: widget.mobile),
+    );
   }
 
   Future<void> _openEditor(

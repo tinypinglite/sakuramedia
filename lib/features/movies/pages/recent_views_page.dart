@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
@@ -31,22 +32,14 @@ class RecentViewsPage extends ConsumerWidget {
           : EdgeInsets.only(top: context.appSpacing.lg),
       sliver: RecentViewsGridSliver(
         onRetry: () => ref.invalidate(recentViewsProvider),
-        onMovieTap: (movieNumber) =>
-            (mobile
-                    ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                    : DesktopRoutes.movieDetail(
-                        movieNumber: movieNumber,
-                        fallbackPath: desktopRecentViewsPath,
-                      ))
-                .push(context),
-        onActorTap: (actorId) =>
-            (mobile
-                    ? MobileRoutes.actorDetail(actorId: actorId)
-                    : DesktopRoutes.actorDetail(
-                        actorId: actorId,
-                        fallbackPath: desktopRecentViewsPath,
-                      ))
-                .push(context),
+        onMovieTap: (movieNumber) => context.push(
+          AppPaths.movieDetail(movieNumber, mobile: mobile),
+          extra: mobile ? null : desktopRecentViewsPath,
+        ),
+        onActorTap: (actorId) => context.push(
+          AppPaths.actorDetail(actorId, mobile: mobile),
+          extra: mobile ? null : desktopRecentViewsPath,
+        ),
       ),
     );
     if (mobile) {

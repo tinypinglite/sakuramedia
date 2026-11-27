@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -22,6 +23,7 @@ import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dar
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
@@ -146,7 +148,7 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 context,
                 title: l10n.overviewRecentlyAdded,
                 actionKey: const Key('mobile-overview-latest-more'),
-                onMore: () => MobileRoutes.latestMovies().push(context),
+                onMore: () => context.push(AppPaths.latestMovies(mobile: true)),
                 scrollViewKey: const Key('mobile-overview-latest-movies-list'),
                 async: latestAsync,
                 errorText: l10n.overviewLatestMoviesLoadFailed,
@@ -163,7 +165,7 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                   actionKey: const Key(
                     'mobile-overview-continue-watching-more',
                   ),
-                  onMore: () => MobileRoutes.recentlyPlayed().push(context),
+                  onMore: () => context.push(mobileRecentlyPlayedPath),
                   async: continueAsync,
                   errorText: continueScope.errorText(l10n),
                   emptyMessage: l10n.overviewContinueWatchingEmpty,
@@ -176,8 +178,9 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 actionKey: const Key(
                   'mobile-overview-recently-subscribed-more',
                 ),
-                onMore: () =>
-                    MobileRoutes.recentlySubscribedMovies().push(context),
+                onMore: () => context.push(
+                  AppPaths.recentlySubscribedMovies(mobile: true),
+                ),
                 async: recentlySubscribedAsync,
                 errorText: _recentlySubscribedScope.errorText(l10n),
                 emptyMessage: l10n.overviewNoSubscribedMovies,
@@ -186,12 +189,13 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 spacingBefore: spacing.sm,
                 actionSize: AppTextButtonSize.xSmall,
                 actionKey: const Key('mobile-overview-recent-views-more'),
-                onMoreTap: () => MobileRoutes.recentViews().push(context),
-                onMovieTap: (movieNumber) => MobileRoutes.movieDetail(
-                  movieNumber: movieNumber,
-                ).push(context),
+                onMoreTap: () =>
+                    context.push(AppPaths.recentViews(mobile: true)),
+                onMovieTap: (movieNumber) => context.push(
+                  AppPaths.movieDetail(movieNumber, mobile: true),
+                ),
                 onActorTap: (actorId) =>
-                    MobileRoutes.actorDetail(actorId: actorId).push(context),
+                    context.push(AppPaths.actorDetail(actorId, mobile: true)),
               ),
               SizedBox(height: spacing.sm),
             ],
@@ -248,9 +252,9 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
             errorMessage: async.hasError && summary == null ? errorText : null,
             onErrorRetry: onErrorRetry,
             emptyMessage: emptyMessage,
-            onMovieTap: (movie) => MobileRoutes.movieDetail(
-              movieNumber: movie.movieNumber,
-            ).push(context),
+            onMovieTap: (movie) => context.push(
+              AppPaths.movieDetail(movie.movieNumber, mobile: true),
+            ),
           ),
         ),
       ],
@@ -307,13 +311,13 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
   void _submitSearch() {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
-    MobileRoutes.search(query: query).push(context);
+    context.push(AppPaths.search(query: query, mobile: true));
   }
 
   void _openTextImageSearch() {
-    MobileRoutes.imageSearch(
-      mode: ImageSearchInputKind.text.name,
-    ).push(context);
+    context.push(
+      AppPaths.imageSearch(mode: ImageSearchInputKind.text.name, mobile: true),
+    );
   }
 
   Future<void> _openImageSearch() async {
@@ -328,7 +332,7 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
         bytes: pickedFile.bytes,
         mimeType: pickedFile.mimeType,
       );
-      MobileRoutes.imageSearch(draftId: draftId).push(context);
+      context.push(AppPaths.imageSearch(draftId: draftId, mobile: true));
     } on ImageSearchFilePickerException catch (error) {
       if (mounted) showToast(error.message, tone: AppToastTone.error);
     } catch (_) {
@@ -446,7 +450,7 @@ class _OverviewPlaylistBanner extends ConsumerWidget {
           ? AppLocalizations.of(context).playlistSmartBadge
           : null,
       onTap: () =>
-          MobileRoutes.playlistDetail(playlistId: playlist.id).push(context),
+          context.push(AppPaths.playlistDetail(playlist.id, mobile: true)),
     );
   }
 }

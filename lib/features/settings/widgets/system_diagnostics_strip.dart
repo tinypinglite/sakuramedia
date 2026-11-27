@@ -1,10 +1,11 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/relative_time_label.dart';
 import 'package:sakuramedia/features/settings/data/system_diagnostics_dto.dart';
 import 'package:sakuramedia/features/settings/providers/system_diagnostics_controller.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
@@ -54,7 +55,7 @@ class _SystemDiagnosticsStripState
           message: tooltip,
           child: AppInteractiveSurface(
             key: const Key('system-diagnostics-strip-open'),
-            onTap: () => DesktopRoutes.systemDiagnostics().push(context),
+            onTap: () => context.push(desktopSystemDiagnosticsPath),
             semanticLabel: l10n.systemDiagnosticsOpenPage,
             child: AppStatusChip(
               key: const Key('system-diagnostics-strip'),

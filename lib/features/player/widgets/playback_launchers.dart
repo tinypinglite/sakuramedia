@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/media/playback_resume_policy.dart';
@@ -356,26 +357,18 @@ void _pushInAppPlayer(
   int? positionSeconds,
   String? fallbackPath,
 }) {
-  if (isMobileAppPlatform()) {
-    MobileRoutes.moviePlayer(
+  final mobile = isMobileAppPlatform();
+  context.push(
+    AppPaths.moviePlayer(
       movieNumber: movieNumber,
       mediaId: mediaId,
       mergedLibraryId: mergedLibraryId,
       mergedMediaIds: mergedMediaIds,
       positionSeconds: positionSeconds,
-    ).push(context);
-  } else {
-    DesktopRoutes.moviePlayer(
-      movieNumber: movieNumber,
-      fallbackPath:
-          fallbackPath ??
-          DesktopRoutes.movieDetail(movieNumber: movieNumber).location,
-      mediaId: mediaId,
-      mergedLibraryId: mergedLibraryId,
-      mergedMediaIds: mergedMediaIds,
-      positionSeconds: positionSeconds,
-    ).push(context);
-  }
+      mobile: mobile,
+    ),
+    extra: mobile ? null : (fallbackPath ?? AppPaths.movieDetail(movieNumber)),
+  );
 }
 
 MovieMediaItemDto? _resolvePlayableMedia(MovieDetailDto? movie, int? mediaId) {

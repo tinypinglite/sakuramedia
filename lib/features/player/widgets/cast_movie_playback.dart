@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/player/data/cast_director.dart';
@@ -13,11 +14,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 
 /// 打开投屏遥控页（会话已存在或刚投送成功后调用）。
 void openCastRemotePage(BuildContext context) {
-  if (isMobileAppPlatform()) {
-    MobileRoutes.castRemote().push(context);
-  } else {
-    DesktopRoutes.castRemote().push(context);
-  }
+  context.push(AppPaths.castRemote(mobile: isMobileAppPlatform()));
 }
 
 /// 影片投屏入口：选择设备投送播放地址，成功后进入遥控页。

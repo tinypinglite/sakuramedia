@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -15,7 +16,7 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_edito
 import 'package:sakuramedia/features/videos/providers/video_collections_overview_provider.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -301,9 +302,9 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
     Navigator.of(context).pop();
     if (!widget.hostContext.mounted) return;
     if (mobile) {
-      MobileRoutes.settingsDownloaders().push(widget.hostContext);
+      widget.hostContext.push(mobileSettingsDownloadersPath);
     } else {
-      DesktopRoutes.configuration().go(widget.hostContext);
+      widget.hostContext.go(desktopConfigurationPath);
     }
   }
 

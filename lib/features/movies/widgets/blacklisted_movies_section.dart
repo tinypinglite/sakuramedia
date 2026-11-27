@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -118,10 +119,10 @@ class _BlacklistedMoviesSectionState
         MovieSummarySliver(
           items: isLoading ? movieListItemPlaceholders() : view.items,
           emptyMessage: l10n.moviePageBlacklistEmpty,
-          onMovieTap: (movie) => DesktopRoutes.movieDetail(
-            movieNumber: movie.movieNumber,
-            fallbackPath: desktopMoviesPath,
-          ).push(context),
+          onMovieTap: (movie) => context.push(
+            AppPaths.movieDetail(movie.movieNumber),
+            extra: desktopMoviesPath,
+          ),
           onMovieMenuRequest: (movie, position) =>
               _showMovieActions(movie, position),
         ),

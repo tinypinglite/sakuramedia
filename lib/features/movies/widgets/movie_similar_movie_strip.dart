@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
@@ -143,16 +144,10 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
   }
 
   void _openMovie(BuildContext context, String targetMovieNumber) {
-    if (mobile) {
-      MobileRoutes.movieDetail(movieNumber: targetMovieNumber).push(context);
-      return;
-    }
-    DesktopRoutes.movieDetail(
-      movieNumber: targetMovieNumber,
-      fallbackPath: DesktopRoutes.movieDetail(
-        movieNumber: movieNumber,
-      ).location,
-    ).push(context);
+    context.push(
+      AppPaths.movieDetail(targetMovieNumber, mobile: mobile),
+      extra: mobile ? null : AppPaths.movieDetail(movieNumber),
+    );
   }
 
   Future<void> _toggleSubscription(

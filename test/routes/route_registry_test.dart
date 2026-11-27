@@ -8,7 +8,6 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
-import 'package:sakuramedia/routes/app_route_target.dart';
 import 'package:sakuramedia/routes/app_router.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/routes/routes_desktop.dart';
@@ -165,32 +164,32 @@ void main() {
 
   test('canonical query values are used by public route factories', () {
     expect(
-      DesktopRoutes.downloadTasks(movieNumber: 'ABC-1').location,
+      AppPaths.downloadTasks(movieNumber: 'ABC-1'),
       contains('downloadMovieNumber=ABC-1'),
     );
     expect(
-      MobileRoutes.downloadTasks(movieNumber: 'ABC-1').location,
+      AppPaths.downloadTasks(movieNumber: 'ABC-1', mobile: true),
       contains('downloadMovieNumber=ABC-1'),
     );
     expect(
-      DesktopRoutes.moviePlayer(
+      AppPaths.moviePlayer(
         movieNumber: 'ABC-1',
         mediaId: 9,
         positionSeconds: 12,
-      ).location,
+      ),
       allOf(contains('mediaId=9'), contains('positionSeconds=12')),
     );
     expect(
-      DesktopRoutes.search(query: 'hello', useOnlineSearch: true).location,
+      AppPaths.search(query: 'hello', useOnlineSearch: true),
       contains('useOnlineSearch=true'),
     );
     expect(
-      DesktopRoutes.imageSearch(
+      AppPaths.imageSearch(
         draftId: 'd1',
         currentMovieNumber: 'ABC-1',
         currentMovieScope: 'current',
         mode: 'video',
-      ).location,
+      ),
       allOf(
         contains('draftId=d1'),
         contains('currentMovieNumber=ABC-1'),
@@ -199,15 +198,15 @@ void main() {
       ),
     );
     expect(
-      DesktopRoutes.videoCollectionPlay(
+      AppPaths.videoCollectionPlay(
         collectionId: 2,
         startIndex: 3,
         sort: 'recent',
-      ).location,
+      ),
       allOf(contains('startIndex=3'), contains('sort=recent')),
     );
     expect(
-      DesktopRoutes.movieSeries(seriesId: 4, seriesName: 'Series A').location,
+      AppPaths.movieSeries(seriesId: 4, seriesName: 'Series A'),
       contains('seriesName=Series+A'),
     );
   });
@@ -258,13 +257,7 @@ void main() {
     expect(find.byKey(const Key('desktop-shell-topbar')), findsNothing);
 
     // 搜索关键词页动态解码标题并启用返回按钮
-    router.go(
-      DesktopRoutes.search(
-        query: '舞雪',
-        fallbackPath: desktopMoviesPath,
-      ).location,
-      extra: const AppRouteExtra(fallbackPath: desktopMoviesPath),
-    );
+    router.go(AppPaths.search(query: '舞雪'), extra: desktopMoviesPath);
     await tester.pumpAndSettle();
     final searchShell = tester.widget<AppDesktopShell>(
       find.byType(AppDesktopShell),
@@ -276,7 +269,7 @@ void main() {
     expect(searchShell.topBarConfig.fallbackPath, desktopMoviesPath);
 
     // 影片详情页使用沉浸布局并默认回退到影片库
-    router.go(DesktopRoutes.movieDetail(movieNumber: 'ABC-001').location);
+    router.go(AppPaths.movieDetail('ABC-001'));
     await tester.pumpAndSettle();
     final detailShell = tester.widget<AppDesktopShell>(
       find.byType(AppDesktopShell),

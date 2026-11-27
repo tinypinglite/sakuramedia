@@ -11,7 +11,6 @@ import 'package:sakuramedia/features/media/providers/media_import_providers.dart
 import 'package:sakuramedia/features/media/widgets/import_failed_items_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
-import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
@@ -141,7 +140,7 @@ class ImportTaskStatusCard extends ConsumerWidget {
             if (isMobile) {
               context.push(mobileActivityPath);
             } else {
-              DesktopRoutes.activity().go(context);
+              context.go(desktopActivityPath);
             }
           },
         ),

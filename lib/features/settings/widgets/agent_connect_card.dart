@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -11,7 +12,7 @@ import 'package:sakuramedia/features/auth/providers/account_profile_provider.dar
 import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
@@ -332,7 +333,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
 
   Future<void> _openApiKeyCreation() async {
     if (widget.isMobile) {
-      await MobileRoutes.settingsAccountSecurity().push<void>(context);
+      await context.push<void>(mobileSettingsAccountSecurityPath);
       if (mounted) {
         ref.invalidate(apiKeysProvider);
       }

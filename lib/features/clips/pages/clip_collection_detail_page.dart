@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
@@ -434,10 +435,7 @@ class _ClipCollectionDetailContentState
     final movieNumber = clip.movieNumber;
     if (movieNumber == null || movieNumber.isEmpty) return null;
     return () =>
-        (_isMobile
-                ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                : DesktopRoutes.movieDetail(movieNumber: movieNumber))
-            .push(context);
+        context.push(AppPaths.movieDetail(movieNumber, mobile: _isMobile));
   }
 
   void _playFrom(int index) {
@@ -446,16 +444,13 @@ class _ClipCollectionDetailContentState
     ref
         .read(collectionPlaybackHandoffProvider)
         .offerClips(collectionId: widget.collectionId, clips: state.clips);
-    (_isMobile
-            ? MobileRoutes.clipCollectionPlay(
-                collectionId: widget.collectionId,
-                startIndex: index,
-              )
-            : DesktopRoutes.clipCollectionPlay(
-                collectionId: widget.collectionId,
-                startIndex: index,
-              ))
-        .push(context);
+    context.push(
+      AppPaths.clipCollectionPlay(
+        collectionId: widget.collectionId,
+        startIndex: index,
+        mobile: _isMobile,
+      ),
+    );
   }
 
   Future<void> _removeClip(MediaClipDto clip) async {

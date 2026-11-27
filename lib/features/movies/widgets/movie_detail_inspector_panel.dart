@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
@@ -70,16 +71,10 @@ Future<void> showMovieDetailInspector({
           ? AppAdaptiveModalVariant.drawer
           : AppAdaptiveModalVariant.dialog,
       onSearchSelection: (query) {
-        if (mobile) {
-          MobileRoutes.search(query: query).push(context);
-        } else {
-          DesktopRoutes.search(
-            query: query,
-            fallbackPath: DesktopRoutes.movieDetail(
-              movieNumber: movieNumber,
-            ).location,
-          ).push(modalContext);
-        }
+        (mobile ? context : modalContext).push(
+          AppPaths.search(query: query, mobile: mobile),
+          extra: mobile ? null : AppPaths.movieDetail(movieNumber),
+        );
       },
       onSearchSimilar: (thumbnail, imageUrl, fileName) async {
         if (!context.mounted) return;

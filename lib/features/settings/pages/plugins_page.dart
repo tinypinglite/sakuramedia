@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -9,7 +10,7 @@ import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.
 import 'package:sakuramedia/features/settings/widgets/plugin_market_content.dart';
 import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -361,7 +362,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
                     variant: AppButtonVariant.secondary,
                     icon: const Icon(Icons.storefront_outlined),
                     onPressed: () =>
-                        MobileRoutes.settingsPluginMarket().push(context),
+                        context.push(mobileSettingsPluginMarketPath),
                   ),
                 ),
                 SizedBox(width: spacing.sm),

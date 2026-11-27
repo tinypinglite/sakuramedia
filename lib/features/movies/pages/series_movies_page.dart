@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
@@ -62,13 +63,10 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       override(context, movieNumber);
       return;
     }
-    (widget.mobile
-            ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-            : DesktopRoutes.movieDetail(
-                movieNumber: movieNumber,
-                fallbackPath: desktopMoviesPath,
-              ))
-        .push(context);
+    context.push(
+      AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopMoviesPath,
+    );
   }
 
   @override

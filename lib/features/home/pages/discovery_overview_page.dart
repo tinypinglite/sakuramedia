@@ -378,30 +378,21 @@ class _DiscoveryOverviewContentState
   }
 
   void _openTag(int tagId) {
-    final route = widget.mobile
-        ? MobileRoutes.tagMovies(tagId: tagId)
-        : DesktopRoutes.tagMovies(tagId: tagId);
-    route.push(context);
+    context.push(AppPaths.tagMovies(tagId, mobile: widget.mobile));
   }
 
   void _openActor(int actorId) {
-    final route = widget.mobile
-        ? MobileRoutes.actorDetail(actorId: actorId)
-        : DesktopRoutes.actorDetail(
-            actorId: actorId,
-            fallbackPath: desktopDiscoverPath,
-          );
-    route.push(context);
+    context.push(
+      AppPaths.actorDetail(actorId, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopDiscoverPath,
+    );
   }
 
   void _openMovieDetail(String movieNumber) {
-    final route = widget.mobile
-        ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-        : DesktopRoutes.movieDetail(
-            movieNumber: movieNumber,
-            fallbackPath: desktopDiscoverPath,
-          );
-    route.push(context);
+    context.push(
+      AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopDiscoverPath,
+    );
   }
 
   Future<void> _toggleFollowSubscription(

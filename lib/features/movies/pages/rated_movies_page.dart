@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_rating_dto.dart';
@@ -50,14 +51,10 @@ class RatedMoviesPage extends StatelessWidget {
           RatedMoviesHeader(args: args, isMobile: mobile),
       trailingLabelForMovie: (movie) =>
           ratedTotalLabel(movie, l10n: AppLocalizations.of(context)),
-      onMovieTap: (context, movieNumber) =>
-          (mobile
-                  ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                  : DesktopRoutes.movieDetail(
-                      movieNumber: movieNumber,
-                      fallbackPath: desktopRatingsPath,
-                    ))
-              .push(context),
+      onMovieTap: (context, movieNumber) => context.push(
+        AppPaths.movieDetail(movieNumber, mobile: mobile),
+        extra: mobile ? null : desktopRatingsPath,
+      ),
     );
   }
 }

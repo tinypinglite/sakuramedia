@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/actors/providers/actor_summary_provider.dart';
@@ -139,13 +140,10 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
   }
 
   void _openActorDetail(int actorId) {
-    final route = widget.mobile
-        ? MobileRoutes.actorDetail(actorId: actorId)
-        : DesktopRoutes.actorDetail(
-            actorId: actorId,
-            fallbackPath: desktopActorsPath,
-          );
-    route.push(context);
+    context.push(
+      AppPaths.actorDetail(actorId, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopActorsPath,
+    );
   }
 
   @override

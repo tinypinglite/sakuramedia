@@ -7,9 +7,9 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/downloads/pages/download_tasks_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_route_target.dart';
 import 'package:sakuramedia/routes/app_router.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/route_builders.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,61 +18,52 @@ import '../support/test_api_bundle.dart';
 void main() {
   test('desktop fallback metadata only accepts desktop paths', () {
     expect(
-      AppRouteExtra.fallbackPathOf(
-        const AppRouteExtra(fallbackPath: '/desktop/library/movies'),
+      routeFallbackPath(
+        '/desktop/library/movies',
         platform: AppPlatform.desktop,
       ),
       '/desktop/library/movies',
     );
     expect(
-      AppRouteExtra.fallbackPathOf(
-        const AppRouteExtra(fallbackPath: '/mobile/overview'),
-        platform: AppPlatform.desktop,
-      ),
+      routeFallbackPath('/mobile/overview', platform: AppPlatform.desktop),
       isNull,
     );
     expect(
-      AppRouteExtra.fallbackPathOf(
+      routeFallbackPath(
         '/desktop/library/actors',
         platform: AppPlatform.desktop,
       ),
       '/desktop/library/actors',
     );
     expect(
-      AppRouteExtra.fallbackPathOf(
-        '/mobile/library/actors',
-        platform: AppPlatform.mobile,
-      ),
+      routeFallbackPath('/mobile/library/actors', platform: AppPlatform.mobile),
       '/mobile/library/actors',
     );
   });
 
   test('path parameters are URI encoded', () {
     expect(
-      DesktopRoutes.movieDetail(movieNumber: 'ABC 001').path,
+      AppPaths.movieDetail('ABC 001'),
       '/desktop/library/movies/ABC%20001',
     );
     expect(
-      MobileRoutes.movieDetail(movieNumber: 'ABC 001').path,
+      AppPaths.movieDetail('ABC 001', mobile: true),
       '/mobile/library/movies/ABC%20001',
     );
     expect(
-      DesktopRoutes.search(query: 'hello world').path,
+      AppPaths.search(query: 'hello world'),
       '/desktop/search/hello%20world',
     );
   });
 
   test('merged playback media ids keep click order in route query', () {
-    final target = DesktopRoutes.moviePlayer(
+    final location = AppPaths.moviePlayer(
       movieNumber: 'ABC-001',
       mergedLibraryId: 3,
       mergedMediaIds: const <int>[12, 10],
     );
 
-    expect(
-      Uri.parse(target.location).queryParameters['mergedMediaIds'],
-      '12,10',
-    );
+    expect(Uri.parse(location).queryParameters['mergedMediaIds'], '12,10');
     expect(parseMergedMediaIds('12,10'), <int>[12, 10]);
     expect(parseMergedMediaIds('12,12'), isEmpty);
     expect(parseMergedMediaIds('12'), isEmpty);
@@ -82,18 +73,18 @@ void main() {
   });
 
   test('default query values are omitted from outbound URLs', () {
-    expect(DesktopRoutes.search(query: 'abc').location, '/desktop/search/abc');
-    expect(DesktopRoutes.imageSearch().location, '/desktop/search/image');
+    expect(AppPaths.search(query: 'abc'), '/desktop/search/abc');
+    expect(AppPaths.imageSearch(), '/desktop/search/image');
     expect(
-      DesktopRoutes.clipCollectionPlay(collectionId: 5).location,
+      AppPaths.clipCollectionPlay(collectionId: 5),
       '/desktop/library/clip-collections/5/play',
     );
     expect(
-      DesktopRoutes.videoCollectionPlay(collectionId: 5).location,
+      AppPaths.videoCollectionPlay(collectionId: 5),
       '/desktop/library/video-collections/5/play',
     );
     expect(
-      DesktopRoutes.movieSeries(seriesId: 7, seriesName: '   ').location,
+      AppPaths.movieSeries(seriesId: 7, seriesName: '   '),
       '/desktop/library/movies/series/7',
     );
   });
@@ -103,6 +94,7 @@ void main() {
   ) async {
     Object? routeExtra;
     late BuildContext actionContext;
+    GoRouter.optionURLReflectsImperativeAPIs = true;
     final router = GoRouter(
       initialLocation: '/home',
       routes: <RouteBase>[
@@ -146,70 +138,56 @@ void main() {
     await _pushAndSettle(
       tester,
       router,
-      () => DesktopRoutes.movieDetail(
-        movieNumber: 'ABC-001',
-        fallbackPath: '/desktop/library/movies',
-      ).push(actionContext),
+      () => actionContext.push(
+        AppPaths.movieDetail('ABC-001'),
+        extra: '/desktop/library/movies',
+      ),
     );
-    expect(routeExtra, isA<AppRouteExtra>());
-    expect(
-      (routeExtra! as AppRouteExtra).fallbackPath,
-      '/desktop/library/movies',
-    );
+    expect(routeExtra, '/desktop/library/movies');
 
     await reset();
     await _pushAndSettle(
       tester,
       router,
-      () => DesktopRoutes.movieSeries(
-        seriesId: 7,
-        fallbackPath: '/desktop/library/movies/ABC-001',
-      ).push(actionContext),
+      () => actionContext.push(
+        AppPaths.movieSeries(seriesId: 7),
+        extra: '/desktop/library/movies/ABC-001',
+      ),
     );
-    expect(
-      (routeExtra! as AppRouteExtra).fallbackPath,
-      '/desktop/library/movies/ABC-001',
-    );
+    expect(routeExtra, '/desktop/library/movies/ABC-001');
 
     await reset();
     await _pushAndSettle(
       tester,
       router,
-      () => DesktopRoutes.actorDetail(
-        actorId: 1,
-        fallbackPath: '/desktop/search/舞雪',
-      ).push(actionContext),
+      () => actionContext.push(
+        AppPaths.actorDetail(1),
+        extra: '/desktop/search/舞雪',
+      ),
     );
-    expect((routeExtra! as AppRouteExtra).fallbackPath, '/desktop/search/舞雪');
+    expect(routeExtra, '/desktop/search/舞雪');
 
     await reset();
     await _pushAndSettle(
       tester,
       router,
-      () => DesktopRoutes.playlistDetail(
-        playlistId: 8,
-        fallbackPath: '/desktop/library/movies/ABC-001',
-      ).push(actionContext),
+      () => actionContext.push(
+        AppPaths.playlistDetail(8),
+        extra: '/desktop/library/movies/ABC-001',
+      ),
     );
-    expect(
-      (routeExtra! as AppRouteExtra).fallbackPath,
-      '/desktop/library/movies/ABC-001',
-    );
+    expect(routeExtra, '/desktop/library/movies/ABC-001');
 
     await reset();
     await _pushAndSettle(
       tester,
       router,
-      () => DesktopRoutes.moviePlayer(
-        movieNumber: 'ABC-001',
-        fallbackPath: '/desktop/library/movies/ABC-001',
-        mediaId: 100,
-      ).push(actionContext),
+      () => actionContext.push(
+        AppPaths.moviePlayer(movieNumber: 'ABC-001', mediaId: 100),
+        extra: '/desktop/library/movies/ABC-001',
+      ),
     );
-    expect(
-      (routeExtra! as AppRouteExtra).fallbackPath,
-      '/desktop/library/movies/ABC-001',
-    );
+    expect(routeExtra, '/desktop/library/movies/ABC-001');
   });
 
   testWidgets(
@@ -217,6 +195,7 @@ void main() {
     (tester) async {
       Object? routeExtra;
       late BuildContext actionContext;
+      GoRouter.optionURLReflectsImperativeAPIs = true;
       final router = GoRouter(
         initialLocation: '/home',
         routes: <RouteBase>[
@@ -249,16 +228,12 @@ void main() {
 
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
 
-      DesktopRoutes.search(
-        query: '',
-        fallbackPath: '/desktop/library/movies',
-        useOnlineSearch: true,
-      ).push(actionContext);
-      await tester.pumpAndSettle();
-      expect(
-        (routeExtra! as AppRouteExtra).fallbackPath,
-        '/desktop/library/movies',
+      actionContext.push(
+        AppPaths.search(query: '', useOnlineSearch: true),
+        extra: '/desktop/library/movies',
       );
+      await tester.pumpAndSettle();
+      expect(routeExtra, '/desktop/library/movies');
       expect(
         Uri.parse(
           router.routeInformationProvider.value.uri.toString(),
@@ -268,15 +243,12 @@ void main() {
 
       router.go('/home');
       await tester.pumpAndSettle();
-      DesktopRoutes.search(
-        query: 'ssni888',
-        fallbackPath: '/desktop/library/actors',
-      ).push(actionContext);
-      await tester.pumpAndSettle();
-      expect(
-        (routeExtra! as AppRouteExtra).fallbackPath,
-        '/desktop/library/actors',
+      actionContext.push(
+        AppPaths.search(query: 'ssni888'),
+        extra: '/desktop/library/actors',
       );
+      await tester.pumpAndSettle();
+      expect(routeExtra, '/desktop/library/actors');
     },
   );
 
@@ -318,8 +290,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final target = MobileRoutes.downloadTasks(movieNumber: 'SSIS-801');
-    final targetUri = Uri.parse(target.location);
+    final location = AppPaths.downloadTasks(
+      movieNumber: 'SSIS-801',
+      mobile: true,
+    );
+    final targetUri = Uri.parse(location);
     expect(targetUri.queryParameters['downloadMovieNumber'], 'SSIS-801');
     expect(
       targetUri.queryParameters.containsKey('download-movie-number'),
@@ -394,6 +369,7 @@ void main() {
   testWidgets('mobile series target carries fallback metadata', (tester) async {
     Object? routeExtra;
     late BuildContext actionContext;
+    GoRouter.optionURLReflectsImperativeAPIs = true;
     final router = GoRouter(
       initialLocation: '/home',
       routes: <RouteBase>[
@@ -421,15 +397,12 @@ void main() {
     await _pushAndSettle(
       tester,
       router,
-      () => MobileRoutes.movieSeries(
-        seriesId: 7,
-        fallbackPath: '/mobile/library/movies/ABC-001',
-      ).push(actionContext),
+      () => actionContext.push(
+        AppPaths.movieSeries(seriesId: 7, mobile: true),
+        extra: '/mobile/library/movies/ABC-001',
+      ),
     );
-    expect(
-      (routeExtra! as AppRouteExtra).fallbackPath,
-      '/mobile/library/movies/ABC-001',
-    );
+    expect(routeExtra, '/mobile/library/movies/ABC-001');
   });
 }
 

@@ -407,16 +407,13 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
   }
 
   void _openMovieDetail(BuildContext context, MovieListItemDto movie) {
-    if (widget.mobile) {
-      MobileRoutes.movieDetail(movieNumber: movie.movieNumber).push(context);
-      return;
-    }
-    DesktopRoutes.movieDetail(
-      movieNumber: movie.movieNumber,
-      fallbackPath:
-          widget.movieFallbackPath ??
-          DesktopRoutes.playlistDetail(playlistId: widget.playlistId).location,
-    ).push(context);
+    context.push(
+      AppPaths.movieDetail(movie.movieNumber, mobile: widget.mobile),
+      extra: widget.mobile
+          ? null
+          : (widget.movieFallbackPath ??
+                AppPaths.playlistDetail(widget.playlistId)),
+    );
   }
 
   Future<void> _openActionMenu(PlaylistDto playlist, Offset position) async {

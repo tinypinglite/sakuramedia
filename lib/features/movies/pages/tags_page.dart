@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
@@ -202,14 +203,10 @@ class _TagsPageState extends ConsumerState<TagsPage> {
   }
 
   void _openMovieDetail(BuildContext context, String movieNumber) {
-    if (widget.mobile) {
-      MobileRoutes.movieDetail(movieNumber: movieNumber).push(context);
-      return;
-    }
-    DesktopRoutes.movieDetail(
-      movieNumber: movieNumber,
-      fallbackPath: desktopTagsPath,
-    ).push(context);
+    context.push(
+      AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopTagsPath,
+    );
   }
 
   void _confirmBrowse() {

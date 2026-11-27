@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/image_file_extension.dart';
@@ -70,13 +71,10 @@ Future<void> showMomentPreviewFlow({
   final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
   final actorId = selectedActorId;
   if (actorId != null) {
-    (isMobile
-            ? MobileRoutes.actorDetail(actorId: actorId)
-            : DesktopRoutes.actorDetail(
-                actorId: actorId,
-                fallbackPath: fallbackPath,
-              ))
-        .push(context);
+    context.push(
+      AppPaths.actorDetail(actorId, mobile: isMobile),
+      extra: isMobile ? null : fallbackPath,
+    );
     return;
   }
   switch (action) {
@@ -174,13 +172,11 @@ void openMomentSourceMovie({
     return;
   }
   final movieNumber = item.movieNumber!;
-  (AppPlatformScope.maybeOf(context) == AppPlatform.mobile
-          ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-          : DesktopRoutes.movieDetail(
-              movieNumber: movieNumber,
-              fallbackPath: fallbackPath,
-            ))
-      .push(context);
+  final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+  context.push(
+    AppPaths.movieDetail(movieNumber, mobile: isMobile),
+    extra: isMobile ? null : fallbackPath,
+  );
 }
 
 Future<void> _searchSimilar(

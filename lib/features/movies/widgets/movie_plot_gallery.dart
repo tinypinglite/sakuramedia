@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
@@ -138,17 +139,18 @@ Future<void> launchMovieImageSearch(
             bytes: imageBytes,
             mimeType: guessImageMimeType(fileName),
           );
-      MobileRoutes.imageSearch(
-        draftId: draftId,
-        currentMovieNumber: movieNumber,
-      ).push(context);
+      context.push(
+        AppPaths.imageSearch(
+          draftId: draftId,
+          currentMovieNumber: movieNumber,
+          mobile: true,
+        ),
+      );
     } else {
       await launchDesktopImageSearchFromUrl(
         context,
         imageUrl: imageUrl,
-        fallbackPath: DesktopRoutes.movieDetail(
-          movieNumber: movieNumber,
-        ).location,
+        fallbackPath: AppPaths.movieDetail(movieNumber),
         fileName: fileName,
         currentMovieNumber: movieNumber,
       );

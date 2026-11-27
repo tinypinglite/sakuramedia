@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/widgets/media_action_preview_header.dart';
@@ -240,10 +241,7 @@ Future<void> _openPornboxActions(
     video: video,
     onPlay: () => unawaited(_playVideo(context, video, mobile: mobile)),
     onThumbnails: () =>
-        (mobile
-                ? MobileRoutes.videoThumbnail(videoId: videoItemId)
-                : DesktopRoutes.videoThumbnail(videoId: videoItemId))
-            .push(context),
+        context.push(AppPaths.videoThumbnail(videoItemId, mobile: mobile)),
     onAddToCollection: () => unawaited(
       _addToCollection(
         context,
@@ -254,15 +252,9 @@ Future<void> _openPornboxActions(
       ),
     ),
     collections: item.collections,
-    onCollectionTap: (collection) =>
-        (mobile
-                ? MobileRoutes.videoCollectionDetail(
-                    collectionId: collection.id,
-                  )
-                : DesktopRoutes.videoCollectionDetail(
-                    collectionId: collection.id,
-                  ))
-            .push(context),
+    onCollectionTap: (collection) => context.push(
+      AppPaths.videoCollectionDetail(collection.id, mobile: mobile),
+    ),
     variant: mobile
         ? AppAdaptiveModalVariant.drawer
         : AppAdaptiveModalVariant.dialog,
@@ -282,10 +274,7 @@ Future<void> _playVideo(
     return;
   }
   if (!context.mounted) return;
-  await (mobile
-          ? MobileRoutes.videoPlayer(videoId: video.id)
-          : DesktopRoutes.videoPlayer(videoId: video.id))
-      .push(context);
+  await context.push(AppPaths.videoPlayer(videoId: video.id, mobile: mobile));
 }
 
 Future<void> _addToCollection(

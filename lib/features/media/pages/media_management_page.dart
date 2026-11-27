@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/providers/duplicate_media_provider.dart';
@@ -137,10 +138,7 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
       override(context, movieNumber);
       return;
     }
-    (widget.mobile
-            ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-            : DesktopRoutes.movieDetail(movieNumber: movieNumber))
-        .push(context);
+    context.push(AppPaths.movieDetail(movieNumber, mobile: widget.mobile));
   }
 
   void _openVideoCollectionDetail(BuildContext context, int collectionId) {
@@ -149,10 +147,9 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
       override(context, collectionId);
       return;
     }
-    (widget.mobile
-            ? MobileRoutes.videoCollectionDetail(collectionId: collectionId)
-            : DesktopRoutes.videoCollectionDetail(collectionId: collectionId))
-        .push(context);
+    context.push(
+      AppPaths.videoCollectionDetail(collectionId, mobile: widget.mobile),
+    );
   }
 
   Future<void> _refreshAll() async {

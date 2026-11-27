@@ -217,9 +217,7 @@ GoRouter _buildTagsRouter({
   AppPageRefreshRegistrar? refreshRegistrar,
 }) {
   final tagsLocation = mobile ? mobileTagsPath : desktopTagsPath;
-  final detailLocation = mobile
-      ? MobileRoutes.movieDetail(movieNumber: _movieNumber).location
-      : DesktopRoutes.movieDetail(movieNumber: _movieNumber).location;
+  final detailLocation = AppPaths.movieDetail(_movieNumber, mobile: mobile);
   Widget page() {
     final content = Scaffold(
       body: TagsPage(mobile: mobile, initialTagId: initialTagId),

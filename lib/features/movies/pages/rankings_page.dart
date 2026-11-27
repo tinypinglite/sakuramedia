@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/synced_at_label.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
@@ -134,14 +135,10 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
   }
 
   void _openMovie(RankedMovieListItemDto movie) {
-    if (widget.mobile) {
-      MobileRoutes.movieDetail(movieNumber: movie.movieNumber).push(context);
-      return;
-    }
-    DesktopRoutes.movieDetail(
-      movieNumber: movie.movieNumber,
-      fallbackPath: desktopRankingsPath,
-    ).push(context);
+    context.push(
+      AppPaths.movieDetail(movie.movieNumber, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopRankingsPath,
+    );
   }
 
   String _boardLabel(RankingFilterState filters, AppLocalizations l10n) =>

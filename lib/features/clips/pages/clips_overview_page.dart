@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -330,15 +331,9 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
                 coverUrl: collection.coverImage?.origin,
                 coverFit: BoxFit.cover,
                 placeholderIcon: Icons.video_library_outlined,
-                onTap: () =>
-                    (_mobile
-                            ? MobileRoutes.clipCollectionDetail(
-                                collectionId: collection.id,
-                              )
-                            : DesktopRoutes.clipCollectionDetail(
-                                collectionId: collection.id,
-                              ))
-                        .push(context),
+                onTap: () => context.push(
+                  AppPaths.clipCollectionDetail(collection.id, mobile: _mobile),
+                ),
               ),
             );
           },
@@ -598,14 +593,10 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   VoidCallback? _openMovieCallback(MediaClipDto clip) {
     final movieNumber = clip.movieNumber;
     if (movieNumber == null || movieNumber.isEmpty) return null;
-    return () =>
-        (_mobile
-                ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                : DesktopRoutes.movieDetail(
-                    movieNumber: movieNumber,
-                    fallbackPath: desktopClipsPath,
-                  ))
-            .push(context);
+    return () => context.push(
+      AppPaths.movieDetail(movieNumber, mobile: _mobile),
+      extra: _mobile ? null : desktopClipsPath,
+    );
   }
 
   void _openClipActions(MediaClipDto clip) {
@@ -700,10 +691,10 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
 
   Future<void> _viewAllCollections() async {
     if (_mobile) {
-      MobileRoutes.clipCollections().push(context);
+      context.push(AppPaths.clipCollections(mobile: true));
       return;
     }
-    await DesktopRoutes.clipCollections().push<void>(context);
+    await context.push<void>(AppPaths.clipCollections());
     if (mounted) {
       await ref.read(clipCollectionsOverviewProvider.notifier).refresh();
     }

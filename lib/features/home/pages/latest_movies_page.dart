@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
@@ -97,14 +98,10 @@ class _OverviewMovieListPage extends StatelessWidget {
           ? (_) =>
                 showToast(l10n.overviewRefreshFailed, tone: AppToastTone.error)
           : null,
-      onMovieTap: (context, movieNumber) =>
-          (mobile
-                  ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                  : DesktopRoutes.movieDetail(
-                      movieNumber: movieNumber,
-                      fallbackPath: desktopFallbackPath,
-                    ))
-              .push(context),
+      onMovieTap: (context, movieNumber) => context.push(
+        AppPaths.movieDetail(movieNumber, mobile: mobile),
+        extra: mobile ? null : desktopFallbackPath,
+      ),
     );
   }
 }

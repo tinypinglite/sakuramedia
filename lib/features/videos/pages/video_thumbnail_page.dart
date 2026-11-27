@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
@@ -157,18 +158,14 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
               fallbackPath: desktopVideosPath,
               fileName: fileName,
             ),
-      onPlay: () =>
-          (widget.mobile
-                  ? MobileRoutes.videoPlayer(
-                      videoId: widget.videoId,
-                      positionSeconds: thumbnail.offsetSeconds,
-                    )
-                  : DesktopRoutes.videoPlayer(
-                      videoId: widget.videoId,
-                      fallbackPath: desktopVideosPath,
-                      positionSeconds: thumbnail.offsetSeconds,
-                    ))
-              .push<void>(context),
+      onPlay: () => context.push<void>(
+        AppPaths.videoPlayer(
+          videoId: widget.videoId,
+          positionSeconds: thumbnail.offsetSeconds,
+          mobile: widget.mobile,
+        ),
+        extra: widget.mobile ? null : desktopVideosPath,
+      ),
       onSetCover: () => _setCover(thumbnail),
     );
   }

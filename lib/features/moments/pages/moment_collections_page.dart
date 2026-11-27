@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -44,10 +45,9 @@ class _MomentCollectionsContentState
       override(collection.id);
       return;
     }
-    (widget.isMobile
-            ? MobileRoutes.momentCollectionDetail(collectionId: collection.id)
-            : DesktopRoutes.momentCollectionDetail(collectionId: collection.id))
-        .push(context);
+    context.push(
+      AppPaths.momentCollectionDetail(collection.id, mobile: widget.isMobile),
+    );
   }
 
   Future<void> _edit(

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
@@ -131,7 +132,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
               key: const Key('overview-page'),
               isConnected:
                   systemInfo.status != null && systemInfo.statusError == null,
-              onImportTap: () => DesktopRoutes.mediaImport().go(context),
+              onImportTap: () => context.go(desktopMediaImportPath),
             ),
           ),
           if (_refreshFailed)
@@ -158,7 +159,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
             context,
             title: l10n.overviewRecentlyAdded,
             actionKey: const Key('overview-latest-more'),
-            onMore: () => DesktopRoutes.latestMovies().push(context),
+            onMore: () => context.push(AppPaths.latestMovies()),
             scope: _latestScope,
             async: latestAsync,
             emptyMessage: l10n.overviewNoLatestMovies,
@@ -175,10 +176,10 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
                       formatAppCount(recentAsync.value!.paged.total),
                     ),
               actionKey: const Key('overview-recent-played-more'),
-              onMore: () => DesktopRoutes.playlistDetail(
-                playlistId: recentPlaylist.id,
-                fallbackPath: desktopOverviewPath,
-              ).push(context),
+              onMore: () => context.push(
+                AppPaths.playlistDetail(recentPlaylist.id),
+                extra: desktopOverviewPath,
+              ),
               scope: recentScope,
               async: recentAsync,
               emptyMessage: l10n.overviewContinueWatchingEmpty,
@@ -187,8 +188,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
             context,
             title: l10n.overviewRecentlySubscribed,
             actionKey: const Key('overview-recently-subscribed-more'),
-            onMore: () =>
-                DesktopRoutes.recentlySubscribedMovies().push(context),
+            onMore: () => context.push(AppPaths.recentlySubscribedMovies()),
             scope: _recentlySubscribedScope,
             async: recentlySubscribedAsync,
             emptyMessage: l10n.overviewNoSubscribedMovies,
@@ -197,15 +197,15 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
             child: RecentViewsSection(
               spacingBefore: context.appSpacing.xl,
               actionKey: const Key('overview-recent-views-more'),
-              onMoreTap: () => DesktopRoutes.recentViews().push(context),
-              onMovieTap: (movieNumber) => DesktopRoutes.movieDetail(
-                movieNumber: movieNumber,
-                fallbackPath: desktopOverviewPath,
-              ).push(context),
-              onActorTap: (actorId) => DesktopRoutes.actorDetail(
-                actorId: actorId,
-                fallbackPath: desktopOverviewPath,
-              ).push(context),
+              onMoreTap: () => context.push(AppPaths.recentViews()),
+              onMovieTap: (movieNumber) => context.push(
+                AppPaths.movieDetail(movieNumber),
+                extra: desktopOverviewPath,
+              ),
+              onActorTap: (actorId) => context.push(
+                AppPaths.actorDetail(actorId),
+                extra: desktopOverviewPath,
+              ),
             ),
           ),
         ],
@@ -250,10 +250,10 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
                 : summary?.paged.items.take(_previewItemCount).toList() ??
                       const [],
             errorMessage: errorMessage,
-            onMovieTap: (movie) => DesktopRoutes.movieDetail(
-              movieNumber: movie.movieNumber,
-              fallbackPath: desktopOverviewPath,
-            ).push(context),
+            onMovieTap: (movie) => context.push(
+              AppPaths.movieDetail(movie.movieNumber),
+              extra: desktopOverviewPath,
+            ),
             onMovieMenuRequest: (movie, globalPosition) =>
                 requestMovieCollectionMenu(
                   context,
@@ -294,7 +294,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
       imported: downloadTasks.imported,
       pendingIndexCount: pendingIndex,
       diagnostics: const SystemDiagnosticsStrip(),
-      onAllTasksTap: () => DesktopRoutes.downloadTasks().go(context),
+      onAllTasksTap: () => context.go(desktopDownloadTasksPath),
       isLoading: systemInfo.isLoadingInsights && systemInfo.insights == null,
       errorMessage: systemInfo.insightsError,
       onRetry: notifier.loadInsights,

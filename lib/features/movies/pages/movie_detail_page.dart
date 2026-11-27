@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
@@ -219,11 +220,9 @@ class _MovieDetailBody extends StatelessWidget {
               for (final tag in movie.tags)
                 MovieDetailPillItem(
                   label: tag.name,
-                  onTap: () =>
-                      (mobile
-                              ? MobileRoutes.tagMovies(tagId: tag.tagId)
-                              : DesktopRoutes.tagMovies(tagId: tag.tagId))
-                          .push(context),
+                  onTap: () => context.push(
+                    AppPaths.tagMovies(tag.tagId, mobile: mobile),
+                  ),
                 ),
             ],
           ),
@@ -428,23 +427,14 @@ List<Widget> _buildInlineMetaItems(
       value: movie.seriesName.trim(),
       onTap: seriesId == null
           ? null
-          : () =>
-                (mobile
-                        ? MobileRoutes.movieSeries(
-                            seriesId: seriesId,
-                            seriesName: movie.seriesName,
-                            fallbackPath: MobileRoutes.movieDetail(
-                              movieNumber: movieNumber,
-                            ).location,
-                          )
-                        : DesktopRoutes.movieSeries(
-                            seriesId: seriesId,
-                            seriesName: movie.seriesName,
-                            fallbackPath: DesktopRoutes.movieDetail(
-                              movieNumber: movieNumber,
-                            ).location,
-                          ))
-                    .push(context),
+          : () => context.push(
+              AppPaths.movieSeries(
+                seriesId: seriesId,
+                seriesName: movie.seriesName,
+                mobile: mobile,
+              ),
+              extra: AppPaths.movieDetail(movieNumber, mobile: mobile),
+            ),
     ),
     if (movie.metadataSourceName != null)
       (

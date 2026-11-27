@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
@@ -82,18 +83,13 @@ class DownloadTaskCard extends ConsumerWidget {
           isSelected: isSelected,
           onTap: selectionMode || !hasMovieNumber
               ? null
-              : selection.tapHandler(taskId, () {
-                  if (isMobile) {
-                    MobileRoutes.movieDetail(
-                      movieNumber: movieNumber!,
-                    ).push(context);
-                  } else {
-                    DesktopRoutes.movieDetail(
-                      movieNumber: movieNumber!,
-                      fallbackPath: desktopDownloadTasksPath,
-                    ).push(context);
-                  }
-                }),
+              : selection.tapHandler(
+                  taskId,
+                  () => context.push(
+                    AppPaths.movieDetail(movieNumber!, mobile: isMobile),
+                    extra: isMobile ? null : desktopDownloadTasksPath,
+                  ),
+                ),
         ),
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

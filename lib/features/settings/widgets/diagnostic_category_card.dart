@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/settings/data/system_diagnostics_dto.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/providers/system_diagnostics_controller.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -345,7 +346,7 @@ class DiagnosticFixButton extends ConsumerWidget {
         ref
             .read(configurationTabRequestProvider.notifier)
             .request(target.configurationTabKey);
-        DesktopRoutes.configuration().go(context);
+        context.go(desktopConfigurationPath);
       },
     );
   }

@@ -216,15 +216,9 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
             emptyMessage: state.isOnlineSearchActive
                 ? l10n.widgetSearchOnlineNoMovie
                 : l10n.widgetSearchLocalNoMatchingMovies,
-            onMovieTap: (movie) =>
-                (widget.mobile
-                        ? MobileRoutes.movieDetail(
-                            movieNumber: movie.movieNumber,
-                          )
-                        : DesktopRoutes.movieDetail(
-                            movieNumber: movie.movieNumber,
-                          ))
-                    .push(context),
+            onMovieTap: (movie) => context.push(
+              AppPaths.movieDetail(movie.movieNumber, mobile: widget.mobile),
+            ),
             onMovieMenuRequest: (movie, pos) => requestMovieCollectionMenu(
               context,
               movie.movieNumber,
@@ -440,10 +434,7 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
   }
 
   void _openActor(int actorId) {
-    final route = widget.mobile
-        ? MobileRoutes.actorDetail(actorId: actorId)
-        : DesktopRoutes.actorDetail(actorId: actorId);
-    route.push(context);
+    context.push(AppPaths.actorDetail(actorId, mobile: widget.mobile));
   }
 
   Future<void> _importActorCandidate(String candidateId) async {
@@ -492,10 +483,13 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
       return;
     }
 
-    final route = widget.mobile
-        ? MobileRoutes.search(query: trimmed, useOnlineSearch: useOnline)
-        : DesktopRoutes.search(query: query, useOnlineSearch: useOnline);
-    route.push(context);
+    context.push(
+      AppPaths.search(
+        query: query,
+        useOnlineSearch: useOnline,
+        mobile: widget.mobile,
+      ),
+    );
   }
 
   Future<void> _toggleMovieSubscription(String movieNumber) async {
@@ -523,16 +517,9 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
   String _routeLocationFor({
     required String query,
     required bool useOnlineSearch,
-  }) {
-    final trimmed = query.trim();
-    return widget.mobile
-        ? MobileRoutes.search(
-            query: trimmed,
-            useOnlineSearch: useOnlineSearch,
-          ).location
-        : DesktopRoutes.search(
-            query: trimmed,
-            useOnlineSearch: useOnlineSearch,
-          ).location;
-  }
+  }) => AppPaths.search(
+    query: query,
+    useOnlineSearch: useOnlineSearch,
+    mobile: widget.mobile,
+  );
 }

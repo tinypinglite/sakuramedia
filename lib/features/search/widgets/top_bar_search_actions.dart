@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
 import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
@@ -72,17 +73,14 @@ class _TopBarSearchActionsState extends ConsumerState<TopBarSearchActions> {
   void _submit() {
     final query = _controller.text.trim();
     if (query.isEmpty) return;
-    DesktopRoutes.search(
-      query: query,
-      fallbackPath: widget.currentPath,
-    ).push(context);
+    context.push(AppPaths.search(query: query), extra: widget.currentPath);
   }
 
   void _openTextImageSearch() {
-    DesktopRoutes.imageSearch(
-      fallbackPath: widget.currentPath,
-      mode: ImageSearchInputKind.text.name,
-    ).push(context);
+    context.push(
+      AppPaths.imageSearch(mode: ImageSearchInputKind.text.name),
+      extra: widget.currentPath,
+    );
   }
 
   Future<void> _pickAndOpenImageSearch() async {
@@ -96,10 +94,10 @@ class _TopBarSearchActionsState extends ConsumerState<TopBarSearchActions> {
         bytes: pickedFile.bytes,
         mimeType: pickedFile.mimeType,
       );
-      DesktopRoutes.imageSearch(
-        fallbackPath: widget.currentPath,
-        draftId: draftId,
-      ).push(context);
+      context.push(
+        AppPaths.imageSearch(draftId: draftId),
+        extra: widget.currentPath,
+      );
     } on ImageSearchFilePickerException catch (error) {
       if (mounted) showToast(error.message, tone: AppToastTone.error);
     } catch (_) {

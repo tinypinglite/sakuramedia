@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
@@ -47,13 +48,10 @@ class ImageSearchResultActions {
     );
     if (!context.mounted) return;
     if (selectedActorId case final actorId?) {
-      final route = mobile
-          ? MobileRoutes.actorDetail(actorId: actorId)
-          : DesktopRoutes.actorDetail(
-              actorId: actorId,
-              fallbackPath: desktopImageSearchPath,
-            );
-      route.push(context);
+      context.push(
+        AppPaths.actorDetail(actorId, mobile: mobile),
+        extra: mobile ? null : desktopImageSearchPath,
+      );
       return;
     }
     switch (action) {
@@ -90,10 +88,13 @@ class ImageSearchResultActions {
           bytes: bytes,
           mimeType: guessImageMimeType(fileName),
         );
-        await MobileRoutes.imageSearch(
-          draftId: nextDraftId,
-          currentMovieNumber: item.movieNumber,
-        ).push<bool>(context);
+        await context.push<bool>(
+          AppPaths.imageSearch(
+            draftId: nextDraftId,
+            currentMovieNumber: item.movieNumber,
+            mobile: true,
+          ),
+        );
         return true;
       } catch (error) {
         if (context.mounted) {
@@ -140,13 +141,10 @@ class ImageSearchResultActions {
   }
 
   void openMovieDetail(BuildContext context, ImageSearchResultItemDto item) {
-    final route = mobile
-        ? MobileRoutes.movieDetail(movieNumber: item.movieNumber)
-        : DesktopRoutes.movieDetail(
-            movieNumber: item.movieNumber,
-            fallbackPath: desktopImageSearchPath,
-          );
-    route.push(context);
+    context.push(
+      AppPaths.movieDetail(item.movieNumber, mobile: mobile),
+      extra: mobile ? null : desktopImageSearchPath,
+    );
   }
 
   Future<void> showContextMenu(

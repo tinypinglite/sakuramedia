@@ -103,9 +103,10 @@ void main() {
         await tester.tap(find.byKey(const Key('catalog-search-page-submit')));
         await tester.pumpAndSettle();
 
-        final queryLocation = mobile
-            ? MobileRoutes.search(query: _movieNumber).location
-            : DesktopRoutes.search(query: _movieNumber).location;
+        final queryLocation = AppPaths.search(
+          query: _movieNumber,
+          mobile: mobile,
+        );
         expect(
           router.routeInformationProvider.value.uri.toString(),
           queryLocation,
@@ -123,9 +124,10 @@ void main() {
           find.byKey(const Key('movie-summary-card-$_movieNumber')),
         );
         await tester.pumpAndSettle();
-        final detailLocation = mobile
-            ? MobileRoutes.movieDetail(movieNumber: _movieNumber).location
-            : DesktopRoutes.movieDetail(movieNumber: _movieNumber).location;
+        final detailLocation = AppPaths.movieDetail(
+          _movieNumber,
+          mobile: mobile,
+        );
         expect(router.routeInformationProvider.value.uri.path, detailLocation);
 
         router.pop();
@@ -140,6 +142,7 @@ void main() {
 }
 
 GoRouter _buildSearchRouter({required bool mobile}) {
+  GoRouter.optionURLReflectsImperativeAPIs = true;
   final searchPath = mobile ? mobileSearchPath : desktopSearchPath;
   final detailPrefix = mobile
       ? '/mobile/library/movies'

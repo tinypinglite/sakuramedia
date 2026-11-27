@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
@@ -116,17 +117,13 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   }
 
   void _pushThumbnail(int videoId) {
-    (widget.mobile
-            ? MobileRoutes.videoThumbnail(videoId: videoId)
-            : DesktopRoutes.videoThumbnail(videoId: videoId))
-        .push<void>(context);
+    context.push<void>(AppPaths.videoThumbnail(videoId, mobile: widget.mobile));
   }
 
   void _pushCollectionDetail(int collectionId) {
-    (widget.mobile
-            ? MobileRoutes.videoCollectionDetail(collectionId: collectionId)
-            : DesktopRoutes.videoCollectionDetail(collectionId: collectionId))
-        .push(context);
+    context.push(
+      AppPaths.videoCollectionDetail(collectionId, mobile: widget.mobile),
+    );
   }
 
   void _openActions(VideoItemListItemDto video) {
@@ -153,10 +150,9 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       return;
     }
     if (!mounted) return;
-    await (widget.mobile
-            ? MobileRoutes.videoPlayer(videoId: video.id)
-            : DesktopRoutes.videoPlayer(videoId: video.id))
-        .push<void>(context);
+    await context.push<void>(
+      AppPaths.videoPlayer(videoId: video.id, mobile: widget.mobile),
+    );
   }
 
   Future<void> _addToCollection(VideoItemListItemDto video) async {
@@ -267,10 +263,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   }
 
   Future<void> _viewAllCollections() async {
-    await (widget.mobile
-            ? MobileRoutes.videoCollections()
-            : DesktopRoutes.videoCollections())
-        .push<void>(context);
+    await context.push<void>(AppPaths.videoCollections(mobile: widget.mobile));
     if (mounted) {
       await ref.read(videoCollectionsOverviewProvider.notifier).refresh();
     }

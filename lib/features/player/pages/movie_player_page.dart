@@ -286,7 +286,7 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       context,
       fallbackPath:
           widget.fallbackPath ??
-          DesktopRoutes.movieDetail(movieNumber: widget.movieNumber).location,
+          AppPaths.movieDetail(widget.movieNumber, mobile: widget.mobile),
     );
   }
 
@@ -302,11 +302,12 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       fileName:
           'movie_player_${widget.movieNumber}_${thumbnail.thumbnailId}.webp',
       imageSearchRoutePath: _imageSearchRoutePath,
-      imageSearchFallbackPath: DesktopRoutes.moviePlayer(
+      imageSearchFallbackPath: AppPaths.moviePlayer(
         movieNumber: widget.movieNumber,
         mediaId: _playerState.selectedMedia?.mediaId,
         positionSeconds: _controller.currentPlaybackSeconds,
-      ).location,
+        mobile: widget.mobile,
+      ),
       onPlay: () async {
         _controller.handleThumbnailTap(index);
         _surfaceController.seekTo(Duration(seconds: thumbnail.offsetSeconds));

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -45,16 +46,10 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
       ref.read(movieDetailInteractionProvider(widget.movieNumber).notifier);
 
   void _openActor(MovieActorDto actor) {
-    if (widget.mobile) {
-      MobileRoutes.actorDetail(actorId: actor.id).push(context);
-      return;
-    }
-    DesktopRoutes.actorDetail(
-      actorId: actor.id,
-      fallbackPath: DesktopRoutes.movieDetail(
-        movieNumber: widget.movieNumber,
-      ).location,
-    ).push(context);
+    context.push(
+      AppPaths.actorDetail(actor.id, mobile: widget.mobile),
+      extra: widget.mobile ? null : AppPaths.movieDetail(widget.movieNumber),
+    );
   }
 
   Future<void> _openPicker() async {

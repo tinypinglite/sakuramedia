@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
@@ -62,25 +63,18 @@ Future<void> launchImageSearchFromUrl(
     mimeType: guessImageMimeType(fileName),
   );
   final isDesktop = routePath == desktopImageSearchPath;
-  final route = isDesktop
-      ? DesktopRoutes.imageSearch(
-          fallbackPath: fallbackPath,
-          draftId: draftId,
-          currentMovieNumber: currentMovieNumber,
-          currentMovieScope: initialCurrentMovieScope.name,
-        )
-      : MobileRoutes.imageSearch(
-          fallbackPath: fallbackPath,
-          draftId: draftId,
-          currentMovieNumber: currentMovieNumber,
-          currentMovieScope: initialCurrentMovieScope.name,
-        );
+  final location = AppPaths.imageSearch(
+    draftId: draftId,
+    currentMovieNumber: currentMovieNumber,
+    currentMovieScope: initialCurrentMovieScope.name,
+    mobile: !isDesktop,
+  );
   if (replaceRouteStack && isDesktop) {
-    route.go(context);
+    context.go(location, extra: fallbackPath);
   } else if (replaceCurrent) {
-    route.pushReplacement(context);
+    context.pushReplacement(location, extra: fallbackPath);
   } else {
-    route.push(context);
+    context.push(location, extra: fallbackPath);
   }
 }
 

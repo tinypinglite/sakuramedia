@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
@@ -361,15 +362,10 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         emptyMessage: l10n.actorMoviesEmpty,
         onMovieTap:
             widget.onMovieTap ??
-            (context, movieNumber) =>
-                (mobile
-                        ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                        : DesktopRoutes.movieDetail(
-                            movieNumber: movieNumber,
-                            fallbackPath:
-                                '/desktop/library/actors/${widget.actorId}',
-                          ))
-                    .push(context),
+            (context, movieNumber) => context.push(
+              AppPaths.movieDetail(movieNumber, mobile: mobile),
+              extra: mobile ? null : AppPaths.actorDetail(widget.actorId),
+            ),
         bodyBuilder: (context, scrollController, child, onRefresh) => mobile
             ? AppAdaptiveRefreshScrollView(
                 onRefresh: onRefresh!,

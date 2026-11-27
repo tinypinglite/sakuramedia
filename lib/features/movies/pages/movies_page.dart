@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
@@ -123,14 +124,10 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
       headerBuilder: (context, args) => widget.mobile
           ? _buildMobileHeader(context, args, tagSelection)
           : _buildDesktopHeader(context, args, tagSelection),
-      onMovieTap: (context, movieNumber) =>
-          (widget.mobile
-                  ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-                  : DesktopRoutes.movieDetail(
-                      movieNumber: movieNumber,
-                      fallbackPath: desktopMoviesPath,
-                    ))
-              .push(context),
+      onMovieTap: (context, movieNumber) => context.push(
+        AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
+        extra: widget.mobile ? null : desktopMoviesPath,
+      ),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
@@ -632,20 +633,15 @@ class _VideoCollectionDetailContentState
       collections: video.collections
           .where((ref) => ref.id != widget.collectionId)
           .toList(),
-      onCollectionTap: (ref) =>
-          (_isMobile
-                  ? MobileRoutes.videoCollectionDetail(collectionId: ref.id)
-                  : DesktopRoutes.videoCollectionDetail(collectionId: ref.id))
-              .push(context),
+      onCollectionTap: (ref) => context.push(
+        AppPaths.videoCollectionDetail(ref.id, mobile: _isMobile),
+      ),
       variant: _modalVariant,
     );
   }
 
   void _openThumbnails(int videoId) {
-    (_isMobile
-            ? MobileRoutes.videoThumbnail(videoId: videoId)
-            : DesktopRoutes.videoThumbnail(videoId: videoId))
-        .push<void>(context);
+    context.push<void>(AppPaths.videoThumbnail(videoId, mobile: _isMobile));
   }
 
   Future<void> _playSingle(VideoItemListItemDto video) async {
@@ -657,10 +653,9 @@ class _VideoCollectionDetailContentState
       return;
     }
     if (!mounted) return;
-    await (_isMobile
-            ? MobileRoutes.videoPlayer(videoId: video.id)
-            : DesktopRoutes.videoPlayer(videoId: video.id))
-        .push<void>(context);
+    await context.push<void>(
+      AppPaths.videoPlayer(videoId: video.id, mobile: _isMobile),
+    );
   }
 
   Future<void> _removeVideo(int videoId) async {
@@ -744,18 +739,14 @@ class _VideoCollectionDetailContentState
           sort: sort,
           items: state.items,
         );
-    (_isMobile
-            ? MobileRoutes.videoCollectionPlay(
-                collectionId: widget.collectionId,
-                startIndex: index,
-                sort: sort,
-              )
-            : DesktopRoutes.videoCollectionPlay(
-                collectionId: widget.collectionId,
-                startIndex: index,
-                sort: sort,
-              ))
-        .push(context);
+    context.push(
+      AppPaths.videoCollectionPlay(
+        collectionId: widget.collectionId,
+        startIndex: index,
+        sort: sort,
+        mobile: _isMobile,
+      ),
+    );
   }
 
   List<int> _selectedIds() => selectionOrderedIds.where(isSelected).toList();

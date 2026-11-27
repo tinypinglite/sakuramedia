@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
@@ -94,24 +95,19 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
   }
 
   void _openMovie() {
-    final movieNumber = widget.item.movieNumber;
-    if (widget.mobile) {
-      MobileRoutes.movieDetail(movieNumber: movieNumber).push(context);
-    } else {
-      DesktopRoutes.movieDetail(
-        movieNumber: movieNumber,
-        fallbackPath: desktopMovieSubscriptionsPath,
-      ).push(context);
-    }
+    context.push(
+      AppPaths.movieDetail(widget.item.movieNumber, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopMovieSubscriptionsPath,
+    );
   }
 
   void _openDownloads() {
-    final movieNumber = widget.item.movieNumber;
-    if (widget.mobile) {
-      MobileRoutes.downloadTasks(movieNumber: movieNumber).go(context);
-    } else {
-      DesktopRoutes.downloadTasks(movieNumber: movieNumber).go(context);
-    }
+    context.go(
+      AppPaths.downloadTasks(
+        movieNumber: widget.item.movieNumber,
+        mobile: widget.mobile,
+      ),
+    );
   }
 
   void _openFiles(DownloadTaskDto task) {
