@@ -97,9 +97,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       PlaylistFilterState.initial;
 
   @override
-  String get batchKeyPrefix => 'playlist-detail';
-
-  @override
   int? get batchExcludedPlaylistId => widget.playlistId;
 
   @override
@@ -465,7 +462,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       danger: true,
       confirmLabel: l10n.commonDelete,
       dialogKey: const Key('playlist-detail-delete-confirm'),
-      confirmKey: const Key('playlist-detail-delete-confirm-button'),
       failureFallback: l10n.playlistDeleteFailed,
       onConfirm: () =>
           ref.read(playlistsApiProvider).deletePlaylist(playlist.id),
@@ -538,12 +534,9 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
 
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('playlist-detail-filter-panel'),
         scrollable: true,
         isDefault: !hasTempChanges,
         onReset: _resetFilters,
-        resetKey: const Key('playlist-detail-filter-reset'),
-        triggerKey: const Key('playlist-detail-filter-trigger'),
         label: filterLabel,
         tooltip: l10n.baseFilterTooltip,
         info: [
@@ -589,37 +582,18 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     final effectiveState = statsEnabled
         ? filterState
         : filterState.withoutStatsFeatures();
-    final keyPrefix = _isMobile ? 'mobile-playlist' : 'playlist';
     return AppSortMenuButton<PlaylistSortField>(
       fields: visiblePlaylistSortFields(statsEnabled: statsEnabled),
       selectedField: effectiveState.sortField,
       fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
-      onFieldChanged: (value) =>
-          _applyFilter(effectiveState.copyWith(sortField: value)),
       selectedDirection: effectiveState.sortDirection,
-      onDirectionChanged: (value) =>
-          _applyFilter(effectiveState.copyWith(sortDirection: value)),
-      allowDefaultOption: true,
+      onSortChanged: (field, direction, _) => _applyFilter(
+        effectiveState.copyWith(sortField: field, sortDirection: direction),
+      ),
       defaultOptionLabel: defaultOptionLabel,
       directionVisibleWhen: (field) => field != null,
       useDrawer: _isMobile,
       glassGrouped: !_isMobile,
-      iconOnly: _isMobile,
-      triggerKey: const Key('playlist-detail-sort-trigger'),
-      panelKey: const Key('playlist-detail-sort-panel'),
-      drawerKey: _isMobile
-          ? const Key('mobile-playlist-detail-sort-drawer')
-          : null,
-      fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
-      directionKeyBuilder: (value) =>
-          Key('$keyPrefix-sort-direction-${value.name}'),
-      defaultOptionKey: Key('$keyPrefix-sort-default'),
-      fieldControlKey: _isMobile
-          ? null
-          : const Key('playlist-detail-sort-field'),
-      directionControlKey: _isMobile
-          ? null
-          : const Key('playlist-detail-sort-direction'),
     );
   }
 

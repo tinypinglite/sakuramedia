@@ -88,12 +88,18 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-restart-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('立即重启'),
+      ),
     );
     await tester.pump();
 
     expect(
-      find.byKey(const Key('plugin-restart-notice-busy-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('正在应用变更并等待后端重启…'),
+      ),
       findsOneWidget,
     );
     await tester.tapAt(const Offset(5, 5));
@@ -152,7 +158,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-restart-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('立即重启'),
+      ),
     );
     await tester.pump();
 
@@ -195,7 +204,10 @@ void main() {
 
     await _openRestartNotice(tester, bundle: bundle);
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-restart-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('立即重启'),
+      ),
     );
     await _pumpUntil(
       tester,
@@ -212,11 +224,17 @@ void main() {
     expect(find.text('插件依赖同步失败，未触发重启'), findsOneWidget);
     expect(bundle.adapter.hitCount('GET', '/healthz'), 0);
     expect(
-      find.byKey(const Key('plugin-restart-notice-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('稍后'),
+      ),
       findsOneWidget,
     );
     expect(
-      find.byKey(const Key('plugin-restart-notice-restart-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('重试'),
+      ),
       findsOneWidget,
     );
 
@@ -244,7 +262,10 @@ void main() {
 
     await _openRestartNotice(tester, bundle: bundle);
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-restart-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('立即重启'),
+      ),
     );
     await _pumpUntil(
       tester,
@@ -259,7 +280,10 @@ void main() {
     );
     expect(find.text('后端已重启，变更已生效'), findsNothing);
     expect(
-      find.byKey(const Key('plugin-restart-notice-restart-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('重试'),
+      ),
       findsOneWidget,
     );
 
@@ -302,7 +326,10 @@ Future<void> _openRestartNotice(
 
 Future<void> _tapLater(WidgetTester tester) async {
   await tester.tap(
-    find.byKey(const Key('plugin-restart-notice-confirm-button')),
+    find.descendant(
+      of: find.byKey(const Key('plugin-restart-notice-dialog')),
+      matching: find.text('稍后'),
+    ),
   );
   await tester.pumpAndSettle();
   expect(find.byKey(const Key('plugin-restart-notice-dialog')), findsNothing);

@@ -61,7 +61,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final topBar = find.byKey(const Key('desktop-shell-topbar'));
-      final filter = find.byKey(const Key('videos-filter-trigger'));
+      final filter = find.byIcon(Icons.tune_rounded);
       final list = find.byKey(
         const PageStorageKey<String>('desktop:videos:list'),
       );

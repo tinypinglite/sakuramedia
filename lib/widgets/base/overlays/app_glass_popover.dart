@@ -94,41 +94,28 @@ class AppGlassPopover extends StatelessWidget {
 
 /// 排序字段 + 方向的玻璃分节。
 ///
-/// 桌面弹层和移动抽屉共用；字段可空时由 [allowDefaultOption] 提供「默认」
-/// 选项，方向是否显示由 [directionVisibleWhen] 控制。
+/// 桌面弹层和移动抽屉共用；传入 [defaultOptionLabel] 时在字段前提供默认选项
+/// （选中回调 `null`），方向是否显示由 [directionVisibleWhen] 控制。
 class AppGlassSortSection<F> extends StatelessWidget {
   const AppGlassSortSection({
     super.key,
     required this.fields,
     required this.selectedField,
     required this.fieldLabelBuilder,
-    required this.onFieldChanged,
     required this.selectedDirection,
-    required this.onDirectionChanged,
+    required this.onSortChanged,
     this.directionVisibleWhen,
-    this.allowDefaultOption = false,
     this.defaultOptionLabel,
-    this.fieldKeyBuilder,
-    this.directionKeyBuilder,
-    this.defaultOptionKey,
-    this.fieldControlKey,
-    this.directionControlKey,
   });
 
   final List<F> fields;
   final F? selectedField;
   final String Function(F field) fieldLabelBuilder;
-  final ValueChanged<F?> onFieldChanged;
   final SortDirection selectedDirection;
-  final ValueChanged<SortDirection> onDirectionChanged;
+  final void Function(F? field, SortDirection direction, bool fieldChanged)?
+  onSortChanged;
   final bool Function(F? field)? directionVisibleWhen;
-  final bool allowDefaultOption;
   final String? defaultOptionLabel;
-  final Key? Function(F field)? fieldKeyBuilder;
-  final Key? Function(SortDirection direction)? directionKeyBuilder;
-  final Key? defaultOptionKey;
-  final Key? fieldControlKey;
-  final Key? directionControlKey;
 
   bool get _showDirection => directionVisibleWhen?.call(selectedField) ?? true;
 
@@ -136,45 +123,42 @@ class AppGlassSortSection<F> extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
+    final defaultLabel = defaultOptionLabel;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppFilterChoiceSection<F?>(
           title: l10n.baseSortTitle,
-          controlKey: fieldControlKey,
           items: <AppSegmentedItem<F?>>[
-            if (allowDefaultOption)
-              AppSegmentedItem<F?>(
-                value: null,
-                label: defaultOptionLabel ?? l10n.baseSortDefault,
-                key: defaultOptionKey,
-              ),
+            if (defaultLabel != null)
+              AppSegmentedItem<F?>(value: null, label: defaultLabel),
             for (final field in fields)
               AppSegmentedItem<F?>(
                 value: field,
                 label: fieldLabelBuilder(field),
-                key: fieldKeyBuilder?.call(field),
               ),
           ],
           selected: selectedField,
-          onChanged: onFieldChanged,
+          enabled: onSortChanged != null,
+          onChanged: (field) =>
+              onSortChanged?.call(field, selectedDirection, true),
         ),
         if (_showDirection) ...[
           SizedBox(height: spacing.lg),
           AppFilterChoiceSection<SortDirection>(
             title: l10n.baseSortDirectionTitle,
-            controlKey: directionControlKey,
             items: <AppSegmentedItem<SortDirection>>[
               for (final direction in SortDirection.values)
                 AppSegmentedItem<SortDirection>(
                   value: direction,
                   label: direction.label(l10n),
-                  key: directionKeyBuilder?.call(direction),
                 ),
             ],
             selected: selectedDirection,
-            onChanged: onDirectionChanged,
+            enabled: onSortChanged != null,
+            onChanged: (direction) =>
+                onSortChanged?.call(selectedField, direction, false),
           ),
         ],
       ],
@@ -188,12 +172,10 @@ class AppGlassFilterFooter extends StatelessWidget {
     super.key,
     required this.isDefault,
     required this.onReset,
-    this.resetKey,
   });
 
   final bool isDefault;
   final VoidCallback? onReset;
-  final Key? resetKey;
 
   @override
   Widget build(BuildContext context) {
@@ -207,7 +189,6 @@ class AppGlassFilterFooter extends StatelessWidget {
         AppGlassResetButton(
           enabled: !isDefault,
           onPressed: onReset,
-          buttonKey: resetKey,
         ),
       ],
     );
@@ -220,18 +201,15 @@ class AppGlassResetButton extends StatelessWidget {
     super.key,
     required this.enabled,
     required this.onPressed,
-    this.buttonKey,
   });
 
   final bool enabled;
   final VoidCallback? onPressed;
-  final Key? buttonKey;
 
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     return AppSurfaceButton(
-      key: buttonKey,
       onTap: onPressed ?? () {},
       enabled: enabled && onPressed != null,
       height: 34,

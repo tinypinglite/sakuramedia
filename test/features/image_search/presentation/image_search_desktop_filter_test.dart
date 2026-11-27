@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/search/pages/image_search_page.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_filter_panel.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -50,10 +51,7 @@ void main() {
       find.byKey(const Key('desktop-image-search-toggle-filter')),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('desktop-image-search-filter-panel')),
-      findsOneWidget,
-    );
+    expect(find.byType(ImageSearchFilterPanel), findsOneWidget);
 
     await tester.tap(find.text('剧情图'));
     await tester.pumpAndSettle();
@@ -62,10 +60,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('image-search-filter-apply')));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('desktop-image-search-filter-panel')),
-      findsNothing,
-    );
+    expect(find.byType(ImageSearchFilterPanel), findsNothing);
     expect(bundle.adapter.hitCount('POST', '/image-search/plot-sessions'), 1);
     expect(bundle.adapter.hitCount('POST', '/image-search/sessions'), 1);
 
@@ -145,10 +140,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(bundle.adapter.hitCount('GET', '/actors/1/movie-ids'), 1);
     expect(bundle.adapter.hitCount('POST', '/image-search/sessions'), 2);
-    expect(
-      find.byKey(const Key('desktop-image-search-filter-panel')),
-      findsNothing,
-    );
+    expect(find.byType(ImageSearchFilterPanel), findsNothing);
   });
 }
 

@@ -57,9 +57,7 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
       return AppMobileSelectionHeader(
         key: const Key('movie-subscriptions-selection-header'),
         selectionLabel: l10n.subscriptionSelectionCount(selectionCount),
-        exitKey: const Key('movie-subscriptions-selection-exit'),
         onExitSelection: busy ? null : selection.exitSelection,
-        selectAllKey: const Key('movie-subscriptions-select-all-button'),
         selectAllTooltip: selectAllLabel,
         onToggleAll: onToggleAll,
       );
@@ -68,15 +66,11 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
     return AppGlassSelectionHeader(
       key: const Key('movie-subscriptions-selection-header'),
       selectionLabel: l10n.subscriptionSelectionCount(selectionCount),
-      countKey: const Key('movie-subscriptions-selection-count'),
       selectAllLabel: selectAllLabel,
-      selectAllKey: const Key('movie-subscriptions-select-all-button'),
       onToggleAll: onToggleAll,
-      exitKey: const Key('movie-subscriptions-selection-exit'),
       onExitSelection: busy ? null : selection.exitSelection,
       actions: <AppGlassSelectionAction>[
         AppGlassSelectionAction(
-          key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
           label: l10n.subscriptionActionRetriggerImport,
           icon: Icons.refresh_rounded,
           onTap: enabled
@@ -90,7 +84,6 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
               : null,
         ),
         AppGlassSelectionAction(
-          key: const Key('movie-subscriptions-batch-delete-downloads-button'),
           label: l10n.subscriptionActionDeleteDownloads,
           icon: Icons.delete_outline_rounded,
           foregroundColor: context.appTextPalette.error,
@@ -104,7 +97,6 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
               : null,
         ),
         AppGlassSelectionAction(
-          key: const Key('movie-subscriptions-batch-unsubscribe-button'),
           label: l10n.subscriptionBatchUnsubscribeWithCount(selectionCount),
           icon: Icons.bookmark_remove_outlined,
           foregroundColor: context.appTextPalette.error,

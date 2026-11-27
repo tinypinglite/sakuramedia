@@ -7,6 +7,7 @@ import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.da
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -85,10 +86,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.enterText(
-      find.byKey(const Key('collection-target-picker-search-field')),
-      'My',
-    );
+    await tester.enterText(find.byType(AppGlassSearchField), 'My');
     await _pumpFrames(tester);
 
     expect(

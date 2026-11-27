@@ -15,7 +15,6 @@ class DownloadTaskFilterSections extends StatefulWidget {
     required this.filter,
     required this.clientOptions,
     required this.onChanged,
-    this.keyPrefix = 'download-filter',
     this.showTitle = false,
     this.searchLabel,
     this.searchToSectionSpacing,
@@ -24,7 +23,6 @@ class DownloadTaskFilterSections extends StatefulWidget {
   final DownloadTaskFilterState filter;
   final List<DownloadClientOption> clientOptions;
   final ValueChanged<DownloadTaskFilterState> onChanged;
-  final String keyPrefix;
   final bool showTitle;
   final String? searchLabel;
   final double? searchToSectionSpacing;
@@ -72,7 +70,6 @@ class _DownloadTaskFilterSectionsState
   Widget build(BuildContext context) {
     final filter = widget.filter;
     final clientOptions = widget.clientOptions;
-    final keyPrefix = widget.keyPrefix;
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final clientNames = <int, String>{
@@ -89,7 +86,6 @@ class _DownloadTaskFilterSectionsState
           SizedBox(height: spacing.lg),
         ],
         AppTextField(
-          fieldKey: Key('$keyPrefix-search'),
           controller: _searchController,
           label: widget.searchLabel,
           hintText: l10n.downloadSearchByMovieNumber,
@@ -99,7 +95,6 @@ class _DownloadTaskFilterSectionsState
         SizedBox(height: widget.searchToSectionSpacing ?? spacing.lg),
         AppFilterChoiceSection<DownloadTaskStateFilter>(
           title: l10n.downloadStateFilterLabel,
-          controlKey: Key('$keyPrefix-state'),
           items: <AppSegmentedItem<DownloadTaskStateFilter>>[
             for (final value in DownloadTaskStateFilter.values)
               AppSegmentedItem(value: value, label: value.label(l10n)),
@@ -112,7 +107,6 @@ class _DownloadTaskFilterSectionsState
           SizedBox(height: spacing.lg),
           AppFilterChoiceSection<int?>(
             title: l10n.downloadClientFilterLabel,
-            controlKey: Key('$keyPrefix-client'),
             items: <AppSegmentedItem<int?>>[
               for (final id in clientIds)
                 AppSegmentedItem(
@@ -152,7 +146,6 @@ Future<void> showDownloadTaskFilterDrawer(
         filter: local,
         clientOptions: clientOptions,
         onChanged: onApply,
-        keyPrefix: 'mobile-download-filter',
         showTitle: true,
         searchLabel: AppLocalizations.of(context).downloadMovieNumberLabel,
         searchToSectionSpacing: context.appSpacing.md,

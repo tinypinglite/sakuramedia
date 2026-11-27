@@ -9,56 +9,22 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 class CatalogSearchField extends StatelessWidget {
   const CatalogSearchField({
     super.key,
-    this.fieldKey,
-    this.searchButtonKey,
-    this.imageSearchButtonKey,
-    this.textImageSearchButtonKey,
-    this.onlineToggleKey,
     required this.controller,
-    this.focusNode,
     required this.hintText,
     this.onSubmitted,
     this.onSearchTap,
-    this.onImageSearchTap,
-    this.onTextImageSearchTap,
-    this.showSearchButton = true,
-    this.showImageSearchButton = false,
-    this.showTextImageSearchButton = false,
-    this.showOnlineToggle = false,
-    this.isOnlineSearchEnabled = false,
-    this.onOnlineSearchToggle,
     this.isSearching = false,
-    this.showSearchingIndicator = true,
     this.searchButtonTooltip,
-    this.contentPadding,
-    this.tightSuffix = false,
-    this.borderRadius,
+    this.extraActions = const <Widget>[],
   });
 
-  final Key? fieldKey;
-  final Key? searchButtonKey;
-  final Key? imageSearchButtonKey;
-  final Key? textImageSearchButtonKey;
-  final Key? onlineToggleKey;
   final TextEditingController controller;
-  final FocusNode? focusNode;
   final String hintText;
   final ValueChanged<String>? onSubmitted;
   final VoidCallback? onSearchTap;
-  final VoidCallback? onImageSearchTap;
-  final VoidCallback? onTextImageSearchTap;
-  final bool showSearchButton;
-  final bool showImageSearchButton;
-  final bool showTextImageSearchButton;
-  final bool showOnlineToggle;
-  final bool isOnlineSearchEnabled;
-  final ValueChanged<bool>? onOnlineSearchToggle;
   final bool isSearching;
-  final bool showSearchingIndicator;
   final String? searchButtonTooltip;
-  final EdgeInsetsGeometry? contentPadding;
-  final bool tightSuffix;
-  final BorderRadius? borderRadius;
+  final List<Widget> extraActions;
 
   @override
   Widget build(BuildContext context) {
@@ -66,64 +32,29 @@ class CatalogSearchField extends StatelessWidget {
     final searchTooltip =
         searchButtonTooltip ?? l10n.widgetSearchDefaultTooltip;
     return AppTextField(
-      fieldKey: fieldKey,
       controller: controller,
-      focusNode: focusNode,
       hintText: hintText,
       textInputAction: TextInputAction.search,
       onFieldSubmitted: onSubmitted,
-      contentPadding: contentPadding,
-      tightSuffix: tightSuffix,
-      borderRadius: borderRadius,
       suffix: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showTextImageSearchButton)
-            AppIconButton(
-              key: textImageSearchButtonKey,
-              tooltip: l10n.widgetSearchTextImageTooltip,
-              semanticLabel: l10n.widgetSearchTextImageTooltip,
-              iconColor: context.appTextPalette.primary,
-              icon: const Icon(Icons.text_fields_rounded),
-              onPressed: onTextImageSearchTap,
-            ),
-          if (showImageSearchButton)
-            AppIconButton(
-              key: imageSearchButtonKey,
-              tooltip: l10n.widgetSearchImageSearchTooltip,
-              semanticLabel: l10n.widgetSearchImageSearchTooltip,
-              iconColor: context.appTextPalette.primary,
-              icon: const Icon(Icons.image_search_outlined),
-              onPressed: onImageSearchTap,
-            ),
-          if (showOnlineToggle)
-            AppIconButton(
-              key: onlineToggleKey,
-              tooltip: l10n.widgetSearchOnlineToggleTooltip,
-              semanticLabel: l10n.widgetSearchOnlineToggleTooltip,
-              icon: const Icon(Icons.public_rounded),
-              isSelected: isOnlineSearchEnabled,
-              onPressed: onOnlineSearchToggle == null
-                  ? null
-                  : () => onOnlineSearchToggle!(!isOnlineSearchEnabled),
-            ),
-          if (showSearchButton)
-            AppIconButton(
-              key: searchButtonKey,
-              tooltip: searchTooltip,
-              semanticLabel: searchTooltip,
-              iconColor: context.appTextPalette.primary,
-              icon: isSearching && showSearchingIndicator
-                  ? SizedBox(
-                      width: context.appComponentTokens.iconSizeMd,
-                      height: context.appComponentTokens.iconSizeMd,
-                      child: const CircularProgressIndicator.adaptive(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : const Icon(Icons.search_rounded),
-              onPressed: isSearching ? null : onSearchTap,
-            ),
+          ...extraActions,
+          AppIconButton(
+            tooltip: searchTooltip,
+            semanticLabel: searchTooltip,
+            iconColor: context.appTextPalette.primary,
+            icon: isSearching
+                ? SizedBox(
+                    width: context.appComponentTokens.iconSizeMd,
+                    height: context.appComponentTokens.iconSizeMd,
+                    child: const CircularProgressIndicator.adaptive(
+                      strokeWidth: 2,
+                    ),
+                  )
+                : const Icon(Icons.search_rounded),
+            onPressed: isSearching ? null : onSearchTap,
+          ),
         ],
       ),
     );

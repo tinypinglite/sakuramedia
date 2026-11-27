@@ -92,13 +92,10 @@ Widget buildDownloadTaskHeader({
       if (!isMobile)
         AppGlassListHeader(
           leading: AppGlassFilterPopover(
-            panelKey: const Key('download-filter-panel'),
             scrollable: true,
             isDefault: filter.isDefault,
             onReset: () =>
                 notifier.applyFilter(DownloadTaskFilterState.initial),
-            resetKey: const Key('download-filter-reset'),
-            triggerKey: const Key('download-filter-button'),
             label: summary,
             tooltip: l10n.downloadFilterTitle,
             panelBuilder: (context) => DownloadTaskFilterSections(
@@ -213,9 +210,7 @@ class _DownloadSelectionHeader extends ConsumerWidget {
       return AppMobileSelectionHeader(
         key: const Key('download-tasks-selection-header'),
         selectionLabel: l10n.downloadSelectionCount(selectionCount),
-        exitKey: const Key('download-tasks-selection-exit'),
         onExitSelection: selection.exitSelection,
-        selectAllKey: const Key('download-tasks-select-all-button'),
         selectAllTooltip: selectAllLabel,
         onToggleAll: onToggleAll,
       );
@@ -227,15 +222,11 @@ class _DownloadSelectionHeader extends ConsumerWidget {
     return AppGlassSelectionHeader(
       key: const Key('download-tasks-selection-header'),
       selectionLabel: l10n.downloadSelectionCount(selectionCount),
-      countKey: const Key('download-tasks-selection-count'),
       selectAllLabel: selectAllLabel,
-      selectAllKey: const Key('download-tasks-select-all-button'),
       onToggleAll: onToggleAll,
-      exitKey: const Key('download-tasks-selection-exit'),
       onExitSelection: selection.exitSelection,
       actions: <AppGlassSelectionAction>[
         AppGlassSelectionAction(
-          key: const Key('download-tasks-batch-delete-button'),
           label: l10n.downloadSelectionDelete(selectionCount),
           icon: Icons.delete_outline_rounded,
           foregroundColor: context.appTextPalette.error,

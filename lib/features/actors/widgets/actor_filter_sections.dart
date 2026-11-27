@@ -83,9 +83,6 @@ class ActorFilterSectionGroup extends ConsumerWidget {
           labelBuilder: (value) => value
               ? l10n.widgetActorFilterHasPlayable
               : l10n.widgetActorFilterAll,
-          optionKeyBuilder: (value) => Key(
-            value ? 'actor-filter-playable-only' : 'actor-filter-playable-all',
-          ),
           onSelected: (value) =>
               onChanged(filterState.copyWith(hasPlayableMovies: value)),
         ),
@@ -316,7 +313,6 @@ class ActorNumericRangeFilterSection extends StatelessWidget {
       valueLabelBuilder: (values) => _rangeLabel(l10n, values),
       minLabel: '${range.min}$suffix',
       maxLabel: '${range.max}$suffix',
-      sliderKey: Key('actor-filter-$title-slider'),
       onChangeEnd: _apply,
     );
   }

@@ -342,8 +342,6 @@ class MediaTagsPage extends ConsumerWidget {
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: Key('$prefix-dialog-${tag.id}'),
-      confirmKey: Key('$prefix-confirm-${tag.id}'),
-      cancelKey: Key('$prefix-cancel-${tag.id}'),
       failureFallback: l10n.mediaTagsDeleteFailed,
       onConfirm: () => ref.read(mediaTagsProvider.notifier).delete(tag.id),
     );

@@ -137,7 +137,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
         title: l10n.indexerDeleteTitle,
         message: l10n.indexerDeleteMessage(entry.name),
         dialogKey: const Key('mobile-indexer-delete-drawer'),
-        confirmKey: const Key('mobile-indexer-delete-confirm-button'),
         onDelete: () async {
           await ref
               .read(indexerSettingsProvider.notifier)
@@ -155,8 +154,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: const Key('configuration-indexer-delete-dialog'),
-      confirmKey: const Key('configuration-indexer-delete-confirm-button'),
-      cancelKey: const Key('configuration-indexer-delete-cancel-button'),
     );
     if (!confirmed || !mounted) return;
     await saveIndexerDraft(
@@ -357,7 +354,12 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
             size: context.appComponentTokens.iconSizeSm,
             color: context.appTextPalette.muted,
           ),
-          isDense: false,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: context.appFormTokens.fieldHorizontalPadding,
+            vertical:
+                context.appFormTokens.fieldVerticalPadding +
+                context.appSpacing.xs,
+          ),
         ),
         SizedBox(height: spacing.md),
         if (filteredIndexers.isEmpty)

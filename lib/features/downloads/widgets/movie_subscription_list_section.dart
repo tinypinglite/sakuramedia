@@ -223,37 +223,21 @@ class _ListHeader extends ConsumerWidget {
       fields: MovieSubscriptionSortField.values,
       selectedField: filter.sortField,
       fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
-      onFieldChanged: (value) =>
-          notifier.applyFilterState(filter.withSortField(value!)),
       selectedDirection: filter.sortDirection,
-      onDirectionChanged: (value) =>
-          notifier.applyFilterState(filter.withSortDirection(value)),
+      onSortChanged: (field, direction, _) => notifier.applyFilterState(
+        filter.copyWith(sort: field!.withDirection(direction)),
+      ),
       directionVisibleWhen: (field) => field?.supportsDirection ?? false,
       useDrawer: mobile,
       glassGrouped: !mobile,
-      iconOnly: mobile,
-      triggerKey: const Key('movie-subscriptions-sort-trigger'),
-      panelKey: const Key('movie-subscriptions-sort-panel'),
-      drawerKey: mobile
-          ? const Key('mobile-movie-subscriptions-sort-drawer')
-          : null,
-      fieldKeyBuilder: (value) => Key(
-        '${mobile ? 'mobile-' : ''}movie-subscriptions-sort-field-${value.name}',
-      ),
-      directionKeyBuilder: (value) => Key(
-        '${mobile ? 'mobile-' : ''}movie-subscriptions-sort-direction-${value.name}',
-      ),
     );
 
     if (!mobile) {
       return AppGlassListHeader(
         leading: AppGlassFilterPopover(
-          panelKey: const Key('movie-subscriptions-filter-panel'),
           scrollable: true,
           isDefault: filter.isPanelDefault,
           onReset: () => notifier.applyFilterState(filter.resetPanel()),
-          resetKey: const Key('movie-subscriptions-filter-reset'),
-          triggerKey: const Key('movie-subscriptions-filter-button'),
           label: filter.triggerLabel(l10n),
           tooltip: l10n.baseFilterTooltip,
           info: <Widget>[

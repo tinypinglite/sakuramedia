@@ -6,6 +6,7 @@ import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/widgets/playlist_dialogs.dart';
 import 'package:sakuramedia/features/playlists/widgets/smart_playlist_editor.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -125,7 +126,7 @@ void main() {
     expect(find.byKey(const Key('smart-playlist-editor-form')), findsOneWidget);
 
     await tester.enterText(
-      find.byKey(const Key('smart-playlist-name-field')),
+      find.widgetWithText(AppTextField, '列表名称'),
       '高分未看',
     );
     const playableKey = Key('smart-playlist-status-playable');
@@ -143,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(unwatchedKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('smart-playlist-editor-submit')));
+    await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
 
     final request = bundle.adapter.requests.lastWhere(

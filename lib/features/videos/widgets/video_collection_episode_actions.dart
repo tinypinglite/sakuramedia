@@ -67,7 +67,6 @@ Future<bool> showVideoEpisodeDeleteConfirmation({
     confirmLabel: l10n.videoEpisodeDeleteTitle,
     danger: true,
     variant: AppAdaptiveModalVariant.dialog,
-    confirmKey: const Key('video-episode-delete-confirm'),
     onConfirm: onConfirm,
   );
 }

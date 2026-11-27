@@ -275,7 +275,6 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
         if (widget.showSearch && _searchExpanded) ...[
           SizedBox(height: spacing.md),
           AppTextField(
-            fieldKey: Key('${widget.keyPrefix}-search-field'),
             controller: _searchController,
             focusNode: _searchFocusNode,
             hintText: l10n.widgetTagSearchHint,

@@ -9,6 +9,7 @@ import 'package:sakuramedia/features/home/pages/mobile_overview_page.dart';
 import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_provider.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_order_store.dart';
 import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
+import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -165,9 +166,7 @@ void main() {
     expect(tabViewRect.left, 0);
     expect(tabViewRect.width, 390);
 
-    final searchFieldRect = tester.getRect(
-      find.byKey(const Key('mobile-overview-my-search-field')),
-    );
+    final searchFieldRect = tester.getRect(find.byType(CatalogSearchField));
     expect(searchFieldRect.left, AppPageInsets.compact);
     expect(searchFieldRect.width, 390 - AppPageInsets.compact * 2);
   });

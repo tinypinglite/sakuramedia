@@ -246,13 +246,11 @@ class _MomentCollectionDetailContentState
           ? const <AppGlassSelectionAction>[]
           : <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: Key('$_keyPrefix-batch-remove-button'),
                 label: l10n.momentCollectionRemoveAction,
                 icon: Icons.playlist_remove_rounded,
                 onTap: canSubmit ? _batchRemove : null,
               ),
               AppGlassSelectionAction(
-                key: Key('$_keyPrefix-batch-delete-button'),
                 label: l10n.momentDeleteTitle,
                 icon: Icons.delete_outline_rounded,
                 foregroundColor: context.appTextPalette.error,
@@ -564,7 +562,6 @@ class _MomentCollectionDetailContentState
       danger: true,
       confirmLabel: _isMobile ? mobileConfirmLabel : l10n.momentConfirm,
       dialogKey: _isMobile ? Key('$_keyPrefix-$keySlug-drawer') : null,
-      confirmKey: Key('$_keyPrefix-$keySlug-confirm-button'),
       onConfirm: onConfirm,
       failureFallback: l10n.momentErrorDeleteFailed,
     );

@@ -123,7 +123,6 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
 
   Widget _buildSourcePicker(
     BuildContext context, {
-    required Key fieldKey,
     required String label,
     required String emptyMessage,
     required String? value,
@@ -134,7 +133,6 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
       return Text(emptyMessage, style: context.appText.caption);
     }
     return AppSelectField<String?>(
-      key: fieldKey,
       label: label,
       value: value,
       onChanged: widget.loading
@@ -199,7 +197,6 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
           else ...[
             _buildSourcePicker(
               context,
-              fieldKey: const Key('plugin-bindings-stats-select'),
               label: _l10n.pluginBindingsStatsLabel,
               emptyMessage: _l10n.pluginBindingsNoStatsSource,
               value: _statsSource,
@@ -209,7 +206,6 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
             SizedBox(height: spacing.md),
             _buildSourcePicker(
               context,
-              fieldKey: const Key('plugin-bindings-review-select'),
               label: _l10n.pluginBindingsReviewLabel,
               emptyMessage: _l10n.pluginBindingsNoReviewSource,
               value: _reviewSource,

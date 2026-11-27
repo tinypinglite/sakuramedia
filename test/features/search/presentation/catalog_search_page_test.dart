@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/search/pages/catalog_search_page.dart';
+import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../support/test_api_bundle.dart';
 
@@ -75,21 +77,21 @@ void main() {
           mobile: mobile,
         );
 
-        expect(
-          find.byKey(const Key('catalog-search-page-field')),
-          findsOneWidget,
+        final searchField = find.byType(CatalogSearchField);
+        final searchInput = find.descendant(
+          of: searchField,
+          matching: find.byType(AppTextField),
         );
-        expect(
-          find.byKey(const Key('catalog-search-page-input')),
-          findsOneWidget,
+        final searchSubmit = find.descendant(
+          of: searchField,
+          matching: find.byIcon(Icons.search_rounded),
         );
-        expect(
-          find.byKey(const Key('catalog-search-page-submit')),
-          findsOneWidget,
-        );
+        expect(searchField, findsOneWidget);
+        expect(searchInput, findsOneWidget);
+        expect(searchSubmit, findsOneWidget);
 
         expect(router.canPop(), isFalse);
-        await tester.tap(find.byKey(const Key('catalog-search-page-submit')));
+        await tester.tap(searchSubmit);
         await tester.pumpAndSettle();
         expect(router.canPop(), mobile ? isFalse : isTrue);
         if (!mobile) {
@@ -97,11 +99,8 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await tester.enterText(
-          find.byKey(const Key('catalog-search-page-input')),
-          _movieNumber,
-        );
-        await tester.tap(find.byKey(const Key('catalog-search-page-submit')));
+        await tester.enterText(searchInput, _movieNumber);
+        await tester.tap(searchSubmit);
         await tester.pumpAndSettle();
 
         final queryLocation = AppPaths.search(
@@ -113,11 +112,11 @@ void main() {
           queryLocation,
         );
         expect(
-          find.byKey(const Key('catalog-search-filter-trigger')),
+          find.byIcon(Icons.tune_rounded),
           findsOneWidget,
         );
         expect(
-          find.byKey(const Key('catalog-search-sort-trigger')),
+          find.byIcon(Icons.swap_vert_rounded),
           findsOneWidget,
         );
 

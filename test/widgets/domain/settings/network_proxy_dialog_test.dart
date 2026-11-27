@@ -10,6 +10,7 @@ import 'package:sakuramedia/core/network/network_proxy.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 
 import '../../../support/logged_in_session_store.dart';
@@ -62,21 +63,25 @@ void main() {
     expect(find.byKey(const Key('network-proxy-dialog')), findsOneWidget);
     expect(_fieldText(tester), '127.0.0.1:7890');
 
-    await tester.enterText(
-      find.byKey(const Key('network-proxy-field')),
-      'socks5://127.0.0.1:7890',
+    await tester.enterText(find.byType(AppTextField), 'socks5://127.0.0.1:7890');
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('network-proxy-dialog')),
+        matching: find.text('保存'),
+      ),
     );
-    await tester.tap(find.byKey(const Key('network-proxy-save-button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('network-proxy-dialog')), findsOneWidget);
     expect(store.read(), initial);
 
-    await tester.enterText(
-      find.byKey(const Key('network-proxy-field')),
-      '192.168.2.5:7890',
+    await tester.enterText(find.byType(AppTextField), '192.168.2.5:7890');
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('network-proxy-dialog')),
+        matching: find.text('保存'),
+      ),
     );
-    await tester.tap(find.byKey(const Key('network-proxy-save-button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('network-proxy-dialog')), findsNothing);
@@ -87,8 +92,13 @@ void main() {
 
     await openDialog(tester);
     expect(_fieldText(tester), '192.168.2.5:7890');
-    await tester.enterText(find.byKey(const Key('network-proxy-field')), '');
-    await tester.tap(find.byKey(const Key('network-proxy-save-button')));
+    await tester.enterText(find.byType(AppTextField), '');
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('network-proxy-dialog')),
+        matching: find.text('保存'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('network-proxy-dialog')), findsNothing);
@@ -112,11 +122,13 @@ void main() {
 
     expect(find.byKey(const Key('network-proxy-sheet')), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('network-proxy-field')),
-      'http://[::1]:7890',
+    await tester.enterText(find.byType(AppTextField), 'http://[::1]:7890');
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('network-proxy-sheet')),
+        matching: find.text('保存'),
+      ),
     );
-    await tester.tap(find.byKey(const Key('network-proxy-save-button')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('network-proxy-sheet')), findsNothing);
@@ -127,7 +139,7 @@ void main() {
 String _fieldText(WidgetTester tester) {
   final editable = tester.widget<EditableText>(
     find.descendant(
-      of: find.byKey(const Key('network-proxy-field')),
+      of: find.byType(AppTextField),
       matching: find.byType(EditableText),
     ),
   );

@@ -161,8 +161,6 @@ class _MultiVersionMoviesSectionState
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: Key('$keyPrefix-version-delete-dialog-${item.id}'),
-      confirmKey: Key('$keyPrefix-version-delete-confirm-${item.id}'),
-      cancelKey: Key('$keyPrefix-version-delete-cancel-${item.id}'),
       onConfirm: () => ref.read(provider.notifier).deleteVersion(item),
       failureFallback: l10n.mediaListVersionsDeleteFailed,
     );
@@ -375,9 +373,7 @@ class _MultiVersionMoviesSectionState
           )
         : AppGlassListHeader(
             leading: AppGlassFilterPopover(
-              panelKey: Key('$keyPrefix-versions-filter-panel'),
               footerBuilder: (context, close) => _filterFooter(),
-              triggerKey: Key('$keyPrefix-versions-filter'),
               label: filterLabel,
               tooltip: l10n.mediaListVersionsFilterTitle,
               info: <Widget>[
@@ -413,7 +409,6 @@ class _MultiVersionMoviesSectionState
           ? _selection.buildHeader(
               context,
               mobile: mobile,
-              keyBase: _selectionKeyBase,
               selectedCount: selectedCount,
               onDeleteSelected: () => _deleteSelected(groups),
             )

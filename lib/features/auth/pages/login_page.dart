@@ -682,7 +682,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     required double height,
   }) {
     return AppTextField(
-      fieldKey: const Key('login-form-base-url'),
       controller: _baseUrlController,
       focusNode: _baseUrlFocusNode,
       label: l10n.loginServerAddress,
@@ -724,7 +723,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     required double height,
   }) {
     return AppTextField(
-      fieldKey: const Key('login-form-username'),
       controller: _usernameController,
       focusNode: _usernameFocusNode,
       label: l10n.loginUsername,
@@ -751,7 +749,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     required double height,
   }) {
     return AppTextField(
-      fieldKey: const Key('login-form-password'),
       controller: _passwordController,
       focusNode: _passwordFocusNode,
       label: l10n.loginPassword,

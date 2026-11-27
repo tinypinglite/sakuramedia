@@ -392,7 +392,6 @@ class _PluginSettingsFormState extends State<PluginSettingsForm> {
     ].join(l10n.hintSeparator);
     if (field['format'] == 'password' || field['writeOnly'] == true) {
       return AppPasswordField(
-        fieldKey: key,
         controller: controller,
         label: title,
         helperText: helper.isEmpty ? null : helper,
@@ -403,7 +402,6 @@ class _PluginSettingsFormState extends State<PluginSettingsForm> {
     }
     final multiline = list || field['x-multiline'] == true;
     return AppTextField(
-      fieldKey: key,
       controller: controller,
       label: title,
       helperText: helper.isEmpty ? null : helper,

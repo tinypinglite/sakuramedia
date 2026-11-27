@@ -47,8 +47,6 @@ void main() {
       home: Scaffold(
         body: AppMobileSelectionHeader(
           selectionLabel: '已选 2 项',
-          exitKey: const Key('selection-exit'),
-          selectAllKey: const Key('selection-all'),
           onExitSelection: () => exitCount++,
           onToggleAll: () => toggleAllCount++,
         ),
@@ -57,8 +55,8 @@ void main() {
       physicalSize: const Size(360, 300),
     );
 
-    await tester.tap(find.byKey(const Key('selection-exit')));
-    await tester.tap(find.byKey(const Key('selection-all')));
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byIcon(Icons.select_all_rounded));
 
     expect(exitCount, 1);
     expect(toggleAllCount, 1);

@@ -18,7 +18,6 @@ import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 class AppTextField extends StatefulWidget {
   const AppTextField({
     super.key,
-    this.fieldKey,
     this.controller,
     this.focusNode,
     this.hintText,
@@ -39,15 +38,12 @@ class AppTextField extends StatefulWidget {
     this.autovalidateMode,
     this.maxLines = 1,
     this.minLines,
-    this.isDense = true,
     this.contentPadding,
     this.borderRadius,
     this.style,
     this.height,
     this.glassTone = AppGlassTone.standard,
   });
-
-  final Key? fieldKey;
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -69,7 +65,6 @@ class AppTextField extends StatefulWidget {
   final AutovalidateMode? autovalidateMode;
   final int? maxLines;
   final int? minLines;
-  final bool isDense;
 
   /// 覆盖默认内容内边距；用于塞进固定高度顶栏等紧凑场景。
   final EdgeInsetsGeometry? contentPadding;
@@ -177,9 +172,7 @@ class _AppTextFieldState extends State<AppTextField> {
         widget.contentPadding ??
         EdgeInsets.symmetric(
           horizontal: formTokens.fieldHorizontalPadding,
-          vertical:
-              formTokens.fieldVerticalPadding +
-              (widget.isDense ? 0 : context.appSpacing.xs),
+          vertical: formTokens.fieldVerticalPadding,
         );
     final iconSpacing = widget.tightSuffix
         ? context.appSpacing.xs
@@ -257,7 +250,6 @@ class _AppTextFieldState extends State<AppTextField> {
         }
 
         Widget glassField = AppSurface(
-          key: widget.fieldKey,
           role: role,
           height: widget.height,
           borderRadius: borderRadius,

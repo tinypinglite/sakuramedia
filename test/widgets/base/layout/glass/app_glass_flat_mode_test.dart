@@ -31,7 +31,6 @@ void main() {
       Form(
         key: formKey,
         child: AppTextField(
-          fieldKey: const Key('flat-text-field'),
           controller: controller,
           height: 40,
           validator: (value) =>
@@ -41,7 +40,7 @@ void main() {
     );
 
     expect(formKey.currentState!.validate(), isFalse);
-    await tester.enterText(find.byKey(const Key('flat-text-field')), '扁平输入');
+    await tester.enterText(find.byType(AppTextField), '扁平输入');
     await tester.pump();
 
     expect(controller.text, '扁平输入');
@@ -243,11 +242,8 @@ void main() {
     await _pump(
       tester,
       AppGlassFilterPopover(
-        panelKey: const Key('flat-layout-filter-panel'),
-        triggerKey: const Key('flat-layout-filter-trigger'),
         label: '筛选',
         scrollable: true,
-        scrollViewKey: const Key('flat-layout-filter-scroll'),
         panelBuilder: (context) => LayoutBuilder(
           builder: (context, constraints) => SizedBox(
             key: const Key('flat-layout-filter-content'),
@@ -258,10 +254,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('flat-layout-filter-trigger')));
+    await tester.tap(find.text('筛选'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('flat-layout-filter-panel')), findsOneWidget);
     expect(find.byKey(const Key('flat-layout-filter-content')), findsOneWidget);
     expect(
       tester
@@ -276,11 +271,8 @@ void main() {
     await _pump(
       tester,
       AppGlassFilterPopover(
-        panelKey: const Key('flat-movie-filter-panel'),
-        triggerKey: const Key('flat-movie-filter-trigger'),
         label: '筛选',
         scrollable: true,
-        scrollViewKey: const Key('flat-movie-filter-scroll'),
         panelBuilder: (context) => MovieFilterSectionGroup(
           filterState: const MovieFilterState(),
           onChanged: (_) {},
@@ -297,11 +289,11 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byKey(const Key('flat-movie-filter-trigger')));
+    await tester.tap(find.text('筛选'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('flat-movie-filter-panel')), findsOneWidget);
-    expect(find.byKey(const Key('movie-filter-year-all')), findsOneWidget);
+    expect(find.byType(MovieFilterSectionGroup), findsOneWidget);
+    expect(find.byType(AppGlassFilterPopover), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

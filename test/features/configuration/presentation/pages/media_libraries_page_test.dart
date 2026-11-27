@@ -4,6 +4,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/media_libraries_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -48,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('media-library-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '名称'), findsOneWidget);
     expect(find.text('新增媒体库'), findsWidgets);
     expect(bundle.adapter.hitCount('GET', '/media-libraries'), 1);
     expect(bundle.adapter.hitCount('GET', '/media-libraries/providers'), 1);
@@ -85,11 +86,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('media-library-name-field')), findsOneWidget);
-    expect(
-      find.byKey(const Key('mobile-media-library-submit-button')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(AppTextField, '名称'), findsOneWidget);
+    expect(find.text('保存'), findsOneWidget);
     expect(bundle.adapter.hitCount('GET', '/media-libraries'), 1);
     expect(bundle.adapter.hitCount('GET', '/media-libraries/providers'), 1);
     expect(tester.takeException(), isNull);

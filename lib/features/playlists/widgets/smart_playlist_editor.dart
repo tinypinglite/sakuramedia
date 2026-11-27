@@ -224,7 +224,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           ? l10n.smartPlaylistEditTitle
           : l10n.smartPlaylistCreateTitle,
       body: _buildBody(context, l10n),
-      submitKey: const Key('smart-playlist-editor-submit'),
       submitLabel: _isEditing ? l10n.commonSave : l10n.playlistCreateAction,
       isSubmitting: _isSubmitting,
       onSubmit: _submit,
@@ -363,7 +362,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         spacing: spacing.sm,
         children: [
           AppTextField(
-            fieldKey: const Key('smart-playlist-name-field'),
             controller: _nameController,
             label: l10n.smartPlaylistNameLabel,
             hintText: l10n.smartPlaylistNameHint,
@@ -374,7 +372,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
                 : null,
           ),
           AppTextField(
-            fieldKey: const Key('smart-playlist-description-field'),
             controller: _descriptionController,
             hintText: l10n.playlistDescriptionHint,
             enabled: !_isSubmitting,

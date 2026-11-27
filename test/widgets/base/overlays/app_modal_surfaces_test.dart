@@ -125,30 +125,26 @@ void main() {
     await _pumpGlassFilterPopover(
       tester,
       AppGlassFilterPopover(
-        panelKey: const Key('glass-filter-panel'),
-        triggerKey: const Key('glass-filter-trigger'),
         label: '全部',
         isDefault: false,
         onOpened: () => opened++,
-        resetKey: const Key('glass-filter-reset'),
         onReset: () => resets++,
         panelBuilder: (_) =>
             const Text('筛选内容', key: Key('glass-filter-content')),
       ),
     );
 
-    await tester.tap(find.byKey(const Key('glass-filter-trigger')));
+    await tester.tap(find.text('全部'));
     await tester.pumpAndSettle();
 
     expect(opened, 1);
-    expect(find.byKey(const Key('glass-filter-panel')), findsOneWidget);
     expect(find.byKey(const Key('glass-filter-content')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('glass-filter-reset')));
+    await tester.tap(find.text('重置'));
     await tester.pumpAndSettle();
 
     expect(resets, 1);
-    expect(find.byKey(const Key('glass-filter-panel')), findsOneWidget);
+    expect(find.byKey(const Key('glass-filter-content')), findsOneWidget);
   });
 
   testWidgets('glass filter popover scrolls and custom footer can close it', (
@@ -157,11 +153,8 @@ void main() {
     await _pumpGlassFilterPopover(
       tester,
       AppGlassFilterPopover(
-        panelKey: const Key('scroll-filter-panel'),
-        triggerKey: const Key('scroll-filter-trigger'),
         label: '筛选',
         scrollable: true,
-        scrollViewKey: const Key('scroll-filter-view'),
         panelBuilder: (_) =>
             const SizedBox(key: Key('scroll-filter-content'), height: 1200),
         footerBuilder: (context, close) => TextButton(
@@ -172,27 +165,24 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('scroll-filter-trigger')));
+    await tester.tap(find.text('筛选'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('scroll-filter-panel')), findsOneWidget);
-    expect(find.byKey(const Key('scroll-filter-view')), findsOneWidget);
+    expect(find.byKey(const Key('scroll-filter-content')), findsOneWidget);
 
-    await tester.drag(
-      find.byKey(const Key('scroll-filter-view')),
-      const Offset(0, -180),
-    );
+    final scrollableFinder = find
+        .ancestor(
+          of: find.byKey(const Key('scroll-filter-content')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(scrollableFinder, const Offset(0, -180));
     await tester.pumpAndSettle();
-    final scrollable = tester.state<ScrollableState>(
-      find.descendant(
-        of: find.byKey(const Key('scroll-filter-view')),
-        matching: find.byType(Scrollable),
-      ),
-    );
+    final scrollable = tester.state<ScrollableState>(scrollableFinder);
     expect(scrollable.position.pixels, greaterThan(0));
 
     await tester.tap(find.byKey(const Key('scroll-filter-close')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('scroll-filter-panel')), findsNothing);
+    expect(find.byKey(const Key('scroll-filter-content')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -200,17 +190,14 @@ void main() {
     await _pumpGlassFilterPopover(
       tester,
       AppGlassFilterPopover(
-        panelKey: const Key('empty-filter-panel'),
-        triggerKey: const Key('empty-filter-trigger'),
         label: '筛选',
         panelBuilder: (_) => const SizedBox.shrink(),
       ),
     );
 
-    await tester.tap(find.byKey(const Key('empty-filter-trigger')));
+    await tester.tap(find.text('筛选'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('empty-filter-panel')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -13,7 +13,6 @@ class VideoCollectionPickerField extends StatelessWidget {
     required this.onTap,
     this.onCreate,
     this.enabled = true,
-    this.fieldKey,
     this.createButtonKey,
   });
 
@@ -22,7 +21,6 @@ class VideoCollectionPickerField extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onCreate;
   final bool enabled;
-  final Key? fieldKey;
   final Key? createButtonKey;
 
   @override
@@ -51,7 +49,6 @@ class VideoCollectionPickerField extends StatelessWidget {
         ),
         SizedBox(height: formTokens.labelGap),
         AppInteractiveSurface(
-          key: fieldKey,
           enabled: enabled,
           onTap: enabled ? onTap : null,
           focusRingRadius: context.appRadius.smBorder,

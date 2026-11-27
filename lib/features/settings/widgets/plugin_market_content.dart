@@ -82,9 +82,7 @@ class PluginMarketContent extends ConsumerWidget {
             ]
           : const <AppNoticeStat>[],
     );
-    final search = PluginMarketSearchField(
-      fieldKey: Key('$prefix-search-field'),
-    );
+    const search = PluginMarketSearchField();
 
     Widget body;
     if (error != null) {
@@ -217,9 +215,7 @@ class PluginMarketContent extends ConsumerWidget {
 
 /// 插件市场搜索框：输入内容直接写入市场 provider 的关键词。
 class PluginMarketSearchField extends ConsumerStatefulWidget {
-  const PluginMarketSearchField({super.key, required this.fieldKey});
-
-  final Key fieldKey;
+  const PluginMarketSearchField({super.key});
 
   @override
   ConsumerState<PluginMarketSearchField> createState() =>
@@ -248,7 +244,6 @@ class _PluginMarketSearchFieldState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppTextField(
-      fieldKey: widget.fieldKey,
       controller: _controller,
       hintText: l10n.pluginMarketSearchHint,
       prefix: Icon(

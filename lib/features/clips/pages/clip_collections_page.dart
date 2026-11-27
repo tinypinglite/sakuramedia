@@ -99,9 +99,6 @@ class _ClipCollectionsContentState
           ? const Key('mobile-clip-collection-delete-drawer')
           : null,
       confirmLabel: l10n.commonDelete,
-      confirmKey: widget.mobile
-          ? const Key('mobile-clip-collection-delete-confirm-button')
-          : const Key('clip-collection-delete-confirm-button'),
     );
     if (!mounted || !confirmed) return;
     try {

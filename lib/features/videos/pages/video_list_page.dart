@@ -179,11 +179,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       danger: true,
       confirmLabel: l10n.commonDelete,
       dialogKey: widget.mobile ? const Key('mobile-video-delete-drawer') : null,
-      confirmKey: Key(
-        widget.mobile
-            ? 'mobile-video-delete-confirm-button'
-            : 'video-delete-confirm-button',
-      ),
       onConfirm: () => ref.read(videosApiProvider).deleteVideo(video.id),
       failureFallback: l10n.videoDeleteFailed,
     );
@@ -235,11 +230,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       dialogKey: widget.mobile
           ? const Key('mobile-videos-batch-delete-drawer')
           : null,
-      confirmKey: Key(
-        widget.mobile
-            ? 'mobile-videos-batch-delete-confirm-button'
-            : 'videos-batch-delete-confirm-button',
-      ),
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(operation: BatchOperationType.videoDelete, ids: ids);
@@ -477,14 +467,12 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           ? const <AppGlassSelectionAction>[]
           : <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: const Key('videos-batch-add-collection-button'),
                 icon: Icons.playlist_add_rounded,
                 label: l10n.videoAddToCollection,
                 isLoading: submitting && hasSelection,
                 onTap: enabled ? _batchAddToCollection : null,
               ),
               AppGlassSelectionAction(
-                key: const Key('videos-batch-delete-button'),
                 icon: Icons.delete_outline_rounded,
                 label: l10n.commonDelete,
                 foregroundColor: hasSelection
@@ -521,13 +509,9 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           ),
         ),
         VideoSortMenuButton(
-          triggerKey: const Key('mobile-pornbox-sort-trigger'),
-          drawerKey: const Key('mobile-pornbox-sort-drawer'),
-          keyPrefix: 'mobile-pornbox',
           filterState: filter,
           onChanged: _applyFilter,
           useDrawer: true,
-          iconOnly: true,
         ),
         AppGlassIconButton(
           key: const Key('mobile-pornbox-create-collection-button'),

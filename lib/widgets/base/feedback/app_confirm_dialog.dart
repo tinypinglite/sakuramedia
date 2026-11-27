@@ -14,8 +14,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 /// `if (!confirmed) return;`）。
 ///
 /// - [danger] 为 `true` 时确认按钮用危险红色（删除类不可恢复操作）。
-/// - [dialogKey] / [confirmKey] / [cancelKey] 用于沿用各处既有的测试 key；
-///   drawer 分支下 [dialogKey] 透传为 `drawerKey`。
+/// - [dialogKey] 用于沿用各处既有的测试 key；drawer 分支下透传为 `drawerKey`。
 /// - [extraContent] 在正文与按钮之间插入自定义内容（如带 key 的路径文本），
 ///   `null` 时不渲染。
 /// - [variant] 决定壳体；默认 [AppAdaptiveModalVariant.auto]。
@@ -33,8 +32,6 @@ Future<bool> showAppConfirmDialog(
   String? cancelLabel,
   bool danger = false,
   Key? dialogKey,
-  Key? confirmKey,
-  Key? cancelKey,
   Widget? extraContent,
   AppAdaptiveModalVariant variant = AppAdaptiveModalVariant.auto,
   Future<void> Function()? onConfirm,
@@ -47,8 +44,6 @@ Future<bool> showAppConfirmDialog(
     confirmLabel: confirmLabel ?? l10n.baseConfirm,
     cancelLabel: cancelLabel ?? l10n.commonCancel,
     danger: danger,
-    confirmKey: confirmKey,
-    cancelKey: cancelKey,
     extraContent: extraContent,
     onConfirm: onConfirm,
     failureFallback: failureFallback ?? l10n.baseActionFailed,
@@ -74,8 +69,6 @@ class _ConfirmBody extends StatefulWidget {
     required this.confirmLabel,
     required this.cancelLabel,
     required this.danger,
-    required this.confirmKey,
-    required this.cancelKey,
     required this.extraContent,
     required this.onConfirm,
     required this.failureFallback,
@@ -86,8 +79,6 @@ class _ConfirmBody extends StatefulWidget {
   final String confirmLabel;
   final String cancelLabel;
   final bool danger;
-  final Key? confirmKey;
-  final Key? cancelKey;
   final Widget? extraContent;
   final Future<void> Function()? onConfirm;
   final String failureFallback;
@@ -162,8 +153,6 @@ class _ConfirmBodyState extends State<_ConfirmBody> {
           ),
           SizedBox(height: spacing.xl),
           AppModalActionRow(
-            cancelKey: widget.cancelKey,
-            submitKey: widget.confirmKey,
             cancelLabel: widget.cancelLabel,
             submitLabel: widget.confirmLabel,
             isSubmitting: _isConfirming,

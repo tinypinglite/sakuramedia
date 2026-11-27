@@ -386,7 +386,6 @@ class _NumericScoreValueState extends State<_NumericScoreValue> {
             width: 36,
             height: 28,
             child: AppTextField(
-              fieldKey: Key('movie-rating-score-${widget.dimension.id}-field'),
               controller: _controller,
               focusNode: _focusNode,
               keyboardType: TextInputType.number,

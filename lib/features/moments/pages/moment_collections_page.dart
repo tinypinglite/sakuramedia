@@ -86,7 +86,6 @@ class _MomentCollectionsContentState
       message: l10n.momentCollectionDeleteMessage(name),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      confirmKey: const Key('moment-collection-delete-confirm-button'),
     );
     if (!mounted || !confirmed) {
       return;

@@ -87,7 +87,6 @@ class _VideoImportDialogState extends ConsumerState<VideoImportDialog> {
     return MediaImportDialogShell(
       title: l10n.videoImportTitle,
       submitLabel: l10n.videoImportStart,
-      submitKey: const Key('video-import-submit-button'),
       allowFileSource: true,
       browserHeight: _videoImportBrowserHeight,
       extraFieldBuilder: (context, _) =>
@@ -124,7 +123,6 @@ class _VideoImportDialogState extends ConsumerState<VideoImportDialog> {
       valueLabel: selectedName,
       onTap: _pickCollection,
       onCreate: _createCollection,
-      fieldKey: const Key('video-import-collection-field'),
       createButtonKey: const Key('video-import-create-collection-button'),
     );
   }

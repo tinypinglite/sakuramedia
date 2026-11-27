@@ -102,7 +102,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('plugin-settings-dialog')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('plugin-settings-save-button')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('plugin-settings-dialog')),
+        matching: find.text('保存'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('plugin-restart-notice-dialog')),
@@ -175,7 +180,12 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byKey(const Key('plugin-settings-save-button')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('mobile-plugin-settings-drawer-demo_plugin')),
+        matching: find.text('保存'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(

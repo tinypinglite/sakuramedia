@@ -17,13 +17,8 @@ class AppFilterRangeSection extends StatefulWidget {
     required this.minLabel,
     required this.maxLabel,
     this.divisions,
-    this.onChanged,
     this.onChangeEnd,
     this.enabled = true,
-    this.sliderKey,
-    this.titleKey,
-    this.valueLabelKey,
-    this.semanticFormatter,
   });
 
   final String title;
@@ -34,15 +29,8 @@ class AppFilterRangeSection extends StatefulWidget {
   final String minLabel;
   final String maxLabel;
   final int? divisions;
-
-  /// 拖动中的回调；只用于外部需要同步预览时，筛选请求应放在 [onChangeEnd]。
-  final ValueChanged<RangeValues>? onChanged;
   final ValueChanged<RangeValues>? onChangeEnd;
   final bool enabled;
-  final Key? sliderKey;
-  final Key? titleKey;
-  final Key? valueLabelKey;
-  final String Function(double value)? semanticFormatter;
 
   @override
   State<AppFilterRangeSection> createState() => _AppFilterRangeSectionState();
@@ -82,10 +70,6 @@ class _AppFilterRangeSectionState extends State<AppFilterRangeSection> {
   }
 
   String _formatSemanticValue(double value) {
-    final formatter = widget.semanticFormatter;
-    if (formatter != null) {
-      return formatter(value);
-    }
     return value == value.roundToDouble()
         ? value.toStringAsFixed(0)
         : value.toStringAsFixed(1);
@@ -103,13 +87,11 @@ class _AppFilterRangeSectionState extends State<AppFilterRangeSection> {
           children: [
             Text(
               widget.title,
-              key: widget.titleKey,
               style: widget.enabled
                   ? context.appText.body
                   : context.appText.bodyMuted,
             ),
             Text(
-              key: widget.valueLabelKey,
               widget.valueLabelBuilder(_values),
               style: widget.enabled
                   ? context.appText.caption
@@ -140,17 +122,13 @@ class _AppFilterRangeSectionState extends State<AppFilterRangeSection> {
             showValueIndicator: ShowValueIndicator.never,
           ),
           child: RangeSlider(
-            key: widget.sliderKey,
             values: _values,
             min: widget.min,
             max: widget.max,
             divisions: widget.divisions,
             semanticFormatterCallback: _formatSemanticValue,
             onChanged: widget.enabled
-                ? (values) {
-                    setState(() => _values = values);
-                    widget.onChanged?.call(values);
-                  }
+                ? (values) => setState(() => _values = values)
                 : null,
             onChangeEnd: widget.enabled ? _apply : null,
           ),

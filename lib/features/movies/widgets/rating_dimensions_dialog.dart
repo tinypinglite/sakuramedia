@@ -311,7 +311,6 @@ class _RatingDimensionsDialogState
         ),
         SizedBox(height: context.appSpacing.sm),
         AppTextField(
-          fieldKey: const Key('rating-dimension-name-field'),
           controller: _nameController,
           hintText: l10n.movieWidgetDimensionNameHint,
         ),

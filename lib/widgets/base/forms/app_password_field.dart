@@ -10,8 +10,6 @@ import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 class AppPasswordField extends StatefulWidget {
   const AppPasswordField({
     super.key,
-    this.fieldKey,
-    this.visibilityButtonKey,
     this.controller,
     this.focusNode,
     this.hintText,
@@ -19,19 +17,14 @@ class AppPasswordField extends StatefulWidget {
     this.helperText,
     this.enabled = true,
     this.validator,
-    this.keyboardType,
     this.textInputAction,
     this.onFieldSubmitted,
     this.onChanged,
     this.autovalidateMode,
     this.showLabel,
     this.hideLabel,
-    this.iconButtonSize = AppIconButtonSize.compact,
-    this.isDense = true,
   });
 
-  final Key? fieldKey;
-  final Key? visibilityButtonKey;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final String? hintText;
@@ -39,15 +32,12 @@ class AppPasswordField extends StatefulWidget {
   final String? helperText;
   final bool enabled;
   final FormFieldValidator<String>? validator;
-  final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onFieldSubmitted;
   final ValueChanged<String>? onChanged;
   final AutovalidateMode? autovalidateMode;
   final String? showLabel;
   final String? hideLabel;
-  final AppIconButtonSize iconButtonSize;
-  final bool isDense;
 
   @override
   State<AppPasswordField> createState() => _AppPasswordFieldState();
@@ -59,12 +49,10 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
   @override
   Widget build(BuildContext context) {
     final l10n = appL10n(context);
-    final actionLabel =
-        _obscure
-            ? (widget.showLabel ?? l10n.baseShowPassword)
-            : (widget.hideLabel ?? l10n.baseHidePassword);
+    final actionLabel = _obscure
+        ? (widget.showLabel ?? l10n.baseShowPassword)
+        : (widget.hideLabel ?? l10n.baseHidePassword);
     return AppTextField(
-      fieldKey: widget.fieldKey,
       controller: widget.controller,
       focusNode: widget.focusNode,
       hintText: widget.hintText,
@@ -73,26 +61,20 @@ class _AppPasswordFieldState extends State<AppPasswordField> {
       enabled: widget.enabled,
       obscureText: _obscure,
       validator: widget.validator,
-      keyboardType: widget.keyboardType,
       textInputAction: widget.textInputAction,
       onFieldSubmitted: widget.onFieldSubmitted,
       onChanged: widget.onChanged,
       autovalidateMode: widget.autovalidateMode,
-      isDense: widget.isDense,
       suffix: AppIconButton(
-        key: widget.visibilityButtonKey,
         tooltip: actionLabel,
         semanticLabel: actionLabel,
-        size: widget.iconButtonSize,
+        size: AppIconButtonSize.compact,
         icon: Icon(
           _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
         ),
-        onPressed:
-            widget.enabled
-                ? () => setState(() {
-                  _obscure = !_obscure;
-                })
-                : null,
+        onPressed: widget.enabled
+            ? () => setState(() => _obscure = !_obscure)
+            : null,
       ),
     );
   }

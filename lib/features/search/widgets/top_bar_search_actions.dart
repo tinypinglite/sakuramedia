@@ -3,13 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
-import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_top_bar_glass_search_field.dart';
 
@@ -113,39 +114,50 @@ class _TopBarSearchActionsState extends ConsumerState<TopBarSearchActions> {
     final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
     final searchField = widget.glass
         ? AppTopBarGlassSearchField(
-            key: const Key('topbar-search-field'),
-            fieldKey: const Key('topbar-search-input'),
-            imageSearchButtonKey: const Key('topbar-search-image'),
-            textImageSearchButtonKey: const Key('topbar-search-text-image'),
             controller: _controller,
             focusNode: _focusNode,
             hintText: l10n.shellSearchHintExample,
             onSubmitted: (_) => _submit(),
-            showImageSearchButton: imageSearchEnabled,
-            showTextImageSearchButton: imageSearchEnabled,
-            onImageSearchTap: _pickAndOpenImageSearch,
-            onTextImageSearchTap: _openTextImageSearch,
+            onImageSearchTap: imageSearchEnabled
+                ? _pickAndOpenImageSearch
+                : null,
+            onTextImageSearchTap: imageSearchEnabled
+                ? _openTextImageSearch
+                : null,
           )
-        : CatalogSearchField(
-            key: const Key('topbar-search-field'),
-            fieldKey: const Key('topbar-search-input'),
-            imageSearchButtonKey: const Key('topbar-search-image'),
-            textImageSearchButtonKey: const Key('topbar-search-text-image'),
+        : AppTextField(
             controller: _controller,
             focusNode: _focusNode,
             hintText: l10n.shellSearchHintExample,
+            textInputAction: TextInputAction.search,
+            onFieldSubmitted: (_) => _submit(),
             tightSuffix: true,
             contentPadding: EdgeInsets.symmetric(
               horizontal: context.appFormTokens.fieldHorizontalPadding,
               vertical: _compactSearchFieldVerticalPadding,
             ),
             borderRadius: context.appRadius.xsBorder,
-            showSearchButton: false,
-            showImageSearchButton: imageSearchEnabled,
-            showTextImageSearchButton: imageSearchEnabled,
-            onSubmitted: (_) => _submit(),
-            onImageSearchTap: _pickAndOpenImageSearch,
-            onTextImageSearchTap: _openTextImageSearch,
+            suffix: imageSearchEnabled
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIconButton(
+                        tooltip: l10n.widgetSearchTextImageTooltip,
+                        semanticLabel: l10n.widgetSearchTextImageTooltip,
+                        iconColor: context.appTextPalette.primary,
+                        icon: const Icon(Icons.text_fields_rounded),
+                        onPressed: _openTextImageSearch,
+                      ),
+                      AppIconButton(
+                        tooltip: l10n.widgetSearchImageSearchTooltip,
+                        semanticLabel: l10n.widgetSearchImageSearchTooltip,
+                        iconColor: context.appTextPalette.primary,
+                        icon: const Icon(Icons.image_search_outlined),
+                        onPressed: _pickAndOpenImageSearch,
+                      ),
+                    ],
+                  )
+                : null,
           );
 
     return SizedBox(

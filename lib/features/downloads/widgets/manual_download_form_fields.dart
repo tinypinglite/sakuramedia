@@ -142,7 +142,6 @@ class ManualDownloadLinkField extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final link = detectedLink;
     return AppTextField(
-      fieldKey: const Key('manual-download-link-field'),
       controller: controller,
       hintText: compact
           ? l10n.downloadSourceCompactHelper
@@ -351,7 +350,6 @@ class ManualDownloadVideoCollectionField extends ConsumerWidget {
       onTap: onTap,
       onCreate: onCreate,
       enabled: enabled,
-      fieldKey: const Key('manual-download-collection-field'),
       createButtonKey: const Key('manual-download-create-collection-button'),
     );
   }

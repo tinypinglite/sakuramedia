@@ -67,8 +67,6 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
     final confirmed = await showAppConfirmDialog(
       context,
       dialogKey: const Key('invalid-media-batch-delete-dialog'),
-      confirmKey: const Key('invalid-media-batch-delete-confirm-button'),
-      cancelKey: const Key('invalid-media-batch-delete-cancel-button'),
       title: l10n.mediaListInvalidBatchDeleteTitle,
       message: l10n.mediaListInvalidBatchDeleteMessage(mediaIds.length),
       confirmLabel: l10n.commonDelete,
@@ -95,8 +93,6 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: const Key('invalid-media-delete-confirm-dialog'),
-      confirmKey: const Key('invalid-media-delete-confirm-button'),
-      cancelKey: const Key('invalid-media-delete-cancel-button'),
     );
     if (!confirmed || !mounted) return;
     try {
@@ -147,9 +143,7 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
             return AppMobileSelectionHeader(
               key: const Key('invalid-media-selection-header'),
               selectionLabel: l10n.mediaListSelectedItems(selectedCount),
-              exitKey: const Key('invalid-media-exit-selection-button'),
               onExitSelection: exitSelection,
-              selectAllKey: const Key('invalid-media-select-all-button'),
               selectAllTooltip: selectAllLabel,
               onToggleAll: loadedIds.isEmpty
                   ? null
@@ -161,9 +155,6 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
           ]);
           return AppGlassSelectionHeader(
             selectionLabel: l10n.mediaListSelectedRecords(selectedCount),
-            countKey: const Key('invalid-media-selection-count'),
-            selectAllKey: const Key('invalid-media-select-all-button'),
-            exitKey: const Key('invalid-media-exit-selection-button'),
             selectAllLabel: selectAllLabel,
             onToggleAll: loadedIds.isEmpty
                 ? null
@@ -171,7 +162,6 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
             onExitSelection: exitSelection,
             actions: <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: const Key('invalid-media-batch-delete-button'),
                 label: l10n.mediaListBatchDelete(selectedCount),
                 icon: Icons.delete_outline_rounded,
                 foregroundColor: context.appTextPalette.error,

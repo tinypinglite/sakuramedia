@@ -14,7 +14,6 @@ void main() {
         body: AppModalActionRow(
           showCancel: false,
           onSubmit: () => submits++,
-          submitKey: const Key('modal-submit'),
           submitLabel: '保存',
         ),
       ),
@@ -22,7 +21,7 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.tap(find.byKey(const Key('modal-submit')));
+    await tester.tap(find.text('保存'));
     await tester.pump();
 
     expect(submits, 1);

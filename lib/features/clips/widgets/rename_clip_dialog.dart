@@ -58,7 +58,6 @@ class _RenameClipDialogState extends State<RenameClipDialog> {
           Text(l10n.clipRenameTitle, style: context.appText.subtitle),
           SizedBox(height: spacing.md),
           AppTextField(
-            fieldKey: const Key('rename-clip-title-field'),
             controller: _titleController,
             hintText: l10n.clipRenameHint,
             textInputAction: TextInputAction.done,
@@ -66,7 +65,6 @@ class _RenameClipDialogState extends State<RenameClipDialog> {
           ),
           SizedBox(height: spacing.md),
           AppModalActionRow(
-            submitKey: const Key('rename-clip-submit-button'),
             submitLabel: l10n.commonSave,
             showCancel: false,
             equalWidth: isDrawer,

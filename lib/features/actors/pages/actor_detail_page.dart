@@ -192,18 +192,13 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
           ),
           ActorTagFilterMenuButton(
             actorId: widget.actorId,
-            triggerKey: const Key('actor-detail-tag-filter-trigger'),
-            panelKey: const Key('actor-detail-tag-filter-panel'),
             drawerKey: const Key('mobile-actor-detail-tag-filter-drawer'),
             useDrawer: true,
           ),
           MovieSortMenuButton(
-            triggerKey: const Key('actor-detail-sort-trigger'),
-            drawerKey: const Key('mobile-actor-detail-sort-drawer'),
             filterState: filterState,
             onChanged: args.onApply,
             useDrawer: true,
-            iconOnly: true,
           ),
         ],
         filterUpdate: args.filterUpdate,
@@ -213,13 +208,11 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
     }
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('actor-detail-filter-panel'),
         scrollable: true,
         isDefault: !filterState.hasActiveFilters,
         onReset: () => args.onApply(filterState.resetFilters()),
-        triggerKey: const Key('actor-detail-filter-trigger'),
         label: filterState.triggerLabel(l10n),
-        onBeforeOpen: _loadMovieYearsIfNeeded,
+        onOpened: _loadMovieYearsIfNeeded,
         info: [if (showTotal) AppGlassHeaderText(label: totalLabel)],
         panelBuilder: (context) => MovieFilterSectionGroup(
           filterState: filterState,
@@ -236,14 +229,10 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         children: <Widget>[
           ActorTagFilterMenuButton(
             actorId: widget.actorId,
-            triggerKey: const Key('actor-detail-tag-filter-trigger'),
-            panelKey: const Key('actor-detail-tag-filter-panel'),
             drawerKey: const Key('mobile-actor-detail-tag-filter-drawer'),
             glassGrouped: true,
           ),
           MovieSortMenuButton(
-            triggerKey: const Key('actor-detail-sort-trigger'),
-            drawerKey: const Key('mobile-actor-detail-sort-drawer'),
             filterState: filterState,
             onChanged: args.onApply,
             glassGrouped: true,

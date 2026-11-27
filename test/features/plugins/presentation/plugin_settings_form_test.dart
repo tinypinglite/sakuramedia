@@ -12,6 +12,8 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_settings_form.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
+import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 
 import '../../../support/logged_in_session_store.dart';
@@ -233,9 +235,9 @@ void main() {
             'retired': 9,
           },
         );
-        final password = find.byKey(const Key('plugin-setting-password'));
+        final password = find.widgetWithText(AppPasswordField, '密码');
         await tester.enterText(
-          find.byKey(const Key('plugin-setting-name')),
+          find.widgetWithText(AppTextField, '名称 *'),
           '新插件',
         );
         await tester.ensureVisible(password);
@@ -246,14 +248,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('slow').last);
         await tester.pumpAndSettle();
-        final tags = find.byKey(const Key('plugin-setting-nested.tags'));
+        final tags = find.widgetWithText(AppTextField, '标签');
         expect(fieldText(tester, tags), 'AA\nBB');
         await tester.ensureVisible(tags);
         await tester.enterText(tags, 'CC\nDD');
-        final timeout = find.byKey(const Key('plugin-setting-nested.timeout'));
+        final timeout = find.widgetWithText(AppTextField, '超时');
         await tester.ensureVisible(timeout);
         await tester.enterText(timeout, '0');
-        final save = find.byKey(const Key('plugin-settings-save-button'));
+        final save = find.text('保存');
         await tester.tap(save);
         await tester.pumpAndSettle();
         expect(
@@ -316,14 +318,14 @@ void main() {
         },
         settings: {'api_key': 'sk-existing'},
       );
-      final password = find.byKey(const Key('plugin-setting-api_key'));
+      final password = find.widgetWithText(AppPasswordField, 'API 密钥');
       expect(fieldText(tester, password), 'sk-existing');
       bundle.adapter.enqueueJson(
         method: 'PUT',
         path: '/system/plugins/demo_plugin/settings',
         body: {'settings': {}},
       );
-      await tester.tap(find.byKey(const Key('plugin-settings-save-button')));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
       final body =
           bundle.adapter.requests.singleWhere((r) => r.method == 'PUT').body
@@ -366,14 +368,14 @@ void main() {
           },
         },
       );
-      final save = find.byKey(const Key('plugin-settings-save-button'));
+      final save = find.text('保存');
       await tester.tap(save);
       await tester.pumpAndSettle();
-      final password = find.byKey(const Key('plugin-setting-password'));
+      final password = find.widgetWithText(AppPasswordField, '密码');
       await tester.ensureVisible(password);
       await tester.enterText(password, '');
       await tester.pumpAndSettle();
-      final timeout = find.byKey(const Key('plugin-setting-nested.timeout'));
+      final timeout = find.widgetWithText(AppTextField, '超时');
       await tester.ensureVisible(timeout);
       await tester.enterText(timeout, '60');
       bundle.adapter.enqueueJson(
@@ -402,10 +404,10 @@ void main() {
         schema: actorSchema(),
         settings: {'retry_days': 5},
       );
-      final retry = find.byKey(const Key('plugin-setting-retry_days'));
+      final retry = find.widgetWithText(AppTextField, '重试间隔（天）');
       expect(fieldText(tester, retry), '5');
       expect(
-        fieldText(tester, find.byKey(const Key('plugin-setting-max_attempts'))),
+        fieldText(tester, find.widgetWithText(AppTextField, '最大尝试次数')),
         '3',
       );
       await tester.enterText(retry, '7');
@@ -419,7 +421,7 @@ void main() {
         path: '/system/plugins/demo_plugin/settings',
         body: {'settings': {}},
       );
-      await tester.tap(find.byKey(const Key('plugin-settings-save-button')));
+      await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
       expect(
         bundle.adapter.requests.singleWhere((r) => r.method == 'PUT').body,
@@ -442,8 +444,8 @@ void main() {
           mobile: mobile,
           schema: actorSchema(),
         );
-        final retry = find.byKey(const Key('plugin-setting-retry_days'));
-        final save = find.byKey(const Key('plugin-settings-save-button'));
+        final retry = find.widgetWithText(AppTextField, '重试间隔（天）');
+        final save = find.text('保存');
         for (final invalid in ['0', '366', '1.5', '']) {
           await tester.ensureVisible(retry);
           await tester.enterText(retry, invalid);
@@ -489,7 +491,7 @@ void main() {
         'custom': {'a': 1},
       },
     );
-    final jsonField = find.byKey(const Key('plugin-settings-json-field'));
+    final jsonField = find.widgetWithText(AppTextField, '配置内容（JSON）');
     await tester.enterText(jsonField, '{"custom":{"a":2}}');
     bundle.adapter.enqueueJson(
       method: 'PUT',
@@ -514,17 +516,20 @@ void main() {
       body: {'settings': {}},
     );
 
-    await tester.tap(find.byKey(const Key('plugin-settings-save-button')));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('plugin-settings-save-button')), findsNothing);
+    expect(find.text('保存'), findsNothing);
     expect(
       find.byKey(const Key('plugin-restart-notice-dialog')),
       findsOneWidget,
     );
 
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('稍后'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('plugin-restart-notice-dialog')), findsNothing);

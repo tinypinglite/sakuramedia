@@ -19,9 +19,8 @@ class AppBottomFormSheet extends StatefulWidget {
     required this.title,
     this.subtitle,
     required this.body,
-    required this.submitKey,
-    required this.isSubmitting,
     required this.onSubmit,
+    this.isSubmitting = false,
     this.submitLabel,
     this.submitDisabled = false,
     this.dismissController,
@@ -34,7 +33,6 @@ class AppBottomFormSheet extends StatefulWidget {
     required this.title,
     required this.body,
     required this.onSubmit,
-    this.submitKey,
     this.isSubmitting = false,
     this.submitDisabled = false,
     this.submitLabel,
@@ -47,7 +45,6 @@ class AppBottomFormSheet extends StatefulWidget {
   final String title;
   final String? subtitle;
   final Widget body;
-  final Key? submitKey;
   final String? submitLabel;
 
   /// 驱动提交按钮的 spinner，并在提交期间锁定弹层，避免误关。
@@ -142,7 +139,6 @@ class _AppBottomFormSheetState extends State<AppBottomFormSheet> {
     final spacing = context.appSpacing;
     final actionRow = AppModalActionRow(
       submitLabel: widget.submitLabel ?? l10n.commonSave,
-      submitKey: widget.submitKey,
       isSubmitting: widget.isSubmitting,
       submitDisabled: widget.isSubmitting || widget.submitDisabled,
       extraAction: widget.extraAction,

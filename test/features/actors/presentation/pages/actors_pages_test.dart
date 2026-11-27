@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/actors/pages/actors_page.dart';
+import 'package:sakuramedia/features/actors/widgets/actor_list_controls.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
@@ -69,7 +70,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('actors-search-toggle')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('actors-search-field')), '三上');
+    await tester.enterText(find.byType(ActorListSearchField), '三上');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
@@ -77,7 +78,12 @@ void main() {
     expect(searchRequest.uri.queryParameters['query'], '三上');
     expect(searchRequest.uri.queryParameters.containsKey('sort'), isFalse);
 
-    await tester.tap(find.byKey(const Key('actors-search-clear')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ActorListSearchField),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(
@@ -120,10 +126,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('mobile-actors-search-toggle')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('mobile-actors-search-field')),
-      '三上',
-    );
+    await tester.enterText(find.byType(ActorListSearchField), '三上');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 

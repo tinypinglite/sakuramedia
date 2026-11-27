@@ -35,7 +35,6 @@ class DirectoryPickerDialog extends StatelessWidget {
     return MediaImportDialogShell(
       title: l10n.mediaImportPickerTitle,
       submitLabel: l10n.mediaImportPickerSubmitAction,
-      submitKey: const Key('media-import-picker-submit-button'),
       onSubmit: (submission) {
         Navigator.of(context).pop(
           MediaImportRequest(

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_picker_header.dart';
 import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 
@@ -95,8 +96,6 @@ void main() {
         body: AppPickerHeader(
           title: '选择合集',
           searchController: controller,
-          searchFieldKey: const Key('picker-search'),
-          clearSearchKey: const Key('picker-search-clear'),
           onSearchChanged: changes.add,
         ),
       ),
@@ -104,12 +103,12 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.enterText(find.byKey(const Key('picker-search')), '周末');
+    await tester.enterText(find.byType(AppGlassSearchField), '周末');
     await tester.pump();
     expect(controller.text, '周末');
     expect(changes, contains('周末'));
 
-    await tester.tap(find.byKey(const Key('picker-search-clear')));
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
     expect(controller.text, isEmpty);
     expect(changes.last, isEmpty);
@@ -124,8 +123,6 @@ void main() {
       home: Scaffold(
         body: AppPickerHeader(
           searchController: controller,
-          searchFieldKey: const Key('picker-search'),
-          clearSearchKey: const Key('picker-search-clear'),
           onSearchChanged: changes.add,
         ),
       ),
@@ -133,7 +130,7 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.enterText(find.byKey(const Key('picker-search')), 'Alpha');
+    await tester.enterText(find.byType(AppGlassSearchField), 'Alpha');
     await tester.pump();
 
     expect(controller.text, 'Alpha');

@@ -165,7 +165,6 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppTextField(
-                    fieldKey: const Key('media-tag-name-field'),
                     controller: _nameController,
                     label: l10n.mediaTagsNameLabel,
                     hintText: l10n.mediaTagsNameHint,
@@ -177,7 +176,6 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
                   ),
                   SizedBox(height: spacing.lg),
                   AppTextField(
-                    fieldKey: const Key('media-tag-include-terms-field'),
                     controller: _includeController,
                     label: l10n.mediaTagsIncludeTermsLabel,
                     hintText: l10n.mediaTagsIncludeTermsHint,
@@ -192,7 +190,6 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
                   ),
                   SizedBox(height: spacing.lg),
                   AppTextField(
-                    fieldKey: const Key('media-tag-exclude-terms-field'),
                     controller: _excludeController,
                     label: l10n.mediaTagsExcludeTermsLabel,
                     hintText: l10n.mediaTagsExcludeTermsHint,
@@ -237,7 +234,6 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
           SizedBox(height: spacing.lg),
           AppModalActionRow(
             submitLabel: l10n.commonSave,
-            submitKey: const Key('media-tag-rule-save'),
             isSubmitting: _isSubmitting,
             showCancel: false,
             equalWidth: AppAdaptiveModalShellScope.maybeIsDrawer(context),

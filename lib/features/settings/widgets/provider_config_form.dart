@@ -143,12 +143,10 @@ class ProviderConfigFormFields extends StatelessWidget {
             isEditing: isEditing,
           )
         : null;
-    final fieldKey = Key('provider-config-field-${field.key}');
     final multiline = field.multiline;
 
     if (field.isSecret) {
       return AppPasswordField(
-        fieldKey: fieldKey,
         controller: fieldController,
         focusNode: fieldFocusNode,
         label: field.label,
@@ -161,7 +159,6 @@ class ProviderConfigFormFields extends StatelessWidget {
     }
 
     return AppTextField(
-      fieldKey: fieldKey,
       controller: fieldController,
       focusNode: fieldFocusNode,
       label: field.label,

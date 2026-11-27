@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
@@ -22,72 +23,41 @@ class AppSortMenuButton<F> extends StatefulWidget {
     required this.fields,
     required this.selectedField,
     required this.fieldLabelBuilder,
-    required this.onFieldChanged,
     required this.selectedDirection,
-    required this.onDirectionChanged,
+    required this.onSortChanged,
     this.directionVisibleWhen,
-    this.allowDefaultOption = false,
     this.defaultOptionLabel,
     this.triggerLabel,
     this.useDrawer = false,
     this.glassGrouped = false,
-    this.iconOnly = false,
-    this.enabled = true,
-    this.triggerKey,
-    this.panelKey,
-    this.drawerKey,
-    this.fieldKeyBuilder,
-    this.directionKeyBuilder,
-    this.defaultOptionKey,
-    this.fieldControlKey,
-    this.directionControlKey,
-    this.closeOnSelect = true,
     this.tooltip,
   });
 
   final List<F> fields;
   final F? selectedField;
   final String Function(F field) fieldLabelBuilder;
-  final ValueChanged<F?> onFieldChanged;
-
   final SortDirection selectedDirection;
-  final ValueChanged<SortDirection> onDirectionChanged;
+
+  /// 为 `null` 时入口不可点（例如女优搜索中按相关度排序）。
+  final void Function(F? field, SortDirection direction, bool fieldChanged)?
+  onSortChanged;
 
   /// 方向分节是否显示；参数是当前字段。为空时始终显示。
   final bool Function(F? field)? directionVisibleWhen;
 
-  /// 是否在字段前渲染「默认」选项；选中时回调 `null`。
-  final bool allowDefaultOption;
+  /// 非空时在字段前渲染默认选项；选中时回调 `field = null`。
   final String? defaultOptionLabel;
 
   /// 完全覆盖自动生成的摘要（一般不需要）。
   final String? triggerLabel;
 
-  /// 移动端传 `true`，点击弹底部抽屉。
+  /// 移动端传 `true`，点击弹底部抽屉（只显示图标）。
   final bool useDrawer;
 
   /// 桌面玻璃入口由调用方放进 [AppGlassHeaderGroup] 时置为 true，避免再包一层
   /// 玻璃分组。
   final bool glassGrouped;
 
-  /// 移动端抽屉入口只显示图标；只在 [useDrawer] 时生效。
-  final bool iconOnly;
-
-  /// 为 false 时入口不可点（例如女优搜索中按相关度排序）。
-  final bool enabled;
-
-  final Key? triggerKey;
-  final Key? panelKey;
-  final Key? drawerKey;
-
-  final Key? Function(F field)? fieldKeyBuilder;
-  final Key? Function(SortDirection direction)? directionKeyBuilder;
-  final Key? defaultOptionKey;
-  final Key? fieldControlKey;
-  final Key? directionControlKey;
-
-  /// 桌面浮层选中后是否自动关闭；移动抽屉始终即时应用且不自动关闭。
-  final bool closeOnSelect;
   final String? tooltip;
 
   @override
@@ -95,6 +65,33 @@ class AppSortMenuButton<F> extends StatefulWidget {
 }
 
 class _AppSortMenuButtonState<F> extends State<AppSortMenuButton<F>> {
+  late final ValueNotifier<AppSortMenuButton<F>> _configNotifier =
+      ValueNotifier<AppSortMenuButton<F>>(widget);
+  bool _drawerOpen = false;
+  bool _syncScheduled = false;
+
+  @override
+  void didUpdateWidget(covariant AppSortMenuButton<F> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_drawerOpen) {
+      _configNotifier.value = widget;
+      return;
+    }
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      if (!mounted) return;
+      _configNotifier.value = widget;
+    });
+  }
+
+  @override
+  void dispose() {
+    _configNotifier.dispose();
+    super.dispose();
+  }
+
   String _label(AppLocalizations l10n) {
     final override = widget.triggerLabel;
     if (override != null) {
@@ -111,63 +108,43 @@ class _AppSortMenuButtonState<F> extends State<AppSortMenuButton<F>> {
         : fieldLabel;
   }
 
-  Future<void> _showDrawer(BuildContext context) {
-    return showAppBottomDrawer<void>(
-      context: context,
-      drawerKey: widget.drawerKey ?? const Key('app-sort-drawer'),
-      maxHeightFactor: 0.75,
-      builder: (_) => _AppSortDrawer<F>(
-        config: widget,
-        onFieldChanged: _applyDrawerField,
-        onDirectionChanged: _applyDrawerDirection,
-      ),
-    );
-  }
-
-  void _applyDrawerField(F? value) {
-    widget.onFieldChanged(value);
-  }
-
-  void _applyDrawerDirection(SortDirection value) {
-    widget.onDirectionChanged(value);
+  Future<void> _showDrawer(BuildContext context) async {
+    _configNotifier.value = widget;
+    _drawerOpen = true;
+    try {
+      await showAppBottomDrawer<void>(
+        context: context,
+        maxHeightFactor: 0.75,
+        builder: (_) => _AppSortDrawer<F>(configListenable: _configNotifier),
+      );
+    } finally {
+      _drawerOpen = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = appL10n(context);
+    final enabled = widget.onSortChanged != null;
     final tooltip =
         widget.tooltip ?? '${l10n.baseSortTooltip} · ${_label(l10n)}';
     if (widget.useDrawer) {
-      if (widget.iconOnly) {
-        return AppGlassIconButton(
-          key: widget.triggerKey,
-          tooltip: tooltip,
-          semanticLabel: tooltip,
-          icon: Icons.swap_vert_rounded,
-          onPressed: widget.enabled ? () => _showDrawer(context) : null,
-        );
-      }
-      return AppGlassHeaderButton(
-        key: widget.triggerKey,
-        icon: Icons.swap_vert_rounded,
-        label: _label(l10n),
-        trailingIcon: Icons.expand_more_rounded,
+      return AppGlassIconButton(
         tooltip: tooltip,
-        enabled: widget.enabled,
-        onTap: widget.enabled ? () => _showDrawer(context) : () {},
+        semanticLabel: tooltip,
+        icon: Icons.swap_vert_rounded,
+        onPressed: enabled ? () => _showDrawer(context) : null,
       );
     }
     return AppGlassPopover(
-      panelKey: widget.panelKey ?? const Key('app-sort-panel'),
       triggerBuilder: (context, toggle) {
         final trigger = AppGlassHeaderButton(
-          key: widget.triggerKey,
           icon: Icons.swap_vert_rounded,
           label: _label(l10n),
           trailingIcon: Icons.expand_more_rounded,
           tooltip: tooltip,
-          enabled: widget.enabled,
-          onTap: widget.enabled ? toggle : () {},
+          enabled: enabled,
+          onTap: enabled ? toggle : () {},
         );
         return widget.glassGrouped
             ? trigger
@@ -177,80 +154,81 @@ class _AppSortMenuButtonState<F> extends State<AppSortMenuButton<F>> {
         fields: widget.fields,
         selectedField: widget.selectedField,
         fieldLabelBuilder: widget.fieldLabelBuilder,
-        onFieldChanged: (value) {
-          widget.onFieldChanged(value);
-          if (widget.closeOnSelect) {
-            close();
-          }
-        },
         selectedDirection: widget.selectedDirection,
-        onDirectionChanged: (value) {
-          widget.onDirectionChanged(value);
-          if (widget.closeOnSelect) {
-            close();
-          }
+        onSortChanged: (field, direction, fieldChanged) {
+          widget.onSortChanged?.call(field, direction, fieldChanged);
+          close();
         },
         directionVisibleWhen: widget.directionVisibleWhen,
-        allowDefaultOption: widget.allowDefaultOption,
         defaultOptionLabel: widget.defaultOptionLabel,
-        fieldKeyBuilder: widget.fieldKeyBuilder,
-        directionKeyBuilder: widget.directionKeyBuilder,
-        defaultOptionKey: widget.defaultOptionKey,
-        fieldControlKey: widget.fieldControlKey,
-        directionControlKey: widget.directionControlKey,
       ),
     );
   }
 }
 
 class _AppSortDrawer<F> extends StatefulWidget {
-  const _AppSortDrawer({
-    required this.config,
-    required this.onFieldChanged,
-    required this.onDirectionChanged,
-  });
+  const _AppSortDrawer({required this.configListenable});
 
-  final AppSortMenuButton<F> config;
-  final ValueChanged<F?> onFieldChanged;
-  final ValueChanged<SortDirection> onDirectionChanged;
+  final ValueListenable<AppSortMenuButton<F>> configListenable;
 
   @override
   State<_AppSortDrawer<F>> createState() => _AppSortDrawerState<F>();
 }
 
 class _AppSortDrawerState<F> extends State<_AppSortDrawer<F>> {
-  late F? _selectedField = widget.config.selectedField;
-  late SortDirection _selectedDirection = widget.config.selectedDirection;
+  late AppSortMenuButton<F> _config = widget.configListenable.value;
+  late F? _selectedField = _config.selectedField;
+  late SortDirection _selectedDirection = _config.selectedDirection;
 
-  void _applyField(F? value) {
-    setState(() => _selectedField = value);
-    widget.onFieldChanged(value);
+  @override
+  void initState() {
+    super.initState();
+    widget.configListenable.addListener(_handleConfigChanged);
   }
 
-  void _applyDirection(SortDirection value) {
-    setState(() => _selectedDirection = value);
-    widget.onDirectionChanged(value);
+  @override
+  void dispose() {
+    widget.configListenable.removeListener(_handleConfigChanged);
+    super.dispose();
+  }
+
+  void _handleConfigChanged() {
+    final nextConfig = widget.configListenable.value;
+    setState(() {
+      if (nextConfig.selectedField != _config.selectedField) {
+        _selectedField = nextConfig.selectedField;
+      }
+      if (nextConfig.selectedDirection != _config.selectedDirection) {
+        _selectedDirection = nextConfig.selectedDirection;
+      }
+      _config = nextConfig;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final config = widget.config;
+    final config = _config;
     return AppMobileFilterDrawerScaffold(
       child: AppGlassSortSection<F>(
         fields: config.fields,
         selectedField: _selectedField,
         fieldLabelBuilder: config.fieldLabelBuilder,
-        onFieldChanged: _applyField,
         selectedDirection: _selectedDirection,
-        onDirectionChanged: _applyDirection,
+        onSortChanged: config.onSortChanged == null
+            ? null
+            : (field, direction, fieldChanged) {
+                setState(() {
+                  _selectedField = field;
+                  _selectedDirection = direction;
+                });
+                widget.configListenable.value.onSortChanged?.call(
+                  field,
+                  direction,
+                  fieldChanged,
+                );
+              },
         directionVisibleWhen: config.directionVisibleWhen,
-        allowDefaultOption: config.allowDefaultOption,
         defaultOptionLabel: config.defaultOptionLabel,
-        fieldKeyBuilder: config.fieldKeyBuilder,
-        directionKeyBuilder: config.directionKeyBuilder,
-        defaultOptionKey: config.defaultOptionKey,
-        fieldControlKey: config.fieldControlKey,
-        directionControlKey: config.directionControlKey,
       ),
     );
   }

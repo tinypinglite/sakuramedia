@@ -180,8 +180,6 @@ class _DesktopConfigurationPageState
       message: l10n.configLeaveUnsavedMessage,
       confirmLabel: l10n.configLeaveConfirm,
       dialogKey: const Key('configuration-advanced-leave-confirm-dialog'),
-      confirmKey: const Key('configuration-advanced-leave-confirm-button'),
-      cancelKey: const Key('configuration-advanced-leave-cancel-button'),
     );
   }
 

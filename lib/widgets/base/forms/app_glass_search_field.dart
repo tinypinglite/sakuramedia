@@ -10,7 +10,6 @@ import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 /// 调用方保留各自的尺寸、焦点和前后缀语义；玻璃质感、字体、高对比度和
 /// 动效统一由 [AppTextField] 提供。
 Widget buildAppGlassSearchField({
-  Key? key,
   required BuildContext context,
   required TextEditingController controller,
   required String placeholder,
@@ -23,7 +22,6 @@ Widget buildAppGlassSearchField({
   AppGlassTone glassTone = AppGlassTone.standard,
 }) {
   return AppTextField(
-    fieldKey: key,
     controller: controller,
     focusNode: focusNode,
     hintText: placeholder,
@@ -48,16 +46,12 @@ class AppGlassSearchField extends StatelessWidget {
     super.key,
     required this.controller,
     required this.hintText,
-    this.fieldKey,
-    this.clearKey,
     this.focusNode,
     this.onChanged,
   });
 
   final TextEditingController controller;
   final String hintText;
-  final Key? fieldKey;
-  final Key? clearKey;
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
 
@@ -69,7 +63,6 @@ class AppGlassSearchField extends StatelessWidget {
       valueListenable: controller,
       builder: (context, value, _) {
         return buildAppGlassSearchField(
-          key: fieldKey,
           context: context,
           controller: controller,
           focusNode: focusNode,
@@ -83,7 +76,6 @@ class AppGlassSearchField extends StatelessWidget {
           suffixIcon: value.text.isEmpty
               ? null
               : AppIconButton(
-                  key: clearKey,
                   tooltip: l10n.baseClearSearch,
                   semanticLabel: l10n.baseClearSearch,
                   size: AppIconButtonSize.compact,

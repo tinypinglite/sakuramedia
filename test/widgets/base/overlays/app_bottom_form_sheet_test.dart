@@ -64,7 +64,6 @@ void main() {
             formKey: GlobalKey<FormState>(),
             title: '桌面编辑表单',
             body: const SizedBox(height: 60, child: Text('正文')),
-            submitKey: const Key('desktop-form-submit'),
             isSubmitting: submitting,
             dismissController: dismissController,
             extraAction: const Text('测试', key: Key('desktop-form-extra')),
@@ -80,7 +79,7 @@ void main() {
     expect(find.byKey(const Key('desktop-form-extra')), findsOneWidget);
     expect(find.byKey(const Key('app-bottom-drawer-scroll-cue')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('desktop-form-submit')));
+    await tester.tap(find.text('保存'));
     await tester.pump();
     expect(submits, 1);
 
@@ -221,7 +220,6 @@ Future<void> _pumpForm(WidgetTester tester, {bool? isDrawer}) async {
             SizedBox(height: 52, child: Text('表单项 $index')),
         ],
       ),
-      submitKey: const Key('bottom-form-submit'),
       isSubmitting: false,
       onSubmit: () {},
     ),

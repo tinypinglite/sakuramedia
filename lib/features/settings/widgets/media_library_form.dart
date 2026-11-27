@@ -79,7 +79,6 @@ class MediaLibraryFormFields extends StatelessWidget {
     this.onNameSubmitted,
     this.enabled = true,
     this.autovalidateMode,
-    this.nameFieldKey = const Key('media-library-name-field'),
   });
 
   final TextEditingController nameController;
@@ -87,13 +86,11 @@ class MediaLibraryFormFields extends StatelessWidget {
   final ValueChanged<String>? onNameSubmitted;
   final bool enabled;
   final AutovalidateMode? autovalidateMode;
-  final Key nameFieldKey;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppTextField(
-      fieldKey: nameFieldKey,
       controller: nameController,
       focusNode: nameFocusNode,
       enabled: enabled,

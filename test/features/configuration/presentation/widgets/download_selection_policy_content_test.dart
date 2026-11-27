@@ -4,6 +4,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/downloads/pages/download_selection_policy_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -50,7 +51,7 @@ void main() {
     );
 
     await tester.enterText(
-      find.byKey(const Key('download-selection-min-seeders')),
+      find.widgetWithText(AppTextField, '最低做种数'),
       '5',
     );
     await tester.pump();

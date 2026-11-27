@@ -18,6 +18,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
@@ -131,17 +132,20 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CatalogSearchField(
-              key: const Key('catalog-search-page-field'),
-              fieldKey: const Key('catalog-search-page-input'),
-              searchButtonKey: const Key('catalog-search-page-submit'),
-              onlineToggleKey: const Key('catalog-search-page-online-toggle'),
               controller: _textController,
               hintText: l10n.widgetSearchHint,
-              showOnlineToggle: true,
-              isOnlineSearchEnabled: state.useOnlineSearch,
-              onOnlineSearchToggle: _notifier.setUseOnlineSearch,
               onSubmitted: (_) => _submitSearch(),
               onSearchTap: _submitSearch,
+              extraActions: <Widget>[
+                AppIconButton(
+                  tooltip: l10n.widgetSearchOnlineToggleTooltip,
+                  semanticLabel: l10n.widgetSearchOnlineToggleTooltip,
+                  icon: const Icon(Icons.public_rounded),
+                  isSelected: state.useOnlineSearch,
+                  onPressed: () =>
+                      _notifier.setUseOnlineSearch(!state.useOnlineSearch),
+                ),
+              ],
             ),
             SizedBox(height: spacing.xs),
             _buildToolbar(context, state, l10n),
@@ -335,8 +339,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
         Expanded(child: tabs),
         SizedBox(width: spacing.md),
         AppGlassFilterPopover(
-          panelKey: const Key('catalog-search-filter-panel'),
-          triggerKey: const Key('catalog-search-filter-trigger'),
           label: _movieFilterSummary(l10n, state),
           tooltip: l10n.baseFilterTooltip,
           isDefault: !state.hasActiveMovieFilters,
@@ -367,27 +369,14 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
     return AppSortMenuButton<MovieSortField>(
       fields: visibleMovieSortFields(statsEnabled: statsEnabled),
       selectedField: state.movieSortField == null ? null : selectedField,
-      allowDefaultOption: true,
       defaultOptionLabel: l10n.searchSortRelevance,
       fieldLabelBuilder: (v) => v.labelWith(l10n),
-      onFieldChanged: (v) =>
-          _notifier.setMovieSort(field: v, direction: state.movieSortDirection),
       selectedDirection: state.movieSortDirection,
-      onDirectionChanged: (v) => _notifier.setMovieSort(
-        field: state.movieSortField == null ? null : selectedField,
-        direction: v,
-      ),
+      onSortChanged: (field, direction, _) =>
+          _notifier.setMovieSort(field: field, direction: direction),
       directionVisibleWhen: (v) => v != null,
       useDrawer: widget.mobile,
-      iconOnly: widget.mobile,
       glassGrouped: !widget.mobile,
-      triggerKey: const Key('catalog-search-sort-trigger'),
-      panelKey: const Key('catalog-search-sort-panel'),
-      drawerKey: const Key('catalog-search-sort-drawer'),
-      fieldKeyBuilder: (v) => Key('catalog-search-sort-field-${v.name}'),
-      directionKeyBuilder: (v) =>
-          Key('catalog-search-sort-direction-${v.name}'),
-      defaultOptionKey: const Key('catalog-search-sort-relevance'),
     );
   }
 

@@ -281,7 +281,6 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
         formKey: _formKey,
         title: l10n.pluginSettingsTitle,
         subtitle: _subtitle,
-        submitKey: const Key('plugin-settings-save-button'),
         isSubmitting: _saving,
         dismissController: widget.dismissController,
         onSubmit: _save,
@@ -406,7 +405,6 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
           )
         else
           AppTextField(
-            fieldKey: const Key('plugin-settings-json-field'),
             controller: _controller,
             label: l10n.pluginSettingsJsonLabel,
             hintText: '{ "key": "value" }',

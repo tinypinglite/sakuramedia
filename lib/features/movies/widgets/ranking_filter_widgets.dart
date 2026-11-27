@@ -8,7 +8,6 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -93,8 +92,6 @@ class RankingsFilterPanel extends ConsumerWidget {
           title: l10n.rankingFilterSource,
           options: filters.sources,
           selectedValue: filters.selectedSource,
-          optionKeyBuilder: (value) =>
-              Key('rankings-filter-source-${value.sourceKey}'),
           labelBuilder: (value) => value.name,
           onSelected: actions.selectSource,
         ),
@@ -104,8 +101,6 @@ class RankingsFilterPanel extends ConsumerWidget {
           options: boardOptions,
           selectedValue: filters.selectedBoard,
           isLoading: isBoardLoading,
-          optionKeyBuilder: (value) =>
-              Key('rankings-filter-board-${value.boardKey}'),
           labelBuilder: (value) => value.name,
           onSelected: actions.selectBoard,
         ),
@@ -115,7 +110,6 @@ class RankingsFilterPanel extends ConsumerWidget {
           options: periodOptions,
           selectedValue: filters.selectedPeriod,
           isLoading: isBoardLoading,
-          optionKeyBuilder: (value) => Key('rankings-filter-period-$value'),
           labelBuilder: (value) => rankingPeriodLabel(value, l10n),
           onSelected: actions.selectPeriod,
         ),
@@ -157,71 +151,4 @@ Future<void> showMobileRankingFilterDrawer(
       },
     ),
   );
-}
-
-/// 榜单排序入口适配器。
-///
-/// `selectedSortField == null` 表示「默认（名次）」；只有选了字段才显示升降序。
-class RankingSortMenuButton extends ConsumerWidget {
-  const RankingSortMenuButton({
-    super.key,
-    required this.filterState,
-    required this.onSortChanged,
-    this.useDrawer = false,
-    this.glassGrouped = false,
-    this.iconOnly = false,
-    this.keyPrefix = 'rankings',
-    this.triggerKey,
-    this.panelKey,
-    this.drawerKey,
-  });
-
-  final RankingFilterState filterState;
-  final void Function(RankingSortField? field, SortDirection direction)
-  onSortChanged;
-  final bool useDrawer;
-  final bool glassGrouped;
-  final bool iconOnly;
-  final String keyPrefix;
-  final Key? triggerKey;
-  final Key? panelKey;
-  final Key? drawerKey;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
-    final effectiveState = statsEnabled
-        ? filterState
-        : filterState.withoutStatsFeatures();
-    final l10n = AppLocalizations.of(context);
-    return AppSortMenuButton<RankingSortField>(
-      fields: [
-        for (final field in RankingSortField.values)
-          if (field != RankingSortField.rank &&
-              (statsEnabled || field != RankingSortField.heat))
-            field,
-      ],
-      selectedField: effectiveState.selectedSortField,
-      fieldLabelBuilder: (value) => value.label(l10n),
-      onFieldChanged: (value) =>
-          onSortChanged(value, effectiveState.selectedSortDirection),
-      selectedDirection: effectiveState.selectedSortDirection,
-      onDirectionChanged: (value) =>
-          onSortChanged(effectiveState.selectedSortField, value),
-      allowDefaultOption: true,
-      defaultOptionLabel: l10n.widgetRankingSortDefault,
-      directionVisibleWhen: (field) => field != null,
-      useDrawer: useDrawer,
-      glassGrouped: glassGrouped,
-      iconOnly: iconOnly,
-      triggerKey: triggerKey,
-      panelKey: panelKey,
-      drawerKey: drawerKey,
-      fieldKeyBuilder: (value) =>
-          Key('$keyPrefix-sort-field-${value.apiValue}'),
-      directionKeyBuilder: (value) =>
-          Key('$keyPrefix-sort-direction-${value.apiValue}'),
-      defaultOptionKey: Key('$keyPrefix-sort-default'),
-    );
-  }
 }

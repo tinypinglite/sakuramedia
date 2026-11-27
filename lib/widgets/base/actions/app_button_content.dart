@@ -63,7 +63,6 @@ Widget buildAppButtonContent({
   required double gap,
   required Color iconColor,
   required bool isLoading,
-  Key? labelKey,
   Widget? icon,
   Widget? trailingIcon,
 }) {
@@ -81,7 +80,6 @@ Widget buildAppButtonContent({
         if (!isLoading) ?icon,
         Flexible(
           child: Text(
-            key: labelKey,
             label,
             overflow: TextOverflow.ellipsis,
             style: labelStyle,

@@ -295,20 +295,17 @@ class MovieInteractionRangeFilterSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppFilterRangeSection(
       title: metric.localizedLabel(l10n),
-      titleKey: Key('movie-filter-${metric.apiValue}-section-title'),
       valueLabelBuilder: (values) {
         final min = metric.minFromSlider(values.start);
         final max = metric.maxFromSlider(values.end, maxValue);
         return movieInteractionRangeLabel(metric, min, max, l10n);
       },
-      valueLabelKey: Key('movie-filter-${metric.apiValue}-range-label'),
       values: _values,
       min: 0,
       max: maxValue,
       divisions: metric.isDecimal ? (maxValue * 10).round() : null,
       minLabel: '0',
       maxLabel: metric.sliderMaxLabel(maxValue),
-      sliderKey: Key('movie-filter-${metric.apiValue}-slider'),
       onChangeEnd: (values) {
         final min = metric.minFromSlider(values.start);
         final max = metric.maxFromSlider(values.end, maxValue);
@@ -348,20 +345,17 @@ class MovieActorAgeRangeFilterSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppFilterRangeSection(
       title: l10n.widgetMovieFilterActorAgeTitle,
-      titleKey: const Key('movie-filter-actor-age-section-title'),
       valueLabelBuilder: (values) => movieActorAgeRangeLabel(
         movieActorAgeMinFromSlider(values.start.round()),
         movieActorAgeMaxFromSlider(values.end.round()),
         l10n,
       ),
-      valueLabelKey: const Key('movie-filter-actor-age-range-label'),
       values: _values,
       min: movieFilterActorAgeSliderMin.toDouble(),
       max: movieFilterActorAgeSliderMax.toDouble(),
       divisions: movieFilterActorAgeSliderMax - movieFilterActorAgeSliderMin,
       minLabel: '18',
       maxLabel: '50+',
-      sliderKey: const Key('movie-filter-actor-age-slider'),
       onChangeEnd: (values) {
         final nextMin = movieActorAgeMinFromSlider(values.start.round());
         final nextMax = movieActorAgeMaxFromSlider(values.end.round());

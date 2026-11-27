@@ -144,7 +144,6 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
       confirmLabel: AppLocalizations.of(context).commonDelete,
       danger: true,
       dialogKey: Key('$keyBase-batch-confirm-dialog'),
-      confirmKey: Key('$keyBase-batch-confirm'),
     );
     if (!confirmed || !context.mounted) return;
     final latest = currentGroups();
@@ -173,7 +172,6 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
   Widget buildHeader(
     BuildContext context, {
     required bool mobile,
-    required String keyBase,
     required int selectedCount,
     required Future<void> Function() onDeleteSelected,
   }) {
@@ -183,25 +181,18 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
     if (mobile) {
       return AppMobileSelectionHeader(
         selectionLabel: label,
-        countKey: Key('$keyBase-selected-count'),
         selectAllTooltip: l10n.mediaListClearSelection,
-        selectAllKey: Key('$keyBase-clear-selection'),
         onToggleAll: canAct ? clearSelection : null,
-        exitKey: Key('$keyBase-exit-selection'),
         onExitSelection: _deleting ? null : exitSelection,
       );
     }
     return AppGlassSelectionHeader(
       selectionLabel: label,
-      countKey: Key('$keyBase-selected-count'),
       selectAllLabel: l10n.mediaListClearSelection,
-      selectAllKey: Key('$keyBase-clear-selection'),
       onToggleAll: canAct ? clearSelection : null,
-      exitKey: Key('$keyBase-exit-selection'),
       onExitSelection: _deleting ? null : exitSelection,
       actions: [
         AppGlassSelectionAction(
-          key: Key('$keyBase-batch-delete'),
           label: l10n.mediaListBatchDeleteSelected,
           icon: Icons.delete_outline_rounded,
           foregroundColor: context.appTextPalette.error,

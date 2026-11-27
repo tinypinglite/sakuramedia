@@ -21,7 +21,6 @@ class AppFilterChip extends StatelessWidget {
     this.enabled = true,
     this.trailing,
     this.semanticLabel,
-    this.labelKey,
     this.maxWidth,
     this.selectionStyle = AppFilterChipSelectionStyle.neutral,
   });
@@ -32,7 +31,6 @@ class AppFilterChip extends StatelessWidget {
   final bool enabled;
   final Widget? trailing;
   final String? semanticLabel;
-  final Key? labelKey;
   final double? maxWidth;
   final AppFilterChipSelectionStyle selectionStyle;
 
@@ -85,7 +83,6 @@ class AppFilterChip extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              key: labelKey,
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

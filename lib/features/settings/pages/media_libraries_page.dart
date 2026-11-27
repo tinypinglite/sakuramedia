@@ -118,9 +118,6 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
       dialogKey: widget.mobile
           ? const Key('mobile-media-library-delete-drawer')
           : null,
-      confirmKey: widget.mobile
-          ? const Key('mobile-media-library-delete-confirm-button')
-          : null,
       onDelete: () =>
           ref.read(mediaLibrariesProvider.notifier).delete(library.id),
       successToast: l10n.mediaLibraryDeleted,

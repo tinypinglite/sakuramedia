@@ -116,7 +116,6 @@ class _NetworkProxyDialogState extends ConsumerState<NetworkProxyDialog> {
             Text(l10n.clientProxyDescription, style: context.appText.caption),
             SizedBox(height: spacing.md),
             AppTextField(
-              fieldKey: const Key('network-proxy-field'),
               controller: _addressController,
               label: l10n.clientProxyAddressLabel,
               hintText: l10n.clientProxyAddressHint,
@@ -135,8 +134,6 @@ class _NetworkProxyDialogState extends ConsumerState<NetworkProxyDialog> {
             ),
             SizedBox(height: spacing.lg),
             AppModalActionRow(
-              cancelKey: const Key('network-proxy-cancel-button'),
-              submitKey: const Key('network-proxy-save-button'),
               submitLabel: l10n.commonSave,
               equalWidth: isDrawer,
               onCancel: () => Navigator.of(context).pop(),

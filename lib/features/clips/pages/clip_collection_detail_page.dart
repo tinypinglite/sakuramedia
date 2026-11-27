@@ -277,14 +277,12 @@ class _ClipCollectionDetailContentState
           ? const <AppGlassSelectionAction>[]
           : <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: Key('$_keyPrefix-batch-remove-button'),
                 label: l10n.clipCollectionRemoveFromCollection,
                 icon: Icons.playlist_remove_rounded,
                 isLoading: submitting,
                 onTap: enabled ? _batchRemove : null,
               ),
               AppGlassSelectionAction(
-                key: Key('$_keyPrefix-batch-delete-button'),
                 label: l10n.clipCollectionDeleteClips,
                 icon: Icons.delete_outline_rounded,
                 foregroundColor: context.appTextPalette.error,
@@ -495,7 +493,6 @@ class _ClipCollectionDetailContentState
         '“${clip.displayTitle(l10n)}”',
       ),
       confirmLabel: l10n.commonDelete,
-      confirmKey: Key('$_keyPrefix-delete-confirm-button'),
       drawerKey: Key('$_keyPrefix-delete-drawer'),
       onConfirm: () => notifier.deleteClip(clip.clipId),
     );
@@ -508,7 +505,6 @@ class _ClipCollectionDetailContentState
     required String title,
     required String message,
     required String confirmLabel,
-    required Key confirmKey,
     Key? drawerKey,
     Future<void> Function()? onConfirm,
   }) {
@@ -519,7 +515,6 @@ class _ClipCollectionDetailContentState
       danger: true,
       confirmLabel: confirmLabel,
       dialogKey: _isMobile ? drawerKey : null,
-      confirmKey: confirmKey,
       onConfirm: onConfirm,
       failureFallback: AppLocalizations.of(context).clipCollectionDeleteFailed,
     );
@@ -643,9 +638,6 @@ class _ClipCollectionDetailContentState
       title: title,
       message: messageBuilder(ids.length),
       confirmLabel: _isMobile ? mobileConfirmLabel : l10n.clipCollectionConfirm,
-      confirmKey: _isMobile
-          ? Key('$_keyPrefix-batch-$opKey-confirm-button')
-          : Key('$_keyPrefix-batch-confirm-button'),
       drawerKey: Key('$_keyPrefix-batch-$opKey-drawer'),
     );
     if (!mounted || !confirmed) return;

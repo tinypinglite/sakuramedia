@@ -260,7 +260,6 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
       return AppBottomFormSheet(
         formKey: formKey,
         title: title,
-        submitKey: const Key('mobile-indexer-submit-button'),
         isSubmitting: isSubmitting,
         dismissController: widget.dismissController,
         onSubmit: _submitMobile,
@@ -271,7 +270,6 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
       formKey: formKey,
       title: title,
       body: fields,
-      submitKey: const Key('indexer-entry-submit-button'),
       dismissController: widget.dismissController,
       onSubmit: widget.downloadClients.isEmpty ? null : _submitDesktop,
     );

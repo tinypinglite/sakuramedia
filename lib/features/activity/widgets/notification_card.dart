@@ -186,16 +186,12 @@ class NotificationFilterBar extends ConsumerWidget {
 
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('notification-category-filter-panel'),
-        triggerKey: const Key('notification-category-filter'),
         label: summary,
         tooltip: l10n.baseFilterTooltip,
         isDefault: header.category == null,
-        resetKey: const Key('notification-category-filter-reset'),
         onReset: () => notifier.applyCategory(null),
         panelBuilder: (context) => AppFilterChoiceSection<String?>(
           title: l10n.baseFilterTooltip,
-          controlKey: const Key('notification-category-filter-options'),
           items: [
             AppSegmentedItem(value: null, label: l10n.activityAll),
             for (final value in _categories)

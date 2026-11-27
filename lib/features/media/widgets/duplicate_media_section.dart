@@ -115,8 +115,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: Key('$keyPrefix-duplicate-delete-dialog-${item.id}'),
-      confirmKey: Key('$keyPrefix-duplicate-delete-confirm-button-${item.id}'),
-      cancelKey: Key('$keyPrefix-duplicate-delete-cancel-button-${item.id}'),
       onConfirm: () => ref
           .read(duplicateMediaProvider(widget.kind).notifier)
           .deleteDuplicateMedia(mediaId: item.id),
@@ -208,7 +206,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
           ? _selection.buildHeader(
               context,
               mobile: mobile,
-              keyBase: _selectionKeyBase,
               selectedCount: selectedCount,
               onDeleteSelected: () => _deleteSelected(groups),
             )
@@ -331,7 +328,6 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
       builder: (context, selected, _) =>
           AppFilterChoiceSection<MediaListItemKind>(
             title: l10n.mediaListDuplicateKindTitle,
-            controlKey: Key('$keyPrefix-duplicates-kind-filter'),
             items: <AppSegmentedItem<MediaListItemKind>>[
               for (final option in const [
                 MediaListItemKind.jav,
@@ -377,9 +373,7 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
     if (!widget.mobile) {
       return AppGlassListHeader(
         leading: AppGlassFilterPopover(
-          panelKey: Key('$keyPrefix-duplicates-filter-panel'),
           footerBuilder: (context, close) => _filterFooter(),
-          triggerKey: Key('$keyPrefix-duplicates-filter'),
           label: _selectedKind.value.labelWith(l10n: l10n),
           info: <Widget>[
             AppGlassHeaderText(

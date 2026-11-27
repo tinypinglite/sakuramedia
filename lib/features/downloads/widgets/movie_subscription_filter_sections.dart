@@ -62,7 +62,6 @@ class _MovieSubscriptionFilterSectionGroupState
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AppTextField(
-          fieldKey: const Key('movie-subscriptions-filter-search-field'),
           controller: _searchController,
           label: l10n.subscriptionFilterSearchLabel,
           hintText: l10n.subscriptionFilterSearchHint,

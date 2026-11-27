@@ -30,7 +30,6 @@ class AppTextButton extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.trailingIcon,
-    this.labelKey,
     this.size = AppTextButtonSize.medium,
     this.isSelected = false,
     this.isLoading = false,
@@ -42,7 +41,6 @@ class AppTextButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget? icon;
   final Widget? trailingIcon;
-  final Key? labelKey;
   final AppTextButtonSize size;
   final bool isSelected;
 
@@ -110,7 +108,6 @@ class AppTextButton extends StatelessWidget {
         ),
         child: buildAppButtonContent(
           label: label,
-          labelKey: labelKey,
           labelStyle: labelStyle.copyWith(color: contentColor),
           icon: icon,
           trailingIcon: trailingIcon,

@@ -4,6 +4,7 @@ import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart'
 import 'package:sakuramedia/features/videos/providers/video_summary_provider.dart';
 import 'package:sakuramedia/features/videos/widgets/video_glass_list_header.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 import '../../../../../support/pump_with_providers.dart';
 
@@ -12,17 +13,17 @@ void main() {
     var state = VideoFilterState.initial;
     await _pumpHeader(tester, state: state, onChanged: (next) => state = next);
 
-    await tester.tap(find.byKey(const Key('videos-filter-trigger')));
+    await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(_popoverText('videos-filter-popover', '未加入合集'));
+    await tester.tap(find.text('未加入合集'));
     await tester.pumpAndSettle();
 
     expect(state.uncollected, isTrue);
     expect(state.sortField, VideoSortField.createdAt);
     expect(state.sortDirection, SortDirection.desc);
-    expect(find.byKey(const Key('videos-filter-popover')), findsOne);
+    expect(find.byType(AppGlassFilterFooter), findsOne);
 
-    await tester.tap(find.byKey(const Key('videos-filter-reset')));
+    await tester.tap(find.byType(AppGlassResetButton));
     await tester.pumpAndSettle();
 
     expect(state.hasActiveFilters, isFalse);
@@ -34,24 +35,24 @@ void main() {
     var state = VideoFilterState.initial;
     await _pumpHeader(tester, state: state, onChanged: (next) => state = next);
 
-    await tester.tap(find.byKey(const Key('videos-sort-trigger')));
+    await tester.tap(find.byIcon(Icons.swap_vert_rounded));
     await tester.pumpAndSettle();
-    await tester.tap(_popoverText('videos-sort-popover', '标题'));
+    await tester.tap(_sortText('标题'));
     await tester.pumpAndSettle();
 
     expect(state.sortField, VideoSortField.title);
     expect(state.sortDirection, SortDirection.desc);
-    expect(find.byKey(const Key('videos-sort-popover')), findsNothing);
+    expect(find.byType(AppGlassSortSection<VideoSortField>), findsNothing);
 
-    await tester.tap(find.byKey(const Key('videos-sort-trigger')));
+    await tester.tap(find.byIcon(Icons.swap_vert_rounded));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('videos-sort-popover')), findsOne);
-    await tester.tap(_popoverText('videos-sort-popover', '升序'));
+    expect(find.byType(AppGlassSortSection<VideoSortField>), findsOne);
+    await tester.tap(_sortText('升序'));
     await tester.pumpAndSettle();
 
     expect(state.sortField, VideoSortField.title);
     expect(state.sortDirection, SortDirection.asc);
-    expect(find.byKey(const Key('videos-sort-popover')), findsNothing);
+    expect(find.byType(AppGlassSortSection<VideoSortField>), findsNothing);
   });
 
   testWidgets('选择入口只在可进入多选时显示', (tester) async {
@@ -78,9 +79,9 @@ void main() {
   });
 }
 
-Finder _popoverText(String popoverKey, String text) {
+Finder _sortText(String text) {
   return find.descendant(
-    of: find.byKey(Key(popoverKey)),
+    of: find.byType(AppGlassSortSection<VideoSortField>),
     matching: find.text(text),
   );
 }

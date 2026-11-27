@@ -69,12 +69,9 @@ class ActivityTaskFilterBar extends ConsumerWidget {
 
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('activity-task-filter-panel'),
         scrollable: true,
         isDefault: !filter.hasActiveFilters,
         onReset: () => apply(filter.resetFilters()),
-        resetKey: const Key('activity-task-filter-reset'),
-        triggerKey: const Key('activity-task-filter-trigger'),
         label: summary,
         tooltip: l10n.activityTaskFilterTitle,
         panelBuilder: (context) => Column(
@@ -82,7 +79,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: _buildFilterSections(
             context,
-            keyPrefix: 'activity-task',
             filter: filter,
             taskKeyLabels: taskKeyLabels,
             allTriggersLabel: l10n.activityAll,
@@ -105,21 +101,14 @@ class ActivityTaskFilterBar extends ConsumerWidget {
     required ValueChanged<ActivityTaskFilterState> onChanged,
     required bool mobile,
   }) {
-    final prefix = mobile ? 'mobile-activity-task' : 'activity-task';
     return AppSortMenuButton<ActivityTaskSortField>(
       fields: ActivityTaskSortField.values,
       selectedField: filter.sortField,
       fieldLabelBuilder: (v) => v.label(AppLocalizations.of(context)),
-      onFieldChanged: (v) => onChanged(filter.copyWith(sortField: v!)),
       selectedDirection: filter.sortDirection,
-      onDirectionChanged: (v) => onChanged(filter.copyWith(sortDirection: v)),
+      onSortChanged: (field, direction, _) =>
+          onChanged(filter.copyWith(sortField: field!, sortDirection: direction)),
       useDrawer: mobile,
-      iconOnly: mobile,
-      triggerKey: Key('$prefix-sort-trigger'),
-      panelKey: mobile ? null : Key('$prefix-sort-panel'),
-      drawerKey: mobile ? Key('$prefix-sort-drawer') : null,
-      fieldKeyBuilder: (v) => Key('$prefix-sort-field-${v.name}'),
-      directionKeyBuilder: (v) => Key('$prefix-sort-direction-${v.name}'),
     );
   }
 
@@ -148,7 +137,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
               SizedBox(height: context.appSpacing.lg),
               ..._buildFilterSections(
                 context,
-                keyPrefix: 'mobile-activity-task',
                 filter: local,
                 taskKeyLabels: taskKeyLabels,
                 allTriggersLabel: l10n.activityFilterAllTriggers,
@@ -163,7 +151,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
 
   List<Widget> _buildFilterSections(
     BuildContext context, {
-    required String keyPrefix,
     required ActivityTaskFilterState filter,
     required Map<String, String> taskKeyLabels,
     required String allTriggersLabel,
@@ -177,7 +164,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
     return [
       AppFilterChoiceSection<String?>(
         title: l10n.activityTaskStateLabel,
-        controlKey: Key('$keyPrefix-state-filter'),
         items: [
           AppSegmentedItem(value: null, label: l10n.activityFilterAllStates),
           for (final value in stateOptions)
@@ -192,7 +178,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
       SizedBox(height: context.appSpacing.lg),
       AppFilterChoiceSection<String?>(
         title: l10n.activityTaskTypeLabel,
-        controlKey: Key('$keyPrefix-key-filter'),
         items: [
           AppSegmentedItem(value: null, label: l10n.activityFilterAllTaskTypes),
           for (final value in taskKeyOptions)
@@ -207,7 +192,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
       SizedBox(height: context.appSpacing.lg),
       AppFilterChoiceSection<String?>(
         title: l10n.activityTaskTriggerLabel,
-        controlKey: Key('$keyPrefix-trigger-filter'),
         items: [
           AppSegmentedItem(value: null, label: allTriggersLabel),
           for (final value in triggerOptions)

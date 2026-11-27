@@ -4,6 +4,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/pages/media_tags_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -44,24 +45,32 @@ void main() {
     expect(find.byKey(const Key('media-tag-rule-1')), findsOneWidget);
     await tester.tap(find.byKey(const Key('media-tag-create-button')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('media-tag-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '标签名称'), findsOneWidget);
     Navigator.of(
-      tester.element(find.byKey(const Key('media-tag-name-field'))),
+      tester.element(find.widgetWithText(AppTextField, '标签名称')),
     ).pop();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('media-tag-edit-1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('media-tag-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '标签名称'), findsOneWidget);
     Navigator.of(
-      tester.element(find.byKey(const Key('media-tag-name-field'))),
+      tester.element(find.widgetWithText(AppTextField, '标签名称')),
     ).pop();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('media-tag-delete-1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('media-tag-delete-confirm-1')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('media-tag-delete-cancel-1')));
+    expect(
+      find.byKey(const Key('media-tag-delete-dialog-1')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('media-tag-delete-dialog-1')),
+        matching: find.text('取消'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(bundle.adapter.hitCount('GET', '/media-tags'), 1);
     expect(tester.takeException(), isNull);
@@ -87,9 +96,9 @@ void main() {
     expect(find.byKey(const Key('mobile-media-tag-rule-1')), findsOneWidget);
     await tester.tap(find.byKey(const Key('mobile-media-tag-create-button')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('media-tag-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '标签名称'), findsOneWidget);
     Navigator.of(
-      tester.element(find.byKey(const Key('media-tag-name-field'))),
+      tester.element(find.widgetWithText(AppTextField, '标签名称')),
     ).pop();
     await tester.pumpAndSettle();
 
@@ -101,9 +110,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('mobile-media-tag-edit-1')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('media-tag-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '标签名称'), findsOneWidget);
     Navigator.of(
-      tester.element(find.byKey(const Key('media-tag-name-field'))),
+      tester.element(find.widgetWithText(AppTextField, '标签名称')),
     ).pop();
     await tester.pumpAndSettle();
 
@@ -112,10 +121,15 @@ void main() {
     await tester.tap(find.byKey(const Key('mobile-media-tag-delete-1')));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('mobile-media-tag-delete-confirm-1')),
+      find.byKey(const Key('mobile-media-tag-delete-dialog-1')),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('mobile-media-tag-delete-cancel-1')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('mobile-media-tag-delete-dialog-1')),
+        matching: find.text('取消'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

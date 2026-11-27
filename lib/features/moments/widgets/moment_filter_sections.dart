@@ -15,7 +15,6 @@ Future<void> showMobileMomentFilterDrawer(
   required MomentSortOrder sortOrder,
   required ValueChanged<MomentKindFilter> onKindChanged,
   required ValueChanged<MomentSortOrder> onSortChanged,
-  String keyPrefix = 'mobile-moments',
 }) {
   final current = MomentsFilter(kindFilter: kindFilter, sortOrder: sortOrder);
   var previous = current;
@@ -47,8 +46,6 @@ Future<void> showMobileMomentFilterDrawer(
               title: l10n.momentFilterKindTitle,
               options: MomentKindFilter.values,
               selectedValue: local.kindFilter,
-              optionKeyBuilder: (value) =>
-                  Key('$keyPrefix-kind-${value.apiValue}'),
               labelBuilder: (value) => value.label(l10n),
               onSelected: (next) => onApply(local.copyWith(kindFilter: next)),
             ),
@@ -57,10 +54,6 @@ Future<void> showMobileMomentFilterDrawer(
               title: l10n.momentFilterSortTitle,
               options: MomentSortOrder.values,
               selectedValue: local.sortOrder,
-              optionKeyBuilder: (value) => Key(
-                '$keyPrefix-sort-'
-                '${value == MomentSortOrder.latest ? 'latest' : 'earliest'}',
-              ),
               labelBuilder: (value) => value.label(l10n),
               onSelected: (next) => onApply(local.copyWith(sortOrder: next)),
             ),

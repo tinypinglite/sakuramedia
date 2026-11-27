@@ -199,12 +199,9 @@ class _TagsPageState extends ConsumerState<TagsPage> {
           ),
         ),
         MovieSortMenuButton(
-          triggerKey: const Key('mobile-tags-sort-trigger'),
-          drawerKey: const Key('mobile-tags-sort-drawer'),
           filterState: args.filterState,
           onChanged: args.onApply,
           useDrawer: true,
-          iconOnly: true,
         ),
       ],
       filterUpdate: args.filterUpdate,

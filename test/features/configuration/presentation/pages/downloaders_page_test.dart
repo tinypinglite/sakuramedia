@@ -9,6 +9,7 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/downloaders_page.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -53,7 +54,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('download-client-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '名称'), findsOneWidget);
     expect(
       find.byKey(const Key('download-client-test-button')),
       findsOneWidget,
@@ -98,14 +99,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('download-client-name-field')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('mobile-downloader-submit-button')),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(AppTextField, '名称'), findsOneWidget);
+      expect(find.text('保存'), findsOneWidget);
       expect(
         find.byKey(const Key('mobile-downloader-test-button')),
         findsOneWidget,
@@ -178,7 +173,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.byKey(const Key('download-client-name-field')),
+        find.widgetWithText(AppTextField, '名称'),
         'Transmission',
       );
       await tester.tap(find.text('保存'));
@@ -191,10 +186,7 @@ void main() {
       // While request is in flight, close button is locked and does not dismiss.
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pump();
-      expect(
-        find.byKey(const Key('download-client-name-field')),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(AppTextField, '名称'), findsOneWidget);
 
       createCompleter.complete(
         ResponseBody.fromString(
@@ -213,7 +205,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('download-client-name-field')), findsNothing);
+      expect(find.widgetWithText(AppTextField, '名称'), findsNothing);
       dismissAllToast();
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();

@@ -134,7 +134,6 @@ class _PlaybackResumePromptState extends State<PlaybackResumePrompt> {
               SizedBox(width: spacing.md),
               AppButton(
                 label: l10n.baseResumeContinue,
-                labelKey: const Key('playback-resume-continue-label'),
                 size: AppButtonSize.xSmall,
                 variant: AppButtonVariant.primary,
                 onPressed: () => _resolve(widget.onResume),
@@ -142,7 +141,6 @@ class _PlaybackResumePromptState extends State<PlaybackResumePrompt> {
               SizedBox(width: spacing.xs),
               AppTextButton(
                 label: l10n.baseResumeStartOver,
-                labelKey: const Key('playback-resume-start-over-label'),
                 size: AppTextButtonSize.xSmall,
                 onPressed: () => _resolve(widget.onStartOver),
               ),

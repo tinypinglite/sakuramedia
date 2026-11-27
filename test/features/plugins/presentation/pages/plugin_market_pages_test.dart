@@ -77,7 +77,7 @@ void main() {
       extraOverrides: pluginsApiOverride(),
     );
 
-    expect(find.byKey(const Key('plugin-market-search-field')), findsOneWidget);
+    expect(find.byType(PluginMarketSearchField), findsOneWidget);
     expect(
       find.byKey(const Key('plugin-market-row-demo_plugin')),
       findsOneWidget,
@@ -96,7 +96,7 @@ void main() {
     );
 
     await tester.enterText(
-      find.byKey(const Key('plugin-market-search-field')),
+      find.byType(PluginMarketSearchField),
       'fresh',
     );
     await tester.pumpAndSettle();
@@ -127,10 +127,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('mobile-plugin-market')), findsOneWidget);
-    expect(
-      find.byKey(const Key('mobile-plugin-market-search-field')),
-      findsOneWidget,
-    );
+    expect(find.byType(PluginMarketSearchField), findsOneWidget);
     expect(
       find.byKey(const Key('mobile-plugin-market-card-demo_plugin')),
       findsOneWidget,

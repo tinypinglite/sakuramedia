@@ -104,7 +104,6 @@ class _JobParamsDialogState extends State<_JobParamsDialog> {
           ),
         SizedBox(height: spacing.xl),
         AppModalActionRow(
-          submitKey: const Key('activity-job-params-submit-button'),
           submitLabel: AppLocalizations.of(context).activityJobParamsSubmit,
           showCancel: false,
           equalWidth: widget.isMobile,
@@ -179,7 +178,6 @@ class _JobParamsDialogState extends State<_JobParamsDialog> {
       case _JobParamKind.number:
       case _JobParamKind.json:
         return AppTextField(
-          fieldKey: Key('activity-job-param-${field.name}'),
           controller: _controllers[field.name],
           label: label,
           helperText: helperText,

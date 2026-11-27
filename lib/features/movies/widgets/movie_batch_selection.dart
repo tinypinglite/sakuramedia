@@ -41,7 +41,6 @@ enum MovieBatchAction { addToPlaylist, subscribe, unsubscribe, blacklist }
 class MovieBatchMobileSelectionHeader extends StatelessWidget {
   const MovieBatchMobileSelectionHeader({
     super.key,
-    required this.keyPrefix,
     required this.selectedCount,
     required this.visibleTotal,
     required this.allSelected,
@@ -49,7 +48,6 @@ class MovieBatchMobileSelectionHeader extends StatelessWidget {
     required this.onExit,
   });
 
-  final String keyPrefix;
   final int selectedCount;
   final int visibleTotal;
   final bool allSelected;
@@ -61,9 +59,7 @@ class MovieBatchMobileSelectionHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppMobileSelectionHeader(
       selectionLabel: l10n.widgetMovieSelectionCount(selectedCount),
-      exitKey: Key('$keyPrefix-exit-selection-button'),
       onExitSelection: onExit,
-      selectAllKey: Key('$keyPrefix-select-all-button'),
       selectAllTooltip: allSelected
           ? l10n.widgetMovieDeselectAll
           : l10n.widgetMovieSelectAllWithCount(visibleTotal),
@@ -76,7 +72,6 @@ class MovieBatchMobileSelectionHeader extends StatelessWidget {
 class MovieBatchMobileSelectionBottomBar extends StatelessWidget {
   const MovieBatchMobileSelectionBottomBar({
     super.key,
-    required this.keyPrefix,
     required this.operatingAction,
     required this.onAddToPlaylist,
     required this.onSubscribe,
@@ -84,7 +79,6 @@ class MovieBatchMobileSelectionBottomBar extends StatelessWidget {
     this.onBlacklist,
   });
 
-  final String keyPrefix;
   final MovieBatchAction? operatingAction;
   final VoidCallback? onAddToPlaylist;
   final VoidCallback? onSubscribe;
@@ -97,10 +91,8 @@ class MovieBatchMobileSelectionBottomBar extends StatelessWidget {
     final compact = onBlacklist != null;
     final buttonSize = compact ? AppButtonSize.xSmall : AppButtonSize.medium;
     return AppSelectionBottomBar(
-      key: Key('$keyPrefix-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: Key('$keyPrefix-batch-add-playlist-button'),
           label: l10n.moviePagePlaylistAddActionShort,
           variant: AppButtonVariant.secondary,
           size: buttonSize,
@@ -108,7 +100,6 @@ class MovieBatchMobileSelectionBottomBar extends StatelessWidget {
           onPressed: onAddToPlaylist,
         ),
         AppButton(
-          key: Key('$keyPrefix-batch-subscribe-button'),
           label: l10n.widgetMovieSubscribe,
           variant: AppButtonVariant.primary,
           size: buttonSize,
@@ -116,7 +107,6 @@ class MovieBatchMobileSelectionBottomBar extends StatelessWidget {
           onPressed: onSubscribe,
         ),
         AppButton(
-          key: Key('$keyPrefix-batch-unsubscribe-button'),
           label: l10n.widgetMovieUnsubscribe,
           variant: AppButtonVariant.danger,
           size: buttonSize,
@@ -125,7 +115,6 @@ class MovieBatchMobileSelectionBottomBar extends StatelessWidget {
         ),
         if (onBlacklist != null)
           AppButton(
-            key: Key('$keyPrefix-batch-blacklist-button'),
             label: l10n.widgetMovieBlacklist,
             variant: AppButtonVariant.danger,
             size: buttonSize,
@@ -149,7 +138,6 @@ Future<MovieSubscriptionBatchToggleResult?> runMovieSubscriptionBatch({
   required MovieBatchToggleExecutor execute,
   required Iterable<String> movieNumbers,
   required bool subscribe,
-  required String keyPrefix,
 }) async {
   final numbers = movieNumbers.toList();
   if (numbers.isEmpty) {
@@ -162,7 +150,6 @@ Future<MovieSubscriptionBatchToggleResult?> runMovieSubscriptionBatch({
   final message = subscribe
       ? l10n.widgetMovieBatchSubscribeMessage(numbers.length)
       : l10n.widgetMovieBatchUnsubscribeMessage(numbers.length);
-  final action = subscribe ? 'subscribe' : 'unsubscribe';
   MovieSubscriptionBatchToggleResult? result;
   final confirmed = await showAppConfirmDialog(
     context,
@@ -171,8 +158,6 @@ Future<MovieSubscriptionBatchToggleResult?> runMovieSubscriptionBatch({
         : l10n.widgetMovieBatchUnsubscribeTitle,
     message: message,
     confirmLabel: actionVerb,
-    dialogKey: Key('$keyPrefix-batch-$action-dialog'),
-    confirmKey: Key('$keyPrefix-batch-$action-confirm'),
     failureFallback: subscribe
         ? l10n.widgetMovieBatchSubscribeFailed
         : l10n.widgetMovieBatchUnsubscribeFailed,
@@ -204,8 +189,6 @@ Future<MovieSubscriptionBatchToggleResult?> runMovieSubscriptionBatch({
 /// class _XxxPageState extends ConsumerState<XxxPage>
 ///     with MultiSelectStateMixin<XxxPage, String>, MovieBatchSelectionMixin<XxxPage> {
 ///   @override
-///   String get batchKeyPrefix => 'xxx';
-///   @override
 ///   MovieBatchToggleExecutor get batchSubscriptionExecutor =>
 ///       _controller.batchToggleSubscription;
 ///   @override
@@ -221,9 +204,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
 
   /// 批量请求进行中：工具条据此禁用退出/全选。
   bool get isBatchOperating => _operatingAction != null;
-
-  /// 页面/子域前缀，用来生成稳定 Widget Key（如 `movie-list`、`desktop-rankings`）。
-  String get batchKeyPrefix => 'movie-list';
 
   /// 绑定到本页分页控制器的 `batchToggleSubscription`。
   MovieBatchToggleExecutor get batchSubscriptionExecutor;
@@ -255,7 +235,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
       execute: batchSubscriptionExecutor,
       movieNumbers: selectedIds,
       subscribe: subscribe,
-      keyPrefix: batchKeyPrefix,
     );
     if (!mounted) {
       return;
@@ -285,8 +264,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
       message: l10n.widgetMovieBatchBlacklistMessage,
       confirmLabel: l10n.widgetMovieBlacklist,
       danger: true,
-      dialogKey: Key('$batchKeyPrefix-batch-blacklist-dialog'),
-      confirmKey: Key('$batchKeyPrefix-batch-blacklist-confirm'),
       failureFallback: l10n.widgetMovieBatchBlacklistFailed,
       onConfirm: () => execute(movieNumbers: selectedIds),
     );
@@ -393,26 +370,21 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
     final accent = context.appTextPalette.accent;
     return AppGlassSelectionHeader(
       selectionLabel: l10n.widgetMovieSelectionCount(selectedCount),
-      countKey: Key('$batchKeyPrefix-selection-count-text'),
       selectAllLabel: isAllSelected(visible)
           ? l10n.widgetMovieDeselectAll
           : l10n.widgetMovieSelectAllWithCount(visible.length),
-      selectAllKey: Key('$batchKeyPrefix-select-all-button'),
       onToggleAll: (busy || visible.isEmpty)
           ? null
           : () => toggleSelectAll(visible),
-      exitKey: Key('$batchKeyPrefix-exit-selection-button'),
       onExitSelection: busy ? null : exitSelection,
       actions: <AppGlassSelectionAction>[
         AppGlassSelectionAction(
-          key: Key('$batchKeyPrefix-batch-add-playlist-button'),
           label: l10n.moviePagePlaylistAddAction,
           icon: Icons.playlist_add_rounded,
           isLoading: _operatingAction == MovieBatchAction.addToPlaylist,
           onTap: (selectedIds.isEmpty || busy) ? null : runAddToPlaylistBatch,
         ),
         AppGlassSelectionAction(
-          key: Key('$batchKeyPrefix-batch-subscribe-button'),
           label: l10n.widgetMovieSubscribe,
           icon: Icons.add_circle_outline,
           foregroundColor: accent,
@@ -421,7 +393,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
               : () => runSubscriptionBatch(subscribe: true),
         ),
         AppGlassSelectionAction(
-          key: Key('$batchKeyPrefix-batch-unsubscribe-button'),
           label: l10n.widgetMovieUnsubscribe,
           icon: Icons.remove_circle_outline,
           foregroundColor: danger,
@@ -431,7 +402,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
         ),
         if (blacklist != null)
           AppGlassSelectionAction(
-            key: Key('$batchKeyPrefix-batch-blacklist-button'),
             label: l10n.widgetMovieBlacklist,
             icon: Icons.block_rounded,
             foregroundColor: danger,
@@ -447,7 +417,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
     final visible = batchSelectableNumbers;
     final busy = isBatchOperating;
     return MovieBatchMobileSelectionHeader(
-      keyPrefix: batchKeyPrefix,
       selectedCount: selectedCount,
       visibleTotal: visible.length,
       allSelected: isAllSelected(visible),
@@ -463,7 +432,6 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
     final busy = isBatchOperating;
     final blacklist = batchBlacklistExecutor;
     return MovieBatchMobileSelectionBottomBar(
-      keyPrefix: batchKeyPrefix,
       operatingAction: _operatingAction,
       onAddToPlaylist: (selectedIds.isEmpty || busy)
           ? null

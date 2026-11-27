@@ -129,7 +129,6 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerNameFieldLabel),
         SizedBox(height: spacing.sm),
         AppTextField(
-          fieldKey: const Key('indexer-entry-name-field'),
           controller: nameController,
           focusNode: nameFocusNode,
           hintText: l10n.indexerNameHint,
@@ -147,7 +146,6 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerUrlFieldLabel),
         SizedBox(height: spacing.sm),
         AppTextField(
-          fieldKey: const Key('indexer-entry-url-field'),
           controller: urlController,
           focusNode: urlFocusNode,
           hintText: l10n.indexerUrlHint,
@@ -161,7 +159,6 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerApiKeyFieldLabel),
         SizedBox(height: spacing.sm),
         AppPasswordField(
-          fieldKey: const Key('indexer-entry-api-key-field'),
           controller: apiKeyController,
           hintText: l10n.indexerApiKeyHint,
           enabled: enabled,

@@ -26,6 +26,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -116,23 +117,28 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
             children: [
               SizedBox(height: spacing.sm),
               CatalogSearchField(
-                key: const Key('mobile-overview-my-search-field'),
-                fieldKey: const Key('mobile-overview-my-search-input'),
-                searchButtonKey: const Key('mobile-overview-my-search-submit'),
-                imageSearchButtonKey: const Key(
-                  'mobile-overview-my-search-image',
-                ),
-                textImageSearchButtonKey: const Key(
-                  'mobile-overview-my-search-text-image',
-                ),
                 controller: _searchController,
                 hintText: l10n.overviewSearchHint,
-                showImageSearchButton: imageSearchEnabled,
-                showTextImageSearchButton: imageSearchEnabled,
                 onSearchTap: _submitSearch,
                 onSubmitted: (_) => _submitSearch(),
-                onImageSearchTap: _openImageSearch,
-                onTextImageSearchTap: _openTextImageSearch,
+                extraActions: imageSearchEnabled
+                    ? <Widget>[
+                        AppIconButton(
+                          tooltip: l10n.widgetSearchTextImageTooltip,
+                          semanticLabel: l10n.widgetSearchTextImageTooltip,
+                          iconColor: context.appTextPalette.primary,
+                          icon: const Icon(Icons.text_fields_rounded),
+                          onPressed: _openTextImageSearch,
+                        ),
+                        AppIconButton(
+                          tooltip: l10n.widgetSearchImageSearchTooltip,
+                          semanticLabel: l10n.widgetSearchImageSearchTooltip,
+                          iconColor: context.appTextPalette.primary,
+                          icon: const Icon(Icons.image_search_outlined),
+                          onPressed: _openImageSearch,
+                        ),
+                      ]
+                    : const <Widget>[],
               ),
               SizedBox(height: spacing.sm),
               if (_refreshFailed) ...<Widget>[

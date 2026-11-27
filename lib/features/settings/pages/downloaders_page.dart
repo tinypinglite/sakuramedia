@@ -88,9 +88,6 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
       dialogKey: widget.mobile
           ? const Key('mobile-downloader-delete-drawer')
           : null,
-      confirmKey: widget.mobile
-          ? const Key('mobile-downloader-delete-confirm-button')
-          : null,
       onDelete: () =>
           ref.read(downloadClientsProvider.notifier).delete(client.id),
       successToast: l10n.downloaderDeleted,

@@ -95,9 +95,6 @@ class _VideoCollectionsContentState
       dialogKey: widget.mobile
           ? const Key('mobile-video-collection-delete-drawer')
           : null,
-      confirmKey: widget.mobile
-          ? const Key('mobile-video-collection-delete-confirm-button')
-          : null,
     );
     if (!mounted || !confirmed) {
       return;

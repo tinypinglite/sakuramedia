@@ -45,7 +45,6 @@ class ActorPickerResults extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          fieldKey: Key('$_keyPrefix-search-field'),
           controller: controller.searchController,
           label: _isMovieCast
               ? l10n.movieWidgetSearchActorLabel

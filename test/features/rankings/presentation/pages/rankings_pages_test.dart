@@ -57,22 +57,11 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(
-      find.byKey(const Key('desktop-rankings-enter-selection-button')),
-    );
+    await tester.tap(find.byIcon(Icons.check_circle_outline));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('desktop-rankings-exit-selection-button')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('desktop-rankings-batch-subscribe-button')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('desktop-rankings-batch-add-playlist-button')),
-      findsOneWidget,
-    );
+    expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+    expect(find.text('订阅'), findsOneWidget);
+    expect(find.text('加入播放列表'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -135,10 +124,7 @@ void main() {
 
     await tester.longPress(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('mobile-rankings-batch-add-playlist-button')),
-      findsOneWidget,
-    );
+    expect(find.text('加入列表'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

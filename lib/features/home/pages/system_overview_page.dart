@@ -106,8 +106,6 @@ class MobileSystemOverviewPage extends ConsumerWidget {
       confirmLabel: l10n.systemMaintenanceRebuildIndex,
       danger: true,
       dialogKey: const Key('mobile-image-search-reset-confirm-dialog'),
-      confirmKey: const Key('mobile-image-search-reset-confirm'),
-      cancelKey: const Key('mobile-image-search-reset-cancel'),
       onConfirm: notifier.resetImageSearch,
       failureFallback: l10n.systemMaintenanceRebuildFailed,
     );

@@ -165,18 +165,12 @@ class AppMobileSelectionHeader extends StatelessWidget {
     required this.onExitSelection,
     required this.onToggleAll,
     this.selectAllTooltip,
-    this.countKey,
-    this.selectAllKey,
-    this.exitKey,
   });
 
   final String selectionLabel;
   final VoidCallback? onExitSelection;
   final VoidCallback? onToggleAll;
   final String? selectAllTooltip;
-  final Key? countKey;
-  final Key? selectAllKey;
-  final Key? exitKey;
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +180,6 @@ class AppMobileSelectionHeader extends StatelessWidget {
       child: Row(
         children: <Widget>[
           AppGlassIconButton(
-            key: exitKey,
             tooltip: l10n.commonCancel,
             icon: Icons.close_rounded,
             onPressed: onExitSelection,
@@ -195,14 +188,12 @@ class AppMobileSelectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               selectionLabel,
-              key: countKey,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.appText.bodyMid,
             ),
           ),
           AppGlassIconButton(
-            key: selectAllKey,
             tooltip: selectAllTooltip ?? l10n.baseSelect,
             icon: Icons.select_all_rounded,
             onPressed: onToggleAll,

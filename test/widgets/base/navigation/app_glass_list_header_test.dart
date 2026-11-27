@@ -14,7 +14,7 @@ void main() {
     final harness = _HarnessState();
     await _pump(tester, harness);
 
-    await tester.tap(find.byKey(const Key('filter-trigger')));
+    await tester.tap(find.byType(AppGlassFilterGroup));
     await tester.pumpAndSettle();
     await tester.tap(find.text('未加入'));
     await tester.pumpAndSettle();
@@ -22,7 +22,7 @@ void main() {
     expect(harness.filtered, isTrue);
     expect(find.byKey(const Key('filter-panel')), findsOne);
 
-    await tester.tap(find.byKey(const Key('filter-reset')));
+    await tester.tap(find.byType(AppGlassResetButton));
     await tester.pumpAndSettle();
     expect(harness.filtered, isFalse);
   });
@@ -112,11 +112,8 @@ void main() {
             selectAllLabel: '全选',
             onExitSelection: () => harness.exitCount++,
             onToggleAll: () => harness.toggleAllCount++,
-            exitKey: const Key('selection-exit'),
-            selectAllKey: const Key('selection-all'),
             actions: <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: const Key('selection-add'),
                 label: '加入',
                 icon: Icons.playlist_add_rounded,
                 onTap: () => harness.addCount++,
@@ -129,9 +126,9 @@ void main() {
       physicalSize: const Size(1100, 700),
     );
 
-    await tester.tap(find.byKey(const Key('selection-exit')));
-    await tester.tap(find.byKey(const Key('selection-all')));
-    await tester.tap(find.byKey(const Key('selection-add')));
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.widgetWithText(AppGlassHeaderButton, '全选'));
+    await tester.tap(find.widgetWithText(AppGlassHeaderButton, '加入'));
 
     expect(harness.exitCount, 1);
     expect(harness.toggleAllCount, 1);
@@ -150,7 +147,6 @@ void main() {
           onToggleAll: () {},
           actions: <AppGlassSelectionAction>[
             AppGlassSelectionAction(
-              key: const Key('selection-busy'),
               label: '提交',
               isLoading: true,
               onTap: () => taps++,
@@ -162,7 +158,7 @@ void main() {
       physicalSize: const Size(1100, 300),
     );
 
-    await tester.tap(find.byKey(const Key('selection-busy')));
+    await tester.tap(find.widgetWithText(AppGlassHeaderButton, '提交'));
     expect(taps, 0);
 
     await pumpWithProviders(
@@ -175,7 +171,6 @@ void main() {
           onToggleAll: () {},
           actions: <AppGlassSelectionAction>[
             AppGlassSelectionAction(
-              key: const Key('selection-busy'),
               label: '提交',
               onTap: () => taps++,
             ),
@@ -186,7 +181,7 @@ void main() {
       physicalSize: const Size(1100, 300),
     );
 
-    await tester.tap(find.byKey(const Key('selection-busy')));
+    await tester.tap(find.widgetWithText(AppGlassHeaderButton, '提交'));
     expect(taps, 1);
   });
 
@@ -283,10 +278,8 @@ class _HarnessStateWidget extends State<_Harness> {
                   isDefault: !widget.harness.filtered,
                   onReset: () =>
                       setState(() => widget.harness.filtered = false),
-                  resetKey: const Key('filter-reset'),
                 ),
                 triggerBuilder: (context, toggle) => AppGlassFilterGroup(
-                  buttonKey: const Key('filter-trigger'),
                   label: widget.harness.filtered ? '未加入' : '全部',
                   onTap: toggle,
                   info: <Widget>[const AppGlassHeaderText(label: '8 个')],

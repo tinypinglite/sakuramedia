@@ -230,12 +230,10 @@ class _CollectionPickerResultsState<T extends Object>
         if (!isDrawer) SizedBox(height: spacing.lg),
         AppPickerHeader(
           searchController: _searchController,
-          searchFieldKey: Key('${widget.chrome.keyPrefix}-search-field'),
           searchHintText:
               widget.searchHint ?? l10n.widgetCollectionPickerSearchHint,
           onSearchChanged: (value) =>
               setState(() => _searchKeyword = value.trim().toLowerCase()),
-          clearSearchKey: Key('${widget.chrome.keyPrefix}-search-clear'),
         ),
         SizedBox(height: spacing.lg),
         AppPickerListFrame(isDrawer: isDrawer, child: body),

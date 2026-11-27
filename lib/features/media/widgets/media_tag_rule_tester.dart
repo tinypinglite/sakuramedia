@@ -86,7 +86,6 @@ class _MediaTagRuleTesterState extends ConsumerState<MediaTagRuleTester> {
             ),
             SizedBox(height: spacing.md),
             AppTextField(
-              fieldKey: const Key('media-tag-preview-file-name'),
               controller: _fileNameController,
               label: l10n.mediaTagsPreviewFileNameLabel,
               hintText: l10n.mediaTagsPreviewFileNameHint,
@@ -97,14 +96,12 @@ class _MediaTagRuleTesterState extends ConsumerState<MediaTagRuleTester> {
             ),
             SizedBox(height: spacing.md),
             AppTextField(
-              fieldKey: const Key('media-tag-preview-release-title'),
               controller: _releaseTitleController,
               label: l10n.mediaTagsPreviewReleaseTitleLabel,
               textInputAction: TextInputAction.next,
             ),
             SizedBox(height: spacing.md),
             AppTextField(
-              fieldKey: const Key('media-tag-preview-release-description'),
               controller: _releaseDescriptionController,
               label: l10n.mediaTagsPreviewReleaseDescriptionLabel,
               keyboardType: TextInputType.multiline,

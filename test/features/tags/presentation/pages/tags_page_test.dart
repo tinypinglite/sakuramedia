@@ -9,6 +9,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 
 import '../../../../support/test_api_bundle.dart';
@@ -67,7 +68,7 @@ void main() {
         await tester.tap(find.byKey(const Key('tags-summary-clear')));
         await _pumpFrames(tester);
         expect(find.byKey(const Key('tags-browse-confirm')), findsNothing);
-        expect(find.byKey(const Key('tags-browse-search')), findsOneWidget);
+        expect(find.byType(AppTextField), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

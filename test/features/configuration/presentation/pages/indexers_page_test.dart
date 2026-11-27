@@ -4,6 +4,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -51,7 +52,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('indexer-entry-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '例如: 馒头'), findsOneWidget);
     expect(bundle.adapter.hitCount('GET', '/indexer-settings'), 1);
     expect(bundle.adapter.hitCount('GET', '/download-clients'), 1);
     expect(tester.takeException(), isNull);
@@ -96,11 +97,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('mobile-indexers-create-button')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('indexer-entry-name-field')), findsOneWidget);
-    expect(
-      find.byKey(const Key('mobile-indexer-submit-button')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(AppTextField, '例如: 馒头'), findsOneWidget);
+    expect(find.text('保存'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -157,12 +155,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('indexer-entry-edit-0')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('indexer-entry-name-field')), findsOneWidget);
+    expect(find.widgetWithText(AppTextField, '例如: 馒头'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('indexer-entry-submit-button')));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('indexer-entry-name-field')), findsNothing);
+    expect(find.widgetWithText(AppTextField, '例如: 馒头'), findsNothing);
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
     await _drainToast(tester);
     expect(tester.takeException(), isNull);
@@ -189,13 +187,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('mobile-indexer-submit-button')));
+    await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('mobile-indexer-submit-button')),
-      findsOneWidget,
-    );
+    expect(find.text('保存'), findsOneWidget);
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
     await _drainToast(tester);
     expect(tester.takeException(), isNull);
@@ -224,17 +219,26 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('mobile-indexer-delete-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('mobile-indexer-delete-drawer')),
+        matching: find.text('删除'),
+      ),
       findsOneWidget,
     );
 
     await tester.tap(
-      find.byKey(const Key('mobile-indexer-delete-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('mobile-indexer-delete-drawer')),
+        matching: find.text('删除'),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const Key('mobile-indexer-delete-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('mobile-indexer-delete-drawer')),
+        matching: find.text('删除'),
+      ),
       findsOneWidget,
     );
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
@@ -273,7 +277,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('mobile-indexer-delete-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('mobile-indexer-delete-drawer')),
+        matching: find.text('删除'),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -301,12 +308,15 @@ void main() {
     await tester.tap(find.byKey(const Key('indexer-entry-delete-0')));
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('configuration-indexer-delete-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('configuration-indexer-delete-dialog')),
+        matching: find.text('删除'),
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const Key('configuration-indexer-delete-confirm-button')),
+      find.byKey(const Key('configuration-indexer-delete-dialog')),
       findsNothing,
     );
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);

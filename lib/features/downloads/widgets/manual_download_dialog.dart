@@ -473,7 +473,6 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
             ),
             SizedBox(height: spacing.lg),
             AppModalActionRow(
-              submitKey: const Key('manual-download-submit-button'),
               submitLabel: l10n.downloadSubmit,
               showCancel: false,
               equalWidth: isDrawer,
@@ -585,7 +584,6 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
       SizedBox(height: spacing.md),
       if (_mediaKind == ManualDownloadMediaKind.jav) ...[
         AppTextField(
-          fieldKey: const Key('manual-download-movie-number-field'),
           controller: _movieNumberController,
           label: l10n.downloadMovieNumberLabel,
           hintText: l10n.downloadMovieNumberHint,
@@ -626,7 +624,6 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
         ),
       SizedBox(height: spacing.md),
       AppTextField(
-        fieldKey: const Key('manual-download-display-name-field'),
         controller: _displayNameController,
         label: l10n.downloadDisplayNameLabel,
         helperText: l10n.downloadDisplayNameHelper,

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/configuration_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_guard.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -48,7 +49,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const Key('download-selection-min-seeders')),
+      find.widgetWithText(AppTextField, '最低做种数'),
       '5',
     );
     await tester.pump();
@@ -67,7 +68,10 @@ void main() {
     );
 
     await tester.tap(
-      find.byKey(const Key('configuration-advanced-leave-cancel-button')),
+      find.descendant(
+        of: find.byKey(const Key('configuration-advanced-leave-confirm-dialog')),
+        matching: find.text('取消'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(await firstAttempt, isFalse);
@@ -75,7 +79,10 @@ void main() {
     final secondAttempt = guard.canLeave();
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('configuration-advanced-leave-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('configuration-advanced-leave-confirm-dialog')),
+        matching: find.text('确认离开'),
+      ),
     );
     await tester.pumpAndSettle();
 

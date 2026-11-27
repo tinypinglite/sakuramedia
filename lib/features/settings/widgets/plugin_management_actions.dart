@@ -117,8 +117,6 @@ class PluginManagementActions {
       message: _l10n.pluginInstallMessage(file.fileName),
       confirmLabel: _l10n.pluginInstallConfirm,
       dialogKey: const Key('plugins-install-confirm-dialog'),
-      confirmKey: const Key('plugins-install-confirm-button'),
-      cancelKey: const Key('plugins-install-cancel-button'),
       variant: _confirmVariant,
     );
     if (!confirmed || !context.mounted) {
@@ -205,8 +203,6 @@ class PluginManagementActions {
       ),
       confirmLabel: _l10n.pluginUpgradeConfirm,
       dialogKey: Key('plugin-upgrade-confirm-dialog-${plugin.pluginId}'),
-      confirmKey: Key('plugin-upgrade-confirm-button-${plugin.pluginId}'),
-      cancelKey: Key('plugin-upgrade-cancel-button-${plugin.pluginId}'),
       extraContent: notes.isEmpty
           ? null
           : ConstrainedBox(
@@ -242,8 +238,6 @@ class PluginManagementActions {
       confirmLabel: _l10n.commonDelete,
       danger: true,
       dialogKey: const Key('plugins-delete-confirm-dialog'),
-      confirmKey: const Key('plugins-delete-confirm-button'),
-      cancelKey: const Key('plugins-delete-cancel-button'),
       variant: _confirmVariant,
       onConfirm: () =>
           ref.read(pluginsProvider.notifier).remove(plugin.pluginId),
@@ -289,10 +283,6 @@ class PluginManagementActions {
           (plugin.official ? '' : _l10n.pluginCommunityWarning),
       confirmLabel: _l10n.pluginInstallConfirm,
       dialogKey: Key('plugin-market-install-confirm-dialog-${plugin.pluginId}'),
-      confirmKey: Key(
-        'plugin-market-install-confirm-button-${plugin.pluginId}',
-      ),
-      cancelKey: Key('plugin-market-install-cancel-button-${plugin.pluginId}'),
       variant: _confirmVariant,
     );
     if (!confirmed || !context.mounted) {
@@ -336,10 +326,6 @@ class PluginManagementActions {
       ),
       confirmLabel: _l10n.pluginUpgradeConfirm,
       dialogKey: Key('plugin-market-upgrade-confirm-dialog-${plugin.pluginId}'),
-      confirmKey: Key(
-        'plugin-market-upgrade-confirm-button-${plugin.pluginId}',
-      ),
-      cancelKey: Key('plugin-market-upgrade-cancel-button-${plugin.pluginId}'),
       variant: _confirmVariant,
     );
     if (!confirmed || !context.mounted) {

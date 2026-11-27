@@ -107,7 +107,6 @@ class _ActorMergeDialogState extends State<ActorMergeDialog> {
           formKey: _formKey,
           title: l10n.actorMergeTitle,
           subtitle: l10n.actorMergeSubtitle,
-          submitKey: const Key('actor-merge-confirm-button'),
           submitLabel: selectedCount == 0
               ? l10n.actorMergeSubmitLabel
               : l10n.actorMergeSubmitLabelWithCount(selectedCount),

@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/videos/pages/video_collection_detail_page.dart';
+import 'package:sakuramedia/features/videos/providers/video_summary_provider.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -97,9 +99,7 @@ void main() {
 
     expect(tester.getTopLeft(hero).dy, lessThan(before));
 
-    final filter = find.byKey(
-      const Key('mobile-video-collection-sort-trigger'),
-    );
+    final filter = find.byIcon(Icons.swap_vert_rounded);
     await tester.drag(
       find.byKey(const Key('mobile-video-collection-detail-scroll')),
       const Offset(0, -320),
@@ -116,6 +116,77 @@ void main() {
     expect(tester.getTopLeft(filter).dy, closeTo(pinnedTop, 0.1));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'mobile collection sort drawer issues desc request after switching from manual sort',
+    (tester) async {
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/video-collections/3/videos',
+        body: <String, dynamic>{
+          'items': <Map<String, dynamic>>[
+            for (var index = 0; index < 24; index++)
+              <String, dynamic>{
+                'position': index,
+                'video': <String, dynamic>{
+                  'id': index + 1,
+                  'title': '视频 ${index + 1}',
+                  'media_count': 1,
+                  'can_play': true,
+                  'cover_width': 720,
+                  'cover_height': 1080,
+                  'created_at': '2026-11-01T12:00:00',
+                  'updated_at': '2026-11-01T12:00:00',
+                },
+              },
+          ],
+          'page': 1,
+          'page_size': 100,
+          'total': 24,
+        },
+      );
+
+      await pumpPreviewApp(
+        tester,
+        home: const AppMobileSubpageShell(
+          title: '视频合集详情',
+          defaultLocation: '/videos',
+          currentPath: '/videos/collections/3',
+          glassChrome: true,
+          autoHideAppBar: false,
+          child: VideoCollectionDetailContent(collectionId: 3, mobile: true),
+        ),
+        wrap: (child) => child,
+        size: const Size(390, 844),
+        theme: buildSakuraMobileThemeData(),
+        platform: TargetPlatform.iOS,
+        appPlatform: AppPlatform.mobile,
+        bundle: bundle,
+      );
+
+      await tester.tap(find.byIcon(Icons.swap_vert_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppGlassSortSection<VideoSortField>), findsOneWidget);
+
+      await tester.tap(find.text('入库时间'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppGlassSortSection<VideoSortField>), findsOneWidget);
+
+      await tester.tap(find.text('降序'));
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+
+      final sortQueries = bundle.adapter.requests
+          .where(
+            (r) => r.method == 'GET' && r.path == '/video-collections/3/videos',
+          )
+          .map((r) => r.uri.queryParameters['sort'])
+          .toList();
+      expect(sortQueries, <String?>[null, 'created_at:asc', 'created_at:desc']);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 void _primeJson(

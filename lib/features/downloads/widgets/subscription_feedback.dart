@@ -169,7 +169,6 @@ Future<MovieSubscriptionBatchToggleResult> showMovieSubscriptionBatchFeedback(
       confirmLabel: l10n.subscriptionForceUnsubscribeConfirmLabel,
       danger: true,
       dialogKey: const Key('movie-batch-force-unsubscribe-dialog'),
-      confirmKey: const Key('movie-batch-force-unsubscribe-confirm'),
       extraContent: ValueListenableBuilder<MovieForceUnsubscribeProgress?>(
         valueListenable: progress,
         builder: (context, current, _) {

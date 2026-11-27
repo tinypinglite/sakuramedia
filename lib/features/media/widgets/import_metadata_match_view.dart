@@ -134,13 +134,9 @@ class _ImportMetadataMatchViewState
         ),
         SizedBox(height: spacing.lg),
         CatalogSearchField(
-          fieldKey: const Key('import-metadata-number-field'),
-          searchButtonKey: const Key('import-metadata-search-button'),
           controller: _numberController,
           hintText: l10n.widgetMediaImportNumberHint,
           searchButtonTooltip: l10n.widgetMediaImportSearchNumberTooltip,
-          isSearching: matchState.isLoading,
-          showSearchingIndicator: false,
           onSearchTap: matchState.isLoading ? null : _search,
           onSubmitted: (_) => _search(),
         ),

@@ -15,10 +15,6 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
     required this.onChanged,
     this.enabled = true,
     this.isLoading = false,
-    this.size = AppSegmentedSize.regular,
-    this.controlKey,
-    this.titleKey,
-    this.emptyLabel,
   });
 
   final String title;
@@ -29,10 +25,6 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final bool enabled;
   final bool isLoading;
-  final AppSegmentedSize size;
-  final Key? controlKey;
-  final Key? titleKey;
-  final String? emptyLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -50,11 +42,9 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
     final control = resolvedItems.isEmpty
         ? (isLoading ? _buildEmptyControl(context) : const SizedBox.shrink())
         : AppSegmentedControl<T>(
-            key: controlKey,
             items: resolvedItems,
             selected: resolvedSelected as T,
             onChanged: canInteract ? onChanged : (_) {},
-            size: size,
             layout: AppSegmentedLayout.auto,
             enabled: canInteract,
           );
@@ -64,16 +54,11 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
       children: [
         Text(
           title,
-          key: titleKey,
-          style:
-              (size == AppSegmentedSize.large
-                      ? context.appText.subtitleMid
-                      : context.appText.captionMid)
-                  .copyWith(
-                    color: enabled
-                        ? context.appTextPalette.secondary
-                        : context.appTextPalette.muted,
-                  ),
+          style: context.appText.captionMid.copyWith(
+            color: enabled
+                ? context.appTextPalette.secondary
+                : context.appTextPalette.muted,
+          ),
         ),
         SizedBox(height: spacing.sm),
         AnimatedSize(
@@ -84,10 +69,6 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
               ? AppSkeletonizer(enabled: true, child: control)
               : control,
         ),
-        if (resolvedItems.isEmpty && (emptyLabel?.isNotEmpty ?? false)) ...[
-          SizedBox(height: spacing.xs),
-          Text(emptyLabel!, style: context.appText.captionMuted),
-        ],
       ],
     );
   }
@@ -116,7 +97,6 @@ class AppFilterOptionSection<T> extends StatelessWidget {
     required this.selectedValue,
     required this.labelBuilder,
     required this.onSelected,
-    this.optionKeyBuilder,
     this.enabled = true,
     this.isLoading = false,
   });
@@ -126,7 +106,6 @@ class AppFilterOptionSection<T> extends StatelessWidget {
   final T? selectedValue;
   final String Function(T value) labelBuilder;
   final ValueChanged<T> onSelected;
-  final Key Function(T value)? optionKeyBuilder;
   final bool enabled;
   final bool isLoading;
 
@@ -139,7 +118,6 @@ class AppFilterOptionSection<T> extends StatelessWidget {
           AppSegmentedItem<T>(
             value: value,
             label: labelBuilder(value),
-            key: optionKeyBuilder?.call(value),
           ),
       ],
       selected: selectedValue,

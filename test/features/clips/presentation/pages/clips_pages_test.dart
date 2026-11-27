@@ -112,7 +112,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('clip-action-delete')));
     await _pumpFrames(tester);
-    await tester.tap(find.byKey(const Key('clip-delete-confirm-button')));
+    await tester.tap(
+      find.descendant(of: find.byType(Dialog), matching: find.text('删除')),
+    );
     await _pumpFrames(tester);
 
     expect(bundle.adapter.hitCount('DELETE', '/media-clips/1'), 1);
@@ -148,7 +150,10 @@ void main() {
     await tester.tap(find.byKey(const Key('mobile-clip-action-delete')));
     await _pumpFrames(tester);
     await tester.tap(
-      find.byKey(const Key('mobile-clip-delete-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('mobile-clip-delete-drawer')),
+        matching: find.text('删除'),
+      ),
     );
     await _pumpFrames(tester);
 

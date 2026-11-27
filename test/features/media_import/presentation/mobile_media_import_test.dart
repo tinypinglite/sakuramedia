@@ -9,6 +9,7 @@ import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
+import 'package:sakuramedia/features/videos/widgets/video_collection_picker_field.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -32,14 +33,10 @@ void main() {
       );
 
       await _tap(tester, 'media-import-create-button');
-      expect(
-        _button(tester, 'media-import-picker-submit-button').onPressed,
-        isNull,
-      );
+      expect(_submitButton(tester).onPressed, isNull);
       await _tap(tester, 'media-import-entry-0');
       await _tap(tester, 'media-import-picker-select-current-directory-button');
-      final submit = find.byKey(const Key('media-import-picker-submit-button'));
-      await tester.tap(submit);
+      await tester.tap(find.widgetWithText(AppButton, '开始导入'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(_button(tester, 'media-import-create-button').onPressed, isNull);
@@ -89,7 +86,7 @@ void main() {
       );
       await _tap(tester, 'media-import-tab-video');
       await _tap(tester, 'media-import-create-button');
-      expect(_button(tester, 'video-import-submit-button').onPressed, isNull);
+      expect(_submitButton(tester).onPressed, isNull);
       await _tap(tester, 'media-import-entry-0');
       await tester.ensureVisible(
         find.byKey(const Key('media-import-picker-source-disposition-select')),
@@ -98,10 +95,11 @@ void main() {
       await tester.tap(find.text('导入成功后删除源文件').last);
       await tester.pumpAndSettle();
       // 选合集：点击字段打开可搜索单选弹层，选中目标合集。
-      await _tap(tester, 'video-import-collection-field');
+      await tester.tap(find.byType(VideoCollectionPickerField));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('pick-video-collection-single-7')));
       await tester.pumpAndSettle();
-      await _tap(tester, 'video-import-submit-button');
+      await _tapSubmit(tester);
       // 提交后状态卡会立刻拉一次任务运行，不能再假设 POST /imports 是最后一个请求。
       final importRequest = bundle.adapter.requests.lastWhere(
         (request) => request.method == 'POST' && request.path == '/imports',
@@ -136,10 +134,7 @@ void main() {
       await _tap(tester, 'media-import-create-button');
       await _tap(tester, 'media-import-library-retry-button');
       await _tap(tester, 'media-import-picker-browse-retry-button');
-      expect(
-        _button(tester, 'media-import-picker-submit-button').onPressed,
-        isNull,
-      );
+      expect(_submitButton(tester).onPressed, isNull);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(bundle.adapter.hitCount('POST', '/imports'), 0);
@@ -168,7 +163,7 @@ void main() {
     await _tap(tester, 'media-import-create-button');
     await _tap(tester, 'media-import-entry-0');
     await _tap(tester, 'media-import-picker-select-current-directory-button');
-    await _tap(tester, 'media-import-picker-submit-button');
+    await _tapSubmit(tester);
     expect(_button(tester, 'media-import-create-button').onPressed, isNotNull);
     expect(_button(tester, 'media-import-create-button').isLoading, isFalse);
     expect(bundle.adapter.hitCount('POST', '/imports'), 1);
@@ -178,6 +173,16 @@ void main() {
 
 AppButton _button(WidgetTester tester, String key) =>
     tester.widget<AppButton>(find.byKey(Key(key)));
+
+AppButton _submitButton(WidgetTester tester) =>
+    tester.widget<AppButton>(find.widgetWithText(AppButton, '开始导入'));
+
+Future<void> _tapSubmit(WidgetTester tester) async {
+  final finder = find.widgetWithText(AppButton, '开始导入');
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
 
 Future<void> _tap(WidgetTester tester, String key) async {
   await tester.ensureVisible(find.byKey(Key(key)));

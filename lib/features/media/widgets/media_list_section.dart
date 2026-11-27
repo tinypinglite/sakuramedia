@@ -98,8 +98,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final confirmed = await showAppConfirmDialog(
       context,
       dialogKey: const Key('media-management-batch-delete-dialog'),
-      confirmKey: const Key('media-management-batch-delete-confirm-button'),
-      cancelKey: const Key('media-management-batch-delete-cancel-button'),
       title: l10n.mediaListBatchDeleteTitle,
       message: l10n.mediaListBatchDeleteMessage(selectedIds.length),
       confirmLabel: l10n.commonDelete,
@@ -125,8 +123,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final confirmed = await showAppConfirmDialog(
       context,
       dialogKey: Key('media-management-delete-dialog-${item.id}'),
-      confirmKey: Key('media-management-delete-confirm-${item.id}'),
-      cancelKey: Key('media-management-delete-cancel-${item.id}'),
       title: l10n.mediaListDeleteTitle,
       message: l10n.mediaListDeleteMessage(item.fileName),
       confirmLabel: l10n.commonDelete,
@@ -259,12 +255,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final confirmed = await showAppConfirmDialog(
       context,
       dialogKey: const Key('media-management-batch-reset-thumbnails-dialog'),
-      confirmKey: const Key(
-        'media-management-batch-reset-thumbnails-confirm-button',
-      ),
-      cancelKey: const Key(
-        'media-management-batch-reset-thumbnails-cancel-button',
-      ),
       title: force
           ? l10n.mediaListThumbnailRegenerateTitle
           : l10n.mediaListThumbnailRetryTitle,
@@ -294,12 +284,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
         context,
         dialogKey: const Key(
           'media-management-single-regenerate-thumbnails-dialog',
-        ),
-        confirmKey: const Key(
-          'media-management-single-regenerate-thumbnails-confirm-button',
-        ),
-        cancelKey: const Key(
-          'media-management-single-regenerate-thumbnails-cancel-button',
         ),
         title: l10n.mediaListThumbnailRegenerateTitle,
         message: l10n.mediaListThumbnailSingleRegenerateMessage,

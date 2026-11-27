@@ -406,7 +406,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         ),
         contentBuilder: (context, close) => AppFilterChoiceSection<String>(
           title: l10n.baseSortTitle,
-          controlKey: const Key('clips-sort-order'),
           items: <AppSegmentedItem<String>>[
             AppSegmentedItem(
               value: ClipsFilter.defaultSort,
@@ -467,14 +466,12 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           ? const <AppGlassSelectionAction>[]
           : <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: const Key('clips-batch-add-collection-button'),
                 label: l10n.clipAddToCollection,
                 icon: Icons.playlist_add_rounded,
                 isLoading: submitting,
                 onTap: enabled ? _batchAddToCollection : null,
               ),
               AppGlassSelectionAction(
-                key: const Key('clips-batch-delete-button'),
                 label: l10n.commonDelete,
                 icon: Icons.delete_outline_rounded,
                 foregroundColor: context.appTextPalette.error,
@@ -640,7 +637,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       danger: true,
       confirmLabel: l10n.commonDelete,
       dialogKey: _mobile ? const Key('mobile-clip-delete-drawer') : null,
-      confirmKey: Key('$_clipKeyPrefix-delete-confirm-button'),
       onConfirm: () =>
           ref.read(clipsApiProvider).deleteClip(clipId: clip.clipId),
       failureFallback: l10n.clipDeleteFailed,
@@ -734,7 +730,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       danger: true,
       confirmLabel: l10n.commonDelete,
       dialogKey: _mobile ? const Key('mobile-clips-batch-delete-drawer') : null,
-      confirmKey: Key('$_pageKeyPrefix-batch-delete-confirm-button'),
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(operation: BatchOperationType.clipDelete, ids: ids);

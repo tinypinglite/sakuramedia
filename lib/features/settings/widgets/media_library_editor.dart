@@ -380,7 +380,6 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
       formKey: formKey,
       title: _isEditing ? l10n.mediaLibraryEditTitle : l10n.mediaLibraryAdd,
       subtitle: unavailable ? l10n.mediaLibraryEditSubtitleUnavailable : null,
-      submitKey: const Key('mobile-media-library-submit-button'),
       isSubmitting: isSubmitting,
       dismissController: widget.dismissController,
       onSubmit: _submit,

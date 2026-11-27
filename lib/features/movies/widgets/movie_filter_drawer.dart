@@ -66,46 +66,35 @@ class MovieSortMenuButton extends ConsumerWidget {
     required this.onChanged,
     this.useDrawer = false,
     this.glassGrouped = false,
-    this.iconOnly = false,
-    this.triggerKey,
-    this.panelKey,
-    this.drawerKey,
   });
 
   final MovieFilterState filterState;
   final ValueChanged<MovieFilterState> onChanged;
   final bool useDrawer;
   final bool glassGrouped;
-  final bool iconOnly;
-  final Key? triggerKey;
-  final Key? panelKey;
-  final Key? drawerKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
+    final selectedField = visibleMovieSortField(
+      filterState.sortField,
+      statsEnabled: statsEnabled,
+    );
     return AppSortMenuButton<MovieSortField>(
       fields: visibleMovieSortFields(statsEnabled: statsEnabled),
-      selectedField: visibleMovieSortField(
-        filterState.sortField,
-        statsEnabled: statsEnabled,
-      ),
+      selectedField: selectedField,
       fieldLabelBuilder: (value) => value.labelWith(l10n),
-      onFieldChanged: (value) => onChanged(
-        filterState.copyWith(sortField: value!, dimensionSortId: null),
-      ),
       selectedDirection: filterState.sortDirection,
-      onDirectionChanged: (value) =>
-          onChanged(filterState.copyWith(sortDirection: value)),
+      onSortChanged: (field, direction, fieldChanged) => onChanged(
+        filterState.copyWith(
+          sortField: field!,
+          sortDirection: direction,
+          dimensionSortId: fieldChanged ? null : filterState.dimensionSortId,
+        ),
+      ),
       useDrawer: useDrawer,
       glassGrouped: glassGrouped,
-      iconOnly: iconOnly,
-      triggerKey: triggerKey,
-      panelKey: panelKey,
-      drawerKey: drawerKey,
-      fieldKeyBuilder: (value) => Key('movie-sort-field-${value.name}'),
-      directionKeyBuilder: (value) => Key('movie-sort-direction-${value.name}'),
     );
   }
 }

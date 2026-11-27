@@ -25,6 +25,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_sc
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 /// 女优列表双端共享页：桌面固定顶栏+玻璃浮层筛选，移动吸顶顶栏+底部抽屉筛选。
@@ -294,8 +295,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
             SizedBox(
               width: 360,
               child: ActorListSearchField(
-                fieldKey: const Key('actors-search-field'),
-                clearButtonKey: const Key('actors-search-clear'),
                 controller: _searchController,
                 onChanged: _applySearchQuery,
               ),
@@ -307,11 +306,9 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     }
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('actors-filter-panel'),
         scrollable: true,
         isDefault: !filter.hasActiveFilters,
         onReset: _resetFilters,
-        triggerKey: const Key('actors-filter-trigger'),
         label: filter.triggerLabel(l10n),
         info: <Widget>[
           AppGlassHeaderText(
@@ -326,19 +323,42 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          ActorSortMenuButton(
-            triggerKey: const Key('actors-sort-trigger'),
-            panelKey: const Key('actors-sort-panel'),
-            filterState: filter,
-            glassGrouped: true,
-            onChanged: _applyFilter,
-          ),
+          _buildSortButton(context, filter, mobile: false),
           searchToggle,
         ],
       ),
       filterUpdate: snapshot.filterUpdate,
       hasPreviousFilterItems: snapshot.items.isNotEmpty,
       onRetryFilter: _retryFilter,
+    );
+  }
+
+  Widget _buildSortButton(
+    BuildContext context,
+    ActorFilterState filter, {
+    required bool mobile,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final searching = filter.isSearching;
+    final relevance = filter.usesRelevanceSort;
+    return AppSortMenuButton<ActorSortField>(
+      fields: ActorSortField.values,
+      selectedField: filter.sortField,
+      fieldLabelBuilder: (value) => value.label(l10n),
+      selectedDirection: filter.sortDirection,
+      onSortChanged: searching
+          ? null
+          : (field, direction, _) => _applyFilter(
+              filter.copyWith(sortField: field!, sortDirection: direction),
+            ),
+      useDrawer: mobile,
+      glassGrouped: !mobile,
+      triggerLabel: relevance ? l10n.widgetActorSortRelevance : null,
+      tooltip: relevance
+          ? l10n.widgetActorSortRelevanceTooltip
+          : (searching
+                ? l10n.widgetActorSortDisabledWhileSearching
+                : l10n.widgetActorSort),
     );
   }
 
@@ -359,8 +379,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     return AppMobileListHeader(
       leading: _searchExpanded
           ? ActorListSearchField(
-              fieldKey: const Key('mobile-actors-search-field'),
-              clearButtonKey: const Key('mobile-actors-search-clear'),
               controller: _searchController,
               onChanged: _applySearchQuery,
             )
@@ -378,15 +396,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 isActive: filter.hasActiveFilters,
                 onPressed: _openMobileFilterDrawer,
               ),
-              ActorSortMenuButton(
-                triggerKey: const Key('mobile-actors-sort-trigger'),
-                drawerKey: const Key('mobile-actors-sort-drawer'),
-                keyPrefix: 'mobile-actors',
-                filterState: filter,
-                onChanged: _applyFilter,
-                useDrawer: true,
-                iconOnly: true,
-              ),
+              _buildSortButton(context, filter, mobile: true),
               searchToggle,
             ],
       filterUpdate: snapshot.filterUpdate,

@@ -171,8 +171,6 @@ class _SystemLogExportCardState extends ConsumerState<SystemLogExportCard> {
         confirmLabel: l10n.systemLogsRawConfirmAction,
         danger: true,
         dialogKey: const Key('system-logs-raw-confirm-dialog'),
-        confirmKey: const Key('system-logs-raw-confirm'),
-        cancelKey: const Key('system-logs-raw-cancel'),
       );
       if (!confirmed || !mounted) {
         return;

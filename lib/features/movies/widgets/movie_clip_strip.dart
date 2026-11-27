@@ -194,7 +194,6 @@ class MovieClipStrip extends ConsumerWidget {
           : l10n.movieControllerClipDeleteMessage(clipTitle),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      confirmKey: const Key('movie-clip-delete-confirm-button'),
     );
     if (!context.mounted || !confirmed) return;
     try {

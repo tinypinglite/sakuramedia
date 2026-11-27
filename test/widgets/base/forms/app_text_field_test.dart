@@ -20,7 +20,6 @@ void main() {
         body: Form(
           key: formKey,
           child: AppTextField(
-            fieldKey: const Key('app-text-field'),
             controller: controller,
             validator: (value) =>
                 value == null || value.trim().isEmpty ? '必填' : null,
@@ -36,7 +35,7 @@ void main() {
     await tester.pump();
     expect(find.text('必填'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('app-text-field')), '玻璃输入');
+    await tester.enterText(find.byType(AppTextField), '玻璃输入');
     await tester.pump();
 
     expect(controller.text, '玻璃输入');
@@ -59,7 +58,6 @@ void main() {
         body: Form(
           key: formKey,
           child: AppTextField(
-            fieldKey: const Key('app-text-field'),
             controller: controller,
             validator: (value) =>
                 value == null || value.trim().isEmpty ? '必填' : null,
@@ -84,7 +82,6 @@ void main() {
       tester,
       home: Scaffold(
         body: AppTextField(
-          fieldKey: const Key('app-text-field'),
           controller: controller,
           minLines: 2,
           maxLines: 3,
@@ -94,7 +91,7 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.enterText(find.byKey(const Key('app-text-field')), 'AA\nBB');
+    await tester.enterText(find.byType(AppTextField), 'AA\nBB');
     await tester.pump();
     expect(controller.text, 'AA\nBB');
   });

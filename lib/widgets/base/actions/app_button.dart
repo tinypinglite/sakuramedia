@@ -14,7 +14,6 @@ class AppButton extends StatelessWidget {
     this.onPressed,
     this.icon,
     this.trailingIcon,
-    this.labelKey,
     this.variant = AppButtonVariant.secondary,
     this.size = AppButtonSize.medium,
     this.isLoading = false,
@@ -30,7 +29,6 @@ class AppButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget? icon;
   final Widget? trailingIcon;
-  final Key? labelKey;
   final AppButtonVariant variant;
   final AppButtonSize size;
   final bool isLoading;
@@ -144,7 +142,6 @@ class AppButton extends StatelessWidget {
             heightFactor: 1,
             child: buildAppButtonContent(
               label: label,
-              labelKey: labelKey,
               labelStyle: labelStyle,
               icon: icon,
               trailingIcon: trailingIcon,

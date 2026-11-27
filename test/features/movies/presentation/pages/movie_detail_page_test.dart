@@ -332,13 +332,12 @@ void main() {
       find.byKey(const Key('movie-detail-hero-action-refreshMetadata')),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('movie-detail-refresh-metadata-confirm')),
-      findsOneWidget,
+    final refreshConfirm = find.descendant(
+      of: find.byKey(const Key('movie-detail-refresh-metadata-dialog')),
+      matching: find.text('确认刷新'),
     );
-    await tester.tap(
-      find.byKey(const Key('movie-detail-refresh-metadata-confirm')),
-    );
+    expect(refreshConfirm, findsOneWidget);
+    await tester.tap(refreshConfirm);
     await _pumpFrames(tester);
 
     expect(

@@ -237,7 +237,6 @@ class _DesktopAdvancedSettingsSectionState
           subtitle: l10n.configQdrantEnabledSubtitle,
           enabled: _qdrantEnabled,
           onToggle: saving ? null : _changeQdrantEnabled,
-          urlFieldKey: const Key('configuration-qdrant-url'),
           urlController: _qdrantUrl,
           urlLabel: l10n.configQdrantUrlLabel,
           urlHint: 'http://qdrant:6333',
@@ -258,7 +257,6 @@ class _DesktopAdvancedSettingsSectionState
                   setState(() => _imageSearchEnabled = value);
                   _markDirty(_AdvancedCardKind.optionalServices);
                 },
-          urlFieldKey: const Key('configuration-inference-url'),
           urlController: _inferenceUrl,
           urlLabel: l10n.configEmbeddingUrlLabel,
           urlHint: 'http://siglip2-embed:8080',
@@ -275,7 +273,6 @@ class _DesktopAdvancedSettingsSectionState
     required String subtitle,
     required bool enabled,
     required ValueChanged<bool>? onToggle,
-    required Key urlFieldKey,
     required TextEditingController urlController,
     required String urlLabel,
     required String urlHint,
@@ -305,7 +302,6 @@ class _DesktopAdvancedSettingsSectionState
               label: urlLabel,
               hintText: urlHint,
               helperText: l10n.configComposeDefaultHelper,
-              fieldKey: urlFieldKey,
               enabled: editable,
               validator: (value) => isValidHttpUrl(value ?? '')
                   ? null
@@ -367,9 +363,6 @@ class _DesktopAdvancedSettingsSectionState
           context,
           children: [
             AppTextField(
-              fieldKey: const Key(
-                'configuration-advanced-min-video-size-field',
-              ),
               controller: _minVideoSizeController,
               label: l10n.configMinVideoSizeLabel,
               hintText: l10n.configMinVideoSizeHint,
@@ -425,9 +418,6 @@ class _DesktopAdvancedSettingsSectionState
           context,
           children: [
             AppTextField(
-              fieldKey: const Key(
-                'configuration-advanced-worker-default-concurrency-field',
-              ),
               controller: _workerConcurrencyController,
               label: l10n.configWorkerConcurrencyLabel,
               hintText: '4',
@@ -460,9 +450,6 @@ class _DesktopAdvancedSettingsSectionState
             children: [
               for (final field in cronGroups[i].fields)
                 AppTextField(
-                  fieldKey: Key(
-                    'configuration-advanced-cron-${field.key}-field',
-                  ),
                   controller: _cronControllers[field.key],
                   label: field.label,
                   hintText: '0 2 * * *',
@@ -599,8 +586,6 @@ class _DesktopAdvancedSettingsSectionState
         message: l10n.configUnsavedChangesMessage,
         confirmLabel: l10n.commonRefresh,
         dialogKey: const Key('configuration-advanced-refresh-confirm-dialog'),
-        confirmKey: const Key('configuration-advanced-refresh-confirm-button'),
-        cancelKey: const Key('configuration-advanced-refresh-cancel-button'),
       );
       if (!confirmed || !mounted) return;
     }
@@ -635,8 +620,6 @@ class _DesktopAdvancedSettingsSectionState
         message: l10n.configLoggingConfirmMessage,
         confirmLabel: l10n.configContinueSave,
         dialogKey: const Key('configuration-advanced-logging-confirm-dialog'),
-        confirmKey: const Key('configuration-advanced-logging-confirm-button'),
-        cancelKey: const Key('configuration-advanced-logging-cancel-button'),
       );
       if (!confirmed || !mounted) return;
     }

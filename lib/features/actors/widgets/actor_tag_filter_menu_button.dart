@@ -16,16 +16,12 @@ class ActorTagFilterMenuButton extends ConsumerWidget {
     required this.actorId,
     this.useDrawer = false,
     this.glassGrouped = false,
-    this.triggerKey,
-    this.panelKey,
     this.drawerKey,
   });
 
   final int actorId;
   final bool useDrawer;
   final bool glassGrouped;
-  final Key? triggerKey;
-  final Key? panelKey;
   final Key? drawerKey;
 
   @override
@@ -34,7 +30,6 @@ class ActorTagFilterMenuButton extends ConsumerWidget {
 
     if (useDrawer) {
       return AppGlassIconButton(
-        key: triggerKey,
         tooltip: l10n.widgetTagSelectorTitle,
         icon: Icons.sell_outlined,
         onPressed: () => showAppBottomDrawer<void>(
@@ -55,12 +50,10 @@ class ActorTagFilterMenuButton extends ConsumerWidget {
         ? l10n.actorTagFilterLabel(selection.selectedCount)
         : l10n.widgetTagFilterTitle;
     return AppGlassFilterPopover(
-      panelKey: panelKey ?? const Key('actor-tag-filter-panel'),
       scrollable: true,
       showResetFooter: false,
       triggerBuilder: (context, toggle) {
         final trigger = AppGlassHeaderButton(
-          key: triggerKey,
           icon: Icons.sell_outlined,
           label: label,
           trailingIcon: Icons.expand_more_rounded,

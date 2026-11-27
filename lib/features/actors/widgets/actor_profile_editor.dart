@@ -38,7 +38,6 @@ class ActorProfileEditor extends StatefulWidget {
 
 typedef _NumberFieldSpec = ({
   String apiKey,
-  Key fieldKey,
   TextEditingController controller,
   int? Function(ActorDetailDto) readValue,
   String Function(AppLocalizations) label,
@@ -77,7 +76,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
     _numberFields = <_NumberFieldSpec>[
       (
         apiKey: 'height_cm',
-        fieldKey: const Key('actor-height-field'),
         controller: TextEditingController(
           text: actor.heightCm?.toString() ?? '',
         ),
@@ -86,14 +84,12 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       ),
       (
         apiKey: 'bust_cm',
-        fieldKey: const Key('actor-bust-field'),
         controller: TextEditingController(text: actor.bustCm?.toString() ?? ''),
         readValue: (a) => a.bustCm,
         label: (l10n) => l10n.actorProfileBustLabel,
       ),
       (
         apiKey: 'waist_cm',
-        fieldKey: const Key('actor-waist-field'),
         controller: TextEditingController(
           text: actor.waistCm?.toString() ?? '',
         ),
@@ -102,7 +98,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       ),
       (
         apiKey: 'hips_cm',
-        fieldKey: const Key('actor-hips-field'),
         controller: TextEditingController(text: actor.hipsCm?.toString() ?? ''),
         readValue: (a) => a.hipsCm,
         label: (l10n) => l10n.actorProfileHipsLabel,
@@ -130,7 +125,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       formKey: _formKey,
       title: AppLocalizations.of(context).actorProfileEditorTitle,
       body: _buildBody(context),
-      submitKey: const Key('actor-profile-editor-submit'),
       isSubmitting: _isSubmitting,
       onSubmit: _submit,
     );
@@ -153,7 +147,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         _buildImageEditor(context),
         SizedBox(height: spacing.lg),
         AppTextField(
-          fieldKey: const Key('actor-display-name-field'),
           controller: _displayNameController,
           label: l10n.actorProfileAliasLabel,
           hintText: l10n.actorProfileAliasHint,
@@ -186,7 +179,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         ),
         SizedBox(height: spacing.md),
         AppTextField(
-          fieldKey: const Key('actor-birthday-field'),
           controller: _birthdayController,
           label: l10n.actorBirthdayLabel,
           hintText: 'YYYY-MM-DD',
@@ -197,7 +189,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         for (final field in _numberFields) ...[
           SizedBox(height: spacing.md),
           AppTextField(
-            fieldKey: field.fieldKey,
             controller: field.controller,
             label: field.label(l10n),
             enabled: !_isSubmitting,
@@ -207,7 +198,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         ],
         SizedBox(height: spacing.md),
         AppTextField(
-          fieldKey: const Key('actor-cup-field'),
           controller: _cupController,
           label: l10n.actorCupLabel,
           hintText: l10n.actorProfileCupHint,
@@ -217,7 +207,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         ),
         SizedBox(height: spacing.md),
         AppTextField(
-          fieldKey: const Key('actor-birthplace-field'),
           controller: _birthplaceController,
           label: l10n.actorBirthplaceLabel,
           enabled: !_isSubmitting,
@@ -227,7 +216,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         ),
         SizedBox(height: spacing.md),
         AppTextField(
-          fieldKey: const Key('actor-blood-type-field'),
           controller: _bloodTypeController,
           label: l10n.actorBloodTypeLabel,
           hintText: l10n.actorProfileBloodTypeHint,

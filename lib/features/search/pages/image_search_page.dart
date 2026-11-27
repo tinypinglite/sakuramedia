@@ -443,8 +443,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     final draft = _desktopFilterDraft ?? searchState.filterState;
     return AppGlassFilterPopover(
       key: const Key('desktop-image-search-filter-control'),
-      panelKey: const Key('desktop-image-search-filter-panel'),
-      scrollViewKey: const Key('desktop-image-search-filter-scroll-view'),
       scrollable: true,
       enabled: isEnabled,
       onOpened: () => setState(() {
@@ -576,8 +574,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     }
     final l10n = AppLocalizations.of(context);
     return CatalogSearchField(
-      fieldKey: const Key('image-search-text-source-field'),
-      searchButtonKey: const Key('image-search-text-source-search-button'),
       controller: _textController,
       hintText: l10n.imageSearchTextHint,
       searchButtonTooltip: l10n.imageSearchSearchAction,

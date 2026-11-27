@@ -192,14 +192,12 @@ class AppGlassFilterGroup extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
-    this.buttonKey,
     this.tooltip,
     this.info = const <Widget>[],
   });
 
   final String label;
   final VoidCallback onTap;
-  final Key? buttonKey;
   final String? tooltip;
   final List<Widget> info;
 
@@ -208,7 +206,6 @@ class AppGlassFilterGroup extends StatelessWidget {
     return AppGlassHeaderGroup(
       children: [
         AppGlassHeaderButton(
-          key: buttonKey,
           icon: Icons.tune_rounded,
           label: label,
           trailingIcon: Icons.expand_more_rounded,
@@ -226,7 +223,6 @@ class AppGlassSelectionAction {
   const AppGlassSelectionAction({
     required this.label,
     required this.onTap,
-    this.key,
     this.icon = Icons.check_circle_outline,
     this.foregroundColor,
     this.isLoading = false,
@@ -234,7 +230,6 @@ class AppGlassSelectionAction {
 
   final String label;
   final VoidCallback? onTap;
-  final Key? key;
   final IconData icon;
   final Color? foregroundColor;
   final bool isLoading;
@@ -249,9 +244,6 @@ class AppGlassSelectionHeader extends StatelessWidget {
     required this.onExitSelection,
     required this.onToggleAll,
     required this.actions,
-    this.countKey,
-    this.selectAllKey,
-    this.exitKey,
   });
 
   final String selectionLabel;
@@ -259,9 +251,6 @@ class AppGlassSelectionHeader extends StatelessWidget {
   final VoidCallback? onExitSelection;
   final VoidCallback? onToggleAll;
   final List<AppGlassSelectionAction> actions;
-  final Key? countKey;
-  final Key? selectAllKey;
-  final Key? exitKey;
 
   @override
   Widget build(BuildContext context) {
@@ -272,20 +261,18 @@ class AppGlassSelectionHeader extends StatelessWidget {
         AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: exitKey,
               icon: Icons.close_rounded,
               label: l10n.commonCancel,
               onTap: onExitSelection ?? () {},
               enabled: onExitSelection != null,
             ),
-            AppGlassHeaderText(key: countKey, label: selectionLabel),
+            AppGlassHeaderText(label: selectionLabel),
           ],
         ),
         const Spacer(),
         AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: selectAllKey,
               icon: Icons.select_all_rounded,
               label: selectAllLabel,
               onTap: onToggleAll ?? () {},
@@ -293,7 +280,6 @@ class AppGlassSelectionHeader extends StatelessWidget {
             ),
             for (final action in actions)
               AppGlassHeaderButton(
-                key: action.key,
                 icon: action.icon,
                 label: action.label,
                 onTap: action.onTap ?? () {},

@@ -10,21 +10,16 @@ class AppGlassFilterPopover extends StatelessWidget {
   const AppGlassFilterPopover({
     super.key,
     required this.panelBuilder,
-    this.panelKey,
     this.label,
-    this.triggerKey,
     this.tooltip,
     this.info = const <Widget>[],
     this.isDefault = true,
     this.onReset,
-    this.resetKey,
     this.showResetFooter = true,
     this.footerBuilder,
     this.triggerBuilder,
-    this.onBeforeOpen,
     this.onOpened,
     this.scrollable = false,
-    this.scrollViewKey,
     this.enabled = true,
   }) : assert(
          triggerBuilder != null || label != null,
@@ -32,54 +27,38 @@ class AppGlassFilterPopover extends StatelessWidget {
        );
 
   final WidgetBuilder panelBuilder;
-  final Key? panelKey;
   final String? label;
-  final Key? triggerKey;
   final String? tooltip;
   final List<Widget> info;
   final bool isDefault;
   final VoidCallback? onReset;
-  final Key? resetKey;
   final bool showResetFooter;
   final Widget Function(BuildContext context, VoidCallback close)?
   footerBuilder;
   final Widget Function(BuildContext context, VoidCallback toggle)?
   triggerBuilder;
-  final VoidCallback? onBeforeOpen;
   final VoidCallback? onOpened;
   final bool scrollable;
-  final Key? scrollViewKey;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     return AppGlassPopover(
-      panelKey: panelKey,
       scrollable: scrollable,
-      scrollViewKey: scrollViewKey,
       onOpened: onOpened,
       triggerBuilder:
           triggerBuilder ??
           (context, toggle) => AppGlassFilterGroup(
-            buttonKey: triggerKey,
             label: label!,
             tooltip: tooltip,
-            onTap: enabled
-                ? () {
-                    onBeforeOpen?.call();
-                    toggle();
-                  }
-                : () {},
+            onTap: enabled ? toggle : () {},
             info: info,
           ),
       footerBuilder:
           footerBuilder ??
           (showResetFooter
-              ? (context, close) => AppGlassFilterFooter(
-                  isDefault: isDefault,
-                  onReset: onReset,
-                  resetKey: resetKey,
-                )
+              ? (context, close) =>
+                    AppGlassFilterFooter(isDefault: isDefault, onReset: onReset)
               : null),
       contentBuilder: (context, close) => panelBuilder(context),
     );

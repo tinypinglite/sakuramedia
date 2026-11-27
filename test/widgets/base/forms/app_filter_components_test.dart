@@ -120,7 +120,6 @@ void main() {
           options: const <int>[0, 1],
           selectedValue: 0,
           labelBuilder: (value) => value == 0 ? '全部' : '可播放',
-          optionKeyBuilder: (value) => Key('option-$value'),
           onSelected: changes.add,
         ),
       );
@@ -188,7 +187,6 @@ void main() {
   group('AppFilterRangeSection', () {
     testWidgets('拖动结束才应用，外部值会同步回滑块', (tester) async {
       RangeValues? applied;
-      const sliderKey = Key('range-slider');
 
       await _pump(
         tester,
@@ -201,12 +199,11 @@ void main() {
               '${values.start.round()} ~ ${values.end.round()}',
           minLabel: '0',
           maxLabel: '100',
-          sliderKey: sliderKey,
           onChangeEnd: (values) => applied = values,
         ),
       );
 
-      await tester.drag(find.byKey(sliderKey), const Offset(-80, 0));
+      await tester.drag(find.byType(RangeSlider), const Offset(-80, 0));
       await tester.pumpAndSettle();
       expect(applied, isNotNull);
 
@@ -221,11 +218,10 @@ void main() {
               '${values.start.round()} ~ ${values.end.round()}',
           minLabel: '0',
           maxLabel: '100',
-          sliderKey: sliderKey,
           onChangeEnd: (values) => applied = values,
         ),
       );
-      final slider = tester.widget<RangeSlider>(find.byKey(sliderKey));
+      final slider = tester.widget<RangeSlider>(find.byType(RangeSlider));
       expect(slider.values, const RangeValues(25, 75));
     });
 
@@ -243,13 +239,12 @@ void main() {
               '${values.start.round()} ~ ${values.end.round()}',
           minLabel: '0',
           maxLabel: '100',
-          sliderKey: const Key('disabled-range-slider'),
           onChangeEnd: (values) => applied = values,
         ),
       );
 
       await tester.drag(
-        find.byKey(const Key('disabled-range-slider')),
+        find.byType(RangeSlider),
         const Offset(-80, 0),
       );
       await tester.pumpAndSettle();

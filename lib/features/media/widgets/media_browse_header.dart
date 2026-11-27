@@ -98,26 +98,15 @@ class MediaBrowseHeader extends ConsumerWidget {
       fields: visibleMediaBrowseSortFields(statsEnabled: statsEnabled),
       selectedField: effective.sortField,
       fieldLabelBuilder: (value) => value.labelWith(l10n: l10n),
-      onFieldChanged: (value) =>
-          _applyFilter(ref, effective.copyWith(sortField: value)),
       selectedDirection: effective.sortDirection,
-      onDirectionChanged: (value) =>
-          _applyFilter(ref, effective.copyWith(sortDirection: value)),
-      allowDefaultOption: true,
+      onSortChanged: (field, direction, _) => _applyFilter(
+        ref,
+        effective.copyWith(sortField: field, sortDirection: direction),
+      ),
       defaultOptionLabel: l10n.widgetMediaSortDefault,
       directionVisibleWhen: (field) => field != null,
       useDrawer: mobile,
       glassGrouped: !mobile,
-      iconOnly: mobile,
-      triggerKey: mobile
-          ? Key('$keyPrefix-sort-trigger')
-          : const Key('media-management-sort-trigger'),
-      panelKey: mobile ? null : const Key('media-management-sort-panel'),
-      drawerKey: mobile ? Key('$keyPrefix-sort-drawer') : null,
-      fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
-      directionKeyBuilder: (value) =>
-          Key('$keyPrefix-sort-direction-${value.name}'),
-      defaultOptionKey: Key('$keyPrefix-sort-default'),
     );
   }
 
@@ -152,9 +141,7 @@ class MediaBrowseHeader extends ConsumerWidget {
         return AppMobileSelectionHeader(
           key: Key('$keyPrefix-selection-header'),
           selectionLabel: l10n.mediaListSelectedItems(selectionCount),
-          exitKey: Key('$keyPrefix-exit-selection-button'),
           onExitSelection: selection.exitSelection,
-          selectAllKey: Key('$keyPrefix-select-all-button'),
           selectAllTooltip: allLoadedSelected
               ? l10n.mediaListClearSelectAllLoaded
               : l10n.mediaListSelectAllLoaded,
@@ -173,25 +160,21 @@ class MediaBrowseHeader extends ConsumerWidget {
           : l10n.mediaListActionRetryThumbnails;
       return AppGlassSelectionHeader(
         selectionLabel: l10n.mediaListSelectedItems(selectionCount),
-        countKey: Key('$keyPrefix-selection-count-text'),
         selectAllLabel: allLoadedSelected
             ? l10n.mediaListClearSelectAllLoaded
             : l10n.mediaListSelectAllLoaded,
-        selectAllKey: Key('$keyPrefix-select-all-button'),
         onToggleAll: !hasItems || busy
             ? null
             : () => selection.toggleSelectAll(loadedIds),
         actions: <AppGlassSelectionAction>[
           if (hasSelection)
             AppGlassSelectionAction(
-              key: Key('$keyPrefix-batch-transfer-button'),
               label: l10n.mediaListBatchTransfer(selectionCount),
               icon: Icons.drive_file_move_outline,
               onTap: busy ? null : onBatchTransfer,
             ),
           if (hasSelection && canResetThumbnails)
             AppGlassSelectionAction(
-              key: Key('$keyPrefix-batch-reset-thumbnails-button'),
               label: l10n.mediaListBatchResetThumbnailsCount(
                 resetLabel,
                 selectionCount,
@@ -201,14 +184,12 @@ class MediaBrowseHeader extends ConsumerWidget {
             ),
           if (hasSelection)
             AppGlassSelectionAction(
-              key: Key('$keyPrefix-batch-delete-button'),
               label: l10n.mediaListBatchDelete(selectionCount),
               icon: Icons.delete_outline_rounded,
               foregroundColor: context.appTextPalette.error,
               onTap: busy ? null : onBatchDelete,
             ),
         ],
-        exitKey: Key('$keyPrefix-exit-selection-button'),
         onExitSelection: busy ? null : selection.exitSelection,
       );
     }
@@ -227,8 +208,6 @@ class MediaBrowseHeader extends ConsumerWidget {
       onPressed: onToggleSearchExpanded,
     );
     final searchField = _MediaFileNameSearchField(
-      fieldKey: Key('$keyPrefix-search-field'),
-      clearButtonKey: Key('$keyPrefix-search-clear'),
       search: filter.search,
       onSubmitted: (value) => _applyFilter(ref, filter.copyWith(search: value)),
     );
@@ -278,11 +257,9 @@ class MediaBrowseHeader extends ConsumerWidget {
         : l10n.mediaListTotalItems(total);
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('media-management-filter-panel'),
         scrollable: true,
         isDefault: !filter.hasActiveFilters,
         onReset: () => _resetFilter(ref),
-        triggerKey: const Key('media-management-filter-trigger'),
         label: filter.triggerLabel(l10n),
         tooltip: l10n.mediaListFilterTooltip,
         info: <Widget>[
@@ -390,7 +367,6 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
       children: [
         AppFilterChoiceSection<MediaBrowseKindFilter?>(
           title: l10n.mediaListFilterSectionSource,
-          controlKey: const Key('media-kind-filter-control'),
           items: [
             for (final (label, kind, itemKey) in kindOptions)
               AppSegmentedItem<MediaBrowseKindFilter?>(
@@ -407,7 +383,6 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
         SizedBox(height: spacing.lg),
         AppFilterChoiceSection<int?>(
           title: l10n.mediaListFilterSectionLibrary,
-          controlKey: const Key('media-library-filter-control'),
           items: [
             AppSegmentedItem<int?>(
               value: null,
@@ -428,7 +403,6 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
         SizedBox(height: spacing.lg),
         AppFilterChoiceSection<MediaBrowseThumbnailGenerationFilter?>(
           title: l10n.mediaListFilterSectionThumbnail,
-          controlKey: const Key('media-thumbnail-generation-filter-control'),
           items: [
             for (final filter in _thumbnailGenerationOrder)
               AppSegmentedItem<MediaBrowseThumbnailGenerationFilter?>(
@@ -495,14 +469,10 @@ class _MediaListMobileFilterDrawerContentState
 /// 文件名搜索固定回车提交，避免每次输入都触发带前导通配符的分页计数查询。
 class _MediaFileNameSearchField extends StatefulWidget {
   const _MediaFileNameSearchField({
-    required this.fieldKey,
-    required this.clearButtonKey,
     required this.search,
     required this.onSubmitted,
   });
 
-  final Key fieldKey;
-  final Key clearButtonKey;
   final String search;
   final ValueChanged<String> onSubmitted;
 
@@ -562,7 +532,6 @@ class _MediaFileNameSearchFieldState extends State<_MediaFileNameSearchField> {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _controller,
       builder: (context, value, _) => AppTextField(
-        fieldKey: widget.fieldKey,
         controller: _controller,
         focusNode: _focusNode,
         hintText: l10n.mediaListSearchFileNameHint,
@@ -580,7 +549,6 @@ class _MediaFileNameSearchFieldState extends State<_MediaFileNameSearchField> {
         suffix: value.text.isEmpty
             ? null
             : AppIconButton(
-                key: widget.clearButtonKey,
                 tooltip: l10n.baseClearSearch,
                 semanticLabel: l10n.baseClearSearch,
                 icon: const Icon(Icons.close_rounded),

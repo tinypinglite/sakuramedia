@@ -105,48 +105,39 @@ class RatedMoviesHeader extends ConsumerWidget {
       selectedField: selectedValue,
       fieldLabelBuilder: (value) =>
           _dimensionLabel(value, dimensions, l10n: l10n),
-      onFieldChanged: (newValue) {
+      selectedDirection: args.filterState.sortDirection,
+      onSortChanged: (newValue, direction, _) {
         final value = newValue!;
         if (value == 'total') {
           args.onApply(
             args.filterState.copyWith(
               sortField: MovieSortField.myScore,
               dimensionSortId: null,
+              sortDirection: direction,
             ),
           );
           return;
         }
         final dimensionId = int.tryParse(value.split(':').last);
         if (dimensionId != null) {
-          args.onApply(args.filterState.copyWith(dimensionSortId: dimensionId));
+          args.onApply(
+            args.filterState.copyWith(
+              dimensionSortId: dimensionId,
+              sortDirection: direction,
+            ),
+          );
         }
       },
-      selectedDirection: args.filterState.sortDirection,
-      onDirectionChanged: (value) =>
-          args.onApply(args.filterState.copyWith(sortDirection: value)),
       useDrawer: isMobile,
       glassGrouped: !isMobile,
-      iconOnly: isMobile,
-      triggerKey: const Key('rated-movies-sort-trigger'),
-      panelKey: const Key('rated-movies-sort-panel'),
-      drawerKey: const Key('mobile-rated-movies-sort-drawer'),
-      fieldKeyBuilder: (value) => Key(
-        value == 'total'
-            ? 'rated-movies-sort-total'
-            : 'rated-movies-sort-dimension-${value.split(':').last}',
-      ),
-      directionKeyBuilder: (value) =>
-          Key('rated-movies-sort-${value.apiValue}'),
     );
 
     if (!isMobile) {
       return AppGlassListHeader(
         leading: AppGlassFilterPopover(
-          panelKey: const Key('rated-movies-filter-panel'),
           scrollable: true,
           isDefault: filterIsDefault,
           onReset: () => args.onApply(ratedMovieFilterReset(filterState)),
-          triggerKey: const Key('rated-movies-filter-trigger'),
           label: ratedMovieFilterLabel(filterState, l10n),
           tooltip: l10n.moviePageFilterTooltip,
           info: <Widget>[AppGlassHeaderText(key: countKey, label: countLabel)],
@@ -278,8 +269,6 @@ class RatedMovieFilterSections extends StatelessWidget {
           options: MovieStatusFilter.values,
           selectedValue: filterState.status,
           labelBuilder: (value) => value.labelWith(l10n),
-          optionKeyBuilder: (value) =>
-              Key('rated-movies-filter-status-${value.apiValue}'),
           onSelected: (value) => onChanged(filterState.copyWith(status: value)),
         ),
         SizedBox(height: context.appSpacing.lg),
@@ -288,8 +277,6 @@ class RatedMovieFilterSections extends StatelessWidget {
           options: MovieCollectionTypeFilter.values,
           selectedValue: filterState.collectionType,
           labelBuilder: (value) => value.labelWith(l10n),
-          optionKeyBuilder: (value) =>
-              Key('rated-movies-filter-collection-${value.apiValue}'),
           onSelected: (value) =>
               onChanged(filterState.copyWith(collectionType: value)),
         ),
@@ -299,8 +286,6 @@ class RatedMovieFilterSections extends StatelessWidget {
           options: MovieNumberSourceFilter.values,
           selectedValue: filterState.numberSource,
           labelBuilder: (value) => value.labelWith(l10n),
-          optionKeyBuilder: (value) =>
-              Key('rated-movies-filter-number-source-${value.apiValue}'),
           onSelected: (value) =>
               onChanged(filterState.copyWith(numberSource: value)),
         ),

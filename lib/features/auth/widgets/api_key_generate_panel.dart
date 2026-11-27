@@ -95,7 +95,6 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
         Text(l10n.apiKeyGenerateTitle, style: context.appText.subtitle),
         SizedBox(height: spacing.md),
         AppTextField(
-          fieldKey: _key('name-field'),
           controller: _nameController,
           label: l10n.apiKeyNameLabel,
           hintText: l10n.apiKeyNameHint,
@@ -108,7 +107,6 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
         ],
         SizedBox(height: spacing.lg),
         AppModalActionRow(
-          submitKey: _key('generate-submit'),
           submitLabel: l10n.apiKeyGenerateAction,
           showCancel: false,
           equalWidth: isDrawer,

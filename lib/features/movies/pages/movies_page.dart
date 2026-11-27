@@ -134,14 +134,12 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
     final filter = args.filterState;
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('movies-filter-panel'),
         scrollable: true,
         isDefault: !filter.hasActiveFilters && !tagSelection.hasSelection,
         onReset: () {
           args.onApply(filter.resetFilters());
           ref.read(tagSelectionProvider(_tagSelectionScope).notifier).clear();
         },
-        triggerKey: const Key('movies-filter-trigger'),
         label: _filterSummaryLabel(
           l10n: l10n,
           filter: filter,
@@ -169,8 +167,6 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
           MovieSortMenuButton(
-            triggerKey: const Key('movies-sort-trigger'),
-            panelKey: const Key('movies-sort-panel'),
             filterState: filter,
             glassGrouped: true,
             onChanged: args.onApply,
@@ -216,12 +212,9 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
           onPressed: () => _openFilterDrawer(context, args),
         ),
         MovieSortMenuButton(
-          triggerKey: const Key('mobile-movies-sort-trigger'),
-          drawerKey: const Key('mobile-movies-sort-drawer'),
           filterState: args.filterState,
           onChanged: args.onApply,
           useDrawer: true,
-          iconOnly: true,
         ),
       ],
       filterUpdate: args.filterUpdate,

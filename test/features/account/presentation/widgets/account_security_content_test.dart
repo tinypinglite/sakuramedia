@@ -4,6 +4,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/auth/widgets/account_security_content.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -41,10 +42,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('configuration-username-field')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(AppTextField, '用户名'), findsOneWidget);
     expect(
       find.byKey(const Key('configuration-password-submit-button')),
       findsOneWidget,
@@ -78,10 +76,7 @@ void main() {
       find.byKey(const Key('mobile-settings-account-security')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('mobile-account-username-field')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(AppTextField, '用户名'), findsOneWidget);
     expect(
       find.byKey(const Key('mobile-account-password-submit-button')),
       findsOneWidget,

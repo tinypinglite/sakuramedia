@@ -67,7 +67,6 @@ class _MobileDownloadSelectionPolicyPageState
       confirmLabel: l10n.downloadSelectionDiscardConfirm,
       danger: true,
       dialogKey: const Key('download-selection-discard-dialog'),
-      confirmKey: const Key('download-selection-discard-confirm'),
     );
     if (!mounted || !confirmed) return false;
     setState(() => _dirty = false);
@@ -353,14 +352,12 @@ class _DownloadSelectionPolicyContentState
           child: _buildFieldPair(
             context,
             _buildSizeField(
-              fieldKey: const Key('download-selection-min-size'),
               unitKey: const Key('download-selection-min-size-unit'),
               controller: _minSizeController,
               label: l10n.downloadSelectionMinSizeLabel,
               validator: _validateMinSize,
             ),
             _buildSizeField(
-              fieldKey: const Key('download-selection-max-size'),
               unitKey: const Key('download-selection-max-size-unit'),
               controller: _maxSizeController,
               label: l10n.downloadSelectionMaxSizeLabel,
@@ -373,7 +370,6 @@ class _DownloadSelectionPolicyContentState
           child: _buildFieldPair(
             context,
             AppTextField(
-              fieldKey: const Key('download-selection-min-seeders'),
               controller: _minSeedersController,
               label: l10n.downloadSelectionMinSeedersLabel,
               keyboardType: TextInputType.number,
@@ -381,7 +377,6 @@ class _DownloadSelectionPolicyContentState
               onChanged: (_) => _handleNumericTextChanged(),
             ),
             AppTextField(
-              fieldKey: const Key('download-selection-max-age'),
               controller: _maxAgeController,
               label: l10n.downloadSelectionMaxAgeLabel,
               helperText: l10n.downloadSelectionNoLimitHint,
@@ -396,7 +391,6 @@ class _DownloadSelectionPolicyContentState
   }
 
   Widget _buildSizeField({
-    required Key fieldKey,
     required Key unitKey,
     required TextEditingController controller,
     required String label,
@@ -405,7 +399,6 @@ class _DownloadSelectionPolicyContentState
   }) {
     final spacing = context.appSpacing;
     return AppTextField(
-      fieldKey: fieldKey,
       controller: controller,
       label: label,
       helperText: helperText,
@@ -695,7 +688,6 @@ class _DownloadSelectionPolicyContentState
       title: l10n.downloadSelectionReloadTitle,
       message: l10n.downloadSelectionReloadMessage,
       confirmLabel: l10n.downloadSelectionReloadConfirm,
-      confirmKey: const Key('download-selection-reload-confirm'),
     );
     if (confirmed && mounted) await _notifier.reload();
   }

@@ -464,8 +464,6 @@ Future<bool> confirmMovieRefreshMetadata(
     confirmLabel: l10n.movieActionRefreshMetadataConfirm,
     cancelLabel: l10n.commonCancel,
     dialogKey: const Key('movie-detail-refresh-metadata-dialog'),
-    confirmKey: const Key('movie-detail-refresh-metadata-confirm'),
-    cancelKey: const Key('movie-detail-refresh-metadata-cancel'),
     extraContent: Text(
       l10n.movieActionRefreshMetadataHint,
       style: context.appText.captionMuted,
@@ -500,8 +498,6 @@ Future<bool> confirmDeleteMovieMedia(
     dialogKey: mobile
         ? const Key('movie-media-delete-confirm-drawer')
         : const Key('movie-media-delete-confirm-dialog'),
-    confirmKey: const Key('movie-media-delete-confirm'),
-    cancelKey: const Key('movie-media-delete-cancel'),
     extraContent: Text(
       pathLabel,
       key: const Key('movie-media-delete-path'),

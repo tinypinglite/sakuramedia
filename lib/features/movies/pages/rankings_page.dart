@@ -8,6 +8,7 @@ import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.d
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranked_movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranking_filter_widgets.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
@@ -28,6 +29,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layou
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
@@ -94,10 +96,6 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       false;
 
   @override
-  String get batchKeyPrefix =>
-      widget.mobile ? 'mobile-rankings' : 'desktop-rankings';
-
-  @override
   MovieBatchToggleExecutor get batchSubscriptionExecutor =>
       _ranking.batchToggleSubscription;
 
@@ -123,7 +121,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     showMovieSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
   }
 
-  void _selectSort(RankingSortField? field, SortDirection direction) =>
+  void _selectSort(RankingSortField? field, SortDirection direction, bool _) =>
       _applyFilterChange(() => _ranking.selectSort(field, direction));
 
   void _applyFilterChange(Future<void> Function() action) {
@@ -293,11 +291,9 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     );
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('rankings-filter-panel'),
         scrollable: true,
         showResetFooter: false,
         enabled: filters.sources.isNotEmpty,
-        triggerKey: const Key('desktop-rankings-filter-trigger'),
         label: _boardLabel(filters, l10n),
         info: <Widget>[
           AppGlassHeaderText(
@@ -315,16 +311,9 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          RankingSortMenuButton(
-            triggerKey: const Key('rankings-sort-trigger'),
-            panelKey: const Key('rankings-sort-panel'),
-            filterState: filters,
-            glassGrouped: true,
-            onSortChanged: _selectSort,
-          ),
+          _buildSortButton(context, filters, mobile: false),
           if (batchSelectableNumbers.isNotEmpty)
             AppGlassHeaderButton(
-              key: Key('$batchKeyPrefix-enter-selection-button'),
               icon: Icons.check_circle_outline,
               label: l10n.baseSelect,
               onTap: enterSelection,
@@ -334,6 +323,34 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       filterUpdate: view.paged.filterUpdate,
       hasPreviousFilterItems: view.paged.items.isNotEmpty,
       onRetryFilter: _ranking.retryFilter,
+    );
+  }
+
+  Widget _buildSortButton(
+    BuildContext context,
+    RankingFilterState filterState, {
+    required bool mobile,
+  }) {
+    final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
+    final effectiveState = statsEnabled
+        ? filterState
+        : filterState.withoutStatsFeatures();
+    final l10n = AppLocalizations.of(context);
+    return AppSortMenuButton<RankingSortField>(
+      fields: [
+        for (final field in RankingSortField.values)
+          if (field != RankingSortField.rank &&
+              (statsEnabled || field != RankingSortField.heat))
+            field,
+      ],
+      selectedField: effectiveState.selectedSortField,
+      fieldLabelBuilder: (value) => value.label(l10n),
+      selectedDirection: effectiveState.selectedSortDirection,
+      onSortChanged: _selectSort,
+      defaultOptionLabel: l10n.widgetRankingSortDefault,
+      directionVisibleWhen: (field) => field != null,
+      useDrawer: mobile,
+      glassGrouped: !mobile,
     );
   }
 
@@ -371,15 +388,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
                   actions: _filterActions,
                 ),
         ),
-        RankingSortMenuButton(
-          triggerKey: const Key('mobile-rankings-sort-trigger'),
-          drawerKey: const Key('mobile-rankings-sort-drawer'),
-          keyPrefix: 'mobile-rankings',
-          filterState: filters,
-          useDrawer: true,
-          iconOnly: true,
-          onSortChanged: _selectSort,
-        ),
+        _buildSortButton(context, filters, mobile: true),
       ],
       filterUpdate: view.paged.filterUpdate,
       hasPreviousFilterItems: view.paged.items.isNotEmpty,

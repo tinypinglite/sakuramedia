@@ -12,6 +12,7 @@ import 'package:sakuramedia/app/providers/appearance_providers.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/auth/pages/login_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -97,7 +98,7 @@ void main() {
     EditableText passwordText() {
       return tester.widget<EditableText>(
         find.descendant(
-          of: find.byKey(const Key('login-form-password')),
+          of: _loginField('密码'),
           matching: find.byType(EditableText),
         ),
       );
@@ -238,7 +239,7 @@ void main() {
       theme: buildSakuraMobileThemeData(),
     );
 
-    final username = find.byKey(const Key('login-form-username'));
+    final username = _loginField('用户名');
     await tester.showKeyboard(username);
     expect(tester.testTextInput.isVisible, isTrue);
     expect(find.byKey(const Key('login-page-scroll')), findsNothing);
@@ -285,18 +286,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byKey(const Key('login-form-base-url')),
-      '192.168.1.10:38000',
-    );
-    await tester.enterText(
-      find.byKey(const Key('login-form-username')),
-      'account',
-    );
-    await tester.enterText(
-      find.byKey(const Key('login-form-password')),
-      'wrong-password',
-    );
+    await tester.enterText(_loginField('服务器地址'), '192.168.1.10:38000');
+    await tester.enterText(_loginField('用户名'), 'account');
+    await tester.enterText(_loginField('密码'), 'wrong-password');
     await tester.tap(find.byKey(const Key('login-submit-button')));
     await tester.pumpAndSettle();
 
@@ -338,18 +330,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byKey(const Key('login-form-base-url')),
-        '192.168.1.10:38000',
-      );
-      await tester.enterText(
-        find.byKey(const Key('login-form-username')),
-        'account',
-      );
-      await tester.enterText(
-        find.byKey(const Key('login-form-password')),
-        'account',
-      );
+      await tester.enterText(_loginField('服务器地址'), '192.168.1.10:38000');
+      await tester.enterText(_loginField('用户名'), 'account');
+      await tester.enterText(_loginField('密码'), 'account');
       await tester.tap(find.byKey(const Key('login-submit-button')));
       await tester.pumpAndSettle();
 
@@ -406,16 +389,21 @@ Future<void> _pumpLogin(
   await tester.pumpAndSettle();
 }
 
+Finder _loginField(String label) {
+  return find.byWidgetPredicate(
+    (widget) => widget is AppTextField && widget.label == label,
+  );
+}
+
 void _expectLoginFitsWithoutScrolling(WidgetTester tester, Size size) {
   expect(find.byKey(const Key('login-page-scroll')), findsNothing);
-  for (final key in <Key>[
-    const Key('login-main-card'),
-    const Key('login-form-base-url'),
-    const Key('login-form-username'),
-    const Key('login-form-password'),
-    const Key('login-submit-button'),
+  for (final finder in <Finder>[
+    find.byKey(const Key('login-main-card')),
+    _loginField('服务器地址'),
+    _loginField('用户名'),
+    _loginField('密码'),
+    find.byKey(const Key('login-submit-button')),
   ]) {
-    final finder = find.byKey(key);
     expect(finder, findsOneWidget);
     final rect = tester.getRect(finder);
     expect(rect.left, greaterThanOrEqualTo(0));

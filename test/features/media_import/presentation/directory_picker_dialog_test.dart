@@ -49,9 +49,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(
-      find.byKey(const Key('media-import-picker-submit-button')),
-    );
+    await tester.tap(find.text('开始导入'));
     await tester.pumpAndSettle();
 
     final state = tester.state<_PickerHarnessState>(
@@ -146,9 +144,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.tap(
-      find.byKey(const Key('media-import-picker-submit-button')),
-    );
+    await tester.tap(find.text('开始导入'));
     await tester.pumpAndSettle();
 
     final state = tester.state<_PickerHarnessState>(

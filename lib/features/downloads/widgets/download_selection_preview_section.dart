@@ -146,9 +146,6 @@ class _DownloadSelectionPreviewSectionState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppTextField(
-                    fieldKey: const Key(
-                      'download-selection-preview-movie-number',
-                    ),
                     controller: _movieController,
                     label: l10n.downloadSelectionMovieNumber,
                     hintText: l10n.downloadSelectionMovieNumberHint,

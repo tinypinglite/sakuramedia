@@ -37,7 +37,6 @@ class MediaImportDialogShell extends ConsumerStatefulWidget {
     required this.title,
     required this.submitLabel,
     required this.onSubmit,
-    this.submitKey,
     this.extraFieldBuilder,
     this.allowFileSource = false,
     this.browserHeight,
@@ -46,7 +45,6 @@ class MediaImportDialogShell extends ConsumerStatefulWidget {
   final String title;
   final String submitLabel;
   final ValueChanged<MediaImportFormSubmission> onSubmit;
-  final Key? submitKey;
   final Widget Function(BuildContext context, MediaLibraryDto library)?
   extraFieldBuilder;
   final bool allowFileSource;
@@ -144,7 +142,6 @@ class _MediaImportDialogShellState
           ),
           SizedBox(height: spacing.xl),
           AppModalActionRow(
-            submitKey: widget.submitKey,
             submitLabel: widget.submitLabel,
             showCancel: false,
             equalWidth: AppAdaptiveModalShellScope.maybeIsDrawer(context),

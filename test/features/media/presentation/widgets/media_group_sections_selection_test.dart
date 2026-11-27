@@ -94,20 +94,18 @@ void main() {
           .value,
       isTrue,
     );
-    expect(
-      find.byKey(const Key('media-test-duplicates-selected-count')),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.byKey(const Key('media-test-duplicates-batch-delete')),
-    );
+    expect(find.text('已选 1 个'), findsOneWidget);
+    await tester.tap(find.text('删除已选'));
     await _pumpFrames(tester);
     expect(
       find.byKey(const Key('media-test-duplicates-batch-confirm-dialog')),
       findsOneWidget,
     );
     await tester.tap(
-      find.byKey(const Key('media-test-duplicates-batch-confirm')),
+      find.descendant(
+        of: find.byKey(const Key('media-test-duplicates-batch-confirm-dialog')),
+        matching: find.text('删除'),
+      ),
     );
     await _pumpFrames(tester);
 
@@ -116,10 +114,7 @@ void main() {
     );
     expect(request.body['operation'], 'media_delete');
     expect(request.body['ids'], <int>[101]);
-    expect(
-      find.byKey(const Key('media-test-duplicates-selected-count')),
-      findsNothing,
-    );
+    expect(find.text('已选 1 个'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 5));
   });
@@ -156,9 +151,7 @@ void main() {
     await _pumpFrames(tester);
     await tester.tap(find.byKey(const Key('media-test-duplicate-row-101')));
     await _pumpFrames(tester);
-    await tester.tap(
-      find.byKey(const Key('media-test-duplicates-batch-delete')),
-    );
+    await tester.tap(find.text('删除已选'));
     await _pumpFrames(tester);
 
     bundle.adapter.enqueueJson(
@@ -175,15 +168,15 @@ void main() {
     await _pumpFrames(tester);
 
     await tester.tap(
-      find.byKey(const Key('media-test-duplicates-batch-confirm')),
+      find.descendant(
+        of: find.byKey(const Key('media-test-duplicates-batch-confirm-dialog')),
+        matching: find.text('删除'),
+      ),
     );
     await _pumpFrames(tester);
 
     expect(bundle.adapter.hitCount('POST', '/batch-operations'), 0);
-    expect(
-      find.byKey(const Key('media-test-duplicates-selected-count')),
-      findsNothing,
-    );
+    expect(find.text('已选 1 个'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 5));
   });
@@ -224,14 +217,14 @@ void main() {
     await tester.tap(find.byKey(const Key('media-test-version-row-201')));
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('media-test-versions-batch-delete')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const Key('media-test-versions-batch-delete')));
+    expect(find.text('删除已选'), findsOneWidget);
+    await tester.tap(find.text('删除已选'));
     await _pumpFrames(tester);
     await tester.tap(
-      find.byKey(const Key('media-test-versions-batch-confirm')),
+      find.descendant(
+        of: find.byKey(const Key('media-test-versions-batch-confirm-dialog')),
+        matching: find.text('删除'),
+      ),
     );
     await _pumpFrames(tester);
 
@@ -240,10 +233,7 @@ void main() {
     );
     expect(request.body['operation'], 'media_delete');
     expect(request.body['ids'], <int>[201]);
-    expect(
-      find.byKey(const Key('media-test-versions-selected-count')),
-      findsNothing,
-    );
+    expect(find.text('已选 1 个'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 5));
   });

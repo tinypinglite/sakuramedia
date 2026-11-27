@@ -38,11 +38,8 @@ class VideoGlassListHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: const Key('videos-filter-popover'),
         isDefault: !filterState.hasActiveFilters,
         onReset: () => onFilterChanged(filterState.resetFilters()),
-        resetKey: const Key('videos-filter-reset'),
-        triggerKey: const Key('videos-filter-trigger'),
         label: filterState.triggerLabel(l10n),
         info: <Widget>[
           AppGlassHeaderText(
@@ -56,13 +53,9 @@ class VideoGlassListHeader extends StatelessWidget {
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
           VideoSortMenuButton(
-            triggerKey: const Key('videos-sort-trigger'),
-            panelKey: const Key('videos-sort-popover'),
             filterState: filterState,
             onChanged: onFilterChanged,
             glassGrouped: true,
-            fieldControlKey: const Key('videos-sort-field'),
-            directionControlKey: const Key('videos-sort-direction'),
           ),
           if (onEnterSelection != null)
             AppGlassHeaderButton(
@@ -88,7 +81,6 @@ Widget _buildVideoFilterSection(
   final l10n = AppLocalizations.of(context);
   return AppFilterChoiceSection<bool>(
     title: l10n.videoFilterSectionCollectionOwnership,
-    controlKey: const Key('videos-filter-collection'),
     items: <AppSegmentedItem<bool>>[
       AppSegmentedItem(value: false, label: l10n.videoFilterAll),
       AppSegmentedItem(value: true, label: l10n.videoFilterNotInCollection),
@@ -128,28 +120,12 @@ class VideoSortMenuButton extends StatelessWidget {
     required this.onChanged,
     this.useDrawer = false,
     this.glassGrouped = false,
-    this.iconOnly = false,
-    this.tooltip,
-    this.keyPrefix = 'videos',
-    this.triggerKey,
-    this.panelKey,
-    this.drawerKey,
-    this.fieldControlKey,
-    this.directionControlKey,
   });
 
   final VideoFilterState filterState;
   final ValueChanged<VideoFilterState> onChanged;
   final bool useDrawer;
   final bool glassGrouped;
-  final bool iconOnly;
-  final String? tooltip;
-  final String keyPrefix;
-  final Key? triggerKey;
-  final Key? panelKey;
-  final Key? drawerKey;
-  final Key? fieldControlKey;
-  final Key? directionControlKey;
 
   @override
   Widget build(BuildContext context) {
@@ -158,23 +134,12 @@ class VideoSortMenuButton extends StatelessWidget {
       fields: VideoSortField.values,
       selectedField: filterState.sortField,
       fieldLabelBuilder: (value) => value.labelWith(l10n),
-      onFieldChanged: (value) =>
-          onChanged(filterState.copyWith(sortField: value!)),
       selectedDirection: filterState.sortDirection,
-      onDirectionChanged: (value) =>
-          onChanged(filterState.copyWith(sortDirection: value)),
+      onSortChanged: (field, direction, _) => onChanged(
+        filterState.copyWith(sortField: field!, sortDirection: direction),
+      ),
       useDrawer: useDrawer,
       glassGrouped: glassGrouped,
-      iconOnly: iconOnly,
-      tooltip: tooltip,
-      triggerKey: triggerKey,
-      panelKey: panelKey,
-      drawerKey: drawerKey,
-      fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
-      directionKeyBuilder: (value) =>
-          Key('$keyPrefix-sort-direction-${value.name}'),
-      fieldControlKey: fieldControlKey,
-      directionControlKey: directionControlKey,
     );
   }
 }

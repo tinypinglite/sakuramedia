@@ -609,9 +609,6 @@ class _DownloadSelectionKeywordGroupEditorState
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   AppTextField(
-                    fieldKey: const Key(
-                      'download-selection-keyword-group-label',
-                    ),
                     controller: _labelController,
                     label: l10n.downloadSelectionKeywordGroupLabel,
                     hintText: l10n.downloadSelectionKeywordGroupLabelHint,
@@ -619,9 +616,6 @@ class _DownloadSelectionKeywordGroupEditorState
                   ),
                   SizedBox(height: spacing.md),
                   AppTextField(
-                    fieldKey: const Key(
-                      'download-selection-keyword-group-terms',
-                    ),
                     controller: _termsController,
                     label: l10n.downloadSelectionTermsLabel,
                     hintText: l10n.downloadSelectionTermsHint,
@@ -638,7 +632,6 @@ class _DownloadSelectionKeywordGroupEditorState
           ),
           SizedBox(height: spacing.lg),
           AppModalActionRow(
-            submitKey: const Key('download-selection-keyword-group-save'),
             submitLabel: l10n.commonSave,
             showCancel: false,
             equalWidth: AppAdaptiveModalShellScope.maybeIsDrawer(context),

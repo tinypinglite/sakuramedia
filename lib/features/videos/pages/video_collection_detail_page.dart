@@ -325,32 +325,19 @@ class _VideoCollectionDetailContentState
 
   Widget _buildSortMenuButton(BuildContext context, VideoCollectionSort sort) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     return AppSortMenuButton<VideoSortField>(
       fields: VideoSortField.values,
       selectedField: sort.field,
       fieldLabelBuilder: (value) => value.labelWith(l10n),
-      onFieldChanged: (value) => _applySort(field: value),
       selectedDirection: sort.direction,
-      onDirectionChanged: (value) =>
-          _applySort(field: sort.field, direction: value),
-      allowDefaultOption: true,
+      onSortChanged: (field, direction, fieldChanged) => _applySort(
+        field: field,
+        direction: fieldChanged ? null : direction,
+      ),
       defaultOptionLabel: l10n.widgetVideoSortManual,
       directionVisibleWhen: (field) => field != null,
       useDrawer: _isMobile,
       glassGrouped: !_isMobile,
-      iconOnly: _isMobile,
-      triggerKey: Key('$keyPrefix-sort-trigger'),
-      panelKey: Key('$keyPrefix-sort-panel'),
-      drawerKey: _isMobile
-          ? const Key('mobile-video-collection-sort-drawer')
-          : null,
-      fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
-      directionKeyBuilder: (value) =>
-          Key('$keyPrefix-sort-direction-${value.name}'),
-      defaultOptionKey: Key('$keyPrefix-sort-default'),
-      fieldControlKey: _isMobile ? null : Key('$keyPrefix-sort-field'),
-      directionControlKey: _isMobile ? null : Key('$keyPrefix-sort-direction'),
     );
   }
 
@@ -392,21 +379,18 @@ class _VideoCollectionDetailContentState
           ? const <AppGlassSelectionAction>[]
           : <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: Key('${widget.keyPrefix}-batch-add-collection-button'),
                 label: l10n.videoAddToCollection,
                 icon: Icons.playlist_add_rounded,
                 isLoading: submitting && hasSelection,
                 onTap: enabled ? _batchAddToOtherCollection : null,
               ),
               AppGlassSelectionAction(
-                key: Key('${widget.keyPrefix}-batch-remove-button'),
                 label: l10n.videoRemoveFromCollectionTitle,
                 icon: Icons.playlist_remove_rounded,
                 isLoading: submitting && hasSelection,
                 onTap: enabled ? _batchRemove : null,
               ),
               AppGlassSelectionAction(
-                key: Key('${widget.keyPrefix}-batch-delete-button'),
                 label: l10n.videoDeleteTitle,
                 icon: Icons.delete_outline_rounded,
                 foregroundColor: context.appTextPalette.error,
@@ -701,7 +685,6 @@ class _VideoCollectionDetailContentState
       message: l10n.videoDeleteConfirmMessage(label),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      confirmKey: Key('${widget.keyPrefix}-delete-confirm-button'),
       dialogKey: _isMobile ? Key('${widget.keyPrefix}-delete-drawer') : null,
       onConfirm: () => notifier.deleteVideo(video.id),
       failureFallback: l10n.videoDeleteFailed,
@@ -816,11 +799,6 @@ class _VideoCollectionDetailContentState
       message: messageBuilder(ids.length),
       danger: true,
       confirmLabel: _isMobile ? mobileConfirmLabel : l10n.videoConfirm,
-      confirmKey: Key(
-        _isMobile
-            ? '${widget.keyPrefix}-batch-$opKey-confirm-button'
-            : '${widget.keyPrefix}-batch-confirm-button',
-      ),
       dialogKey: _isMobile
           ? Key('${widget.keyPrefix}-batch-$opKey-drawer')
           : null,

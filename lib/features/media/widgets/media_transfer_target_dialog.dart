@@ -90,7 +90,6 @@ class _MediaTransferTargetDialogBodyState
         ),
         SizedBox(height: spacing.xl),
         AppModalActionRow(
-          submitKey: const Key('media-management-transfer-confirm-button'),
           submitLabel: l10n.mediaListTransferConfirm,
           showCancel: false,
           equalWidth: AppAdaptiveModalShellScope.maybeIsDrawer(context),

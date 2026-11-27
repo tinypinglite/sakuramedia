@@ -117,7 +117,6 @@ class _CreateClipDialogState extends ConsumerState<CreateClipDialog> {
           ),
           SizedBox(height: spacing.md),
           AppTextField(
-            fieldKey: const Key('create-clip-title-field'),
             controller: _titleController,
             hintText: l10n.clipCreateTitleHint,
             enabled: !_isSubmitting,
@@ -131,7 +130,6 @@ class _CreateClipDialogState extends ConsumerState<CreateClipDialog> {
           ),
           SizedBox(height: spacing.md),
           AppModalActionRow(
-            submitKey: const Key('create-clip-submit-button'),
             submitLabel: l10n.clipCreateAction,
             showCancel: false,
             equalWidth: false,

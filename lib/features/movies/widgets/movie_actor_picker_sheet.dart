@@ -152,11 +152,6 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
               ? l10n.movieWidgetCreateLocalActorTitle
               : l10n.movieWidgetAddActorTitle,
           subtitle: isCreate ? l10n.movieWidgetCreateLocalActorSubtitle : null,
-          submitKey: Key(
-            isCreate
-                ? 'movie-actor-create-confirm'
-                : 'movie-actor-picker-confirm',
-          ),
           submitLabel: isCreate
               ? l10n.movieWidgetCreateAndAdd
               : (selectedCount == 0
@@ -206,7 +201,6 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
           ),
           SizedBox(height: spacing.md),
           AppTextField(
-            fieldKey: const Key('movie-actor-create-name-field'),
             controller: _createNameController,
             label: l10n.movieWidgetActorNameLabel,
             hintText: l10n.movieWidgetActorNameRequired,
@@ -220,7 +214,6 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
           ),
           SizedBox(height: spacing.md),
           AppTextField(
-            fieldKey: const Key('movie-actor-create-alias-field'),
             controller: _createAliasController,
             label: l10n.movieWidgetActorAliasLabel,
             hintText: l10n.movieWidgetActorAliasHint,

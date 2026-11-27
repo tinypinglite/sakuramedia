@@ -230,10 +230,7 @@ void main() {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const <Widget>[
-                    AppTextField(
-                      fieldKey: Key('popover-inner-field'),
-                      hintText: '搜索标签',
-                    ),
+                    AppTextField(hintText: '搜索标签'),
                     SizedBox(height: 12),
                     Text('非焦点区域', key: Key('popover-non-focusable')),
                   ],
@@ -247,7 +244,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('popover-escape-panel')), findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('popover-inner-field')));
+        await tester.tap(find.byType(AppTextField));
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('popover-non-focusable')));

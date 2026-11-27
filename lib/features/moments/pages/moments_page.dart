@@ -345,13 +345,11 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           ? const <AppGlassSelectionAction>[]
           : <AppGlassSelectionAction>[
               AppGlassSelectionAction(
-                key: Key('$_keyPrefix-selection-add-collection-button'),
                 label: l10n.momentAddToCollection,
                 icon: Icons.playlist_add_rounded,
                 onTap: canSubmit ? _batchAddToCollection : null,
               ),
               AppGlassSelectionAction(
-                key: Key('$_keyPrefix-selection-delete-button'),
                 label: l10n.commonDelete,
                 icon: Icons.delete_outline_rounded,
                 foregroundColor: context.appTextPalette.error,
@@ -385,7 +383,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
               context,
               kindFilter: filter.kindFilter,
               sortOrder: filter.sortOrder,
-              keyPrefix: _keyPrefix,
               onKindChanged: (next) =>
                   _applyFilter((c) => c.copyWith(kindFilter: next)),
               onSortChanged: (next) =>
@@ -408,9 +405,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
 
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
-        panelKey: Key('$_keyPrefix-filter-panel'),
         showResetFooter: false,
-        triggerKey: Key('$_keyPrefix-filter-trigger'),
         label: filter.kindFilter.label(l10n),
         tooltip: l10n.baseFilterTooltip,
         info: <Widget>[
@@ -421,7 +416,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         ],
         panelBuilder: (context) => AppFilterChoiceSection<MomentKindFilter>(
           title: l10n.momentFilterKindTitle,
-          controlKey: Key('$_keyPrefix-filter-kind'),
           items: <AppSegmentedItem<MomentKindFilter>>[
             for (final kind in MomentKindFilter.values)
               AppSegmentedItem(value: kind, label: kind.label(l10n)),
@@ -455,7 +449,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         contentBuilder: (context, close) =>
             AppFilterChoiceSection<MomentSortOrder>(
               title: l10n.momentFilterSortTitle,
-              controlKey: Key('$_keyPrefix-sort-order'),
               items: <AppSegmentedItem<MomentSortOrder>>[
                 for (final order in MomentSortOrder.values)
                   AppSegmentedItem(value: order, label: order.label(l10n)),
@@ -557,7 +550,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: Key('$_keyPrefix-delete-dialog'),
-      confirmKey: Key('$_keyPrefix-delete-confirm-button'),
     );
     if (!mounted || !confirmed) return;
     try {
@@ -604,7 +596,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       confirmLabel: l10n.commonDelete,
       danger: true,
       dialogKey: Key('$_keyPrefix-batch-delete-dialog'),
-      confirmKey: Key('$_keyPrefix-batch-delete-confirm-button'),
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(

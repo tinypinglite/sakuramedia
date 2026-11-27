@@ -165,9 +165,6 @@ class _AccountSecurityContentState
                   crossAxisAlignment: _sectionAlignment,
                   children: [
                     AppTextField(
-                      fieldKey: widget.mobile
-                          ? const Key('mobile-account-username-field')
-                          : const Key('configuration-username-field'),
                       controller: _usernameController,
                       label: l10n.accountUsername,
                       hintText: l10n.accountUsernameHint,
@@ -322,9 +319,6 @@ class _AccountSecurityContentState
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final gap = widget.mobile ? spacing.md : spacing.lg;
-    final keyPrefix = widget.mobile
-        ? 'mobile-account-password'
-        : 'configuration-password';
     final autovalidate = _autovalidateMode(_hasAttemptedPasswordSubmit);
 
     return _sectionCard(
@@ -344,7 +338,6 @@ class _AccountSecurityContentState
               style: context.appText.captionMuted,
             ),
             AppPasswordField(
-              fieldKey: Key('$keyPrefix-current-field'),
               controller: _currentPasswordController,
               label: l10n.accountCurrentPassword,
               enabled: !_isSubmittingPassword,
@@ -355,7 +348,6 @@ class _AccountSecurityContentState
               textInputAction: TextInputAction.next,
             ),
             AppPasswordField(
-              fieldKey: Key('$keyPrefix-new-field'),
               controller: _newPasswordController,
               label: l10n.accountNewPassword,
               enabled: !_isSubmittingPassword,
@@ -371,7 +363,6 @@ class _AccountSecurityContentState
               textInputAction: TextInputAction.next,
             ),
             AppPasswordField(
-              fieldKey: Key('$keyPrefix-confirm-field'),
               controller: _confirmPasswordController,
               label: l10n.accountConfirmNewPassword,
               enabled: !_isSubmittingPassword,

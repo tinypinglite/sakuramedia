@@ -19,10 +19,8 @@ class AppPickerHeader extends StatelessWidget {
     this.title,
     this.description,
     this.searchController,
-    this.searchFieldKey,
     this.searchHintText,
     this.onSearchChanged,
-    this.clearSearchKey,
     this.chips = const <Widget>[],
     this.onDone,
     this.doneKey,
@@ -32,10 +30,8 @@ class AppPickerHeader extends StatelessWidget {
   final String? description;
 
   final TextEditingController? searchController;
-  final Key? searchFieldKey;
   final String? searchHintText;
   final ValueChanged<String>? onSearchChanged;
-  final Key? clearSearchKey;
 
   /// 筛选 chips（`AppPickerIosChip`），横向可滚动。
   final List<Widget> chips;
@@ -107,8 +103,6 @@ class AppPickerHeader extends StatelessWidget {
               (description != null && description!.trim().isNotEmpty))
             SizedBox(height: spacing.md),
           AppGlassSearchField(
-            fieldKey: searchFieldKey,
-            clearKey: clearSearchKey,
             controller: searchController!,
             hintText: searchHintText ?? l10n.baseSearchHint,
             onChanged: onSearchChanged,

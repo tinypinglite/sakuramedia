@@ -173,7 +173,6 @@ class _CollectionEditorDialogState<T>
         return AppBottomFormSheet(
           formKey: _formKey,
           title: _config.copy.title,
-          submitKey: null,
           submitLabel: _config.copy.submitLabel,
           isSubmitting: _isSubmitting,
           onSubmit: _submit,

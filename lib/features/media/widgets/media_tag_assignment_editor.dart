@@ -146,8 +146,6 @@ class _MediaTagAssignmentEditorState
       message: l10n.mediaTagsAssignmentResetMessage,
       confirmLabel: l10n.mediaTagsAssignmentResetAuto,
       dialogKey: const Key('media-tag-assignment-reset-dialog'),
-      confirmKey: const Key('media-tag-assignment-reset-confirm'),
-      cancelKey: const Key('media-tag-assignment-reset-cancel'),
     );
     if (!confirmed || !mounted) return;
     setState(() => _isSubmitting = true);
@@ -309,7 +307,6 @@ class _MediaTagAssignmentEditorState
           ],
           SizedBox(height: spacing.lg),
           AppModalActionRow(
-            submitKey: const Key('media-tag-assignment-save'),
             submitLabel: l10n.mediaTagsAssignmentSave,
             showCancel: false,
             equalWidth: widget.mobile,

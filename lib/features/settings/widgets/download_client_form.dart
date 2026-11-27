@@ -114,7 +114,6 @@ class DownloadClientFormFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          fieldKey: const Key('download-client-name-field'),
           controller: nameController,
           focusNode: nameFocusNode,
           enabled: enabled,

@@ -261,9 +261,7 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
         if (!_isDrawer) SizedBox(height: spacing.lg),
         AppPickerHeader(
           searchController: _searchController,
-          searchFieldKey: pickerKey('search-field'),
           searchHintText: pickerSearchHint,
-          clearSearchKey: pickerKey('search-clear'),
           onSearchChanged: _onSearchChanged,
           chips: buildPickerFilterChips(context),
         ),

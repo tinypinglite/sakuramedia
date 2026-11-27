@@ -17,8 +17,6 @@ void main() {
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: AppGlassSearchField(
-            fieldKey: const Key('glass-search-field'),
-            clearKey: const Key('glass-search-clear'),
             controller: controller,
             hintText: '搜索合集',
             onChanged: changes.add,
@@ -29,12 +27,12 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.enterText(find.byKey(const Key('glass-search-field')), '精选');
+    await tester.enterText(find.byType(AppGlassSearchField), '精选');
     await tester.pump();
     expect(controller.text, '精选');
     expect(changes, contains('精选'));
 
-    await tester.tap(find.byKey(const Key('glass-search-clear')));
+    await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
     expect(controller.text, isEmpty);
     expect(changes.last, isEmpty);

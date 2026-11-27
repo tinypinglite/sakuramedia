@@ -130,14 +130,11 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
             ),
             child: widget.mobile
                 ? AppGlassSearchField(
-                    fieldKey: const Key('tags-browse-search'),
                     controller: _searchController,
                     hintText: l10n.tagSearchHint,
-                    clearKey: const Key('tags-browse-search-clear'),
                     onChanged: (value) => setState(() => _query = value),
                   )
                 : AppTextField(
-                    fieldKey: const Key('tags-browse-search'),
                     controller: _searchController,
                     focusNode: _searchFocusNode,
                     enabled: selection.hasLoadedOnce,

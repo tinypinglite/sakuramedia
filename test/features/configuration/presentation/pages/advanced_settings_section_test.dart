@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/widgets/advanced_settings_section.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -53,9 +54,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(
-        const Key('configuration-advanced-cron-actor_subscription_sync-field'),
-      ),
+      find.widgetWithText(AppTextField, '订阅演员影片同步'),
       findsOneWidget,
     );
     expect(

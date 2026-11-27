@@ -4,6 +4,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -91,7 +92,10 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('稍后'),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -281,12 +285,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('plugin-bindings-stats-select')));
+    await tester.tap(find.widgetWithText(AppSelectField<String?>, '互动数来源'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stats B').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('plugin-bindings-review-select')));
+    await tester.tap(find.widgetWithText(AppSelectField<String?>, '评论来源'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Review B').last);
     await tester.pumpAndSettle();
@@ -301,7 +305,10 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(
-      find.byKey(const Key('plugin-restart-notice-confirm-button')),
+      find.descendant(
+        of: find.byKey(const Key('plugin-restart-notice-dialog')),
+        matching: find.text('稍后'),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -371,7 +378,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('plugin-bindings-review-select')));
+    await tester.tap(find.widgetWithText(AppSelectField<String?>, '评论来源'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Review B').last);
     await tester.pumpAndSettle();

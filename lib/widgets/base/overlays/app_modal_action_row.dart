@@ -20,8 +20,6 @@ class AppModalActionRow extends StatelessWidget {
     this.submitVariant = AppButtonVariant.primary,
     this.equalWidth = true,
     this.showCancel = true,
-    this.cancelKey,
-    this.submitKey,
     this.extraAction,
   });
 
@@ -34,8 +32,6 @@ class AppModalActionRow extends StatelessWidget {
   final AppButtonVariant submitVariant;
   final bool equalWidth;
   final bool showCancel;
-  final Key? cancelKey;
-  final Key? submitKey;
   final Widget? extraAction;
 
   @override
@@ -45,12 +41,10 @@ class AppModalActionRow extends StatelessWidget {
     final buttons = <Widget>[
       if (showCancel)
         AppButton(
-          key: cancelKey,
           label: cancelLabel ?? l10n.commonCancel,
           onPressed: isSubmitting ? null : onCancel,
         ),
       AppButton(
-        key: submitKey,
         label: submitLabel ?? l10n.baseConfirm,
         variant: submitVariant,
         isLoading: isSubmitting,

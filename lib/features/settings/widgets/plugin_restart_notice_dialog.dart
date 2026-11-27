@@ -237,15 +237,12 @@ class _PluginRestartNoticeBodyState
         if (_busy)
           AppModalActionRow(
             showCancel: false,
-            submitKey: const Key('plugin-restart-notice-busy-button'),
             submitLabel: l10n.pluginRestartNoticeBusy,
             isSubmitting: true,
             onSubmit: null,
           )
         else
           AppModalActionRow(
-            cancelKey: const Key('plugin-restart-notice-confirm-button'),
-            submitKey: const Key('plugin-restart-notice-restart-button'),
             cancelLabel: l10n.pluginRestartNoticeLater,
             submitLabel: _errorMessage == null
                 ? l10n.pluginRestartNoticeRestartNow

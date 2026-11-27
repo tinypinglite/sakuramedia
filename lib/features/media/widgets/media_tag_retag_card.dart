@@ -28,8 +28,6 @@ class _MediaTagRetagCardState extends ConsumerState<MediaTagRetagCard> {
       message: l10n.mediaTagsRetagConfirmMessage,
       confirmLabel: l10n.mediaTagsRetagAction,
       dialogKey: const Key('media-tag-retag-confirm-dialog'),
-      confirmKey: const Key('media-tag-retag-confirm'),
-      cancelKey: const Key('media-tag-retag-cancel'),
     );
     if (!confirmed || !mounted) return;
     setState(() => _isSubmitting = true);

@@ -382,12 +382,6 @@ class _SystemMaintenanceContentState
       confirmLabel: l10n.systemMaintenanceRebuildIndex,
       danger: true,
       dialogKey: Key('$dialogPrefix-dialog'),
-      confirmKey: Key(dialogPrefix),
-      cancelKey: Key(
-        _isMobile
-            ? 'mobile-system-maintenance-image-search-reset-cancel'
-            : 'configuration-image-search-reset-cancel',
-      ),
       onConfirm: () => ref.read(statusApiProvider).resetImageSearch(),
       failureFallback: l10n.systemMaintenanceRebuildFailed,
     );

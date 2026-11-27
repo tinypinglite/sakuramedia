@@ -64,7 +64,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('movie-detail-refresh-metadata-cancel')),
+      find.descendant(
+        of: find.byKey(const Key('movie-detail-refresh-metadata-dialog')),
+        matching: find.text('取消'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(await refreshCancel, isFalse);
@@ -79,7 +82,12 @@ void main() {
       find.byKey(const Key('movie-media-delete-confirm-drawer')),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('movie-media-delete-cancel')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('movie-media-delete-confirm-drawer')),
+        matching: find.text('取消'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(await deleteFuture, isFalse);
 
@@ -168,7 +176,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const Key('movie-detail-refresh-metadata-confirm')),
+      find.descendant(
+        of: find.byKey(const Key('movie-detail-refresh-metadata-dialog')),
+        matching: find.text('确认刷新'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(await refreshConfirm, isTrue);
@@ -183,7 +194,12 @@ void main() {
       find.byKey(const Key('movie-media-delete-confirm-dialog')),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('movie-media-delete-cancel')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('movie-media-delete-confirm-dialog')),
+        matching: find.text('取消'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(await deleteFuture, isFalse);
 
