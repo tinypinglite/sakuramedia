@@ -1,8 +1,6 @@
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_page.dart';
 import 'package:sakuramedia/theme.dart';
@@ -40,13 +38,12 @@ void main() {
     sessionStore.dispose();
   });
 
-  testWidgets('桌面演员列表沿用缓存、搜索与双路刷新契约', (tester) async {
+  testWidgets('桌面演员列表沿用分页、搜索与双路刷新契约', (tester) async {
     _enqueueActorsPage(bundle, actorId: 1);
     _enqueueActorsPage(bundle, actorId: 2);
     _enqueueActorsPage(bundle, actorId: 3);
     _enqueueActorsPage(bundle, actorId: 4);
 
-    final pageCache = _RecordingPageCache();
     final refreshCallbacks = <Future<void> Function()>[];
     await pumpPreviewApp(
       tester,
@@ -55,7 +52,6 @@ void main() {
       theme: buildSakuraDesktopThemeData(),
       platform: TargetPlatform.macOS,
       bundle: bundle,
-      pageStateCache: pageCache,
       wrap: (child) => AppPageRefreshRegistrarScope(
         registrar: AppPageRefreshRegistrar(
           register: refreshCallbacks.add,
@@ -65,7 +61,6 @@ void main() {
       ),
     );
 
-    expect(pageCache.lastKey, 'desktop:actors:list');
     expect(_actorRequests(bundle), hasLength(1));
     expect(
       _actorRequests(bundle).single.uri.queryParameters['page_size'],
@@ -101,12 +96,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('移动演员列表沿用缓存、搜索与串行刷新契约', (tester) async {
+  testWidgets('移动演员列表沿用分页、搜索与串行刷新契约', (tester) async {
     _enqueueActorsPage(bundle, actorId: 1);
     _enqueueActorsPage(bundle, actorId: 2);
     _enqueueActorsPage(bundle, actorId: 3);
 
-    final pageCache = _RecordingPageCache();
     await pumpPreviewApp(
       tester,
       home: const ActorsPage(mobile: true),
@@ -115,11 +109,9 @@ void main() {
       platform: TargetPlatform.iOS,
       appPlatform: AppPlatform.mobile,
       bundle: bundle,
-      pageStateCache: pageCache,
       wrap: (child) => Scaffold(body: child),
     );
 
-    expect(pageCache.lastKey, 'mobile:actors:list');
     expect(_actorRequests(bundle), hasLength(1));
     expect(
       _actorRequests(bundle).single.uri.queryParameters['page_size'],
@@ -151,19 +143,6 @@ void main() {
     expect(bundle.adapter.hitCount('GET', '/taste-profile'), 2);
     expect(tester.takeException(), isNull);
   });
-}
-
-class _RecordingPageCache extends RiverpodPageCache {
-  String? lastKey;
-
-  @override
-  RiverpodPageHandle obtain({
-    required String key,
-    required List<KeepAliveLink> Function() resolveLinks,
-  }) {
-    lastKey = key;
-    return super.obtain(key: key, resolveLinks: resolveLinks);
-  }
 }
 
 List<RecordedRequest> _actorRequests(TestApiBundle bundle) {

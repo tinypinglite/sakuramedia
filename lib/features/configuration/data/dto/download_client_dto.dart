@@ -1,8 +1,4 @@
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
-
-part 'download_client_dto.g.dart';
 
 const Set<String> _defaultSupportedSourceKinds = <String>{'magnet', 'torrent'};
 
@@ -11,7 +7,6 @@ const Set<String> _defaultSupportedSourceKinds = <String>{'magnet', 'torrent'};
 /// The client implementation is owned by the library provider. The resource
 /// only carries the library relation and opaque provider configuration; the
 /// provider key is resolved from the referenced media library when needed.
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class DownloadClientDto {
   const DownloadClientDto({
     required this.id,
@@ -26,19 +21,28 @@ class DownloadClientDto {
   final int id;
   final String name;
   final int libraryId;
-  @JsonKey(fromJson: _unmodifiableMap)
   final Map<String, dynamic> providerConfig;
-
-  @JsonKey(fromJson: _sourceKindsFromJson)
   final Set<String> supportedSourceKinds;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  factory DownloadClientDto.fromJson(Map<String, dynamic> json) =>
-      _$DownloadClientDtoFromJson(json);
+  factory DownloadClientDto.fromJson(Map<String, dynamic> json) {
+    return DownloadClientDto(
+      id: asInt(json['id']),
+      name: json['name'] as String? ?? '',
+      libraryId: asInt(json['library_id']),
+      providerConfig: json['provider_config'] == null
+          ? const <String, dynamic>{}
+          : Map<String, dynamic>.unmodifiable(asMap(json['provider_config'])),
+      supportedSourceKinds: _sourceKindsFromJson(
+        json['supported_source_kinds'],
+      ),
+      createdAt: asDateTime(json['created_at']),
+      updatedAt: asDateTime(json['updated_at']),
+    );
+  }
 }
 
-@JsonSerializable(createFactory: false)
 class CreateDownloadClientPayload {
   const CreateDownloadClientPayload({
     required this.name,
@@ -50,10 +54,15 @@ class CreateDownloadClientPayload {
   final int libraryId;
   final Map<String, dynamic> providerConfig;
 
-  Map<String, dynamic> toJson() => _$CreateDownloadClientPayloadToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'name': name,
+      'library_id': libraryId,
+      'provider_config': providerConfig,
+    };
+  }
 }
 
-@JsonSerializable(createFactory: false)
 class UpdateDownloadClientPayload {
   const UpdateDownloadClientPayload({
     this.name,
@@ -61,19 +70,19 @@ class UpdateDownloadClientPayload {
     this.providerConfig,
   });
 
-  @JsonKey(includeIfNull: false)
   final String? name;
-
-  @JsonKey(includeIfNull: false)
   final int? libraryId;
-
-  @JsonKey(includeIfNull: false)
   final Map<String, dynamic>? providerConfig;
 
-  Map<String, dynamic> toJson() => _$UpdateDownloadClientPayloadToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      if (name != null) 'name': name,
+      if (libraryId != null) 'library_id': libraryId,
+      if (providerConfig != null) 'provider_config': providerConfig,
+    };
+  }
 }
 
-@JsonSerializable(createFactory: false)
 class DownloadClientTestPayload {
   const DownloadClientTestPayload({
     required this.libraryId,
@@ -83,13 +92,17 @@ class DownloadClientTestPayload {
 
   final int libraryId;
   final Map<String, dynamic> providerConfig;
-  @JsonKey(includeIfNull: false)
   final int? clientId;
 
-  Map<String, dynamic> toJson() => _$DownloadClientTestPayloadToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'library_id': libraryId,
+      'provider_config': providerConfig,
+      if (clientId != null) 'client_id': clientId,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class DownloadClientDiagnosticCheckDto {
   const DownloadClientDiagnosticCheckDto({
     required this.key,
@@ -103,15 +116,19 @@ class DownloadClientDiagnosticCheckDto {
   final String status;
   final String code;
   final String message;
-  @JsonKey(fromJson: asMapOrNull)
   final Map<String, dynamic>? details;
 
-  factory DownloadClientDiagnosticCheckDto.fromJson(
-    Map<String, dynamic> json,
-  ) => _$DownloadClientDiagnosticCheckDtoFromJson(json);
+  factory DownloadClientDiagnosticCheckDto.fromJson(Map<String, dynamic> json) {
+    return DownloadClientDiagnosticCheckDto(
+      key: json['key'] as String? ?? '',
+      status: json['status'] as String? ?? '',
+      code: json['code'] as String? ?? '',
+      message: json['message'] as String? ?? '',
+      details: asMapOrNull(json['details']),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class DownloadClientDiagnosticReportDto {
   const DownloadClientDiagnosticReportDto({
     required this.status,
@@ -121,18 +138,24 @@ class DownloadClientDiagnosticReportDto {
   });
 
   final String status;
-  @JsonKey(fromJson: _diagnosticChecksFromJson)
   final List<DownloadClientDiagnosticCheckDto> checks;
   final DateTime? checkedAt;
   final int elapsedMs;
 
   factory DownloadClientDiagnosticReportDto.fromJson(
     Map<String, dynamic> json,
-  ) => _$DownloadClientDiagnosticReportDtoFromJson(json);
+  ) {
+    return DownloadClientDiagnosticReportDto(
+      status: json['status'] as String? ?? '',
+      checks: asObjectList(
+        json['checks'],
+        DownloadClientDiagnosticCheckDto.fromJson,
+      ),
+      checkedAt: asDateTime(json['checked_at']),
+      elapsedMs: asInt(json['elapsed_ms']),
+    );
+  }
 }
-
-Map<String, dynamic> _unmodifiableMap(Object? value) =>
-    Map<String, dynamic>.unmodifiable(asMap(value));
 
 Set<String> _sourceKindsFromJson(Object? value) {
   if (value is! List) {
@@ -145,7 +168,3 @@ Set<String> _sourceKindsFromJson(Object? value) {
         .where((item) => item.isNotEmpty),
   );
 }
-
-List<DownloadClientDiagnosticCheckDto> _diagnosticChecksFromJson(
-  Object? value,
-) => asObjectList(value, DownloadClientDiagnosticCheckDto.fromJson);

@@ -1,11 +1,5 @@
-import 'package:copy_with_extension/copy_with_extension.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
+import 'package:sakuramedia/core/json/json_parse.dart';
 
-part 'activity_notification_dto.g.dart';
-
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
-@CopyWith()
 class ActivityNotificationDto {
   const ActivityNotificationDto({
     required this.id,
@@ -39,29 +33,43 @@ class ActivityNotificationDto {
   final String? relatedResourceType;
   final int? relatedResourceId;
 
-  ActivityNotificationDto mergeFromServer(ActivityNotificationDto next) {
-    return copyWith(
-      category: next.category,
-      title: next.title,
-      content: next.content,
-      eventType: next.eventType,
-      dedupeKey: next.dedupeKey,
-      resourceType: next.resourceType,
-      resourceId: next.resourceId,
-      isRead: next.isRead,
-      createdAt: next.createdAt,
-      updatedAt: next.updatedAt,
-      relatedTaskRunId: next.relatedTaskRunId,
-      relatedResourceType: next.relatedResourceType,
-      relatedResourceId: next.relatedResourceId,
+  ActivityNotificationDto copyWith({bool? isRead}) {
+    return ActivityNotificationDto(
+      id: id,
+      category: category,
+      title: title,
+      content: content,
+      eventType: eventType,
+      dedupeKey: dedupeKey,
+      resourceType: resourceType,
+      resourceId: resourceId,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      relatedTaskRunId: relatedTaskRunId,
+      relatedResourceType: relatedResourceType,
+      relatedResourceId: relatedResourceId,
     );
   }
 
-  factory ActivityNotificationDto.fromJson(Map<String, dynamic> json) =>
-      _$ActivityNotificationDtoFromJson(json);
-
-  _$ActivityNotificationDtoCWProxy get copyWith =>
-      _$ActivityNotificationDtoCWProxyImpl(this);
+  factory ActivityNotificationDto.fromJson(Map<String, dynamic> json) {
+    return ActivityNotificationDto(
+      id: asInt(json['id']),
+      category: json['category'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      content: json['content'] as String? ?? '',
+      eventType: json['event_type'] as String?,
+      dedupeKey: json['dedupe_key'] as String?,
+      resourceType: json['resource_type'] as String?,
+      resourceId: asIntOrNull(json['resource_id']),
+      isRead: json['is_read'] as bool? ?? false,
+      createdAt: asDateTime(json['created_at']),
+      updatedAt: asDateTime(json['updated_at']),
+      relatedTaskRunId: asIntOrNull(json['related_task_run_id']),
+      relatedResourceType: json['related_resource_type'] as String?,
+      relatedResourceId: asIntOrNull(json['related_resource_id']),
+    );
+  }
 
   /// 值相等：轮询/已读回写用它判断是否实质变化，未变则跳过写回，
   /// 避免定时 tick 凭空重建订阅者。

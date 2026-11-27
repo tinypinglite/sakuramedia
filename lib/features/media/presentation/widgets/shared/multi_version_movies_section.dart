@@ -5,9 +5,8 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
@@ -29,7 +28,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
-class MultiVersionMoviesSection extends HookConsumerWidget {
+class MultiVersionMoviesSection extends ConsumerStatefulWidget {
   const MultiVersionMoviesSection({
     super.key,
     required this.scrollController,
@@ -54,13 +53,289 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
   final String? refreshError;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MultiVersionMoviesSection> createState() =>
+      _MultiVersionMoviesSectionState();
+}
+
+class _MultiVersionMoviesSectionState
+    extends ConsumerState<MultiVersionMoviesSection> {
+  late final MediaGroupBatchSelectionController<MultiVersionMovieDto>
+  _selection;
+  String? _updatingMovieNumber;
+
+  String get _selectionKeyBase => '${widget.keyPrefix}-versions';
+
+  List<ValueNotifier<bool>> get _filterNotifiers => <ValueNotifier<bool>>[
+    widget.includeVr,
+    widget.includeFc2,
+    widget.includeProcessed,
+  ];
+
+  MultiVersionMoviesQuery get _query => (
+    includeVr: widget.includeVr.value,
+    includeFc2: widget.includeFc2.value,
+    includeProcessed: widget.includeProcessed.value,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _selection = MediaGroupBatchSelectionController<MultiVersionMovieDto>(
+      currentGroups: () =>
+          ref.read(multiVersionMoviesProvider(_query)).value?.items ?? const [],
+      itemsOf: (group) => group.mediaItems,
+    )..addListener(_onStateChanged);
+    for (final notifier in _filterNotifiers) {
+      notifier.addListener(_onStateChanged);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MultiVersionMoviesSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.includeVr != widget.includeVr) {
+      oldWidget.includeVr.removeListener(_onStateChanged);
+      widget.includeVr.addListener(_onStateChanged);
+    }
+    if (oldWidget.includeFc2 != widget.includeFc2) {
+      oldWidget.includeFc2.removeListener(_onStateChanged);
+      widget.includeFc2.addListener(_onStateChanged);
+    }
+    if (oldWidget.includeProcessed != widget.includeProcessed) {
+      oldWidget.includeProcessed.removeListener(_onStateChanged);
+      widget.includeProcessed.addListener(_onStateChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final notifier in _filterNotifiers) {
+      notifier.removeListener(_onStateChanged);
+    }
+    _selection.removeListener(_onStateChanged);
+    _selection.dispose();
+    super.dispose();
+  }
+
+  void _onStateChanged() => setState(() {});
+
+  Future<void> _refresh() async {
+    final callback = widget.onRefresh;
+    if (callback != null) {
+      await callback();
+      return;
+    }
+    await ref.read(multiVersionMoviesProvider(_query).notifier).refresh();
+  }
+
+  Future<void> _deleteSelected(List<MultiVersionMovieDto> groups) {
     final l10n = AppLocalizations.of(context);
-    final provider = multiVersionMoviesProvider((
-      includeVr: includeVr.value,
-      includeFc2: includeFc2.value,
-      includeProcessed: includeProcessed.value,
-    ));
+    return _selection.deleteSelected(
+      context: context,
+      ref: ref,
+      groups: groups,
+      keyBase: _selectionKeyBase,
+      confirmTitle: l10n.mediaListVersionsBatchDeleteTitle,
+      confirmMessage: l10n.mediaListVersionsBatchDeleteMessage,
+      changedMessage: l10n.mediaListVersionsChanged,
+    );
+  }
+
+  Future<void> _deleteVersion(
+    MultiVersionMovieDto group,
+    MediaListItemDto item,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    final provider = multiVersionMoviesProvider(_query);
+    final remaining = group.mediaCount - 1;
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.mediaListVersionsDeleteTitle,
+      message: l10n.mediaListVersionsDeleteMessage(item.fileName, remaining),
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+      dialogKey: Key('$keyPrefix-version-delete-dialog-${item.id}'),
+      confirmKey: Key('$keyPrefix-version-delete-confirm-${item.id}'),
+      cancelKey: Key('$keyPrefix-version-delete-cancel-${item.id}'),
+      onConfirm: () async {
+        await ref.read(provider.notifier).deleteVersion(item);
+      },
+      failureFallback: l10n.mediaListVersionsDeleteFailed,
+    );
+    if (confirmed && mounted) {
+      showToast(l10n.mediaListVersionsDeleted, tone: AppToastTone.success);
+    }
+  }
+
+  Future<void> _setProcessed(MultiVersionMovieDto group, bool processed) async {
+    if (_updatingMovieNumber != null) return;
+    final l10n = AppLocalizations.of(context);
+    final provider = multiVersionMoviesProvider(_query);
+    setState(() => _updatingMovieNumber = group.movieNumber);
+    try {
+      final notifier = ref.read(provider.notifier);
+      if (processed) {
+        await notifier.markProcessed(group);
+      } else {
+        await notifier.clearProcessed(group);
+      }
+      if (mounted) {
+        showToast(
+          processed
+              ? l10n.mediaListVersionsMarkedProcessed
+              : l10n.mediaListVersionsMarkedPending,
+          tone: AppToastTone.success,
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        showToast(
+          apiErrorMessage(
+            error,
+            fallback: l10n.mediaListVersionsProcessFailed,
+            l10n: l10n,
+          ),
+          tone: AppToastTone.error,
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _updatingMovieNumber = null);
+      }
+    }
+  }
+
+  Widget _filterOptions(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final keyPrefix = widget.keyPrefix;
+    final scrollController = widget.scrollController;
+    return ListenableBuilder(
+      listenable: Listenable.merge(_filterNotifiers),
+      builder: (context, _) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.mediaListVersionsFilterTitle,
+            style: context.appText.captionMid,
+          ),
+          SizedBox(height: spacing.sm),
+          Wrap(
+            spacing: spacing.sm,
+            runSpacing: spacing.sm,
+            children: [
+              for (final filter in [
+                (
+                  label: l10n.mediaListVersionsIncludeVr,
+                  state: widget.includeVr,
+                  key: 'vr',
+                ),
+                (
+                  label: l10n.mediaListVersionsIncludeFc2,
+                  state: widget.includeFc2,
+                  key: 'fc2',
+                ),
+                (
+                  label: l10n.mediaListVersionsIncludeProcessed,
+                  state: widget.includeProcessed,
+                  key: 'processed',
+                ),
+              ])
+                AppFilterChip(
+                  key: Key('$keyPrefix-versions-include-${filter.key}'),
+                  label: filter.label,
+                  selected: filter.state.value,
+                  onPressed: () {
+                    _selection.exitSelection();
+                    filter.state.value = !filter.state.value;
+                    if (scrollController.hasClients) {
+                      unawaited(
+                        scrollController.animateTo(
+                          0,
+                          duration: context.appMotion.fast,
+                          curve: context.appMotion.standard,
+                        ),
+                      );
+                    }
+                  },
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _filterFooter() => ListenableBuilder(
+    listenable: Listenable.merge(_filterNotifiers),
+    builder: (context, _) => AppGlassFilterFooter(
+      isDefault:
+          !widget.includeVr.value &&
+          !widget.includeFc2.value &&
+          !widget.includeProcessed.value,
+      onReset: () {
+        widget.includeVr.value = false;
+        widget.includeFc2.value = false;
+        widget.includeProcessed.value = false;
+        if (widget.scrollController.hasClients) {
+          unawaited(
+            widget.scrollController.animateTo(
+              0,
+              duration: context.appMotion.fast,
+              curve: context.appMotion.standard,
+            ),
+          );
+        }
+      },
+    ),
+  );
+
+  Widget _buildGroup(BuildContext context, MultiVersionMovieDto group) {
+    final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    final updating = _updatingMovieNumber == group.movieNumber;
+    return MediaFileGroupCard(
+      key: Key('$keyPrefix-version-group-${group.movieNumber}'),
+      items: group.mediaItems,
+      countLabel: l10n.mediaListVersionsCount(group.mediaCount),
+      headerKey: Key('$keyPrefix-version-movie-${group.movieNumber}'),
+      deleteLabel: l10n.mediaListVersionsDeleteItem,
+      keyPrefix: '$keyPrefix-version',
+      mobile: widget.mobile,
+      onOpen: () => widget.onOpenMovieDetail(context, group.movieNumber),
+      onDelete: (item) => unawaited(_deleteVersion(group, item)),
+      selectedIds: _selection.selectionMode ? _selection.selectedIds : null,
+      statusLabel: group.isProcessed
+          ? l10n.mediaListVersionsProcessedBadge
+          : null,
+      footer: AppTextButton(
+        key: Key('$keyPrefix-version-processed-${group.movieNumber}'),
+        label: group.isProcessed
+            ? l10n.mediaListVersionsMarkPending
+            : l10n.mediaListVersionsMarkProcessed,
+        icon: Icon(
+          group.isProcessed
+              ? Icons.undo_rounded
+              : Icons.check_circle_outline_rounded,
+        ),
+        size: AppTextButtonSize.xSmall,
+        isLoading: updating,
+        onPressed: _updatingMovieNumber != null || _selection.deleting
+            ? null
+            : () => unawaited(_setProcessed(group, !group.isProcessed)),
+      ),
+      onToggle: _selection.toggle,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    final mobile = widget.mobile;
+    final provider = multiVersionMoviesProvider(_query);
     // 列表本体忽略 loadMore 状态：翻页 loading/失败只重建独立页脚。
     final asyncState = ref.watch(
       provider.select(
@@ -68,219 +343,18 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
       ),
     );
     final spacing = context.appSpacing;
-    final updatingMovieNumber = useState<String?>(null);
     final groups = asyncState.value?.items ?? const <MultiVersionMovieDto>[];
-    final selection = useMediaGroupBatchSelection(
-      context: context,
-      ref: ref,
-      groups: groups,
-      itemsOf: (group) => group.mediaItems,
-      currentGroups: () => ref.read(provider).value?.items ?? const [],
-      keyBase: '$keyPrefix-versions',
-      confirmTitle: l10n.mediaListVersionsBatchDeleteTitle,
-      confirmMessage: l10n.mediaListVersionsBatchDeleteMessage,
-      changedMessage: l10n.mediaListVersionsChanged,
-    );
+    final selectedCount = _selection.selectedItems(groups).length;
 
-    Future<void> refresh() async {
-      final callback = onRefresh;
-      if (callback != null) {
-        await callback();
-        return;
-      }
-      await ref.read(provider.notifier).refresh();
-    }
-
-    Future<void> deleteVersion(
-      MultiVersionMovieDto group,
-      MediaListItemDto item,
-    ) async {
-      final remaining = group.mediaCount - 1;
-      final confirmed = await showAppConfirmDialog(
-        context,
-        title: l10n.mediaListVersionsDeleteTitle,
-        message: l10n.mediaListVersionsDeleteMessage(item.fileName, remaining),
-        confirmLabel: l10n.commonDelete,
-        danger: true,
-        dialogKey: Key('$keyPrefix-version-delete-dialog-${item.id}'),
-        confirmKey: Key('$keyPrefix-version-delete-confirm-${item.id}'),
-        cancelKey: Key('$keyPrefix-version-delete-cancel-${item.id}'),
-        onConfirm: () async {
-          await ref.read(provider.notifier).deleteVersion(item);
-        },
-        failureFallback: l10n.mediaListVersionsDeleteFailed,
-      );
-      if (confirmed && context.mounted) {
-        showToast(l10n.mediaListVersionsDeleted, tone: AppToastTone.success);
-      }
-    }
-
-    Future<void> setProcessed(
-      MultiVersionMovieDto group,
-      bool processed,
-    ) async {
-      if (updatingMovieNumber.value != null) return;
-      updatingMovieNumber.value = group.movieNumber;
-      try {
-        final notifier = ref.read(provider.notifier);
-        if (processed) {
-          await notifier.markProcessed(group);
-        } else {
-          await notifier.clearProcessed(group);
-        }
-        if (context.mounted) {
-          showToast(
-            processed
-                ? l10n.mediaListVersionsMarkedProcessed
-                : l10n.mediaListVersionsMarkedPending,
-            tone: AppToastTone.success,
-          );
-        }
-      } catch (error) {
-        if (context.mounted) {
-          showToast(
-            apiErrorMessage(
-              error,
-              fallback: l10n.mediaListVersionsProcessFailed,
-              l10n: l10n,
-            ),
-            tone: AppToastTone.error,
-          );
-        }
-      } finally {
-        updatingMovieNumber.value = null;
-      }
-    }
-
-    Widget filterOptions(BuildContext context) => HookBuilder(
-      builder: (context) {
-        useListenable(includeVr);
-        useListenable(includeFc2);
-        useListenable(includeProcessed);
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.mediaListVersionsFilterTitle,
-              style: context.appText.captionMid,
-            ),
-            SizedBox(height: spacing.sm),
-            Wrap(
-              spacing: spacing.sm,
-              runSpacing: spacing.sm,
-              children: [
-                for (final filter in [
-                  (
-                    label: l10n.mediaListVersionsIncludeVr,
-                    state: includeVr,
-                    key: 'vr',
-                  ),
-                  (
-                    label: l10n.mediaListVersionsIncludeFc2,
-                    state: includeFc2,
-                    key: 'fc2',
-                  ),
-                  (
-                    label: l10n.mediaListVersionsIncludeProcessed,
-                    state: includeProcessed,
-                    key: 'processed',
-                  ),
-                ])
-                  AppFilterChip(
-                    key: Key('$keyPrefix-versions-include-${filter.key}'),
-                    label: filter.label,
-                    selected: filter.state.value,
-                    onPressed: () {
-                      selection.exitSelection();
-                      filter.state.value = !filter.state.value;
-                      if (scrollController.hasClients) {
-                        unawaited(
-                          scrollController.animateTo(
-                            0,
-                            duration: context.appMotion.fast,
-                            curve: context.appMotion.standard,
-                          ),
-                        );
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-
-    Widget filterFooter() => HookBuilder(
-      builder: (context) {
-        useListenable(includeVr);
-        useListenable(includeFc2);
-        useListenable(includeProcessed);
-        return AppGlassFilterFooter(
-          isDefault:
-              !includeVr.value && !includeFc2.value && !includeProcessed.value,
-          onReset: () {
-            includeVr.value = false;
-            includeFc2.value = false;
-            includeProcessed.value = false;
-            if (scrollController.hasClients) {
-              unawaited(
-                scrollController.animateTo(
-                  0,
-                  duration: context.appMotion.fast,
-                  curve: context.appMotion.standard,
-                ),
-              );
-            }
-          },
-        );
-      },
-    );
-
-    Widget buildGroup(BuildContext context, MultiVersionMovieDto group) {
-      final updating = updatingMovieNumber.value == group.movieNumber;
-      return MediaFileGroupCard(
-        key: Key('$keyPrefix-version-group-${group.movieNumber}'),
-        items: group.mediaItems,
-        countLabel: l10n.mediaListVersionsCount(group.mediaCount),
-        headerKey: Key('$keyPrefix-version-movie-${group.movieNumber}'),
-        deleteLabel: l10n.mediaListVersionsDeleteItem,
-        keyPrefix: '$keyPrefix-version',
-        mobile: mobile,
-        onOpen: () => onOpenMovieDetail(context, group.movieNumber),
-        onDelete: (item) => unawaited(deleteVersion(group, item)),
-        selectedIds: selection.selectionMode ? selection.selectedIds : null,
-        statusLabel: group.isProcessed
-            ? l10n.mediaListVersionsProcessedBadge
-            : null,
-        footer: AppTextButton(
-          key: Key('$keyPrefix-version-processed-${group.movieNumber}'),
-          label: group.isProcessed
-              ? l10n.mediaListVersionsMarkPending
-              : l10n.mediaListVersionsMarkProcessed,
-          icon: Icon(
-            group.isProcessed
-                ? Icons.undo_rounded
-                : Icons.check_circle_outline_rounded,
-          ),
-          size: AppTextButtonSize.xSmall,
-          isLoading: updating,
-          onPressed: updatingMovieNumber.value != null || selection.deleting
-              ? null
-              : () => unawaited(setProcessed(group, !group.isProcessed)),
-        ),
-        onToggle: selection.toggle,
-      );
-    }
-
-    final filterLabel =
-        !includeVr.value && !includeFc2.value && !includeProcessed.value
+    final includeVr = widget.includeVr.value;
+    final includeFc2 = widget.includeFc2.value;
+    final includeProcessed = widget.includeProcessed.value;
+    final filterLabel = !includeVr && !includeFc2 && !includeProcessed
         ? l10n.mediaListFilterTooltip
         : [
-            if (includeVr.value) 'VR',
-            if (includeFc2.value) 'FC2',
-            if (includeProcessed.value) l10n.mediaListVersionsIncludeProcessed,
+            if (includeVr) 'VR',
+            if (includeFc2) 'FC2',
+            if (includeProcessed) l10n.mediaListVersionsIncludeProcessed,
           ].join(' / ');
     final totalLabel = l10n.mediaListTotalMovies(asyncState.value?.total ?? 0);
 
@@ -294,17 +368,14 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
               AppGlassFilterIconButton(
                 key: Key('$keyPrefix-versions-filter'),
                 summary: filterLabel,
-                isActive:
-                    includeVr.value ||
-                    includeFc2.value ||
-                    includeProcessed.value,
+                isActive: includeVr || includeFc2 || includeProcessed,
                 onPressed: () => showAppBottomDrawer(
                   context: context,
                   drawerKey: Key('$keyPrefix-versions-filter-drawer'),
                   maxHeightFactor: 0.8,
                   builder: (context) => AppMobileFilterDrawerScaffold(
-                    footer: filterFooter(),
-                    child: filterOptions(context),
+                    footer: _filterFooter(),
+                    child: _filterOptions(context),
                   ),
                 ),
               ),
@@ -312,7 +383,7 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
                 key: Key('$keyPrefix-versions-select'),
                 tooltip: l10n.baseSelect,
                 icon: Icons.check_circle_outline,
-                onPressed: groups.isEmpty ? null : selection.enterSelection,
+                onPressed: groups.isEmpty ? null : _selection.enterSelection,
               ),
               AppGlassIconButton(
                 key: Key('$keyPrefix-versions-refresh'),
@@ -320,14 +391,14 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
                 icon: Icons.refresh_rounded,
                 onPressed: asyncState.isLoading
                     ? null
-                    : () => unawaited(refresh()),
+                    : () => unawaited(_refresh()),
               ),
             ],
           )
         : AppGlassListHeader(
             leading: AppGlassFilterPopover(
               panelKey: Key('$keyPrefix-versions-filter-panel'),
-              footerBuilder: (context, close) => filterFooter(),
+              footerBuilder: (context, close) => _filterFooter(),
               triggerKey: Key('$keyPrefix-versions-filter'),
               label: filterLabel,
               tooltip: l10n.mediaListVersionsFilterTitle,
@@ -337,7 +408,7 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
                   label: totalLabel,
                 ),
               ],
-              panelBuilder: filterOptions,
+              panelBuilder: _filterOptions,
             ),
             trailing: AppGlassHeaderGroup(
               children: <Widget>[
@@ -346,7 +417,7 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
                   icon: Icons.check_circle_outline,
                   label: l10n.baseSelect,
                   enabled: groups.isNotEmpty,
-                  onTap: groups.isEmpty ? () {} : selection.enterSelection,
+                  onTap: groups.isEmpty ? () {} : _selection.enterSelection,
                 ),
                 AppGlassHeaderButton(
                   key: Key('$keyPrefix-versions-refresh'),
@@ -355,25 +426,31 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
                   enabled: !asyncState.isLoading,
                   onTap: asyncState.isLoading
                       ? () {}
-                      : () => unawaited(refresh()),
+                      : () => unawaited(_refresh()),
                 ),
               ],
             ),
           );
 
     final content = AppFixedHeaderLayout(
-      header: selection.selectionMode
-          ? selection.buildHeader(context, mobile: mobile)
+      header: _selection.selectionMode
+          ? _selection.buildHeader(
+              context,
+              mobile: mobile,
+              keyBase: _selectionKeyBase,
+              selectedCount: selectedCount,
+              onDeleteSelected: () => _deleteSelected(groups),
+            )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 filterHeader,
-                if (refreshError != null)
+                if (widget.refreshError case final message?)
                   Padding(
                     padding: EdgeInsets.only(top: spacing.sm),
                     child: AppInlineErrorBanner(
-                      message: refreshError!,
-                      onRetry: refresh,
+                      message: message,
+                      onRetry: _refresh,
                     ),
                   ),
               ],
@@ -381,15 +458,15 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
       headerBottomSpacing: context.appSpacing.lg,
       child: CustomScrollView(
         key: Key('$keyPrefix-versions-scroll'),
-        controller: scrollController,
+        controller: widget.scrollController,
         slivers: mediaGroupPagedSlivers<MultiVersionMovieDto>(
           context: context,
-          description: selection.selectionMode
+          description: _selection.selectionMode
               ? l10n.mediaListVersionsSelectionHint
               : null,
           asyncState: asyncState,
           skeletonItems: multiVersionMoviePlaceholders(),
-          itemBuilder: (context, group, index) => buildGroup(context, group),
+          itemBuilder: (context, group, index) => _buildGroup(context, group),
           initialErrorMessage: l10n.errorMultiVersionMovieLoadFailed,
           emptyMessage: l10n.mediaListVersionsEmpty,
           initialRetryKey: Key('$keyPrefix-versions-retry'),
@@ -406,8 +483,13 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
     return Column(
       children: [
         Expanded(child: content),
-        if (mobile && selection.selectionMode)
-          selection.buildBottomBar(context),
+        if (mobile && _selection.selectionMode)
+          _selection.buildBottomBar(
+            context,
+            keyBase: _selectionKeyBase,
+            selectedCount: selectedCount,
+            onDeleteSelected: () => _deleteSelected(groups),
+          ),
       ],
     );
   }

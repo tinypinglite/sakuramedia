@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/downloads/data/download_candidate_dto.dart';
@@ -130,20 +129,14 @@ class MovieDetailMagnet extends Notifier<MovieDetailMagnetState> {
   final String movieNumber;
 
   bool _isDisposed = false;
-  KeepAliveLink? _cacheLink;
 
   @override
   MovieDetailMagnetState build() {
     ref.onDispose(() {
       _isDisposed = true;
-      _cacheLink?.close();
-      _cacheLink = null;
     });
-    _cacheLink ??= ref.keepAlive();
     return MovieDetailMagnetState.initial;
   }
-
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   void setSortField(MovieDetailMagnetSortField field) {
     if (_isDisposed || state.selectedSortField == field) return;

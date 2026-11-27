@@ -1,15 +1,8 @@
 import 'dart:convert';
 
-import 'package:copy_with_extension/copy_with_extension.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-part 'task_run_dto.g.dart';
-
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
-@CopyWith()
 class TaskRunDto {
   const TaskRunDto({
     required this.id,
@@ -39,7 +32,6 @@ class TaskRunDto {
   final int? progressTotal;
   final String? progressText;
   final String? resultText;
-  @JsonKey(fromJson: asMapOrNull)
   final Map<String, dynamic>? resultSummary;
   final String? errorMessage;
   final DateTime? startedAt;
@@ -160,30 +152,26 @@ class TaskRunDto {
     return fragments.isEmpty ? null : fragments.join(' · ');
   }
 
-  TaskRunDto mergeFromServer(TaskRunDto next) {
-    return copyWith(
-      taskKey: next.taskKey,
-      taskName: next.taskName,
-      triggerType: next.triggerType,
-      state: next.state,
-      progressCurrent: next.progressCurrent,
-      progressTotal: next.progressTotal,
-      progressText: next.progressText,
-      resultText: next.resultText,
-      resultSummary: next.resultSummary,
-      errorMessage: next.errorMessage,
-      startedAt: next.startedAt,
-      finishedAt: next.finishedAt,
-      createdAt: next.createdAt,
-      updatedAt: next.updatedAt,
-      hasWarning: next.hasWarning,
+  factory TaskRunDto.fromJson(Map<String, dynamic> json) {
+    return TaskRunDto(
+      id: asInt(json['id']),
+      taskKey: json['task_key'] as String? ?? '',
+      taskName: json['task_name'] as String? ?? '',
+      triggerType: json['trigger_type'] as String? ?? '',
+      state: json['state'] as String? ?? '',
+      progressCurrent: asIntOrNull(json['progress_current']),
+      progressTotal: asIntOrNull(json['progress_total']),
+      progressText: json['progress_text'] as String?,
+      resultText: json['result_text'] as String?,
+      resultSummary: asMapOrNull(json['result_summary']),
+      errorMessage: json['error_message'] as String?,
+      startedAt: asDateTime(json['started_at']),
+      finishedAt: asDateTime(json['finished_at']),
+      createdAt: asDateTime(json['created_at']),
+      updatedAt: asDateTime(json['updated_at']),
+      hasWarning: json['has_warning'] as bool? ?? false,
     );
   }
-
-  factory TaskRunDto.fromJson(Map<String, dynamic> json) =>
-      _$TaskRunDtoFromJson(json);
-
-  _$TaskRunDtoCWProxy get copyWith => _$TaskRunDtoCWProxyImpl(this);
 
   /// 值相等：任务中心轮询拿它判断快照是否实质变化，未变则不写回 state，
   /// 避免 3 秒 tick 凭空重建订阅者。必须覆盖全部字段。

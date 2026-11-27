@@ -1,12 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
-import 'package:sakuramedia/features/media/data/multi_version_movie_dto.dart';
 import 'package:sakuramedia/features/media/presentation/media_browse_filter_state.dart';
 import 'package:sakuramedia/features/media/presentation/providers/duplicate_media_provider.dart';
 import 'package:sakuramedia/features/media/presentation/providers/invalid_media_provider.dart';
@@ -24,7 +22,6 @@ import 'package:sakuramedia/features/media/presentation/widgets/shared/media_tag
 import 'package:sakuramedia/features/media/presentation/widgets/shared/multi_version_movies_section.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -32,7 +29,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/use_selection_controller.dart';
 import 'package:sakuramedia/widgets/base/layout/keep_alive_page.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
@@ -83,7 +79,7 @@ class _TabLoadMoreScope extends StatelessWidget {
 /// 「媒体管理」双端共享内容（桌面 / 移动壳收敛的 content 层）。
 ///
 /// 提供媒体列表、重复媒体、多版本影片和失效媒体管理。
-class MediaManagementContent extends HookConsumerWidget {
+class MediaManagementContent extends ConsumerStatefulWidget {
   const MediaManagementContent({
     super.key,
     String? keyPrefix,
@@ -108,73 +104,126 @@ class MediaManagementContent extends HookConsumerWidget {
   onOpenVideoCollectionDetail;
   final bool mobile;
 
-  void _openMovieDetail(BuildContext context, String movieNumber) {
-    final override = onOpenMovieDetail;
-    if (override != null) {
-      override(context, movieNumber);
-      return;
-    }
-    (mobile
-            ? MobileRoutes.movieDetail(movieNumber: movieNumber)
-            : DesktopRoutes.movieDetail(movieNumber: movieNumber))
-        .push(context);
-  }
+  @override
+  ConsumerState<MediaManagementContent> createState() =>
+      _MediaManagementContentState();
+}
 
-  void _openVideoCollectionDetail(BuildContext context, int collectionId) {
-    final override = onOpenVideoCollectionDetail;
-    if (override != null) {
-      override(context, collectionId);
-      return;
-    }
-    (mobile
-            ? MobileRoutes.videoCollectionDetail(collectionId: collectionId)
-            : DesktopRoutes.videoCollectionDetail(collectionId: collectionId))
-        .push(context);
-  }
-
+class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
+    with SingleTickerProviderStateMixin {
   static const int _duplicateTabIndex = 1;
   static const int _versionsTabIndex = 2;
 
+  late final TabController _tabController;
+  MediaListItemKind _duplicateKind = MediaListItemKind.jav;
+  final ValueNotifier<bool> _includeVr = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _includeFc2 = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _includeProcessed = ValueNotifier<bool>(false);
+  // 四个 tab 各持一个滚动控制器：TabBarView 的页面会被保活，共用一个控制器
+  // 会同时挂到多个滚动视图上。
+  final ScrollController _listScrollController = ScrollController();
+  final ScrollController _duplicateScrollController = ScrollController();
+  final ScrollController _versionsScrollController = ScrollController();
+  final ScrollController _invalidScrollController = ScrollController();
+  late final SelectionController<int> _selection;
+
+  bool _isDeleting = false;
+  bool _isTransferring = false;
+  bool _isResettingThumbnails = false;
+  final ValueNotifier<int?> _deletingMediaId = ValueNotifier<int?>(null);
+  final ValueNotifier<int?> _transferringMediaId = ValueNotifier<int?>(null);
+  final ValueNotifier<int?> _retryingThumbnailMediaId = ValueNotifier<int?>(
+    null,
+  );
+  String? _refreshError;
+
+  MultiVersionMoviesQuery get _versionsQuery => (
+    includeVr: _includeVr.value,
+    includeFc2: _includeFc2.value,
+    includeProcessed: _includeProcessed.value,
+  );
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final tabTickerProvider = useSingleTickerProvider();
-    final tabController = useMemoized(
-      () => TabController(length: 4, vsync: tabTickerProvider),
-      [tabTickerProvider],
-    );
-    useEffect(() => tabController.dispose, [tabController]);
-    final duplicateKind = useState(MediaListItemKind.jav);
-    final includeVr = useState(false);
-    final includeFc2 = useState(false);
-    final includeProcessed = useState(false);
-    final versionsProvider = multiVersionMoviesProvider((
-      includeVr: includeVr.value,
-      includeFc2: includeFc2.value,
-      includeProcessed: includeProcessed.value,
-    ));
-    // 四个 tab 各持一个滚动控制器：TabBarView 的页面会被保活，共用一个控制器
-    // 会同时挂到多个滚动视图上。
-    final listScrollController = useScrollController();
-    final duplicateScrollController = useScrollController();
-    final versionsScrollController = useScrollController();
-    final invalidScrollController = useScrollController();
-    final selection = useSelectionController<int>(
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 4, vsync: this);
+    _selection = SelectionController<int>(
       orderedIds: () =>
           (ref.read(mediaBrowseProvider).value?.paged.items ??
                   const <MediaListItemDto>[])
               .map((item) => item.id)
               .toList(growable: false),
     );
+    _includeVr.addListener(_onVersionsFilterChanged);
+    _includeFc2.addListener(_onVersionsFilterChanged);
+    _includeProcessed.addListener(_onVersionsFilterChanged);
+  }
+
+  @override
+  void dispose() {
+    _includeVr
+      ..removeListener(_onVersionsFilterChanged)
+      ..dispose();
+    _includeFc2
+      ..removeListener(_onVersionsFilterChanged)
+      ..dispose();
+    _includeProcessed
+      ..removeListener(_onVersionsFilterChanged)
+      ..dispose();
+    _tabController.dispose();
+    _listScrollController.dispose();
+    _duplicateScrollController.dispose();
+    _versionsScrollController.dispose();
+    _invalidScrollController.dispose();
+    _selection.dispose();
+    _deletingMediaId.dispose();
+    _transferringMediaId.dispose();
+    _retryingThumbnailMediaId.dispose();
+    super.dispose();
+  }
+
+  void _onVersionsFilterChanged() => setState(() {});
+
+  void _openMovieDetail(BuildContext context, String movieNumber) {
+    final override = widget.onOpenMovieDetail;
+    if (override != null) {
+      override(context, movieNumber);
+      return;
+    }
+    (widget.mobile
+            ? MobileRoutes.movieDetail(movieNumber: movieNumber)
+            : DesktopRoutes.movieDetail(movieNumber: movieNumber))
+        .push(context);
+  }
+
+  void _openVideoCollectionDetail(BuildContext context, int collectionId) {
+    final override = widget.onOpenVideoCollectionDetail;
+    if (override != null) {
+      override(context, collectionId);
+      return;
+    }
+    (widget.mobile
+            ? MobileRoutes.videoCollectionDetail(collectionId: collectionId)
+            : DesktopRoutes.videoCollectionDetail(collectionId: collectionId))
+        .push(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    final mobile = widget.mobile;
+    final versionsProvider = multiVersionMoviesProvider(_versionsQuery);
+
     ref.listen(mediaBrowseProvider.select((value) => value.value?.filter), (
       previous,
       next,
     ) {
       if (previous != null && next != null && previous != next) {
-        selection.exitSelection();
-        if (tabController.index == 0 && listScrollController.hasClients) {
+        _selection.exitSelection();
+        if (_tabController.index == 0 && _listScrollController.hasClients) {
           unawaited(
-            listScrollController.animateTo(
+            _listScrollController.animateTo(
               0,
               duration: context.appMotion.fast,
               curve: context.appMotion.standard,
@@ -184,28 +233,14 @@ class MediaManagementContent extends HookConsumerWidget {
       }
     });
 
-    final isDeleting = useState<bool>(false);
-    final isTransferring = useState<bool>(false);
-    final isResettingThumbnails = useState<bool>(false);
-    final deletingMediaId = useState<int?>(null);
-    final transferringMediaId = useState<int?>(null);
-    final retryingThumbnailMediaId = useState<int?>(null);
-    final refreshError = useState<String?>(null);
     return AppPageRefreshScope(
-      onRefresh: () => _refreshAll(
-        context,
-        ref,
-        currentTab: tabController.index,
-        duplicateKind: duplicateKind.value,
-        versionsProvider: versionsProvider,
-        refreshError: refreshError,
-      ),
+      onRefresh: _refreshAll,
       child: Column(
-        key: rootKey,
+        key: widget.rootKey,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppTabBar(
-            controller: tabController,
+            controller: _tabController,
             tabs: [
               Tab(key: Key('$keyPrefix-tab-list'), text: l10n.mediaListTabList),
               Tab(
@@ -228,10 +263,10 @@ class MediaManagementContent extends HookConsumerWidget {
             // 各 tab 的滚动位置与页内状态在本次访问内保留。
             child: TabBarView(
               key: Key('$keyPrefix-tab-view'),
-              controller: tabController,
+              controller: _tabController,
               children: [
                 _TabLoadMoreScope(
-                  controller: tabController,
+                  controller: _tabController,
                   tabIndex: 0,
                   canLoadMore: () =>
                       ref
@@ -244,104 +279,56 @@ class MediaManagementContent extends HookConsumerWidget {
                       ref.read(mediaBrowseProvider.notifier).loadMore(),
                   child: AppKeepAlive(
                     child: MediaListSection(
-                      scrollController: listScrollController,
-                      isDeleting: isDeleting.value,
-                      isTransferring: isTransferring.value,
-                      isResettingThumbnails: isResettingThumbnails.value,
-                      onBatchDelete: () => _openBatchDeleteDialog(
-                        context,
-                        ref,
-                        isDeleting,
-                        selection,
-                      ),
-                      onBatchTransfer: () => _openBatchTransferDialog(
-                        context,
-                        ref,
-                        isTransferring,
-                        selection,
-                      ),
-                      onBatchResetThumbnails: () =>
-                          _openBatchThumbnailResetDialog(
-                            context,
-                            ref,
-                            isResettingThumbnails,
-                            selection,
-                          ),
-                      onRefresh: () => _refreshAll(
-                        context,
-                        ref,
-                        currentTab: tabController.index,
-                        duplicateKind: duplicateKind.value,
-                        versionsProvider: versionsProvider,
-                        refreshError: refreshError,
-                      ),
+                      scrollController: _listScrollController,
+                      isDeleting: _isDeleting,
+                      isTransferring: _isTransferring,
+                      isResettingThumbnails: _isResettingThumbnails,
+                      onBatchDelete: _openBatchDeleteDialog,
+                      onBatchTransfer: _openBatchTransferDialog,
+                      onBatchResetThumbnails: _openBatchThumbnailResetDialog,
+                      onRefresh: _refreshAll,
                       onOpenMovieDetail: _openMovieDetail,
                       keyPrefix: keyPrefix,
                       mobile: mobile,
-                      selection: selection,
-                      onDeleteItem: (item) => _openSingleDeleteDialog(
-                        context,
-                        ref,
-                        item,
-                        deletingMediaId,
-                      ),
-                      deletingItemId: deletingMediaId,
+                      selection: _selection,
+                      onDeleteItem: _openSingleDeleteDialog,
+                      deletingItemId: _deletingMediaId,
                       onTransferItem: (item) => _submitTransfer(
-                        context,
-                        ref,
                         mediaIds: [item.id],
-                        isTransferring: isTransferring,
-                        transferringMediaId: transferringMediaId,
+                        markRowLoading: true,
                       ),
-                      transferringItemId: transferringMediaId,
-                      onRetryThumbnails: (item) => _handleItemThumbnailAction(
-                        context,
-                        ref,
-                        item,
-                        isResettingThumbnails,
-                        retryingThumbnailMediaId,
-                      ),
-                      retryingThumbnailMediaId: retryingThumbnailMediaId,
-                      onOpenRowActions: (item) => _openMediaRowActions(
-                        context,
-                        ref,
-                        item,
-                        isResettingThumbnails: isResettingThumbnails,
-                        retryingThumbnailMediaId: retryingThumbnailMediaId,
-                        isTransferring: isTransferring,
-                        transferringMediaId: transferringMediaId,
-                        deletingMediaId: deletingMediaId,
-                      ),
+                      transferringItemId: _transferringMediaId,
+                      onRetryThumbnails: _handleItemThumbnailAction,
+                      retryingThumbnailMediaId: _retryingThumbnailMediaId,
+                      onOpenRowActions: _openMediaRowActions,
                       onEditTags: (item) =>
-                          _editMediaTags(context, ref, item, mobile: mobile),
+                          _editMediaTags(item, mobile: mobile),
                     ),
                   ),
                 ),
                 _TabLoadMoreScope(
-                  controller: tabController,
+                  controller: _tabController,
                   tabIndex: _duplicateTabIndex,
                   canLoadMore: () =>
                       ref
-                          .read(duplicateMediaProvider(duplicateKind.value))
+                          .read(duplicateMediaProvider(_duplicateKind))
                           .value
                           ?.canAutoLoadMore ??
                       false,
                   onLoadMore: () => ref
-                      .read(
-                        duplicateMediaProvider(duplicateKind.value).notifier,
-                      )
+                      .read(duplicateMediaProvider(_duplicateKind).notifier)
                       .loadMore(),
                   child: AppKeepAlive(
                     child: DuplicateMediaSection(
                       key: Key('$keyPrefix-duplicate-media-section'),
-                      scrollController: duplicateScrollController,
-                      kind: duplicateKind.value,
+                      scrollController: _duplicateScrollController,
+                      kind: _duplicateKind,
                       onKindChanged: (next) {
-                        if (duplicateKind.value == next) return;
-                        duplicateKind.value = next;
-                        if (duplicateScrollController.hasClients) {
+                        if (_duplicateKind == next) return;
+                        setState(() => _duplicateKind = next);
+                        if (_duplicateScrollController.hasClients) {
                           unawaited(
-                            duplicateScrollController.animateTo(
+                            _duplicateScrollController.animateTo(
                               0,
                               duration: context.appMotion.fast,
                               curve: context.appMotion.standard,
@@ -351,22 +338,15 @@ class MediaManagementContent extends HookConsumerWidget {
                       },
                       keyPrefix: keyPrefix,
                       mobile: mobile,
-                      onRefresh: () => _refreshAll(
-                        context,
-                        ref,
-                        currentTab: tabController.index,
-                        duplicateKind: duplicateKind.value,
-                        versionsProvider: versionsProvider,
-                        refreshError: refreshError,
-                      ),
-                      refreshError: refreshError.value,
+                      onRefresh: _refreshAll,
+                      refreshError: _refreshError,
                       onOpenMovieDetail: _openMovieDetail,
                       onOpenVideoCollectionDetail: _openVideoCollectionDetail,
                     ),
                   ),
                 ),
                 _TabLoadMoreScope(
-                  controller: tabController,
+                  controller: _tabController,
                   tabIndex: _versionsTabIndex,
                   canLoadMore: () =>
                       ref.read(versionsProvider).value?.canAutoLoadMore ??
@@ -375,27 +355,20 @@ class MediaManagementContent extends HookConsumerWidget {
                       ref.read(versionsProvider.notifier).loadMore(),
                   child: AppKeepAlive(
                     child: MultiVersionMoviesSection(
-                      includeVr: includeVr,
-                      includeFc2: includeFc2,
-                      includeProcessed: includeProcessed,
-                      scrollController: versionsScrollController,
+                      includeVr: _includeVr,
+                      includeFc2: _includeFc2,
+                      includeProcessed: _includeProcessed,
+                      scrollController: _versionsScrollController,
                       keyPrefix: keyPrefix,
                       mobile: mobile,
                       onOpenMovieDetail: _openMovieDetail,
-                      refreshError: refreshError.value,
-                      onRefresh: () => _refreshAll(
-                        context,
-                        ref,
-                        currentTab: tabController.index,
-                        duplicateKind: duplicateKind.value,
-                        versionsProvider: versionsProvider,
-                        refreshError: refreshError,
-                      ),
+                      refreshError: _refreshError,
+                      onRefresh: _refreshAll,
                     ),
                   ),
                 ),
                 _TabLoadMoreScope(
-                  controller: tabController,
+                  controller: _tabController,
                   tabIndex: 3,
                   canLoadMore: () =>
                       ref
@@ -409,18 +382,11 @@ class MediaManagementContent extends HookConsumerWidget {
                   child: AppKeepAlive(
                     child: InvalidMediaSection(
                       key: Key('$keyPrefix-invalid-media-section'),
-                      scrollController: invalidScrollController,
+                      scrollController: _invalidScrollController,
                       onOpenMovieDetail: _openMovieDetail,
                       mobile: mobile,
-                      refreshError: refreshError.value,
-                      onRefresh: () => _refreshAll(
-                        context,
-                        ref,
-                        currentTab: tabController.index,
-                        duplicateKind: duplicateKind.value,
-                        versionsProvider: versionsProvider,
-                        refreshError: refreshError,
-                      ),
+                      refreshError: _refreshError,
+                      onRefresh: _refreshAll,
                     ),
                   ),
                 ),
@@ -432,56 +398,37 @@ class MediaManagementContent extends HookConsumerWidget {
     );
   }
 
-  Future<void> _refreshAll(
-    BuildContext context,
-    WidgetRef ref, {
-    required int currentTab,
-    required MediaListItemKind duplicateKind,
-    required AsyncNotifierProvider<
-      MultiVersionMovies,
-      PagedListState<MultiVersionMovieDto>
-    >
-    versionsProvider,
-    required ValueNotifier<String?> refreshError,
-  }) async {
+  Future<void> _refreshAll() async {
+    final currentTab = _tabController.index;
     final refreshes = <Future<String?>>[
       ref.read(mediaBrowseProvider.notifier).refresh(),
       ref.read(invalidMediaProvider.notifier).refresh(),
       ref.read(mediaLibrariesProvider.notifier).refresh(),
     ];
-    Future<String?>? duplicateRefresh;
-    Future<String?>? versionsRefresh;
     if (currentTab == _duplicateTabIndex) {
-      duplicateRefresh = ref
-          .read(duplicateMediaProvider(duplicateKind).notifier)
-          .refresh();
-      refreshes.add(duplicateRefresh);
-    }
-    if (currentTab == _versionsTabIndex) {
-      versionsRefresh = ref.read(versionsProvider.notifier).refresh();
-      refreshes.add(versionsRefresh);
+      refreshes.add(
+        ref.read(duplicateMediaProvider(_duplicateKind).notifier).refresh(),
+      );
+    } else if (currentTab == _versionsTabIndex) {
+      refreshes.add(
+        ref.read(multiVersionMoviesProvider(_versionsQuery).notifier).refresh(),
+      );
     }
     final results = await Future.wait<String?>(refreshes);
-    if (!context.mounted) return;
-    refreshError.value = switch (currentTab) {
-      _duplicateTabIndex =>
-        duplicateRefresh == null ? null : await duplicateRefresh,
-      _versionsTabIndex =>
-        versionsRefresh == null ? null : await versionsRefresh,
-      3 => results[1],
-      _ => null,
-    };
+    if (!mounted) return;
+    setState(() {
+      _refreshError = switch (currentTab) {
+        _duplicateTabIndex || _versionsTabIndex => results[3],
+        3 => results[1],
+        _ => null,
+      };
+    });
   }
 
-  Future<void> _openBatchDeleteDialog(
-    BuildContext context,
-    WidgetRef ref,
-    ValueNotifier<bool> isDeleting,
-    SelectionController<int> selection,
-  ) async {
-    if (isDeleting.value) return;
+  Future<void> _openBatchDeleteDialog() async {
+    if (_isDeleting) return;
     final l10n = AppLocalizations.of(context);
-    final selectedIds = selection.selectedIds.toList(growable: false);
+    final selectedIds = _selection.selectedIds.toList(growable: false);
     if (selectedIds.isEmpty) return;
 
     final confirmed = await showAppConfirmDialog(
@@ -494,29 +441,22 @@ class MediaManagementContent extends HookConsumerWidget {
       confirmLabel: l10n.commonDelete,
       danger: true,
     );
-    if (!confirmed || !context.mounted) return;
+    if (!confirmed || !mounted) return;
 
-    isDeleting.value = true;
+    setState(() => _isDeleting = true);
     final submitted = await submitBatchOperation(
       context,
       ref,
       operation: BatchOperationType.mediaDelete,
       ids: selectedIds,
     );
-    if (!context.mounted) {
-      return;
-    }
-    isDeleting.value = false;
-    if (submitted) selection.exitSelection();
+    if (!mounted) return;
+    setState(() => _isDeleting = false);
+    if (submitted) _selection.exitSelection();
   }
 
-  Future<void> _openSingleDeleteDialog(
-    BuildContext context,
-    WidgetRef ref,
-    MediaListItemDto item,
-    ValueNotifier<int?> deletingMediaId,
-  ) async {
-    if (deletingMediaId.value != null) return;
+  Future<void> _openSingleDeleteDialog(MediaListItemDto item) async {
+    if (_deletingMediaId.value != null) return;
     final l10n = AppLocalizations.of(context);
     final confirmed = await showAppConfirmDialog(
       context,
@@ -528,16 +468,17 @@ class MediaManagementContent extends HookConsumerWidget {
       confirmLabel: l10n.commonDelete,
       danger: true,
     );
-    if (!confirmed || !context.mounted) return;
+    if (!confirmed || !mounted) return;
 
-    deletingMediaId.value = item.id;
+    _deletingMediaId.value = item.id;
     try {
       await ref.read(mediaBrowseProvider.notifier).deleteMediaFile(item);
       _reportDeletedPornboxVideos(ref, [item]);
-      if (context.mounted)
+      if (mounted) {
         showToast(l10n.mediaListDeleteSuccess, tone: AppToastTone.success);
+      }
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         showToast(
           apiErrorMessage(
             error,
@@ -548,53 +489,39 @@ class MediaManagementContent extends HookConsumerWidget {
         );
       }
     } finally {
-      if (context.mounted && deletingMediaId.value == item.id) {
-        deletingMediaId.value = null;
+      if (mounted && _deletingMediaId.value == item.id) {
+        _deletingMediaId.value = null;
       }
     }
   }
 
-  Future<void> _openBatchTransferDialog(
-    BuildContext context,
-    WidgetRef ref,
-    ValueNotifier<bool> isTransferring,
-    SelectionController<int> selection,
-  ) async {
-    if (selection.selectedIds.isEmpty) return;
+  Future<void> _openBatchTransferDialog() async {
+    if (_selection.selectedIds.isEmpty) return;
     await _submitTransfer(
-      context,
-      ref,
-      mediaIds: selection.selectedIds.toList(growable: false),
-      isTransferring: isTransferring,
-      selection: selection,
+      mediaIds: _selection.selectedIds.toList(growable: false),
+      clearSelectionOnSuccess: true,
     );
   }
 
   /// 单条与批量共用的迁移：取候选 → 选目标库 → 提交任务。
-  ///
-  /// [selection] 仅批量入口传入（成功后退出多选态）；
-  /// [transferringMediaId] 仅单项入口传入（标记对应卡片 loading）。
-  Future<void> _submitTransfer(
-    BuildContext context,
-    WidgetRef ref, {
+  Future<void> _submitTransfer({
     required List<int> mediaIds,
-    required ValueNotifier<bool> isTransferring,
-    SelectionController<int>? selection,
-    ValueNotifier<int?>? transferringMediaId,
+    bool clearSelectionOnSuccess = false,
+    bool markRowLoading = false,
   }) async {
-    if (isTransferring.value || mediaIds.isEmpty) return;
+    if (_isTransferring || mediaIds.isEmpty) return;
     final l10n = AppLocalizations.of(context);
-    isTransferring.value = true;
-    transferringMediaId?.value = mediaIds.first;
+    setState(() => _isTransferring = true);
+    if (markRowLoading) _transferringMediaId.value = mediaIds.first;
     try {
       final mediaApi = ref.read(mediaApiProvider);
       final candidates = await mediaApi.getMediaTransferCandidates(
         mediaIds: mediaIds,
       );
-      if (!context.mounted) return;
-      isTransferring.value = false;
+      if (!mounted) return;
+      setState(() => _isTransferring = false);
       // 选目标库期间不显示卡片 loading，避免转圈一直转。
-      transferringMediaId?.value = null;
+      if (markRowLoading) _transferringMediaId.value = null;
       if (candidates.targets.isEmpty) {
         showToast(l10n.mediaListTransferNoTarget, tone: AppToastTone.warning);
         return;
@@ -604,20 +531,21 @@ class MediaManagementContent extends HookConsumerWidget {
         selectedCount: mediaIds.length,
         candidates: candidates,
       );
-      if (targetLibraryId == null || !context.mounted) return;
-      isTransferring.value = true;
-      transferringMediaId?.value = mediaIds.first;
+      if (targetLibraryId == null || !mounted) return;
+      setState(() => _isTransferring = true);
+      if (markRowLoading) _transferringMediaId.value = mediaIds.first;
       final accepted = await mediaApi.createMediaTransfer(
         mediaIds: mediaIds,
         targetLibraryId: targetLibraryId,
       );
-      selection?.exitSelection();
+      if (!mounted) return;
+      if (clearSelectionOnSuccess) _selection.exitSelection();
       showToast(
         l10n.mediaListTransferSubmitted(accepted.taskRunId),
         tone: AppToastTone.success,
       );
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         showToast(
           apiErrorMessage(
             error,
@@ -628,23 +556,18 @@ class MediaManagementContent extends HookConsumerWidget {
         );
       }
     } finally {
-      if (context.mounted) {
-        isTransferring.value = false;
-        transferringMediaId?.value = null;
+      if (mounted) {
+        setState(() => _isTransferring = false);
+        if (markRowLoading) _transferringMediaId.value = null;
       }
     }
   }
 
-  Future<void> _openBatchThumbnailResetDialog(
-    BuildContext context,
-    WidgetRef ref,
-    ValueNotifier<bool> isResettingThumbnails,
-    SelectionController<int> selection,
-  ) async {
-    if (isResettingThumbnails.value) return;
+  Future<void> _openBatchThumbnailResetDialog() async {
+    if (_isResettingThumbnails) return;
     final l10n = AppLocalizations.of(context);
-    if (selection.selectedIds.isEmpty) return;
-    final selectedIds = selection.selectedIds.toList(growable: false);
+    if (_selection.selectedIds.isEmpty) return;
+    final selectedIds = _selection.selectedIds.toList(growable: false);
     // 「已完成」筛选下的同一入口是破坏性的重新生成：删除已有缩略图后再生成。
     final filter =
         ref.read(mediaBrowseProvider).value?.filter ??
@@ -672,26 +595,17 @@ class MediaManagementContent extends HookConsumerWidget {
           ? l10n.mediaListThumbnailRegenerateConfirm
           : l10n.commonRetry,
     );
-    if (!confirmed || !context.mounted) return;
+    if (!confirmed || !mounted) return;
 
     await _resetThumbnails(
-      context,
-      ref,
       mediaIds: selectedIds,
-      isResettingThumbnails: isResettingThumbnails,
-      selection: selection,
+      clearSelectionOnSuccess: true,
       force: force,
     );
   }
 
   /// 单项缩略图操作分发：失败态直接重试（保持原行为）；已完成态先确认再删除重生成。
-  Future<void> _handleItemThumbnailAction(
-    BuildContext context,
-    WidgetRef ref,
-    MediaListItemDto item,
-    ValueNotifier<bool> isResettingThumbnails,
-    ValueNotifier<int?> retryingThumbnailMediaId,
-  ) async {
+  Future<void> _handleItemThumbnailAction(MediaListItemDto item) async {
     final force =
         item.thumbnailGenerationState ==
         MediaThumbnailGenerationState.succeeded;
@@ -712,14 +626,11 @@ class MediaManagementContent extends HookConsumerWidget {
         message: l10n.mediaListThumbnailSingleRegenerateMessage,
         confirmLabel: l10n.mediaListThumbnailRegenerateConfirm,
       );
-      if (!confirmed || !context.mounted) return;
+      if (!confirmed || !mounted) return;
     }
     await _resetThumbnails(
-      context,
-      ref,
       mediaIds: [item.id],
-      isResettingThumbnails: isResettingThumbnails,
-      retryingThumbnailMediaId: retryingThumbnailMediaId,
+      markRowLoading: true,
       force: force,
     );
   }
@@ -727,16 +638,7 @@ class MediaManagementContent extends HookConsumerWidget {
   /// 移动端卡片「更多」：先弹带中文标签的底部操作表，再把动作派发到现有实现。
   ///
   /// 桌面端不用：行内平铺图标 + hover tooltip 已经自解释。
-  Future<void> _openMediaRowActions(
-    BuildContext context,
-    WidgetRef ref,
-    MediaListItemDto item, {
-    required ValueNotifier<bool> isResettingThumbnails,
-    required ValueNotifier<int?> retryingThumbnailMediaId,
-    required ValueNotifier<bool> isTransferring,
-    required ValueNotifier<int?> transferringMediaId,
-    required ValueNotifier<int?> deletingMediaId,
-  }) async {
+  Future<void> _openMediaRowActions(MediaListItemDto item) async {
     final state = item.thumbnailGenerationState;
     final l10n = AppLocalizations.of(context);
     final retryLabel = switch (state) {
@@ -760,34 +662,20 @@ class MediaManagementContent extends HookConsumerWidget {
       },
       showEditTags: item.isJav,
     );
-    if (!context.mounted || action == null) return;
+    if (!mounted || action == null) return;
     switch (action) {
       case MediaManagementRowAction.editTags:
-        await _editMediaTags(context, ref, item, mobile: true);
+        await _editMediaTags(item, mobile: true);
       case MediaManagementRowAction.retryThumbnails:
-        await _handleItemThumbnailAction(
-          context,
-          ref,
-          item,
-          isResettingThumbnails,
-          retryingThumbnailMediaId,
-        );
+        await _handleItemThumbnailAction(item);
       case MediaManagementRowAction.transfer:
-        await _submitTransfer(
-          context,
-          ref,
-          mediaIds: [item.id],
-          isTransferring: isTransferring,
-          transferringMediaId: transferringMediaId,
-        );
+        await _submitTransfer(mediaIds: [item.id], markRowLoading: true);
       case MediaManagementRowAction.delete:
-        await _openSingleDeleteDialog(context, ref, item, deletingMediaId);
+        await _openSingleDeleteDialog(item);
     }
   }
 
   Future<void> _editMediaTags(
-    BuildContext context,
-    WidgetRef ref,
     MediaListItemDto item, {
     required bool mobile,
   }) async {
@@ -797,7 +685,7 @@ class MediaManagementContent extends HookConsumerWidget {
       mediaId: item.id,
       mobile: mobile,
     );
-    if (assignment == null || !context.mounted) return;
+    if (assignment == null || !mounted) return;
     ref
         .read(mediaBrowseProvider.notifier)
         .applyTagAssignment(
@@ -812,28 +700,22 @@ class MediaManagementContent extends HookConsumerWidget {
   }
 
   /// 批量与单项共用的缩略图重置：置忙、重置、清选、刷新，并按结果提示。
-  ///
-  /// [selection] 仅批量入口传入（成功后退出多选态）；
-  /// [retryingThumbnailMediaId] 仅单项入口传入（标记对应卡片 loading）。
-  Future<void> _resetThumbnails(
-    BuildContext context,
-    WidgetRef ref, {
+  Future<void> _resetThumbnails({
     required List<int> mediaIds,
-    required ValueNotifier<bool> isResettingThumbnails,
-    SelectionController<int>? selection,
-    ValueNotifier<int?>? retryingThumbnailMediaId,
+    bool clearSelectionOnSuccess = false,
+    bool markRowLoading = false,
     bool force = false,
   }) async {
-    if (isResettingThumbnails.value) return;
+    if (_isResettingThumbnails) return;
     final l10n = AppLocalizations.of(context);
-    isResettingThumbnails.value = true;
-    retryingThumbnailMediaId?.value = mediaIds.first;
+    setState(() => _isResettingThumbnails = true);
+    if (markRowLoading) _retryingThumbnailMediaId.value = mediaIds.first;
     try {
       final resetCount = await ref
           .read(mediaApiProvider)
           .resetMediaThumbnails(mediaIds: mediaIds, force: force);
-      if (!context.mounted) return;
-      selection?.exitSelection();
+      if (!mounted) return;
+      if (clearSelectionOnSuccess) _selection.exitSelection();
       if (resetCount == 0) {
         showToast(
           force
@@ -855,7 +737,7 @@ class MediaManagementContent extends HookConsumerWidget {
       // 刷新失败由列表 Header 的 AppFilterUpdateBar 单通道呈现，保留旧列表。
       await ref.read(mediaBrowseProvider.notifier).refresh();
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         showToast(
           apiErrorMessage(
             error,
@@ -868,9 +750,9 @@ class MediaManagementContent extends HookConsumerWidget {
         );
       }
     } finally {
-      if (context.mounted) {
-        retryingThumbnailMediaId?.value = null;
-        isResettingThumbnails.value = false;
+      if (mounted) {
+        if (markRowLoading) _retryingThumbnailMediaId.value = null;
+        setState(() => _isResettingThumbnails = false);
       }
     }
   }

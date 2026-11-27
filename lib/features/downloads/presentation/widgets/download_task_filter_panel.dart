@@ -1,4 +1,3 @@
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/downloads/presentation/download_task_filter_state.dart';
 import 'package:sakuramedia/features/downloads/presentation/providers/download_task_center_state.dart';
@@ -14,7 +13,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 ///
 /// 桌面筛选浮层与移动筛选抽屉共用这一份内容，避免两端文案和选项漂移。
 /// 搜索输入沿用项目其它筛选栏习惯——**不做打字 debounce**，仅回车提交。
-class DownloadTaskFilterSections extends HookWidget {
+class DownloadTaskFilterSections extends StatefulWidget {
   const DownloadTaskFilterSections({
     super.key,
     required this.filter,
@@ -40,21 +39,51 @@ class DownloadTaskFilterSections extends HookWidget {
   final double? searchToSectionSpacing;
 
   @override
-  Widget build(BuildContext context) {
-    final searchController = useTextEditingController(text: filter.search);
+  State<DownloadTaskFilterSections> createState() =>
+      _DownloadTaskFilterSectionsState();
+}
+
+class _DownloadTaskFilterSectionsState
+    extends State<DownloadTaskFilterSections> {
+  late final TextEditingController _searchController;
+  late String _attachedSearch;
+
+  @override
+  void initState() {
+    super.initState();
+    _attachedSearch = widget.filter.search;
+    _searchController = TextEditingController(text: widget.filter.search);
+  }
+
+  @override
+  void didUpdateWidget(covariant DownloadTaskFilterSections oldWidget) {
+    super.didUpdateWidget(oldWidget);
     // 若外部通过其它入口（如「清除筛选」）改了 filter.search，同步进输入框；
     // 用户正在输入时（controller.text 与最近同步值不一致）避免打断。
-    final attachedSearch = useRef<String>(filter.search);
-    useEffect(() {
-      final external = filter.search;
-      if (external != attachedSearch.value &&
-          external != searchController.text) {
-        searchController.text = external;
-      }
-      attachedSearch.value = external;
-      return null;
-    }, [filter.search]);
+    final external = widget.filter.search;
+    if (external != _attachedSearch && external != _searchController.text) {
+      _searchController.text = external;
+    }
+    _attachedSearch = external;
+  }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _submitSearch(String value) {
+    final next = widget.filter.copyWith(search: value.trim());
+    _attachedSearch = next.search;
+    widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filter = widget.filter;
+    final clientOptions = widget.clientOptions;
+    final keyPrefix = widget.keyPrefix;
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final clientNames = <int, String>{
@@ -66,30 +95,24 @@ class DownloadTaskFilterSections extends HookWidget {
       if (filter.clientId != null) filter.clientId,
     }.toList(growable: false);
 
-    void submitSearch(String value) {
-      final next = filter.copyWith(search: value.trim());
-      attachedSearch.value = next.search;
-      onChanged(next);
-    }
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (showTitle) ...[
+        if (widget.showTitle) ...[
           Text(l10n.downloadFilterTitle, style: context.appText.title),
           SizedBox(height: spacing.lg),
         ],
         AppTextField(
           fieldKey: Key('$keyPrefix-search'),
-          controller: searchController,
-          label: searchLabel,
+          controller: _searchController,
+          label: widget.searchLabel,
           hintText: l10n.downloadSearchByMovieNumber,
           textInputAction: TextInputAction.search,
-          onFieldSubmitted: submitSearch,
+          onFieldSubmitted: _submitSearch,
           enabled: true,
         ),
-        SizedBox(height: searchToSectionSpacing ?? spacing.lg),
+        SizedBox(height: widget.searchToSectionSpacing ?? spacing.lg),
         AppFilterChoiceSection<DownloadTaskStateFilter>(
           title: l10n.downloadStateFilterLabel,
           controlKey: Key('$keyPrefix-state'),
@@ -98,7 +121,8 @@ class DownloadTaskFilterSections extends HookWidget {
               AppSegmentedItem(value: value, label: value.label(l10n)),
           ],
           selected: filter.stateFilter,
-          onChanged: (value) => onChanged(filter.copyWith(stateFilter: value)),
+          onChanged: (value) =>
+              widget.onChanged(filter.copyWith(stateFilter: value)),
         ),
         if (clientOptions.length >= 2) ...[
           SizedBox(height: spacing.lg),
@@ -115,7 +139,8 @@ class DownloadTaskFilterSections extends HookWidget {
                 ),
             ],
             selected: filter.clientId,
-            onChanged: (value) => onChanged(filter.copyWith(clientId: value)),
+            onChanged: (value) =>
+                widget.onChanged(filter.copyWith(clientId: value)),
           ),
         ],
       ],

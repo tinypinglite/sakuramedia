@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
@@ -13,11 +12,9 @@ import 'package:sakuramedia/features/videos/presentation/providers/video_summary
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-/// 桌面 / 移动 PornBox 共用的缓存分页列表。
+/// 桌面与移动 PornBox 共用的分页列表状态。
 ///
-/// provider 默认 autoDispose；页面在初始化时把 [cacheLink] 交给
-/// `RiverpodPageCache`，复刻旧缓存 entry 的 LRU 生命周期。排序、分页与删除
-/// 补丁均在这里收敛，View 仅保留滚动、多选和动作弹窗等瞬态状态。
+/// 排序、分页与删除补丁均在这里收敛，View 仅保留滚动、多选和动作弹窗等瞬态状态。
 final videoSummaryProvider = AsyncNotifierProvider.autoDispose
     .family<VideoSummary, VideoSummaryState, VideoSummaryScope>(
       VideoSummary.new,
@@ -35,10 +32,6 @@ class VideoSummary extends AsyncNotifier<VideoSummaryState>
   VideoSummary(this.scope);
 
   final VideoSummaryScope scope;
-
-  KeepAliveLink? _cacheLink;
-
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   @override
   int get pageSize => 24;
@@ -72,7 +65,6 @@ class VideoSummary extends AsyncNotifier<VideoSummaryState>
 
   @override
   Future<VideoSummaryState> build() async {
-    _cacheLink ??= ref.keepAlive();
     attachDisposeGuard();
     ref.listen(videoMutationEventsProvider, (_, next) {
       final change = next.value;

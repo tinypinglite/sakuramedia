@@ -6,9 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/app/page_cache_keys.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
 import 'package:sakuramedia/features/image_search/data/image_search_result_item_dto.dart';
@@ -128,7 +125,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
   static const int _maxAutoLoadNoGrowthStreak = 2;
 
   late final ImageSearchScope _scope;
-  late final RiverpodPageHandle _pageCacheHandle;
   late final ScrollController _scrollController;
   late final TextEditingController _textController;
   ImageSearchFilterState? _desktopFilterDraft;
@@ -145,15 +141,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     _scope = ImageSearchScope(_resolveStateKey());
     _scrollController = ScrollController();
     _textController = TextEditingController();
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: _scope.cacheKey,
-          resolveLinks: () {
-            final link = _notifier.cacheLink;
-            return link == null ? const [] : [link];
-          },
-        );
     _scheduleInitialSourceBootstrap(initialize: true);
   }
 
@@ -177,7 +164,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
 
   @override
   void dispose() {
-    _pageCacheHandle.release();
     _scrollController.dispose();
     _textController.dispose();
     super.dispose();
@@ -247,6 +233,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+    final searchState = ref.watch(imageSearchProvider(_scope));
     final capabilities = ref.watch(serverCapabilitiesProvider);
     if (capabilities.isLoading) {
       return _buildCapabilitiesLoading(context);
@@ -281,7 +268,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
       );
     }
     final spacing = context.appSpacing;
-    final searchState = ref.watch(imageSearchProvider(_scope));
     final loadMoreFooter = searchState.hasSource
         ? _buildLoadMoreFooter(context)
         : null;
@@ -297,9 +283,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
             isLoading: searchState.isSearching && searchState.items.isNotEmpty,
             hasPreviousItems: searchState.items.isNotEmpty,
             child: CustomScrollView(
-              key: PageStorageKey<String>(
-                'image-search-scroll:${_scope.cacheKey}',
-              ),
+              key: PageStorageKey<String>('image-search-scroll:${_scope.key}'),
               controller: _scrollController,
               slivers: [
                 SliverToBoxAdapter(child: _buildSearchComposer(context)),
@@ -752,14 +736,14 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
   String _resolveStateKey() {
     final routeLocation = _currentRouteLocation();
     if (routeLocation != null && routeLocation.startsWith('/mobile/')) {
-      return mobileImageSearchPageCacheKey(routeLocation);
+      return 'mobile:image-search:$routeLocation';
     }
     if ((widget.fallbackPath ?? '').startsWith('/mobile/')) {
-      return mobileImageSearchPageCacheKey(widget.fallbackPath!);
+      return 'mobile:image-search:${widget.fallbackPath!}';
     }
-    return desktopImageSearchPageCacheKey(
-      routeLocation ?? widget.fallbackPath ?? desktopImageSearchPath,
-    );
+    final location =
+        routeLocation ?? widget.fallbackPath ?? desktopImageSearchPath;
+    return 'desktop:image-search:$location';
   }
 
   String? _currentRouteLocation() {

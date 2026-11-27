@@ -1,10 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/features/discovery/data/daily_recommendation_movie_dto.dart';
 import 'package:sakuramedia/features/discovery/data/hot_actress_release_movie_dto.dart';
 import 'package:sakuramedia/features/discovery/data/moment_recommendation_dto.dart';
@@ -134,7 +133,7 @@ class HotActressReleasesContent extends StatelessWidget {
   }
 }
 
-class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
+class _DiscoveryMovieListContent<T> extends ConsumerStatefulWidget {
   const _DiscoveryMovieListContent({
     required this.keyPrefix,
     required this.headerGap,
@@ -181,36 +180,50 @@ class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
   final bool enablePullToRefresh;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async = watch(ref);
-    final paged = async.value ?? PagedListState<T>();
-    final scrollController = useScrollController();
-    final refreshError = useState<String?>(null);
+  ConsumerState<_DiscoveryMovieListContent<T>> createState() =>
+      _DiscoveryMovieListContentState<T>();
+}
 
-    Future<void> handleRefresh() async {
-      final errorMessage = await refresh(ref);
-      if (context.mounted) {
-        refreshError.value = errorMessage;
-      }
+class _DiscoveryMovieListContentState<T>
+    extends ConsumerState<_DiscoveryMovieListContent<T>> {
+  final ScrollController _scrollController = ScrollController();
+  String? _refreshError;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleRefresh() async {
+    final errorMessage = await widget.refresh(ref);
+    if (mounted) {
+      setState(() => _refreshError = errorMessage);
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final async = widget.watch(ref);
+    final paged = async.value ?? PagedListState<T>();
 
     final sliver = SliverMainAxisGroup(
-      key: Key('$keyPrefix-page'),
+      key: Key('${widget.keyPrefix}-page'),
       slivers: [
-        _buildBody(context, ref, async, paged),
+        _buildBody(context, async, paged),
         // loadMore 页脚独立订阅：翻页状态翻转只重建它，不重建上面网格。
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) {
-            final footer = watchLoadMoreFooter(ref);
+            final footer = widget.watchLoadMoreFooter(ref);
             if (!footer.hasItems) {
               return null;
             }
             return (
               isLoading: footer.isLoading,
-              errorMessage: footer.errorMessage ?? loadMoreErrorText,
+              errorMessage: footer.errorMessage ?? widget.loadMoreErrorText,
             );
           },
-          onLoadMore: (ref) => unawaited(loadMore(ref)),
+          onLoadMore: (ref) => unawaited(widget.loadMore(ref)),
         ),
       ],
     );
@@ -219,33 +232,33 @@ class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: headerGap),
-          if (refreshError.value case final message?)
+          SizedBox(height: widget.headerGap),
+          if (_refreshError case final message?)
             Padding(
               padding: EdgeInsets.only(bottom: context.appSpacing.sm),
               child: AppInlineErrorBanner(
-                key: Key('$keyPrefix-refresh-error'),
+                key: Key('${widget.keyPrefix}-refresh-error'),
                 message: message,
-                retryKey: Key('$keyPrefix-refresh-retry'),
-                onRetry: handleRefresh,
+                retryKey: Key('${widget.keyPrefix}-refresh-retry'),
+                onRetry: _handleRefresh,
               ),
             ),
         ],
       ),
       child: AppPageRefreshScope(
-        onRefresh: handleRefresh,
+        onRefresh: _handleRefresh,
         child: AppPagedLoadMoreScope(
-          canLoadMore: () => canLoadMore(ref),
-          onLoadMore: () => loadMore(ref),
-          child: enablePullToRefresh
+          canLoadMore: () => widget.canLoadMore(ref),
+          onLoadMore: () => widget.loadMore(ref),
+          child: widget.enablePullToRefresh
               ? AppAdaptiveRefreshScrollView(
-                  controller: scrollController,
-                  onRefresh: handleRefresh,
+                  controller: _scrollController,
+                  onRefresh: _handleRefresh,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: <Widget>[sliver],
                 )
               : CustomScrollView(
-                  controller: scrollController,
+                  controller: _scrollController,
                   slivers: [sliver],
                 ),
         ),
@@ -255,23 +268,22 @@ class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
 
   Widget _buildBody(
     BuildContext context,
-    WidgetRef ref,
     AsyncValue<PagedListState<T>> async,
     PagedListState<T> paged,
   ) {
     if (async.hasError) {
       return SliverToBoxAdapter(
         child: DiscoveryRetryEmptyState(
-          message: initialLoadErrorText,
-          onRetry: () => reload(ref),
+          message: widget.initialLoadErrorText,
+          onRetry: () => widget.reload(ref),
         ),
       );
     }
     final secondaryLabels = <String, String>{};
     for (final item in paged.items) {
-      final label = secondaryLabelOf?.call(item)?.trim();
+      final label = widget.secondaryLabelOf?.call(item)?.trim();
       if (label != null && label.isNotEmpty) {
-        secondaryLabels[movieOf(item).movieNumber] = label;
+        secondaryLabels[widget.movieOf(item).movieNumber] = label;
       }
     }
     final isLoading = async.isLoading && async.value == null;
@@ -280,14 +292,14 @@ class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
       enabled: isLoading,
       child: MovieSummarySliver(
         items: isLoading
-            ? movieListItemPlaceholders(count: placeholderCount)
-            : paged.items.map(movieOf).toList(growable: false),
-        emptyMessage: emptyMessage,
+            ? movieListItemPlaceholders(count: widget.placeholderCount)
+            : paged.items.map(widget.movieOf).toList(growable: false),
+        emptyMessage: widget.emptyMessage,
         secondaryLabelForMovie: secondaryLabels.isEmpty
             ? null
             : (movie) => secondaryLabels[movie.movieNumber],
-        useDefaultSubscriptionActions: useDefaultSubscriptionActions,
-        onMovieTap: (movie) => _openMovieDetail(context, movie.movieNumber),
+        useDefaultSubscriptionActions: widget.useDefaultSubscriptionActions,
+        onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
         onMovieMenuRequest: (movie, globalPosition) =>
             requestMovieCollectionMenu(
               context,
@@ -301,32 +313,57 @@ class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
     );
   }
 
-  void _openMovieDetail(BuildContext context, String movieNumber) {
+  void _openMovieDetail(String movieNumber) {
     context.push(_movieDetailPath(movieNumber));
   }
 
   String _movieDetailPath(String movieNumber) {
     final encoded = Uri.encodeComponent(movieNumber);
-    return '$basePath/$encoded';
+    return '${widget.basePath}/$encoded';
   }
 }
 
 /// 推荐时刻列表共享实现：桌面 / 移动布局与预览差异由 [mobile] 驱动。
-class DiscoveryMomentsContent extends HookConsumerWidget {
+class DiscoveryMomentsContent extends ConsumerStatefulWidget {
   const DiscoveryMomentsContent({super.key, required this.mobile});
 
   final bool mobile;
 
-  int get _pageSize => mobile ? 18 : 24;
+  @override
+  ConsumerState<DiscoveryMomentsContent> createState() =>
+      _DiscoveryMomentsContentState();
+}
+
+class _DiscoveryMomentsContentState
+    extends ConsumerState<DiscoveryMomentsContent> {
+  final ScrollController _scrollController = ScrollController();
+  String? _refreshError;
+
+  int get _pageSize => widget.mobile ? 18 : 24;
   String get _keyPrefix =>
-      mobile ? 'mobile-discover-moments' : 'desktop-discover-moments';
+      widget.mobile ? 'mobile-discover-moments' : 'desktop-discover-moments';
   String get _fallbackPath =>
-      mobile ? mobileOverviewPath : desktopDiscoverMomentsPath;
-  Key? get _previewDrawerKey =>
-      mobile ? const Key('mobile-discover-moments-preview-bottom-sheet') : null;
+      widget.mobile ? mobileOverviewPath : desktopDiscoverMomentsPath;
+  Key? get _previewDrawerKey => widget.mobile
+      ? const Key('mobile-discover-moments-preview-bottom-sheet')
+      : null;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleRefresh() async {
+    final provider = momentRecommendationFeedProvider(_pageSize);
+    final errorMessage = await ref.read(provider.notifier).refresh();
+    if (mounted) {
+      setState(() => _refreshError = errorMessage);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final provider = momentRecommendationFeedProvider(_pageSize);
     // 中立化 loadMore 状态：翻页 loading/失败只重建独立页脚，不重建网格。
     final async = ref.watch(
@@ -336,21 +373,11 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
     );
     final paged =
         async.value ?? const PagedListState<MomentRecommendationDto>();
-    final scrollController = useScrollController();
-    final refreshError = useState<String?>(null);
-
-    Future<void> handleRefresh() async {
-      final provider = momentRecommendationFeedProvider(_pageSize);
-      final errorMessage = await ref.read(provider.notifier).refresh();
-      if (context.mounted) {
-        refreshError.value = errorMessage;
-      }
-    }
 
     final sliver = SliverMainAxisGroup(
       key: Key('$_keyPrefix-page'),
       slivers: [
-        _buildBody(context, ref, async, paged),
+        _buildBody(context, async, paged),
         // loadMore 页脚独立订阅：翻页状态翻转只重建它，不重建上面网格。
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) => ref.watch(
@@ -376,34 +403,36 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: mobile ? context.appSpacing.md : context.appSpacing.lg,
+            height: widget.mobile
+                ? context.appSpacing.md
+                : context.appSpacing.lg,
           ),
-          if (refreshError.value case final message?)
+          if (_refreshError case final message?)
             Padding(
               padding: EdgeInsets.only(bottom: context.appSpacing.sm),
               child: AppInlineErrorBanner(
                 key: Key('$_keyPrefix-refresh-error'),
                 message: message,
                 retryKey: Key('$_keyPrefix-refresh-retry'),
-                onRetry: handleRefresh,
+                onRetry: _handleRefresh,
               ),
             ),
         ],
       ),
       child: AppPageRefreshScope(
-        onRefresh: handleRefresh,
+        onRefresh: _handleRefresh,
         child: AppPagedLoadMoreScope(
           canLoadMore: () => ref.read(provider).value?.canAutoLoadMore ?? false,
           onLoadMore: () => ref.read(provider.notifier).loadMore(),
-          child: mobile
+          child: widget.mobile
               ? AppAdaptiveRefreshScrollView(
-                  controller: scrollController,
-                  onRefresh: handleRefresh,
+                  controller: _scrollController,
+                  onRefresh: _handleRefresh,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: <Widget>[sliver],
                 )
               : CustomScrollView(
-                  controller: scrollController,
+                  controller: _scrollController,
                   slivers: [sliver],
                 ),
         ),
@@ -413,7 +442,6 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
 
   Widget _buildBody(
     BuildContext context,
-    WidgetRef ref,
     AsyncValue<PagedListState<MomentRecommendationDto>> async,
     PagedListState<MomentRecommendationDto> paged,
   ) {
@@ -449,7 +477,7 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
       items: paged.items
           .map((item) => item.toMomentListItem())
           .toList(growable: false),
-      onItemTap: (item) => _openMomentPreview(context, item),
+      onItemTap: _openMomentPreview,
       onItemPlay: (item) => unawaited(
         playMomentItem(
           context: context,
@@ -468,7 +496,7 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
     );
   }
 
-  Future<void> _openMomentPreview(BuildContext context, MomentListItem item) {
+  Future<void> _openMomentPreview(MomentListItem item) {
     return showMomentPreviewFlow(
       context: context,
       item: item,

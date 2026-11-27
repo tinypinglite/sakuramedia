@@ -1,19 +1,16 @@
 import 'package:flutter/foundation.dart';
 
-/// 搜索页的缓存身份。
-///
-/// 同一宿主的不同搜索路由原先以完整 location 分别缓存 entry；family 延续这条
-/// 边界，保证历史搜索结果、开关与在途流不会串到另一个查询页。
+/// 搜索页的 family 身份，以完整路由 location 隔离不同查询页的状态与在途流。
 @immutable
 class CatalogSearchScope {
-  const CatalogSearchScope(this.cacheKey);
+  const CatalogSearchScope(this.key);
 
-  final String cacheKey;
+  final String key;
 
   @override
   bool operator ==(Object other) =>
-      other is CatalogSearchScope && other.cacheKey == cacheKey;
+      other is CatalogSearchScope && other.key == key;
 
   @override
-  int get hashCode => cacheKey.hashCode;
+  int get hashCode => key.hashCode;
 }

@@ -1,10 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/page_cache_keys.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/search/presentation/catalog_search_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -41,19 +38,6 @@ Map<String, dynamic> _emptyPage() => <String, dynamic>{
   'total': 0,
 };
 
-class _RecordingPageCache extends RiverpodPageCache {
-  final List<String> keys = <String>[];
-
-  @override
-  RiverpodPageHandle obtain({
-    required String key,
-    required List<KeepAliveLink> Function() resolveLinks,
-  }) {
-    keys.add(key);
-    return super.obtain(key: key, resolveLinks: resolveLinks);
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -81,14 +65,12 @@ void main() {
           body: _emptyPage(),
         );
 
-        final pageCache = _RecordingPageCache();
         final router = _buildSearchRouter(mobile: mobile);
         addTearDown(router.dispose);
         await _pumpSearchApp(
           tester,
           router: router,
           bundle: bundle,
-          pageCache: pageCache,
           mobile: mobile,
         );
 
@@ -103,14 +85,6 @@ void main() {
         expect(
           find.byKey(const Key('catalog-search-page-submit')),
           findsOneWidget,
-        );
-        expect(
-          pageCache.keys,
-          contains(
-            mobile
-                ? mobileSearchPageCacheKey(mobileSearchPath)
-                : desktopSearchPageCacheKey(desktopSearchPath),
-          ),
         );
 
         expect(router.canPop(), isFalse);
@@ -135,14 +109,6 @@ void main() {
         expect(
           router.routeInformationProvider.value.uri.toString(),
           queryLocation,
-        );
-        expect(
-          pageCache.keys,
-          contains(
-            mobile
-                ? mobileSearchPageCacheKey(queryLocation)
-                : desktopSearchPageCacheKey(queryLocation),
-          ),
         );
         expect(
           find.byKey(const Key('catalog-search-filter-trigger')),
@@ -209,7 +175,6 @@ Future<void> _pumpSearchApp(
   WidgetTester tester, {
   required GoRouter router,
   required TestApiBundle bundle,
-  required RiverpodPageCache pageCache,
   required bool mobile,
 }) async {
   tester.view.physicalSize = mobile
@@ -220,7 +185,7 @@ Future<void> _pumpSearchApp(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: bundle.riverpodOverrides(pageStateCache: pageCache),
+      overrides: bundle.riverpodOverrides(),
       child: MaterialApp.router(
         theme: sakuraThemeData,
         locale: const Locale('zh'),

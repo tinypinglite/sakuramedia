@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
@@ -16,11 +15,7 @@ import 'package:sakuramedia/features/shared/presentation/providers/async_notifie
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-/// 缓存页（桌面 / 移动演员列表）共用的 autoDispose family。
-///
-/// provider 默认随无监听者释放；页面在 `initState` 通过
-/// [cacheLink] 交给 `RiverpodPageCache`，从而精确复刻旧的「LRU 24 + 登出
-/// 清空」寿命，而不是把列表无限常驻在 ProviderScope 里。
+/// 桌面与移动演员列表共用的 autoDispose family。
 final actorSummaryProvider = AsyncNotifierProvider.autoDispose
     .family<ActorSummary, ActorSummaryState, ActorSummaryScope>(
       ActorSummary.new,
@@ -38,11 +33,6 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
   ActorSummary(this.scope);
 
   final ActorSummaryScope scope;
-
-  KeepAliveLink? _cacheLink;
-
-  /// 仅供页面缓存收集。build 在首个 await 前同步赋值，故页面初始化期间可读。
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   @override
   int get pageSize => 24;
@@ -76,9 +66,6 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
 
   @override
   Future<ActorSummaryState> build() async {
-    // `reload()` 在初始 AsyncError 时会 `invalidateSelf()`；同一个缓存实例重跑
-    // build 时必须复用首个 link，不能每次 retry 新建一个而让 LRU 只持有旧 link。
-    _cacheLink ??= ref.keepAlive();
     attachDisposeGuard();
     ref.listen(actorMutationEventsProvider, (_, next) {
       final actor = next.value;

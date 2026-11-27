@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/actors/data/api/actors_api.dart';
@@ -175,7 +174,7 @@ void main() {
     expect(query['sort'], 'playable_movie_count:desc');
   });
 
-  test('初始失败可显式重试，缓存 link 不随重试累加', () async {
+  test('初始失败可显式重试', () async {
     const scope = ActorSummaryScope.desktop();
     adapter.enqueueJson(method: 'GET', path: '/actors', statusCode: 500);
     final subscription = container.listen(
@@ -186,10 +185,6 @@ void main() {
       container.read(actorSummaryProvider(scope).future),
       throwsA(isA<Object>()),
     );
-    final firstLink = container
-        .read(actorSummaryProvider(scope).notifier)
-        .cacheLink;
-    expect(firstLink, isNotNull);
 
     adapter.enqueueJson(
       method: 'GET',
@@ -207,13 +202,6 @@ void main() {
           .single
           .id,
       2,
-    );
-    expect(
-      identical(
-        container.read(actorSummaryProvider(scope).notifier).cacheLink,
-        firstLink,
-      ),
-      isTrue,
     );
     subscription.close();
   });
@@ -439,64 +427,6 @@ void main() {
     final state = container.read(actorSummaryProvider(scope)).requireValue;
     expect(state.paged.items.map((actor) => actor.id), <int>[1]);
     expect(state.paged.total, 1);
-  });
-
-  test('页面缓存 link 保活列表，驱逐后下一次读取重建 provider', () async {
-    const scope = ActorSummaryScope.desktop();
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/actors',
-      body: _page(items: <Map<String, dynamic>>[_actor(1)], total: 1),
-    );
-    final subscription = container.listen(
-      actorSummaryProvider(scope),
-      (_, __) {},
-    );
-    await container.read(actorSummaryProvider(scope).future);
-    final firstLink = container
-        .read(actorSummaryProvider(scope).notifier)
-        .cacheLink;
-    expect(firstLink, isNotNull);
-
-    final cache = RiverpodPageCache();
-    addTearDown(cache.dispose);
-    cache.obtain(key: scope.cacheKey, resolveLinks: () => [firstLink!]);
-    subscription.close();
-    await _settle();
-    expect(
-      container
-          .read(actorSummaryProvider(scope))
-          .requireValue
-          .paged
-          .items
-          .single
-          .id,
-      1,
-    );
-
-    cache.remove(scope.cacheKey);
-    await _settle();
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/actors',
-      body: _page(items: <Map<String, dynamic>>[_actor(2)], total: 1),
-    );
-    final rebuiltLink = container
-        .read(actorSummaryProvider(scope).notifier)
-        .cacheLink;
-    expect(rebuiltLink, isNotNull);
-    expect(identical(rebuiltLink, firstLink), isFalse);
-    await container.read(actorSummaryProvider(scope).future);
-    expect(
-      container
-          .read(actorSummaryProvider(scope))
-          .requireValue
-          .paged
-          .items
-          .single
-          .id,
-      2,
-    );
   });
 }
 

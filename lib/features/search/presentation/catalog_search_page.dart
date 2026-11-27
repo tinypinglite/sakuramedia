@@ -3,9 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/app/page_cache_keys.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/mobile/movie_filter_drawer.dart';
@@ -58,7 +55,6 @@ class CatalogSearchPage extends ConsumerStatefulWidget {
 class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
     with SingleTickerProviderStateMixin {
   late final CatalogSearchScope _scope;
-  late final RiverpodPageHandle _pageCacheHandle;
   late final TextEditingController _textController;
   late final TabController _tabController;
 
@@ -68,18 +64,7 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
   @override
   void initState() {
     super.initState();
-    _scope = CatalogSearchScope(_resolveCachePath());
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: _pageCacheKey(_scope.cacheKey),
-          resolveLinks: () {
-            final link = ref
-                .read(catalogSearchProvider(_scope).notifier)
-                .cacheLink;
-            return link == null ? const [] : [link];
-          },
-        );
+    _scope = CatalogSearchScope(_resolveScopePath());
     // 延到 post-frame：路由从 sidebar 快捷入口跳转过来时，initState
     // 会在旧路由的 build 阶段执行；直接改 provider state 会触发
     // Riverpod 的「build 中修改 provider」断言。
@@ -136,7 +121,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
 
   @override
   void dispose() {
-    _pageCacheHandle.release();
     _textController.dispose();
     _tabController.dispose();
     super.dispose();
@@ -622,13 +606,7 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
     showActorSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
   }
 
-  String _pageCacheKey(String location) {
-    return widget.mobile
-        ? mobileSearchPageCacheKey(location)
-        : desktopSearchPageCacheKey(location);
-  }
-
-  String _resolveCachePath() {
+  String _resolveScopePath() {
     return _currentRouteLocationOr(
       _routeLocationFor(
         query: widget.initialQuery,

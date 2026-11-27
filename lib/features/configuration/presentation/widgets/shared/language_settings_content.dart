@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/app/language/app_language.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -48,13 +47,6 @@ class _LanguageSettingsContentState
       await ref
           .read(appLanguageControllerProvider.notifier)
           .setLanguage(language);
-      if (!mounted) {
-        return;
-      }
-      // 服务端读时文案的 provider（插件列表、Provider 目录）各自 watch 了
-      // appLanguageControllerProvider，语言一变自动重拉；这里只负责清掉
-      // 导航级保活的页面缓存，让 autoDispose 列表回到新语言。
-      ref.read(riverpodPageCacheProvider).clearAll();
     } catch (error) {
       if (mounted) {
         showToast(

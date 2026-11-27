@@ -1,8 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/discovery/data/hot_actress_release_movie_dto.dart';
 import 'package:sakuramedia/features/discovery/data/moment_recommendation_dto.dart';
@@ -35,7 +34,7 @@ import 'package:sakuramedia/widgets/domain/moments/moment_rail.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_summary_rail.dart';
 
 /// 发现首页共享内容：移动 tab 与桌面独立页只在壳和路由上不同。
-class DiscoveryOverviewContent extends HookConsumerWidget {
+class DiscoveryOverviewContent extends ConsumerStatefulWidget {
   const DiscoveryOverviewContent({
     super.key,
     required this.mobile,
@@ -45,44 +44,58 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
   final bool mobile;
   final int previewSize;
 
-  String get _keyPrefix => mobile ? 'mobile' : 'desktop';
-
-  String get _fallbackPath => mobile ? mobileOverviewPath : desktopDiscoverPath;
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final previewSize = this.previewSize;
-    final l10n = AppLocalizations.of(context);
-    final refreshError = useState<String?>(null);
+  ConsumerState<DiscoveryOverviewContent> createState() =>
+      _DiscoveryOverviewContentState();
+}
+
+class _DiscoveryOverviewContentState
+    extends ConsumerState<DiscoveryOverviewContent> {
+  String? _refreshError;
+
+  String get _keyPrefix => widget.mobile ? 'mobile' : 'desktop';
+
+  String get _fallbackPath =>
+      widget.mobile ? mobileOverviewPath : desktopDiscoverPath;
+
+  Future<void> _handleRefresh() async {
+    final previewSize = widget.previewSize;
     final followScope = MovieSummaryScope.subscribedActorsLatest(
       pageSize: previewSize,
     );
-    Future<void> handleRefresh() async {
-      String? errorMessage;
-      try {
-        final errors = await Future.wait<String?>([
-          ref.read(movieSummaryProvider(followScope).notifier).refresh(),
-          ref
-              .read(hotActressReleaseFeedProvider(previewSize).notifier)
-              .refresh(),
-          ref
-              .read(dailyRecommendationFeedProvider(previewSize).notifier)
-              .refresh(),
-          ref
-              .read(momentRecommendationFeedProvider(previewSize).notifier)
-              .refresh(),
-          ref.read(tasteProfileProvider.notifier).refresh(),
-        ]);
-        for (final error in errors) {
-          errorMessage ??= error;
-        }
-      } catch (_) {
-        errorMessage = l10n.sharedRefreshFailed;
+    final fallbackError = AppLocalizations.of(context).sharedRefreshFailed;
+    String? errorMessage;
+    try {
+      final errors = await Future.wait<String?>([
+        ref.read(movieSummaryProvider(followScope).notifier).refresh(),
+        ref.read(hotActressReleaseFeedProvider(previewSize).notifier).refresh(),
+        ref
+            .read(dailyRecommendationFeedProvider(previewSize).notifier)
+            .refresh(),
+        ref
+            .read(momentRecommendationFeedProvider(previewSize).notifier)
+            .refresh(),
+        ref.read(tasteProfileProvider.notifier).refresh(),
+      ]);
+      for (final error in errors) {
+        errorMessage ??= error;
       }
-      if (context.mounted) {
-        refreshError.value = errorMessage;
-      }
+    } catch (_) {
+      errorMessage = fallbackError;
     }
+    if (mounted) {
+      setState(() => _refreshError = errorMessage);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = widget.mobile;
+    final previewSize = widget.previewSize;
+    final l10n = AppLocalizations.of(context);
+    final followScope = MovieSummaryScope.subscribedActorsLatest(
+      pageSize: previewSize,
+    );
 
     final follow = ref.watch(movieSummaryProvider(followScope));
     final hot = ref.watch(hotActressReleaseFeedProvider(previewSize));
@@ -110,19 +123,16 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (mobile) SizedBox(height: context.appSpacing.sm),
-        if (refreshError.value case final message?) ...[
+        if (_refreshError case final message?) ...[
           AppInlineErrorBanner(
             key: Key('$_keyPrefix-discover-refresh-error'),
             message: message,
             retryKey: Key('$_keyPrefix-discover-refresh-retry'),
-            onRetry: handleRefresh,
+            onRetry: _handleRefresh,
           ),
           SizedBox(height: sectionGap),
         ],
-        TasteProfileSection(
-          onTagTap: (tagId) => _openTag(context, tagId),
-          onActorTap: (actorId) => _openActor(context, actorId),
-        ),
+        TasteProfileSection(onTagTap: _openTag, onActorTap: _openActor),
         SizedBox(height: sectionGap),
         _DiscoveryMovieRailSection(
           title: l10n.discoveryActressReleaseTitle,
@@ -142,7 +152,7 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
           retryKey: Key('$_keyPrefix-discover-retry-follow'),
           onRetry: () =>
               ref.read(movieSummaryProvider(followScope).notifier).reload(),
-          onMovieTap: (movie) => _openMovieDetail(context, movie.movieNumber),
+          onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
           onMovieMenuRequest: (movie, globalPosition) =>
               requestMovieCollectionMenu(
                 context,
@@ -150,12 +160,8 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
                 globalPosition,
                 isSubscribed: movie.isSubscribed,
               ),
-          onMovieSubscriptionTap: (movie) => _toggleFollowSubscription(
-            context,
-            ref,
-            followScope,
-            movie.movieNumber,
-          ),
+          onMovieSubscriptionTap: (movie) =>
+              _toggleFollowSubscription(followScope, movie.movieNumber),
           isMovieSubscriptionUpdating: (movie) =>
               follow.value?.isSubscriptionUpdating(movie.movieNumber) ?? false,
           hoverActions: hoverActions,
@@ -187,7 +193,7 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
           onRetry: () => ref
               .read(hotActressReleaseFeedProvider(previewSize).notifier)
               .reload(),
-          onMovieTap: (movie) => _openMovieDetail(context, movie.movieNumber),
+          onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
           onMovieMenuRequest: (movie, globalPosition) =>
               requestMovieCollectionMenu(
                 context,
@@ -226,7 +232,7 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
           onRetry: () => ref
               .read(dailyRecommendationFeedProvider(previewSize).notifier)
               .reload(),
-          onMovieTap: (movie) => _openMovieDetail(context, movie.movieNumber),
+          onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
           onMovieMenuRequest: (movie, globalPosition) =>
               requestMovieCollectionMenu(
                 context,
@@ -256,11 +262,10 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
               .read(momentRecommendationFeedProvider(previewSize).notifier)
               .reload(),
           previewSize: previewSize,
-          onItemTap: (item) => _openMomentPreview(context, item),
-          onItemPlay: (item) => _openMomentPlayer(context, item),
-          onItemOpenMovie: (item) => _openMomentMovie(context, item),
-          onItemAddToCollection: (item) =>
-              _addMomentToCollection(context, item),
+          onItemTap: _openMomentPreview,
+          onItemPlay: _openMomentPlayer,
+          onItemOpenMovie: _openMomentMovie,
+          onItemAddToCollection: _addMomentToCollection,
         ),
         if (mobile) SizedBox(height: context.appSpacing.lg),
       ],
@@ -269,28 +274,28 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
     if (mobile) {
       return AppAdaptiveRefreshScrollView(
         key: const Key('mobile-overview-discover-tab'),
-        onRefresh: handleRefresh,
+        onRefresh: _handleRefresh,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: <Widget>[SliverToBoxAdapter(child: content)],
       );
     }
 
     return AppPageRefreshScope(
-      onRefresh: handleRefresh,
+      onRefresh: _handleRefresh,
       child: SingleChildScrollView(child: content),
     );
   }
 
-  void _openTag(BuildContext context, int tagId) {
-    if (mobile) {
+  void _openTag(int tagId) {
+    if (widget.mobile) {
       MobileRoutes.tagMovies(tagId: tagId).push(context);
       return;
     }
     DesktopRoutes.tagMovies(tagId: tagId).push(context);
   }
 
-  void _openActor(BuildContext context, int actorId) {
-    if (mobile) {
+  void _openActor(int actorId) {
+    if (widget.mobile) {
       MobileRoutes.actorDetail(actorId: actorId).push(context);
       return;
     }
@@ -300,8 +305,8 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
     ).push(context);
   }
 
-  void _openMovieDetail(BuildContext context, String movieNumber) {
-    if (mobile) {
+  void _openMovieDetail(String movieNumber) {
+    if (widget.mobile) {
       MobileRoutes.movieDetail(movieNumber: movieNumber).push(context);
       return;
     }
@@ -312,37 +317,35 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
   }
 
   Future<void> _toggleFollowSubscription(
-    BuildContext context,
-    WidgetRef ref,
     MovieSummaryScope scope,
     String movieNumber,
   ) async {
     final result = await ref
         .read(movieSummaryProvider(scope).notifier)
         .toggleSubscription(movieNumber);
-    if (!context.mounted) return;
+    if (!mounted) return;
     showMovieSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
   }
 
-  Future<void> _openMomentPreview(BuildContext context, MomentListItem item) {
+  Future<void> _openMomentPreview(MomentListItem item) {
     return showMomentPreviewFlow(
       context: context,
       item: item,
       fallbackPath: _fallbackPath,
-      drawerKey: mobile
+      drawerKey: widget.mobile
           ? const Key('mobile-discover-moment-preview-bottom-sheet')
           : null,
       isRecommendation: true,
     );
   }
 
-  void _openMomentPlayer(BuildContext context, MomentListItem item) {
+  void _openMomentPlayer(MomentListItem item) {
     unawaited(
       playMomentItem(context: context, item: item, fallbackPath: _fallbackPath),
     );
   }
 
-  void _openMomentMovie(BuildContext context, MomentListItem item) {
+  void _openMomentMovie(MomentListItem item) {
     openMomentSourceMovie(
       context: context,
       item: item,
@@ -350,7 +353,7 @@ class DiscoveryOverviewContent extends HookConsumerWidget {
     );
   }
 
-  void _addMomentToCollection(BuildContext context, MomentListItem item) {
+  void _addMomentToCollection(MomentListItem item) {
     unawaited(
       addMomentItemToCollection(context, item: item, isRecommendation: true),
     );

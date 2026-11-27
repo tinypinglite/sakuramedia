@@ -1,9 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -17,19 +15,6 @@ import '../../../../support/test_api_bundle.dart';
 const _movieNumber = 'ABP-123';
 const _detailText = 'movie-detail';
 
-class _RecordingPageCache extends RiverpodPageCache {
-  final List<String> keys = <String>[];
-
-  @override
-  RiverpodPageHandle obtain({
-    required String key,
-    required List<KeepAliveLink> Function() resolveLinks,
-  }) {
-    keys.add(key);
-    return super.obtain(key: key, resolveLinks: resolveLinks);
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -37,18 +22,7 @@ void main() {
     testWidgets(
       '${mobile ? 'mobile' : 'desktop'} tags keep selection and navigation',
       (tester) async {
-        final pageCache = _RecordingPageCache();
-        addTearDown(pageCache.dispose);
-        final harness = await _pumpTagsPage(
-          tester,
-          mobile: mobile,
-          pageCache: pageCache,
-        );
-
-        expect(
-          pageCache.keys,
-          contains(mobile ? 'mobile:tags:list' : 'desktop:tags:list'),
-        );
+        final harness = await _pumpTagsPage(tester, mobile: mobile);
 
         await _toggleTag(tester, 1);
         await _toggleTag(tester, 2);
@@ -101,16 +75,8 @@ void main() {
   testWidgets('mobile tag results keep the header pinned and refresh once', (
     tester,
   ) async {
-    final pageCache = _RecordingPageCache();
-    addTearDown(pageCache.dispose);
-    final harness = await _pumpTagsPage(
-      tester,
-      mobile: true,
-      initialTagId: 1,
-      pageCache: pageCache,
-    );
+    final harness = await _pumpTagsPage(tester, mobile: true, initialTagId: 1);
 
-    expect(pageCache.keys, isEmpty);
     expect(
       harness.bundle.adapter.requests
           .firstWhere((request) => request.path == '/movies')
@@ -166,7 +132,6 @@ void main() {
       tester,
       mobile: false,
       initialTagId: 1,
-      pageCache: _RecordingPageCache(),
       refreshRegistrar: registrar,
     );
 
@@ -187,7 +152,6 @@ Future<_TagsHarness> _pumpTagsPage(
   WidgetTester tester, {
   required bool mobile,
   int? initialTagId,
-  required RiverpodPageCache pageCache,
   AppPageRefreshRegistrar? refreshRegistrar,
 }) async {
   final session = SessionStore.inMemory();
@@ -230,7 +194,7 @@ Future<_TagsHarness> _pumpTagsPage(
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: bundle.riverpodOverrides(pageStateCache: pageCache),
+      overrides: bundle.riverpodOverrides(),
       child: MaterialApp.router(
         theme: mobile ? buildSakuraMobileThemeData() : sakuraThemeData,
         locale: const Locale('zh'),

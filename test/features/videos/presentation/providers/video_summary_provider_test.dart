@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/videos/data/api/videos_api.dart';
@@ -159,59 +158,6 @@ void main() {
     expect(
       container
           .read(videoSummaryProvider(mobile))
-          .requireValue
-          .paged
-          .items
-          .single
-          .id,
-      2,
-    );
-  });
-
-  test('页面缓存 link 保活列表，驱逐后重新请求', () async {
-    const scope = VideoSummaryScope.desktop;
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/videos',
-      body: _page(items: <Map<String, dynamic>>[_video(1)], total: 1),
-    );
-    final subscription = container.listen(
-      videoSummaryProvider(scope),
-      (_, __) {},
-    );
-    await container.read(videoSummaryProvider(scope).future);
-    final firstLink = container
-        .read(videoSummaryProvider(scope).notifier)
-        .cacheLink;
-    expect(firstLink, isNotNull);
-
-    final cache = RiverpodPageCache();
-    addTearDown(cache.dispose);
-    cache.obtain(key: scope.cacheKey, resolveLinks: () => [firstLink!]);
-    subscription.close();
-    await _settleEvents();
-    expect(
-      container
-          .read(videoSummaryProvider(scope))
-          .requireValue
-          .paged
-          .items
-          .single
-          .id,
-      1,
-    );
-
-    cache.remove(scope.cacheKey);
-    await _settleEvents();
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/videos',
-      body: _page(items: <Map<String, dynamic>>[_video(2)], total: 1),
-    );
-    await container.read(videoSummaryProvider(scope).future);
-    expect(
-      container
-          .read(videoSummaryProvider(scope))
           .requireValue
           .paged
           .items

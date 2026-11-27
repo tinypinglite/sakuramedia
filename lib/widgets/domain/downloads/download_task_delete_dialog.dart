@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:sakuramedia/features/downloads/data/download_request_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -52,22 +51,27 @@ Future<bool?> showDownloadTaskDeleteDialog(
   return deleteFiles;
 }
 
-class _DeleteFilesCheckbox extends HookWidget {
+class _DeleteFilesCheckbox extends StatefulWidget {
   const _DeleteFilesCheckbox({required this.onChanged});
 
   final ValueChanged<bool> onChanged;
 
   @override
+  State<_DeleteFilesCheckbox> createState() => _DeleteFilesCheckboxState();
+}
+
+class _DeleteFilesCheckboxState extends State<_DeleteFilesCheckbox> {
+  bool _deleteFiles = false;
+
+  void _toggle(bool value) {
+    setState(() => _deleteFiles = value);
+    widget.onChanged(value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final deleteFiles = useState(false);
-
-    void toggle(bool value) {
-      deleteFiles.value = value;
-      onChanged(value);
-    }
-
     return AppInteractiveSurface(
-      onTap: () => toggle(!deleteFiles.value),
+      onTap: () => _toggle(!_deleteFiles),
       focusRingRadius: context.appRadius.smBorder,
       child: Padding(
         padding: EdgeInsets.symmetric(vertical: context.appSpacing.xs),
@@ -75,8 +79,8 @@ class _DeleteFilesCheckbox extends HookWidget {
           children: [
             Checkbox(
               key: const Key('download-task-delete-files-checkbox'),
-              value: deleteFiles.value,
-              onChanged: (value) => toggle(value ?? false),
+              value: _deleteFiles,
+              onChanged: (value) => _toggle(value ?? false),
             ),
             SizedBox(width: context.appSpacing.xs),
             Expanded(

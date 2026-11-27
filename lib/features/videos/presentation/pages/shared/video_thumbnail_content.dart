@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -47,7 +46,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
   int? _mediaId;
   String? _errorMessage;
   bool _isLoading = true;
-  KeepAliveLink? _thumbnailLink;
   int _loadRequest = 0;
 
   MovieDetailThumbnail get _thumbnailController =>
@@ -64,13 +62,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
         unawaited(_load());
       }
     });
-  }
-
-  @override
-  void dispose() {
-    _thumbnailLink?.close();
-    _thumbnailLink = null;
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -97,16 +88,23 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
       }
 
       final media = detail.mediaItems.first;
-      final controller = ref.read(
-        movieDetailThumbnailProvider(media.mediaId).notifier,
-      );
-      _thumbnailLink = controller.cacheLink;
       _mediaId = media.mediaId;
       _video = detail;
       setState(() {
         _isLoading = false;
       });
-      unawaited(controller.loadIfNeeded());
+      // 等首帧把 MediaThumbnailTab 挂上 ref.watch 后再发请求，避免 autoDispose
+      // 在无监听者的空窗期内提前回收。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _mediaId != media.mediaId) {
+          return;
+        }
+        unawaited(
+          ref
+              .read(movieDetailThumbnailProvider(media.mediaId).notifier)
+              .loadIfNeeded(),
+        );
+      });
     } catch (error) {
       if (!mounted || request != _loadRequest) {
         return;

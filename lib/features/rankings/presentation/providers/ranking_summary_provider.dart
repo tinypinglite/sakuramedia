@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
@@ -19,10 +18,10 @@ import 'package:sakuramedia/features/shared/presentation/providers/async_notifie
 import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 
-/// 桌面和移动榜单共用的缓存状态。
+/// 桌面和移动榜单共用的分页与筛选状态。
 ///
 /// 排行榜的筛选元数据与分页数据具有依赖关系，所以把来源、榜单、周期、排序和
-/// 订阅 busy 状态放在同一个不可变 state 中；请求顺序与旧 entry 保持一致。
+/// 订阅 busy 状态放在同一个不可变 state 中。
 final rankingSummaryProvider = AsyncNotifierProvider.autoDispose
     .family<RankingSummary, RankingSummaryState, RankingSummaryScope>(
       RankingSummary.new,
@@ -41,12 +40,9 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
 
   final RankingSummaryScope scope;
 
-  KeepAliveLink? _cacheLink;
   RankingFilterState _activeFilters = RankingFilterState.initial;
   int _filterGeneration = 0;
   late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();
-
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   @override
   bool get isOptimisticPatchDisposed => isDisposed;
@@ -74,7 +70,6 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
 
   @override
   Future<RankingSummaryState> build() async {
-    _cacheLink ??= ref.keepAlive();
     attachDisposeGuard();
     ref.onDispose(_filterRequests.dispose);
     ref.listen(movieSubscriptionEventsProvider, (_, next) {

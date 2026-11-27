@@ -1,16 +1,16 @@
 import 'package:flutter/foundation.dart';
 
-/// 以完整路由 location 区分图搜页面实例，延续旧页面缓存的动态 key 语义。
+/// 以完整路由 location 区分图搜页面实例。
 @immutable
 class ImageSearchScope {
-  const ImageSearchScope(this.cacheKey);
+  const ImageSearchScope(this.key);
 
-  final String cacheKey;
+  final String key;
 
   @override
   bool operator ==(Object other) =>
-      other is ImageSearchScope && other.cacheKey == cacheKey;
+      other is ImageSearchScope && other.key == key;
 
   @override
-  int get hashCode => cacheKey.hashCode;
+  int get hashCode => key.hashCode;
 }

@@ -1,11 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/page_cache_keys.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
 import 'package:sakuramedia/core/media/playback_resume_policy.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -63,7 +59,6 @@ class MovieDetailPage extends ConsumerStatefulWidget {
 
 class _MovieDetailPageState extends ConsumerState<MovieDetailPage>
     with MovieClipSectionMixin {
-  RiverpodPageHandle? _pageCacheHandle;
   bool _isOpeningMergePlayback = false;
 
   @override
@@ -79,46 +74,15 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage>
       ? context.appColors.surfaceCard
       : context.appColors.surfaceElevated;
 
-  String get _pageCacheKey => widget.mobile
-      ? mobileMovieDetailPageCacheKey(movieNumber)
-      : desktopMovieDetailPageCacheKey(movieNumber);
-
   @override
   void initState() {
     super.initState();
-    _mountPageCache();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       unawaited(ref.read(movieDetailProvider(movieNumber).notifier).load());
       unawaited(ref.read(movieClipsProvider(movieNumber).notifier).load());
       unawaited(_interaction.loadMovieCollectionStatus());
     });
-  }
-
-  @override
-  void dispose() {
-    _pageCacheHandle?.release();
-    super.dispose();
-  }
-
-  void _mountPageCache() {
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: _pageCacheKey,
-          resolveLinks: () {
-            final links = <KeepAliveLink>[];
-            final detailLink = ref
-                .read(movieDetailProvider(movieNumber).notifier)
-                .cacheLink;
-            final clipsLink = ref
-                .read(movieClipsProvider(movieNumber).notifier)
-                .cacheLink;
-            if (detailLink != null) links.add(detailLink);
-            if (clipsLink != null) links.add(clipsLink);
-            return links;
-          },
-        );
   }
 
   @override

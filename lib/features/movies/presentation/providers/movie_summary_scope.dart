@@ -5,9 +5,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 影片摘要分页列表的来源与实例边界。
 ///
-/// 波 A 的每个非缓存入口都持有独立 scope：即使请求同一个端点，不同页大小或
-/// 错误文案也不共享分页进度，保持迁移前「每个页面 State 各有一个 controller」
-/// 的生命周期语义。缓存页会在批次 5 波 B 另行通过 [RiverpodPageCache] 保活。
+/// 每个入口持有独立 scope：即使请求同一个端点，不同实例、页大小或错误文案也不共享分页进度。
 enum MovieSummarySource {
   latest,
   movies,
@@ -29,7 +27,6 @@ class MovieSummaryScope {
     this.initialLoadErrorTextOverride,
     this.resourceId,
     this.instanceKey,
-    this.cacheKey,
     this.initialTagIds = const <int>[],
     this.initialTagMatch = TagMatchMode.or,
     this.initialMovieFilter,
@@ -39,12 +36,11 @@ class MovieSummaryScope {
   const MovieSummaryScope.latest({int pageSize = 24})
     : this._(source: MovieSummarySource.latest, pageSize: pageSize);
 
-  /// 普通影片库列表；与概览的 latest endpoint 独立，支持完整 [MovieFilterState]
-  /// 筛选。带 [cacheKey] 时由页面通过 RiverpodPageCache 保活。
-  const MovieSummaryScope.movies({required String cacheKey, int pageSize = 24})
+  /// 普通影片库列表；与概览的 latest endpoint 独立，支持完整 [MovieFilterState] 筛选。
+  const MovieSummaryScope.movies({String? instanceKey, int pageSize = 24})
     : this._(
         source: MovieSummarySource.movies,
-        cacheKey: cacheKey,
+        instanceKey: instanceKey,
         pageSize: pageSize,
       );
 
@@ -73,14 +69,12 @@ class MovieSummaryScope {
   /// 不必先渲染一次「没有影片」再纠正。
   const MovieSummaryScope.tags({
     required String instanceKey,
-    String? cacheKey,
     int pageSize = 24,
     List<int> initialTagIds = const <int>[],
     TagMatchMode initialTagMatch = TagMatchMode.or,
   }) : this._(
          source: MovieSummarySource.tags,
          instanceKey: instanceKey,
-         cacheKey: cacheKey,
          pageSize: pageSize,
          initialTagIds: initialTagIds,
          initialTagMatch: initialTagMatch,
@@ -118,10 +112,9 @@ class MovieSummaryScope {
       );
 
   /// 已评分影片：只列个人评分记录，默认按总分倒序、包含合集。
-  const MovieSummaryScope.rated({String? cacheKey, int pageSize = 24})
+  const MovieSummaryScope.rated({int pageSize = 24})
     : this._(
         source: MovieSummarySource.rated,
-        cacheKey: cacheKey,
         pageSize: pageSize,
         initialMovieFilter: const MovieFilterState(
           collectionType: MovieCollectionTypeFilter.all,
@@ -130,9 +123,6 @@ class MovieSummaryScope {
       );
 
   /// 桌面 / 移动「我的评分」页共用的实例；评分写入后按同一 scope 精确失效。
-  ///
-  /// 不设 cacheKey：页面在 shell 分支里本身不会随切页销毁，无需自行保活；
-  /// 登出或页面销毁后仍能按 autoDispose 释放，避免残留上一账号的列表。
   static const MovieSummaryScope ratedList = MovieSummaryScope.rated();
 
   final MovieSummarySource source;
@@ -143,7 +133,6 @@ class MovieSummaryScope {
   /// 显式覆盖首屏失败文案；为 `null` 时由 [MovieSummaryScopeX.errorText]
   /// 按当前语言与 [source] 取默认文案。
   final String? initialLoadErrorTextOverride;
-  final String? cacheKey;
 
   /// 首拉就带上的标签条件；空表示先建 provider、由页面 `applyTagFilter` 首拉。
   final List<int> initialTagIds;
@@ -161,7 +150,6 @@ class MovieSummaryScope {
         other.instanceKey == instanceKey &&
         other.pageSize == pageSize &&
         other.initialLoadErrorTextOverride == initialLoadErrorTextOverride &&
-        other.cacheKey == cacheKey &&
         listEquals(other.initialTagIds, initialTagIds) &&
         other.initialTagMatch == initialTagMatch &&
         (other.initialMovieFilter == null) == (initialMovieFilter == null) &&
@@ -180,7 +168,6 @@ class MovieSummaryScope {
     instanceKey,
     pageSize,
     initialLoadErrorTextOverride,
-    cacheKey,
     Object.hashAll(initialTagIds),
     initialTagMatch,
     initialMovieFilter?.sortExpression,

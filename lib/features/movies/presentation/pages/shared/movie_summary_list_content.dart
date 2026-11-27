@@ -168,8 +168,7 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
   final bool usePinnedMobileHeader;
 
   /// 可选的标签筛选：传入后筛选面板末尾出现「标签」分节，选择变化实时应用
-  /// 到列表筛选，顶栏摘要与重置也纳入标签条件。生命周期由调用页面管理
-  /// （缓存页需把它的 cacheLink 一并注册进页面缓存）。
+  /// 到列表筛选，顶栏摘要与重置也纳入标签条件。
   final TagSelectionScope? tagSelectionScope;
   final bool enableMediaTagFilter;
 

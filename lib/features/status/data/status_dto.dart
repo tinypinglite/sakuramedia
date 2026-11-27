@@ -1,11 +1,5 @@
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
-import 'package:sakuramedia/core/json/json_parse.dart'
-    show asBool, asObject, asObjectList, asStringList;
+import 'package:sakuramedia/core/json/json_parse.dart';
 
-part 'status_dto.g.dart';
-
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class ActorStatsDto {
   const ActorStatsDto({
     required this.femaleTotal,
@@ -15,13 +9,21 @@ class ActorStatsDto {
   final int femaleTotal;
   final int femaleSubscribed;
 
-  factory ActorStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$ActorStatsDtoFromJson(json);
+  factory ActorStatsDto.fromJson(Map<String, dynamic> json) {
+    return ActorStatsDto(
+      femaleTotal: asInt(json['female_total']),
+      femaleSubscribed: asInt(json['female_subscribed']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$ActorStatsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'female_total': femaleTotal,
+      'female_subscribed': femaleSubscribed,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class MovieStatsDto {
   const MovieStatsDto({
     required this.total,
@@ -33,38 +35,58 @@ class MovieStatsDto {
   final int subscribed;
   final int playable;
 
-  factory MovieStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieStatsDtoFromJson(json);
+  factory MovieStatsDto.fromJson(Map<String, dynamic> json) {
+    return MovieStatsDto(
+      total: asInt(json['total']),
+      subscribed: asInt(json['subscribed']),
+      playable: asInt(json['playable']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$MovieStatsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'total': total,
+      'subscribed': subscribed,
+      'playable': playable,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class MediaFileStatsDto {
   const MediaFileStatsDto({required this.total, required this.totalSizeBytes});
 
   final int total;
   final int totalSizeBytes;
 
-  factory MediaFileStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$MediaFileStatsDtoFromJson(json);
+  factory MediaFileStatsDto.fromJson(Map<String, dynamic> json) {
+    return MediaFileStatsDto(
+      total: asInt(json['total']),
+      totalSizeBytes: asInt(json['total_size_bytes']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$MediaFileStatsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'total': total,
+      'total_size_bytes': totalSizeBytes,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class MediaLibraryStatsDto {
   const MediaLibraryStatsDto({required this.total});
 
   final int total;
 
-  factory MediaLibraryStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$MediaLibraryStatsDtoFromJson(json);
+  factory MediaLibraryStatsDto.fromJson(Map<String, dynamic> json) {
+    return MediaLibraryStatsDto(total: asInt(json['total']));
+  }
 
-  Map<String, dynamic> toJson() => _$MediaLibraryStatsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{'total': total};
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class ThumbnailStatsDto {
   const ThumbnailStatsDto({
     required this.pendingMedia,
@@ -76,13 +98,23 @@ class ThumbnailStatsDto {
   final int retryWaitMedia;
   final int terminalFailedMedia;
 
-  factory ThumbnailStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$ThumbnailStatsDtoFromJson(json);
+  factory ThumbnailStatsDto.fromJson(Map<String, dynamic> json) {
+    return ThumbnailStatsDto(
+      pendingMedia: asInt(json['pending_media']),
+      retryWaitMedia: asInt(json['retry_wait_media']),
+      terminalFailedMedia: asInt(json['terminal_failed_media']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$ThumbnailStatsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'pending_media': pendingMedia,
+      'retry_wait_media': retryWaitMedia,
+      'terminal_failed_media': terminalFailedMedia,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class ImageSearchEmbeddingServiceStatsDto {
   const ImageSearchEmbeddingServiceStatsDto({
     required this.healthy,
@@ -93,13 +125,10 @@ class ImageSearchEmbeddingServiceStatsDto {
     this.error,
   });
 
-  @JsonKey(fromJson: asBool)
   final bool healthy;
   final String? endpoint;
   final String? spaceId;
   final int? dimension;
-
-  @JsonKey(fromJson: _trimmedStringList)
   final List<String> modalities;
 
   /// 探测失败原因；healthy 为 true 时后端不返回。诊断页要用它给出可定位的文案。
@@ -107,13 +136,18 @@ class ImageSearchEmbeddingServiceStatsDto {
 
   factory ImageSearchEmbeddingServiceStatsDto.fromJson(
     Map<String, dynamic> json,
-  ) => _$ImageSearchEmbeddingServiceStatsDtoFromJson(json);
-
-  Map<String, dynamic> toJson() =>
-      _$ImageSearchEmbeddingServiceStatsDtoToJson(this);
+  ) {
+    return ImageSearchEmbeddingServiceStatsDto(
+      healthy: asBool(json['healthy']),
+      endpoint: json['endpoint'] as String?,
+      spaceId: json['space_id'] as String?,
+      dimension: asIntOrNull(json['dimension']),
+      modalities: asStringList(json['modalities'], trim: true),
+      error: json['error'] as String?,
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class ImageSearchIndexSpaceStatsDto {
   const ImageSearchIndexSpaceStatsDto({
     required this.state,
@@ -122,23 +156,23 @@ class ImageSearchIndexSpaceStatsDto {
     this.isRebuilding = false,
   });
 
-  @JsonKey(defaultValue: 'unknown')
   final String state;
   final String? indexedSpaceId;
   final String? currentSpaceId;
-
-  @JsonKey(fromJson: asBool)
   final bool isRebuilding;
 
   bool get requiresRebuild => state == 'rebuild_required';
 
-  factory ImageSearchIndexSpaceStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$ImageSearchIndexSpaceStatsDtoFromJson(json);
-
-  Map<String, dynamic> toJson() => _$ImageSearchIndexSpaceStatsDtoToJson(this);
+  factory ImageSearchIndexSpaceStatsDto.fromJson(Map<String, dynamic> json) {
+    return ImageSearchIndexSpaceStatsDto(
+      state: json['state'] as String? ?? 'unknown',
+      indexedSpaceId: json['indexed_space_id'] as String?,
+      currentSpaceId: json['current_space_id'] as String?,
+      isRebuilding: asBool(json['is_rebuilding']),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class ImageSearchIndexingStatsDto {
   const ImageSearchIndexingStatsDto({
     required this.pendingThumbnails,
@@ -148,13 +182,14 @@ class ImageSearchIndexingStatsDto {
   final int pendingThumbnails;
   final int failedThumbnails;
 
-  factory ImageSearchIndexingStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$ImageSearchIndexingStatsDtoFromJson(json);
-
-  Map<String, dynamic> toJson() => _$ImageSearchIndexingStatsDtoToJson(this);
+  factory ImageSearchIndexingStatsDto.fromJson(Map<String, dynamic> json) {
+    return ImageSearchIndexingStatsDto(
+      pendingThumbnails: asInt(json['pending_thumbnails']),
+      failedThumbnails: asInt(json['failed_thumbnails']),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class StatusImageSearchDto {
   const StatusImageSearchDto({
     this.enabled = true,
@@ -164,31 +199,36 @@ class StatusImageSearchDto {
     required this.indexSpace,
   });
 
-  @JsonKey(defaultValue: true)
   final bool enabled;
 
   /// 后端口径是嵌入服务与向量库（Qdrant）的 AND。向量库不单独做诊断项，
   /// 所以这里只透出聚合值，不解析 `image_search_vector_store` 节。
-  @JsonKey(fromJson: asBool)
   final bool healthy;
-
-  @JsonKey(fromJson: _embeddingServiceFromJson)
   final ImageSearchEmbeddingServiceStatsDto embeddingService;
-
-  @JsonKey(fromJson: _indexingStatsFromJson)
   final ImageSearchIndexingStatsDto indexing;
-
-  @JsonKey(fromJson: _indexSpaceStatsFromJson)
   final ImageSearchIndexSpaceStatsDto indexSpace;
 
-  factory StatusImageSearchDto.fromJson(Map<String, dynamic> json) =>
-      _$StatusImageSearchDtoFromJson(json);
-
-  Map<String, dynamic> toJson() => _$StatusImageSearchDtoToJson(this);
+  factory StatusImageSearchDto.fromJson(Map<String, dynamic> json) {
+    return StatusImageSearchDto(
+      enabled: json['enabled'] as bool? ?? true,
+      healthy: asBool(json['healthy']),
+      embeddingService: asObject(
+        json['embedding_service'],
+        ImageSearchEmbeddingServiceStatsDto.fromJson,
+      ),
+      indexing: asObject(
+        json['indexing'],
+        ImageSearchIndexingStatsDto.fromJson,
+      ),
+      indexSpace: asObject(
+        json['index_space'],
+        ImageSearchIndexSpaceStatsDto.fromJson,
+      ),
+    );
+  }
 }
 
 /// 单个媒体库的用量；各库 [fileCount] 之和恒等于全局媒体文件总数。
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class MediaLibraryUsageDto {
   const MediaLibraryUsageDto({
     required this.libraryId,
@@ -214,27 +254,52 @@ class MediaLibraryUsageDto {
   final int? spaceUsedBytes;
   final int? spaceFreeBytes;
 
-  factory MediaLibraryUsageDto.fromJson(Map<String, dynamic> json) =>
-      _$MediaLibraryUsageDtoFromJson(json);
+  factory MediaLibraryUsageDto.fromJson(Map<String, dynamic> json) {
+    return MediaLibraryUsageDto(
+      libraryId: asInt(json['library_id']),
+      name: json['name'] as String? ?? '',
+      providerKey: json['provider_key'] as String? ?? '',
+      fileCount: asInt(json['file_count']),
+      totalSizeBytes: asInt(json['total_size_bytes']),
+      spaceTotalBytes: asIntOrNull(json['space_total_bytes']),
+      spaceUsedBytes: asIntOrNull(json['space_used_bytes']),
+      spaceFreeBytes: asIntOrNull(json['space_free_bytes']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$MediaLibraryUsageDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'library_id': libraryId,
+      'name': name,
+      'provider_key': providerKey,
+      'file_count': fileCount,
+      'total_size_bytes': totalSizeBytes,
+      'space_total_bytes': spaceTotalBytes,
+      'space_used_bytes': spaceUsedBytes,
+      'space_free_bytes': spaceFreeBytes,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class CollectionSummaryDto {
   const CollectionSummaryDto({this.count = 0, this.itemCount = 0});
 
   final int count;
   final int itemCount;
 
-  factory CollectionSummaryDto.fromJson(Map<String, dynamic> json) =>
-      _$CollectionSummaryDtoFromJson(json);
+  factory CollectionSummaryDto.fromJson(Map<String, dynamic> json) {
+    return CollectionSummaryDto(
+      count: asInt(json['count']),
+      itemCount: asInt(json['item_count']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$CollectionSummaryDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{'count': count, 'item_count': itemCount};
+  }
 }
 
 /// 用户创建的合集资产统计；`playlists` 不含系统「最近播放」列表。
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class CollectionsStatsDto {
   const CollectionsStatsDto({
     this.playlists = const CollectionSummaryDto(),
@@ -243,16 +308,9 @@ class CollectionsStatsDto {
     this.momentCollections = const CollectionSummaryDto(),
   });
 
-  @JsonKey(fromJson: _collectionSummaryFromJson)
   final CollectionSummaryDto playlists;
-
-  @JsonKey(fromJson: _collectionSummaryFromJson)
   final CollectionSummaryDto videoCollections;
-
-  @JsonKey(fromJson: _collectionSummaryFromJson)
   final CollectionSummaryDto clipCollections;
-
-  @JsonKey(fromJson: _collectionSummaryFromJson)
   final CollectionSummaryDto momentCollections;
 
   bool get isEmpty =>
@@ -261,16 +319,37 @@ class CollectionsStatsDto {
       clipCollections.count == 0 &&
       momentCollections.count == 0;
 
-  factory CollectionsStatsDto.fromJson(Map<String, dynamic> json) =>
-      _$CollectionsStatsDtoFromJson(json);
+  factory CollectionsStatsDto.fromJson(Map<String, dynamic> json) {
+    return CollectionsStatsDto(
+      playlists: asObject(json['playlists'], CollectionSummaryDto.fromJson),
+      videoCollections: asObject(
+        json['video_collections'],
+        CollectionSummaryDto.fromJson,
+      ),
+      clipCollections: asObject(
+        json['clip_collections'],
+        CollectionSummaryDto.fromJson,
+      ),
+      momentCollections: asObject(
+        json['moment_collections'],
+        CollectionSummaryDto.fromJson,
+      ),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$CollectionsStatsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'playlists': playlists.toJson(),
+      'video_collections': videoCollections.toJson(),
+      'clip_collections': clipCollections.toJson(),
+      'moment_collections': momentCollections.toJson(),
+    };
+  }
 }
 
 /// 下载任务状态分布（当前任务快照，非历史累计）。
 ///
 /// 六类互斥，合计恒等于 [total]；概览工作台只消费进行中与已导入的数量。
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class StatusDownloadTaskSummaryDto {
   const StatusDownloadTaskSummaryDto({
     this.downloading = 0,
@@ -290,13 +369,31 @@ class StatusDownloadTaskSummaryDto {
   final int downloadFailed;
   final int total;
 
-  factory StatusDownloadTaskSummaryDto.fromJson(Map<String, dynamic> json) =>
-      _$StatusDownloadTaskSummaryDtoFromJson(json);
+  factory StatusDownloadTaskSummaryDto.fromJson(Map<String, dynamic> json) {
+    return StatusDownloadTaskSummaryDto(
+      downloading: asInt(json['downloading']),
+      importing: asInt(json['importing']),
+      imported: asInt(json['imported']),
+      importFailed: asInt(json['import_failed']),
+      skipped: asInt(json['skipped']),
+      downloadFailed: asInt(json['download_failed']),
+      total: asInt(json['total']),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$StatusDownloadTaskSummaryDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'downloading': downloading,
+      'importing': importing,
+      'imported': imported,
+      'import_failed': importFailed,
+      'skipped': skipped,
+      'download_failed': downloadFailed,
+      'total': total,
+    };
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class StatusInsightsDto {
   const StatusInsightsDto({
     this.downloadTasks = const StatusDownloadTaskSummaryDto(),
@@ -304,40 +401,55 @@ class StatusInsightsDto {
     this.collections = const CollectionsStatsDto(),
   });
 
-  @JsonKey(fromJson: _downloadTaskSummaryFromJson)
   final StatusDownloadTaskSummaryDto downloadTasks;
-
-  @JsonKey(fromJson: _mediaLibrariesFromJson)
   final List<MediaLibraryUsageDto> mediaLibraries;
-
-  @JsonKey(fromJson: _collectionsStatsFromJson)
   final CollectionsStatsDto collections;
 
-  factory StatusInsightsDto.fromJson(Map<String, dynamic> json) =>
-      _$StatusInsightsDtoFromJson(json);
+  factory StatusInsightsDto.fromJson(Map<String, dynamic> json) {
+    return StatusInsightsDto(
+      downloadTasks: asObject(
+        json['download_tasks'],
+        StatusDownloadTaskSummaryDto.fromJson,
+      ),
+      mediaLibraries: asObjectList(
+        json['media_libraries'],
+        MediaLibraryUsageDto.fromJson,
+      ),
+      collections: asObject(json['collections'], CollectionsStatsDto.fromJson),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$StatusInsightsDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'download_tasks': downloadTasks.toJson(),
+      'media_libraries': mediaLibraries.map((e) => e.toJson()).toList(),
+      'collections': collections.toJson(),
+    };
+  }
 }
 
 /// 观看趋势时间窗口；粒度由后端随窗口推导（7d/30d/90d 按天，1y/all 按月）。
 enum WatchTrendRange {
-  @JsonValue('7d')
   last7Days('7d'),
-  @JsonValue('30d')
   last30Days('30d'),
-  @JsonValue('90d')
   last90Days('90d'),
-  @JsonValue('1y')
   lastYear('1y'),
-  @JsonValue('all')
   all('all');
 
   const WatchTrendRange(this.apiValue);
 
   final String apiValue;
+
+  static WatchTrendRange fromWire(Object? value) => switch (value) {
+    '7d' => WatchTrendRange.last7Days,
+    '30d' => WatchTrendRange.last30Days,
+    '90d' => WatchTrendRange.last90Days,
+    '1y' => WatchTrendRange.lastYear,
+    'all' => WatchTrendRange.all,
+    _ => WatchTrendRange.last30Days,
+  };
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class WatchTrendBucketDto {
   const WatchTrendBucketDto({required this.period, required this.count});
 
@@ -345,17 +457,18 @@ class WatchTrendBucketDto {
   final String period;
   final int count;
 
-  factory WatchTrendBucketDto.fromJson(Map<String, dynamic> json) =>
-      _$WatchTrendBucketDtoFromJson(json);
-
-  Map<String, dynamic> toJson() => _$WatchTrendBucketDtoToJson(this);
+  factory WatchTrendBucketDto.fromJson(Map<String, dynamic> json) {
+    return WatchTrendBucketDto(
+      period: json['period'] as String? ?? '',
+      count: asInt(json['count']),
+    );
+  }
 }
 
 /// 观看趋势。
 ///
 /// 数据源是「每个媒体最后一次观看时间」的分布，不是完整观看历史——
 /// 更早的记录已被覆盖，文案不要写成「观看历史」。
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class StatusWatchTrendDto {
   const StatusWatchTrendDto({
     required this.range,
@@ -364,24 +477,23 @@ class StatusWatchTrendDto {
     this.buckets = const <WatchTrendBucketDto>[],
   });
 
-  @JsonKey(unknownEnumValue: WatchTrendRange.last30Days)
   final WatchTrendRange range;
 
   /// `day` 或 `month`。
-  @JsonKey(defaultValue: 'day')
   final String granularity;
   final int watchedMovieCount;
-
-  @JsonKey(fromJson: _bucketsFromJson)
   final List<WatchTrendBucketDto> buckets;
 
-  factory StatusWatchTrendDto.fromJson(Map<String, dynamic> json) =>
-      _$StatusWatchTrendDtoFromJson(json);
-
-  Map<String, dynamic> toJson() => _$StatusWatchTrendDtoToJson(this);
+  factory StatusWatchTrendDto.fromJson(Map<String, dynamic> json) {
+    return StatusWatchTrendDto(
+      range: WatchTrendRange.fromWire(json['range']),
+      granularity: json['granularity'] as String? ?? 'day',
+      watchedMovieCount: asInt(json['watched_movie_count']),
+      buckets: asObjectList(json['buckets'], WatchTrendBucketDto.fromJson),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, explicitToJson: true)
 class StatusDto {
   const StatusDto({
     required this.backendVersion,
@@ -393,66 +505,34 @@ class StatusDto {
   });
 
   final String backendVersion;
-
-  @JsonKey(fromJson: _actorStatsFromJson)
   final ActorStatsDto actors;
-
-  @JsonKey(fromJson: _movieStatsFromJson)
   final MovieStatsDto movies;
-
-  @JsonKey(fromJson: _mediaFileStatsFromJson)
   final MediaFileStatsDto mediaFiles;
-
-  @JsonKey(fromJson: _mediaLibraryStatsFromJson)
   final MediaLibraryStatsDto mediaLibraries;
-
-  @JsonKey(fromJson: _thumbnailStatsFromJson)
   final ThumbnailStatsDto thumbnails;
 
-  factory StatusDto.fromJson(Map<String, dynamic> json) =>
-      _$StatusDtoFromJson(json);
+  factory StatusDto.fromJson(Map<String, dynamic> json) {
+    return StatusDto(
+      backendVersion: json['backend_version'] as String? ?? '',
+      actors: asObject(json['actors'], ActorStatsDto.fromJson),
+      movies: asObject(json['movies'], MovieStatsDto.fromJson),
+      mediaFiles: asObject(json['media_files'], MediaFileStatsDto.fromJson),
+      mediaLibraries: asObject(
+        json['media_libraries'],
+        MediaLibraryStatsDto.fromJson,
+      ),
+      thumbnails: asObject(json['thumbnails'], ThumbnailStatsDto.fromJson),
+    );
+  }
 
-  Map<String, dynamic> toJson() => _$StatusDtoToJson(this);
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'backend_version': backendVersion,
+      'actors': actors.toJson(),
+      'movies': movies.toJson(),
+      'media_files': mediaFiles.toJson(),
+      'media_libraries': mediaLibraries.toJson(),
+      'thumbnails': thumbnails.toJson(),
+    };
+  }
 }
-
-List<String> _trimmedStringList(Object? value) =>
-    asStringList(value, trim: true);
-
-ImageSearchEmbeddingServiceStatsDto _embeddingServiceFromJson(Object? value) =>
-    asObject(value, ImageSearchEmbeddingServiceStatsDto.fromJson);
-
-ImageSearchIndexingStatsDto _indexingStatsFromJson(Object? value) =>
-    asObject(value, ImageSearchIndexingStatsDto.fromJson);
-
-ImageSearchIndexSpaceStatsDto _indexSpaceStatsFromJson(Object? value) =>
-    asObject(value, ImageSearchIndexSpaceStatsDto.fromJson);
-
-CollectionSummaryDto _collectionSummaryFromJson(Object? value) =>
-    asObject(value, CollectionSummaryDto.fromJson);
-
-StatusDownloadTaskSummaryDto _downloadTaskSummaryFromJson(Object? value) =>
-    asObject(value, StatusDownloadTaskSummaryDto.fromJson);
-
-List<MediaLibraryUsageDto> _mediaLibrariesFromJson(Object? value) =>
-    asObjectList(value, MediaLibraryUsageDto.fromJson);
-
-CollectionsStatsDto _collectionsStatsFromJson(Object? value) =>
-    asObject(value, CollectionsStatsDto.fromJson);
-
-List<WatchTrendBucketDto> _bucketsFromJson(Object? value) =>
-    asObjectList(value, WatchTrendBucketDto.fromJson);
-
-ActorStatsDto _actorStatsFromJson(Object? value) =>
-    asObject(value, ActorStatsDto.fromJson);
-
-MovieStatsDto _movieStatsFromJson(Object? value) =>
-    asObject(value, MovieStatsDto.fromJson);
-
-MediaFileStatsDto _mediaFileStatsFromJson(Object? value) =>
-    asObject(value, MediaFileStatsDto.fromJson);
-
-MediaLibraryStatsDto _mediaLibraryStatsFromJson(Object? value) =>
-    asObject(value, MediaLibraryStatsDto.fromJson);
-
-ThumbnailStatsDto _thumbnailStatsFromJson(Object? value) =>
-    asObject(value, ThumbnailStatsDto.fromJson);

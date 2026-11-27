@@ -34,6 +34,11 @@ void main() {
       );
       expect(capabilities.movieSimilarity, flags.$1);
       expect(capabilities.imageSearch, flags.$2);
+      final detailSubscription = container.listen(
+        movieDetailProvider('ABC-001'),
+        (_, _) {},
+      );
+      addTearDown(detailSubscription.close);
       await container
           .read(movieDetailProvider('ABC-001').notifier)
           .retryLoadSimilarMovies();

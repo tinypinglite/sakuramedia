@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -121,20 +120,14 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
 
   final int? mediaId;
   bool _isDisposed = false;
-  KeepAliveLink? _cacheLink;
 
   @override
   MovieDetailThumbnailState build() {
     ref.onDispose(() {
       _isDisposed = true;
-      _cacheLink?.close();
-      _cacheLink = null;
     });
-    _cacheLink ??= ref.keepAlive();
     return MovieDetailThumbnailState.initial;
   }
-
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   Future<void> loadIfNeeded() async {
     if (state.hasLoaded || state.isLoading) return;

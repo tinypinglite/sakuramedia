@@ -1,15 +1,9 @@
-import 'package:copy_with_extension/copy_with_extension.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/media/data/media_tag_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/rankings/data/ranking_board_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-part 'movie_detail_dto.g.dart';
-
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieDetailDto with MovieCoverSelection {
   const MovieDetailDto({
     this.id = 0,
@@ -46,10 +40,7 @@ class MovieDetailDto with MovieCoverSelection {
 
   /// 后端返回的影片整数主键，可用于与订阅等域数据关联。
   final int id;
-
-  @JsonKey(name: 'metadata_source', fromJson: _metadataSourceNameFromJson)
   final String? metadataSourceName;
-
   final String movieNumber;
   final String title;
   final int? seriesId;
@@ -58,14 +49,12 @@ class MovieDetailDto with MovieCoverSelection {
   final String directorName;
 
   @override
-  @JsonKey(fromJson: movieImageFromJson)
   final MovieImageDto? coverImage;
 
   final DateTime? releaseDate;
   final int durationMinutes;
 
   /// 插件声明的互动数快照；字段文案由绑定接口的 `stats_fields` 提供。
-  @JsonKey(fromJson: _interactionStatsFromJson)
   final Map<String, num>? interactionStats;
 
   /// 互动数来源：插件 ID 或 `legacy:host`。
@@ -79,35 +68,23 @@ class MovieDetailDto with MovieCoverSelection {
   final String summary;
 
   @override
-  @JsonKey(fromJson: movieImageFromJson)
   final MovieImageDto? thinCoverImage;
 
-  @JsonKey(fromJson: _plotImagesFromJson)
   final List<MovieImageDto> plotImages;
-
-  @JsonKey(fromJson: _actorsFromJson)
   final List<MovieActorDto> actors;
 
   /// 演员表被人工编辑后为 true：元数据刷新不会再覆盖演员关联。
   final bool isActorsManuallyManaged;
 
-  @JsonKey(fromJson: _movieTagsFromJson)
   final List<MovieTagDto> tags;
-
-  @JsonKey(fromJson: _mediaItemsFromJson)
   final List<MovieMediaItemDto> mediaItems;
-
-  @JsonKey(fromJson: _mergePlaybackCandidatesFromJson)
   final List<MovieMergePlaybackCandidateDto> mergePlaybackCandidates;
-
-  @JsonKey(fromJson: _playlistsFromJson)
   final List<MoviePlaylistSummaryDto> playlists;
 
   /// 系统「收藏」播放列表 ID；后端未初始化收藏列表时为 null。
   final int? favoritePlaylistId;
 
   /// 影片当前在外部榜单上的上榜记录；没有上榜时为空。
-  @JsonKey(fromJson: _rankingsFromJson)
   final List<MovieRankingDto> rankings;
 
   /// DMM 简介与翻译链路已下线，desc/desc_zh 随 API 移除（存量收拢进 [summary]），
@@ -117,11 +94,50 @@ class MovieDetailDto with MovieCoverSelection {
   /// DMM 中文标题已收拢进 [title]，保留 getter 只做 trim。
   String get preferredTitle => title.trim();
 
-  factory MovieDetailDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieDetailDtoFromJson(json);
+  factory MovieDetailDto.fromJson(Map<String, dynamic> json) {
+    return MovieDetailDto(
+      id: asInt(json['id']),
+      metadataSourceName:
+          asMapOrNull(json['metadata_source'])?['display_name'] as String?,
+      movieNumber: json['movie_number'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      seriesId: asIntOrNull(json['series_id']),
+      seriesName: json['series_name'] as String? ?? '',
+      makerName: json['maker_name'] as String? ?? '',
+      directorName: json['director_name'] as String? ?? '',
+      coverImage: movieImageFromJson(json['cover_image']),
+      releaseDate: asDateTime(json['release_date']),
+      durationMinutes: asInt(json['duration_minutes']),
+      interactionStats: _interactionStatsFromJson(json['interaction_stats']),
+      statsSource: json['stats_source'] as String?,
+      statsUpdatedAt: asDateTime(json['stats_updated_at']),
+      heat: asInt(json['heat']),
+      isCollection: json['is_collection'] as bool? ?? false,
+      isSubscribed: json['is_subscribed'] as bool? ?? false,
+      isBlacklisted: json['is_blacklisted'] as bool? ?? false,
+      canPlay: json['can_play'] as bool? ?? false,
+      summary: json['summary'] as String? ?? '',
+      thinCoverImage: movieImageFromJson(json['thin_cover_image']),
+      plotImages: asObjectList(json['plot_images'], MovieImageDto.fromJson),
+      actors: asObjectList(json['actors'], MovieActorDto.fromJson),
+      isActorsManuallyManaged:
+          json['is_actors_manually_managed'] as bool? ?? false,
+      tags: asObjectList(json['tags'], MovieTagDto.fromJson),
+      mediaItems: asObjectList(json['media_items'], MovieMediaItemDto.fromJson),
+      mergePlaybackCandidates: asObjectList(
+        json['merge_playback_candidates'],
+        MovieMergePlaybackCandidateDto.fromJson,
+      ),
+      playlists: asObjectList(
+        json['playlists'],
+        MoviePlaylistSummaryDto.fromJson,
+      ),
+      favoritePlaylistId: asIntOrNull(json['favorite_playlist_id']),
+      rankings: asObjectList(json['rankings'], MovieRankingDto.fromJson),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMergePlaybackCandidateDto {
   const MovieMergePlaybackCandidateDto({
     required this.libraryId,
@@ -135,21 +151,26 @@ class MovieMergePlaybackCandidateDto {
   final String providerKey;
   final int segmentCount;
 
-  factory MovieMergePlaybackCandidateDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMergePlaybackCandidateDtoFromJson(json);
+  factory MovieMergePlaybackCandidateDto.fromJson(Map<String, dynamic> json) {
+    return MovieMergePlaybackCandidateDto(
+      libraryId: asInt(json['library_id']),
+      libraryName: json['library_name'] as String? ?? '',
+      providerKey: json['provider_key'] as String? ?? '',
+      segmentCount: asInt(json['segment_count']),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMergedPlaybackDto {
   const MovieMergedPlaybackDto({required this.playUrl});
 
   final String playUrl;
 
-  factory MovieMergedPlaybackDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMergedPlaybackDtoFromJson(json);
+  factory MovieMergedPlaybackDto.fromJson(Map<String, dynamic> json) {
+    return MovieMergedPlaybackDto(playUrl: json['play_url'] as String? ?? '');
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MoviePlaylistSummaryDto {
   const MoviePlaylistSummaryDto({
     required this.id,
@@ -160,17 +181,20 @@ class MoviePlaylistSummaryDto {
 
   final int id;
   final String name;
-
-  @JsonKey(defaultValue: 'custom')
   final String kind;
   final bool isSystem;
 
-  factory MoviePlaylistSummaryDto.fromJson(Map<String, dynamic> json) =>
-      _$MoviePlaylistSummaryDtoFromJson(json);
+  factory MoviePlaylistSummaryDto.fromJson(Map<String, dynamic> json) {
+    return MoviePlaylistSummaryDto(
+      id: asInt(json['id']),
+      name: json['name'] as String? ?? '',
+      kind: json['kind'] as String? ?? 'custom',
+      isSystem: json['is_system'] as bool? ?? false,
+    );
+  }
 }
 
 /// 影片的一条上榜记录：来源 · 榜单 · 周期（日/周/月榜、TOP250 子榜或年份）。
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieRankingDto {
   const MovieRankingDto({
     required this.sourceKey,
@@ -191,11 +215,18 @@ class MovieRankingDto {
   /// 榜单周期文案，按当前语言渲染。
   String periodLabel(AppLocalizations l10n) => rankingPeriodLabel(period, l10n);
 
-  factory MovieRankingDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieRankingDtoFromJson(json);
+  factory MovieRankingDto.fromJson(Map<String, dynamic> json) {
+    return MovieRankingDto(
+      sourceKey: json['source_key'] as String? ?? '',
+      sourceName: json['source_name'] as String? ?? '',
+      boardKey: json['board_key'] as String? ?? '',
+      boardName: json['board_name'] as String? ?? '',
+      period: json['period'] as String? ?? '',
+      rank: asInt(json['rank']),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieActorDto {
   const MovieActorDto({
     required this.id,
@@ -214,12 +245,9 @@ class MovieActorDto {
   final String aliasName;
   final int gender;
   final bool isSubscribed;
-
-  @JsonKey(fromJson: movieImageFromJson)
   final MovieImageDto? profileImage;
-
-  @JsonKey(name: 'display_name')
   final String? apiDisplayName;
+
   String get displayName {
     final normalized = apiDisplayName?.trim();
     if (normalized != null && normalized.isNotEmpty) {
@@ -230,22 +258,33 @@ class MovieActorDto {
 
   bool get isFemale => gender == femaleGender;
 
-  factory MovieActorDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieActorDtoFromJson(json);
+  factory MovieActorDto.fromJson(Map<String, dynamic> json) {
+    return MovieActorDto(
+      id: asInt(json['id']),
+      name: json['name'] as String? ?? '',
+      aliasName: json['alias_name'] as String? ?? '',
+      gender: asInt(json['gender']),
+      isSubscribed: json['is_subscribed'] as bool? ?? false,
+      profileImage: movieImageFromJson(json['profile_image']),
+      apiDisplayName: json['display_name'] as String?,
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieTagDto {
   const MovieTagDto({required this.tagId, required this.name});
 
   final int tagId;
   final String name;
 
-  factory MovieTagDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieTagDtoFromJson(json);
+  factory MovieTagDto.fromJson(Map<String, dynamic> json) {
+    return MovieTagDto(
+      tagId: asInt(json['tag_id']),
+      name: json['name'] as String? ?? '',
+    );
+  }
 }
 
-@CopyWith()
 class MovieMediaItemDto {
   const MovieMediaItemDto({
     required this.mediaId,
@@ -310,11 +349,38 @@ class MovieMediaItemDto {
     );
   }
 
-  _$MovieMediaItemDtoCWProxy get copyWith =>
-      _$MovieMediaItemDtoCWProxyImpl(this);
+  MovieMediaItemDto copyWith({
+    Object? providerKey = _sentinel,
+    Object? resolution = _sentinel,
+    Object? progress = _sentinel,
+    List<MovieMediaPointDto>? points,
+  }) {
+    return MovieMediaItemDto(
+      mediaId: mediaId,
+      libraryId: libraryId,
+      libraryName: libraryName,
+      providerKey: identical(providerKey, _sentinel)
+          ? this.providerKey
+          : providerKey as String?,
+      playUrl: playUrl,
+      resolution: identical(resolution, _sentinel)
+          ? this.resolution
+          : resolution as String?,
+      fileName: fileName,
+      fileSizeBytes: fileSizeBytes,
+      durationSeconds: durationSeconds,
+      valid: valid,
+      progress: identical(progress, _sentinel)
+          ? this.progress
+          : progress as MovieMediaProgressDto?,
+      points: points ?? this.points,
+      videoInfo: videoInfo,
+      tags: tags,
+      isMediaTagsManuallyManaged: isMediaTagsManuallyManaged,
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaVideoInfoDto {
   const MovieMediaVideoInfoDto({
     required this.container,
@@ -323,23 +389,33 @@ class MovieMediaVideoInfoDto {
     required this.subtitles,
   });
 
-  @JsonKey(fromJson: _containerInfoFromJson)
   final MovieMediaContainerInfoDto? container;
-
-  @JsonKey(fromJson: _videoStreamInfoFromJson)
   final MovieMediaVideoStreamInfoDto? video;
-
-  @JsonKey(fromJson: _audioStreamInfoFromJson)
   final MovieMediaAudioStreamInfoDto? audio;
-
-  @JsonKey(fromJson: _subtitlesFromJson)
   final List<MovieMediaSubtitleInfoDto> subtitles;
 
-  factory MovieMediaVideoInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaVideoInfoDtoFromJson(json);
+  factory MovieMediaVideoInfoDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaVideoInfoDto(
+      container: asObjectOrNull(
+        json['container'],
+        MovieMediaContainerInfoDto.fromJson,
+      ),
+      video: asObjectOrNull(
+        json['video'],
+        MovieMediaVideoStreamInfoDto.fromJson,
+      ),
+      audio: asObjectOrNull(
+        json['audio'],
+        MovieMediaAudioStreamInfoDto.fromJson,
+      ),
+      subtitles: asObjectList(
+        json['subtitles'],
+        MovieMediaSubtitleInfoDto.fromJson,
+      ),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaContainerInfoDto {
   const MovieMediaContainerInfoDto({
     required this.formatName,
@@ -353,11 +429,16 @@ class MovieMediaContainerInfoDto {
   final int? bitRate;
   final int? sizeBytes;
 
-  factory MovieMediaContainerInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaContainerInfoDtoFromJson(json);
+  factory MovieMediaContainerInfoDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaContainerInfoDto(
+      formatName: json['format_name'] as String? ?? '',
+      durationSeconds: asIntOrNull(json['duration_seconds']),
+      bitRate: asIntOrNull(json['bit_rate']),
+      sizeBytes: asIntOrNull(json['size_bytes']),
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaVideoStreamInfoDto {
   const MovieMediaVideoStreamInfoDto({
     required this.codecName,
@@ -379,11 +460,20 @@ class MovieMediaVideoStreamInfoDto {
   final double? frameRate;
   final String pixelFormat;
 
-  factory MovieMediaVideoStreamInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaVideoStreamInfoDtoFromJson(json);
+  factory MovieMediaVideoStreamInfoDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaVideoStreamInfoDto(
+      codecName: json['codec_name'] as String? ?? '',
+      codecLongName: json['codec_long_name'] as String? ?? '',
+      profile: json['profile'] as String?,
+      bitRate: asIntOrNull(json['bit_rate']),
+      width: asIntOrNull(json['width']),
+      height: asIntOrNull(json['height']),
+      frameRate: asDoubleOrNull(json['frame_rate']),
+      pixelFormat: json['pixel_format'] as String? ?? '',
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaAudioStreamInfoDto {
   const MovieMediaAudioStreamInfoDto({
     required this.codecName,
@@ -403,11 +493,19 @@ class MovieMediaAudioStreamInfoDto {
   final int? channels;
   final String channelLayout;
 
-  factory MovieMediaAudioStreamInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaAudioStreamInfoDtoFromJson(json);
+  factory MovieMediaAudioStreamInfoDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaAudioStreamInfoDto(
+      codecName: json['codec_name'] as String? ?? '',
+      codecLongName: json['codec_long_name'] as String? ?? '',
+      profile: json['profile'] as String?,
+      bitRate: asIntOrNull(json['bit_rate']),
+      sampleRate: asIntOrNull(json['sample_rate']),
+      channels: asIntOrNull(json['channels']),
+      channelLayout: json['channel_layout'] as String? ?? '',
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaSubtitleInfoDto {
   const MovieMediaSubtitleInfoDto({
     required this.codecName,
@@ -421,11 +519,16 @@ class MovieMediaSubtitleInfoDto {
   final String language;
   final String title;
 
-  factory MovieMediaSubtitleInfoDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaSubtitleInfoDtoFromJson(json);
+  factory MovieMediaSubtitleInfoDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaSubtitleInfoDto(
+      codecName: json['codec_name'] as String? ?? '',
+      codecLongName: json['codec_long_name'] as String? ?? '',
+      language: json['language'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaProgressDto {
   const MovieMediaProgressDto({
     required this.lastPositionSeconds,
@@ -439,11 +542,15 @@ class MovieMediaProgressDto {
   /// 后端按统一口径判好的“已看完”，详情页标记动作和续播提示共用。
   final bool finished;
 
-  factory MovieMediaProgressDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaProgressDtoFromJson(json);
+  factory MovieMediaProgressDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaProgressDto(
+      lastPositionSeconds: asInt(json['last_position_seconds']),
+      lastWatchedAt: asDateTime(json['last_watched_at']),
+      finished: json['finished'] as bool? ?? false,
+    );
+  }
 }
 
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class MovieMediaPointDto {
   const MovieMediaPointDto({
     required this.pointId,
@@ -455,16 +562,19 @@ class MovieMediaPointDto {
   final int pointId;
   final int thumbnailId;
   final int offsetSeconds;
-
-  @JsonKey(fromJson: movieImageFromJson)
   final MovieImageDto? image;
 
-  factory MovieMediaPointDto.fromJson(Map<String, dynamic> json) =>
-      _$MovieMediaPointDtoFromJson(json);
+  factory MovieMediaPointDto.fromJson(Map<String, dynamic> json) {
+    return MovieMediaPointDto(
+      pointId: asInt(json['point_id']),
+      thumbnailId: asInt(json['thumbnail_id']),
+      offsetSeconds: asInt(json['offset_seconds']),
+      image: movieImageFromJson(json['image']),
+    );
+  }
 }
 
-String? _metadataSourceNameFromJson(Object? value) =>
-    asMapOrNull(value)?['display_name'] as String?;
+const Object _sentinel = Object();
 
 Map<String, num>? _interactionStatsFromJson(Object? value) {
   final map = asMapOrNull(value);
@@ -479,37 +589,3 @@ Map<String, num>? _interactionStatsFromJson(Object? value) {
   });
   return result.isEmpty ? null : Map<String, num>.unmodifiable(result);
 }
-
-List<MovieImageDto> _plotImagesFromJson(Object? value) =>
-    asObjectList(value, MovieImageDto.fromJson);
-
-List<MovieActorDto> _actorsFromJson(Object? value) =>
-    asObjectList(value, MovieActorDto.fromJson);
-
-List<MovieTagDto> _movieTagsFromJson(Object? value) =>
-    asObjectList(value, MovieTagDto.fromJson);
-
-List<MovieMediaItemDto> _mediaItemsFromJson(Object? value) =>
-    asObjectList(value, MovieMediaItemDto.fromJson);
-
-List<MovieMergePlaybackCandidateDto> _mergePlaybackCandidatesFromJson(
-  Object? value,
-) => asObjectList(value, MovieMergePlaybackCandidateDto.fromJson);
-
-List<MoviePlaylistSummaryDto> _playlistsFromJson(Object? value) =>
-    asObjectList(value, MoviePlaylistSummaryDto.fromJson);
-
-List<MovieRankingDto> _rankingsFromJson(Object? value) =>
-    asObjectList(value, MovieRankingDto.fromJson);
-
-MovieMediaContainerInfoDto? _containerInfoFromJson(Object? value) =>
-    asObjectOrNull(value, MovieMediaContainerInfoDto.fromJson);
-
-MovieMediaVideoStreamInfoDto? _videoStreamInfoFromJson(Object? value) =>
-    asObjectOrNull(value, MovieMediaVideoStreamInfoDto.fromJson);
-
-MovieMediaAudioStreamInfoDto? _audioStreamInfoFromJson(Object? value) =>
-    asObjectOrNull(value, MovieMediaAudioStreamInfoDto.fromJson);
-
-List<MovieMediaSubtitleInfoDto> _subtitlesFromJson(Object? value) =>
-    asObjectList(value, MovieMediaSubtitleInfoDto.fromJson);

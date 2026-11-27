@@ -295,7 +295,7 @@ void main() {
   });
 
   test('出演年龄筛选写入请求参数，清空后不再发送', () async {
-    const scope = MovieSummaryScope.movies(cacheKey: 'desktop:movies:list');
+    const scope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:list');
     await prime(scope, <Map<String, dynamic>>[_movie('ABC-001')]);
 
     final initial = adapter.requests.single.uri.queryParameters;
@@ -329,7 +329,7 @@ void main() {
   });
 
   test('普通影片列表 scope 标签筛选写入请求参数，可与影片筛选组合并清空', () async {
-    const scope = MovieSummaryScope.movies(cacheKey: 'desktop:movies:list');
+    const scope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:list');
     await prime(scope, <Map<String, dynamic>>[_movie('ABC-001')]);
 
     final initial = adapter.requests.single.uri.queryParameters;
@@ -379,7 +379,7 @@ void main() {
   });
 
   test('媒体文件标签筛选写入请求参数并随重置清空', () async {
-    const scope = MovieSummaryScope.movies(cacheKey: 'desktop:movies:list');
+    const scope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:list');
     await prime(scope, <Map<String, dynamic>>[_movie('ABC-001')]);
 
     final notifier = container.read(movieSummaryProvider(scope).notifier);
@@ -583,7 +583,7 @@ void main() {
   });
 
   test('普通影片列表 scope 走 /movies，合集变更就地移除单体条目', () async {
-    const scope = MovieSummaryScope.movies(cacheKey: 'desktop:movies:list');
+    const scope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:list');
     await prime(scope, <Map<String, dynamic>>[
       _movie('ABC-001'),
       _movie('ABC-002'),
@@ -810,7 +810,7 @@ void main() {
   test('状态筛选视图单条翻转保留行并就地更新', () async {
     // subscribed 视图：取消订阅的影片保留在列表中，只翻转订阅态。
     const subscribedScope = MovieSummaryScope.movies(
-      cacheKey: 'desktop:movies:list',
+      instanceKey: 'desktop:movies:list',
     );
     await prime(subscribedScope, <Map<String, dynamic>>[
       _movie('ABC-001', isSubscribed: true),
@@ -839,7 +839,7 @@ void main() {
 
     // unsubscribed 视图：订阅的影片同样保留，只翻转订阅态。
     const unsubscribedScope = MovieSummaryScope.movies(
-      cacheKey: 'desktop:movies:list',
+      instanceKey: 'desktop:movies:list',
     );
     await prime(unsubscribedScope, <Map<String, dynamic>>[
       _movie('ABC-001', isSubscribed: false),
@@ -868,7 +868,7 @@ void main() {
   });
 
   test('状态筛选视图批量翻转即时移除不再满足条件的行', () async {
-    const scope = MovieSummaryScope.movies(cacheKey: 'desktop:movies:list');
+    const scope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:list');
     await prime(scope, <Map<String, dynamic>>[
       _movie('ABC-001', isSubscribed: true),
       _movie('ABC-002', isSubscribed: true),
@@ -1191,7 +1191,7 @@ void main() {
       retry: (_, __) => null,
     );
     addTearDown(local.dispose);
-    const scope = MovieSummaryScope.movies(cacheKey: 'disabled-stats');
+    const scope = MovieSummaryScope.movies(instanceKey: 'disabled-stats');
     adapter.enqueueJson(
       method: 'GET',
       path: '/movies',

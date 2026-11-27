@@ -9,7 +9,6 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:sakuramedia/features/clips/presentation/widgets/create_clip_dialog.dart';
 import 'package:sakuramedia/features/downloads/data/download_candidate_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_source_link.dart';
@@ -51,9 +50,6 @@ import 'package:sakuramedia/widgets/domain/downloads/download_candidate_selectio
 enum MovieDetailInspectorPane { review, magnetSearch, thumbnail }
 
 /// 单个功能的弹窗内容：一行标题 + 对应功能内容。
-///
-/// 三个 provider 都是 autoDispose family，面板负责收编并关闭它们在本弹窗
-/// 生命周期内的 `KeepAliveLink`（见 [_MovieDetailInspectorPanelState]）。
 class MovieDetailInspectorPanel extends ConsumerStatefulWidget {
   const MovieDetailInspectorPanel({
     super.key,
@@ -96,18 +92,8 @@ class MovieDetailInspectorPanel extends ConsumerStatefulWidget {
 
 class _MovieDetailInspectorPanelState
     extends ConsumerState<MovieDetailInspectorPanel> {
-  /// 本弹窗对应 provider 的 `KeepAliveLink`。
-  ///
-  /// 三个 provider 都是 autoDispose family，build 里自持 `ref.keepAlive()`——
-  /// link 必须由**面板**关闭：弹窗打开期间保活，[dispose] 时 close → provider
-  /// 释放。若无人 close 会形成「link 不关 → provider 永不 dispose → onDispose
-  /// 里的 close 永不执行」的死锁式泄漏（见 `lib/features/AGENTS.md`「状态与数据」）。
-  KeepAliveLink? _retainedLink;
-
   MovieDetailReview get _reviewController =>
       ref.read(movieDetailReviewProvider(widget.movieNumber).notifier);
-  MovieDetailMagnet get _magnetController =>
-      ref.read(movieDetailMagnetProvider(widget.movieNumber).notifier);
   MovieDetailThumbnail get _thumbnailController => ref.read(
     movieDetailThumbnailProvider(widget.selectedMedia?.mediaId).notifier,
   );
@@ -117,16 +103,6 @@ class _MovieDetailInspectorPanelState
   @override
   void initState() {
     super.initState();
-    // 收编在 initState 同步做（不等 post-frame）：link 是 provider 在 build 里
-    // 自持的，只要 provider 被创建就已存在——晚一帧收编，中途被销毁就没人 close。
-    switch (widget.pane) {
-      case MovieDetailInspectorPane.review:
-        _retainedLink = _reviewController.cacheLink;
-      case MovieDetailInspectorPane.magnetSearch:
-        _retainedLink = _magnetController.cacheLink;
-      case MovieDetailInspectorPane.thumbnail:
-        _retainedLink = _thumbnailController.cacheLink;
-    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       switch (widget.pane) {
@@ -139,13 +115,6 @@ class _MovieDetailInspectorPanelState
           unawaited(_thumbnailController.loadIfNeeded());
       }
     });
-  }
-
-  @override
-  void dispose() {
-    _retainedLink?.close();
-    _retainedLink = null;
-    super.dispose();
   }
 
   Future<void> _showThumbnailActions(int index, Offset globalPosition) async {
@@ -698,13 +667,10 @@ class _MovieDetailReviewLoadingList extends StatelessWidget {
 }
 
 /// 可嵌入影片详情功能弹窗或独立弹窗的影片磁力搜索内容。
-///
-/// 状态归 [movieDetailMagnetProvider]；Provider 的保活链接由承载它的页面或弹窗
-/// 管理，避免共享展示组件持有跨页面生命周期。
 class _MovieMagnetSearchContent extends ConsumerWidget {
   static const double _sortToolbarBreakpoint = 320;
 
-  const _MovieMagnetSearchContent({super.key, required this.movieNumber});
+  const _MovieMagnetSearchContent({required this.movieNumber});
 
   final String movieNumber;
 

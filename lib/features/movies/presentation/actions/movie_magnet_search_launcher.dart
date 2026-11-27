@@ -5,8 +5,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
 /// 磁力搜索的独立入口（订阅列表等只有番号的场景）：自适应壳 + 同一个面板。
 ///
-/// 内容、标题与 KeepAliveLink 收编都由 [MovieDetailInspectorPanel] 承担，
-/// 这里只负责选壳（桌面弹窗 / 移动底部抽屉）。
+/// 内容与标题由 [MovieDetailInspectorPanel] 承担，这里只负责选壳（桌面弹窗 / 移动底部抽屉）。
 Future<void> showMovieMagnetSearchDialog({
   required BuildContext context,
   required String movieNumber,

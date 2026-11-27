@@ -1,11 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/mobile/movie_filter_drawer.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_summary_list_content.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
@@ -45,11 +42,9 @@ class _TagsPageState extends ConsumerState<TagsPage> {
       : TagSelectionScope.desktopDetail(initialTagId: widget.initialTagId!);
   late final MovieSummaryScope _movieScope = MovieSummaryScope.tags(
     instanceKey: _selectionScope.instanceKey,
-    cacheKey: _selectionScope.cacheKey,
     initialTagIds: _selectionScope.initialSelectedTagIds,
     initialTagMatch: _selectionScope.initialMatchMode,
   );
-  RiverpodPageHandle? _pageCacheHandle;
   late bool _browseMode;
   List<int>? _snapshotTagIds;
   TagMatchMode? _snapshotMatchMode;
@@ -60,30 +55,6 @@ class _TagsPageState extends ConsumerState<TagsPage> {
     _browseMode =
         widget.initialTagId == null &&
         !ref.read(tagSelectionProvider(_selectionScope)).hasSelection;
-    final cacheKey = _selectionScope.cacheKey;
-    if (cacheKey == null) {
-      return;
-    }
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: cacheKey,
-          resolveLinks: () {
-            final selectionLink = ref
-                .read(tagSelectionProvider(_selectionScope).notifier)
-                .cacheLink;
-            final moviesLink = ref
-                .read(movieSummaryProvider(_movieScope).notifier)
-                .cacheLink;
-            return [?selectionLink, ?moviesLink];
-          },
-        );
-  }
-
-  @override
-  void dispose() {
-    _pageCacheHandle?.release();
-    super.dispose();
   }
 
   @override

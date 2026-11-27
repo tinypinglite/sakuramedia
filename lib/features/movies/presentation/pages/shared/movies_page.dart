@@ -1,11 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/page_cache_keys.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/mobile/movie_filter_drawer.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_summary_list_content.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
@@ -30,30 +26,25 @@ class MoviesPage extends ConsumerStatefulWidget {
 
 class _MoviesPageState extends ConsumerState<MoviesPage> {
   static const _desktopScope = MovieSummaryScope.movies(
-    cacheKey: 'desktop:movies:list',
+    instanceKey: 'desktop:movies:list',
   );
   static const _mobileScope = MovieSummaryScope.movies(
-    cacheKey: 'mobile:movies:list',
+    instanceKey: 'mobile:movies:list',
   );
 
-  /// 影片库的附加标签筛选：选择状态随页面缓存一起保活，避免切页回来后
-  /// 「列表按标签过滤、标签面板为空」的不一致；标签数据懒加载。
+  /// 影片库的附加标签筛选：标签数据等筛选面板打开时再懒加载。
   static const _desktopTagSelectionScope = TagSelectionScope.custom(
     instanceKey: 'desktop:movies:tags',
-    cacheKey: 'desktop:movies:list',
     preload: false,
   );
   static const _mobileTagSelectionScope = TagSelectionScope.custom(
     instanceKey: 'mobile:movies:tags',
-    cacheKey: 'mobile:movies:list',
     preload: false,
   );
 
   MovieSummaryScope get _scope => widget.mobile ? _mobileScope : _desktopScope;
   TagSelectionScope get _tagSelectionScope =>
       widget.mobile ? _mobileTagSelectionScope : _desktopTagSelectionScope;
-
-  late final RiverpodPageHandle _pageCacheHandle;
 
   /// 供移动筛选抽屉的 footer 实时反映「标签条件是否生效」。
   ValueNotifier<bool>? _tagSelectionActive;
@@ -64,28 +55,11 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
     if (widget.mobile) {
       _tagSelectionActive = ValueNotifier<bool>(false);
     }
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: widget.mobile
-              ? mobileMoviesPageCacheKey()
-              : desktopMoviesPageCacheKey(),
-          resolveLinks: () {
-            final movieLink = ref
-                .read(movieSummaryProvider(_scope).notifier)
-                .cacheLink;
-            final tagLink = ref
-                .read(tagSelectionProvider(_tagSelectionScope).notifier)
-                .cacheLink;
-            return [?movieLink, ?tagLink];
-          },
-        );
   }
 
   @override
   void dispose() {
     _tagSelectionActive?.dispose();
-    _pageCacheHandle.release();
     super.dispose();
   }
 
@@ -185,8 +159,7 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
     BuildContext context,
     MovieSummaryListHeaderArgs args,
   ) async {
-    // 抽屉内容是打开那一刻的快照，且页面缓存恢复时 listener 不会补发；
-    // 打开前显式同步一次标签生效状态，避免 footer 初始判断错误。
+    // 抽屉打开前显式同步一次标签生效状态，避免 listener 未触发前 footer 初始判断错误。
     final tagSelectionActive = _tagSelectionActive!;
     tagSelectionActive.value = ref
         .read(tagSelectionProvider(_tagSelectionScope))

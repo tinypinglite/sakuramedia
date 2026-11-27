@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
@@ -52,16 +51,12 @@ class MovieClips extends Notifier<MovieClipsState> {
   static const int _limit = 30;
 
   bool _isDisposed = false;
-  KeepAliveLink? _cacheLink;
 
   @override
   MovieClipsState build() {
     ref.onDispose(() {
       _isDisposed = true;
-      _cacheLink?.close();
-      _cacheLink = null;
     });
-    _cacheLink ??= ref.keepAlive();
 
     // 监听切片广播：外部删除切片时就地移除。
     ref.listen(clipMutationEventsProvider, (_, next) {
@@ -74,8 +69,6 @@ class MovieClips extends Notifier<MovieClipsState> {
 
     return MovieClipsState.initial;
   }
-
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   Future<void> load() async {
     if (_isDisposed) return;

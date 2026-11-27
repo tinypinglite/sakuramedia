@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
 import 'package:sakuramedia/features/actors/presentation/actor_placeholders.dart';
 import 'package:sakuramedia/features/actors/presentation/controllers/listing/actor_filter_state.dart';
@@ -53,7 +51,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
   late final ScrollController _scrollController;
   late final TextEditingController _searchController;
   final GlobalKey _listHeaderKey = GlobalKey();
-  RiverpodPageHandle? _pageCacheHandle;
   bool _searchExpanded = false;
 
   ActorSummaryScope get _scope => widget.mobile ? _mobileScope : _desktopScope;
@@ -69,22 +66,10 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     _searchController = TextEditingController(
       text: ref.read(actorSummaryProvider(_scope)).value?.filter.query ?? '',
     );
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: _scope.cacheKey,
-          resolveLinks: () {
-            final link = ref
-                .read(actorSummaryProvider(_scope).notifier)
-                .cacheLink;
-            return link == null ? const [] : [link];
-          },
-        );
   }
 
   @override
   void dispose() {
-    _pageCacheHandle?.release();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();

@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/media/app_image_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
@@ -239,7 +238,6 @@ Future<GlobalKey> pumpPreviewApp(
   required TestApiBundle bundle,
   AppPlatform appPlatform = AppPlatform.desktop,
   Widget Function(Widget child)? wrap,
-  RiverpodPageCache? pageStateCache,
   Locale locale = const Locale('zh'),
   List<Override> extraOverrides = const <Override>[],
   bool settle = true,
@@ -255,10 +253,7 @@ Future<GlobalKey> pumpPreviewApp(
     AppSurfaceRuntime.wrap(
       brightnessResolver: Theme.maybeBrightnessOf,
       child: ProviderScope(
-        overrides: <Override>[
-          ...bundle.riverpodOverrides(pageStateCache: pageStateCache),
-          ...extraOverrides,
-        ],
+        overrides: <Override>[...bundle.riverpodOverrides(), ...extraOverrides],
         child: AppPlatformScope(
           platform: appPlatform,
           child: RepaintBoundary(

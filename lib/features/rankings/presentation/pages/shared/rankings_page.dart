@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/format/synced_at_label.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/rankings/data/ranked_movie_list_item_dto.dart';
@@ -69,7 +67,6 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
 
   late final ScrollController _scrollController;
   final GlobalKey _headerKey = GlobalKey();
-  RiverpodPageHandle? _pageCacheHandle;
 
   RankingSummaryScope get _scope =>
       widget.mobile ? _mobileScope : _desktopScope;
@@ -118,20 +115,10 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: _scope.cacheKey,
-          resolveLinks: () {
-            final link = _ranking.cacheLink;
-            return link == null ? const [] : [link];
-          },
-        );
   }
 
   @override
   void dispose() {
-    _pageCacheHandle?.release();
     _scrollController.dispose();
     super.dispose();
   }

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
@@ -19,11 +18,7 @@ import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capab
 import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 
-/// 波 A 的影片摘要分页状态。
-///
-/// 迁移前的七个非缓存页面各自创建 [PagedMovieSummaryController]，再手工接两个
-/// ChangeNotifier 广播。这里以 [MovieSummaryScope] family 保持实例隔离，并把
-/// 订阅/合集变更统一收为 `ref.listen` 的不可变本地补丁。
+/// 影片摘要分页状态，以 [MovieSummaryScope] family 隔离实例并监听订阅/合集广播。
 final movieSummaryProvider = AsyncNotifierProvider.autoDispose
     .family<MovieSummary, MovieSummaryState, MovieSummaryScope>(
       MovieSummary.new,
@@ -43,11 +38,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
 
   final MovieSummaryScope scope;
 
-  KeepAliveLink? _cacheLink;
   Future<void>? _broadcastRefreshInFlight;
-
-  /// 仅缓存 scope 有值时供页面 LRU 收集；普通波 A 页面仍保持 autoDispose。
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   @override
   bool get isOptimisticPatchDisposed => isDisposed;
@@ -218,10 +209,6 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
 
   @override
   Future<MovieSummaryState> build() async {
-    if (scope.cacheKey != null) {
-      // 初始失败后的 reload 会重跑 build；复用首个 link，避免缓存只关掉旧 link。
-      _cacheLink ??= ref.keepAlive();
-    }
     attachDisposeGuard();
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
       final changes = next.value;

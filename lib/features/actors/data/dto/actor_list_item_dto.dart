@@ -1,13 +1,6 @@
-import 'package:copy_with_extension/copy_with_extension.dart';
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 
-part 'actor_list_item_dto.g.dart';
-
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
-@CopyWith()
 class ActorListItemDto {
   const ActorListItemDto({
     required this.id,
@@ -29,10 +22,8 @@ class ActorListItemDto {
   final int id;
   final String name;
   final String aliasName;
-  @JsonKey(fromJson: movieImageFromJson)
   final MovieImageDto? profileImage;
   final bool isSubscribed;
-  @JsonKey(name: 'display_name')
   final String? apiDisplayName;
   final int movieCount;
   final int? age;
@@ -41,7 +32,6 @@ class ActorListItemDto {
   final int? bustCm;
   final int? waistCm;
   final int? hipsCm;
-  @JsonKey(fromJson: _trimmedStringOrNull)
   final String? cup;
 
   String get displayName {
@@ -52,11 +42,41 @@ class ActorListItemDto {
     return aliasName.trim().isNotEmpty ? aliasName : name;
   }
 
-  _$ActorListItemDtoCWProxy get copyWith => _$ActorListItemDtoCWProxyImpl(this);
+  ActorListItemDto copyWith({bool? isSubscribed}) {
+    return ActorListItemDto(
+      id: id,
+      name: name,
+      aliasName: aliasName,
+      profileImage: profileImage,
+      isSubscribed: isSubscribed ?? this.isSubscribed,
+      apiDisplayName: apiDisplayName,
+      movieCount: movieCount,
+      age: age,
+      birthday: birthday,
+      heightCm: heightCm,
+      bustCm: bustCm,
+      waistCm: waistCm,
+      hipsCm: hipsCm,
+      cup: cup,
+    );
+  }
 
-  factory ActorListItemDto.fromJson(Map<String, dynamic> json) =>
-      _$ActorListItemDtoFromJson(json);
+  factory ActorListItemDto.fromJson(Map<String, dynamic> json) {
+    return ActorListItemDto(
+      id: asInt(json['id']),
+      name: json['name'] as String? ?? '',
+      aliasName: json['alias_name'] as String? ?? '',
+      profileImage: movieImageFromJson(json['profile_image']),
+      isSubscribed: json['is_subscribed'] as bool? ?? false,
+      apiDisplayName: json['display_name'] as String?,
+      movieCount: asInt(json['movie_count']),
+      age: asIntOrNull(json['age']),
+      birthday: asDateTime(json['birthday']),
+      heightCm: asIntOrNull(json['height_cm']),
+      bustCm: asIntOrNull(json['bust_cm']),
+      waistCm: asIntOrNull(json['waist_cm']),
+      hipsCm: asIntOrNull(json['hips_cm']),
+      cup: asStringOrNull(json['cup'], trim: true),
+    );
+  }
 }
-
-String? _trimmedStringOrNull(Object? value) =>
-    asStringOrNull(value, trim: true);

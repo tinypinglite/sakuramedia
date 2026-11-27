@@ -1,6 +1,4 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/providers/api_client_provider.dart';
 import 'package:sakuramedia/core/session/credential_store.dart';
@@ -142,10 +140,8 @@ class TestApiBundle {
   /// `ProviderScope(overrides: bundle.riverpodOverrides(...))` 用，
   /// 与 `lib/app/app.dart` 组合根的 override 清单同构。
   ///
-  /// 非 API 的全局对象（页面缓存 / 图搜草稿仓）按需传入；不传则不 override，
-  /// 对应桥保持 UnimplementedError（用不到就不会触发）。
+  /// 非 API 的全局对象（图搜草稿仓等）按需传入；不传则使用默认实例。
   List<Override> riverpodOverrides({
-    RiverpodPageCache? pageStateCache,
     ImageSearchDraftStore? imageSearchDraftStore,
     CollectionPlaybackHandoff? collectionPlaybackHandoff,
     // 允许单测换成 fake 子类（如刷新必败的 API），默认用 bundle 实例。
@@ -205,8 +201,6 @@ class TestApiBundle {
       tagsApiProvider.overrideWithValue(tagsApi),
       videosApiProvider.overrideWithValue(videosApi),
       videoCollectionsApiProvider.overrideWithValue(videoCollectionsApi),
-      if (pageStateCache != null)
-        riverpodPageCacheProvider.overrideWithValue(pageStateCache),
       imageSearchDraftStoreProvider.overrideWithValue(
         imageSearchDraftStore ?? defaultImageSearchDraftStore,
       ),

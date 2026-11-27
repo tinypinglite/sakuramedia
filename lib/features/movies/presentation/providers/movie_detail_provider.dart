@@ -1,5 +1,4 @@
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
@@ -13,15 +12,14 @@ import 'package:sakuramedia/features/recent_views/presentation/recent_view_repor
 
 export 'package:sakuramedia/features/movies/presentation/providers/movie_detail_state.dart';
 
-/// 影片详情 provider —— autoDispose family (movieNumber) + `cacheLink` 挂
-/// [RiverpodPageCache]，跨导航保活。
+/// 影片详情 provider（autoDispose family，按 movieNumber 隔离）。
 ///
 /// 页面进入时显式调用 [load]，并行加载影片详情和相似影片；[refresh] 保留当前
 /// 详情内容并重新请求；[applyMovie] 用外部拿到的新 DTO 就地更新影片信息。
 ///
-/// - `load()` 冷启动（无缓存影片）时清空旧的相似影片与错误状态，并行拉取
-///   detail / 相似影片；失败时写入 `errorMessage`。暖重进（保活命中已有影片）
-///   时走静默刷新：不置 `isLoading`、不清空列表，失败保留旧内容。
+/// - `load()` 冷启动（尚无详情数据）时清空旧的相似影片与错误状态，并行拉取
+///   detail / 相似影片；失败时写入 `errorMessage`。已有详情数据时走静默刷新：
+///   不置 `isLoading`、不清空列表，失败保留旧内容。
 /// - `refresh()` 不置 `isLoading`（统计条不闪骨架），并行重拉后原地写入；
 ///   相似影片仍先置 `isSimilarMoviesLoading` 再写。
 /// - `retryLoadSimilarMovies()`：仅重拉相似影片，不清列表。
@@ -34,17 +32,13 @@ class MovieDetail extends Notifier<MovieDetailState> {
   final String movieNumber;
 
   bool _isDisposed = false;
-  KeepAliveLink? _cacheLink;
   Future<void>? _refreshInFlight;
 
   @override
   MovieDetailState build() {
     ref.onDispose(() {
       _isDisposed = true;
-      _cacheLink?.close();
-      _cacheLink = null;
     });
-    _cacheLink ??= ref.keepAlive();
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
       final changes = next.value;
       if (changes != null) {
@@ -56,15 +50,8 @@ class MovieDetail extends Notifier<MovieDetailState> {
     return MovieDetailState.initial;
   }
 
-  /// 页面接线 [RiverpodPageCache.obtain] 时收集的 keepAlive link。
-  KeepAliveLink? get cacheLink => _cacheLink;
-
-  /// 页面进入时调用：冷启动（无缓存影片）走骨架加载；暖重进（保活命中，
-  /// [RiverpodPageCache] 跨导航留住了 `movie`）走静默刷新——不置 `isLoading`、
-  /// 不清空已展示的相似影片，旧内容常驻直到新数据到达。
-  ///
-  /// 全站统一规则：保活 provider 的首载必须暖保护，整页骨架只在无数据时出现。
-  /// 暖路径失败时保留旧内容（不覆盖 `errorMessage`）；明确的手动刷新走 [refresh]。
+  /// 页面进入时调用：冷启动走骨架加载；已有影片数据时走静默刷新——不置
+  /// `isLoading`、不清空已展示的相似影片，失败时保留旧内容。
   Future<void> load() async {
     if (_isDisposed) return;
     if (state.movie != null) {

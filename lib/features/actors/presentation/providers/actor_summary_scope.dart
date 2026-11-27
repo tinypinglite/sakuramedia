@@ -1,23 +1,19 @@
 import 'package:flutter/foundation.dart';
 
-/// 演员列表页面的缓存身份。
-///
-/// 桌面和移动端原先分别持有 `desktop:actors:list` / `mobile:actors:list`
-/// 两个 page-state entry；family 继续保持这两个独立缓存槽，避免一个宿主的
-/// 筛选、分页或滚动状态意外串到另一个宿主。
+/// 演员列表页的 family 身份，隔离桌面与移动各自的筛选、分页状态。
 @immutable
 class ActorSummaryScope {
-  const ActorSummaryScope._(this.cacheKey);
+  const ActorSummaryScope._(this._key);
 
   const ActorSummaryScope.desktop() : this._('desktop:actors:list');
   const ActorSummaryScope.mobile() : this._('mobile:actors:list');
 
-  final String cacheKey;
+  final String _key;
 
   @override
   bool operator ==(Object other) =>
-      other is ActorSummaryScope && other.cacheKey == cacheKey;
+      other is ActorSummaryScope && other._key == _key;
 
   @override
-  int get hashCode => cacheKey.hashCode;
+  int get hashCode => _key.hashCode;
 }

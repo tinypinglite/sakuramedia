@@ -1,15 +1,10 @@
-import 'package:json_annotation/json_annotation.dart';
-import 'package:sakuramedia/core/json/dto_json_codec.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/videos/data/dto/video_item_list_item_dto.dart';
 
-part 'video_collection_dto.g.dart';
-
 /// 视频合集资源（`VideoCollectionResource`）。成员顺序见 [VideoCollectionItemDto]。
 ///
 /// - `coverImage`：取按顺序排在最前的视频封面；空合集或来源缺失时为 `null`。
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class VideoCollectionDto {
   const VideoCollectionDto({
     required this.id,
@@ -25,15 +20,21 @@ class VideoCollectionDto {
   final String name;
   final String description;
   final int itemCount;
-
-  @JsonKey(fromJson: videoImageFromJson)
   final MovieImageDto? coverImage;
-
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
-  factory VideoCollectionDto.fromJson(Map<String, dynamic> json) =>
-      _$VideoCollectionDtoFromJson(json);
+  factory VideoCollectionDto.fromJson(Map<String, dynamic> json) {
+    return VideoCollectionDto(
+      id: asInt(json['id']),
+      name: json['name'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      itemCount: asInt(json['item_count']),
+      coverImage: videoImageFromJson(json['cover_image']),
+      createdAt: asDateTime(json['created_at']),
+      updatedAt: asDateTime(json['updated_at']),
+    );
+  }
 }
 
 /// 视频合集成员项（`VideoCollectionItemResource`）：含排序位 [position] 与内嵌视频概要。
@@ -47,7 +48,6 @@ class VideoCollectionDto {
 ///
 /// [playProviderKey]：与 [playUrl] 同源的首个媒体 provider；连播页据此为每一集选择
 /// 播放请求头（例如 115 必须使用官方 iOS User-Agent 才能拿到高并发直链）。
-@JsonSerializable(converters: dtoJsonConverters, createToJson: false)
 class VideoCollectionItemDto {
   const VideoCollectionItemDto({
     required this.position,
@@ -58,24 +58,21 @@ class VideoCollectionItemDto {
   });
 
   final int position;
-
-  @JsonKey(fromJson: _videoFromJson)
   final VideoItemListItemDto video;
-
-  @JsonKey(fromJson: asStringOrNull)
   final String? playUrl;
-
   final int? firstMediaId;
-
-  @JsonKey(name: 'play_provider_key', fromJson: asStringOrNull)
   final String? playProviderKey;
 
-  factory VideoCollectionItemDto.fromJson(Map<String, dynamic> json) =>
-      _$VideoCollectionItemDtoFromJson(json);
+  factory VideoCollectionItemDto.fromJson(Map<String, dynamic> json) {
+    return VideoCollectionItemDto(
+      position: asInt(json['position']),
+      video: VideoItemListItemDto.fromJson(asMap(json['video'])),
+      playUrl: asStringOrNull(json['play_url']),
+      firstMediaId: asIntOrNull(json['first_media_id']),
+      playProviderKey: asStringOrNull(json['play_provider_key']),
+    );
+  }
 }
-
-VideoItemListItemDto _videoFromJson(Object? value) =>
-    VideoItemListItemDto.fromJson(asMap(value));
 
 /// `PATCH /video-collections/{id}` 的局部更新载荷；字段为 `null` 即不下发。
 class VideoCollectionUpdatePayload {

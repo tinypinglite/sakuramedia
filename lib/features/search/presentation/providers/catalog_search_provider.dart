@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_detail_dto.dart';
@@ -19,10 +18,9 @@ import 'package:sakuramedia/features/search/presentation/providers/catalog_searc
 import 'package:sakuramedia/features/search/presentation/providers/catalog_search_state.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-/// 一次性目录搜索的按路由缓存状态。
+/// 按路由隔离的目录搜索状态。
 ///
-/// 这里刻意不把 SSE 搜索套入通用事件流：每个 provider 实例只拥有一条可取消的
-/// 搜索流，并以版本号丢弃旧查询的迟到回包，逐项复刻原控制器的竞态语义。
+/// 每个 provider 实例只拥有一条可取消的搜索流，并以版本号丢弃旧查询的迟到回包。
 final catalogSearchProvider = NotifierProvider.autoDispose
     .family<CatalogSearch, CatalogSearchState, CatalogSearchScope>(
       CatalogSearch.new,
@@ -36,16 +34,12 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
   /// 本地关键词搜索一次性拉取的条数；结果不走分页，超出部分用户需收窄关键词。
   static const int _localSearchPageSize = 50;
 
-  KeepAliveLink? _cacheLink;
   StreamSubscription<Object?>? _activeSearchSubscription;
   int _requestVersion = 0;
   bool _isDisposed = false;
 
-  KeepAliveLink? get cacheLink => _cacheLink;
-
   @override
   CatalogSearchState build() {
-    _cacheLink ??= ref.keepAlive();
     ref.onDispose(() {
       _isDisposed = true;
       unawaited(_activeSearchSubscription?.cancel());

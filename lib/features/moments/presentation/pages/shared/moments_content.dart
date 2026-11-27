@@ -1,9 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/moment_collections/data/dto/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/moment_collection_placeholders.dart';
@@ -36,7 +35,6 @@ import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/use_selection_controller.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
@@ -52,7 +50,7 @@ import 'package:sakuramedia/widgets/domain/collections/collection_hint_box.dart'
 import 'package:sakuramedia/widgets/domain/moments/moment_grid.dart';
 
 /// 时刻列表双端共享页面（桌面页与移动概览「时刻」Tab）。
-class MomentsContent extends HookConsumerWidget {
+class MomentsContent extends ConsumerStatefulWidget {
   const MomentsContent({super.key, required this.mobile, this.enabled = true});
 
   final bool mobile;
@@ -71,23 +69,57 @@ class MomentsContent extends HookConsumerWidget {
   bool get enablePullToRefresh => mobile;
   bool get useMobileFilterDrawer => mobile;
 
-  void _openCollections(BuildContext context) {
-    (mobile
+  @override
+  ConsumerState<MomentsContent> createState() => _MomentsContentState();
+}
+
+class _MomentsContentState extends ConsumerState<MomentsContent> {
+  late final SelectionController<int> _selection;
+  final GlobalKey _listHeaderKey = GlobalKey();
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _selection = SelectionController<int>(
+      orderedIds: () =>
+          (ref.read(momentsProvider).value?.paged.items ??
+                  const <MomentListItem>[])
+              .map((item) => item.pointId)
+              .toList(growable: false),
+    )..addListener(_onSelectionChanged);
+  }
+
+  @override
+  void dispose() {
+    _selection.removeListener(_onSelectionChanged);
+    _selection.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onSelectionChanged() => setState(() {});
+
+  void _openCollections() {
+    (widget.mobile
             ? MobileRoutes.momentCollections()
             : DesktopRoutes.momentCollections())
         .push(context);
   }
 
-  void _openCollectionDetail(BuildContext context, int collectionId) {
-    (mobile
+  void _openCollectionDetail(int collectionId) {
+    (widget.mobile
             ? MobileRoutes.momentCollectionDetail(collectionId: collectionId)
             : DesktopRoutes.momentCollectionDetail(collectionId: collectionId))
         .push(context);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    final useMobileFilterDrawer = widget.useMobileFilterDrawer;
+
     ref.listen(momentCollectionMutationEventsProvider, (_, next) {
       if (next.value != null) {
         unawaited(
@@ -95,6 +127,18 @@ class MomentsContent extends HookConsumerWidget {
         );
       }
     });
+    ref.listen(momentsProvider.select((async) => async.value?.filter), (
+      previous,
+      next,
+    ) {
+      if (previous != null &&
+          next != null &&
+          (previous.sortOrder != next.sortOrder ||
+              previous.kindFilter != next.kindFilter)) {
+        _selection.exitSelection();
+      }
+    });
+
     final paged = ref.watch(
       momentsProvider.select(
         (async) => pagedViewSnapshot(async, (state) => state.paged),
@@ -106,14 +150,6 @@ class MomentsContent extends HookConsumerWidget {
     final filter =
         ref.watch(momentsProvider.select((async) => async.value?.filter)) ??
         ref.read(momentsProvider.notifier).filter;
-    final selection = useSelectionController<int>(
-      orderedIds: () =>
-          (ref.read(momentsProvider).value?.paged.items ??
-                  const <MomentListItem>[])
-              .map((item) => item.pointId)
-              .toList(growable: false),
-    );
-    useListenable(selection);
     final submitting = watchBatchOperationSubmitting(ref, const [
       BatchOperationType.momentCollectionAdd,
       BatchOperationType.momentCollectionRemove,
@@ -121,57 +157,37 @@ class MomentsContent extends HookConsumerWidget {
     ]);
 
     void batchAddToCollection() =>
-        unawaited(_batchAddToCollection(context, ref, paged.items, selection));
-    void batchDelete() =>
-        unawaited(_batchDelete(context, ref, paged.items, selection));
-
-    useEffect(() {
-      if (selection.active || selection.selectedIds.isNotEmpty) {
-        selection.exitSelection();
-      }
-      return null;
-    }, [filter.sortOrder, filter.kindFilter]);
-
-    final listHeaderKey = useMemoized(() => GlobalKey());
-    final scrollController = useScrollController();
+        unawaited(_batchAddToCollection(paged.items));
+    void batchDelete() => unawaited(_batchDelete(paged.items));
 
     final sliver = AppPinnedSliverSection(
-      key: rootKey,
-      headerKey: listHeaderKey,
+      key: widget.rootKey,
+      headerKey: _listHeaderKey,
       before: [
         SliverToBoxAdapter(
-          child: _buildCollectionsSection(context, ref, collectionsAsync),
+          child: _buildCollectionsSection(context, collectionsAsync),
         ),
       ],
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (selection.active)
+          if (_selection.active)
             _buildSelectionHeader(
               context,
               paged.items,
-              selection: selection,
               onBatchAddToCollection: batchAddToCollection,
               onBatchDelete: batchDelete,
               submitting: submitting,
             )
           else
-            _buildHeader(
-              context,
-              ref,
-              scrollController,
-              listHeaderKey,
-              paged,
-              filter,
-              selection.enterSelection,
-            ),
+            _buildHeader(context, paged, filter),
         ],
       ),
       headerBottomSpacing: useMobileFilterDrawer
           ? context.appSpacing.md
           : context.appSpacing.lg,
       after: [
-        _buildBody(context, ref, paged, selection: selection),
+        _buildBody(context, paged),
         // loadMore 页脚独立订阅：翻页 loading / 失败只重建页脚。
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) => ref.watch(
@@ -189,29 +205,29 @@ class MomentsContent extends HookConsumerWidget {
       surfaceColor: useMobileFilterDrawer
           ? context.appColors.surfaceCard
           : context.appColors.surfacePage,
-      protectedHeaderKey: listHeaderKey,
-      scrollController: scrollController,
+      protectedHeaderKey: _listHeaderKey,
+      scrollController: _scrollController,
       isLoading: paged.filterUpdate.isLoading,
       hasPreviousItems: paged.items.isNotEmpty,
       child: AppPagedLoadMoreScope(
-        enabled: enabled,
+        enabled: widget.enabled,
         canLoadMore: () =>
             ref.read(momentsProvider).value?.paged.canAutoLoadMore ?? false,
         onLoadMore: () => ref.read(momentsProvider.notifier).loadMore(),
-        child: enablePullToRefresh
+        child: widget.enablePullToRefresh
             ? AppAdaptiveRefreshScrollView(
-                onRefresh: () => _handleRefresh(context, ref),
-                controller: scrollController,
+                onRefresh: _handleRefresh,
+                controller: _scrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: <Widget>[sliver],
               )
             : CustomScrollView(
-                controller: scrollController,
+                controller: _scrollController,
                 slivers: <Widget>[sliver],
               ),
       ),
     );
-    final pageWithSelectionBar = useMobileFilterDrawer && selection.active
+    final pageWithSelectionBar = useMobileFilterDrawer && _selection.active
         ? Column(
             children: [
               Expanded(child: page),
@@ -221,7 +237,7 @@ class MomentsContent extends HookConsumerWidget {
                     key: Key('$keyPrefix-batch-add-collection-button'),
                     label: l10n.momentAddToCollection,
                     variant: AppButtonVariant.secondary,
-                    onPressed: selection.selectedCount == 0 || submitting
+                    onPressed: _selection.selectedCount == 0 || submitting
                         ? null
                         : batchAddToCollection,
                   ),
@@ -229,7 +245,7 @@ class MomentsContent extends HookConsumerWidget {
                     key: Key('$keyPrefix-batch-delete-button'),
                     label: l10n.commonDelete,
                     variant: AppButtonVariant.danger,
-                    onPressed: selection.selectedCount == 0 || submitting
+                    onPressed: _selection.selectedCount == 0 || submitting
                         ? null
                         : batchDelete,
                   ),
@@ -240,12 +256,12 @@ class MomentsContent extends HookConsumerWidget {
         : page;
 
     return AppPageRefreshScope(
-      onRefresh: () => _handleRefresh(context, ref),
+      onRefresh: _handleRefresh,
       child: pageWithSelectionBar,
     );
   }
 
-  Future<void> _handleRefresh(BuildContext context, WidgetRef ref) async {
+  Future<void> _handleRefresh() async {
     await Future.wait<void>([
       ref.read(momentsProvider.notifier).refresh(),
       ref.read(momentCollectionsOverviewProvider.notifier).refresh(),
@@ -254,16 +270,16 @@ class MomentsContent extends HookConsumerWidget {
 
   Widget _buildCollectionsSection(
     BuildContext context,
-    WidgetRef ref,
     AsyncValue<List<MomentCollectionDto>> collectionsAsync,
   ) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
     final collections = collectionsAsync.value ?? const <MomentCollectionDto>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (useMobileFilterDrawer) SizedBox(height: spacing.sm),
+        if (widget.useMobileFilterDrawer) SizedBox(height: spacing.sm),
         Row(
           children: [
             Text(
@@ -275,7 +291,7 @@ class MomentsContent extends HookConsumerWidget {
               key: Key('$keyPrefix-create-collection-button'),
               label: l10n.momentNewAction,
               size: AppTextButtonSize.small,
-              onPressed: () => _createCollection(context, ref),
+              onPressed: _createCollection,
             ),
             if (collections.isNotEmpty) ...[
               SizedBox(width: spacing.xs),
@@ -283,13 +299,13 @@ class MomentsContent extends HookConsumerWidget {
                 key: Key('$keyPrefix-view-all-collections-button'),
                 label: l10n.momentViewAll,
                 size: AppTextButtonSize.small,
-                onPressed: () => _openCollections(context),
+                onPressed: _openCollections,
               ),
             ],
           ],
         ),
         SizedBox(height: spacing.sm),
-        _buildCollectionsRow(context, ref, collectionsAsync, collections),
+        _buildCollectionsRow(context, collectionsAsync, collections),
         SizedBox(height: spacing.lg),
       ],
     );
@@ -297,11 +313,10 @@ class MomentsContent extends HookConsumerWidget {
 
   Widget _buildCollectionsRow(
     BuildContext context,
-    WidgetRef ref,
     AsyncValue<List<MomentCollectionDto>> collectionsAsync,
     List<MomentCollectionDto> collections,
   ) {
-    final isMobile = useMobileFilterDrawer;
+    final isMobile = widget.useMobileFilterDrawer;
     final spacing = context.appSpacing;
     final itemWidth = isMobile ? 168.0 : 210.0;
     final itemSpacing = isMobile ? spacing.sm : spacing.md;
@@ -330,7 +345,7 @@ class MomentsContent extends HookConsumerWidget {
       child: SizedBox(
         height: itemWidth * 9 / 16,
         child: ListView.separated(
-          key: Key('$keyPrefix-collections-row'),
+          key: Key('${widget.keyPrefix}-collections-row'),
           scrollDirection: Axis.horizontal,
           itemCount: display.length,
           separatorBuilder: (context, index) => SizedBox(width: itemSpacing),
@@ -340,7 +355,7 @@ class MomentsContent extends HookConsumerWidget {
               width: itemWidth,
               child: CollectionCard.moment(
                 collection: collection,
-                onTap: () => _openCollectionDetail(context, collection.id),
+                onTap: () => _openCollectionDetail(collection.id),
               ),
             );
           },
@@ -349,9 +364,9 @@ class MomentsContent extends HookConsumerWidget {
     );
   }
 
-  Future<void> _createCollection(BuildContext context, WidgetRef ref) async {
+  Future<void> _createCollection() async {
     final created = await showMomentCollectionEditor(context);
-    if (!context.mounted || created == null) {
+    if (!mounted || created == null) {
       return;
     }
     ref
@@ -366,35 +381,35 @@ class MomentsContent extends HookConsumerWidget {
   Widget _buildSelectionHeader(
     BuildContext context,
     List<MomentListItem> items, {
-    required SelectionController<int> selection,
     required VoidCallback onBatchAddToCollection,
     required VoidCallback onBatchDelete,
     required bool submitting,
   }) {
+    final keyPrefix = widget.keyPrefix;
     final ids = items.map((item) => item.pointId);
-    final allSelected = selection.isAllSelected(ids);
-    final hasSelection = selection.selectedCount > 0;
+    final allSelected = _selection.isAllSelected(ids);
+    final hasSelection = _selection.selectedCount > 0;
     final l10n = AppLocalizations.of(context);
-    if (useMobileFilterDrawer) {
+    if (widget.useMobileFilterDrawer) {
       return AppMobileSelectionHeader(
-        selectionLabel: l10n.momentSelectedCount(selection.selectedCount),
+        selectionLabel: l10n.momentSelectedCount(_selection.selectedCount),
         exitKey: Key('$keyPrefix-exit-selection-button'),
-        onExitSelection: selection.exitSelection,
+        onExitSelection: _selection.exitSelection,
         selectAllKey: Key('$keyPrefix-select-all-button'),
         selectAllTooltip: allSelected
             ? l10n.momentDeselectAll
             : l10n.momentSelectAll,
-        onToggleAll: () => selection.toggleSelectAll(ids),
+        onToggleAll: () => _selection.toggleSelectAll(ids),
       );
     }
     return AppGlassSelectionHeader(
-      selectionLabel: l10n.momentSelectedCount(selection.selectedCount),
+      selectionLabel: l10n.momentSelectedCount(_selection.selectedCount),
       selectAllLabel: allSelected
           ? l10n.momentDeselectAll
           : l10n.momentSelectAll,
       selectAllKey: Key('$keyPrefix-select-all-button'),
-      onToggleAll: () => selection.toggleSelectAll(ids),
-      onExitSelection: selection.exitSelection,
+      onToggleAll: () => _selection.toggleSelectAll(ids),
+      onExitSelection: _selection.exitSelection,
       exitKey: Key('$keyPrefix-exit-selection-button'),
       actions: <AppGlassSelectionAction>[
         AppGlassSelectionAction(
@@ -418,24 +433,13 @@ class MomentsContent extends HookConsumerWidget {
   /// 差别只在筛选面板的容器——桌面就地浮层，移动底部抽屉。
   Widget _buildHeader(
     BuildContext context,
-    WidgetRef ref,
-    ScrollController scrollController,
-    GlobalKey listHeaderKey,
     PagedViewSnapshot<MomentListItem> paged,
     MomentsFilter filter,
-    VoidCallback onEnterSelection,
   ) {
     final l10n = AppLocalizations.of(context);
-    if (!useMobileFilterDrawer) {
-      return _buildGlassHeader(
-        context,
-        ref,
-        scrollController,
-        listHeaderKey,
-        paged,
-        filter,
-        onEnterSelection,
-      );
+    final keyPrefix = widget.keyPrefix;
+    if (!widget.useMobileFilterDrawer) {
+      return _buildGlassHeader(context, paged, filter);
     }
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
@@ -451,22 +455,14 @@ class MomentsContent extends HookConsumerWidget {
           isActive:
               filter.kindFilter != MomentsFilter.initial.kindFilter ||
               filter.sortOrder != MomentsFilter.initial.sortOrder,
-          onPressed: () => unawaited(
-            _openFilterDrawer(
-              context,
-              ref,
-              scrollController,
-              listHeaderKey,
-              filter,
-            ),
-          ),
+          onPressed: () => unawaited(_openFilterDrawer(filter)),
         ),
         if (paged.items.isNotEmpty)
           AppGlassIconButton(
             key: Key('$keyPrefix-enter-selection-button'),
             tooltip: l10n.momentSelectAction,
             icon: Icons.check_circle_outline,
-            onPressed: onEnterSelection,
+            onPressed: _selection.enterSelection,
           ),
       ],
       filterUpdate: paged.filterUpdate,
@@ -478,26 +474,15 @@ class MomentsContent extends HookConsumerWidget {
 
   Widget _buildGlassHeader(
     BuildContext context,
-    WidgetRef ref,
-    ScrollController scrollController,
-    GlobalKey listHeaderKey,
     PagedViewSnapshot<MomentListItem> paged,
     MomentsFilter filter,
-    VoidCallback onEnterSelection,
   ) {
     final l10n = AppLocalizations.of(context);
-    void applyKind(MomentKindFilter next) => _applyFilter(
-      ref,
-      scrollController,
-      listHeaderKey,
-      (current) => current.copyWith(kindFilter: next),
-    );
-    void applySort(MomentSortOrder next) => _applyFilter(
-      ref,
-      scrollController,
-      listHeaderKey,
-      (current) => current.copyWith(sortOrder: next),
-    );
+    final keyPrefix = widget.keyPrefix;
+    void applyKind(MomentKindFilter next) =>
+        _applyFilter((current) => current.copyWith(kindFilter: next));
+    void applySort(MomentSortOrder next) =>
+        _applyFilter((current) => current.copyWith(sortOrder: next));
 
     return AppGlassListHeader(
       leading: AppGlassFilterPopover(
@@ -540,7 +525,7 @@ class MomentsContent extends HookConsumerWidget {
                 key: Key('$keyPrefix-enter-selection-button'),
                 icon: Icons.check_circle_outline,
                 label: l10n.momentSelectAction,
-                onTap: onEnterSelection,
+                onTap: _selection.enterSelection,
               ),
           ],
         ),
@@ -563,57 +548,36 @@ class MomentsContent extends HookConsumerWidget {
     );
   }
 
-  Future<void> _openFilterDrawer(
-    BuildContext context,
-    WidgetRef ref,
-    ScrollController scrollController,
-    GlobalKey listHeaderKey,
-    MomentsFilter filter,
-  ) async {
+  Future<void> _openFilterDrawer(MomentsFilter filter) async {
     await showMobileMomentFilterDrawer(
       context,
       kindFilter: filter.kindFilter,
       sortOrder: filter.sortOrder,
-      keyPrefix: keyPrefix,
-      onKindChanged: (next) => _applyFilter(
-        ref,
-        scrollController,
-        listHeaderKey,
-        (current) => current.copyWith(kindFilter: next),
-      ),
-      onSortChanged: (next) => _applyFilter(
-        ref,
-        scrollController,
-        listHeaderKey,
-        (current) => current.copyWith(sortOrder: next),
-      ),
+      keyPrefix: widget.keyPrefix,
+      onKindChanged: (next) =>
+          _applyFilter((current) => current.copyWith(kindFilter: next)),
+      onSortChanged: (next) =>
+          _applyFilter((current) => current.copyWith(sortOrder: next)),
     );
   }
 
-  void _applyFilter(
-    WidgetRef ref,
-    ScrollController scrollController,
-    GlobalKey listHeaderKey,
-    MomentsFilter Function(MomentsFilter current) update,
-  ) {
+  void _applyFilter(MomentsFilter Function(MomentsFilter current) update) {
     final notifier = ref.read(momentsProvider.notifier);
     final next = update(notifier.filter);
     // 同值去重在这里做（applyFilterState 内部也会短路），避免同值时误 jumpTo(0)。
     if (next == notifier.filter) {
       return;
     }
-    if (scrollController.hasClients) {
-      AppPinnedListHeader.scrollToStart(listHeaderKey, scrollController);
+    if (_scrollController.hasClients) {
+      AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
     }
     unawaited(notifier.applyFilterState(next));
   }
 
   Widget _buildBody(
     BuildContext context,
-    WidgetRef ref,
-    PagedViewSnapshot<MomentListItem> paged, {
-    required SelectionController<int> selection,
-  }) {
+    PagedViewSnapshot<MomentListItem> paged,
+  ) {
     final isLoading = paged.isInitialLoading;
     final l10n = AppLocalizations.of(context);
     if (!isLoading && paged.initialError != null && paged.items.isEmpty) {
@@ -640,42 +604,40 @@ class MomentsContent extends HookConsumerWidget {
       enabled: isLoading,
       child: MomentSliver(
         items: items,
-        onItemTap: (item) => selection.tapHandler(
+        onItemTap: (item) => _selection.tapHandler(
           item.pointId,
-          () => _openMomentPreview(context, ref, item),
+          () => _openMomentPreview(item),
         )(),
         onItemPlay: (item) => unawaited(
           playMomentItem(
             context: context,
             item: item,
-            fallbackPath: previewFallbackPath,
+            fallbackPath: widget.previewFallbackPath,
           ),
         ),
         onItemOpenMovie: (item) => openMomentSourceMovie(
           context: context,
           item: item,
-          fallbackPath: previewFallbackPath,
+          fallbackPath: widget.previewFallbackPath,
         ),
         onItemAddToCollection: (item) =>
             unawaited(addMomentItemToCollection(context, item: item)),
-        onItemDelete: (item) => unawaited(_deleteItem(context, ref, item)),
-        selectionMode: selection.active,
-        isSelected: (item) => selection.isSelected(item.pointId),
-        onSelectedChanged: (item) => selection.handleSelectionTap(item.pointId),
-        onLongPress: useMobileFilterDrawer && !selection.active
-            ? (item) => selection.longPressHandler(item.pointId)()
+        onItemDelete: (item) => unawaited(_deleteItem(item)),
+        selectionMode: _selection.active,
+        isSelected: (item) => _selection.isSelected(item.pointId),
+        onSelectedChanged: (item) =>
+            _selection.handleSelectionTap(item.pointId),
+        onLongPress: widget.useMobileFilterDrawer && !_selection.active
+            ? (item) => _selection.longPressHandler(item.pointId)()
             : null,
       ),
     );
   }
 
   /// 卡片悬停「删除」：删除时刻标记本体（确认后硬删并刷新列表）。
-  Future<void> _deleteItem(
-    BuildContext context,
-    WidgetRef ref,
-    MomentListItem item,
-  ) async {
+  Future<void> _deleteItem(MomentListItem item) async {
     final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.momentDeleteTitle,
@@ -687,18 +649,18 @@ class MomentsContent extends HookConsumerWidget {
       dialogKey: Key('$keyPrefix-delete-dialog'),
       confirmKey: Key('$keyPrefix-delete-confirm-button'),
     );
-    if (!context.mounted || !confirmed) {
+    if (!mounted || !confirmed) {
       return;
     }
     try {
       await ref.read(mediaApiProvider).deleteMediaPoint(pointId: item.pointId);
-      if (!context.mounted) {
+      if (!mounted) {
         return;
       }
-      unawaited(_refreshAfterPointDelete(ref));
+      unawaited(_refreshAfterPointDelete());
       showToast(l10n.momentDeletedToast, tone: AppToastTone.success);
     } catch (error) {
-      if (!context.mounted) {
+      if (!mounted) {
         return;
       }
       showToast(
@@ -712,32 +674,23 @@ class MomentsContent extends HookConsumerWidget {
     }
   }
 
-  Future<void> _openMomentPreview(
-    BuildContext context,
-    WidgetRef ref,
-    MomentListItem item,
-  ) {
+  Future<void> _openMomentPreview(MomentListItem item) {
     return showMomentPreviewFlow(
       context: context,
       item: item,
-      fallbackPath: previewFallbackPath,
-      drawerKey: previewDrawerKey,
-      onPointRemoved: () => unawaited(_refreshAfterPointDelete(ref)),
+      fallbackPath: widget.previewFallbackPath,
+      drawerKey: widget.previewDrawerKey,
+      onPointRemoved: () => unawaited(_refreshAfterPointDelete()),
     );
   }
 
-  Future<void> _batchAddToCollection(
-    BuildContext context,
-    WidgetRef ref,
-    List<MomentListItem> items,
-    SelectionController<int> selection,
-  ) async {
+  Future<void> _batchAddToCollection(List<MomentListItem> items) async {
     final selected = items
-        .where((item) => selection.isSelected(item.pointId))
+        .where((item) => _selection.isSelected(item.pointId))
         .toList(growable: false);
     if (selected.isEmpty) return;
     final target = await showPickMomentCollectionDialog(context);
-    if (!context.mounted || target == null) return;
+    if (!mounted || target == null) return;
     final submitted = await submitBatchOperation(
       context,
       ref,
@@ -745,21 +698,17 @@ class MomentsContent extends HookConsumerWidget {
       targetCollectionId: target.id,
       ids: selected.map((item) => item.pointId).toList(growable: false),
     );
-    if (!context.mounted) return;
-    if (submitted) selection.exitSelection();
+    if (!mounted) return;
+    if (submitted) _selection.exitSelection();
   }
 
-  Future<void> _batchDelete(
-    BuildContext context,
-    WidgetRef ref,
-    List<MomentListItem> items,
-    SelectionController<int> selection,
-  ) async {
+  Future<void> _batchDelete(List<MomentListItem> items) async {
     final selected = items
-        .where((item) => selection.isSelected(item.pointId))
+        .where((item) => _selection.isSelected(item.pointId))
         .toList(growable: false);
     if (selected.isEmpty) return;
     final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.momentDeleteTitle,
@@ -769,18 +718,18 @@ class MomentsContent extends HookConsumerWidget {
       dialogKey: Key('$keyPrefix-batch-delete-dialog'),
       confirmKey: Key('$keyPrefix-batch-delete-confirm-button'),
     );
-    if (!context.mounted || !confirmed) return;
+    if (!mounted || !confirmed) return;
     final submitted = await submitBatchOperation(
       context,
       ref,
       operation: BatchOperationType.mediaPointDelete,
       ids: selected.map((item) => item.pointId).toList(growable: false),
     );
-    if (!context.mounted) return;
-    if (submitted) selection.exitSelection();
+    if (!mounted) return;
+    if (submitted) _selection.exitSelection();
   }
 
-  Future<void> _refreshAfterPointDelete(WidgetRef ref) async {
+  Future<void> _refreshAfterPointDelete() async {
     await ref.read(momentsProvider.notifier).reload();
     await ref.read(momentCollectionsOverviewProvider.notifier).refresh();
   }

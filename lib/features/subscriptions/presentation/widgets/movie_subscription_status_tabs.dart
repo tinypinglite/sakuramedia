@@ -1,6 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status_counts_dto.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_subscription_manager_provider.dart';
@@ -47,41 +46,59 @@ String _labelOf(AppLocalizations l10n, MovieSubscriptionStatus? status) {
 ///
 /// 计数来自独立的 [movieSubscriptionStatusCountsProvider]——它挂了就退化成没有数字
 /// 的纯文字签，列表照常可用。
-class MovieSubscriptionStatusTabs extends HookConsumerWidget {
+class MovieSubscriptionStatusTabs extends ConsumerStatefulWidget {
   const MovieSubscriptionStatusTabs({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final activeStatus = ref.watch(movieSubscriptionStatusSelectionProvider);
+  ConsumerState<MovieSubscriptionStatusTabs> createState() =>
+      _MovieSubscriptionStatusTabsState();
+}
+
+class _MovieSubscriptionStatusTabsState
+    extends ConsumerState<MovieSubscriptionStatusTabs>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  int _indexOf(MovieSubscriptionStatus? status) {
+    final index = kMovieSubscriptionStatusTabs.indexOf(status);
+    return index >= 0 ? index : 0;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(
+      length: kMovieSubscriptionStatusTabs.length,
+      initialIndex: _indexOf(
+        ref.read(movieSubscriptionStatusSelectionProvider),
+      ),
+      vsync: this,
+    );
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 分段签是状态的唯一入口，但筛选状态归 provider——别的路径改了 status（深链、
+    // 未来的「去看已放弃」引导按钮）时把指示器拨过去。
+    ref.listen(movieSubscriptionStatusSelectionProvider, (_, next) {
+      final selectedIndex = _indexOf(next);
+      if (_tabController.index != selectedIndex) {
+        _tabController.index = selectedIndex;
+      }
+    });
     final counts =
         ref.watch(movieSubscriptionStatusCountsProvider).value ??
         MovieSubscriptionStatusCountsDto.empty;
 
-    final activeIndex = kMovieSubscriptionStatusTabs.indexOf(activeStatus);
-    final selectedIndex = activeIndex >= 0 ? activeIndex : 0;
-    final tabTickerProvider = useSingleTickerProvider();
-    final tabController = useMemoized(
-      () => TabController(
-        length: kMovieSubscriptionStatusTabs.length,
-        initialIndex: selectedIndex,
-        vsync: tabTickerProvider,
-      ),
-      [tabTickerProvider],
-    );
-    useEffect(() => tabController.dispose, [tabController]);
-
-    // 分段签是状态的唯一入口，但筛选状态归 provider——别的路径改了 status（深链、
-    // 未来的「去看已放弃」引导按钮）时把指示器拨过去。
-    useEffect(() {
-      if (tabController.index != selectedIndex) {
-        tabController.index = selectedIndex;
-      }
-      return null;
-    }, <Object?>[tabController, selectedIndex]);
-
     return AppTabBar(
       key: const Key('movie-subscriptions-status-tabs'),
-      controller: tabController,
+      controller: _tabController,
       onTap: (index) {
         final status = kMovieSubscriptionStatusTabs[index];
         ref

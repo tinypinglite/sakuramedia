@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_review_dto.dart';
@@ -101,7 +100,6 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
 
   bool _isDisposed = false;
   int _contentGeneration = 0;
-  KeepAliveLink? _cacheLink;
   late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();
 
   @override
@@ -109,14 +107,9 @@ class MovieDetailReview extends Notifier<MovieDetailReviewState> {
     ref.onDispose(() {
       _isDisposed = true;
       _filterRequests.dispose();
-      _cacheLink?.close();
-      _cacheLink = null;
     });
-    _cacheLink ??= ref.keepAlive();
     return MovieDetailReviewState.initial;
   }
-
-  KeepAliveLink? get cacheLink => _cacheLink;
 
   Future<void> loadInitial() async {
     if (_isDisposed || state.isInitialLoading) return;

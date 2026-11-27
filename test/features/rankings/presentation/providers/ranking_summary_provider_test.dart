@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
@@ -382,7 +381,7 @@ void main() {
     );
   });
 
-  test('desktop/mobile family 与页面缓存生命周期隔离', () async {
+  test('desktop/mobile family 状态隔离', () async {
     const desktop = RankingSummaryScope.desktop();
     const mobile = RankingSummaryScope.mobile();
     await prime(desktop, items: <Map<String, dynamic>>[_rankedMovie(1)]);
@@ -407,14 +406,6 @@ void main() {
           .movieNumber,
       'ABC-002',
     );
-
-    final cache = RiverpodPageCache();
-    addTearDown(cache.dispose);
-    final link = container
-        .read(rankingSummaryProvider(desktop).notifier)
-        .cacheLink;
-    expect(link, isNotNull);
-    cache.obtain(key: desktop.cacheKey, resolveLinks: () => [link!]);
   });
 
   test('withoutStatsFeatures 清空热度排序和范围', () {

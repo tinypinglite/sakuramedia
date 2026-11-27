@@ -1,11 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/presentation/actions/media_row_action_flow.dart';
@@ -96,7 +95,7 @@ Widget _buildMediaSortMenuButton(
   );
 }
 
-class MediaListSection extends HookConsumerWidget {
+class MediaListSection extends StatefulWidget {
   const MediaListSection({
     super.key,
     required this.scrollController,
@@ -176,33 +175,63 @@ class MediaListSection extends HookConsumerWidget {
   final Future<void> Function(MediaListItemDto item)? onEditTags;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    useListenable(selection);
-    final searchExpanded = useState(false);
+  State<MediaListSection> createState() => _MediaListSectionState();
+}
+
+class _MediaListSectionState extends State<MediaListSection> {
+  bool _searchExpanded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.selection.addListener(_onSelectionChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant MediaListSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selection != widget.selection) {
+      oldWidget.selection.removeListener(_onSelectionChanged);
+      widget.selection.addListener(_onSelectionChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.selection.removeListener(_onSelectionChanged);
+    super.dispose();
+  }
+
+  void _onSelectionChanged() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final keyPrefix = widget.keyPrefix;
+    final mobile = widget.mobile;
+    final selection = widget.selection;
     final scrollView = CustomScrollView(
       key: Key('$keyPrefix-list-scroll-view'),
-      controller: scrollController,
+      controller: widget.scrollController,
       slivers: [
         _MediaListBodySliver(
           keyPrefix: keyPrefix,
           mobile: mobile,
           selection: selection,
-          onOpenMovieDetail: onOpenMovieDetail,
-          isDeleting: isDeleting,
-          isTransferring: isTransferring,
-          isResettingThumbnails: isResettingThumbnails,
-          onDeleteItem: onDeleteItem,
-          deletingItemId: deletingItemId,
-          onTransferItem: onTransferItem,
-          transferringItemId: transferringItemId,
-          onRetryThumbnails: onRetryThumbnails,
-          retryingThumbnailMediaId: retryingThumbnailMediaId,
-          onOpenRowActions: onOpenRowActions,
-          onEditTags: onEditTags,
+          onOpenMovieDetail: widget.onOpenMovieDetail,
+          isDeleting: widget.isDeleting,
+          isTransferring: widget.isTransferring,
+          isResettingThumbnails: widget.isResettingThumbnails,
+          onDeleteItem: widget.onDeleteItem,
+          deletingItemId: widget.deletingItemId,
+          onTransferItem: widget.onTransferItem,
+          transferringItemId: widget.transferringItemId,
+          onRetryThumbnails: widget.onRetryThumbnails,
+          retryingThumbnailMediaId: widget.retryingThumbnailMediaId,
+          onOpenRowActions: widget.onOpenRowActions,
+          onEditTags: widget.onEditTags,
         ),
         // loadMore 的 loading / 失败提示独立订阅：翻页状态翻转只重建这个
         // footer，不重建上面的列表本体。
-        // 页脚独立订阅 loadMore 状态：翻页 loading/失败翻转只重建它。
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) => ref.watch(
             mediaBrowseProvider.select(
@@ -225,16 +254,16 @@ class MediaListSection extends HookConsumerWidget {
             keyPrefix: keyPrefix,
             mobile: mobile,
             selection: selection,
-            isDeleting: isDeleting,
-            isTransferring: isTransferring,
-            onBatchDelete: onBatchDelete,
-            onBatchTransfer: onBatchTransfer,
-            isResettingThumbnails: isResettingThumbnails,
-            onBatchResetThumbnails: onBatchResetThumbnails,
-            onRefresh: onRefresh,
-            searchExpanded: searchExpanded.value,
+            isDeleting: widget.isDeleting,
+            isTransferring: widget.isTransferring,
+            onBatchDelete: widget.onBatchDelete,
+            onBatchTransfer: widget.onBatchTransfer,
+            isResettingThumbnails: widget.isResettingThumbnails,
+            onBatchResetThumbnails: widget.onBatchResetThumbnails,
+            onRefresh: widget.onRefresh,
+            searchExpanded: _searchExpanded,
             onToggleSearchExpanded: () =>
-                searchExpanded.value = !searchExpanded.value,
+                setState(() => _searchExpanded = !_searchExpanded),
           ),
           headerBottomSpacing: context.appSpacing.lg,
           child: AppFilterResultLoadingOverlay(
@@ -257,12 +286,12 @@ class MediaListSection extends HookConsumerWidget {
           _MediaMobileSelectionBar(
             keyPrefix: keyPrefix,
             selection: selection,
-            isDeleting: isDeleting,
-            isTransferring: isTransferring,
-            isResettingThumbnails: isResettingThumbnails,
-            onBatchDelete: onBatchDelete,
-            onBatchTransfer: onBatchTransfer,
-            onBatchResetThumbnails: onBatchResetThumbnails,
+            isDeleting: widget.isDeleting,
+            isTransferring: widget.isTransferring,
+            isResettingThumbnails: widget.isResettingThumbnails,
+            onBatchDelete: widget.onBatchDelete,
+            onBatchTransfer: widget.onBatchTransfer,
+            onBatchResetThumbnails: widget.onBatchResetThumbnails,
           ),
         ],
       );
@@ -579,21 +608,6 @@ class _MediaListHeader extends ConsumerWidget {
           ),
       ],
     );
-    final desktopSearchToggle = AppGlassIconButton(
-      key: Key('$keyPrefix-search-toggle'),
-      tooltip: searchExpanded
-          ? l10n.mediaListCollapseSearchTooltip
-          : l10n.mediaListSearchFileNameTooltip,
-      semanticLabel: searchExpanded
-          ? l10n.mediaListCollapseSearchTooltip
-          : l10n.mediaListSearchFileNameTooltip,
-      icon: searchExpanded ? Icons.close_rounded : Icons.search_rounded,
-      foregroundColor: searchExpanded || filter.hasSearch
-          ? Theme.of(context).colorScheme.primary
-          : null,
-      onPressed: onToggleSearchExpanded,
-    );
-
     if (searchExpanded) {
       return AppGlassListHeader(
         leading: desktopFilterPopover,
@@ -602,7 +616,7 @@ class _MediaListHeader extends ConsumerWidget {
           children: <Widget>[
             SizedBox(width: 360, child: searchField),
             SizedBox(width: context.appSpacing.sm),
-            desktopSearchToggle,
+            searchToggle,
           ],
         ),
         filterUpdate: filterUpdate,
@@ -630,7 +644,7 @@ class _MediaListHeader extends ConsumerWidget {
                 : () => unawaited((onRefresh ?? () => _defaultRefresh(ref))()),
           ),
           SizedBox(width: context.appSpacing.xs),
-          desktopSearchToggle,
+          searchToggle,
         ],
       ),
       filterUpdate: filterUpdate,

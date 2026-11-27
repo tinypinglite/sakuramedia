@@ -16,9 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart' show HookConsumerWidget;
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_list_item_dto.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status.dart';
@@ -41,7 +39,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/use_selection_controller.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
@@ -110,7 +107,7 @@ List<MovieSubscriptionListItemDto> _movieSubscriptionListItemPlaceholders({
   );
 }
 
-class MovieSubscriptionListSection extends HookConsumerWidget {
+class MovieSubscriptionListSection extends ConsumerStatefulWidget {
   const MovieSubscriptionListSection({
     super.key,
     required this.onOpenMovie,
@@ -131,11 +128,26 @@ class MovieSubscriptionListSection extends HookConsumerWidget {
   final ScrollController? scrollController;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final managerProvider = movieSubscriptionManagerProvider(
-      ref.watch(movieSubscriptionStatusSelectionProvider),
-    );
-    final selection = useSelectionController<String>(
+  ConsumerState<MovieSubscriptionListSection> createState() =>
+      _MovieSubscriptionListSectionState();
+}
+
+class _MovieSubscriptionListSectionState
+    extends ConsumerState<MovieSubscriptionListSection> {
+  late final SelectionController<String> _selection;
+  ScrollController? _ownedScrollController;
+  // 移动端删除下载任务 / 重新导入的 loading：顶栏（退出 / 全选）和贴底操作条要同步禁用。
+  bool _batchDeleting = false;
+  bool _batchImporting = false;
+
+  ScrollController get _scrollController =>
+      widget.scrollController ??
+      (_ownedScrollController ??= ScrollController());
+
+  @override
+  void initState() {
+    super.initState();
+    _selection = SelectionController<String>(
       orderedIds: () {
         final status = ref.read(movieSubscriptionStatusSelectionProvider);
         final state = ref.read(movieSubscriptionManagerProvider(status)).value;
@@ -145,20 +157,33 @@ class MovieSubscriptionListSection extends HookConsumerWidget {
                 .toList(growable: false) ??
             const <String>[];
       },
+    )..addListener(_onSelectionChanged);
+  }
+
+  @override
+  void dispose() {
+    _selection.removeListener(_onSelectionChanged);
+    _selection.dispose();
+    _ownedScrollController?.dispose();
+    super.dispose();
+  }
+
+  void _onSelectionChanged() => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = widget.mobile;
+    final managerProvider = movieSubscriptionManagerProvider(
+      ref.watch(movieSubscriptionStatusSelectionProvider),
     );
-    useListenable(selection);
     final spacing = context.appSpacing;
-    final ownedScrollController = useScrollController();
-    final effectiveScrollController = scrollController ?? ownedScrollController;
-    // 移动端删除下载任务 / 重新导入的 loading：顶栏（退出 / 全选）和贴底操作条要同步禁用。
-    final batchDeleting = useState(false);
-    final batchImporting = useState(false);
+    final effectiveScrollController = _scrollController;
     ref.listen(managerProvider.select((value) => value.value?.filter), (
       previous,
       next,
     ) {
       if (previous != null && next != null && previous != next) {
-        selection.exitSelection();
+        _selection.exitSelection();
         if (effectiveScrollController.hasClients) {
           unawaited(
             effectiveScrollController.animateTo(
@@ -181,11 +206,11 @@ class MovieSubscriptionListSection extends HookConsumerWidget {
     final resultView = AppFixedHeaderLayout(
       header: _ListHeader(
         mobile: mobile,
-        selection: selection,
-        batchDeleting: batchDeleting.value,
-        onDeletingChanged: (value) => batchDeleting.value = value,
-        batchImporting: batchImporting.value,
-        onImportingChanged: (value) => batchImporting.value = value,
+        selection: _selection,
+        batchDeleting: _batchDeleting,
+        onDeletingChanged: (value) => setState(() => _batchDeleting = value),
+        batchImporting: _batchImporting,
+        onImportingChanged: (value) => setState(() => _batchImporting = value),
       ),
       headerBottomSpacing: context.appSpacing.lg,
       child: AppFilterResultLoadingOverlay(
@@ -207,10 +232,10 @@ class MovieSubscriptionListSection extends HookConsumerWidget {
               ),
               SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
               _ListBodySliver(
-                onOpenMovie: onOpenMovie,
-                onOpenDownloads: onOpenDownloads,
+                onOpenMovie: widget.onOpenMovie,
+                onOpenDownloads: widget.onOpenDownloads,
                 mobile: mobile,
-                selection: selection,
+                selection: _selection,
               ),
               // loadMore 的 loading / 失败提示独立订阅：翻页状态翻转只重建这个
               // footer，不重建上面的列表本体。
@@ -229,18 +254,18 @@ class MovieSubscriptionListSection extends HookConsumerWidget {
         ),
       ),
     );
-    if (!mobile) return resultView;
-    if (!selection.active) return resultView;
+    if (!mobile || !_selection.active) return resultView;
     return Column(
       children: [
         Expanded(child: resultView),
         _MobileSelectionBar(
           state: ref.read(managerProvider).value,
-          selection: selection,
-          deleting: batchDeleting.value,
-          onDeletingChanged: (value) => batchDeleting.value = value,
-          importing: batchImporting.value,
-          onImportingChanged: (value) => batchImporting.value = value,
+          selection: _selection,
+          deleting: _batchDeleting,
+          onDeletingChanged: (value) => setState(() => _batchDeleting = value),
+          importing: _batchImporting,
+          onImportingChanged: (value) =>
+              setState(() => _batchImporting = value),
         ),
       ],
     );
@@ -997,7 +1022,7 @@ class _EmptyState extends ConsumerWidget {
 }
 
 /// 单行的订阅者：只 watch 自己的选中 / pending 态，避免整表重建。
-class _RowConsumer extends HookConsumerWidget {
+class _RowConsumer extends ConsumerStatefulWidget {
   const _RowConsumer({
     required this.item,
     required this.onOpenMovie,
@@ -1013,7 +1038,145 @@ class _RowConsumer extends HookConsumerWidget {
   final SelectionController<String> selection;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RowConsumer> createState() => _RowConsumerState();
+}
+
+class _RowConsumerState extends ConsumerState<_RowConsumer> {
+  bool _deleting = false;
+  bool _retriggering = false;
+
+  void _openFiles(DownloadTaskDto task) {
+    unawaited(
+      showDownloadTaskFilesDialog(
+        context: context,
+        taskId: task.id,
+        movieNumber: widget.item.movieNumber,
+        title: widget.item.title,
+      ),
+    );
+  }
+
+  Future<void> _retriggerImport(DownloadTaskDto task) async {
+    if (_retriggering) return;
+    final managerProvider = movieSubscriptionManagerProvider(
+      ref.read(movieSubscriptionStatusSelectionProvider),
+    );
+    setState(() => _retriggering = true);
+    try {
+      await ref.read(downloadsApiProvider).triggerDownloadTaskImport(task.id);
+      if (!mounted) return;
+      showToast(
+        AppLocalizations.of(context).subscriptionImportTaskSubmitted,
+        tone: AppToastTone.success,
+      );
+      ref.invalidate(downloadTaskCenterProvider);
+      await ref.read(managerProvider.notifier).refresh();
+    } catch (error) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        showToast(
+          apiErrorMessage(
+            error,
+            fallback: l10n.subscriptionImportSubmitFailed,
+            l10n: l10n,
+          ),
+          tone: AppToastTone.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _retriggering = false);
+    }
+  }
+
+  Future<void> _deleteDownloads() async {
+    final tasksProvider = movieDownloadTasksProvider(widget.item.movieNumber);
+    final managerProvider = movieSubscriptionManagerProvider(
+      ref.read(movieSubscriptionStatusSelectionProvider),
+    );
+    setState(() => _deleting = true);
+    try {
+      final currentTasks = await ref.refresh(tasksProvider.future);
+      if (!mounted) return;
+      if (currentTasks.isEmpty) {
+        showToast(
+          AppLocalizations.of(context).subscriptionDownloadTaskMissing,
+          tone: AppToastTone.warning,
+        );
+        await ref.read(managerProvider.notifier).refresh();
+        return;
+      }
+      setState(() => _deleting = false);
+      final deleteFiles = await showDownloadTaskDeleteDialog(
+        context,
+        tasks: currentTasks,
+      );
+      if (!mounted || deleteFiles == null) return;
+      await submitBatchOperation(
+        context,
+        ref,
+        operation: BatchOperationType.downloadTaskDelete,
+        ids: currentTasks.map((task) => task.id).toList(growable: false),
+        deleteFiles: deleteFiles,
+      );
+    } catch (error) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        showToast(
+          apiErrorMessage(
+            error,
+            fallback: l10n.subscriptionDownloadTasksLoadFailed,
+            l10n: l10n,
+          ),
+          tone: AppToastTone.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
+
+  void _searchMagnet() {
+    showMovieMagnetSearchDialog(
+      context: context,
+      movieNumber: widget.item.movieNumber,
+    );
+  }
+
+  // 移动端「更多」：先弹底部操作表，再把选中的动作派发到现有实现。
+  Future<void> _openActions({
+    required bool hasDownloads,
+    required DownloadTaskDto? completedTask,
+    required DownloadTaskDto? retriggerTask,
+  }) async {
+    final action = await showMovieSubscriptionRowActions(
+      context: context,
+      movieNumber: widget.item.movieNumber,
+      movieTitle: widget.item.title,
+      hasDownloads: hasDownloads,
+      hasFiles: completedTask != null,
+      canRetriggerImport: retriggerTask != null,
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case MovieSubscriptionRowAction.openDownloads:
+        widget.onOpenDownloads(context, widget.item.movieNumber);
+      case MovieSubscriptionRowAction.viewFiles:
+        if (completedTask != null) _openFiles(completedTask);
+      case MovieSubscriptionRowAction.retriggerImport:
+        if (retriggerTask != null) await _retriggerImport(retriggerTask);
+      case MovieSubscriptionRowAction.searchMagnet:
+        _searchMagnet();
+      case MovieSubscriptionRowAction.deleteDownloads:
+        await _deleteDownloads();
+      case MovieSubscriptionRowAction.unsubscribe:
+        await _unsubscribeRow(context, ref, widget.item.movieNumber);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final selection = widget.selection;
     final managerProvider = movieSubscriptionManagerProvider(
       ref.watch(movieSubscriptionStatusSelectionProvider),
     );
@@ -1024,11 +1187,8 @@ class _RowConsumer extends HookConsumerWidget {
         (asyncState) => asyncState.value?.isPending(item.movieNumber) ?? false,
       ),
     );
-    final notifier = ref.read(managerProvider.notifier);
-    final deleting = useState(false);
-    final retriggering = useState(false);
-    final tasksProvider = movieDownloadTasksProvider(item.movieNumber);
-    final tasks = ref.watch(tasksProvider).value;
+    final tasks = ref.watch(movieDownloadTasksProvider(item.movieNumber)).value;
+    final hasDownloads = tasks != null && tasks.isNotEmpty;
     // 重复下载可能留下多个已完成任务；列表按创建时间倒序，取最新一个看文件。
     final completedTask = tasks
         ?.where((task) => task.state == 'completed')
@@ -1038,147 +1198,35 @@ class _RowConsumer extends HookConsumerWidget {
         ?.where((task) => task.canRetriggerImport)
         .firstOrNull;
 
-    void openFiles() {
-      final task = completedTask!;
-      unawaited(
-        showDownloadTaskFilesDialog(
-          context: context,
-          taskId: task.id,
-          movieNumber: item.movieNumber,
-          title: item.title,
-        ),
-      );
-    }
-
-    Future<void> retriggerImport() async {
-      if (retriggering.value) return;
-      final task = retriggerTask!;
-      retriggering.value = true;
-      try {
-        await ref.read(downloadsApiProvider).triggerDownloadTaskImport(task.id);
-        if (!context.mounted) return;
-        showToast(
-          AppLocalizations.of(context).subscriptionImportTaskSubmitted,
-          tone: AppToastTone.success,
-        );
-        ref.invalidate(downloadTaskCenterProvider);
-        await notifier.refresh();
-      } catch (error) {
-        if (context.mounted) {
-          final l10n = AppLocalizations.of(context);
-          showToast(
-            apiErrorMessage(
-              error,
-              fallback: l10n.subscriptionImportSubmitFailed,
-              l10n: l10n,
-            ),
-            tone: AppToastTone.error,
-          );
-        }
-      } finally {
-        if (context.mounted) retriggering.value = false;
-      }
-    }
-
-    Future<void> deleteDownloads() async {
-      deleting.value = true;
-      try {
-        final currentTasks = await ref.refresh(tasksProvider.future);
-        if (!context.mounted) return;
-        if (currentTasks.isEmpty) {
-          showToast(
-            AppLocalizations.of(context).subscriptionDownloadTaskMissing,
-            tone: AppToastTone.warning,
-          );
-          await notifier.refresh();
-          return;
-        }
-        deleting.value = false;
-        final deleteFiles = await showDownloadTaskDeleteDialog(
-          context,
-          tasks: currentTasks,
-        );
-        if (!context.mounted || deleteFiles == null) return;
-        await submitBatchOperation(
-          context,
-          ref,
-          operation: BatchOperationType.downloadTaskDelete,
-          ids: currentTasks.map((task) => task.id).toList(growable: false),
-          deleteFiles: deleteFiles,
-        );
-      } catch (error) {
-        if (context.mounted) {
-          showToast(
-            apiErrorMessage(
-              error,
-              fallback: AppLocalizations.of(
-                context,
-              ).subscriptionDownloadTasksLoadFailed,
-              l10n: AppLocalizations.of(context),
-            ),
-            tone: AppToastTone.error,
-          );
-        }
-      } finally {
-        if (context.mounted) deleting.value = false;
-      }
-    }
-
-    void searchMagnet() {
-      showMovieMagnetSearchDialog(
-        context: context,
-        movieNumber: item.movieNumber,
-      );
-    }
-
-    // 移动端「更多」：先弹底部操作表，再把选中的动作派发到现有实现。
-    Future<void> openActions() async {
-      final action = await showMovieSubscriptionRowActions(
-        context: context,
-        movieNumber: item.movieNumber,
-        movieTitle: item.title,
-        hasDownloads: tasks?.isNotEmpty == true,
-        hasFiles: completedTask != null,
-        canRetriggerImport: retriggerTask != null,
-      );
-      if (!context.mounted || action == null) return;
-      switch (action) {
-        case MovieSubscriptionRowAction.openDownloads:
-          onOpenDownloads(context, item.movieNumber);
-        case MovieSubscriptionRowAction.viewFiles:
-          openFiles();
-        case MovieSubscriptionRowAction.retriggerImport:
-          await retriggerImport();
-        case MovieSubscriptionRowAction.searchMagnet:
-          searchMagnet();
-        case MovieSubscriptionRowAction.deleteDownloads:
-          await deleteDownloads();
-        case MovieSubscriptionRowAction.unsubscribe:
-          await _unsubscribeRow(context, ref, item.movieNumber);
-      }
-    }
-
     return MovieSubscriptionRow(
       item: item,
-      mobile: mobile,
+      mobile: widget.mobile,
       selectionMode: selectionMode,
       isSelected: isSelected,
-      isPending: isPending || deleting.value,
+      isPending: isPending || _deleting,
       onTap: selection.tapHandler(
         item.movieNumber,
-        () => onOpenMovie(context, item.movieNumber),
+        () => widget.onOpenMovie(context, item.movieNumber),
       ),
-      onOpenDownloads: tasks?.isNotEmpty == true
-          ? () => onOpenDownloads(context, item.movieNumber)
+      onOpenDownloads: hasDownloads
+          ? () => widget.onOpenDownloads(context, item.movieNumber)
           : null,
-      onViewFiles: completedTask == null ? null : openFiles,
-      onRetriggerImport: retriggerTask == null ? null : retriggerImport,
-      isRetriggering: retriggering.value,
-      onOpenActions: () => unawaited(openActions()),
-      onSearchMagnet: searchMagnet,
-      onDeleteDownloads: tasks == null || tasks.isEmpty
+      onViewFiles: completedTask == null
           ? null
-          : deleteDownloads,
+          : () => _openFiles(completedTask),
+      onRetriggerImport: retriggerTask == null
+          ? null
+          : () => _retriggerImport(retriggerTask),
+      isRetriggering: _retriggering,
+      onOpenActions: () => unawaited(
+        _openActions(
+          hasDownloads: hasDownloads,
+          completedTask: completedTask,
+          retriggerTask: retriggerTask,
+        ),
+      ),
+      onSearchMagnet: _searchMagnet,
+      onDeleteDownloads: hasDownloads ? _deleteDownloads : null,
       onUnsubscribe: () =>
           unawaited(_unsubscribeRow(context, ref, item.movieNumber)),
     );

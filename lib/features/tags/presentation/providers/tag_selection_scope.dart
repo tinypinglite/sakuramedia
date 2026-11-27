@@ -3,13 +3,11 @@ import 'package:sakuramedia/features/movies/presentation/controllers/listing/mov
 
 /// 标签页选择区的 family 身份。
 ///
-/// 根页面沿用旧缓存 key；从影片详情跳入的预选标签页保留独立、离开即释放的
-/// 生命周期，避免将其临时选择覆盖一级入口。
+/// 根页面与从影片详情跳入的预选标签页使用不同 [instanceKey]，避免临时选择覆盖一级入口。
 @immutable
 class TagSelectionScope {
   const TagSelectionScope._({
     required this.instanceKey,
-    this.cacheKey,
     this.actorId,
     this.initialSelectedTagIds = const <int>[],
     this.initialMatchMode = TagMatchMode.or,
@@ -17,10 +15,10 @@ class TagSelectionScope {
   });
 
   const TagSelectionScope.desktopRoot()
-    : this._(instanceKey: 'desktop:tags:list', cacheKey: 'desktop:tags:list');
+    : this._(instanceKey: 'desktop:tags:list');
 
   const TagSelectionScope.mobileRoot()
-    : this._(instanceKey: 'mobile:tags:list', cacheKey: 'mobile:tags:list');
+    : this._(instanceKey: 'mobile:tags:list');
 
   /// 女优详情作品区的标签筛选：只加载该女优的作品标签，首次打开面板时懒加载。
   TagSelectionScope.actor({required int actorId})
@@ -32,13 +30,11 @@ class TagSelectionScope {
 
   const TagSelectionScope.custom({
     required String instanceKey,
-    String? cacheKey,
     List<int> initialSelectedTagIds = const <int>[],
     TagMatchMode initialMatchMode = TagMatchMode.or,
     bool preload = true,
   }) : this._(
          instanceKey: instanceKey,
-         cacheKey: cacheKey,
          initialSelectedTagIds: initialSelectedTagIds,
          initialMatchMode: initialMatchMode,
          preload: preload,
@@ -57,7 +53,6 @@ class TagSelectionScope {
       );
 
   final String instanceKey;
-  final String? cacheKey;
 
   /// 非空时从该女优的作品标签接口拉取并按作品数倒序，而非全站标签。
   final int? actorId;
@@ -72,7 +67,6 @@ class TagSelectionScope {
   bool operator ==(Object other) {
     return other is TagSelectionScope &&
         other.instanceKey == instanceKey &&
-        other.cacheKey == cacheKey &&
         other.actorId == actorId &&
         listEquals(other.initialSelectedTagIds, initialSelectedTagIds) &&
         other.initialMatchMode == initialMatchMode &&
@@ -82,7 +76,6 @@ class TagSelectionScope {
   @override
   int get hashCode => Object.hash(
     instanceKey,
-    cacheKey,
     actorId,
     Object.hashAll(initialSelectedTagIds),
     initialMatchMode,

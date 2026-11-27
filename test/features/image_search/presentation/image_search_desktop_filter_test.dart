@@ -4,8 +4,6 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/image_search/presentation/pages/shared/image_search_content.dart';
 import 'package:sakuramedia/theme.dart';
@@ -18,7 +16,6 @@ void main() {
 
   late SessionStore session;
   late TestApiBundle bundle;
-  late RiverpodPageCache pageCache;
 
   setUp(() async {
     session = SessionStore.inMemory();
@@ -29,20 +26,18 @@ void main() {
       expiresAt: DateTime(2099),
     );
     bundle = await createTestApiBundle(session);
-    pageCache = RiverpodPageCache();
     _enqueueSession(bundle, '/image-search/sessions');
   });
 
   tearDown(() {
     bundle.dispose();
     session.dispose();
-    pageCache.dispose();
   });
 
   testWidgets('desktop filter edits are applied and reset explicitly', (
     tester,
   ) async {
-    await _pumpImageSearch(tester, bundle, pageCache);
+    await _pumpImageSearch(tester, bundle);
     expect(
       bundle.adapter.hitCount('POST', '/image-search/sessions'),
       1,
@@ -114,7 +109,7 @@ void main() {
     );
     _enqueueSession(bundle, '/image-search/sessions');
 
-    await _pumpImageSearch(tester, bundle, pageCache);
+    await _pumpImageSearch(tester, bundle);
     expect(
       bundle.adapter.hitCount('POST', '/image-search/sessions'),
       1,
@@ -157,11 +152,7 @@ void main() {
   });
 }
 
-Future<void> _pumpImageSearch(
-  WidgetTester tester,
-  TestApiBundle bundle,
-  RiverpodPageCache pageCache,
-) async {
+Future<void> _pumpImageSearch(WidgetTester tester, TestApiBundle bundle) async {
   await pumpWithProviders(
     tester,
     home: ImageSearchContent(
@@ -173,7 +164,6 @@ Future<void> _pumpImageSearch(
       imagePicker: (_) async => null,
     ),
     bundle: bundle,
-    overrides: [riverpodPageCacheProvider.overrideWithValue(pageCache)],
     theme: buildSakuraDesktopThemeData(),
     physicalSize: const Size(1100, 760),
   );

@@ -2,10 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/page_cache_keys.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/app/providers/riverpod_page_cache_provider.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
@@ -61,14 +58,10 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     with MultiSelectStateMixin<VideoListPage, int> {
   late final ScrollController _scrollController;
   final GlobalKey _listHeaderKey = GlobalKey();
-  RiverpodPageHandle? _pageCacheHandle;
   bool _railRefreshScheduled = false;
 
   VideoSummaryScope get _scope =>
       widget.mobile ? VideoSummaryScope.mobile : VideoSummaryScope.desktop;
-
-  String get _cacheKey =>
-      widget.mobile ? mobilePornboxPageCacheKey() : desktopVideosPageCacheKey();
 
   List<VideoItemListItemDto> get _loadedVideos =>
       ref.read(videoSummaryProvider(_scope)).value?.paged.items ??
@@ -90,22 +83,10 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    _pageCacheHandle = ref
-        .read(riverpodPageCacheProvider)
-        .obtain(
-          key: _cacheKey,
-          resolveLinks: () {
-            final link = ref
-                .read(videoSummaryProvider(_scope).notifier)
-                .cacheLink;
-            return link == null ? const [] : [link];
-          },
-        );
   }
 
   @override
   void dispose() {
-    _pageCacheHandle?.release();
     _scrollController.dispose();
     super.dispose();
   }

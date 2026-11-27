@@ -19,6 +19,7 @@ void main() {
   late TestApiBundle bundle;
   late ProviderContainer container;
   late ProviderSubscription<MovieDetailInteractionState> subscription;
+  late ProviderSubscription<MovieDetailState> detailSubscription;
   late MovieDetailInteraction notifier;
 
   setUp(() async {
@@ -38,12 +39,17 @@ void main() {
       movieDetailInteractionProvider('ABC-001'),
       (_, _) {},
     );
+    detailSubscription = container.listen(
+      movieDetailProvider('ABC-001'),
+      (_, _) {},
+    );
     notifier = container.read(
       movieDetailInteractionProvider('ABC-001').notifier,
     );
   });
 
   tearDown(() {
+    detailSubscription.close();
     subscription.close();
     container.dispose();
     bundle.dispose();

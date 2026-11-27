@@ -1,8 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
@@ -26,28 +25,53 @@ enum _BlacklistedMovieAction { unblacklist }
 
 /// 系统设置「屏蔽影片」分类页：自持滚动容器，滚到底自动加载下一页
 /// （与其它列表页同一套 `AppPagedLoadMoreScope`）。
-class BlacklistedMoviesSection extends HookConsumerWidget {
+class BlacklistedMoviesSection extends ConsumerStatefulWidget {
   const BlacklistedMoviesSection({super.key, required this.active});
 
   /// 分类页是否可见；非活跃时不订阅列表，也不响应滚动加载。
   final bool active;
 
+  @override
+  ConsumerState<BlacklistedMoviesSection> createState() =>
+      _BlacklistedMoviesSectionState();
+}
+
+class _BlacklistedMoviesSectionState
+    extends ConsumerState<BlacklistedMoviesSection> {
   static const _scope = MovieSummaryScope.blacklisted();
 
+  // 首次可见后常驻（IndexedStack 保活），未打开过时不建订阅。
+  late bool _activated;
+  final ScrollController _scrollController = ScrollController();
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // 首次可见后常驻（IndexedStack 保活），未打开过时不建订阅。
-    final activated = useRef(active);
-    if (active) {
-      activated.value = true;
+  void initState() {
+    super.initState();
+    _activated = widget.active;
+  }
+
+  @override
+  void didUpdateWidget(covariant BlacklistedMoviesSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active) {
+      _activated = true;
     }
-    final scrollController = useScrollController();
-    if (!activated.value) {
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_activated) {
       return const SizedBox.shrink();
     }
 
-    final content = _buildContent(context, ref, scrollController);
-    return active
+    final content = _buildContent(context);
+    return widget.active
         ? AppPageRefreshScope(
             onRefresh: () =>
                 ref.read(movieSummaryProvider(_scope).notifier).reload(),
@@ -56,11 +80,7 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
         : content;
   }
 
-  Widget _buildContent(
-    BuildContext context,
-    WidgetRef ref,
-    ScrollController scrollController,
-  ) {
+  Widget _buildContent(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final view = ref.watch(
@@ -104,7 +124,7 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
             fallbackPath: desktopMoviesPath,
           ).push(context),
           onMovieMenuRequest: (movie, position) =>
-              _showMovieActions(context, ref, movie, position),
+              _showMovieActions(movie, position),
         ),
         // loadMore 页脚独立订阅：翻页 loading / 失败只重建页脚。
         PagedLoadMoreFooterSliver(
@@ -122,14 +142,14 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
     }
 
     return AppPagedLoadMoreScope(
-      enabled: active,
+      enabled: widget.active,
       canLoadMore: () =>
           ref.read(movieSummaryProvider(_scope)).value?.paged.canAutoLoadMore ??
           false,
       onLoadMore: () =>
           ref.read(movieSummaryProvider(_scope).notifier).loadMore(),
       child: CustomScrollView(
-        controller: scrollController,
+        controller: _scrollController,
         slivers: [
           AppSkeletonizer.sliver(
             enabled: isLoading,
@@ -144,17 +164,13 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
     );
   }
 
-  Future<void> _unblacklistMovie(
-    BuildContext context,
-    WidgetRef ref,
-    MovieListItemDto movie,
-  ) async {
+  Future<void> _unblacklistMovie(MovieListItemDto movie) async {
     try {
       await ref
           .read(movieSummaryProvider(_scope).notifier)
           .unblacklistMovie(movieNumber: movie.movieNumber);
     } catch (error) {
-      if (context.mounted) {
+      if (mounted) {
         final l10n = AppLocalizations.of(context);
         showToast(
           apiErrorMessage(
@@ -167,7 +183,7 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
       }
       return;
     }
-    if (context.mounted) {
+    if (mounted) {
       showToast(
         AppLocalizations.of(context).moviePageUnblacklisted,
         tone: AppToastTone.success,
@@ -176,8 +192,6 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
   }
 
   Future<void> _showMovieActions(
-    BuildContext context,
-    WidgetRef ref,
     MovieListItemDto movie,
     Offset globalPosition,
   ) async {
@@ -191,8 +205,8 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
         ),
       ],
     );
-    if (action == _BlacklistedMovieAction.unblacklist && context.mounted) {
-      await _unblacklistMovie(context, ref, movie);
+    if (action == _BlacklistedMovieAction.unblacklist && mounted) {
+      await _unblacklistMovie(movie);
     }
   }
 }

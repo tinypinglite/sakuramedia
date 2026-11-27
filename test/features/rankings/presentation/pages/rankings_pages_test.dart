@@ -1,8 +1,6 @@
-import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/rankings/presentation/pages/shared/rankings_page.dart';
 import 'package:sakuramedia/theme.dart';
@@ -33,7 +31,6 @@ void main() {
   testWidgets('桌面榜单沿用 scope、分页与批量选择契约', (tester) async {
     _enqueueRankingsPage(bundle);
 
-    final pageCache = _RecordingPageCache();
     await pumpPreviewApp(
       tester,
       home: const RankingsPage(mobile: false),
@@ -41,7 +38,6 @@ void main() {
       theme: buildSakuraDesktopThemeData(),
       platform: TargetPlatform.macOS,
       bundle: bundle,
-      pageStateCache: pageCache,
       wrap: (child) => AppPageRefreshRegistrarScope(
         registrar: AppPageRefreshRegistrar(
           register: (_) {},
@@ -51,7 +47,6 @@ void main() {
       ),
     );
 
-    expect(pageCache.lastKey, 'desktop:rankings:list');
     expect(_itemRequests(bundle), hasLength(1));
     expect(_itemRequests(bundle).single.uri.queryParameters['page_size'], '24');
     expect(_itemRequests(bundle).single.uri.queryParameters['period'], 'daily');
@@ -83,7 +78,6 @@ void main() {
   testWidgets('移动榜单沿用 scope、分页与下拉刷新契约', (tester) async {
     _enqueueRankingsPage(bundle);
 
-    final pageCache = _RecordingPageCache();
     await pumpPreviewApp(
       tester,
       home: const RankingsPage(mobile: true),
@@ -92,10 +86,8 @@ void main() {
       platform: TargetPlatform.iOS,
       appPlatform: AppPlatform.mobile,
       bundle: bundle,
-      pageStateCache: pageCache,
     );
 
-    expect(pageCache.lastKey, 'mobile:rankings:list');
     expect(_itemRequests(bundle), hasLength(1));
     expect(_itemRequests(bundle).single.uri.queryParameters['page_size'], '24');
     expect(
@@ -148,19 +140,6 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
-}
-
-class _RecordingPageCache extends RiverpodPageCache {
-  String? lastKey;
-
-  @override
-  RiverpodPageHandle obtain({
-    required String key,
-    required List<KeepAliveLink> Function() resolveLinks,
-  }) {
-    lastKey = key;
-    return super.obtain(key: key, resolveLinks: resolveLinks);
-  }
 }
 
 List<RecordedRequest> _itemRequests(TestApiBundle bundle) {
