@@ -5,7 +5,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_desktop_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 import '../../../support/pump_with_providers.dart';

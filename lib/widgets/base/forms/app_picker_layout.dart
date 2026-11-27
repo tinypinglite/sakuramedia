@@ -70,7 +70,6 @@ class AppPickerIosSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontFamily = context.appText.fontFamily;
     final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final colors = context.appColors;
@@ -87,9 +86,7 @@ class AppPickerIosSection extends StatelessWidget {
       final nextChild = children[index + 1];
       final hasLeading =
           (child is AppPickerIosRow && child.leading != null) ||
-          child is AppPickerIosActionRow ||
-          (nextChild is AppPickerIosRow && nextChild.leading != null) ||
-          nextChild is AppPickerIosActionRow;
+          (nextChild is AppPickerIosRow && nextChild.leading != null);
       childrenWithDividers.add(
         ExcludeSemantics(
           child: Divider(
@@ -136,9 +133,7 @@ class AppPickerIosSection extends StatelessWidget {
             vertical: spacing.sm,
           ),
           child: DefaultTextStyle.merge(
-            style: context.appText.captionMuted.copyWith(
-              fontFamily: fontFamily,
-            ),
+            style: context.appText.captionMuted,
             child: header!,
           ),
         ),
@@ -191,7 +186,6 @@ class AppPickerIosRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final mutedColor = context.appTextPalette.muted;
     final accent = Theme.of(context).colorScheme.primary;
-    final fontFamily = context.appText.fontFamily;
     final trailing = <Widget>[];
     if (trailingText != null && trailingText!.isNotEmpty) {
       trailing.add(
@@ -199,7 +193,7 @@ class AppPickerIosRow extends StatelessWidget {
           trailingText!,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.appText.captionMuted.copyWith(fontFamily: fontFamily),
+          style: context.appText.captionMuted,
         ),
       );
     }
@@ -246,13 +240,9 @@ class AppPickerIosRow extends StatelessWidget {
     final canTap = enabled && !busy && onTap != null;
     final titleStyle = context.appText.subtitle.copyWith(
       fontWeight: FontWeight.w400,
-      fontFamily: fontFamily,
       color: enabled
           ? (titleColor ?? context.appTextPalette.primary)
           : context.appTextPalette.muted,
-    );
-    final subtitleStyle = context.appText.caption.copyWith(
-      fontFamily: fontFamily,
     );
     return Semantics(
       selected: showCheckmark ? selected : null,
@@ -293,7 +283,7 @@ class AppPickerIosRow extends StatelessWidget {
                       if (resolvedSubtitle != null) ...<Widget>[
                         const SizedBox(height: 2),
                         DefaultTextStyle.merge(
-                          style: subtitleStyle,
+                          style: context.appText.caption,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           child: resolvedSubtitle,
@@ -311,37 +301,6 @@ class AppPickerIosRow extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// iOS grouped picker 里的行内动作，例如“新建合集并加入”。
-class AppPickerIosActionRow extends StatelessWidget {
-  const AppPickerIosActionRow({
-    super.key,
-    required this.label,
-    required this.onTap,
-    this.icon = Icons.add_circle_outline_rounded,
-    this.optionKey,
-    this.enabled = true,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final IconData icon;
-  final Key? optionKey;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    return AppPickerIosRow(
-      leading: Icon(icon, color: accent),
-      title: label,
-      titleColor: accent,
-      enabled: enabled,
-      onTap: onTap,
-      optionKey: optionKey,
     );
   }
 }
@@ -396,86 +355,49 @@ class AppPickerIosState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) {
-      return SizedBox(
-        height: 160,
-        child: const Center(
-          child: cupertino.CupertinoActivityIndicator(radius: 12),
-        ),
-      );
-    }
     final accent = Theme.of(context).colorScheme.primary;
-    final fontFamily = context.appText.fontFamily;
     return SizedBox(
       height: 160,
       child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (title != null && title!.trim().isNotEmpty) ...[
-              Text(
-                title!,
-                textAlign: TextAlign.center,
-                style: context.appText.subtitleMid.copyWith(
-                  fontFamily: fontFamily,
-                ),
+        child: loading
+            ? const cupertino.CupertinoActivityIndicator(radius: 12)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (title != null && title!.trim().isNotEmpty) ...[
+                    Text(
+                      title!,
+                      textAlign: TextAlign.center,
+                      style: context.appText.subtitleMid,
+                    ),
+                    if (message != null && message!.trim().isNotEmpty)
+                      const SizedBox(height: 4),
+                  ],
+                  if (message != null)
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: context.appText.bodySoft,
+                    ),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: 6),
+                    cupertino.CupertinoButton(
+                      key: retryKey,
+                      minimumSize: const Size(0, 44),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.appSpacing.md,
+                      ),
+                      onPressed: onRetry,
+                      child: Text(
+                        actionLabel ?? appL10n(context).commonRetry,
+                        style: context.appText.subtitleMid.copyWith(
+                          color: accent,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
-              if (message != null && message!.trim().isNotEmpty)
-                const SizedBox(height: 4),
-            ],
-            if (message != null)
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: context.appText.bodySoft.copyWith(
-                  fontFamily: fontFamily,
-                ),
-              ),
-            if (onRetry != null) ...[
-              const SizedBox(height: 6),
-              cupertino.CupertinoButton(
-                key: retryKey,
-                minimumSize: const Size(0, 44),
-                padding: EdgeInsets.symmetric(
-                  horizontal: context.appSpacing.md,
-                ),
-                onPressed: onRetry,
-                child: Text(
-                  actionLabel ?? appL10n(context).commonRetry,
-                  style: context.appText.subtitleMid.copyWith(
-                    fontFamily: fontFamily,
-                    color: accent,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Picker 空态/错误态 + 底部行内动作，例如“新建合集并加入”。
-class AppPickerIosStateWithAction extends StatelessWidget {
-  const AppPickerIosStateWithAction({
-    super.key,
-    required this.state,
-    required this.action,
-  });
-
-  final Widget state;
-  final Widget action;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          state,
-          AppPickerIosSection(children: <Widget>[action]),
-        ],
       ),
     );
   }
@@ -497,7 +419,6 @@ class AppPickerIosActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = Theme.of(context).colorScheme.primary;
-    final fontFamily = context.appText.fontFamily;
     final spacing = context.appSpacing;
     final child = Row(
       mainAxisSize: MainAxisSize.min,
@@ -514,10 +435,7 @@ class AppPickerIosActionButton extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: context.appText.bodyMid.copyWith(
-              fontFamily: fontFamily,
-              color: foreground,
-            ),
+            style: context.appText.bodyMid.copyWith(color: foreground),
           ),
         ),
       ],
@@ -549,7 +467,6 @@ class AppPickerIosChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final labelColor = selected ? accent : context.appTextPalette.primary;
-    final fontFamily = context.appText.fontFamily;
     final spacing = context.appSpacing;
     return cupertino.CupertinoButton(
       minimumSize: const Size(0, 32),
@@ -567,7 +484,7 @@ class AppPickerIosChip extends StatelessWidget {
         label,
         maxLines: 1,
         style: (selected ? context.appText.bodyBold : context.appText.body)
-            .copyWith(fontFamily: fontFamily, color: labelColor),
+            .copyWith(color: labelColor),
       ),
     );
   }

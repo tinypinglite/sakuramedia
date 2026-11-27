@@ -5,15 +5,23 @@ import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 /// 控制弹层是否允许被返回、遮罩、下拉手势关闭。
 class AppModalDismissController extends ChangeNotifier {
   bool _locked = false;
+  bool _isDisposed = false;
 
   bool get locked => _locked;
+  bool get isDisposed => _isDisposed;
 
   void setLocked(bool locked) {
-    if (_locked == locked) {
+    if (_isDisposed || _locked == locked) {
       return;
     }
     _locked = locked;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
   }
 }
 
@@ -63,69 +71,6 @@ class AppModalDismissScope extends StatelessWidget {
         child: child,
       ),
     );
-  }
-}
-
-/// 把局部提交态同步到可选的 [controller]，并补齐返回拦截作用域。
-class AppModalDismissLock extends StatefulWidget {
-  const AppModalDismissLock({
-    super.key,
-    required this.locked,
-    required this.child,
-    this.controller,
-  });
-
-  final bool locked;
-  final AppModalDismissController? controller;
-  final Widget child;
-
-  @override
-  State<AppModalDismissLock> createState() => _AppModalDismissLockState();
-}
-
-class _AppModalDismissLockState extends State<AppModalDismissLock> {
-  late AppModalDismissController _controller;
-  bool _ownsController = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _bind();
-  }
-
-  @override
-  void didUpdateWidget(covariant AppModalDismissLock oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.controller, widget.controller)) {
-      _release();
-      _bind();
-    } else if (oldWidget.locked != widget.locked) {
-      _controller.setLocked(widget.locked);
-    }
-  }
-
-  @override
-  void dispose() {
-    _release();
-    super.dispose();
-  }
-
-  void _bind() {
-    _ownsController = widget.controller == null;
-    _controller = widget.controller ?? AppModalDismissController();
-    _controller.setLocked(widget.locked);
-  }
-
-  void _release() {
-    _controller.setLocked(false);
-    if (_ownsController) {
-      _controller.dispose();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppModalDismissScope(controller: _controller, child: widget.child);
   }
 }
 

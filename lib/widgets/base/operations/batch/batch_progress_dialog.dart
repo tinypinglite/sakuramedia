@@ -3,7 +3,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_desktop_dialog.dart';
 
 /// 批量任务执行结果：成功与失败的原始条目清单，供调用方按结果就地更新列表。
 class BatchRunResult<T> {

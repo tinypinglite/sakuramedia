@@ -1,9 +1,14 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/downloaders_page.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -145,6 +150,76 @@ void main() {
     expect(find.byKey(const Key('downloaders-error-state')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'desktop editor locks modal cleanly while create request is in flight',
+    (tester) async {
+      _enqueueDownloaders(bundle);
+      final createCompleter = Completer<ResponseBody>();
+      bundle.adapter.enqueueResponder(
+        method: 'POST',
+        path: '/download-clients',
+        responder: (_, __) => createCompleter.future,
+      );
+
+      await pumpPreviewApp(
+        tester,
+        home: const DownloadersPage(mobile: false),
+        size: const Size(1100, 800),
+        theme: buildSakuraDesktopThemeData(),
+        platform: TargetPlatform.macOS,
+        bundle: bundle,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const Key('configuration-download-client-create-button')),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('download-client-name-field')),
+        'Transmission',
+      );
+      await tester.tap(find.text('保存'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
+      expect(bundle.adapter.hitCount('POST', '/download-clients'), 1);
+
+      // While request is in flight, close button is locked and does not dismiss.
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pump();
+      expect(
+        find.byKey(const Key('download-client-name-field')),
+        findsOneWidget,
+      );
+
+      createCompleter.complete(
+        ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{
+            'id': 2,
+            'name': 'Transmission',
+            'library_id': 1,
+            'provider_config': <String, dynamic>{},
+            'created_at': '2026-03-08T09:30:00Z',
+            'updated_at': '2026-03-08T10:30:00Z',
+          }),
+          201,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('download-client-name-field')), findsNothing);
+      dismissAllToast();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 void _enqueueDownloaders(TestApiBundle bundle, {int clientStatusCode = 200}) {

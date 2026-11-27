@@ -10,10 +10,10 @@ import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_co
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_guard.dart';
+import 'package:sakuramedia/widgets/base/layout/decor/app_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_sidebar.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_top_bar.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
-import 'package:sakuramedia/widgets/shell/desktop/desktop_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_window_controls.dart';
 import 'package:sakuramedia/widgets/shell/shell_models.dart';
 import 'package:sakuramedia/widgets/shell/window/app_window_drag_area.dart';
@@ -197,7 +197,7 @@ class _AppDesktopShellState extends ConsumerState<AppDesktopShell> {
                 children: [
                   Positioned.fill(
                     child: IgnorePointer(
-                      child: DesktopAmbientBackdrop(
+                      child: AppAmbientBackdrop(
                         enabled: chrome.usesGlassSidebar,
                       ),
                     ),

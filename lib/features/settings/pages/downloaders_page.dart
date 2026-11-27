@@ -18,7 +18,6 @@ import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/forms/app_info_pill.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
@@ -263,19 +262,33 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
               spacing: spacing.md,
               runSpacing: spacing.sm,
               children: [
-                AppInfoTile(
-                  label: l10n.commonProvider,
-                  value: labels.providerName,
+                _buildInfoTile(
+                  context,
+                  l10n.commonProvider,
+                  labels.providerName,
                 ),
-                AppInfoTile(
-                  label: l10n.downloaderMediaLibraryLabel,
-                  value: labels.libraryName,
+                _buildInfoTile(
+                  context,
+                  l10n.downloaderMediaLibraryLabel,
+                  labels.libraryName,
                 ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildInfoTile(BuildContext context, String label, String value) {
+    return Container(
+      padding: EdgeInsets.all(context.appSpacing.sm),
+      decoration: BoxDecoration(
+        color: context.appColors.surfaceCard,
+        borderRadius: context.appRadius.smBorder,
+        border: Border.all(color: context.appColors.borderSubtle),
+      ),
+      child: Text('$label: $value', style: context.appText.caption),
     );
   }
 

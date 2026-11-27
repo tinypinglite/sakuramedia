@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_stat_tile.dart';
 
 /// 页面顶部的「说明 / 概览」卡片，双端(桌面 + 移动)通用。
 ///
@@ -129,22 +128,12 @@ class _NoticeStatsGrid extends StatelessWidget {
         rows.add(
           Row(
             children: [
-              Expanded(
-                child: AppStatTile(
-                  label: left.label,
-                  value: left.value,
-                  valueStyle: left.valueStyle,
-                ),
-              ),
+              Expanded(child: _StatTile(stat: left)),
               SizedBox(width: spacing.sm),
               Expanded(
                 child: right == null
                     ? const SizedBox.shrink()
-                    : AppStatTile(
-                        label: right.label,
-                        value: right.value,
-                        valueStyle: right.valueStyle,
-                      ),
+                    : _StatTile(stat: right),
               ),
             ],
           ),
@@ -159,16 +148,33 @@ class _NoticeStatsGrid extends StatelessWidget {
       if (i > 0) {
         children.add(SizedBox(width: spacing.sm));
       }
-      children.add(
-        Expanded(
-          child: AppStatTile(
-            label: stats[i].label,
-            value: stats[i].value,
-            valueStyle: stats[i].valueStyle,
-          ),
-        ),
-      );
+      children.add(Expanded(child: _StatTile(stat: stats[i])));
     }
     return Row(children: children);
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({required this.stat});
+
+  final AppNoticeStat stat;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(context.appSpacing.sm),
+      decoration: BoxDecoration(
+        color: context.appColors.surfaceCard,
+        borderRadius: context.appRadius.mdBorder,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(stat.value, style: stat.valueStyle ?? context.appText.subtitle),
+          SizedBox(height: context.appSpacing.xs),
+          Text(stat.label, style: context.appText.micro),
+        ],
+      ),
+    );
   }
 }

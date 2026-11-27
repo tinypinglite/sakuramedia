@@ -129,13 +129,26 @@ class ActorPickerResults extends StatelessWidget {
             : l10n.actorMergeEmptyResult,
       );
       if (_createAction == null) return state;
-      return AppPickerIosStateWithAction(
-        state: state,
-        action: AppPickerIosActionRow(
-          label: l10n.movieWidgetCreateLocalActorWithName(controller.query),
-          icon: Icons.person_add_alt_1_rounded,
-          optionKey: Key('$_keyPrefix-create-entry'),
-          onTap: () => _createAction!(controller.query),
+      final accent = Theme.of(context).colorScheme.primary;
+      return SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            state,
+            AppPickerIosSection(
+              children: <Widget>[
+                AppPickerIosRow(
+                  leading: Icon(Icons.person_add_alt_1_rounded, color: accent),
+                  title: l10n.movieWidgetCreateLocalActorWithName(
+                    controller.query,
+                  ),
+                  titleColor: accent,
+                  optionKey: Key('$_keyPrefix-create-entry'),
+                  onTap: () => _createAction!(controller.query),
+                ),
+              ],
+            ),
+          ],
         ),
       );
     }

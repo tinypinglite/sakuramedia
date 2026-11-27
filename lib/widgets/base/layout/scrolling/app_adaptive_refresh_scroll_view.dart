@@ -1,8 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_pull_refresh_notification.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_pull_to_refresh.dart';
 
 class AppAdaptiveRefreshScrollView extends StatelessWidget {
   const AppAdaptiveRefreshScrollView({
@@ -61,6 +62,11 @@ class AppAdaptiveRefreshScrollView extends StatelessWidget {
       return scrollView;
     }
 
-    return AppPullToRefresh(onRefresh: refresh, child: scrollView);
+    return RefreshIndicator.adaptive(
+      onRefresh: () => runAppPullRefresh(context, refresh),
+      color: Theme.of(context).colorScheme.primary,
+      backgroundColor: context.appColors.surfaceCard,
+      child: scrollView,
+    );
   }
 }

@@ -3,7 +3,7 @@ import 'package:sakuramedia/theme.dart';
 
 /// 只读字段展示：label 小字灰在上、value 正常字在下。
 ///
-/// 适用移动端详情抽屉里的字段信息块（跟 [AppStatTile] 是"翻转版"——
+/// 适用移动端详情抽屉里的字段信息块（跟 [AppNoticeCard] 统计小格是"翻转版"——
 /// StatTile 强调数字、InfoBlock 强调标签）。
 /// 内部：宽度撑满 + `surfaceMuted` + `mdBorder`，padding `sm`。
 class AppInfoBlock extends StatelessWidget {

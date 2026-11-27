@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/decor/app_ambient_glow.dart';
 
 /// 桌面 / 移动壳层共用的主题色环境光背景。
 class AppAmbientBackdrop extends StatelessWidget {
@@ -81,7 +80,7 @@ class AppAmbientBackdrop extends StatelessWidget {
         Positioned(
           left: mobile ? -160 : -180,
           top: mobile ? -180 : -220,
-          child: AppAmbientGlow(
+          child: _AppAmbientGlow(
             size: mobile ? 460 : 560,
             color: light.withValues(
               alpha: mobile ? (dark ? 0.25 : 0.3) : (dark ? 0.26 : 0.23),
@@ -91,7 +90,7 @@ class AppAmbientBackdrop extends StatelessWidget {
         Positioned(
           right: mobile ? -180 : -220,
           bottom: mobile ? -220 : -260,
-          child: AppAmbientGlow(
+          child: _AppAmbientGlow(
             size: mobile ? 520 : 600,
             color: warm.withValues(
               alpha: mobile ? (dark ? 0.16 : 0.18) : (dark ? 0.17 : 0.13),
@@ -100,6 +99,31 @@ class AppAmbientBackdrop extends StatelessWidget {
         ),
         ?child,
       ],
+    );
+  }
+}
+
+class _AppAmbientGlow extends StatelessWidget {
+  const _AppAmbientGlow({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: <Color>[color, color.withValues(alpha: 0)],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

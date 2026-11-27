@@ -11,8 +11,8 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.d
 /// 默认构造承担抽屉/自适应表单的共用骨架：可滚动的标题/副标题/[body] 与
 /// 常驻通栏提交按钮；[AppBottomFormSheet.desktop] 用于桌面表单弹窗（固定标题、
 /// 可滚动 [body]、右对齐提交按钮与可选 [extraAction]）。提交期间通过
-/// [AppModalDismissLock] 锁定弹层关闭，避免误关。
-class AppBottomFormSheet extends StatelessWidget {
+/// [AppModalDismissScope] 锁定弹层关闭，避免误关。
+class AppBottomFormSheet extends StatefulWidget {
   const AppBottomFormSheet({
     super.key,
     required this.formKey,
@@ -67,33 +67,102 @@ class AppBottomFormSheet extends StatelessWidget {
   final bool _desktopDialog;
 
   @override
+  State<AppBottomFormSheet> createState() => _AppBottomFormSheetState();
+}
+
+class _AppBottomFormSheetState extends State<AppBottomFormSheet> {
+  late AppModalDismissController _dismissController;
+  bool _ownsDismissController = false;
+  bool _lockSyncScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bindDismissController();
+  }
+
+  @override
+  void didUpdateWidget(covariant AppBottomFormSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.dismissController, widget.dismissController)) {
+      _releaseDismissController();
+      _bindDismissController();
+    } else if (oldWidget.isSubmitting != widget.isSubmitting) {
+      _scheduleDismissLockSync();
+    }
+  }
+
+  @override
+  void dispose() {
+    _releaseDismissController();
+    super.dispose();
+  }
+
+  void _bindDismissController() {
+    _ownsDismissController = widget.dismissController == null;
+    _dismissController =
+        widget.dismissController ?? AppModalDismissController();
+    if (_dismissController.locked != widget.isSubmitting) {
+      _scheduleDismissLockSync();
+    }
+  }
+
+  void _scheduleDismissLockSync() {
+    if (_lockSyncScheduled) {
+      return;
+    }
+    _lockSyncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _lockSyncScheduled = false;
+      if (!mounted || _dismissController.isDisposed) {
+        return;
+      }
+      _dismissController.setLocked(widget.isSubmitting);
+    });
+  }
+
+  void _releaseDismissController() {
+    final controller = _dismissController;
+    if (_ownsDismissController) {
+      controller.dispose();
+      return;
+    }
+    if (!controller.isDisposed && controller.locked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!controller.isDisposed) {
+          controller.setLocked(false);
+        }
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
     final actionRow = AppModalActionRow(
-      submitLabel: submitLabel ?? l10n.commonSave,
-      submitKey: submitKey,
-      isSubmitting: isSubmitting,
-      submitDisabled: isSubmitting || submitDisabled,
-      extraAction: extraAction,
+      submitLabel: widget.submitLabel ?? l10n.commonSave,
+      submitKey: widget.submitKey,
+      isSubmitting: widget.isSubmitting,
+      submitDisabled: widget.isSubmitting || widget.submitDisabled,
+      extraAction: widget.extraAction,
       showCancel: false,
-      equalWidth: !_desktopDialog,
-      onSubmit: onSubmit,
+      equalWidth: !widget._desktopDialog,
+      onSubmit: widget.onSubmit,
     );
 
-    return AppModalDismissLock(
-      controller: dismissController,
-      locked: isSubmitting,
+    return AppModalDismissScope(
+      controller: _dismissController,
       child: Form(
-        key: formKey,
-        child: _desktopDialog
+        key: widget.formKey,
+        child: widget._desktopDialog
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: context.appText.title),
+                  Text(widget.title, style: context.appText.title),
                   SizedBox(height: spacing.xl),
-                  Flexible(child: SingleChildScrollView(child: body)),
+                  Flexible(child: SingleChildScrollView(child: widget.body)),
                   SizedBox(height: spacing.xl),
                   actionRow,
                 ],
@@ -115,13 +184,16 @@ class AppBottomFormSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(title, style: context.appText.subtitle),
-                            if (subtitle != null) ...[
+                            Text(widget.title, style: context.appText.subtitle),
+                            if (widget.subtitle != null) ...[
                               SizedBox(height: spacing.xs),
-                              Text(subtitle!, style: context.appText.caption),
+                              Text(
+                                widget.subtitle!,
+                                style: context.appText.caption,
+                              ),
                             ],
                             SizedBox(height: spacing.lg),
-                            body,
+                            widget.body,
                             SizedBox(height: spacing.lg),
                           ],
                         ),

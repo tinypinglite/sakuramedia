@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/decor/app_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_guard.dart';
-import 'package:sakuramedia/widgets/shell/mobile/app_mobile_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_subpage_app_bar.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_subpage_back_interceptor.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_subpage_title.dart';
@@ -200,7 +200,7 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
       ),
     );
     final themedContent = useGlassChrome
-        ? AppMobileAmbientBackdrop(child: content)
+        ? AppAmbientBackdrop(mobile: true, child: content)
         : content;
     final guardedContent = AppBackGuardScope(
       controller: _backGuard,

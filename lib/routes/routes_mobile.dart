@@ -58,7 +58,7 @@ import 'package:sakuramedia/routes/route_builders.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 import 'package:sakuramedia/features/activity/widgets/sidebar_version_info.dart';
-import 'package:sakuramedia/widgets/shell/mobile/app_mobile_ambient_backdrop.dart';
+import 'package:sakuramedia/widgets/base/layout/decor/app_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_shell.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_overview_drawer.dart';
@@ -873,7 +873,10 @@ class _MobileRootShellScope extends ConsumerWidget {
           : null,
       drawerEnableOpenDragGesture: enableOverviewDrawerDrag,
       drawerScrimColor: context.appColors.modalBarrier,
-      background: const AppMobileAmbientBackdrop(child: SizedBox.expand()),
+      background: const AppAmbientBackdrop(
+        mobile: true,
+        child: SizedBox.expand(),
+      ),
       onDestinationSelected: (index) {
         navigationShell.goBranch(
           index,

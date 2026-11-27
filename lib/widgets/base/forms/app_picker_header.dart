@@ -48,30 +48,7 @@ class AppPickerHeader extends StatelessWidget {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
     final accent = Theme.of(context).colorScheme.primary;
-    final fontFamily = context.appText.fontFamily;
-    final effectiveSearchController = searchController;
     final hasNavRow = title != null || onDone != null;
-    Widget navAction({
-      required String label,
-      required VoidCallback? onPressed,
-      Key? key,
-    }) {
-      return cupertino.CupertinoButton(
-        key: key,
-        minimumSize: const Size(64, 44),
-        padding: EdgeInsets.symmetric(horizontal: spacing.xs),
-        foregroundColor: accent,
-        onPressed: onPressed,
-        child: Text(
-          label,
-          maxLines: 1,
-          style: context.appText.subtitleMid.copyWith(
-            fontFamily: fontFamily,
-            color: accent,
-          ),
-        ),
-      );
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,18 +69,25 @@ class AppPickerHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: context.appText.subtitle.copyWith(
-                        fontFamily: fontFamily,
-                      ),
+                      style: context.appText.subtitle,
                     ),
                   ),
                 if (onDone != null)
                   Align(
                     alignment: Alignment.centerRight,
-                    child: navAction(
+                    child: cupertino.CupertinoButton(
                       key: doneKey,
-                      label: l10n.commonDone,
+                      minimumSize: const Size(64, 44),
+                      padding: EdgeInsets.symmetric(horizontal: spacing.xs),
+                      foregroundColor: accent,
                       onPressed: onDone,
+                      child: Text(
+                        l10n.commonDone,
+                        maxLines: 1,
+                        style: context.appText.subtitleMid.copyWith(
+                          color: accent,
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -115,27 +99,23 @@ class AppPickerHeader extends StatelessWidget {
             description!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: context.appText.captionMuted.copyWith(
-              fontFamily: fontFamily,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
-        if (effectiveSearchController != null) ...[
+        if (searchController != null) ...[
           if (hasNavRow ||
               (description != null && description!.trim().isNotEmpty))
             SizedBox(height: spacing.md),
           AppGlassSearchField(
             fieldKey: searchFieldKey,
             clearKey: clearSearchKey,
-            controller: effectiveSearchController,
+            controller: searchController!,
             hintText: searchHintText ?? l10n.baseSearchHint,
             onChanged: onSearchChanged,
           ),
         ],
         if (chips.isNotEmpty) ...[
-          SizedBox(
-            height: effectiveSearchController == null ? spacing.sm : spacing.md,
-          ),
+          SizedBox(height: searchController == null ? spacing.sm : spacing.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(

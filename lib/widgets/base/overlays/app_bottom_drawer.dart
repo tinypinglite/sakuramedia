@@ -150,32 +150,28 @@ class AppBottomDrawerSurface extends StatelessWidget {
       resolvedContentPadding.bottom + spacing.sm,
     );
 
-    final Widget drawerChild;
-    if (includeBottomSafeArea) {
-      drawerChild = SafeArea(
-        top: false,
-        left: true,
-        right: true,
-        bottom: true,
-        minimum: EdgeInsets.fromLTRB(
-          contentInsets.left,
-          0,
-          contentInsets.right,
-          contentInsets.bottom,
-        ),
-        child: Padding(
-          key: const Key('app-bottom-drawer-content'),
-          padding: EdgeInsets.only(top: contentInsets.top),
-          child: child,
-        ),
-      );
-    } else {
-      drawerChild = Padding(
-        key: const Key('app-bottom-drawer-content'),
-        padding: contentInsets,
-        child: child,
-      );
-    }
+    final paddedChild = Padding(
+      key: const Key('app-bottom-drawer-content'),
+      padding: includeBottomSafeArea
+          ? EdgeInsets.only(top: contentInsets.top)
+          : contentInsets,
+      child: child,
+    );
+    final drawerChild = includeBottomSafeArea
+        ? SafeArea(
+            top: false,
+            left: true,
+            right: true,
+            bottom: true,
+            minimum: EdgeInsets.fromLTRB(
+              contentInsets.left,
+              0,
+              contentInsets.right,
+              contentInsets.bottom,
+            ),
+            child: paddedChild,
+          )
+        : paddedChild;
 
     final content = AppSurface(
       borderRadius: BorderRadius.vertical(
