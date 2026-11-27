@@ -142,6 +142,7 @@ class MoviePlayerNativeStatsSampler {
   int? _previousDemuxerForwardBytes;
   DateTime? _previousDemuxerBytesSampleAt;
   PlaybackInterleaveSignal? _interleaveSignal;
+  bool _audioDisabled = false;
   late String _playbackModeLabel;
 
   void start() {
@@ -189,6 +190,14 @@ class MoviePlayerNativeStatsSampler {
     _refreshSnapshot();
   }
 
+  void updateAudioDisabled(bool disabled) {
+    if (_audioDisabled == disabled) {
+      return;
+    }
+    _audioDisabled = disabled;
+    _refreshSnapshot();
+  }
+
   void updateContext({required String originalUrl}) {
     _originalUrl = originalUrl;
     _refreshSnapshot();
@@ -212,6 +221,7 @@ class MoviePlayerNativeStatsSampler {
     _previousDemuxerBytesSampleAt = null;
     _playbackModeLabel = _l10n.widgetMoviePlayerModePending;
     _interleaveSignal = null;
+    _audioDisabled = false;
     _refreshSnapshot();
   }
 
@@ -302,6 +312,7 @@ class MoviePlayerNativeStatsSampler {
           ? null
           : _l10n.widgetMoviePlayerInterleaveAbnormal,
       interleaveDetailLabel: _buildInterleaveDetailLabel(_interleaveSignal),
+      audioDisabled: _audioDisabled,
     );
     if (_snapshotNotifier.value != snapshot) {
       _snapshotNotifier.value = snapshot;

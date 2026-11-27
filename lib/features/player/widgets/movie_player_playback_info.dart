@@ -127,6 +127,7 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
   double? downloadRateBytesPerSecond,
   String? interleaveStatusLabel,
   String? interleaveDetailLabel,
+  bool audioDisabled = false,
 }) {
   final rawUrl = _trimmedNonEmpty(originalUrl);
   final parsedUri = rawUrl == null ? null : Uri.tryParse(rawUrl);
@@ -176,7 +177,9 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
       l10n: l10n,
     ),
     videoPixelFormatLabel: _buildPixelFormatLabel(videoParams),
-    audioCodecLabel: _trimmedNonEmpty(track.audio.codec) ?? '--',
+    audioCodecLabel: audioDisabled
+        ? l10n.widgetMoviePlayerInterleaveAudioDisabledTag
+        : _trimmedNonEmpty(track.audio.codec) ?? '--',
     audioChannelsLabel: _buildAudioChannelsLabel(
       audioParams.hrChannels ?? audioParams.channels ?? track.audio.channels,
       track.audio.audiochannels ?? audioParams.channelCount,
