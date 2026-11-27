@@ -99,7 +99,7 @@ services:
       # HTTP_PROXY: "http://192.168.1.1:7890"
       # HTTPS_PROXY: "http://192.168.1.1:7890"
       # NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed"
-      MALLOC_TRIM_THRESHOLD_: "131072"
+      MALLOC_CONF: "thp:never,dirty_decay_ms:1000,muzzy_decay_ms:1000"
     volumes:
       - ./sakuramedia-data:/data # This line usually does not need to change.
       # Host parent directory that holds the existing movies and the media library; change it to your own path. This example follows the assumptions above.

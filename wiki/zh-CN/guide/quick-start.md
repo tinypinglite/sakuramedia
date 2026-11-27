@@ -99,7 +99,7 @@ services:
       # HTTP_PROXY: "http://192.168.1.1:7890"
       # HTTPS_PROXY: "http://192.168.1.1:7890"
       # NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed"
-      MALLOC_TRIM_THRESHOLD_: "131072"
+      MALLOC_CONF: "thp:never,dirty_decay_ms:1000,muzzy_decay_ms:1000"
     volumes:
       - ./sakuramedia-data:/data # 这行一般不需要动
       # 宿主机上包含「已有影片目录」和「媒体库目录」的父目录，按实际情况修改，这里按上文的假设来
