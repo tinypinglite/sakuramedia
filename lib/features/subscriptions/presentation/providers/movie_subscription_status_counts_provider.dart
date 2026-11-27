@@ -1,10 +1,8 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status_counts_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'movie_subscription_status_counts_provider.g.dart';
 
 /// 状态分段签的角标计数。
 ///
@@ -13,8 +11,14 @@ part 'movie_subscription_status_counts_provider.g.dart';
 ///
 /// 任何会改变状态归属的动作（重置查询 / 取消订阅）之后由列表 notifier 调
 /// [MovieSubscriptionStatusCounts.refresh] 拉一次，保持角标与列表同步。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class MovieSubscriptionStatusCounts extends _$MovieSubscriptionStatusCounts
+final movieSubscriptionStatusCountsProvider =
+    AsyncNotifierProvider<
+      MovieSubscriptionStatusCounts,
+      MovieSubscriptionStatusCountsDto
+    >(MovieSubscriptionStatusCounts.new, retry: kNoAsyncNotifierRetry);
+
+class MovieSubscriptionStatusCounts
+    extends AsyncNotifier<MovieSubscriptionStatusCountsDto>
     with AsyncNotifierDisposeGuardMixin<MovieSubscriptionStatusCountsDto> {
   @override
   Future<MovieSubscriptionStatusCountsDto> build() async {

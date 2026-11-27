@@ -1,9 +1,7 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/videos/data/dto/video_collection_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'video_collections_overview_provider.g.dart';
 
 /// 视频合集列表（一次性拉全，后端 `/video-collections` 不分页）。
 ///
@@ -13,8 +11,13 @@ part 'video_collections_overview_provider.g.dart';
 /// 且服务端计算封面 / 计数，本地补丁不划算）。
 ///
 /// autoDispose：离开页面即释放。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class VideoCollectionsOverview extends _$VideoCollectionsOverview
+final videoCollectionsOverviewProvider =
+    AsyncNotifierProvider.autoDispose<
+      VideoCollectionsOverview,
+      List<VideoCollectionDto>
+    >(VideoCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
+
+class VideoCollectionsOverview extends AsyncNotifier<List<VideoCollectionDto>>
     with AsyncNotifierDisposeGuardMixin<List<VideoCollectionDto>> {
   @override
   Future<List<VideoCollectionDto>> build() async {

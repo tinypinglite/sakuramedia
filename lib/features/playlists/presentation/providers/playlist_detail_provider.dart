@@ -1,11 +1,9 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-
-part 'playlist_detail_provider.g.dart';
 
 /// 播放列表元信息（详情页头部横幅、总数展示）。
 ///
@@ -13,11 +11,20 @@ part 'playlist_detail_provider.g.dart';
 ///
 /// 迁移前对应：`PlaylistDetailController`。特化错误路径：`404` /
 /// `playlist_not_found` 返回「未找到该播放列表」，其余走通用文案。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class PlaylistDetail extends _$PlaylistDetail
+final playlistDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<PlaylistDetail, PlaylistDto, int>(
+      PlaylistDetail.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class PlaylistDetail extends AsyncNotifier<PlaylistDto>
     with AsyncNotifierDisposeGuardMixin<PlaylistDto> {
+  PlaylistDetail(this.playlistId);
+
+  final int playlistId;
+
   @override
-  Future<PlaylistDto> build(int playlistId) async {
+  Future<PlaylistDto> build() async {
     attachDisposeGuard();
     return ref
         .read(playlistsApiProvider)

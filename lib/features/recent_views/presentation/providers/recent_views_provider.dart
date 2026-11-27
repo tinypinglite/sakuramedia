@@ -1,18 +1,20 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'recent_views_provider.g.dart';
 
 /// 最近浏览列表（最新在前，一次拉后端保留上限）。
 ///
 /// - 单实例：概览区块只展示前若干条、更多页列全，共享同一份数据；
 ///   打开更多页不额外请求，刷新只发一次。
 /// - 订阅变更广播到达时就地补丁订阅心状态，不整页重拉（浏览历史不因订阅状态变化而增删）。
-@riverpod
-class RecentViews extends _$RecentViews {
+final recentViewsProvider =
+    AsyncNotifierProvider.autoDispose<RecentViews, List<RecentViewEntryDto>>(
+      RecentViews.new,
+    );
+
+class RecentViews extends AsyncNotifier<List<RecentViewEntryDto>> {
   @override
   Future<List<RecentViewEntryDto>> build() async {
     ref.listen(movieSubscriptionEventsProvider, (_, next) {

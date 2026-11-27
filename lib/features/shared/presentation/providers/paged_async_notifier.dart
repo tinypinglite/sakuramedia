@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
@@ -328,7 +328,7 @@ extension PagedListStatePatch<T> on PagedListState<T> {
 /// State 内的 [PagedListState.items] 累加；loadMore 失败保留原列表 + 挂 error text；
 /// 关闭 provider 自动重试（`AsyncNotifierProvider` 传 `retry: (_, __) => null`
 /// 或 `@Riverpod(..., retry: kNoAsyncNotifierRetry)`）避免失败态里 `build()` 打爆后端。
-mixin PagedAsyncNotifierMixin<S, T> on $AsyncNotifier<S> {
+mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
   bool _disposed = false;
 
   /// 「首页重置」代次：每次 [reload] / [refresh] 开始时 +1。

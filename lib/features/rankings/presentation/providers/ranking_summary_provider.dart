@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_subscription_mutation_mixin.dart';
@@ -19,14 +19,17 @@ import 'package:sakuramedia/features/shared/presentation/providers/async_notifie
 import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 
-part 'ranking_summary_provider.g.dart';
-
 /// 桌面和移动榜单共用的缓存状态。
 ///
 /// 排行榜的筛选元数据与分页数据具有依赖关系，所以把来源、榜单、周期、排序和
 /// 订阅 busy 状态放在同一个不可变 state 中；请求顺序与旧 entry 保持一致。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class RankingSummary extends _$RankingSummary
+final rankingSummaryProvider = AsyncNotifierProvider.autoDispose
+    .family<RankingSummary, RankingSummaryState, RankingSummaryScope>(
+      RankingSummary.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class RankingSummary extends AsyncNotifier<RankingSummaryState>
     with
         PagedAsyncNotifierMixin<RankingSummaryState, RankedMovieListItemDto>,
         OptimisticPatchMixin<RankingSummaryState>,
@@ -34,6 +37,10 @@ class RankingSummary extends _$RankingSummary
           RankingSummaryState,
           RankedMovieListItemDto
         > {
+  RankingSummary(this.scope);
+
+  final RankingSummaryScope scope;
+
   KeepAliveLink? _cacheLink;
   RankingFilterState _activeFilters = RankingFilterState.initial;
   int _filterGeneration = 0;
@@ -66,7 +73,7 @@ class RankingSummary extends _$RankingSummary
   ) => state.copyWith(paged: paged);
 
   @override
-  Future<RankingSummaryState> build(RankingSummaryScope scope) async {
+  Future<RankingSummaryState> build() async {
     _cacheLink ??= ref.keepAlive();
     attachDisposeGuard();
     ref.onDispose(_filterRequests.dispose);

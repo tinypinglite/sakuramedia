@@ -2,8 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/discovery/presentation/desktop_discover_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/mobile_overview_discover_tab.dart';
+import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_overview_content.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,7 +34,7 @@ void main() {
 
     await pumpPreviewApp(
       tester,
-      home: const MobileOverviewDiscoverTab(),
+      home: const DiscoveryOverviewContent(mobile: true, previewSize: 10),
       size: const Size(390, 844),
       theme: buildSakuraMobileThemeData(),
       platform: TargetPlatform.android,
@@ -57,7 +56,7 @@ void main() {
 
     await pumpPreviewApp(
       tester,
-      home: const DesktopDiscoverPage(),
+      home: const DiscoveryOverviewContent(mobile: false, previewSize: 12),
       size: const Size(1100, 800),
       theme: buildSakuraDesktopThemeData(),
       platform: TargetPlatform.macOS,

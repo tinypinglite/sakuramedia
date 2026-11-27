@@ -1,9 +1,7 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
-
-part 'indexer_connection_test_provider.g.dart';
 
 @immutable
 class IndexerConnectionTestState {
@@ -37,12 +35,20 @@ class IndexerConnectionTestState {
 }
 
 /// 以组件 identity 隔离的 Torznab 测试状态，请求由调用方传入以支持草稿测试。
-@riverpod
-class IndexerConnectionTest extends _$IndexerConnectionTest {
+final indexerConnectionTestProvider = NotifierProvider.autoDispose
+    .family<IndexerConnectionTest, IndexerConnectionTestState, Object>(
+      IndexerConnectionTest.new,
+    );
+
+class IndexerConnectionTest extends Notifier<IndexerConnectionTestState> {
+  IndexerConnectionTest(this.scope);
+
+  final Object scope;
+
   var _disposed = false;
 
   @override
-  IndexerConnectionTestState build(Object scope) {
+  IndexerConnectionTestState build() {
     ref.onDispose(() => _disposed = true);
     return const IndexerConnectionTestState();
   }

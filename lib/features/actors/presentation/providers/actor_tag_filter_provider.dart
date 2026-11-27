@@ -1,20 +1,24 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/tags/data/tag_list_item_dto.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_state.dart';
 
-part 'actor_tag_filter_provider.g.dart';
-
 /// 女优详情作品区的标签条件与当前女优作品标签。
 ///
 /// 标签列表只在该面板首次打开时加载，接口返回的 `movie_count` 已经按当前
 /// 女优的作品统计；选择状态由本 provider 持有，关闭面板后继续保留。
-@riverpod
-class ActorTagFilter extends _$ActorTagFilter {
+final actorTagFilterProvider = NotifierProvider.autoDispose
+    .family<ActorTagFilter, TagSelectionState, int>(ActorTagFilter.new);
+
+class ActorTagFilter extends Notifier<TagSelectionState> {
+  ActorTagFilter(this.actorId);
+
+  final int actorId;
+
   @override
-  TagSelectionState build(int actorId) => const TagSelectionState();
+  TagSelectionState build() => const TagSelectionState();
 
   Future<void> load() async {
     if (state.isLoading || state.hasLoadedOnce) {

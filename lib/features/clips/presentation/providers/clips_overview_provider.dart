@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
@@ -8,8 +8,6 @@ import 'package:sakuramedia/features/clips/presentation/providers/clips_overview
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 
-part 'clips_overview_provider.g.dart';
-
 /// 我的切片首页分页列表（排序筛选驱动）。
 ///
 /// 切排序时先更新控件并保留旧列表，防抖拉取的新结果成功后再原子替换。
@@ -18,8 +16,13 @@ part 'clips_overview_provider.g.dart';
 ///
 /// 迁移前对应：`ClipsOverviewController`（含 `_clips` / `_page` / `_total` 手写字段、
 /// `removeClip` / `replaceClip` 广播补丁方法）。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class ClipsOverview extends _$ClipsOverview
+final clipsOverviewProvider =
+    AsyncNotifierProvider.autoDispose<ClipsOverview, ClipsOverviewState>(
+      ClipsOverview.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
     with
         PagedAsyncNotifierMixin<ClipsOverviewState, MediaClipDto>,
         FilterablePagedAsyncNotifierMixin<

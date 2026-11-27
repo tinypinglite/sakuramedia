@@ -1,28 +1,34 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-part 'tag_selection_provider.g.dart';
-
 /// 标签云及选择草稿。
 ///
 /// 使用同步 Notifier 保留旧控制器的复合态（旧数据 + loading/error），根页面按
 /// scope 的 cacheKey 交给 RiverpodPageCache 限量保活；详情预选页则 autoDispose。
-@riverpod
-class TagSelection extends _$TagSelection {
+final tagSelectionProvider = NotifierProvider.autoDispose
+    .family<TagSelection, TagSelectionState, TagSelectionScope>(
+      TagSelection.new,
+    );
+
+class TagSelection extends Notifier<TagSelectionState> {
+  TagSelection(this.scope);
+
+  final TagSelectionScope scope;
+
   KeepAliveLink? _cacheLink;
   bool _disposed = false;
 
   KeepAliveLink? get cacheLink => _cacheLink;
 
   @override
-  TagSelectionState build(TagSelectionScope scope) {
+  TagSelectionState build() {
     if (scope.cacheKey != null) {
       _cacheLink ??= ref.keepAlive();
     }

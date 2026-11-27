@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/activity/data/activity_api.dart';
@@ -9,15 +9,22 @@ import 'package:sakuramedia/features/activity/presentation/providers/task_run_hi
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 
-part 'task_run_history_provider.g.dart';
-
 /// 单个任务的全量运行记录：显式 `task_key` + `scope=all`，分页加载、不轮询。
 ///
 /// family(taskKey) + autoDispose：离开历史弹层即释放，不参与任务中心的
 /// 3 秒快轮询，也不占用默认操作列表的分页游标。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class TaskRunHistory extends _$TaskRunHistory
+final taskRunHistoryProvider = AsyncNotifierProvider.autoDispose
+    .family<TaskRunHistory, TaskRunHistoryState, String>(
+      TaskRunHistory.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class TaskRunHistory extends AsyncNotifier<TaskRunHistoryState>
     with PagedAsyncNotifierMixin<TaskRunHistoryState, TaskRunDto> {
+  TaskRunHistory(this.taskKey);
+
+  final String taskKey;
+
   static const int _pageSize = 20;
 
   @override
@@ -32,7 +39,7 @@ class TaskRunHistory extends _$TaskRunHistory
       ref.read(appLocalizationsProvider).errorLoadMoreTasksFailed;
 
   @override
-  Future<TaskRunHistoryState> build(String taskKey) async {
+  Future<TaskRunHistoryState> build() async {
     attachDisposeGuard();
     return TaskRunHistoryState(paged: await loadInitialPage());
   }

@@ -20,7 +20,7 @@ import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_player_thumbnail_panel.dart';
+import 'package:sakuramedia/widgets/domain/media/thumbnail_clip_selection_section.dart';
 
 /// 投屏遥控页：进度同步 + 播放控制 + 缩略图浏览/点击跳转。
 ///
@@ -162,7 +162,7 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
                             ),
                           SizedBox(height: context.appSpacing.xs),
                           Expanded(
-                            child: MoviePlayerThumbnailPanel(
+                            child: ThumbnailClipSelectionSection(
                               thumbnails: thumbnails,
                               isLoading: thumbnailsAsync.isLoading,
                               errorMessage: thumbnailsAsync.hasError

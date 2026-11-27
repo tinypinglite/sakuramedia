@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
@@ -13,11 +13,13 @@ import 'package:sakuramedia/features/activity/presentation/providers/notificatio
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-part 'notification_center_provider.g.dart';
-
 /// 全局常驻通知中心，登录后通过通知列表快照轮询。
-@Riverpod(keepAlive: true)
-class NotificationCenter extends _$NotificationCenter {
+final notificationCenterProvider =
+    NotifierProvider<NotificationCenter, NotificationCenterState>(
+      NotificationCenter.new,
+    );
+
+class NotificationCenter extends Notifier<NotificationCenterState> {
   static const int _pageSize = 20;
   static const Duration _pollingInterval = Duration(seconds: 30);
   static const Duration _readDebounceDelay = Duration(milliseconds: 400);

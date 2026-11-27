@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_detail_dto.dart';
@@ -8,15 +8,22 @@ import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart'
 import 'package:sakuramedia/features/recent_views/presentation/recent_view_reporter.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 
-part 'actor_detail_provider.g.dart';
-
 /// 女优详情按 id 隔离，离开详情页后自动释放。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class ActorDetail extends _$ActorDetail {
+final actorDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<ActorDetail, ActorDetailState, int>(
+      ActorDetail.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class ActorDetail extends AsyncNotifier<ActorDetailState> {
+  ActorDetail(this.actorId);
+
+  final int actorId;
+
   Future<void>? _refreshInFlight;
 
   @override
-  Future<ActorDetailState> build(int actorId) => _fetch();
+  Future<ActorDetailState> build() => _fetch();
 
   Future<void> reload() async {
     if (state.isLoading) {

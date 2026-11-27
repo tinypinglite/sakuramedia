@@ -78,8 +78,8 @@ class _MomentCollectionDetailContentState
           .toList(growable: false) ??
       const <int>[];
 
-  MomentCollectionDetailProvider get _providerRef =>
-      momentCollectionDetailProvider(widget.collectionId);
+  AsyncNotifierProvider<MomentCollectionDetail, MomentCollectionDetailState>
+  get _providerRef => momentCollectionDetailProvider(widget.collectionId);
 
   MomentCollectionMutationEvents get _mutationBroadcaster =>
       ref.read(momentCollectionMutationEventsProvider.notifier);

@@ -1,10 +1,8 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/moment_collections/data/dto/moment_collection_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
-
-part 'moment_collection_detail_provider.g.dart';
 
 class MomentCollectionDetailState {
   const MomentCollectionDetailState({
@@ -24,11 +22,19 @@ class MomentCollectionDetailState {
   );
 }
 
-@riverpod
-class MomentCollectionDetail extends _$MomentCollectionDetail
+final momentCollectionDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<MomentCollectionDetail, MomentCollectionDetailState, int>(
+      MomentCollectionDetail.new,
+    );
+
+class MomentCollectionDetail extends AsyncNotifier<MomentCollectionDetailState>
     with
         AsyncNotifierDisposeGuardMixin<MomentCollectionDetailState>,
         OptimisticPatchMixin<MomentCollectionDetailState> {
+  MomentCollectionDetail(this.collectionId);
+
+  final int collectionId;
+
   static const Object _mutationKey = #momentCollectionDetailMutation;
 
   @override
@@ -37,7 +43,7 @@ class MomentCollectionDetail extends _$MomentCollectionDetail
   bool get isMutating => isInFlight(_mutationKey);
 
   @override
-  Future<MomentCollectionDetailState> build(int collectionId) async {
+  Future<MomentCollectionDetailState> build() async {
     attachDisposeGuard();
     final api = ref.read(momentCollectionsApiProvider);
     final results = await Future.wait<Object>([

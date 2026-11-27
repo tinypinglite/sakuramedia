@@ -7,7 +7,7 @@ import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/
 import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collection_detail_content.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collections_content.dart';
-import 'package:sakuramedia/features/moments/presentation/pages/desktop/moments_page.dart';
+import 'package:sakuramedia/features/moments/presentation/pages/shared/moments_content.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/definitions/query_params.dart';
@@ -35,7 +35,7 @@ final AppRouteDefinition desktopMomentsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopMomentsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopMomentsPage(),
+  pageBuilder: (context, state) => const MomentsContent(mobile: false),
   title: (l10n, [_]) => l10n.routeMomentsTitle,
   nav: AppNavDestination(
     groupId: 'moments',

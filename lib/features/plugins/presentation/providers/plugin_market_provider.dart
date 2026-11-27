@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_market_dto.dart';
 import 'package:sakuramedia/features/plugins/data/plugin_market_source.dart';
@@ -9,11 +9,14 @@ import 'package:sakuramedia/features/plugins/presentation/providers/plugins_prov
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'plugin_market_provider.g.dart';
-
 /// 插件市场索引与市场安装 / 更新操作的会话级共享状态。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class PluginMarket extends _$PluginMarket
+final pluginMarketProvider =
+    AsyncNotifierProvider<PluginMarket, PluginMarketState>(
+      PluginMarket.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class PluginMarket extends AsyncNotifier<PluginMarketState>
     with AsyncNotifierDisposeGuardMixin<PluginMarketState> {
   PluginsApi get _api => ref.read(pluginsApiProvider);
 

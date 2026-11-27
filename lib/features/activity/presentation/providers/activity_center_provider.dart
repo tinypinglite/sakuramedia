@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/activity/data/activity_bootstrap_dto.dart';
 import 'package:sakuramedia/features/activity/data/job_metadata_dto.dart';
 import 'package:sakuramedia/features/activity/data/task_run_dto.dart';
@@ -12,10 +12,13 @@ import 'package:sakuramedia/features/shared/presentation/providers/paged_async_n
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 
-part 'activity_center_provider.g.dart';
+final activityCenterProvider =
+    AsyncNotifierProvider.autoDispose<ActivityCenter, ActivityCenterState>(
+      ActivityCenter.new,
+      retry: kNoAsyncNotifierRetry,
+    );
 
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class ActivityCenter extends _$ActivityCenter
+class ActivityCenter extends AsyncNotifier<ActivityCenterState>
     with AsyncNotifierDisposeGuardMixin<ActivityCenterState> {
   static const int _pageSize = 20;
   static const Duration _pollingInterval = Duration(seconds: 3);

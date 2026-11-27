@@ -51,10 +51,10 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
   int _loadRequest = 0;
 
   MovieDetailThumbnail get _thumbnailController =>
-      ref.read(movieDetailThumbnailProvider(mediaId: _mediaId).notifier);
+      ref.read(movieDetailThumbnailProvider(_mediaId).notifier);
 
   MovieDetailThumbnailState get _thumbnailState =>
-      ref.read(movieDetailThumbnailProvider(mediaId: _mediaId));
+      ref.read(movieDetailThumbnailProvider(_mediaId));
 
   @override
   void initState() {
@@ -98,7 +98,7 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
 
       final media = detail.mediaItems.first;
       final controller = ref.read(
-        movieDetailThumbnailProvider(mediaId: media.mediaId).notifier,
+        movieDetailThumbnailProvider(media.mediaId).notifier,
       );
       _thumbnailLink = controller.cacheLink;
       _mediaId = media.mediaId;

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
@@ -22,8 +22,6 @@ import 'package:sakuramedia/features/movies/presentation/providers/movie_summary
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
-
-part 'movie_detail_interaction_provider.g.dart';
 
 const Object _kSentinel = Object();
 
@@ -131,13 +129,21 @@ class MovieDetailInteractionState {
   }
 }
 
-@riverpod
-class MovieDetailInteraction extends _$MovieDetailInteraction {
+final movieDetailInteractionProvider = NotifierProvider.autoDispose
+    .family<MovieDetailInteraction, MovieDetailInteractionState, String>(
+      MovieDetailInteraction.new,
+    );
+
+class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
+  MovieDetailInteraction(this.movieNumber);
+
+  final String movieNumber;
+
   bool _disposed = false;
   late String _movieNumber;
 
   @override
-  MovieDetailInteractionState build(String movieNumber) {
+  MovieDetailInteractionState build() {
     _movieNumber = movieNumber;
     ref.onDispose(() => _disposed = true);
     return const MovieDetailInteractionState();

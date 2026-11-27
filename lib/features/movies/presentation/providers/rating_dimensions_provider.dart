@@ -1,15 +1,18 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/movies/data/dto/rating/rating_dimension_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 
-part 'rating_dimensions_provider.g.dart';
-
 /// 全局评分维度；维度变更会影响所有影片的总分，写入后重拉并失效已评分列表。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class RatingDimensions extends _$RatingDimensions {
+final ratingDimensionsProvider =
+    AsyncNotifierProvider.autoDispose<
+      RatingDimensions,
+      List<RatingDimensionDto>
+    >(RatingDimensions.new, retry: kNoAsyncNotifierRetry);
+
+class RatingDimensions extends AsyncNotifier<List<RatingDimensionDto>> {
   @override
   Future<List<RatingDimensionDto>> build() {
     return ref.read(moviesApiProvider).getRatingDimensions();

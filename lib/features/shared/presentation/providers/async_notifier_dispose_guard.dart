@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 请求型业务 AsyncNotifier 的默认重试策略：一律不自动重试。
 ///
@@ -14,7 +14,7 @@ Duration? kNoAsyncNotifierRetry(int retryCount, Object error) => null;
 /// 在 `build()` 首行调 [attachDisposeGuard]，await 回写 State 前用
 /// [isDisposed] 判断，避免 provider 已 dispose 后 `state = ...` 静默失败
 /// 或抛错。分页宿主请用 `PagedAsyncNotifierMixin` 自带的同款守卫。
-mixin AsyncNotifierDisposeGuardMixin<S> on $AsyncNotifier<S> {
+mixin AsyncNotifierDisposeGuardMixin<S> on AsyncNotifier<S> {
   bool _disposed = false;
 
   /// 必须在 `build()` 首行调用；防 dispose 后 `state = ...` 静默失败或抛错。

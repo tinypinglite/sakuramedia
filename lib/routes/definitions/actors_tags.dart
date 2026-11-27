@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/desktop/actors_page.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/mobile/actors_page.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_content.dart';
+import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_page.dart';
 import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -13,7 +12,7 @@ final AppRouteDefinition desktopActorsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopActorsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopActorsPage(),
+  pageBuilder: (context, state) => const ActorsPage(mobile: false),
   title: (l10n, [_]) => l10n.routeActorsTitle,
   nav: AppNavDestination(
     groupId: 'actors',
@@ -76,7 +75,7 @@ final AppRouteDefinition mobileActorsRoute = AppRouteDefinition(
   platform: AppPlatform.mobile,
   path: mobileActorsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const MobileActorsPage(),
+  pageBuilder: (context, state) => const ActorsPage(mobile: true),
   title: (l10n, [_]) => l10n.routeActorsTitle,
   nav: AppNavDestination(
     groupId: 'actors',

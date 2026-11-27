@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
@@ -6,16 +6,18 @@ import 'package:sakuramedia/features/movies/data/dto/listing/movie_subscription_
 import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 
-part 'movie_subscription_toggle_provider.g.dart';
-
 typedef MovieForceUnsubscribeProgress = ({double? value, String message});
 
 /// 跨影片列表复用的单片订阅动作：统一请求、行级 busy 状态和变更广播。
 ///
 /// 列表数据仍由各自的 Provider 持有；它们收到 [movieSubscriptionEventsProvider]
 /// 后负责按自己的 DTO 结构更新订阅态，避免把数据源耦合进展示组件。
-@Riverpod(keepAlive: true)
-class MovieSubscriptionToggle extends _$MovieSubscriptionToggle {
+final movieSubscriptionToggleProvider =
+    NotifierProvider<MovieSubscriptionToggle, Set<String>>(
+      MovieSubscriptionToggle.new,
+    );
+
+class MovieSubscriptionToggle extends Notifier<Set<String>> {
   @override
   Set<String> build() => const <String>{};
 

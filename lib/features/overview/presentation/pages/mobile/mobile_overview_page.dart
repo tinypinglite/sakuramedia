@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
-import 'package:sakuramedia/features/discovery/presentation/mobile_overview_discover_tab.dart';
-import 'package:sakuramedia/features/moments/presentation/pages/mobile/overview_moments_tab.dart';
+import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_overview_content.dart';
+import 'package:sakuramedia/features/moments/presentation/pages/shared/moments_content.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_my_tab.dart';
 import 'package:sakuramedia/features/overview/presentation/providers/mobile_overview_tab_index_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -72,11 +72,21 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
                   key: const Key('mobile-overview-tab-view'),
                   controller: _tabController,
                   children:
-                      const <Widget>[
-                            MobileOverviewMyTab(),
-                            ClipsOverviewContent(mobile: true),
-                            MobileOverviewDiscoverTab(),
-                            MobileOverviewMomentsTab(),
+                      <Widget>[
+                            const MobileOverviewMyTab(),
+                            const ClipsOverviewContent(mobile: true),
+                            const DiscoveryOverviewContent(
+                              mobile: true,
+                              previewSize: 10,
+                            ),
+                            Consumer(
+                              builder: (context, ref, _) => MomentsContent(
+                                mobile: true,
+                                enabled:
+                                    ref.watch(mobileOverviewTabIndexProvider) ==
+                                    3,
+                              ),
+                            ),
                           ]
                           .map(
                             (child) => AppKeepAlive(

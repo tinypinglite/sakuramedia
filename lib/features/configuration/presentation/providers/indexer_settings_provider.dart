@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -6,14 +6,17 @@ import 'package:sakuramedia/features/configuration/presentation/providers/indexe
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'indexer_settings_provider.g.dart';
-
 /// 索引器设置的共享远端快照与桌面草稿。
 ///
 /// 下载器列表由 [downloadClientsProvider] 独立提供，避免下载器更新时重建并丢弃
 /// 尚未保存的索引器草稿。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class IndexerSettings extends _$IndexerSettings
+final indexerSettingsProvider =
+    AsyncNotifierProvider<IndexerSettings, IndexerSettingsState>(
+      IndexerSettings.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class IndexerSettings extends AsyncNotifier<IndexerSettingsState>
     with AsyncNotifierDisposeGuardMixin<IndexerSettingsState> {
   @override
   Future<IndexerSettingsState> build() async {

@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/media/data/duplicate_media_group_dto.dart';
@@ -10,16 +10,25 @@ import 'package:sakuramedia/features/shared/presentation/providers/paged_async_n
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 
-part 'duplicate_media_provider.g.dart';
-
 /// 重复媒体分组列表：JAV / PornBox 各自缓存一份分页结果。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class DuplicateMedia extends _$DuplicateMedia
+final duplicateMediaProvider =
+    AsyncNotifierProvider.family<
+      DuplicateMedia,
+      PagedListState<DuplicateMediaGroupDto>,
+      MediaListItemKind
+    >(DuplicateMedia.new, retry: kNoAsyncNotifierRetry);
+
+class DuplicateMedia
+    extends AsyncNotifier<PagedListState<DuplicateMediaGroupDto>>
     with
         PagedAsyncNotifierMixin<
           PagedListState<DuplicateMediaGroupDto>,
           DuplicateMediaGroupDto
         > {
+  DuplicateMedia(this.kind);
+
+  final MediaListItemKind kind;
+
   @override
   int get pageSize => 20;
 
@@ -51,9 +60,7 @@ class DuplicateMedia extends _$DuplicateMedia
       .getDuplicateMediaGroups(kind: kind.name, page: page, pageSize: pageSize);
 
   @override
-  Future<PagedListState<DuplicateMediaGroupDto>> build(
-    MediaListItemKind kind,
-  ) async {
+  Future<PagedListState<DuplicateMediaGroupDto>> build() async {
     invalidateOnSessionChange(ref);
     attachDisposeGuard();
     return loadInitialPage();

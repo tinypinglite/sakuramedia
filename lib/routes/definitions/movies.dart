@@ -1,14 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/desktop/movie_player_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/desktop/movies_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/desktop/rated_movies_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/desktop/series_movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/mobile/movie_player_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/mobile/movies_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/mobile/rated_movies_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/mobile/series_movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page.dart';
+import 'package:sakuramedia/features/movies/presentation/pages/shared/movies_page.dart';
+import 'package:sakuramedia/features/movies/presentation/pages/shared/rated_movies_page.dart';
+import 'package:sakuramedia/features/movies/presentation/pages/shared/series_movies_content.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/definitions/query_params.dart';
@@ -20,7 +17,7 @@ final AppRouteDefinition desktopMoviesRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopMoviesPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopMoviesPage(),
+  pageBuilder: (context, state) => const MoviesPage(mobile: false),
   title: (l10n, [_]) => l10n.routeMoviesTitle,
   nav: AppNavDestination(
     groupId: 'movies',
@@ -37,7 +34,7 @@ final AppRouteDefinition desktopRatedMoviesRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopRatingsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopRatedMoviesPage(),
+  pageBuilder: (context, state) => const RatedMoviesPage(mobile: false),
   title: (l10n, [_]) => l10n.routeRatingsTitle,
   nav: AppNavDestination(
     groupId: 'ratings',
@@ -58,9 +55,10 @@ final AppRouteDefinition desktopMovieSeriesRoute = AppRouteDefinition(
   queryParameters: seriesQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(seriesQueryParameters, state);
-    return DesktopSeriesMoviesPage(
+    return SeriesMoviesContent(
       seriesId: int.parse(state.pathParameters['seriesId']!),
-      seriesName: query.string('seriesName'),
+      initialSeriesName: query.string('seriesName'),
+      mobile: false,
     );
   },
   title: (l10n, [_]) => l10n.routeSeriesMoviesTitle,
@@ -115,7 +113,7 @@ final AppRouteDefinition mobileMoviesRoute = AppRouteDefinition(
   platform: AppPlatform.mobile,
   path: mobileMoviesPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const MobileMoviesPage(),
+  pageBuilder: (context, state) => const MoviesPage(mobile: true),
   title: (l10n, [_]) => l10n.routeMoviesTitle,
   nav: AppNavDestination(
     groupId: 'movies',
@@ -134,7 +132,7 @@ final AppRouteDefinition mobileRatedMoviesRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileRatedMoviesPage(),
+  pageBuilder: (context, state) => const RatedMoviesPage(mobile: true),
   title: (l10n, [_]) => l10n.routeRatingsTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -152,9 +150,10 @@ final AppRouteDefinition mobileMovieSeriesRoute = AppRouteDefinition(
   queryParameters: seriesQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(seriesQueryParameters, state);
-    return MobileSeriesMoviesPage(
+    return SeriesMoviesContent(
       seriesId: int.parse(state.pathParameters['seriesId']!),
-      seriesName: query.string('seriesName'),
+      initialSeriesName: query.string('seriesName'),
+      mobile: true,
     );
   },
   title: (l10n, [_]) => l10n.routeSeriesMoviesTitle,

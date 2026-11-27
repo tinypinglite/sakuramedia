@@ -23,6 +23,8 @@ import 'package:sakuramedia/features/shared/presentation/providers/batch_operati
 import 'package:sakuramedia/features/shared/presentation/providers/paged_view_snapshot.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -49,52 +51,39 @@ import 'package:sakuramedia/widgets/domain/collections/collection_card.dart';
 import 'package:sakuramedia/widgets/domain/collections/collection_hint_box.dart';
 import 'package:sakuramedia/widgets/domain/moments/moment_grid.dart';
 
-/// 时刻列表共享实现（桌面 / 移动双端壳收敛的 content 层）。
-///
-/// 平台差异全部收在壳注入的参数与回调里：
-/// - Key 三件套（keyPrefix / rootKey / previewDrawerKey）由壳传参、本层产出；
-/// - 预览关闭后的导航（图搜、演员、视频/影片播放、影片详情）统一走
-///   [showMomentPreviewFlow]，由 `isMobile` + `previewFallbackPath` 表达平台差异；
-/// - 滚动容器（下拉刷新 vs 裸 CustomScrollView）与筛选面板容器（底部抽屉 vs 就地浮层）
-///   由 `enablePullToRefresh` / `useMobileFilterDrawer` 两个壳参数表达。
+/// 时刻列表双端共享页面（桌面页与移动概览「时刻」Tab）。
 class MomentsContent extends HookConsumerWidget {
-  const MomentsContent({
-    super.key,
-    required this.keyPrefix,
-    required this.rootKey,
-    required this.previewFallbackPath,
-    this.previewDrawerKey,
-    this.enablePullToRefresh = false,
-    this.useMobileFilterDrawer = false,
-    this.enabled = true,
-    this.onOpenCollections,
-    this.onOpenCollectionDetail,
-  });
+  const MomentsContent({super.key, required this.mobile, this.enabled = true});
 
-  /// 网格/筛选 Key 前缀：桌面 `moments`，移动 `mobile-moments`。
-  final String keyPrefix;
-
-  /// 列表根 Key：桌面 `moments-page`，移动 `mobile-overview-moments-tab`。
-  final Key rootKey;
-
-  /// 预览关闭后的图搜 / 影片详情 / 演员详情 / 应用内播放器的兜底路径。
-  final String previewFallbackPath;
-
-  /// 预览弹层落底部抽屉时的 drawerKey（移动端）；桌面不传。
-  final Key? previewDrawerKey;
-
-  /// 下拉刷新容器开关：`true`（移动）→ `AppAdaptiveRefreshScrollView`，
-  /// `false`（桌面）→ 裸 `CustomScrollView`。
-  final bool enablePullToRefresh;
-
-  /// 顶栏筛选入口点开什么：`true` 弹底部抽屉（移动端），`false` 就地展开浮层（桌面端）。
-  final bool useMobileFilterDrawer;
+  final bool mobile;
 
   /// 所在 Tab 是否可见；隐藏的 keep-alive Tab 不应继续自动补页。
   final bool enabled;
 
-  final VoidCallback? onOpenCollections;
-  final ValueChanged<int>? onOpenCollectionDetail;
+  String get keyPrefix => mobile ? 'mobile-moments' : 'moments';
+  Key get rootKey => mobile
+      ? const Key('mobile-overview-moments-tab')
+      : const Key('moments-page');
+  String get previewFallbackPath =>
+      mobile ? mobileOverviewPath : desktopMomentsPath;
+  Key? get previewDrawerKey =>
+      mobile ? const Key('mobile-moments-preview-bottom-sheet') : null;
+  bool get enablePullToRefresh => mobile;
+  bool get useMobileFilterDrawer => mobile;
+
+  void _openCollections(BuildContext context) {
+    (mobile
+            ? MobileRoutes.momentCollections()
+            : DesktopRoutes.momentCollections())
+        .push(context);
+  }
+
+  void _openCollectionDetail(BuildContext context, int collectionId) {
+    (mobile
+            ? MobileRoutes.momentCollectionDetail(collectionId: collectionId)
+            : DesktopRoutes.momentCollectionDetail(collectionId: collectionId))
+        .push(context);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -288,13 +277,13 @@ class MomentsContent extends HookConsumerWidget {
               size: AppTextButtonSize.small,
               onPressed: () => _createCollection(context, ref),
             ),
-            if (collections.isNotEmpty && onOpenCollections != null) ...[
+            if (collections.isNotEmpty) ...[
               SizedBox(width: spacing.xs),
               AppTextButton(
                 key: Key('$keyPrefix-view-all-collections-button'),
                 label: l10n.momentViewAll,
                 size: AppTextButtonSize.small,
-                onPressed: onOpenCollections,
+                onPressed: () => _openCollections(context),
               ),
             ],
           ],
@@ -351,7 +340,7 @@ class MomentsContent extends HookConsumerWidget {
               width: itemWidth,
               child: CollectionCard.moment(
                 collection: collection,
-                onTap: () => onOpenCollectionDetail?.call(collection.id),
+                onTap: () => _openCollectionDetail(context, collection.id),
               ),
             );
           },

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:sakuramedia/features/downloads/presentation/providers/movie_download_tasks_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_subscription_batch_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
@@ -17,8 +17,6 @@ import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_
 import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_subscription_status_counts_provider.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-part 'movie_subscription_manager_provider.g.dart';
-
 /// 「订阅管理」页的列表控制器。
 ///
 /// 职责边界：
@@ -31,8 +29,15 @@ part 'movie_subscription_manager_provider.g.dart';
 /// [MovieSubscriptionEvents]；反过来别的页面改订阅时，本页通过
 /// [movieSubscriptionEventsProvider] 收到广播并**就地打补丁**（移除行 + 刷计数），
 /// 不整页重拉。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class MovieSubscriptionManager extends _$MovieSubscriptionManager
+final movieSubscriptionManagerProvider =
+    AsyncNotifierProvider.family<
+      MovieSubscriptionManager,
+      MovieSubscriptionManagerState,
+      MovieSubscriptionStatus?
+    >(MovieSubscriptionManager.new, retry: kNoAsyncNotifierRetry);
+
+class MovieSubscriptionManager
+    extends AsyncNotifier<MovieSubscriptionManagerState>
     with
         PagedAsyncNotifierMixin<
           MovieSubscriptionManagerState,
@@ -43,6 +48,10 @@ class MovieSubscriptionManager extends _$MovieSubscriptionManager
           MovieSubscriptionListItemDto,
           MovieSubscriptionFilterState
         > {
+  MovieSubscriptionManager(this.status);
+
+  final MovieSubscriptionStatus? status;
+
   @override
   MovieSubscriptionFilterState get initialFilter =>
       MovieSubscriptionFilterState.initial.copyWith(status: status);
@@ -87,9 +96,7 @@ class MovieSubscriptionManager extends _$MovieSubscriptionManager
   }
 
   @override
-  Future<MovieSubscriptionManagerState> build(
-    MovieSubscriptionStatus? status,
-  ) async {
+  Future<MovieSubscriptionManagerState> build() async {
     invalidateOnSessionChange(ref);
     attachDisposeGuard();
     // 页面离开后本 provider 没有监听者，Riverpod 会**挂起**这条入站订阅——但底层
@@ -404,9 +411,14 @@ class MovieSubscriptionManager extends _$MovieSubscriptionManager
   }
 }
 
-@Riverpod(keepAlive: true)
+final movieSubscriptionStatusSelectionProvider =
+    NotifierProvider<
+      MovieSubscriptionStatusSelection,
+      MovieSubscriptionStatus?
+    >(MovieSubscriptionStatusSelection.new);
+
 class MovieSubscriptionStatusSelection
-    extends _$MovieSubscriptionStatusSelection {
+    extends Notifier<MovieSubscriptionStatus?> {
   @override
   MovieSubscriptionStatus? build() {
     invalidateOnSessionChange(ref);

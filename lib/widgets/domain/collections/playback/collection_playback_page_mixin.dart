@@ -6,7 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/domain/collections/playback/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/widgets/domain/media/movie_media_thumbnail_grid.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_player_thumbnail_panel.dart';
+import 'package:sakuramedia/widgets/domain/media/thumbnail_clip_selection_section.dart';
 
 /// 合集连播底栏：含上一首 / 下一首 + 全屏左侧的「选集」按钮。按平台选对应控件
 /// 变体——移动用触摸版、桌面用 Desktop 版（多一个音量按钮）。
@@ -371,7 +371,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
         return ValueListenableBuilder<int?>(
           valueListenable: activeFilmstrip.activeIndex,
           builder: (context, activeIndex, __) {
-            return MoviePlayerThumbnailPanel(
+            return ThumbnailClipSelectionSection(
               thumbnails: activeFilmstrip.thumbnails,
               isLoading: activeFilmstrip.isLoading,
               // filmstrip 失败静默降级（缺帧的集自然为空），不暴露硬错误态。

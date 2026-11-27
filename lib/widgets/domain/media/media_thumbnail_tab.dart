@@ -50,10 +50,8 @@ class MediaThumbnailTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(movieDetailThumbnailProvider(mediaId: mediaId));
-    final controller = ref.read(
-      movieDetailThumbnailProvider(mediaId: mediaId).notifier,
-    );
+    final state = ref.watch(movieDetailThumbnailProvider(mediaId));
+    final controller = ref.read(movieDetailThumbnailProvider(mediaId).notifier);
     final thumbnails = state.thumbnails;
     final l10n = AppLocalizations.of(context);
 

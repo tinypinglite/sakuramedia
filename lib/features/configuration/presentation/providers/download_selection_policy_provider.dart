@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
@@ -8,10 +8,14 @@ import 'package:sakuramedia/features/configuration/presentation/providers/downlo
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'download_selection_policy_provider.g.dart';
+final downloadSelectionPolicyProvider =
+    AsyncNotifierProvider<
+      DownloadSelectionPolicy,
+      DownloadSelectionPolicyState
+    >(DownloadSelectionPolicy.new, retry: kNoAsyncNotifierRetry);
 
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class DownloadSelectionPolicy extends _$DownloadSelectionPolicy
+class DownloadSelectionPolicy
+    extends AsyncNotifier<DownloadSelectionPolicyState>
     with AsyncNotifierDisposeGuardMixin<DownloadSelectionPolicyState> {
   int _previewGeneration = 0;
 

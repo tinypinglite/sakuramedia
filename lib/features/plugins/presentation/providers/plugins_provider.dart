@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
@@ -9,11 +9,13 @@ import 'package:sakuramedia/features/plugins/presentation/providers/plugins_stat
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'plugins_provider.g.dart';
-
 /// 已安装插件列表与安装 / 启停 / 删除操作的会话级共享状态。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class Plugins extends _$Plugins
+final pluginsProvider = AsyncNotifierProvider<Plugins, PluginsState>(
+  Plugins.new,
+  retry: kNoAsyncNotifierRetry,
+);
+
+class Plugins extends AsyncNotifier<PluginsState>
     with AsyncNotifierDisposeGuardMixin<PluginsState> {
   PluginsApi get _api => ref.read(pluginsApiProvider);
 

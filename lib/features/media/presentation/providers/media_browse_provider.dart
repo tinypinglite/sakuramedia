@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
@@ -13,15 +13,18 @@ import 'package:sakuramedia/features/shared/presentation/providers/async_notifie
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'media_browse_provider.g.dart';
-
 /// 「媒体管理」列表控制器（Riverpod）：分页拉取全局 `/media`，持有筛选。
 ///
 /// 筛选状态遵循项目主流约定：值对象 [MediaBrowseFilterState] 由 State 持有，
 /// `fetchPage` 从共享筛选 mixin 的 [activeFilter] 读取参数；UI 改筛选时先同步
 /// 写入 State 并退出多选，再防抖刷新第一页。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class MediaBrowse extends _$MediaBrowse
+final mediaBrowseProvider =
+    AsyncNotifierProvider<MediaBrowse, MediaBrowseState>(
+      MediaBrowse.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class MediaBrowse extends AsyncNotifier<MediaBrowseState>
     with
         PagedAsyncNotifierMixin<MediaBrowseState, MediaListItemDto>,
         FilterablePagedAsyncNotifierMixin<

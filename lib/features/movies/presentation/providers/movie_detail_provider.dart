@@ -1,6 +1,6 @@
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
@@ -12,8 +12,6 @@ import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart'
 import 'package:sakuramedia/features/recent_views/presentation/recent_view_reporter.dart';
 
 export 'package:sakuramedia/features/movies/presentation/providers/movie_detail_state.dart';
-
-part 'movie_detail_provider.g.dart';
 
 /// 影片详情 provider —— autoDispose family (movieNumber) + `cacheLink` 挂
 /// [RiverpodPageCache]，跨导航保活。
@@ -27,14 +25,20 @@ part 'movie_detail_provider.g.dart';
 /// - `refresh()` 不置 `isLoading`（统计条不闪骨架），并行重拉后原地写入；
 ///   相似影片仍先置 `isSimilarMoviesLoading` 再写。
 /// - `retryLoadSimilarMovies()`：仅重拉相似影片，不清列表。
-@riverpod
-class MovieDetail extends _$MovieDetail {
+final movieDetailProvider = NotifierProvider.autoDispose
+    .family<MovieDetail, MovieDetailState, String>(MovieDetail.new);
+
+class MovieDetail extends Notifier<MovieDetailState> {
+  MovieDetail(this.movieNumber);
+
+  final String movieNumber;
+
   bool _isDisposed = false;
   KeepAliveLink? _cacheLink;
   Future<void>? _refreshInFlight;
 
   @override
-  MovieDetailState build(String movieNumber) {
+  MovieDetailState build() {
     ref.onDispose(() {
       _isDisposed = true;
       _cacheLink?.close();

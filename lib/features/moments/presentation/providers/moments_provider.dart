@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -6,8 +6,6 @@ import 'package:sakuramedia/features/moments/presentation/moment_listing_models.
 import 'package:sakuramedia/features/moments/presentation/providers/moments_state.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
-
-part 'moments_provider.g.dart';
 
 /// 时刻分页列表（排序 + 内容类型双维筛选,值对象 [MomentsFilter] 驱动）。
 ///
@@ -17,8 +15,13 @@ part 'moments_provider.g.dart';
 ///   映射（迁移前在控制器 override 里做）。
 ///
 /// 迁移前对应:`PagedMomentController`。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class Moments extends _$Moments
+final momentsProvider =
+    AsyncNotifierProvider.autoDispose<Moments, MomentsState>(
+      Moments.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class Moments extends AsyncNotifier<MomentsState>
     with
         PagedAsyncNotifierMixin<MomentsState, MomentListItem>,
         FilterablePagedAsyncNotifierMixin<

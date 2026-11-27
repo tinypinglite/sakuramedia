@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_mutation_events_provider.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_order_store_provider.dart';
@@ -9,8 +9,6 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_scope.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_state.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-
-part 'playlists_overview_provider.g.dart';
 
 /// 播放列表概览：加载全量列表 + 后台逐个填首图，支持拖排序（可选持久化）、
 /// 创建 / 编辑 / 删除的就地补丁，并监听跨页变更广播同步其他入口。
@@ -25,16 +23,25 @@ part 'playlists_overview_provider.g.dart';
 /// **reorder 保持 fire-and-forget 语义**（原 controller
 /// `unawaited(_savePlaylistOrder(...))`）——UI 侧无回滚需求，改成 await 会引入
 /// 等待窗口。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class PlaylistsOverview extends _$PlaylistsOverview
+final playlistsOverviewProvider = AsyncNotifierProvider.autoDispose
+    .family<PlaylistsOverview, PlaylistsOverviewState, PlaylistsOverviewScope>(
+      PlaylistsOverview.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
     with AsyncNotifierDisposeGuardMixin<PlaylistsOverviewState> {
+  PlaylistsOverview(this.scope);
+
+  final PlaylistsOverviewScope scope;
+
   int _coverFetchGeneration = 0;
 
   /// 首屏还在加载或加载失败时创建/广播过来的列表；加载完成后合并进状态。
   final List<PlaylistDto> _pendingCreatedPlaylists = <PlaylistDto>[];
 
   @override
-  Future<PlaylistsOverviewState> build(PlaylistsOverviewScope scope) async {
+  Future<PlaylistsOverviewState> build() async {
     attachDisposeGuard();
     ref.listen(playlistMutationEventsProvider, (_, next) {
       final change = next.value;

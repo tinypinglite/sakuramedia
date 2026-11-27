@@ -1,10 +1,8 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
-import 'package:sakuramedia/features/media_import/data/import_metadata_search_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'import_metadata_match_provider.g.dart';
+import 'package:sakuramedia/features/media_import/data/import_metadata_search_dto.dart';
 
 @immutable
 class ImportMetadataMatchState {
@@ -21,13 +19,24 @@ class ImportMetadataMatchState {
   final String? errorMessage;
 }
 
+typedef ImportMetadataMatchKey = ({int taskRunId, String itemId});
+
 /// 单个失败文件的人工元数据搜索状态；结果按 (任务运行, 失败项) 隔离。
-@riverpod
-class ImportMetadataMatch extends _$ImportMetadataMatch {
+final importMetadataMatchProvider = NotifierProvider.autoDispose
+    .family<
+      ImportMetadataMatch,
+      ImportMetadataMatchState,
+      ImportMetadataMatchKey
+    >(ImportMetadataMatch.new);
+
+class ImportMetadataMatch extends Notifier<ImportMetadataMatchState> {
+  ImportMetadataMatch(this.key);
+
+  final ImportMetadataMatchKey key;
   bool _isDisposed = false;
 
   @override
-  ImportMetadataMatchState build(int taskRunId, String itemId) {
+  ImportMetadataMatchState build() {
     ref.onDispose(() => _isDisposed = true);
     return const ImportMetadataMatchState();
   }
@@ -42,8 +51,8 @@ class ImportMetadataMatch extends _$ImportMetadataMatch {
       response = await ref
           .read(mediaImportApiProvider)
           .searchMetadataCandidates(
-            taskRunId: taskRunId,
-            itemId: itemId,
+            taskRunId: key.taskRunId,
+            itemId: key.itemId,
             movieNumber: number,
           );
     } catch (_) {

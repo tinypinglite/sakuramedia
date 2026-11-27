@@ -109,13 +109,10 @@ class _MovieDetailInspectorPanelState
   MovieDetailMagnet get _magnetController =>
       ref.read(movieDetailMagnetProvider(widget.movieNumber).notifier);
   MovieDetailThumbnail get _thumbnailController => ref.read(
-    movieDetailThumbnailProvider(
-      mediaId: widget.selectedMedia?.mediaId,
-    ).notifier,
+    movieDetailThumbnailProvider(widget.selectedMedia?.mediaId).notifier,
   );
-  MovieDetailThumbnailState get _thumbnailState => ref.read(
-    movieDetailThumbnailProvider(mediaId: widget.selectedMedia?.mediaId),
-  );
+  MovieDetailThumbnailState get _thumbnailState =>
+      ref.read(movieDetailThumbnailProvider(widget.selectedMedia?.mediaId));
 
   @override
   void initState() {

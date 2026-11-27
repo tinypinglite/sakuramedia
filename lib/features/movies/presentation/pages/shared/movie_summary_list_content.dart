@@ -22,6 +22,7 @@ import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
@@ -107,7 +108,8 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
     required this.contentKey,
     required this.sectionSpacing,
     required this.onMovieTap,
-    required this.bodyBuilder,
+    this.bodyBuilder,
+    this.scrollStorageKey,
     this.batchKeyPrefix = 'movie-list',
     this.totalKey,
     this.emptyMessage,
@@ -134,7 +136,10 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
   final Key? totalKey;
   final double sectionSpacing;
   final void Function(BuildContext context, String movieNumber) onMovieTap;
-  final MovieSummaryListBodyBuilder bodyBuilder;
+  final MovieSummaryListBodyBuilder? bodyBuilder;
+
+  /// 未传 [bodyBuilder] 时默认滚动容器的 `PageStorageKey`。
+  final Key? scrollStorageKey;
 
   /// 批量选择相关 Widget Key 的前缀。
   final String batchKeyPrefix;
@@ -310,6 +315,31 @@ class _MovieSummaryListContentState
     if (error != null && mounted) {
       widget.onRefreshFailure?.call(context);
     }
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    Widget sliver,
+    Future<void> Function()? onRefresh,
+  ) {
+    final builder = widget.bodyBuilder;
+    if (builder != null) {
+      return builder(context, _scrollController, sliver, onRefresh);
+    }
+    if (widget.enableRefresh) {
+      return AppAdaptiveRefreshScrollView(
+        key: widget.scrollStorageKey,
+        onRefresh: onRefresh!,
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: <Widget>[sliver],
+      );
+    }
+    return CustomScrollView(
+      key: widget.scrollStorageKey,
+      controller: _scrollController,
+      slivers: <Widget>[sliver],
+    );
   }
 
   @override
@@ -593,9 +623,8 @@ class _MovieSummaryListContentState
               false,
           onLoadMore: () =>
               ref.read(movieSummaryProvider(widget.scope).notifier).loadMore(),
-          child: widget.bodyBuilder(
+          child: _buildBody(
             context,
-            _scrollController,
             AppPinnedSliverSection(
               key: widget.contentKey,
               headerKey: _listHeaderKey,
@@ -636,9 +665,8 @@ class _MovieSummaryListContentState
             onLoadMore: () => ref
                 .read(movieSummaryProvider(widget.scope).notifier)
                 .loadMore(),
-            child: widget.bodyBuilder(
+            child: _buildBody(
               context,
-              _scrollController,
               listSliver,
               widget.enableRefresh ? _handleRefresh : null,
             ),

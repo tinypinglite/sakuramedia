@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/discovery/presentation/desktop_discover_page.dart';
+import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_overview_content.dart';
 import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_recommendation_content.dart';
-import 'package:sakuramedia/features/rankings/presentation/pages/desktop/rankings_page.dart';
-import 'package:sakuramedia/features/rankings/presentation/pages/mobile/rankings_page.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/pages/desktop/follow_page.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/pages/mobile/follow_page.dart';
+import 'package:sakuramedia/features/rankings/presentation/pages/shared/rankings_page.dart';
+import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/follow_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 
@@ -15,7 +13,8 @@ final AppRouteDefinition desktopDiscoverRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopDiscoverPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopDiscoverPage(),
+  pageBuilder: (context, state) =>
+      const DiscoveryOverviewContent(mobile: false, previewSize: 12),
   title: (l10n, [_]) => l10n.routeDiscoverTitle,
   nav: AppNavDestination(
     groupId: 'discover',
@@ -66,7 +65,7 @@ final AppRouteDefinition desktopFollowRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopFollowPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopFollowPage(),
+  pageBuilder: (context, state) => const FollowPage(mobile: false),
   title: (l10n, [_]) => l10n.routeNewActorReleasesTitle,
   backTarget: (state) => desktopDiscoverPath,
 );
@@ -77,7 +76,7 @@ final AppRouteDefinition desktopRankingsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopRankingsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopRankingsPage(),
+  pageBuilder: (context, state) => const RankingsPage(mobile: false),
   title: (l10n, [_]) => l10n.routeRankingsTitle,
   nav: AppNavDestination(
     groupId: 'rankings',
@@ -94,7 +93,7 @@ final AppRouteDefinition mobileRankingsRoute = AppRouteDefinition(
   platform: AppPlatform.mobile,
   path: mobileRankingsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const MobileRankingsPage(),
+  pageBuilder: (context, state) => const RankingsPage(mobile: true),
   title: (l10n, [_]) => l10n.routeRankingsBoardTitle,
   nav: AppNavDestination(
     groupId: 'rankings',
@@ -115,7 +114,7 @@ final AppRouteDefinition mobileFollowRoute = AppRouteDefinition(
   useRootNavigator: true,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileFollowPage(),
+  pageBuilder: (context, state) => const FollowPage(mobile: true),
   title: (l10n, [_]) => l10n.routeNewActorReleasesTitle,
   backTarget: (state) => mobileOverviewPath,
 );

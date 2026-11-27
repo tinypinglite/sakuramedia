@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_list_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/pornbox_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collection_play_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_player_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_detail_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_play_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collections_content.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_list_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_player_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_thumbnail_content.dart';
 import 'package:sakuramedia/routes/app_route.dart';
@@ -19,7 +18,7 @@ final AppRouteDefinition desktopVideosRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopVideosPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopVideoListPage(),
+  pageBuilder: (context, state) => const VideoListPage(mobile: false),
   title: (l10n, [_]) => l10n.routeVideosTitle,
   nav: AppNavDestination(
     groupId: 'videos',
@@ -116,7 +115,7 @@ final AppRouteDefinition mobilePornboxRoute = AppRouteDefinition(
   platform: AppPlatform.mobile,
   path: mobilePornboxPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const MobilePornboxPage(),
+  pageBuilder: (context, state) => const VideoListPage(mobile: true),
   title: (l10n, [_]) => l10n.routeVideosTitle,
   nav: AppNavDestination(
     groupId: 'pornbox',

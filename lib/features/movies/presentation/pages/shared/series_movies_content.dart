@@ -5,51 +5,37 @@ import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_summ
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
-
-typedef SeriesMoviesBodyBuilder =
-    Widget Function(
-      BuildContext context,
-      ScrollController scrollController,
-      Widget sliver,
-      Future<void> Function()? onRefresh,
-    );
 
 /// 系列影片列表：在通用影片列表壳上补系列名、导入与标题上报。
 class SeriesMoviesContent extends ConsumerStatefulWidget {
   const SeriesMoviesContent({
     super.key,
     required this.seriesId,
-    required this.contentKey,
-    required this.totalKey,
-    required this.sectionSpacing,
-    required this.onMovieTap,
-    required this.bodyBuilder,
+    required this.mobile,
     this.initialSeriesName,
-    this.enableRefresh = false,
+    this.onMovieTap,
+    this.bodyBuilder,
+    this.enableRefresh,
     this.onRefreshFailure,
-    this.useMobileSelectionLayout = false,
-    this.hoistTitleToSubpageShell = false,
+    this.hoistTitleToSubpageShell,
   });
 
   final int seriesId;
+  final bool mobile;
   final String? initialSeriesName;
-  final Key contentKey;
-  final Key totalKey;
-  final double sectionSpacing;
-  final void Function(BuildContext context, String movieNumber) onMovieTap;
-  final SeriesMoviesBodyBuilder bodyBuilder;
-  final bool enableRefresh;
+  final void Function(BuildContext context, String movieNumber)? onMovieTap;
+  final MovieSummaryListBodyBuilder? bodyBuilder;
+  final bool? enableRefresh;
   final void Function(BuildContext context)? onRefreshFailure;
 
-  /// 移动端多选入口挂卡片长按，批量动作走底部条；桌面批量动作内联在顶栏。
-  final bool useMobileSelectionLayout;
-
-  /// 把系列名报给外层移动子页壳返回栏；桌面仍留在页内信息槽。
-  final bool hoistTitleToSubpageShell;
+  /// 把系列名报给外层移动子页壳返回栏；默认移动端开启、桌面留在页内信息槽。
+  final bool? hoistTitleToSubpageShell;
 
   @override
   ConsumerState<SeriesMoviesContent> createState() =>
@@ -61,6 +47,30 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
 
   MovieSummaryScope get _scope =>
       MovieSummaryScope.series(seriesId: widget.seriesId);
+
+  bool get _hoistTitle => widget.hoistTitleToSubpageShell ?? widget.mobile;
+  bool get _enableRefresh => widget.enableRefresh ?? widget.mobile;
+  Key get _contentKey => widget.mobile
+      ? const Key('mobile-series-movies-page')
+      : const Key('desktop-series-movies-page');
+  Key get _totalKey => widget.mobile
+      ? const Key('mobile-series-movies-total')
+      : const Key('desktop-series-movies-total');
+
+  void _openMovieDetail(BuildContext context, String movieNumber) {
+    final override = widget.onMovieTap;
+    if (override != null) {
+      override(context, movieNumber);
+      return;
+    }
+    (widget.mobile
+            ? MobileRoutes.movieDetail(movieNumber: movieNumber)
+            : DesktopRoutes.movieDetail(
+                movieNumber: movieNumber,
+                fallbackPath: desktopMoviesPath,
+              ))
+        .push(context);
+  }
 
   @override
   void initState() {
@@ -75,24 +85,26 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
         (async) => async.value?.paged.items ?? const <MovieListItemDto>[],
       ),
     );
-    if (widget.hoistTitleToSubpageShell) {
+    if (_hoistTitle) {
       _reportTitleToShell(items);
     }
     return MovieSummaryListContent(
       scope: _scope,
       surfaceColor: context.appColors.surfaceElevated,
-      contentKey: widget.contentKey,
-      totalKey: widget.totalKey,
-      sectionSpacing: widget.sectionSpacing,
+      contentKey: _contentKey,
+      totalKey: _totalKey,
+      sectionSpacing: widget.mobile
+          ? context.appSpacing.md
+          : context.appSpacing.lg,
       batchKeyPrefix: 'series-movies',
-      onMovieTap: widget.onMovieTap,
+      onMovieTap: _openMovieDetail,
       bodyBuilder: widget.bodyBuilder,
-      enableRefresh: widget.enableRefresh,
+      enableRefresh: _enableRefresh,
       registerPageRefresh: true,
       onRefreshFailure: widget.onRefreshFailure,
       onInitialErrorRetry: () =>
           ref.read(movieSummaryProvider(_scope).notifier).reload(),
-      useMobileSelectionLayout: widget.useMobileSelectionLayout,
+      useMobileSelectionLayout: widget.mobile,
       headerBuilder: (context, args) => _buildHeader(context, items, args),
     );
   }
@@ -106,16 +118,16 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
     final l10n = AppLocalizations.of(context);
     final seriesName = _displaySeriesName(movies, l10n: l10n);
     final totalLabel = l10n.moviePageSeriesTotalCount(args.total);
-    if (!widget.useMobileSelectionLayout) {
+    if (!widget.mobile) {
       return AppGlassListHeader(
         leading: AppGlassHeaderGroup(
           children: <Widget>[
-            if (!widget.hoistTitleToSubpageShell)
+            if (!_hoistTitle)
               AppGlassHeaderText(
                 key: const Key('series-movies-title'),
                 label: seriesName,
               ),
-            AppGlassHeaderText(key: widget.totalKey, label: totalLabel),
+            AppGlassHeaderText(key: _totalKey, label: totalLabel),
           ],
         ),
         trailing: AppGlassHeaderGroup(
@@ -136,8 +148,8 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
     }
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
-        key: widget.totalKey,
-        title: widget.hoistTitleToSubpageShell ? null : seriesName,
+        key: _totalKey,
+        title: _hoistTitle ? null : seriesName,
         countLabel: totalLabel,
       ),
       filterUpdate: args.filterUpdate,

@@ -1,11 +1,9 @@
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/overview/presentation/providers/overview_system_info_state.dart';
 import 'package:sakuramedia/features/status/data/status_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'overview_system_info_provider.g.dart';
 
 /// 系统概览(一次性加载 + 两个手动探针,无轮询)。
 ///
@@ -15,8 +13,12 @@ part 'overview_system_info_provider.g.dart';
 /// - [load] 不置 loading 标志([refresh] 才置)——桌面概览页刷新走 [load],
 ///   卡片不闪骨架;移动页刷新走 [refresh],闪骨架。
 /// - 图搜索引状态失败静默（UI 显示「不可用」），不打扰主信息。
-@riverpod
-class OverviewSystemInfo extends _$OverviewSystemInfo {
+final overviewSystemInfoProvider =
+    NotifierProvider.autoDispose<OverviewSystemInfo, OverviewSystemInfoState>(
+      OverviewSystemInfo.new,
+    );
+
+class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
   bool _disposed = false;
 
   /// 趋势请求版本号：窗口切换时丢弃迟到的旧区间回包。

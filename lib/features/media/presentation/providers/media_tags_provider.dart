@@ -1,16 +1,18 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/media/data/media_tag_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'media_tags_provider.g.dart';
+final mediaTagsProvider = AsyncNotifierProvider<MediaTags, List<MediaTagDto>>(
+  MediaTags.new,
+  retry: kNoAsyncNotifierRetry,
+);
 
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class MediaTags extends _$MediaTags
+class MediaTags extends AsyncNotifier<List<MediaTagDto>>
     with AsyncNotifierDisposeGuardMixin<List<MediaTagDto>> {
   @override
   Future<List<MediaTagDto>> build() async {

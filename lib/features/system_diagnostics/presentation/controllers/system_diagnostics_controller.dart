@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/configuration/data/api/download_clients_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/indexer_settings_api.dart';
@@ -11,7 +11,6 @@ import 'package:sakuramedia/features/configuration/data/api/metadata_sources_api
 import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
 import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
 import 'package:sakuramedia/features/configuration/data/dto/metadata_source_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/metadata_sources_api_provider.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -27,8 +26,6 @@ import 'package:sakuramedia/features/system_diagnostics/presentation/hints/joyta
 import 'package:sakuramedia/features/system_diagnostics/presentation/hints/media_library_hints.dart';
 import 'package:sakuramedia/features/system_diagnostics/presentation/hints/metadata_source_hints.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-
-part 'system_diagnostics_controller.g.dart';
 
 /// 两个宿主各自保留一次诊断会话，避免概览条与独立页互相覆盖运行状态。
 enum SystemDiagnosticsHost { overviewStrip, desktopPage }
@@ -71,8 +68,16 @@ class SystemDiagnosticsState {
 ///   Stage C（依赖 A）：索引器 —— 静态校验、绑定核对和真实搜索测试。
 ///
 /// 单项 try/catch 隔离，任何一项抛异常不影响整体流水推进。
-@riverpod
-class SystemDiagnostics extends _$SystemDiagnostics {
+final systemDiagnosticsProvider = NotifierProvider.autoDispose
+    .family<SystemDiagnostics, SystemDiagnosticsState, SystemDiagnosticsHost>(
+      SystemDiagnostics.new,
+    );
+
+class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
+  SystemDiagnostics(this.host);
+
+  final SystemDiagnosticsHost host;
+
   late final MediaLibrariesApi _mediaLibrariesApi;
   late final MetadataSourcesApi _metadataSourcesApi;
   late final PluginsApi _pluginsApi;
@@ -82,7 +87,7 @@ class SystemDiagnostics extends _$SystemDiagnostics {
   var _disposed = false;
 
   @override
-  SystemDiagnosticsState build(SystemDiagnosticsHost host) {
+  SystemDiagnosticsState build() {
     _mediaLibrariesApi = ref.read(mediaLibrariesApiProvider);
     _metadataSourcesApi = ref.read(metadataSourcesApiProvider);
     _pluginsApi = ref.read(pluginsApiProvider);

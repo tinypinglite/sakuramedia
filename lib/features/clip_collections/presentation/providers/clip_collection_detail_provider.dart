@@ -1,12 +1,10 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/clip_collections/data/dto/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/providers/clip_collection_detail_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
-
-part 'clip_collection_detail_provider.g.dart';
 
 /// 切片合集详情：加载合集元信息 + 全量切片，支持移除、删除本体。
 ///
@@ -20,16 +18,25 @@ part 'clip_collection_detail_provider.g.dart';
 /// deleteClip 则将异常交给确认弹层处理，以便请求中保持确认按钮的 loading 状态。
 ///
 /// family(collectionId) + autoDispose：每合集独立实例，离开页面即释放。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class ClipCollectionDetail extends _$ClipCollectionDetail
+final clipCollectionDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<ClipCollectionDetail, ClipCollectionDetailState, int>(
+      ClipCollectionDetail.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class ClipCollectionDetail extends AsyncNotifier<ClipCollectionDetailState>
     with
         AsyncNotifierDisposeGuardMixin<ClipCollectionDetailState>,
         OptimisticPatchMixin<ClipCollectionDetailState> {
+  ClipCollectionDetail(this.collectionId);
+
+  final int collectionId;
+
   static const Object _mutationKey = #clipCollectionDetailMutation;
   static const int _pageSize = 50;
 
   @override
-  Future<ClipCollectionDetailState> build(int collectionId) async {
+  Future<ClipCollectionDetailState> build() async {
     attachDisposeGuard();
     final api = ref.read(clipCollectionsApiProvider);
     final detail = await api.getCollectionDetail(collectionId: collectionId);

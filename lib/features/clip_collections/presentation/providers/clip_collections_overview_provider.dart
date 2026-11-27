@@ -1,9 +1,7 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/clip_collections/data/dto/clip_collection_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
-
-part 'clip_collections_overview_provider.g.dart';
 
 /// 切片合集列表（一次性拉全，后端 `/clip-collections` 不分页）。
 ///
@@ -12,8 +10,13 @@ part 'clip_collections_overview_provider.g.dart';
 /// 打补丁，不整页 invalidate 重拉。
 ///
 /// autoDispose：离开页面即释放。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class ClipCollectionsOverview extends _$ClipCollectionsOverview
+final clipCollectionsOverviewProvider =
+    AsyncNotifierProvider.autoDispose<
+      ClipCollectionsOverview,
+      List<ClipCollectionDto>
+    >(ClipCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
+
+class ClipCollectionsOverview extends AsyncNotifier<List<ClipCollectionDto>>
     with AsyncNotifierDisposeGuardMixin<List<ClipCollectionDto>> {
   @override
   Future<List<ClipCollectionDto>> build() async {

@@ -77,8 +77,8 @@ class _VideoCollectionDetailContentState
   late final ScrollController _itemsScrollController;
   final _listHeaderKey = GlobalKey();
 
-  VideoCollectionDetailProvider get _providerRef =>
-      videoCollectionDetailProvider(widget.collectionId);
+  AsyncNotifierProvider<VideoCollectionDetail, VideoCollectionDetailState>
+  get _providerRef => videoCollectionDetailProvider(widget.collectionId);
 
   VideoMutationEvents get _mutationBroadcaster =>
       ref.read(videoMutationEventsProvider.notifier);

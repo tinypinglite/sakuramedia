@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:sakuramedia/features/external_player/data/external_playback_mode.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/external_player/data/external_player_selection.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-part 'external_player_preference_provider.g.dart';
 
 /// 「默认外部播放器」偏好（keepAlive AsyncNotifier）。
 ///
@@ -15,8 +13,13 @@ part 'external_player_preference_provider.g.dart';
 ///
 /// **刻意语义(勿"顺手修复")**:写入走「先改内存、再写盘、写盘失败静默」——
 /// 内存态与磁盘态允许不一致,保持选择立即可用;读盘失败也全吞归未选择。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class ExternalPlayerPreference extends _$ExternalPlayerPreference
+final externalPlayerPreferenceProvider =
+    AsyncNotifierProvider<ExternalPlayerPreference, ExternalPlayerSelection>(
+      ExternalPlayerPreference.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class ExternalPlayerPreference extends AsyncNotifier<ExternalPlayerSelection>
     with AsyncNotifierDisposeGuardMixin<ExternalPlayerSelection> {
   static String get _playerIdKey => switch (defaultTargetPlatform) {
     // 保留 Android 已发布版本的键，已有选择升级后无需重选。

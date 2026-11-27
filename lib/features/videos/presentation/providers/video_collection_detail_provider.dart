@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/optimistic_patch_mixin.dart';
@@ -10,8 +10,6 @@ import 'package:sakuramedia/features/videos/presentation/providers/video_collect
 import 'package:sakuramedia/features/videos/presentation/providers/video_collection_sort.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
-
-part 'video_collection_detail_provider.g.dart';
 
 /// 视频合集详情：加载合集元信息 + 全量有序成员，支持排序与移除。
 ///
@@ -26,16 +24,25 @@ part 'video_collection_detail_provider.g.dart';
 /// items 保留、失败仍保留原列表并写 errorMessage）。
 ///
 /// family(collectionId) + autoDispose：每合集独立实例，离开页面即释放。
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class VideoCollectionDetail extends _$VideoCollectionDetail
+final videoCollectionDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<VideoCollectionDetail, VideoCollectionDetailState, int>(
+      VideoCollectionDetail.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
     with
         AsyncNotifierDisposeGuardMixin<VideoCollectionDetailState>,
         OptimisticPatchMixin<VideoCollectionDetailState> {
+  VideoCollectionDetail(this.collectionId);
+
+  final int collectionId;
+
   static const Object _mutationKey = #videoCollectionDetailMutation;
   late final DebouncedLatestRequest _sortRequests = DebouncedLatestRequest();
 
   @override
-  Future<VideoCollectionDetailState> build(int collectionId) async {
+  Future<VideoCollectionDetailState> build() async {
     attachDisposeGuard();
     ref.listen(videoMutationEventsProvider, (_, next) {
       final change = next.value;

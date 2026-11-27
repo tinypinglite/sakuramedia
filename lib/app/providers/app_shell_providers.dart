@@ -1,20 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/app/app_version_info_state.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 
-part 'app_shell_providers.g.dart';
+/// 桌面壳侧边栏折叠状态（会话内跨路由常驻）。
+final appShellSidebarCollapsedProvider =
+    NotifierProvider<AppShellSidebarCollapsed, bool>(
+      AppShellSidebarCollapsed.new,
+    );
 
-/// 桌面壳侧边栏折叠状态。
-///
-/// 迁移前形态:`AppShellController extends ChangeNotifier`(仅一个 bool)
-/// + 桥 provider。keepAlive:折叠偏好在会话内跨路由存续(与旧常驻控制器
-/// 语义一致)。
-@Riverpod(keepAlive: true)
-class AppShellSidebarCollapsed extends _$AppShellSidebarCollapsed {
+class AppShellSidebarCollapsed extends Notifier<bool> {
   @override
   bool build() => false;
 
@@ -25,13 +23,19 @@ class AppShellSidebarCollapsed extends _$AppShellSidebarCollapsed {
 
 typedef AppPackageInfoLoader = Future<PackageInfo> Function();
 
-@Riverpod(keepAlive: true)
-AppPackageInfoLoader appPackageInfoLoader(Ref ref) => PackageInfo.fromPlatform;
+final appPackageInfoLoaderProvider = Provider<AppPackageInfoLoader>(
+  (ref) => PackageInfo.fromPlatform,
+);
 
 /// 前后端版本信息。provider 本身常驻，但 [load] 仍由版本 UI 出现时显式
 /// 触发，避免仅创建应用容器就请求 `/status`。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class AppVersionInfo extends _$AppVersionInfo {
+final appVersionInfoProvider =
+    AsyncNotifierProvider<AppVersionInfo, AppVersionInfoState>(
+      AppVersionInfo.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class AppVersionInfo extends AsyncNotifier<AppVersionInfoState> {
   Future<void>? _loadFuture;
   Future<String>? _frontendVersionFuture;
 

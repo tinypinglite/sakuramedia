@@ -1,12 +1,12 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/account/data/account_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
-part 'api_keys_provider.g.dart';
-
 /// API 密钥列表：生成/删除后就地更新状态，不整表重拉。
-@riverpod
-class ApiKeys extends _$ApiKeys {
+final apiKeysProvider =
+    AsyncNotifierProvider.autoDispose<ApiKeys, List<ApiKeyDto>>(ApiKeys.new);
+
+class ApiKeys extends AsyncNotifier<List<ApiKeyDto>> {
   @override
   Future<List<ApiKeyDto>> build() {
     return ref.read(accountApiProvider).listApiKeys();

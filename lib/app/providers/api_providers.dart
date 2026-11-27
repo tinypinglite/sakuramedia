@@ -16,6 +16,7 @@ import 'package:sakuramedia/features/configuration/data/api/download_selection_p
 import 'package:sakuramedia/features/configuration/data/api/indexer_settings_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/media_libraries_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/media_provider_catalog_api.dart';
+import 'package:sakuramedia/features/configuration/data/api/metadata_sources_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/provider_login_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/system_logs_api.dart';
 import 'package:sakuramedia/features/discovery/data/discovery_api.dart';
@@ -125,6 +126,10 @@ final mediaProviderCatalogApiProvider = Provider<MediaProviderCatalogApi>(
 
 final mediaTagsApiProvider = Provider<MediaTagsApi>(
   (ref) => MediaTagsApi(apiClient: ref.watch(apiClientProvider)),
+);
+
+final metadataSourcesApiProvider = Provider<MetadataSourcesApi>(
+  (ref) => MetadataSourcesApi(apiClient: ref.watch(apiClientProvider)),
 );
 
 final momentCollectionsApiProvider = Provider<MomentCollectionsApi>(

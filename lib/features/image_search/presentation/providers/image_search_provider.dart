@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
@@ -15,11 +15,15 @@ import 'package:sakuramedia/features/image_search/presentation/providers/image_s
 import 'package:sakuramedia/features/image_search/presentation/providers/image_search_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-part 'image_search_provider.g.dart';
-
 /// 按完整路由 location 隔离、由页面 LRU 缓存保活的图搜状态源。
-@riverpod
-class ImageSearch extends _$ImageSearch {
+final imageSearchProvider = NotifierProvider.autoDispose
+    .family<ImageSearch, ImageSearchState, ImageSearchScope>(ImageSearch.new);
+
+class ImageSearch extends Notifier<ImageSearchState> {
+  ImageSearch(this.scope);
+
+  final ImageSearchScope scope;
+
   KeepAliveLink? _cacheLink;
   int _searchVersion = 0;
   int _actorsVersion = 0;
@@ -28,7 +32,7 @@ class ImageSearch extends _$ImageSearch {
   KeepAliveLink? get cacheLink => _cacheLink;
 
   @override
-  ImageSearchState build(ImageSearchScope scope) {
+  ImageSearchState build() {
     _cacheLink ??= ref.keepAlive();
     ref.onDispose(() {
       _isDisposed = true;

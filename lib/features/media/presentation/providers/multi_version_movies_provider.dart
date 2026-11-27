@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
@@ -10,15 +10,39 @@ import 'package:sakuramedia/features/shared/presentation/providers/async_notifie
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'multi_version_movies_provider.g.dart';
+typedef MultiVersionMoviesQuery = ({
+  bool includeVr,
+  bool includeFc2,
+  bool includeProcessed,
+});
 
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class MultiVersionMovies extends _$MultiVersionMovies
+const MultiVersionMoviesQuery kDefaultMultiVersionMoviesQuery = (
+  includeVr: false,
+  includeFc2: false,
+  includeProcessed: false,
+);
+
+final multiVersionMoviesProvider = AsyncNotifierProvider.autoDispose
+    .family<
+      MultiVersionMovies,
+      PagedListState<MultiVersionMovieDto>,
+      MultiVersionMoviesQuery
+    >(MultiVersionMovies.new, retry: kNoAsyncNotifierRetry);
+
+class MultiVersionMovies
+    extends AsyncNotifier<PagedListState<MultiVersionMovieDto>>
     with
         PagedAsyncNotifierMixin<
           PagedListState<MultiVersionMovieDto>,
           MultiVersionMovieDto
         > {
+  MultiVersionMovies(this.query);
+
+  final MultiVersionMoviesQuery query;
+
+  bool get includeVr => query.includeVr;
+  bool get includeFc2 => query.includeFc2;
+  bool get includeProcessed => query.includeProcessed;
   @override
   int get pageSize => 20;
   @override
@@ -50,11 +74,7 @@ class MultiVersionMovies extends _$MultiVersionMovies
         includeProcessed: includeProcessed,
       );
   @override
-  Future<PagedListState<MultiVersionMovieDto>> build({
-    bool includeVr = false,
-    bool includeFc2 = false,
-    bool includeProcessed = false,
-  }) async {
+  Future<PagedListState<MultiVersionMovieDto>> build() async {
     attachDisposeGuard();
     invalidateOnSessionChange(ref);
     return loadInitialPage();

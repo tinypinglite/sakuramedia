@@ -1,17 +1,19 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/actor_subscription_toggle_result.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
-part 'actor_subscription_toggle_provider.g.dart';
-
 /// 跨女优列表复用的单片订阅动作：统一请求、行级 busy 状态和变更广播。
 ///
 /// 列表数据仍由各自的 Provider 持有；它们收到 [actorSubscriptionEventsProvider]
 /// 后负责按自己的 DTO 结构就地更新订阅态。
-@Riverpod(keepAlive: true)
-class ActorSubscriptionToggle extends _$ActorSubscriptionToggle {
+final actorSubscriptionToggleProvider =
+    NotifierProvider<ActorSubscriptionToggle, Set<int>>(
+      ActorSubscriptionToggle.new,
+    );
+
+class ActorSubscriptionToggle extends Notifier<Set<int>> {
   @override
   Set<int> build() => const <int>{};
 

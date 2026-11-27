@@ -1,15 +1,18 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'media_libraries_provider.g.dart';
-
 /// 跨桌面 configuration tab 与移动设置页共享的媒体库列表。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class MediaLibraries extends _$MediaLibraries
+final mediaLibrariesProvider =
+    AsyncNotifierProvider<MediaLibraries, List<MediaLibraryDto>>(
+      MediaLibraries.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>>
     with AsyncNotifierDisposeGuardMixin<List<MediaLibraryDto>> {
   @override
   Future<List<MediaLibraryDto>> build() async {

@@ -1,8 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-part 'player_subtitle_preference_provider.g.dart';
 
 /// 字幕显示偏好：字号倍率。
 @immutable
@@ -24,9 +22,14 @@ class PlayerSubtitlePreference {
 Duration? _noRetry(int retryCount, Object error) => null;
 
 /// 设备级字幕偏好；与账号无关，所有播放器共用。
-@Riverpod(keepAlive: true, retry: _noRetry)
+final playerSubtitlePreferenceControllerProvider =
+    AsyncNotifierProvider<
+      PlayerSubtitlePreferenceController,
+      PlayerSubtitlePreference
+    >(PlayerSubtitlePreferenceController.new, retry: _noRetry);
+
 class PlayerSubtitlePreferenceController
-    extends _$PlayerSubtitlePreferenceController {
+    extends AsyncNotifier<PlayerSubtitlePreference> {
   static const String _scaleKey = 'player.subtitle.scale';
 
   @override

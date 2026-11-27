@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
 import 'package:sakuramedia/features/discovery/data/taste_profile_dto.dart';
@@ -6,11 +6,14 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'taste_profile_provider.g.dart';
-
 /// 口味画像：发现页与女优页共用一份，订阅变更由事件广播就地补丁。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class TasteProfile extends _$TasteProfile
+final tasteProfileProvider =
+    AsyncNotifierProvider<TasteProfile, TasteProfileDto>(
+      TasteProfile.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class TasteProfile extends AsyncNotifier<TasteProfileDto>
     with AsyncNotifierDisposeGuardMixin<TasteProfileDto> {
   @override
   Future<TasteProfileDto> build() async {

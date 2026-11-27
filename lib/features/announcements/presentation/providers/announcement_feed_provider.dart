@@ -1,15 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/app_version_info_state.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
 import 'package:sakuramedia/features/announcements/presentation/announcement_state_store.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'announcement_feed_provider.g.dart';
 
 @immutable
 class AnnouncementFeedState {
@@ -43,8 +41,12 @@ class AnnouncementFeedState {
   }
 }
 
-@Riverpod(keepAlive: true)
-class AnnouncementFeed extends _$AnnouncementFeed {
+final announcementFeedProvider =
+    NotifierProvider<AnnouncementFeed, AnnouncementFeedState>(
+      AnnouncementFeed.new,
+    );
+
+class AnnouncementFeed extends Notifier<AnnouncementFeedState> {
   Future<void>? _loadFuture;
 
   @override

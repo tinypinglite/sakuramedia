@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/media/media_playback_progress_controller.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
@@ -12,8 +12,6 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/player/movie_player_subtitle_state.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_player_scope.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_player_state.dart';
-
-part 'movie_player_provider.g.dart';
 
 typedef FetchMovieDetail =
     Future<MovieDetailDto> Function({required String movieNumber});
@@ -43,8 +41,9 @@ class MoviePlayerDependencies {
 }
 
 /// 生产依赖装配与播放器状态机解耦，测试可直接 override 这一层。
-@Riverpod(keepAlive: true)
-MoviePlayerDependencies moviePlayerDependencies(Ref ref) {
+final moviePlayerDependenciesProvider = Provider<MoviePlayerDependencies>((
+  ref,
+) {
   final moviesApi = ref.watch(moviesApiProvider);
   final mediaApi = ref.watch(mediaApiProvider);
   return MoviePlayerDependencies(
@@ -53,11 +52,17 @@ MoviePlayerDependencies moviePlayerDependencies(Ref ref) {
     fetchMovieSubtitles: moviesApi.getMovieSubtitles,
     updateMediaProgress: mediaApi.updateMediaProgress,
   );
-}
+});
 
 /// 单个播放器路由的业务状态；页面离开后自动销毁并停止定时上报。
-@riverpod
-class MoviePlayer extends _$MoviePlayer {
+final moviePlayerProvider = NotifierProvider.autoDispose
+    .family<MoviePlayer, MoviePlayerState, MoviePlayerScope>(MoviePlayer.new);
+
+class MoviePlayer extends Notifier<MoviePlayerState> {
+  MoviePlayer(this.scope);
+
+  final MoviePlayerScope scope;
+
   late MoviePlayerDependencies _dependencies;
   late final MediaPlaybackProgressController _progressController;
   final ValueNotifier<int?> _activeThumbnailIndexNotifier = ValueNotifier<int?>(
@@ -69,7 +74,7 @@ class MoviePlayer extends _$MoviePlayer {
   int _subtitleVersion = 0;
 
   @override
-  MoviePlayerState build(MoviePlayerScope scope) {
+  MoviePlayerState build() {
     _dependencies = ref.read(moviePlayerDependenciesProvider);
     _progressController = MediaPlaybackProgressController(
       reportProgress: ({required mediaId, required positionSeconds}) async {

@@ -58,10 +58,10 @@ class _ImportMetadataMatchViewState
     setState(() => _selectedCandidateId = null);
     ref
         .read(
-          importMetadataMatchProvider(
-            widget.taskRunId,
-            widget.item.id,
-          ).notifier,
+          importMetadataMatchProvider((
+            taskRunId: widget.taskRunId,
+            itemId: widget.item.id,
+          )).notifier,
         )
         .search(_numberController.text);
   }
@@ -106,7 +106,10 @@ class _ImportMetadataMatchViewState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final matchState = ref.watch(
-      importMetadataMatchProvider(widget.taskRunId, widget.item.id),
+      importMetadataMatchProvider((
+        taskRunId: widget.taskRunId,
+        itemId: widget.item.id,
+      )),
     );
     final spacing = context.appSpacing;
     return Column(

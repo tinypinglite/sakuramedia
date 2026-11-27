@@ -1,13 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'movie_detail_thumbnail_provider.g.dart';
 
 const int _defaultIntervalSeconds = 10;
 
@@ -113,13 +111,20 @@ class MovieDetailThumbnailState {
 
 const Object _sentinel = Object();
 
-@riverpod
-class MovieDetailThumbnail extends _$MovieDetailThumbnail {
+final movieDetailThumbnailProvider = NotifierProvider.autoDispose
+    .family<MovieDetailThumbnail, MovieDetailThumbnailState, int?>(
+      MovieDetailThumbnail.new,
+    );
+
+class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
+  MovieDetailThumbnail(this.mediaId);
+
+  final int? mediaId;
   bool _isDisposed = false;
   KeepAliveLink? _cacheLink;
 
   @override
-  MovieDetailThumbnailState build({required int? mediaId}) {
+  MovieDetailThumbnailState build() {
     ref.onDispose(() {
       _isDisposed = true;
       _cacheLink?.close();

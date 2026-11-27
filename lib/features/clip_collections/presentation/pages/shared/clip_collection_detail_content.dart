@@ -146,8 +146,8 @@ class ClipCollectionDetailContent extends ConsumerStatefulWidget {
 class _ClipCollectionDetailContentState
     extends ConsumerState<ClipCollectionDetailContent>
     with MultiSelectStateMixin<ClipCollectionDetailContent, int> {
-  ClipCollectionDetailProvider get _providerRef =>
-      clipCollectionDetailProvider(widget.collectionId);
+  AsyncNotifierProvider<ClipCollectionDetail, ClipCollectionDetailState>
+  get _providerRef => clipCollectionDetailProvider(widget.collectionId);
 
   ClipMutationEvents get _mutationBroadcaster =>
       ref.read(clipMutationEventsProvider.notifier);

@@ -1,4 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/media/data/invalid_media_dto.dart';
@@ -10,11 +10,14 @@ import 'package:sakuramedia/features/shared/presentation/providers/paged_async_n
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 
-part 'invalid_media_provider.g.dart';
-
 /// 「媒体维护」失效媒体列表（Riverpod）。删除成功后从列表移除并扣减 total。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class InvalidMedia extends _$InvalidMedia
+final invalidMediaProvider =
+    AsyncNotifierProvider<InvalidMedia, InvalidMediaState>(
+      InvalidMedia.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class InvalidMedia extends AsyncNotifier<InvalidMediaState>
     with PagedAsyncNotifierMixin<InvalidMediaState, InvalidMediaDto> {
   @override
   int get pageSize => 20;

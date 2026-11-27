@@ -2,13 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
 import 'package:sakuramedia/features/clips/presentation/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-
-part 'movie_clips_provider.g.dart';
 
 /// 影片详情页「切片」区块状态。迁移前对应
 /// `MovieClipsController extends ChangeNotifier`（挂 clip mutation 广播）。
@@ -43,15 +41,21 @@ class MovieClipsState {
 
 const Object _sentinel = Object();
 
-@riverpod
-class MovieClips extends _$MovieClips {
+final movieClipsProvider = NotifierProvider.autoDispose
+    .family<MovieClips, MovieClipsState, String>(MovieClips.new);
+
+class MovieClips extends Notifier<MovieClipsState> {
+  MovieClips(this.movieNumber);
+
+  final String movieNumber;
+
   static const int _limit = 30;
 
   bool _isDisposed = false;
   KeepAliveLink? _cacheLink;
 
   @override
-  MovieClipsState build(String movieNumber) {
+  MovieClipsState build() {
     ref.onDispose(() {
       _isDisposed = true;
       _cacheLink?.close();

@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/overview/presentation/pages/desktop/latest_movies_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/desktop/overview_page.dart';
-import 'package:sakuramedia/features/overview/presentation/pages/desktop/recently_subscribed_movies_page.dart';
-import 'package:sakuramedia/features/overview/presentation/pages/mobile/latest_movies_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_page.dart';
-import 'package:sakuramedia/features/overview/presentation/pages/mobile/recently_subscribed_movies_page.dart';
+import 'package:sakuramedia/features/overview/presentation/pages/shared/latest_movies_page.dart';
+import 'package:sakuramedia/features/overview/presentation/pages/shared/recently_subscribed_movies_page.dart';
 import 'package:sakuramedia/features/recent_views/presentation/pages/shared/recent_views_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -32,7 +30,7 @@ final AppRouteDefinition desktopLatestMoviesRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopLatestMoviesPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopLatestMoviesPage(),
+  pageBuilder: (context, state) => const LatestMoviesPage(mobile: false),
   title: (l10n, [_]) => l10n.routeLatestAddedTitle,
   backTarget: (state) => desktopOverviewPath,
 );
@@ -45,7 +43,7 @@ final AppRouteDefinition desktopRecentlySubscribedMoviesRoute =
       path: desktopRecentlySubscribedMoviesPath,
       scope: AppRouteScope.shellLevel,
       pageBuilder: (context, state) =>
-          const DesktopRecentlySubscribedMoviesPage(),
+          const RecentlySubscribedMoviesPage(mobile: false),
       title: (l10n, [_]) => l10n.routeRecentlySubscribedTitle,
       backTarget: (state) => desktopOverviewPath,
     );
@@ -95,7 +93,7 @@ final AppRouteDefinition mobileLatestMoviesRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileLatestMoviesPage(),
+  pageBuilder: (context, state) => const LatestMoviesPage(mobile: true),
   title: (l10n, [_]) => l10n.routeLatestAddedTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -110,7 +108,7 @@ final AppRouteDefinition mobileRecentlySubscribedMoviesRoute =
       transition: AppRouteTransition.cupertino,
       subpageChrome: const AppSubpageChrome(glassChrome: true),
       pageBuilder: (context, state) =>
-          const MobileRecentlySubscribedMoviesPage(),
+          const RecentlySubscribedMoviesPage(mobile: true),
       title: (l10n, [_]) => l10n.routeRecentlySubscribedTitle,
       backTarget: (state) => mobileOverviewPath,
     );

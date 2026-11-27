@@ -1,12 +1,15 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/moment_collections/data/dto/moment_collection_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 
-part 'moment_collections_overview_provider.g.dart';
+final momentCollectionsOverviewProvider =
+    AsyncNotifierProvider.autoDispose<
+      MomentCollectionsOverview,
+      List<MomentCollectionDto>
+    >(MomentCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
-@Riverpod(retry: kNoAsyncNotifierRetry)
-class MomentCollectionsOverview extends _$MomentCollectionsOverview
+class MomentCollectionsOverview extends AsyncNotifier<List<MomentCollectionDto>>
     with AsyncNotifierDisposeGuardMixin<List<MomentCollectionDto>> {
   @override
   Future<List<MomentCollectionDto>> build() async {

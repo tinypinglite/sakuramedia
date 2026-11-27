@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_request_dto.dart';
 import 'package:sakuramedia/features/downloads/presentation/download_task_filter_state.dart';
@@ -11,11 +11,14 @@ import 'package:sakuramedia/features/shared/presentation/providers/paged_async_n
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
-part 'download_task_center_provider.g.dart';
-
 /// 下载任务中心：列表快照轮询 + 删除。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class DownloadTaskCenter extends _$DownloadTaskCenter
+final downloadTaskCenterProvider =
+    AsyncNotifierProvider<DownloadTaskCenter, DownloadTaskCenterState>(
+      DownloadTaskCenter.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
     with
         PagedAsyncNotifierMixin<DownloadTaskCenterState, DownloadTaskRowState>,
         FilterablePagedAsyncNotifierMixin<

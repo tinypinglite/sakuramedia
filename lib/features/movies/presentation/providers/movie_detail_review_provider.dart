@@ -1,12 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_review_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
-
-part 'movie_detail_review_provider.g.dart';
 
 /// 影片评论区状态（自写分页，非 `PagedAsyncNotifierMixin`）。排序切换同步更新
 /// 选中态、保留旧评论并通过共享防抖器刷新第一页。迁移前对应
@@ -89,8 +87,16 @@ class MovieDetailReviewState {
 
 const Object _sentinel = Object();
 
-@riverpod
-class MovieDetailReview extends _$MovieDetailReview {
+final movieDetailReviewProvider = NotifierProvider.autoDispose
+    .family<MovieDetailReview, MovieDetailReviewState, String>(
+      MovieDetailReview.new,
+    );
+
+class MovieDetailReview extends Notifier<MovieDetailReviewState> {
+  MovieDetailReview(this.movieNumber);
+
+  final String movieNumber;
+
   static const int _pageSize = 20;
 
   bool _isDisposed = false;
@@ -99,7 +105,7 @@ class MovieDetailReview extends _$MovieDetailReview {
   late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();
 
   @override
-  MovieDetailReviewState build(String movieNumber) {
+  MovieDetailReviewState build() {
     ref.onDispose(() {
       _isDisposed = true;
       _filterRequests.dispose();

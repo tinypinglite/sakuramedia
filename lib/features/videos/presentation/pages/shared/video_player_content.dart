@@ -33,7 +33,7 @@ import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dar
 import 'package:sakuramedia/widgets/domain/collections/playback/collection_play_split_layout.dart';
 import 'package:sakuramedia/widgets/domain/media/media_playback_info_button.dart';
 import 'package:sakuramedia/widgets/domain/media/media_thumbnail_action_support.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_player_thumbnail_panel.dart';
+import 'package:sakuramedia/widgets/domain/media/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/widgets/domain/movies/player/movie_player_back_overlay.dart';
 import 'package:sakuramedia/widgets/domain/movies/player/movie_player_controls.dart';
 
@@ -548,7 +548,7 @@ class _VideoPlayerContentState extends ConsumerState<VideoPlayerContent>
     return ValueListenableBuilder<int?>(
       valueListenable: _activeThumbnailIndex,
       builder: (context, activeIndex, child) {
-        return MoviePlayerThumbnailPanel(
+        return ThumbnailClipSelectionSection(
           thumbnails: _thumbnails,
           isLoading: _isThumbnailLoading,
           errorMessage: _thumbnailErrorMessage,

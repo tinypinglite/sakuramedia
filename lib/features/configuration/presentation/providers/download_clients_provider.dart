@@ -1,15 +1,18 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/configuration/data/dto/download_client_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-part 'download_clients_provider.g.dart';
-
 /// 跨桌面 configuration tab 与移动设置页共享的下载器列表。
-@Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-class DownloadClients extends _$DownloadClients
+final downloadClientsProvider =
+    AsyncNotifierProvider<DownloadClients, List<DownloadClientDto>>(
+      DownloadClients.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class DownloadClients extends AsyncNotifier<List<DownloadClientDto>>
     with AsyncNotifierDisposeGuardMixin<List<DownloadClientDto>> {
   @override
   Future<List<DownloadClientDto>> build() async {

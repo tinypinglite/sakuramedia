@@ -36,11 +36,11 @@ void main() {
   test(
     'paginates by movie and resets pagination after removing a group',
     () async {
-      final provider = multiVersionMoviesProvider(
+      final provider = multiVersionMoviesProvider((
         includeVr: true,
         includeFc2: true,
         includeProcessed: true,
-      );
+      ));
       bundle.adapter.enqueueJson(
         method: 'GET',
         path: '/media/multi-version-movies',
@@ -125,7 +125,11 @@ void main() {
   test(
     'deleting one version updates the group before silent refresh',
     () async {
-      final provider = multiVersionMoviesProvider(includeProcessed: true);
+      final provider = multiVersionMoviesProvider((
+        includeVr: false,
+        includeFc2: false,
+        includeProcessed: true,
+      ));
       bundle.adapter.enqueueJson(
         method: 'GET',
         path: '/media/multi-version-movies',
@@ -188,9 +192,16 @@ void main() {
           group('A', [1, 2]),
         ]),
       );
-      container.listen(multiVersionMoviesProvider(), (_, __) {});
-      await container.read(multiVersionMoviesProvider().future);
-      final before = container.read(multiVersionMoviesProvider()).requireValue;
+      container.listen(
+        multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery),
+        (_, __) {},
+      );
+      await container.read(
+        multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery).future,
+      );
+      final before = container
+          .read(multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery))
+          .requireValue;
       bundle.adapter.enqueueJson(
         method: 'DELETE',
         path: '/media/1',
@@ -201,12 +212,18 @@ void main() {
       );
       await expectLater(
         container
-            .read(multiVersionMoviesProvider().notifier)
+            .read(
+              multiVersionMoviesProvider(
+                kDefaultMultiVersionMoviesQuery,
+              ).notifier,
+            )
             .deleteVersion(before.items.first.mediaItems.first),
         throwsA(anything),
       );
       expect(
-        container.read(multiVersionMoviesProvider()).requireValue,
+        container
+            .read(multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery))
+            .requireValue,
         same(before),
       );
       expect(bundle.adapter.hitCount('GET', '/media/multi-version-movies'), 1);
@@ -222,11 +239,18 @@ void main() {
       path: '/media/multi-version-movies',
       body: before,
     );
-    container.listen(multiVersionMoviesProvider(), (_, __) {});
-    await container.read(multiVersionMoviesProvider().future);
-    final notifier = container.read(multiVersionMoviesProvider().notifier);
+    container.listen(
+      multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery),
+      (_, __) {},
+    );
+    await container.read(
+      multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery).future,
+    );
+    final notifier = container.read(
+      multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery).notifier,
+    );
     final item = container
-        .read(multiVersionMoviesProvider())
+        .read(multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery))
         .requireValue
         .items
         .first
@@ -268,7 +292,10 @@ void main() {
     await refresh;
     await deletion;
     expect(
-      container.read(multiVersionMoviesProvider()).requireValue.items,
+      container
+          .read(multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery))
+          .requireValue
+          .items,
       isEmpty,
     );
   });
@@ -283,10 +310,15 @@ void main() {
           group('A', [1, 2]),
         ]),
       );
-      container.listen(multiVersionMoviesProvider(), (_, __) {});
-      await container.read(multiVersionMoviesProvider().future);
+      container.listen(
+        multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery),
+        (_, __) {},
+      );
+      await container.read(
+        multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery).future,
+      );
       final item = container
-          .read(multiVersionMoviesProvider())
+          .read(multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery))
           .requireValue
           .items
           .first
@@ -306,9 +338,15 @@ void main() {
         },
       );
       await container
-          .read(multiVersionMoviesProvider().notifier)
+          .read(
+            multiVersionMoviesProvider(
+              kDefaultMultiVersionMoviesQuery,
+            ).notifier,
+          )
           .deleteVersion(item);
-      final state = container.read(multiVersionMoviesProvider());
+      final state = container.read(
+        multiVersionMoviesProvider(kDefaultMultiVersionMoviesQuery),
+      );
       expect(state.hasError, isFalse);
       expect(state.requireValue.items, isEmpty);
       expect(state.requireValue.total, 0);
@@ -316,7 +354,9 @@ void main() {
   );
 
   test('mark removes a group without collapsing loaded pages', () async {
-    final provider = multiVersionMoviesProvider();
+    final provider = multiVersionMoviesProvider(
+      kDefaultMultiVersionMoviesQuery,
+    );
     bundle.adapter.enqueueJson(
       method: 'GET',
       path: '/media/multi-version-movies',
@@ -375,7 +415,11 @@ void main() {
   test(
     'mark and clear patch a loaded group without replacing later pages',
     () async {
-      final provider = multiVersionMoviesProvider(includeProcessed: true);
+      final provider = multiVersionMoviesProvider((
+        includeVr: false,
+        includeFc2: false,
+        includeProcessed: true,
+      ));
       bundle.adapter.enqueueJson(
         method: 'GET',
         path: '/media/multi-version-movies',

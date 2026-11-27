@@ -56,11 +56,11 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final provider = multiVersionMoviesProvider(
+    final provider = multiVersionMoviesProvider((
       includeVr: includeVr.value,
       includeFc2: includeFc2.value,
       includeProcessed: includeProcessed.value,
-    );
+    ));
     // 列表本体忽略 loadMore 状态：翻页 loading/失败只重建独立页脚。
     final asyncState = ref.watch(
       provider.select(

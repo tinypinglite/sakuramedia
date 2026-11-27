@@ -53,7 +53,7 @@ import 'package:sakuramedia/widgets/domain/movies/player/movie_player_controls.d
 import 'package:sakuramedia/widgets/domain/movies/player/movie_player_mobile_drawers.dart';
 import 'package:sakuramedia/widgets/domain/movies/player/movie_player_native_stats_sampler.dart';
 import 'package:sakuramedia/widgets/domain/movies/player/movie_player_playback_info.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_player_thumbnail_panel.dart';
+import 'package:sakuramedia/widgets/domain/media/thumbnail_clip_selection_section.dart';
 
 /// 影片应用内播放器共享实现（桌面 / 移动双端壳收敛的 content 层）。
 ///
@@ -309,7 +309,7 @@ class _MoviePlayerContentState extends ConsumerState<MoviePlayerContent>
       valueListenable: _controller.activeThumbnailIndexListenable,
       builder: (context, activeIndex, child) {
         final playerState = _playerState;
-        return MoviePlayerThumbnailPanel(
+        return ThumbnailClipSelectionSection(
           thumbnails: playerState.thumbnails,
           isLoading: playerState.isThumbnailLoading,
           errorMessage: playerState.thumbnailErrorMessage,

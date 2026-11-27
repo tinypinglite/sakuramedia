@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
+import 'package:sakuramedia/features/media/data/multi_version_movie_dto.dart';
 import 'package:sakuramedia/features/media/presentation/media_browse_filter_state.dart';
 import 'package:sakuramedia/features/media/presentation/providers/duplicate_media_provider.dart';
 import 'package:sakuramedia/features/media/presentation/providers/invalid_media_provider.dart';
@@ -23,6 +24,7 @@ import 'package:sakuramedia/features/media/presentation/widgets/shared/media_tag
 import 'package:sakuramedia/features/media/presentation/widgets/shared/multi_version_movies_section.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
+import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -146,11 +148,11 @@ class MediaManagementContent extends HookConsumerWidget {
     final includeVr = useState(false);
     final includeFc2 = useState(false);
     final includeProcessed = useState(false);
-    final versionsProvider = multiVersionMoviesProvider(
+    final versionsProvider = multiVersionMoviesProvider((
       includeVr: includeVr.value,
       includeFc2: includeFc2.value,
       includeProcessed: includeProcessed.value,
-    );
+    ));
     // 四个 tab 各持一个滚动控制器：TabBarView 的页面会被保活，共用一个控制器
     // 会同时挂到多个滚动视图上。
     final listScrollController = useScrollController();
@@ -435,7 +437,11 @@ class MediaManagementContent extends HookConsumerWidget {
     WidgetRef ref, {
     required int currentTab,
     required MediaListItemKind duplicateKind,
-    required MultiVersionMoviesProvider versionsProvider,
+    required AsyncNotifierProvider<
+      MultiVersionMovies,
+      PagedListState<MultiVersionMovieDto>
+    >
+    versionsProvider,
     required ValueNotifier<String?> refreshError,
   }) async {
     final refreshes = <Future<String?>>[

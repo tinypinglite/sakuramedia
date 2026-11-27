@@ -4,8 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/app/riverpod_page_cache.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/desktop/actors_page.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/mobile/actors_page.dart';
+import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_page.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
@@ -51,7 +50,7 @@ void main() {
     final refreshCallbacks = <Future<void> Function()>[];
     await pumpPreviewApp(
       tester,
-      home: const DesktopActorsPage(),
+      home: const ActorsPage(mobile: false),
       size: const Size(1100, 760),
       theme: buildSakuraDesktopThemeData(),
       platform: TargetPlatform.macOS,
@@ -110,7 +109,7 @@ void main() {
     final pageCache = _RecordingPageCache();
     await pumpPreviewApp(
       tester,
-      home: const MobileActorsPage(),
+      home: const ActorsPage(mobile: true),
       size: const Size(390, 844),
       theme: buildSakuraMobileThemeData(),
       platform: TargetPlatform.iOS,

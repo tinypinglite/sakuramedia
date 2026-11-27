@@ -583,14 +583,8 @@ Widget _seriesContent({
 }) {
   return SeriesMoviesContent(
     seriesId: _seriesId,
+    mobile: !desktop,
     initialSeriesName: initialSeriesName,
-    contentKey: Key(
-      desktop ? 'desktop-series-movies-page' : 'mobile-series-movies-page',
-    ),
-    totalKey: Key(
-      desktop ? 'desktop-series-movies-total' : 'mobile-series-movies-total',
-    ),
-    sectionSpacing: 12,
     onMovieTap: (_, _) {},
     bodyBuilder: (_, scrollController, sliver, _) => CustomScrollView(
       controller: scrollController,
@@ -598,7 +592,6 @@ Widget _seriesContent({
     ),
     enableRefresh: enableRefresh,
     onRefreshFailure: onRefreshFailure,
-    useMobileSelectionLayout: !desktop,
     hoistTitleToSubpageShell: hoistTitleToSubpageShell,
   );
 }

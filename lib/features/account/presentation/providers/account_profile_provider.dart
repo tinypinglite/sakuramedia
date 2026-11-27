@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
@@ -8,8 +8,6 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/account/presentation/providers/account_profile_state.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
-
-part 'account_profile_provider.g.dart';
 
 /// 账号资料（用户名/创建时间/上次登录）+ 修改用户名。
 ///
@@ -23,8 +21,10 @@ part 'account_profile_provider.g.dart';
 /// change_username page 两处各自 late final 构造）。四态复合（account /
 /// isLoading / isSaving / errorMessage）AsyncValue 表达不了，故用同步 Notifier +
 /// 显式 [AccountProfileState]（对齐批 2 `OverviewSystemInfo` 样板）。
-@Riverpod(keepAlive: true)
-class AccountProfile extends _$AccountProfile {
+final accountProfileProvider =
+    NotifierProvider<AccountProfile, AccountProfileState>(AccountProfile.new);
+
+class AccountProfile extends Notifier<AccountProfileState> {
   @override
   AccountProfileState build() {
     invalidateOnSessionChange(ref);

@@ -1,6 +1,4 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
-
-part 'mobile_overview_tab_index_provider.g.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// 移动端首页(概览)当前 tab 序号,供上层壳读取。
 ///
@@ -18,8 +16,12 @@ part 'mobile_overview_tab_index_provider.g.dart';
 ///
 /// 迁移前形态:`MobileOverviewTabIndexNotifier extends ValueNotifier<int>`
 /// + legacy `ChangeNotifierProvider.autoDispose`。
-@riverpod
-class MobileOverviewTabIndex extends _$MobileOverviewTabIndex {
+final mobileOverviewTabIndexProvider =
+    NotifierProvider.autoDispose<MobileOverviewTabIndex, int>(
+      MobileOverviewTabIndex.new,
+    );
+
+class MobileOverviewTabIndex extends Notifier<int> {
   @override
   int build() => 0;
 
