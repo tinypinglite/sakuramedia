@@ -292,7 +292,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
   List<AgentSkillDto> _selectedSkills(AgentSkillsCatalogDto? catalog) {
     return catalog?.skills
             .where((skill) => _selectedSkillNames.contains(skill.name))
-            .toList(growable: false) ??
+            .toList() ??
         const <AgentSkillDto>[];
   }
 

@@ -11,10 +11,9 @@ import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 /// 解释配置值，也不会把不存在于 Provider 目录的字段发送给后端。
 class ProviderConfigFormController {
   ProviderConfigFormController({
-    required List<ProviderConfigFieldDto> fields,
+    required this.fields,
     Map<String, dynamic> initialConfig = const <String, dynamic>{},
-  }) : fields = List<ProviderConfigFieldDto>.unmodifiable(fields),
-       controllers = <String, TextEditingController>{
+  }) : controllers = <String, TextEditingController>{
          for (final field in fields)
            field.key: TextEditingController(
              text: _initialText(initialConfig[field.key]),
@@ -120,7 +119,7 @@ class ProviderConfigFormFields extends StatelessWidget {
               !excludedKeys.contains(field.key) &&
               (onlyKeys == null || onlyKeys!.contains(field.key)),
         )
-        .toList(growable: false);
+        .toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

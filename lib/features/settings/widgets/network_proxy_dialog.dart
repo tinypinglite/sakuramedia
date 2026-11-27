@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/network_proxy_providers.dart';
@@ -33,7 +31,7 @@ class ClientProxySettingsContent extends ConsumerWidget {
               title: l10n.clientProxyTitle,
               subtitle: config?.displayAddress ?? l10n.clientProxyNotConfigured,
               trailing: const AppSettingCellChevron(),
-              onTap: () => unawaited(showNetworkProxyDialog(context)),
+              onTap: () => showNetworkProxyDialog(context),
             ),
           ],
         ),

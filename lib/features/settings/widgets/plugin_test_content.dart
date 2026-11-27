@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -144,8 +142,7 @@ class _PluginTestContentState extends ConsumerState<PluginTestContent> {
                             capability: _capabilities[index],
                             entry: _entries[_capabilities[index]]!,
                             enabled: !_anyTesting,
-                            onRun: () =>
-                                unawaited(_runOne(_capabilities[index])),
+                            onRun: () => _runOne(_capabilities[index]),
                           ),
                           if (index != _capabilities.length - 1)
                             Divider(
@@ -169,7 +166,7 @@ class _PluginTestContentState extends ConsumerState<PluginTestContent> {
                   isLoading: _testingAll,
                   onPressed: _capabilities.isEmpty || _anyTesting
                       ? null
-                      : () => unawaited(_runAll()),
+                      : _runAll,
                 ),
               ],
             ),

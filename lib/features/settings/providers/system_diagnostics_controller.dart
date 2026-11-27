@@ -1,31 +1,20 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show IconData, Icons;
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/activity/data/status_api.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
 import 'package:sakuramedia/features/settings/data/diagnostic_hints.dart';
-import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
 import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
-import 'package:sakuramedia/features/settings/data/plugins_api.dart';
 import 'package:sakuramedia/features/settings/data/system_diagnostics_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 一组诊断项在页面上的分组渲染单位。
 ///
-/// 汇总规则（[aggregate]）：
-/// - 有任意一项 unhealthy → unhealthy
-/// - 否则有 warning → warning
-/// - 否则有 probing → probing
-/// - 否则全部 healthy → healthy
-/// - 否则全部 blocked → blocked
-/// - 其他（含 notTested）→ notTested
+/// 汇总规则见 [mergeDiagnosticStatuses]。
 @immutable
 class DiagnosticCategoryState {
   const DiagnosticCategoryState({
@@ -93,44 +82,29 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
 
   final SystemDiagnosticsHost host;
 
-  late final MediaLibrariesApi _mediaLibrariesApi;
-  late final MetadataSourcesApi _metadataSourcesApi;
-  late final PluginsApi _pluginsApi;
-  late final DownloadClientsApi _downloadClientsApi;
-  late final IndexerSettingsApi _indexerSettingsApi;
-  late final StatusApi _statusApi;
-  var _disposed = false;
+  static const _mediaLibraryItemKey = 'media-library';
+  static const _metadataSourcesItemKey = 'metadata-sources';
+  static const _indexerItemKey = 'indexer';
+  static const _joyTagItemKey = 'joytag';
+
+  bool _isRunning = false;
+  DateTime? _lastRunAt;
+  late List<DiagnosticCategoryState> _categories;
 
   @override
   SystemDiagnosticsState build() {
-    _mediaLibrariesApi = ref.read(mediaLibrariesApiProvider);
-    _metadataSourcesApi = ref.read(metadataSourcesApiProvider);
-    _pluginsApi = ref.read(pluginsApiProvider);
-    _downloadClientsApi = ref.read(downloadClientsApiProvider);
-    _indexerSettingsApi = ref.read(indexerSettingsApiProvider);
-    _statusApi = ref.read(statusApiProvider);
-    ref.onDispose(() => _disposed = true);
     _categories = _buildInitialCategories(
       l10n: ref.read(appLocalizationsProvider),
     );
     return _snapshot();
   }
 
-  static const String _mediaLibraryItemKey = 'media-library';
-  static const String _metadataSourcesItemKey = 'metadata-sources';
-  static const String _indexerItemKey = 'indexer';
-  static const String _joyTagItemKey = 'joytag';
-
-  bool _isRunning = false;
-  DateTime? _lastRunAt;
-  late List<DiagnosticCategoryState> _categories;
-
   void _publish() {
-    if (!_disposed) state = _snapshot();
+    if (ref.mounted) state = _snapshot();
   }
 
   SystemDiagnosticsState _snapshot() => SystemDiagnosticsState(
-    categories: List<DiagnosticCategoryState>.unmodifiable(_categories),
+    categories: _categories,
     isRunning: _isRunning,
     lastRunAt: _lastRunAt,
   );
@@ -156,11 +130,8 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     _publish();
 
     // Stage C：媒体库不通 → 索引器 blocked。
-    if (mediaLibrary.status != DiagnosticItemStatus.healthy) {
-      _replaceCategoryItems(
-        l10n.diagnosticCategoryDownloadAndIndexing,
-        <DiagnosticItemState>[
-          DiagnosticItemState.blocked(
+    final indexerItem = mediaLibrary.status != DiagnosticItemStatus.healthy
+        ? DiagnosticItemState.blocked(
             kind: DiagnosticItemKind.indexer,
             itemKey: _indexerItemKey,
             displayName: l10n.diagnosticItemIndexer,
@@ -168,25 +139,17 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
             summary: l10n.diagnosticBlockedWaiting(
               l10n.diagnosticItemMediaLibrary,
             ),
-          ),
-        ],
-      );
-    } else {
-      final indexerItem = await _probeIndexer(l10n);
-      _replaceCategoryItems(
-        l10n.diagnosticCategoryDownloadAndIndexing,
-        <DiagnosticItemState>[indexerItem],
-      );
-    }
+          )
+        : await _probeIndexer(l10n);
+    _replaceCategoryItems(l10n.diagnosticCategoryDownloadAndIndexing, [
+      indexerItem,
+    ]);
     _publish();
 
     // 收 stage B。
     await metadataSourcesFuture;
     final joyTag = await joyTagFuture;
-    _replaceCategoryItems(
-      l10n.diagnosticCategoryIntelligence,
-      <DiagnosticItemState>[joyTag],
-    );
+    _replaceCategoryItems(l10n.diagnosticCategoryIntelligence, [joyTag]);
 
     _isRunning = false;
     _lastRunAt = DateTime.now();
@@ -197,18 +160,30 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
 
   Future<DiagnosticItemState> _probeMediaLibrary(AppLocalizations l10n) async {
     final started = DateTime.now();
+    DiagnosticItemState unhealthy(
+      DiagnosticHint hint,
+      String summary, {
+      int? elapsedMs,
+    }) => _fromHint(
+      kind: DiagnosticItemKind.mediaLibrary,
+      itemKey: _mediaLibraryItemKey,
+      displayName: l10n.diagnosticItemMediaLibrary,
+      status: DiagnosticItemStatus.unhealthy,
+      hint: hint,
+      elapsedMs: elapsedMs,
+      summary: summary,
+    );
+
     try {
-      final libraries = await _mediaLibrariesApi.getLibraries();
+      final libraries = await ref
+          .read(mediaLibrariesApiProvider)
+          .getLibraries();
       final elapsed = DateTime.now().difference(started).inMilliseconds;
       if (libraries.isEmpty) {
-        return _fromHint(
-          kind: DiagnosticItemKind.mediaLibrary,
-          itemKey: _mediaLibraryItemKey,
-          displayName: l10n.diagnosticItemMediaLibrary,
-          status: DiagnosticItemStatus.unhealthy,
-          hint: mediaLibraryEmptyHint(l10n),
+        return unhealthy(
+          mediaLibraryEmptyHint(l10n),
+          l10n.diagnosticMediaLibraryNoneConfigured,
           elapsedMs: elapsed,
-          summary: l10n.diagnosticMediaLibraryNoneConfigured,
         );
       }
       return DiagnosticItemState.healthy(
@@ -220,13 +195,9 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
       );
     } catch (error) {
       // 请求本身失败 ≠ 没配媒体库，用另一份 hint，否则会误导用户去建媒体库。
-      return _fromHint(
-        kind: DiagnosticItemKind.mediaLibrary,
-        itemKey: _mediaLibraryItemKey,
-        displayName: l10n.diagnosticItemMediaLibrary,
-        status: DiagnosticItemStatus.unhealthy,
-        hint: mediaLibraryProbeFailedHint(l10n),
-        summary: _shortenError(
+      return unhealthy(
+        mediaLibraryProbeFailedHint(l10n),
+        _shortenError(
           ref.apiErrorMessage(
             error,
             fallback: l10n.diagnosticErrorMediaLibraryLoadFailed,
@@ -242,63 +213,54 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     final started = DateTime.now();
     final List<MetadataSourceDto> sources;
     try {
-      sources = await _metadataSourcesApi.list();
+      sources = await ref.read(metadataSourcesApiProvider).list();
     } catch (error) {
-      _replaceCategoryItems(
-        l10n.diagnosticCategoryMetadataSources,
-        <DiagnosticItemState>[
-          _fromHint(
-            kind: DiagnosticItemKind.metadataSource,
-            itemKey: _metadataSourcesItemKey,
-            displayName: l10n.diagnosticItemMetadataSources,
-            status: DiagnosticItemStatus.unhealthy,
-            hint: metadataSourcesProbeFailedHint(l10n),
-            elapsedMs: DateTime.now().difference(started).inMilliseconds,
-            summary: _shortenError(
-              ref.apiErrorMessage(
-                error,
-                fallback: l10n.diagnosticErrorMetadataSourcesLoadFailed,
-              ),
+      _replaceCategoryItems(l10n.diagnosticCategoryMetadataSources, [
+        _fromHint(
+          kind: DiagnosticItemKind.metadataSource,
+          itemKey: _metadataSourcesItemKey,
+          displayName: l10n.diagnosticItemMetadataSources,
+          status: DiagnosticItemStatus.unhealthy,
+          hint: metadataSourcesProbeFailedHint(l10n),
+          elapsedMs: DateTime.now().difference(started).inMilliseconds,
+          summary: _shortenError(
+            ref.apiErrorMessage(
+              error,
+              fallback: l10n.diagnosticErrorMetadataSourcesLoadFailed,
             ),
           ),
-        ],
-      );
+        ),
+      ]);
       _publish();
       return;
     }
 
     final usableSources = sources
         .where((source) => source.pluginId.trim().isNotEmpty)
-        .toList(growable: false);
+        .toList();
     if (usableSources.isEmpty) {
-      _replaceCategoryItems(
-        l10n.diagnosticCategoryMetadataSources,
-        <DiagnosticItemState>[
-          _fromHint(
-            kind: DiagnosticItemKind.metadataSource,
-            itemKey: _metadataSourcesItemKey,
-            displayName: l10n.diagnosticItemMetadataSources,
-            status: DiagnosticItemStatus.warning,
-            hint: metadataSourcesEmptyHint(l10n),
-            summary: l10n.diagnosticMetadataSourcesEmptySummary,
-          ),
-        ],
-      );
+      _replaceCategoryItems(l10n.diagnosticCategoryMetadataSources, [
+        _fromHint(
+          kind: DiagnosticItemKind.metadataSource,
+          itemKey: _metadataSourcesItemKey,
+          displayName: l10n.diagnosticItemMetadataSources,
+          status: DiagnosticItemStatus.warning,
+          hint: metadataSourcesEmptyHint(l10n),
+          summary: l10n.diagnosticMetadataSourcesEmptySummary,
+        ),
+      ]);
       _publish();
       return;
     }
 
-    _replaceCategoryItems(
-      l10n.diagnosticCategoryMetadataSources,
-      <DiagnosticItemState>[
-        for (final source in usableSources)
-          DiagnosticItemState.probing(
-            kind: DiagnosticItemKind.metadataSource,
-            itemKey: _metadataSourceItemKey(source),
-            displayName: _metadataSourceName(source),
-          ),
-      ],
-    );
+    _replaceCategoryItems(l10n.diagnosticCategoryMetadataSources, [
+      for (final source in usableSources)
+        DiagnosticItemState.probing(
+          kind: DiagnosticItemKind.metadataSource,
+          itemKey: _metadataSourceItemKey(source),
+          displayName: _metadataSourceName(source),
+        ),
+    ]);
     _publish();
 
     await Future.wait<void>(
@@ -317,11 +279,25 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     final started = DateTime.now();
     final itemKey = _metadataSourceItemKey(source);
     final displayName = _metadataSourceName(source);
+    DiagnosticItemState fromHint(
+      DiagnosticItemStatus status,
+      DiagnosticHint hint,
+      String summary,
+      int elapsedMs,
+    ) => _fromHint(
+      kind: DiagnosticItemKind.metadataSource,
+      itemKey: itemKey,
+      displayName: displayName,
+      status: status,
+      hint: hint,
+      elapsedMs: elapsedMs,
+      summary: summary,
+    );
+
     try {
-      final result = await _pluginsApi.testCapability(
-        source.pluginId,
-        PluginTestCapability.metadata,
-      );
+      final result = await ref
+          .read(pluginsApiProvider)
+          .testCapability(source.pluginId, PluginTestCapability.metadata);
       final elapsedMs = result.durationMs > 0
           ? result.durationMs
           : DateTime.now().difference(started).inMilliseconds;
@@ -329,14 +305,11 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
         case PluginTestStatus.ok:
           final metadata = result.metadata;
           if (metadata == null) {
-            return _fromHint(
-              kind: DiagnosticItemKind.metadataSource,
-              itemKey: itemKey,
-              displayName: displayName,
-              status: DiagnosticItemStatus.unhealthy,
-              hint: metadataSourceFailedHint(l10n),
-              elapsedMs: elapsedMs,
-              summary: l10n.diagnosticMetadataSourceFailedSummary,
+            return fromHint(
+              DiagnosticItemStatus.unhealthy,
+              metadataSourceFailedHint(l10n),
+              l10n.diagnosticMetadataSourceFailedSummary,
+              elapsedMs,
             );
           }
           return DiagnosticItemState.healthy(
@@ -352,47 +325,38 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
             ),
           );
         case PluginTestStatus.empty:
-          return _fromHint(
-            kind: DiagnosticItemKind.metadataSource,
-            itemKey: itemKey,
-            displayName: displayName,
-            status: DiagnosticItemStatus.warning,
-            hint: metadataSourceEmptyHint(l10n),
-            elapsedMs: elapsedMs,
-            summary: l10n.diagnosticMetadataSourceEmptySummary(
+          return fromHint(
+            DiagnosticItemStatus.warning,
+            metadataSourceEmptyHint(l10n),
+            l10n.diagnosticMetadataSourceEmptySummary(
               result.movieNumber.trim().isEmpty
                   ? l10n.diagnosticItemMetadataSources
                   : result.movieNumber,
             ),
+            elapsedMs,
           );
         case PluginTestStatus.failed:
           final message = result.errorMessage?.trim() ?? '';
-          return _fromHint(
-            kind: DiagnosticItemKind.metadataSource,
-            itemKey: itemKey,
-            displayName: displayName,
-            status: DiagnosticItemStatus.unhealthy,
-            hint: metadataSourceFailedHint(l10n),
-            elapsedMs: elapsedMs,
-            summary: message.isEmpty
+          return fromHint(
+            DiagnosticItemStatus.unhealthy,
+            metadataSourceFailedHint(l10n),
+            message.isEmpty
                 ? l10n.diagnosticMetadataSourceFailedSummary
                 : _shortenError(message),
+            elapsedMs,
           );
       }
     } catch (error) {
-      return _fromHint(
-        kind: DiagnosticItemKind.metadataSource,
-        itemKey: itemKey,
-        displayName: displayName,
-        status: DiagnosticItemStatus.unhealthy,
-        hint: metadataSourceRequestFailedHint(l10n),
-        elapsedMs: DateTime.now().difference(started).inMilliseconds,
-        summary: _shortenError(
+      return fromHint(
+        DiagnosticItemStatus.unhealthy,
+        metadataSourceRequestFailedHint(l10n),
+        _shortenError(
           ref.apiErrorMessage(
             error,
             fallback: l10n.diagnosticCheckRequestFailed,
           ),
         ),
+        DateTime.now().difference(started).inMilliseconds,
       );
     }
   }
@@ -406,26 +370,37 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
   }
 
   Future<DiagnosticItemState> _probeIndexer(AppLocalizations l10n) async {
+    DiagnosticItemState unhealthy(
+      DiagnosticHint hint,
+      String summary, {
+      int? elapsedMs,
+    }) => _fromHint(
+      kind: DiagnosticItemKind.indexer,
+      itemKey: _indexerItemKey,
+      displayName: l10n.diagnosticItemIndexer,
+      status: DiagnosticItemStatus.unhealthy,
+      hint: hint,
+      elapsedMs: elapsedMs,
+      summary: summary,
+    );
+
+    final hints = indexerHints(l10n);
     try {
-      final settings = await _indexerSettingsApi.getSettings();
-      final clients = await _downloadClientsApi.getClients();
+      final indexerApi = ref.read(indexerSettingsApiProvider);
+      final settings = await indexerApi.getSettings();
+      final clients = await ref.read(downloadClientsApiProvider).getClients();
       final hintKey = resolveIndexerConfigHintKey(
         settings: settings,
         existingClients: clients,
       );
-      final hints = indexerHints(l10n);
       if (hintKey != null) {
-        return _fromHint(
-          kind: DiagnosticItemKind.indexer,
-          itemKey: _indexerItemKey,
-          displayName: l10n.diagnosticItemIndexer,
-          status: DiagnosticItemStatus.unhealthy,
-          hint: hints[hintKey] ?? hints['torznab-request-error']!,
-          summary: _indexerSummary(hintKey, l10n),
+        return unhealthy(
+          hints[hintKey] ?? hints['torznab-request-error']!,
+          _indexerSummary(hintKey, l10n),
         );
       }
 
-      final result = await _indexerSettingsApi.testConnection();
+      final result = await indexerApi.testConnection();
       if (result.healthy) {
         return DiagnosticItemState.healthy(
           kind: DiagnosticItemKind.indexer,
@@ -438,40 +413,42 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
       final connectionHintKey = resolveIndexerConnectionHintKey(
         result.error?.type,
       );
-      return _fromHint(
-        kind: DiagnosticItemKind.indexer,
-        itemKey: _indexerItemKey,
-        displayName: l10n.diagnosticItemIndexer,
-        status: DiagnosticItemStatus.unhealthy,
-        hint: hints[connectionHintKey]!,
+      return unhealthy(
+        hints[connectionHintKey]!,
+        _indexerConnectionErrorSummary(result, l10n),
         elapsedMs: result.elapsedMs,
-        summary: _indexerConnectionErrorSummary(result, l10n),
       );
     } catch (_) {
-      return _fromHint(
-        kind: DiagnosticItemKind.indexer,
-        itemKey: _indexerItemKey,
-        displayName: l10n.diagnosticItemIndexer,
-        status: DiagnosticItemStatus.unhealthy,
-        hint: indexerHints(l10n)['torznab-request-error']!,
-        summary: l10n.diagnosticIndexerConfigOrConnectionFailed,
+      return unhealthy(
+        hints['torznab-request-error']!,
+        l10n.diagnosticIndexerConfigOrConnectionFailed,
       );
     }
   }
 
   Future<DiagnosticItemState> _probeJoyTag(AppLocalizations l10n) async {
     final started = DateTime.now();
+    DiagnosticItemState unhealthy(
+      DiagnosticHint hint,
+      String summary, {
+      int? elapsedMs,
+    }) => _fromHint(
+      kind: DiagnosticItemKind.joyTag,
+      itemKey: _joyTagItemKey,
+      displayName: l10n.diagnosticItemEmbeddingService,
+      status: DiagnosticItemStatus.unhealthy,
+      hint: hint,
+      elapsedMs: elapsedMs,
+      summary: summary,
+    );
+
     final StatusImageSearchDto status;
     try {
-      status = await _statusApi.getImageSearchStatus();
+      status = await ref.read(statusApiProvider).getImageSearchStatus();
     } catch (error) {
-      return _fromHint(
-        kind: DiagnosticItemKind.joyTag,
-        itemKey: _joyTagItemKey,
-        displayName: l10n.diagnosticItemEmbeddingService,
-        status: DiagnosticItemStatus.unhealthy,
-        hint: joyTagHints(l10n)['status-unavailable']!,
-        summary: _shortenError(
+      return unhealthy(
+        joyTagHints(l10n)['status-unavailable']!,
+        _shortenError(
           ref.apiErrorMessage(
             error,
             fallback: l10n.diagnosticCheckRequestFailed,
@@ -503,17 +480,13 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
             : l10n.diagnosticEmbeddingSpaceWithDimension(spaceId, dimension),
       );
     }
-    return _fromHint(
-      kind: DiagnosticItemKind.joyTag,
-      itemKey: _joyTagItemKey,
-      displayName: l10n.diagnosticItemEmbeddingService,
-      status: DiagnosticItemStatus.unhealthy,
-      hint: joyTagHints(l10n)['unhealthy']!,
-      elapsedMs: elapsed,
+    return unhealthy(
+      joyTagHints(l10n)['unhealthy']!,
       // 后端带了失败原因，直接透出去比"模型未就绪"有用。
-      summary: _shortenError(
+      _shortenError(
         status.embeddingService.error ?? l10n.diagnosticEmbeddingModelNotReady,
       ),
+      elapsedMs: elapsed,
     );
   }
 
@@ -547,7 +520,7 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     final category = _categories.firstWhere(
       (cat) => cat.label == categoryLabel,
     );
-    _replaceCategoryItems(categoryLabel, <DiagnosticItemState>[
+    _replaceCategoryItems(categoryLabel, [
       for (final item in category.items)
         if (item.kind == next.kind && item.itemKey == next.itemKey)
           next
@@ -561,7 +534,7 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     String categoryLabel,
     List<DiagnosticItemState> items,
   ) {
-    _categories = <DiagnosticCategoryState>[
+    _categories = [
       for (final cat in _categories)
         if (cat.label == categoryLabel)
           DiagnosticCategoryState(
@@ -578,66 +551,51 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     required AppLocalizations l10n,
     DiagnosticItemStatus status = DiagnosticItemStatus.notTested,
   }) {
-    DiagnosticItemState make(DiagnosticItemKind kind, String key, String name) {
-      if (status == DiagnosticItemStatus.probing) {
-        return DiagnosticItemState.probing(
-          kind: kind,
-          itemKey: key,
-          displayName: name,
-        );
-      }
-      return DiagnosticItemState.notTested(
-        kind: kind,
-        itemKey: key,
-        displayName: name,
-      );
-    }
+    final specs = [
+      (
+        l10n.diagnosticCategoryBasicResources,
+        Icons.folder_special_outlined,
+        DiagnosticItemKind.mediaLibrary,
+        _mediaLibraryItemKey,
+        l10n.diagnosticItemMediaLibrary,
+      ),
+      (
+        l10n.diagnosticCategoryMetadataSources,
+        Icons.travel_explore_rounded,
+        DiagnosticItemKind.metadataSource,
+        _metadataSourcesItemKey,
+        l10n.diagnosticItemMetadataSources,
+      ),
+      (
+        l10n.diagnosticCategoryDownloadAndIndexing,
+        Icons.download_outlined,
+        DiagnosticItemKind.indexer,
+        _indexerItemKey,
+        l10n.diagnosticItemIndexer,
+      ),
+      (
+        l10n.diagnosticCategoryIntelligence,
+        Icons.psychology_outlined,
+        DiagnosticItemKind.joyTag,
+        _joyTagItemKey,
+        l10n.diagnosticItemEmbeddingService,
+      ),
+    ];
 
-    return <DiagnosticCategoryState>[
-      DiagnosticCategoryState(
-        label: l10n.diagnosticCategoryBasicResources,
-        icon: Icons.folder_special_outlined,
-        items: <DiagnosticItemState>[
-          make(
-            DiagnosticItemKind.mediaLibrary,
-            _mediaLibraryItemKey,
-            l10n.diagnosticItemMediaLibrary,
-          ),
-        ],
-      ),
-      DiagnosticCategoryState(
-        label: l10n.diagnosticCategoryMetadataSources,
-        icon: Icons.travel_explore_rounded,
-        items: <DiagnosticItemState>[
-          make(
-            DiagnosticItemKind.metadataSource,
-            _metadataSourcesItemKey,
-            l10n.diagnosticItemMetadataSources,
-          ),
-        ],
-      ),
-      DiagnosticCategoryState(
-        label: l10n.diagnosticCategoryDownloadAndIndexing,
-        icon: Icons.download_outlined,
-        items: <DiagnosticItemState>[
-          make(
-            DiagnosticItemKind.indexer,
-            _indexerItemKey,
-            l10n.diagnosticItemIndexer,
-          ),
-        ],
-      ),
-      DiagnosticCategoryState(
-        label: l10n.diagnosticCategoryIntelligence,
-        icon: Icons.psychology_outlined,
-        items: <DiagnosticItemState>[
-          make(
-            DiagnosticItemKind.joyTag,
-            _joyTagItemKey,
-            l10n.diagnosticItemEmbeddingService,
-          ),
-        ],
-      ),
+    return [
+      for (final (label, icon, kind, key, name) in specs)
+        DiagnosticCategoryState(
+          label: label,
+          icon: icon,
+          items: [
+            DiagnosticItemState(
+              kind: kind,
+              itemKey: key,
+              displayName: name,
+              status: status,
+            ),
+          ],
+        ),
     ];
   }
 
@@ -651,20 +609,14 @@ class SystemDiagnostics extends Notifier<SystemDiagnosticsState> {
     return l10n.diagnosticMediaLibraryAvailable(libraries.length.toString());
   }
 
-  String _indexerSummary(String hintKey, AppLocalizations l10n) {
-    switch (hintKey) {
-      case 'entries-empty':
-        return l10n.diagnosticIndexerNoneConfigured;
-      case 'entry-url-invalid':
-        return l10n.diagnosticIndexerInvalidUrl;
-      case 'entry-client-missing':
-        return l10n.diagnosticIndexerClientMissing;
-      case 'entry-client-stale':
-        return l10n.diagnosticIndexerClientStale;
-      default:
-        return l10n.diagnosticIndexerConfigIssue;
-    }
-  }
+  String _indexerSummary(String hintKey, AppLocalizations l10n) =>
+      switch (hintKey) {
+        'entries-empty' => l10n.diagnosticIndexerNoneConfigured,
+        'entry-url-invalid' => l10n.diagnosticIndexerInvalidUrl,
+        'entry-client-missing' => l10n.diagnosticIndexerClientMissing,
+        'entry-client-stale' => l10n.diagnosticIndexerClientStale,
+        _ => l10n.diagnosticIndexerConfigIssue,
+      };
 
   String _indexerConnectionSummary(
     IndexerConnectionTestResultDto result,

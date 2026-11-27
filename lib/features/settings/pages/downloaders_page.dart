@@ -5,12 +5,12 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
-import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/features/settings/providers/download_clients_provider.dart';
 import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
-import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/download_client_editor.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
+import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -41,17 +41,19 @@ class DownloadersPage extends ConsumerStatefulWidget {
 
 class _DownloadersPageState extends ConsumerState<DownloadersPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+  TabController? _tabController;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    if (widget.mobile) {
+      _tabController = TabController(length: 2, vsync: this);
+    }
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController?.dispose();
     super.dispose();
   }
 
@@ -181,12 +183,7 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
               AppSettingsGroup(
                 children: [
                   for (final client in data.clients)
-                    _DesktopDownloaderCard(
-                      client: client,
-                      labels: data.labels(client, l10n),
-                      onEdit: () => _openEditor(data, initialClient: client),
-                      onDelete: () => _deleteClient(client),
-                    ),
+                    _buildDesktopCard(context, client, data),
                 ],
               ),
             SizedBox(height: spacing.lg),
@@ -209,6 +206,79 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
     return AppPageRefreshScope(onRefresh: _refresh, child: child);
   }
 
+  Widget _buildDesktopCard(
+    BuildContext context,
+    DownloadClientDto client,
+    _DownloadersData data,
+  ) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    final labels = data.labels(client, l10n);
+    return Padding(
+      key: Key('download-client-card-${client.id}'),
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.lg,
+        vertical: spacing.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const AppSettingIconBox(icon: Icons.cloud_download_outlined),
+              SizedBox(width: spacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      client.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.bodyMid,
+                    ),
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      '${labels.providerName} · ${labels.libraryName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.captionMuted,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: spacing.sm),
+              AppSettingInlineActions(
+                editKey: Key('download-client-edit-${client.id}'),
+                deleteKey: Key('download-client-delete-${client.id}'),
+                onEdit: () => _openEditor(data, initialClient: client),
+                onDelete: () => _deleteClient(client),
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          Padding(
+            padding: EdgeInsets.only(left: spacing.xxl + spacing.md),
+            child: Wrap(
+              spacing: spacing.md,
+              runSpacing: spacing.sm,
+              children: [
+                AppInfoTile(
+                  label: l10n.commonProvider,
+                  value: labels.providerName,
+                ),
+                AppInfoTile(
+                  label: l10n.downloaderMediaLibraryLabel,
+                  value: labels.libraryName,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildMobile(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
@@ -223,7 +293,7 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
             child: Align(
               alignment: Alignment.centerLeft,
               child: AppTabBar(
-                controller: _tabController,
+                controller: _tabController!,
                 variant: AppTabBarVariant.compact,
                 tabs: [
                   Tab(
@@ -240,7 +310,7 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
           ),
           Expanded(
             child: TabBarView(
-              controller: _tabController,
+              controller: _tabController!,
               children: [
                 AppKeepAlive(child: _buildMobileDownloadersTab(context, data)),
                 AppKeepAlive(child: _buildMobileGuideTab(context, data)),
@@ -308,9 +378,10 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
             items: data.clients,
             loadingBuilder: (_) => MobileConfigSkeletonList<DownloadClientDto>(
               items: downloadClientPlaceholders(count: 3),
-              itemBuilder: (_, client) => _MobileDownloaderCard(
-                client: client,
-                labels: emptyLabels,
+              itemBuilder: (context, client) => _buildMobileCard(
+                context,
+                client,
+                emptyLabels,
                 onEdit: () {},
                 onDelete: () {},
               ),
@@ -328,9 +399,10 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
             emptyKey: const Key('mobile-downloaders-empty-state'),
             errorKey: const Key('mobile-downloaders-error-state'),
             retryKey: const Key('mobile-downloaders-retry-button'),
-            cardBuilder: (_, client) => _MobileDownloaderCard(
-              client: client,
-              labels: data.labels(client, l10n),
+            cardBuilder: (context, client) => _buildMobileCard(
+              context,
+              client,
+              data.labels(client, l10n),
               onEdit: () => _openEditor(data, initialClient: client),
               onDelete: () => _deleteClient(client),
             ),
@@ -340,29 +412,52 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
     );
   }
 
+  Widget _buildMobileCard(
+    BuildContext context,
+    DownloadClientDto client,
+    _DownloaderLabels labels, {
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
+  }) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    return MobileEntityListCard(
+      outerKey: Key('mobile-downloader-card-${client.id}'),
+      bodyKey: Key('mobile-downloader-card-body-${client.id}'),
+      leading: const MobileConfigIconBox(icon: Icons.cloud_download_outlined),
+      title: Text(
+        client.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.appText.bodyMid,
+      ),
+      body: [
+        SizedBox(height: spacing.xs),
+        Text(
+          '${l10n.commonProvider}: ${labels.providerName}',
+          style: context.appText.caption,
+        ),
+        Text(
+          '${l10n.downloaderMediaLibraryLabel}: ${labels.libraryName}',
+          style: context.appText.caption,
+        ),
+      ],
+      onTap: onEdit,
+      trailingAction: AppIconButton(
+        key: Key('mobile-downloader-delete-${client.id}'),
+        tooltip: l10n.commonDelete,
+        size: AppIconButtonSize.mini,
+        icon: const Icon(Icons.delete_outline),
+        onPressed: onDelete,
+      ),
+    );
+  }
+
   Widget _buildMobileGuideTab(BuildContext context, _DownloadersData data) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final steps = <(Key, String, String, String, bool, String, VoidCallback)>[
-      (
-        const Key('mobile-downloaders-guide-step-libraries'),
-        l10n.downloaderGuideLibrariesTitle,
-        l10n.downloaderGuideLibrariesDescription,
-        l10n.downloaderGuideLibrariesTip,
-        data.downloadableLibraries.isNotEmpty,
-        l10n.downloaderGuideGoToLibraries,
-        () => GoRouter.of(context).push(mobileSettingsMediaLibrariesPath),
-      ),
-      (
-        const Key('mobile-downloaders-guide-step-downloaders'),
-        l10n.downloaderGuideConfigureTitle,
-        l10n.downloaderGuideConfigureDescription,
-        l10n.downloaderGuideSensitiveHint,
-        data.clients.isNotEmpty,
-        l10n.downloaderGuideSwitchToDownloaders,
-        () => _tabController.animateTo(0),
-      ),
-    ];
+    final hasLibraries = data.downloadableLibraries.isNotEmpty;
+    final hasClients = data.clients.isNotEmpty;
 
     return MobileConfigRefreshBody(
       onRefresh: _refresh,
@@ -370,23 +465,34 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < steps.length; i++) ...[
-            if (i > 0) SizedBox(height: spacing.md),
-            MobileConfigOnboardingCard(
-              key: steps[i].$1,
-              title: steps[i].$2,
-              description: steps[i].$3,
-              tip: steps[i].$4,
-              badgeLabel: steps[i].$5
-                  ? l10n.downloaderGuideConfigured
-                  : l10n.downloaderGuidePending,
-              badgeTone: steps[i].$5
-                  ? AppBadgeTone.success
-                  : AppBadgeTone.warning,
-              actionLabel: steps[i].$6,
-              onActionTap: steps[i].$7,
-            ),
-          ],
+          MobileConfigOnboardingCard(
+            key: const Key('mobile-downloaders-guide-step-libraries'),
+            title: l10n.downloaderGuideLibrariesTitle,
+            description: l10n.downloaderGuideLibrariesDescription,
+            tip: l10n.downloaderGuideLibrariesTip,
+            badgeLabel: hasLibraries
+                ? l10n.downloaderGuideConfigured
+                : l10n.downloaderGuidePending,
+            badgeTone: hasLibraries
+                ? AppBadgeTone.success
+                : AppBadgeTone.warning,
+            actionLabel: l10n.downloaderGuideGoToLibraries,
+            onActionTap: () =>
+                GoRouter.of(context).push(mobileSettingsMediaLibrariesPath),
+          ),
+          SizedBox(height: spacing.md),
+          MobileConfigOnboardingCard(
+            key: const Key('mobile-downloaders-guide-step-downloaders'),
+            title: l10n.downloaderGuideConfigureTitle,
+            description: l10n.downloaderGuideConfigureDescription,
+            tip: l10n.downloaderGuideSensitiveHint,
+            badgeLabel: hasClients
+                ? l10n.downloaderGuideConfigured
+                : l10n.downloaderGuidePending,
+            badgeTone: hasClients ? AppBadgeTone.success : AppBadgeTone.warning,
+            actionLabel: l10n.downloaderGuideSwitchToDownloaders,
+            onActionTap: () => _tabController!.animateTo(0),
+          ),
         ],
       ),
     );
@@ -410,7 +516,7 @@ class _DownloadersData {
           (library) =>
               providersByKey[library.providerKey]?.supportsDownloads ?? false,
         )
-        .toList(growable: false);
+        .toList();
   }
 
   final List<DownloadClientDto> clients;
@@ -445,148 +551,6 @@ class _DownloadersData {
     final currentLibrary = librariesById[client.libraryId];
     return currentLibrary == null
         ? downloadableLibraries
-        : <MediaLibraryDto>[currentLibrary, ...downloadableLibraries];
-  }
-}
-
-class _DesktopDownloaderCard extends StatelessWidget {
-  const _DesktopDownloaderCard({
-    required this.client,
-    required this.labels,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final DownloadClientDto client;
-  final _DownloaderLabels labels;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    return Padding(
-      key: Key('download-client-card-${client.id}'),
-      padding: EdgeInsets.symmetric(
-        horizontal: spacing.lg,
-        vertical: spacing.md,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const AppSettingIconBox(icon: Icons.cloud_download_outlined),
-              SizedBox(width: spacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      client.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appText.bodyMid,
-                    ),
-                    SizedBox(height: spacing.xs),
-                    Text(
-                      '${labels.providerName} · ${labels.libraryName}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appText.captionMuted,
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: spacing.sm),
-              AppSettingInlineActions(
-                editKey: Key('download-client-edit-${client.id}'),
-                deleteKey: Key('download-client-delete-${client.id}'),
-                onEdit: onEdit,
-                onDelete: onDelete,
-              ),
-            ],
-          ),
-          SizedBox(height: spacing.md),
-          Padding(
-            padding: EdgeInsets.only(left: spacing.xxl + spacing.md),
-            child: Wrap(
-              spacing: spacing.md,
-              runSpacing: spacing.sm,
-              children: [
-                AppInfoTile(
-                  label: l10n.commonProvider,
-                  value: labels.providerName,
-                ),
-                AppInfoTile(
-                  label: l10n.downloaderMediaLibraryLabel,
-                  value: labels.libraryName,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MobileDownloaderCard extends StatelessWidget {
-  const _MobileDownloaderCard({
-    required this.client,
-    required this.labels,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final DownloadClientDto client;
-  final _DownloaderLabels labels;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final iconBoxSize = context.appComponentTokens.iconSizeXl + spacing.md;
-    return MobileEntityListCard(
-      outerKey: Key('mobile-downloader-card-${client.id}'),
-      bodyKey: Key('mobile-downloader-card-body-${client.id}'),
-      leading: Container(
-        width: iconBoxSize,
-        height: iconBoxSize,
-        decoration: BoxDecoration(
-          color: context.appColors.surfaceMuted,
-          borderRadius: context.appRadius.mdBorder,
-        ),
-        child: const Icon(Icons.cloud_download_outlined),
-      ),
-      title: Text(
-        client.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: context.appText.bodyMid,
-      ),
-      body: [
-        SizedBox(height: spacing.xs),
-        Text(
-          '${l10n.commonProvider}: ${labels.providerName}',
-          style: context.appText.caption,
-        ),
-        Text(
-          '${l10n.downloaderMediaLibraryLabel}: ${labels.libraryName}',
-          style: context.appText.caption,
-        ),
-      ],
-      onTap: onEdit,
-      trailingAction: AppIconButton(
-        key: Key('mobile-downloader-delete-${client.id}'),
-        tooltip: l10n.commonDelete,
-        size: AppIconButtonSize.mini,
-        icon: const Icon(Icons.delete_outline),
-        onPressed: onDelete,
-      ),
-    );
+        : [currentLibrary, ...downloadableLibraries];
   }
 }

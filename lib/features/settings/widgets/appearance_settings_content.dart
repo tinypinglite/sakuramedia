@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +42,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
               trailing: themeMode == ThemeMode.system
                   ? const _SelectionCheckMark()
                   : null,
-              onTap: () => unawaited(controller.setThemeMode(ThemeMode.system)),
+              onTap: () => controller.setThemeMode(ThemeMode.system),
             ),
             AppSettingCell(
               key: const Key('appearance-mode-light'),
@@ -53,7 +51,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
               trailing: themeMode == ThemeMode.light
                   ? const _SelectionCheckMark()
                   : null,
-              onTap: () => unawaited(controller.setThemeMode(ThemeMode.light)),
+              onTap: () => controller.setThemeMode(ThemeMode.light),
             ),
             AppSettingCell(
               key: const Key('appearance-mode-dark'),
@@ -62,7 +60,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
               trailing: themeMode == ThemeMode.dark
                   ? const _SelectionCheckMark()
                   : null,
-              onTap: () => unawaited(controller.setThemeMode(ThemeMode.dark)),
+              onTap: () => controller.setThemeMode(ThemeMode.dark),
             ),
           ],
         ),
@@ -90,7 +88,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
                     ],
                   ],
                 ),
-                onTap: () => unawaited(controller.setThemeColor(themeColor)),
+                onTap: () => controller.setThemeColor(themeColor),
               ),
           ],
         ),
@@ -108,8 +106,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
               trailing: appearance.surfaceStyle == AppSurfaceStyle.liquid
                   ? const _SelectionCheckMark()
                   : null,
-              onTap: () =>
-                  unawaited(controller.setSurfaceStyle(AppSurfaceStyle.liquid)),
+              onTap: () => controller.setSurfaceStyle(AppSurfaceStyle.liquid),
             ),
             AppSettingCell(
               key: const Key('appearance-surface-flat'),
@@ -119,8 +116,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
               trailing: appearance.surfaceStyle == AppSurfaceStyle.flat
                   ? const _SelectionCheckMark()
                   : null,
-              onTap: () =>
-                  unawaited(controller.setSurfaceStyle(AppSurfaceStyle.flat)),
+              onTap: () => controller.setSurfaceStyle(AppSurfaceStyle.flat),
             ),
           ],
         ),
@@ -139,12 +135,10 @@ class AppearanceSettingsContent extends ConsumerWidget {
                 trailing: AppSwitch(
                   key: const Key('appearance-window-vibrancy-switch'),
                   value: appearance.windowVibrancy,
-                  onChanged: (value) =>
-                      unawaited(controller.setWindowVibrancy(value)),
+                  onChanged: controller.setWindowVibrancy,
                 ),
-                onTap: () => unawaited(
-                  controller.setWindowVibrancy(!appearance.windowVibrancy),
-                ),
+                onTap: () =>
+                    controller.setWindowVibrancy(!appearance.windowVibrancy),
               ),
             ],
           ),
@@ -232,7 +226,7 @@ class _LanguageSettingsContentState
                 trailing: current == language
                     ? const _SelectionCheckMark()
                     : null,
-                onTap: _isSaving ? null : () => unawaited(_select(language)),
+                onTap: _isSaving ? null : () => _select(language),
               ),
           ],
         ),

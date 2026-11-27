@@ -213,11 +213,11 @@ class IndexerEntryFormFields extends StatelessWidget {
               final selectedClients = selectedDownloadClientIds
                   .map((id) => clientsById[id])
                   .whereType<DownloadClientDto>()
-                  .toList(growable: false);
+                  .toList();
               final selectedClientIds = selectedDownloadClientIds.toSet();
               final unboundClients = downloadClients
                   .where((client) => !selectedClientIds.contains(client.id))
-                  .toList(growable: false);
+                  .toList();
 
               void updateSelection(List<int> next) {
                 field.didChange(next);

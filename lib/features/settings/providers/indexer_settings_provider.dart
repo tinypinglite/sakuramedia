@@ -13,9 +13,8 @@ class IndexerSettingsState {
     this.isSaving = false,
   });
 
-  factory IndexerSettingsState.fromDto(IndexerSettingsDto value) {
-    return IndexerSettingsState(saved: value, draft: value);
-  }
+  factory IndexerSettingsState.fromDto(IndexerSettingsDto value) =>
+      IndexerSettingsState(saved: value, draft: value);
 
   final IndexerSettingsDto saved;
   final IndexerSettingsDto draft;
@@ -43,57 +42,50 @@ final indexerSettingsProvider =
     );
 
 class IndexerSettings extends AsyncNotifier<IndexerSettingsState> {
+  IndexerSettingsApi get _api => ref.read(indexerSettingsApiProvider);
+
   @override
   Future<IndexerSettingsState> build() async {
     invalidateOnSessionChange(ref);
-    final settings = await ref.read(indexerSettingsApiProvider).getSettings();
-    return IndexerSettingsState.fromDto(settings);
+    return IndexerSettingsState.fromDto(await _api.getSettings());
   }
 
   Future<void> reload() async {
     state = const AsyncLoading<IndexerSettingsState>();
-    final next = await AsyncValue.guard(() async {
-      final settings = await ref.read(indexerSettingsApiProvider).getSettings();
-      return IndexerSettingsState.fromDto(settings);
-    });
+    final next = await AsyncValue.guard(
+      () async => IndexerSettingsState.fromDto(await _api.getSettings()),
+    );
     if (ref.mounted) state = next;
   }
 
   /// 刷新失败时保留当前草稿，避免下拉刷新打断用户正在编辑的内容。
   Future<String?> refresh() async {
-    final current = state.value;
-    if (current == null) {
+    final fallback = ref.read(appLocalizationsProvider).errorIndexerLoadFailed;
+    if (state.value == null) {
       await reload();
       return state.hasError
-          ? ref.apiErrorMessage(
-              state.error!,
-              fallback: ref
-                  .read(appLocalizationsProvider)
-                  .errorIndexerLoadFailed,
-            )
+          ? ref.apiErrorMessage(state.error!, fallback: fallback)
           : null;
     }
     try {
-      final settings = await ref.read(indexerSettingsApiProvider).getSettings();
+      final settings = await _api.getSettings();
       if (ref.mounted) {
         state = AsyncData(IndexerSettingsState.fromDto(settings));
       }
       return null;
     } catch (error) {
-      return ref.apiErrorMessage(
-        error,
-        fallback: ref.read(appLocalizationsProvider).errorIndexerLoadFailed,
-      );
+      return ref.apiErrorMessage(error, fallback: fallback);
     }
   }
 
   void updateDraft({List<IndexerEntryDto>? indexers}) {
     final current = state.value;
     if (current == null || current.isSaving) return;
-    final draft = IndexerSettingsDto(
-      indexers: indexers ?? current.draft.indexers,
+    state = AsyncData(
+      current.copyWith(
+        draft: IndexerSettingsDto(indexers: indexers ?? current.draft.indexers),
+      ),
     );
-    state = AsyncData(current.copyWith(draft: draft));
   }
 
   Future<IndexerSettingsDto> save() async {
@@ -104,11 +96,9 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState> {
     }
     state = AsyncData(current.copyWith(isSaving: true));
     try {
-      final saved = await ref
-          .read(indexerSettingsApiProvider)
-          .updateSettings(
-            UpdateIndexerSettingsPayload(indexers: current.draft.indexers),
-          );
+      final saved = await _api.updateSettings(
+        UpdateIndexerSettingsPayload(indexers: current.draft.indexers),
+      );
       if (ref.mounted) {
         state = AsyncData(IndexerSettingsState.fromDto(saved));
       }
@@ -155,6 +145,7 @@ class IndexerConnectionTestState {
       requestError: clearRequestError
           ? null
           : requestError ?? this.requestError,
+      configurationVersion: configurationVersion,
     );
   }
 }
@@ -170,13 +161,8 @@ class IndexerConnectionTest extends Notifier<IndexerConnectionTestState> {
 
   final Object scope;
 
-  var _disposed = false;
-
   @override
-  IndexerConnectionTestState build() {
-    ref.onDispose(() => _disposed = true);
-    return const IndexerConnectionTestState();
-  }
+  IndexerConnectionTestState build() => const IndexerConnectionTestState();
 
   void invalidate() {
     state = IndexerConnectionTestState(
@@ -196,13 +182,13 @@ class IndexerConnectionTest extends Notifier<IndexerConnectionTestState> {
     );
     try {
       final result = await runTest();
-      if (_disposed || requestVersion != state.configurationVersion) {
+      if (!ref.mounted || requestVersion != state.configurationVersion) {
         return null;
       }
       state = state.copyWith(result: result);
       return result;
     } catch (error) {
-      if (!_disposed && requestVersion == state.configurationVersion) {
+      if (ref.mounted && requestVersion == state.configurationVersion) {
         state = state.copyWith(
           requestError: ref.apiErrorMessage(
             error,
@@ -214,7 +200,7 @@ class IndexerConnectionTest extends Notifier<IndexerConnectionTestState> {
       }
       return null;
     } finally {
-      if (!_disposed) state = state.copyWith(isTesting: false);
+      if (ref.mounted) state = state.copyWith(isTesting: false);
     }
   }
 }

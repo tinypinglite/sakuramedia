@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
@@ -45,7 +43,7 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     if (!oldWidget.active && widget.active) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && widget.active) {
-          unawaited(ref.read(mediaProviderCatalogProvider.notifier).reload());
+          ref.read(mediaProviderCatalogProvider.notifier).reload();
         }
       });
     }
@@ -420,26 +418,15 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
   }) {
     final spacing = context.appSpacing;
     final colors = context.appColors;
-    final componentTokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
     final provider = providers.findByKey(library.providerKey);
     final unavailable = catalogReady && provider == null;
-    final avatarSide = componentTokens.iconSizeXl + spacing.md;
     return MobileEntityListCard(
       outerKey: Key('mobile-media-library-card-${library.id}'),
       bodyKey: Key('mobile-media-library-card-body-${library.id}'),
-      leading: Container(
-        width: avatarSide,
-        height: avatarSide,
-        decoration: BoxDecoration(
-          color: colors.surfaceMuted,
-          borderRadius: context.appRadius.mdBorder,
-        ),
-        child: Icon(
-          Icons.folder_open_outlined,
-          size: componentTokens.iconSizeMd,
-          color: Theme.of(context).colorScheme.primary,
-        ),
+      leading: MobileConfigIconBox(
+        icon: Icons.folder_open_outlined,
+        color: Theme.of(context).colorScheme.primary,
       ),
       title: Text(library.name, style: context.appText.bodyBold),
       body: [

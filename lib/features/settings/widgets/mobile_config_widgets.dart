@@ -294,6 +294,32 @@ class MobileConfigOnboardingCard extends StatelessWidget {
   }
 }
 
+/// 移动端配置卡片统一图标底框。
+class MobileConfigIconBox extends StatelessWidget {
+  const MobileConfigIconBox({super.key, required this.icon, this.color});
+
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = context.appComponentTokens.iconSizeXl + context.appSpacing.md;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: context.appColors.surfaceMuted,
+        borderRadius: context.appRadius.mdBorder,
+      ),
+      child: Icon(
+        icon,
+        size: context.appComponentTokens.iconSizeMd,
+        color: color,
+      ),
+    );
+  }
+}
+
 /// 移动端配置页共用的实体列表卡片外壳。
 class MobileEntityListCard extends StatelessWidget {
   const MobileEntityListCard({
@@ -314,7 +340,7 @@ class MobileEntityListCard extends StatelessWidget {
   final Widget title;
   final Widget? titleTrailing;
   final List<Widget> body;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget? trailingAction;
 
   @override
@@ -323,6 +349,7 @@ class MobileEntityListCard extends StatelessWidget {
     final tapArea = Material(
       color: Colors.transparent,
       child: AppInteractiveSurface(
+        enabled: onTap != null,
         key: bodyKey,
         onTap: onTap,
         child: Padding(

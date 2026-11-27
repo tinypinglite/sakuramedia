@@ -20,7 +20,6 @@ List<MediaLibraryDto> mediaLibraryPlaceholders({int count = 4}) {
       createdAt: null,
       updatedAt: null,
     ),
-    growable: false,
   );
 }
 
@@ -34,7 +33,6 @@ List<MediaProviderDto> mediaProviderPlaceholders({int count = 1}) {
       libraryConfigFields: <ProviderConfigFieldDto>[],
       downloadConfigFields: <ProviderConfigFieldDto>[],
     ),
-    growable: false,
   );
 }
 
@@ -48,7 +46,6 @@ List<DownloadClientDto> downloadClientPlaceholders({int count = 3}) {
       createdAt: null,
       updatedAt: null,
     ),
-    growable: false,
   );
 }
 
@@ -62,7 +59,6 @@ List<IndexerEntryDto> indexerPlaceholders({int count = 3}) {
       kind: 'torznab',
       downloadClients: const <IndexerBoundClientDto>[],
     ),
-    growable: false,
   );
 }
 
@@ -80,7 +76,6 @@ PluginsState pluginsPlaceholderState({int count = 3}) {
         enabled: true,
         loadStatus: 'ok',
       ),
-      growable: false,
     ),
   );
 }
@@ -106,7 +101,6 @@ PluginMarketState pluginMarketPlaceholderState({int count = 3}) {
             downloadUrl: 'https://example.com/plugin-$index.zip',
           ),
         ),
-        growable: false,
       ),
     ),
   );

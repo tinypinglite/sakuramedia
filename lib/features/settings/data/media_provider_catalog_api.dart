@@ -237,7 +237,7 @@ class MediaProviderCatalogApi {
 
   Future<List<MediaProviderDto>> getProviders() async {
     final response = await _apiClient.getList('/media-libraries/providers');
-    return response.map(MediaProviderDto.fromJson).toList(growable: false);
+    return response.map(MediaProviderDto.fromJson).toList();
   }
 }
 
@@ -312,7 +312,7 @@ List<ProviderConfigFieldDto> _requiredFieldList(
     }
     result.add(field);
   }
-  return List<ProviderConfigFieldDto>.unmodifiable(result);
+  return result;
 }
 
 List<String> _requiredStringList(
@@ -337,7 +337,7 @@ List<String> _requiredStringList(
     }
     result.add(item);
   }
-  return List<String>.unmodifiable(result);
+  return result;
 }
 
 List<T> _requiredObjectList<T>(
@@ -356,5 +356,5 @@ List<T> _requiredObjectList<T>(
     }
     result.add(parse(Map<String, dynamic>.from(item), '$path[$index]'));
   }
-  return List<T>.unmodifiable(result);
+  return result;
 }

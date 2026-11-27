@@ -6,6 +6,7 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugin_market_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.dart';
 import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -61,13 +62,13 @@ class PluginMarketContent extends ConsumerWidget {
 
     final isLoading = marketState == null;
     final state = marketState ?? pluginMarketPlaceholderState();
-    final notice = mobile
-        ? AppNoticeCard(
-            key: Key('$prefix-notice'),
-            leadingIcon: Icons.storefront_outlined,
-            title: l10n.pluginMarketTitle,
-            description: l10n.pluginMarketDescription,
-            stats: [
+    final notice = AppNoticeCard(
+      key: Key('$prefix-notice'),
+      leadingIcon: Icons.storefront_outlined,
+      title: mobile ? l10n.pluginMarketTitle : null,
+      description: l10n.pluginMarketDescription,
+      stats: mobile
+          ? [
               AppNoticeStat(
                 label: l10n.pluginMarketInstallable,
                 value: formatAppCount(marketState?.catalog.plugins.length ?? 0),
@@ -78,13 +79,9 @@ class PluginMarketContent extends ConsumerWidget {
                 value: formatAppCount(_updateCount(marketState, installedById)),
                 valueStyle: context.appText.title,
               ),
-            ],
-          )
-        : AppNoticeCard(
-            key: Key('$prefix-notice'),
-            leadingIcon: Icons.storefront_outlined,
-            description: l10n.pluginMarketDescription,
-          );
+            ]
+          : const <AppNoticeStat>[],
+    );
     final search = PluginMarketSearchField(
       fieldKey: Key('$prefix-search-field'),
     );
@@ -291,18 +288,9 @@ class PluginMarketItemCard extends ConsumerWidget {
     final displayName = plugin.localizedDisplayName(language);
 
     final icon = mobile
-        ? Container(
-            width: context.appComponentTokens.iconSizeXl + spacing.md,
-            height: context.appComponentTokens.iconSizeXl + spacing.md,
-            decoration: BoxDecoration(
-              color: context.appColors.surfaceMuted,
-              borderRadius: context.appRadius.mdBorder,
-            ),
-            child: Icon(
-              Icons.extension_outlined,
-              color: context.appTextPalette.secondary,
-              size: context.appComponentTokens.iconSizeMd,
-            ),
+        ? MobileConfigIconBox(
+            icon: Icons.extension_outlined,
+            color: context.appTextPalette.secondary,
           )
         : Icon(
             Icons.extension_outlined,
@@ -472,7 +460,7 @@ class PluginMarketItemCard extends ConsumerWidget {
       ),
       PluginMarketStatus.installed => AppStatusChip(
         label: l10n.pluginMarketInstalled,
-        palette: AppStatusChipPalette.forSemantic(AppStatusSemantic.success),
+        palette: AppStatusChipPalette.success(),
         dense: true,
       ),
     };

@@ -1,14 +1,12 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
-import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
-import 'package:sakuramedia/features/settings/widgets/system_log_export_card.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
+import 'package:sakuramedia/features/settings/widgets/system_log_export_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -52,13 +50,13 @@ class _SystemMaintenanceContentState
   @override
   void initState() {
     super.initState();
-    if (widget.active) unawaited(_load());
+    if (widget.active) _load();
   }
 
   @override
   void didUpdateWidget(covariant SystemMaintenanceContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!oldWidget.active && widget.active) unawaited(_load());
+    if (!oldWidget.active && widget.active) _load();
   }
 
   Future<void> _load() async {
@@ -103,8 +101,8 @@ class _SystemMaintenanceContentState
   Widget _buildContent(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final tasks = <_MaintenanceTaskSpec>[
-      (
+    final tasks = [
+      _MaintenanceTask(
         taskKey: 'tag_name_normalize',
         title: l10n.systemMaintenanceTagNameNormalizeTitle,
         description: l10n.systemMaintenanceTagNameNormalizeDescription,
@@ -112,37 +110,29 @@ class _SystemMaintenanceContentState
         confirmTitle: l10n.systemMaintenanceTagNameNormalizeConfirmTitle,
         confirmMessage: l10n.systemMaintenanceTagNameNormalizeConfirmMessage,
       ),
-      (
+      _MaintenanceTask(
         taskKey: 'media_video_info_backfill',
         title: l10n.systemMaintenanceMediaInfoBackfillTitle,
         description: l10n.systemMaintenanceMediaInfoBackfillDescription,
         successMessage: l10n.systemMaintenanceMediaInfoBackfillSuccess,
-        confirmTitle: null,
-        confirmMessage: null,
       ),
-      (
+      _MaintenanceTask(
         taskKey: 'media_file_hash_backfill',
         title: l10n.systemMaintenanceFileHashBackfillTitle,
         description: l10n.systemMaintenanceFileHashBackfillDescription,
         successMessage: l10n.systemMaintenanceFileHashBackfillSuccess,
-        confirmTitle: null,
-        confirmMessage: null,
       ),
-      (
+      _MaintenanceTask(
         taskKey: 'media_thumbnail_pack_backfill',
         title: l10n.systemMaintenanceThumbnailPackTitle,
         description: l10n.systemMaintenanceThumbnailPackDescription,
         successMessage: l10n.systemMaintenanceThumbnailPackSuccess,
-        confirmTitle: null,
-        confirmMessage: null,
       ),
-      (
+      _MaintenanceTask(
         taskKey: 'movie_asset_pack_backfill',
         title: l10n.systemMaintenanceMovieAssetPackTitle,
         description: l10n.systemMaintenanceMovieAssetPackDescription,
         successMessage: l10n.systemMaintenanceMovieAssetPackSuccess,
-        confirmTitle: null,
-        confirmMessage: null,
       ),
     ];
 
@@ -266,7 +256,7 @@ class _SystemMaintenanceContentState
 
   Widget _buildMaintenanceTaskCard(
     BuildContext context,
-    _MaintenanceTaskSpec task,
+    _MaintenanceTask task,
   ) {
     final l10n = AppLocalizations.of(context);
     final isSubmitting = _submittingTaskKey == task.taskKey;
@@ -278,9 +268,7 @@ class _SystemMaintenanceContentState
       variant: AppButtonVariant.primary,
       size: _isMobile ? AppButtonSize.medium : AppButtonSize.small,
       isLoading: isSubmitting,
-      onPressed: _submittingTaskKey != null
-          ? null
-          : () => unawaited(_triggerTask(task)),
+      onPressed: _submittingTaskKey != null ? null : () => _triggerTask(task),
     );
     final descriptionText = Text(
       task.description,
@@ -309,7 +297,7 @@ class _SystemMaintenanceContentState
     );
   }
 
-  Future<void> _triggerTask(_MaintenanceTaskSpec task) async {
+  Future<void> _triggerTask(_MaintenanceTask task) async {
     if (task.confirmTitle != null && task.confirmMessage != null) {
       final confirmed = await showAppConfirmDialog(
         context,
@@ -411,11 +399,20 @@ class _SystemMaintenanceContentState
   }
 }
 
-typedef _MaintenanceTaskSpec = ({
-  String taskKey,
-  String title,
-  String description,
-  String successMessage,
-  String? confirmTitle,
-  String? confirmMessage,
-});
+class _MaintenanceTask {
+  const _MaintenanceTask({
+    required this.taskKey,
+    required this.title,
+    required this.description,
+    required this.successMessage,
+    this.confirmTitle,
+    this.confirmMessage,
+  });
+
+  final String taskKey;
+  final String title;
+  final String description;
+  final String successMessage;
+  final String? confirmTitle;
+  final String? confirmMessage;
+}

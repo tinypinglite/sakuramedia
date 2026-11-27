@@ -255,22 +255,4 @@ class DiagnosticItemState {
       summary: summary,
     );
   }
-
-  DiagnosticItemState copyWith({
-    DiagnosticItemStatus? status,
-    String? summary,
-  }) {
-    return DiagnosticItemState(
-      kind: kind,
-      itemKey: itemKey,
-      displayName: displayName,
-      status: status ?? this.status,
-      elapsedMs: elapsedMs,
-      summary: summary ?? this.summary,
-      cause: cause,
-      fixHint: fixHint,
-      fixTarget: fixTarget,
-      blockedByLabel: blockedByLabel,
-    );
-  }
 }

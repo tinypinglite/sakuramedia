@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -225,9 +223,7 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
                 key: const Key('plugin-bindings-save-button'),
                 label: _l10n.pluginBindingsSave,
                 isLoading: _saving,
-                onPressed: _dirty && !widget.loading && !_saving
-                    ? () => unawaited(_save())
-                    : null,
+                onPressed: _dirty && !widget.loading && !_saving ? _save : null,
               ),
             ),
           ],

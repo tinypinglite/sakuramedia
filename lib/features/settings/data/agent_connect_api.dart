@@ -75,7 +75,7 @@ class AgentSkillsCatalogDto {
           .where(
             (skill) => skill.name.isNotEmpty && skill.downloadUrl.isNotEmpty,
           )
-          .toList(growable: false),
+          .toList(),
     );
   }
 }

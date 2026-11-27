@@ -23,7 +23,7 @@ class PluginsApi {
 
   Future<List<PluginSummaryDto>> list() async {
     final response = await _apiClient.getList('/system/plugins');
-    return response.map(PluginSummaryDto.fromJson).toList(growable: false);
+    return response.map(PluginSummaryDto.fromJson).toList();
   }
 
   Future<PluginBindingsDto> getBindings() async {

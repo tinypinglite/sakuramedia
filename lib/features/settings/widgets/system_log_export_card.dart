@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -135,7 +133,7 @@ class _SystemLogExportCardState extends ConsumerState<SystemLogExportCard> {
       size: widget.isMobile ? AppButtonSize.medium : AppButtonSize.small,
       icon: const Icon(Icons.download_outlined),
       isLoading: _isExporting,
-      onPressed: _isExporting ? null : () => unawaited(_export(l10n)),
+      onPressed: _isExporting ? null : () => _export(l10n),
     );
     return expand ? SizedBox(width: double.infinity, child: button) : button;
   }

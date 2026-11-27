@@ -34,7 +34,7 @@ class DownloadClientDto {
       libraryId: asInt(json['library_id']),
       providerConfig: json['provider_config'] == null
           ? const <String, dynamic>{}
-          : Map<String, dynamic>.unmodifiable(asMap(json['provider_config'])),
+          : asMap(json['provider_config']),
       supportedSourceKinds: _sourceKindsFromJson(
         json['supported_source_kinds'],
       ),
@@ -166,7 +166,7 @@ class DownloadClientsApi {
 
   Future<List<DownloadClientDto>> getClients() async {
     final response = await _apiClient.getList('/download-clients');
-    return response.map(DownloadClientDto.fromJson).toList(growable: false);
+    return response.map(DownloadClientDto.fromJson).toList();
   }
 
   Future<DownloadClientDto> createClient(
@@ -209,10 +209,9 @@ Set<String> _sourceKindsFromJson(Object? value) {
   if (value is! List) {
     return _defaultSupportedSourceKinds;
   }
-  return Set<String>.unmodifiable(
-    value
-        .whereType<String>()
-        .map((item) => item.trim())
-        .where((item) => item.isNotEmpty),
-  );
+  return value
+      .whereType<String>()
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toSet();
 }

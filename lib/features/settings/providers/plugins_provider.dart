@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
@@ -219,7 +217,7 @@ class Plugins extends AsyncNotifier<PluginsState> {
           current.copyWith(
             plugins: current.plugins
                 .where((plugin) => plugin.pluginId != pluginId)
-                .toList(growable: false),
+                .toList(),
             updates: updates,
           ),
         );

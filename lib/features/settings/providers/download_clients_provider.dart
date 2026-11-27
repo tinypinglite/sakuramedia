@@ -12,52 +12,42 @@ final downloadClientsProvider =
     );
 
 class DownloadClients extends AsyncNotifier<List<DownloadClientDto>> {
+  DownloadClientsApi get _api => ref.read(downloadClientsApiProvider);
+
   @override
   Future<List<DownloadClientDto>> build() async {
     invalidateOnSessionChange(ref);
-    return ref.read(downloadClientsApiProvider).getClients();
+    return _api.getClients();
   }
 
   Future<void> reload() async {
     state = const AsyncLoading<List<DownloadClientDto>>();
-    final next = await AsyncValue.guard(
-      () => ref.read(downloadClientsApiProvider).getClients(),
-    );
+    final next = await AsyncValue.guard(_api.getClients);
     if (ref.mounted) state = next;
   }
 
   /// 下拉刷新保留已呈现的列表；失败交给调用方展示轻提示。
   Future<String?> refresh() async {
-    final current = state.value;
-    if (current == null) {
+    final fallback = ref
+        .read(appLocalizationsProvider)
+        .errorDownloadClientLoadFailed;
+    if (state.value == null) {
       await reload();
       return state.hasError
-          ? ref.apiErrorMessage(
-              state.error!,
-              fallback: ref
-                  .read(appLocalizationsProvider)
-                  .errorDownloadClientLoadFailed,
-            )
+          ? ref.apiErrorMessage(state.error!, fallback: fallback)
           : null;
     }
     try {
-      final next = await ref.read(downloadClientsApiProvider).getClients();
+      final next = await _api.getClients();
       if (ref.mounted) state = AsyncData(next);
       return null;
     } catch (error) {
-      return ref.apiErrorMessage(
-        error,
-        fallback: ref
-            .read(appLocalizationsProvider)
-            .errorDownloadClientLoadFailed,
-      );
+      return ref.apiErrorMessage(error, fallback: fallback);
     }
   }
 
   Future<DownloadClientDto> create(CreateDownloadClientPayload payload) async {
-    final created = await ref
-        .read(downloadClientsApiProvider)
-        .createClient(payload);
+    final created = await _api.createClient(payload);
     upsert(created);
     return created;
   }
@@ -66,20 +56,21 @@ class DownloadClients extends AsyncNotifier<List<DownloadClientDto>> {
     required int clientId,
     required UpdateDownloadClientPayload payload,
   }) async {
-    final updated = await ref
-        .read(downloadClientsApiProvider)
-        .updateClient(clientId: clientId, payload: payload);
+    final updated = await _api.updateClient(
+      clientId: clientId,
+      payload: payload,
+    );
     upsert(updated);
     return updated;
   }
 
   Future<void> delete(int clientId) async {
-    await ref.read(downloadClientsApiProvider).deleteClient(clientId);
+    await _api.deleteClient(clientId);
     if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
-      current.where((client) => client.id != clientId).toList(growable: false),
+      current.where((client) => client.id != clientId).toList(),
     );
   }
 

@@ -1,26 +1,25 @@
-import 'dart:async';
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
-import 'package:sakuramedia/features/settings/widgets/plugin_settings_form.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_restart_notice_dialog.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_settings_form.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 const _jsonEncoder = JsonEncoder.withIndent('  ');
@@ -91,10 +90,13 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
   Map<String, dynamic> _formSettings = {};
   Map<String, String> _fieldErrors = {};
 
+  String get _subtitle =>
+      '${widget.plugin.displayName} · ${widget.plugin.pluginId}';
+
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    _load();
   }
 
   @override
@@ -115,9 +117,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
       final result = await ref
           .read(pluginsApiProvider)
           .getSettings(widget.plugin.pluginId);
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() {
         _controller.text = _jsonEncoder.convert(result.settings);
         final schema = result.schema;
@@ -132,9 +132,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
         _loading = false;
@@ -149,8 +147,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
 
   void _format() {
     try {
-      final decoded = jsonDecode(_controller.text);
-      _controller.text = _jsonEncoder.convert(decoded);
+      _controller.text = _jsonEncoder.convert(jsonDecode(_controller.text));
     } on FormatException {
       // 保持原文，校验会在提交时给出具体错误。
     }
@@ -186,9 +183,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
       return;
     }
     final settings = _schema != null ? _formSettings : _lastValidatedSettings;
-    if (settings == null) {
-      return;
-    }
+    if (settings == null) return;
     FocusScope.of(context).unfocus();
     widget.dismissController?.setLocked(true);
     setState(() => _saving = true);
@@ -196,14 +191,10 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
       await ref
           .read(pluginsApiProvider)
           .updateSettings(widget.plugin.pluginId, settings: settings);
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       widget.dismissController?.setLocked(false);
       setState(() {
@@ -232,111 +223,92 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return widget.mobile ? _buildMobile(context) : _buildDesktop(context);
-  }
-
-  Widget _buildDesktop(BuildContext context) {
-    final spacing = context.appSpacing;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(context),
-        SizedBox(height: spacing.lg),
-        Flexible(child: _buildDesktopBody(context)),
-      ],
-    );
-  }
-
-  Widget _buildMobile(BuildContext context) {
-    if (_loading || _errorMessage != null) {
-      return _buildMobileStatusSheet(context);
-    }
-    return AppBottomFormSheet(
-      formKey: _formKey,
-      title: AppLocalizations.of(context).pluginSettingsTitle,
-      subtitle: '${widget.plugin.displayName} · ${widget.plugin.pluginId}',
-      submitKey: const Key('plugin-settings-save-button'),
-      isSubmitting: _saving,
-      dismissController: widget.dismissController,
-      onSubmit: () => unawaited(_save()),
-      body: _buildMobileBody(context),
-    );
-  }
-
-  Widget _buildMobileStatusSheet(BuildContext context) {
-    final spacing = context.appSpacing;
-    return AppBottomDrawerScrollRegion(
-      builder: (context, controller) => SingleChildScrollView(
-        controller: controller,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppLocalizations.of(context).pluginSettingsTitle,
-              style: context.appText.subtitle,
-            ),
-            SizedBox(height: spacing.xs),
-            Text(
-              '${widget.plugin.displayName} · ${widget.plugin.pluginId}',
-              style: context.appText.caption,
-            ),
-            SizedBox(height: spacing.lg),
-            _buildMobileBody(context),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    final spacing = context.appSpacing;
-    return Padding(
-      padding: EdgeInsets.only(right: spacing.xxl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            AppLocalizations.of(context).pluginSettingsTitle,
-            style: context.appText.subtitle,
-          ),
-          SizedBox(height: spacing.xs),
-          Text(
-            '${widget.plugin.displayName} · ${widget.plugin.pluginId}',
-            style: context.appText.captionMuted,
-          ),
-        ],
-      ),
-    );
-  }
-
   /// 加载态占位 Schema：让骨架按「有 Schema 的插件表单」形态渲染。
-  static Map<String, dynamic> _placeholderSchema(AppLocalizations l10n) =>
-      <String, dynamic>{
-        'type': 'object',
-        'properties': <String, dynamic>{
-          'endpoint': <String, dynamic>{
-            'type': 'string',
-            'title': l10n.pluginSettingsPlaceholderEndpoint,
-          },
-          'api_key': <String, dynamic>{
-            'type': 'string',
-            'title': l10n.commonApiKey,
-          },
-          'enabled': <String, dynamic>{
-            'type': 'boolean',
-            'title': l10n.pluginSettingsPlaceholderEnabled,
-          },
-        },
-      };
+  static Map<String, dynamic> _placeholderSchema(AppLocalizations l10n) => {
+    'type': 'object',
+    'properties': {
+      'endpoint': {
+        'type': 'string',
+        'title': l10n.pluginSettingsPlaceholderEndpoint,
+      },
+      'api_key': {'type': 'string', 'title': l10n.commonApiKey},
+      'enabled': {
+        'type': 'boolean',
+        'title': l10n.pluginSettingsPlaceholderEnabled,
+      },
+    },
+  };
 
   Map<String, dynamic>? _effectiveSchema(AppLocalizations l10n) =>
       _schema ?? (_loading ? _placeholderSchema(l10n) : null);
 
   Map<String, dynamic> get _effectiveValues =>
       _loading ? <String, dynamic>{} : _formSettings;
+
+  Widget _buildSaveButton(AppLocalizations l10n) => AppButton(
+    key: const Key('plugin-settings-save-button'),
+    label: l10n.commonSave,
+    variant: AppButtonVariant.primary,
+    size: AppButtonSize.small,
+    isLoading: _saving,
+    onPressed: _saving ? null : _save,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+
+    if (widget.mobile) {
+      if (_loading || _errorMessage != null) {
+        return AppBottomDrawerScrollRegion(
+          builder: (context, controller) => SingleChildScrollView(
+            controller: controller,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.pluginSettingsTitle, style: context.appText.subtitle),
+                SizedBox(height: spacing.xs),
+                Text(_subtitle, style: context.appText.caption),
+                SizedBox(height: spacing.lg),
+                _buildMobileBody(context),
+              ],
+            ),
+          ),
+        );
+      }
+      return AppBottomFormSheet(
+        formKey: _formKey,
+        title: l10n.pluginSettingsTitle,
+        subtitle: _subtitle,
+        submitKey: const Key('plugin-settings-save-button'),
+        isSubmitting: _saving,
+        dismissController: widget.dismissController,
+        onSubmit: _save,
+        body: _buildMobileBody(context),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(right: spacing.xxl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.pluginSettingsTitle, style: context.appText.subtitle),
+              SizedBox(height: spacing.xs),
+              Text(_subtitle, style: context.appText.captionMuted),
+            ],
+          ),
+        ),
+        SizedBox(height: spacing.lg),
+        Flexible(child: _buildDesktopBody(context)),
+      ],
+    );
+  }
 
   Widget _buildDesktopBody(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -366,19 +338,13 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
                 ),
               ),
             ),
-            if (schema != null) SizedBox(height: context.appSpacing.md),
-            if (schema != null)
+            if (schema != null) ...[
+              SizedBox(height: context.appSpacing.md),
               Align(
                 alignment: Alignment.centerRight,
-                child: AppButton(
-                  key: const Key('plugin-settings-save-button'),
-                  label: l10n.commonSave,
-                  variant: AppButtonVariant.primary,
-                  size: AppButtonSize.small,
-                  isLoading: _saving,
-                  onPressed: _saving ? null : _save,
-                ),
+                child: _buildSaveButton(l10n),
               ),
+            ],
           ],
         ),
       ),
@@ -434,9 +400,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
             fieldErrors: _fieldErrors,
             onEdited: () {
               if (_fieldErrors.isNotEmpty) {
-                setState(() {
-                  _fieldErrors = {};
-                });
+                setState(() => _fieldErrors = {});
               }
             },
           )
@@ -468,14 +432,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
               ),
             if (includeSaveButton) ...[
               SizedBox(width: spacing.sm),
-              AppButton(
-                key: const Key('plugin-settings-save-button'),
-                label: l10n.commonSave,
-                variant: AppButtonVariant.primary,
-                size: AppButtonSize.small,
-                isLoading: _saving,
-                onPressed: _saving ? null : _save,
-              ),
+              _buildSaveButton(l10n),
             ],
           ],
         ),

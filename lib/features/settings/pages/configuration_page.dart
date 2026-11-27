@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/auth/widgets/account_security_content.dart';
@@ -251,7 +249,7 @@ class _DesktopConfigurationPageState
       ref.read(configurationTabRequestProvider.notifier).clear();
       final index = _tabs.indexWhere((tab) => tab.itemKey == Key(tabKey));
       if (index >= 0) {
-        unawaited(_select(index));
+        _select(index);
       }
     });
   }
@@ -353,9 +351,16 @@ class _DesktopConfigurationPageState
       return const SizedBox.shrink();
     }
     final child = tab.builder(active);
-    return tab.selfScrolling
-        ? child
-        : _ConfigurationTabScrollView(child: child);
+    if (tab.selfScrolling) return child;
+    return SingleChildScrollView(
+      child: Padding(
+        padding: EdgeInsets.only(
+          right: context.appSpacing.lg,
+          bottom: context.appSpacing.xxl,
+        ),
+        child: child,
+      ),
+    );
   }
 }
 
@@ -380,25 +385,6 @@ class _ConfigurationTab {
   /// 内容自带标题行时为 true，外层不再渲染共享标题（标题与操作区由内容负责）。
   final bool rendersOwnHeader;
 
-  /// 内容自带滚动容器（分页列表）时为 true，外层不再包 [_ConfigurationTabScrollView]。
+  /// 内容自带滚动容器（分页列表）时为 true，外层不再包外层滚动视图。
   final bool selfScrolling;
-}
-
-class _ConfigurationTabScrollView extends StatelessWidget {
-  const _ConfigurationTabScrollView({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: EdgeInsets.only(
-          right: context.appSpacing.lg,
-          bottom: context.appSpacing.xxl,
-        ),
-        child: child,
-      ),
-    );
-  }
 }

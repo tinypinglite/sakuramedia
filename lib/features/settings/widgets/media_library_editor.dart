@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -239,7 +237,7 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
 
   void _deleteLoginSessionRemotely(String? sessionId) {
     if (sessionId == null) return;
-    unawaited(_providerLoginApi.deleteSession(sessionId).catchError((_) {}));
+    _providerLoginApi.deleteSession(sessionId).catchError((_) {});
   }
 
   void _clearLoginSession() {

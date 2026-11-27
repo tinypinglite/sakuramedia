@@ -88,10 +88,8 @@ class ProviderLoginApi {
       '/media-libraries/provider-login-sessions',
       data: <String, dynamic>{
         'provider_key': providerKey,
-        'cookies': cookies.map((item) => item.toJson()).toList(growable: false),
-        'local_storage': localStorage
-            .map((item) => item.toJson())
-            .toList(growable: false),
+        'cookies': cookies.map((item) => item.toJson()).toList(),
+        'local_storage': localStorage.map((item) => item.toJson()).toList(),
       },
     );
     return ProviderLoginSessionDto.fromJson(response);

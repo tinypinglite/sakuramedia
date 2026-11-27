@@ -12,52 +12,42 @@ final mediaLibrariesProvider =
     );
 
 class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>> {
+  MediaLibrariesApi get _api => ref.read(mediaLibrariesApiProvider);
+
   @override
   Future<List<MediaLibraryDto>> build() async {
     invalidateOnSessionChange(ref);
-    return ref.read(mediaLibrariesApiProvider).getLibraries();
+    return _api.getLibraries();
   }
 
   Future<void> reload() async {
     state = const AsyncLoading<List<MediaLibraryDto>>();
-    final next = await AsyncValue.guard(
-      () => ref.read(mediaLibrariesApiProvider).getLibraries(),
-    );
+    final next = await AsyncValue.guard(_api.getLibraries);
     if (ref.mounted) state = next;
   }
 
   /// 下拉刷新保留已呈现的列表；失败由调用方显示轻提示。
   Future<String?> refresh() async {
-    final current = state.value;
-    if (current == null) {
+    final fallback = ref
+        .read(appLocalizationsProvider)
+        .errorMediaLibraryLoadFailed;
+    if (state.value == null) {
       await reload();
       return state.hasError
-          ? ref.apiErrorMessage(
-              state.error!,
-              fallback: ref
-                  .read(appLocalizationsProvider)
-                  .errorMediaLibraryLoadFailed,
-            )
+          ? ref.apiErrorMessage(state.error!, fallback: fallback)
           : null;
     }
     try {
-      final next = await ref.read(mediaLibrariesApiProvider).getLibraries();
+      final next = await _api.getLibraries();
       if (ref.mounted) state = AsyncData(next);
       return null;
     } catch (error) {
-      return ref.apiErrorMessage(
-        error,
-        fallback: ref
-            .read(appLocalizationsProvider)
-            .errorMediaLibraryLoadFailed,
-      );
+      return ref.apiErrorMessage(error, fallback: fallback);
     }
   }
 
   Future<MediaLibraryDto> create(CreateMediaLibraryPayload payload) async {
-    final created = await ref
-        .read(mediaLibrariesApiProvider)
-        .createLibrary(payload);
+    final created = await _api.createLibrary(payload);
     upsert(created);
     return created;
   }
@@ -66,22 +56,21 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>> {
     required int libraryId,
     required UpdateMediaLibraryPayload payload,
   }) async {
-    final updated = await ref
-        .read(mediaLibrariesApiProvider)
-        .updateLibrary(libraryId: libraryId, payload: payload);
+    final updated = await _api.updateLibrary(
+      libraryId: libraryId,
+      payload: payload,
+    );
     upsert(updated);
     return updated;
   }
 
   Future<void> delete(int libraryId) async {
-    await ref.read(mediaLibrariesApiProvider).deleteLibrary(libraryId);
+    await _api.deleteLibrary(libraryId);
     if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
-      current
-          .where((library) => library.id != libraryId)
-          .toList(growable: false),
+      current.where((library) => library.id != libraryId).toList(),
     );
   }
 

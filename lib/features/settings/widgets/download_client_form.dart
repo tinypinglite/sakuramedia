@@ -136,7 +136,7 @@ class DownloadClientFormFields extends StatelessWidget {
                   child: Text(library.name),
                 ),
               )
-              .toList(growable: false),
+              .toList(),
           label: l10n.downloaderTargetLibrary,
           placeholder: libraries.isEmpty
               ? l10n.downloaderNoDownloadableLibraries

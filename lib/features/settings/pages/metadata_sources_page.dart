@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -51,7 +49,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.active || widget.mobile) unawaited(_load());
+    if (widget.active || widget.mobile) _load();
   }
 
   @override
@@ -63,9 +61,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _bindingsDirty = false;
       _sources = const <MetadataSourceDto>[];
     }
-    if (widget.active && !_initialized && !_loading) {
-      unawaited(_load());
-    }
+    if (widget.active && !_initialized && !_loading) _load();
   }
 
   Future<void> _load() async {
@@ -110,7 +106,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     final item = next.removeAt(index);
     next.insert(target, item);
     setState(() {
-      _sources = List<MetadataSourceDto>.unmodifiable(next);
+      _sources = next;
       _orderDirty = true;
     });
     widget.onDirtyChanged?.call(_dirty);
@@ -122,9 +118,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     try {
       await ref
           .read(metadataSourcesApiProvider)
-          .reorder(
-            _sources.map((item) => item.pluginId).toList(growable: false),
-          );
+          .reorder(_sources.map((item) => item.pluginId).toList());
       if (!mounted) return;
       setState(() {
         _saving = false;
@@ -262,9 +256,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                         key: const Key('metadata-sources-save-button'),
                         label: _l10n.metadataSourcesSaveOrder,
                         isLoading: _saving,
-                        onPressed: _orderDirty && !_saving
-                            ? () => unawaited(_save())
-                            : null,
+                        onPressed: _orderDirty && !_saving ? _save : null,
                       ),
                     ),
                   ],
@@ -288,7 +280,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     }
     final actorMovieSources = _sources
         .where((source) => source.supportsActorMovies ?? false)
-        .toList(growable: false);
+        .toList();
     return Padding(
       padding: EdgeInsets.only(top: spacing.md),
       child: AppContentCard(

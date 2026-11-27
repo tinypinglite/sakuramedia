@@ -1,14 +1,13 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
-import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.dart';
-import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
+import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_market_content.dart';
+import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
@@ -91,7 +90,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
           await _actions.upgrade(plugin, latestUpdate);
         }
       case _MobilePluginAction.test:
-        unawaited(_actions.openTest(plugin));
+        await _actions.openTest(plugin);
       case _MobilePluginAction.delete:
         await _actions.remove(plugin);
     }
@@ -392,7 +391,8 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
                     indent: spacing.xl,
                     color: context.appColors.borderSubtle,
                   ),
-          _PluginItem(
+          _buildPluginItem(
+            context,
             plugin: state.plugins[i],
             update: state.updates[state.plugins[i].pluginId],
             busy: state.busyPluginIds.contains(state.plugins[i].pluginId),
@@ -400,64 +400,42 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
                 state.busyPluginIds.contains(state.plugins[i].pluginId) ||
                 state.isInstalling ||
                 state.isCheckingUpdates,
-            mobile: widget.mobile,
             actions: actions,
-            onMobileMore: widget.mobile
-                ? () => unawaited(_showMobileActions(state.plugins[i]))
-                : null,
           ),
         ],
       ],
     );
   }
-}
 
-bool _canTestPlugin(PluginSummaryDto plugin) =>
-    plugin.enabled &&
-    plugin.loadStatus == 'ok' &&
-    plugin.testCapabilities.isNotEmpty;
-
-/// 已安装插件条目：桌面为列表行，移动端为独立卡片。
-class _PluginItem extends StatelessWidget {
-  const _PluginItem({
-    required this.plugin,
-    required this.update,
-    required this.busy,
-    required this.disabled,
-    required this.mobile,
-    required this.actions,
-    this.onMobileMore,
-  });
-
-  final PluginSummaryDto plugin;
-  final PluginReleaseUpdate? update;
-  final bool busy;
-  final bool disabled;
-  final bool mobile;
-  final PluginManagementActions actions;
-  final VoidCallback? onMobileMore;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildPluginItem(
+    BuildContext context, {
+    required PluginSummaryDto plugin,
+    required PluginReleaseUpdate? update,
+    required bool busy,
+    required bool disabled,
+    required PluginManagementActions actions,
+  }) {
+    final mobile = widget.mobile;
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final openSettings = disabled
         ? null
-        : () => unawaited(actions.openSettings(plugin, mobile: mobile));
+        : () => actions.openSettings(plugin, mobile: mobile);
     final titleText = Text(
       plugin.displayName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: context.appText.bodyMid,
     );
+    final loadError = plugin.loadStatus == 'error'
+        ? plugin.loadError?.trim()
+        : null;
     final loadErrorChip = plugin.loadStatus == 'error'
         ? Tooltip(
             message: plugin.loadError ?? l10n.pluginsLoadErrorTooltip,
             child: AppStatusChip(
               label: l10n.pluginsLoadErrorBadge,
-              palette: AppStatusChipPalette.forSemantic(
-                AppStatusSemantic.error,
-              ),
+              palette: AppStatusChipPalette.error(),
               dense: true,
             ),
           )
@@ -468,112 +446,59 @@ class _PluginItem extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: mobile ? context.appText.caption : context.appText.captionMuted,
     );
-    final icon = mobile
-        ? Container(
-            width: context.appComponentTokens.iconSizeXl + spacing.md,
-            height: context.appComponentTokens.iconSizeXl + spacing.md,
-            decoration: BoxDecoration(
-              color: context.appColors.surfaceMuted,
-              borderRadius: context.appRadius.mdBorder,
-            ),
-            child: Icon(
-              Icons.extension_outlined,
-              color: context.appTextPalette.secondary,
-              size: context.appComponentTokens.iconSizeMd,
-            ),
-          )
-        : Icon(
-            Icons.extension_outlined,
-            size: context.appComponentTokens.iconSizeMd,
-            color: context.appTextPalette.muted,
-          );
 
     if (mobile) {
-      return AppContentCard(
-        key: Key('mobile-plugin-card-${plugin.pluginId}'),
-        padding: EdgeInsets.zero,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      return MobileEntityListCard(
+        outerKey: Key('mobile-plugin-card-${plugin.pluginId}'),
+        bodyKey: Key('mobile-plugin-card-body-${plugin.pluginId}'),
+        leading: MobileConfigIconBox(
+          icon: Icons.extension_outlined,
+          color: context.appTextPalette.secondary,
+        ),
+        title: Wrap(
+          spacing: spacing.xs,
+          runSpacing: spacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: AppInteractiveSurface(
-                  enabled: !disabled,
-                  key: Key('mobile-plugin-card-body-${plugin.pluginId}'),
-                  onTap: openSettings,
-                  child: Padding(
-                    padding: EdgeInsets.all(spacing.md),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        icon,
-                        SizedBox(width: spacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: spacing.xs,
-                                runSpacing: spacing.xs,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  titleText,
-                                  AppStatusChip(
-                                    label: plugin.enabled
-                                        ? l10n.pluginsEnabled
-                                        : l10n.pluginsDisabled,
-                                    palette: AppStatusChipPalette.forSemantic(
-                                      plugin.enabled
-                                          ? AppStatusSemantic.success
-                                          : AppStatusSemantic.neutral,
-                                    ),
-                                    dense: true,
-                                  ),
-                                  ?loadErrorChip,
-                                  if (update != null)
-                                    AppStatusChip(
-                                      label: l10n.pluginsUpdateAvailable,
-                                      palette: AppStatusChipPalette.forSemantic(
-                                        AppStatusSemantic.warning,
-                                      ),
-                                      dense: true,
-                                    ),
-                                ],
-                              ),
-                              SizedBox(height: spacing.xs),
-                              versionLine,
-                              if (plugin.loadStatus == 'error' &&
-                                  plugin.loadError != null &&
-                                  plugin.loadError!.trim().isNotEmpty) ...[
-                                SizedBox(height: spacing.xs),
-                                Text(
-                                  plugin.loadError!,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.appText.captionError,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+            titleText,
+            AppStatusChip(
+              label: plugin.enabled
+                  ? l10n.pluginsEnabled
+                  : l10n.pluginsDisabled,
+              palette: plugin.enabled
+                  ? AppStatusChipPalette.success()
+                  : AppStatusChipPalette.neutral(),
+              dense: true,
             ),
-            Padding(
-              padding: EdgeInsets.only(top: spacing.sm, right: spacing.sm),
-              child: AppIconButton(
-                key: Key('mobile-plugin-more-${plugin.pluginId}'),
-                tooltip: l10n.pluginsMoreActions,
-                semanticLabel: l10n.pluginsManageSemantic(plugin.displayName),
-                icon: const Icon(Icons.more_horiz_rounded),
-                onPressed: disabled ? null : onMobileMore,
+            ?loadErrorChip,
+            if (update != null)
+              AppStatusChip(
+                label: l10n.pluginsUpdateAvailable,
+                palette: AppStatusChipPalette.warning(),
+                dense: true,
               ),
+          ],
+        ),
+        body: [
+          SizedBox(height: spacing.xs),
+          versionLine,
+          if (loadError != null && loadError.isNotEmpty) ...[
+            SizedBox(height: spacing.xs),
+            Text(
+              plugin.loadError!,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.appText.captionError,
             ),
           ],
+        ],
+        onTap: openSettings,
+        trailingAction: AppIconButton(
+          key: Key('mobile-plugin-more-${plugin.pluginId}'),
+          tooltip: l10n.pluginsMoreActions,
+          semanticLabel: l10n.pluginsManageSemantic(plugin.displayName),
+          icon: const Icon(Icons.more_horiz_rounded),
+          onPressed: disabled ? null : () => _showMobileActions(plugin),
         ),
       );
     }
@@ -586,7 +511,11 @@ class _PluginItem extends StatelessWidget {
         padding: EdgeInsets.symmetric(vertical: spacing.md),
         child: Row(
           children: [
-            icon,
+            Icon(
+              Icons.extension_outlined,
+              size: context.appComponentTokens.iconSizeMd,
+              color: context.appTextPalette.muted,
+            ),
             SizedBox(width: spacing.sm),
             Expanded(
               child: Column(
@@ -615,7 +544,7 @@ class _PluginItem extends StatelessWidget {
                 size: AppButtonSize.xSmall,
                 onPressed: disabled
                     ? null
-                    : () => unawaited(actions.upgrade(plugin, update!)),
+                    : () => actions.upgrade(plugin, update),
               ),
               SizedBox(width: spacing.xs),
             ],
@@ -627,7 +556,7 @@ class _PluginItem extends StatelessWidget {
                 value: plugin.enabled,
                 onChanged: disabled
                     ? null
-                    : (enabled) => unawaited(actions.toggle(plugin, enabled)),
+                    : (enabled) => actions.toggle(plugin, enabled),
               ),
             SizedBox(width: spacing.xs),
             if (_canTestPlugin(plugin)) ...[
@@ -636,9 +565,7 @@ class _PluginItem extends StatelessWidget {
                 tooltip: l10n.pluginsTestCapabilities,
                 semanticLabel: l10n.pluginsTestCapabilities,
                 icon: const Icon(Icons.science_outlined),
-                onPressed: disabled
-                    ? null
-                    : () => unawaited(actions.openTest(plugin)),
+                onPressed: disabled ? null : () => actions.openTest(plugin),
               ),
               SizedBox(width: spacing.xs),
             ],
@@ -648,9 +575,7 @@ class _PluginItem extends StatelessWidget {
               semanticLabel: l10n.pluginsDeleteSemantic(plugin.displayName),
               icon: const Icon(Icons.delete_outline_rounded),
               iconColor: context.appTextPalette.error,
-              onPressed: disabled
-                  ? null
-                  : () => unawaited(actions.remove(plugin)),
+              onPressed: disabled ? null : () => actions.remove(plugin),
             ),
             SizedBox(width: spacing.xs),
             Icon(
@@ -664,6 +589,11 @@ class _PluginItem extends StatelessWidget {
     );
   }
 }
+
+bool _canTestPlugin(PluginSummaryDto plugin) =>
+    plugin.enabled &&
+    plugin.loadStatus == 'ok' &&
+    plugin.testCapabilities.isNotEmpty;
 
 enum _MobilePluginAction { toggle, update, test, delete }
 
@@ -679,6 +609,7 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
     builder: (drawerContext) {
       final spacing = drawerContext.appSpacing;
       final l10n = AppLocalizations.of(drawerContext);
+      final palette = drawerContext.appTextPalette;
 
       Widget actionRow({
         required Key key,
@@ -687,7 +618,6 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
         required _MobilePluginAction action,
         bool danger = false,
       }) {
-        final palette = drawerContext.appTextPalette;
         final foreground = danger ? palette.error : palette.primary;
         return Material(
           key: key,

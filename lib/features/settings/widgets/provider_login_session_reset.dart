@@ -75,7 +75,7 @@ Future<void> _resetAppleWebsiteData(Set<String> domains) async {
           domains,
         ),
       )
-      .toList(growable: false);
+      .toList();
   if (matchingRecords.isNotEmpty) {
     await webStorageManager.removeDataFor(
       dataTypes: WebsiteDataType.ALL,

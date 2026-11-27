@@ -37,7 +37,7 @@ class IndexerEntryDto {
   bool get hasApiKey => apiKey?.trim().isNotEmpty ?? false;
 
   List<int> get downloadClientIds =>
-      downloadClients.map((client) => client.id).toList(growable: false);
+      downloadClients.map((client) => client.id).toList();
 
   String get downloadClientNames =>
       downloadClients.map((client) => client.name).join('、');

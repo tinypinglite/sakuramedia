@@ -67,9 +67,7 @@ class ConfigUpdateResultDto {
   factory ConfigUpdateResultDto.fromJson(Map<String, dynamic> json) {
     return ConfigUpdateResultDto(
       values: ConfigResourceDto.fromJson(json),
-      restartRequired: List<String>.unmodifiable(
-        asStringList(json['restart_required']),
-      ),
+      restartRequired: asStringList(json['restart_required']),
     );
   }
 }
@@ -120,9 +118,9 @@ class AdvancedSchedulerConfigDto {
 
   factory AdvancedSchedulerConfigDto.fromJson(Map<String, dynamic> json) {
     return AdvancedSchedulerConfigDto(
-      crons: Map<String, String>.unmodifiable(<String, String>{
+      crons: <String, String>{
         for (final key in cronKeys) key: json['${key}_cron'] as String,
-      }),
+      },
       workerDefaultConcurrency: asInt(
         json['worker_default_concurrency'],
         fallback: 4,
@@ -274,7 +272,7 @@ class MetadataSourcesApi {
 
   Future<List<MetadataSourceDto>> list() async {
     final response = await _apiClient.getList('/system/metadata-sources');
-    return response.map(MetadataSourceDto.fromJson).toList(growable: false);
+    return response.map(MetadataSourceDto.fromJson).toList();
   }
 
   Future<void> reorder(List<String> pluginIds) async {

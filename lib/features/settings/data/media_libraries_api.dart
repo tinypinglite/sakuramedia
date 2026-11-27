@@ -36,7 +36,7 @@ class MediaLibraryDto {
       id: json['id'] as int? ?? 0,
       name: json['name'] as String? ?? '',
       providerKey: providerKey,
-      providerConfig: Map<String, dynamic>.unmodifiable(config),
+      providerConfig: config,
       supportsInPlaceImport: json['supports_in_place_import'] == true,
       createdAt: asDateTime(json['created_at']),
       updatedAt: asDateTime(json['updated_at']),
@@ -95,7 +95,7 @@ class MediaLibrariesApi {
 
   Future<List<MediaLibraryDto>> getLibraries() async {
     final response = await _apiClient.getList('/media-libraries');
-    return response.map(MediaLibraryDto.fromJson).toList(growable: false);
+    return response.map(MediaLibraryDto.fromJson).toList();
   }
 
   Future<MediaLibraryDto> createLibrary(

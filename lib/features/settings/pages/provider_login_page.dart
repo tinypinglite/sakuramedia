@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/settings/data/provider_login_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
+import 'package:sakuramedia/features/settings/data/provider_login_api.dart';
 import 'package:sakuramedia/features/settings/widgets/provider_login_session_reset.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -143,7 +143,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   @override
   void initState() {
     super.initState();
-    unawaited(_prepareWebView());
+    _prepareWebView();
   }
 
   @override
@@ -152,10 +152,9 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     super.dispose();
   }
 
-  bool _allowed(Uri uri) {
-    return (uri.scheme == 'about' && uri.toString() == 'about:blank') ||
-        isAllowedProviderLoginUri(uri, widget.login.allowedHosts);
-  }
+  bool _allowed(Uri uri) =>
+      uri.toString() == 'about:blank' ||
+      isAllowedProviderLoginUri(uri, widget.login.allowedHosts);
 
   Future<void> _openExternal(Uri uri) async {
     if (uri.scheme != 'http' && uri.scheme != 'https') return;
@@ -214,7 +213,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(
       const Duration(seconds: 1),
-      (_) => unawaited(_checkCapture()),
+      (_) => _checkCapture(),
     );
   }
 
@@ -260,7 +259,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
         widget.login,
         storageByOrigin,
       );
-      final signature = jsonEncode(<String, dynamic>{
+      final signature = jsonEncode({
         'cookies': payloadCookies.map((item) => item.toJson()).toList(),
         'local_storage': payloadStorage.map((item) => item.toJson()).toList(),
       });
@@ -275,7 +274,11 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
         localStorage: payloadStorage,
       );
       if (!mounted || _isClosing) {
-        await _discardSession(api, session);
+        try {
+          await api.deleteSession(session.id);
+        } catch (_) {
+          // 未消费会话在服务端自动过期。
+        }
         return;
       }
       await _close(session);
@@ -293,17 +296,6 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
       _pollTimer?.cancel();
     } finally {
       _isChecking = false;
-    }
-  }
-
-  Future<void> _discardSession(
-    ProviderLoginApi api,
-    ProviderLoginSessionDto session,
-  ) async {
-    try {
-      await api.deleteSession(session.id);
-    } catch (_) {
-      // 未消费会话在服务端自动过期。
     }
   }
 
@@ -350,8 +342,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   ) async {
     final result = <String, Map<String, String>>{};
     for (final capture in widget.login.localStorageCaptures) {
-      final origin = Uri.tryParse(capture.origin);
-      if (origin == null || !_sameOrigin(origin, currentUrl)) continue;
+      if (!_matchesOrigin(capture.origin, currentUrl)) continue;
       final raw = await controller.evaluateJavascript(
         source: _localStorageSnapshotScript,
       );
@@ -360,8 +351,13 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     return result;
   }
 
-  bool _sameOrigin(Uri a, Uri b) =>
-      a.scheme == b.scheme && a.host == b.host && a.port == b.port;
+  bool _matchesOrigin(String rawOrigin, Uri currentUrl) {
+    final origin = Uri.tryParse(rawOrigin);
+    return origin != null &&
+        origin.scheme == currentUrl.scheme &&
+        origin.host == currentUrl.host &&
+        origin.port == currentUrl.port;
+  }
 
   Future<void> _clearLoginData() async {
     final controller = _controller;
@@ -374,10 +370,9 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
       }
       final currentUrl = await controller?.getUrl();
       if (currentUrl != null &&
-          widget.login.localStorageCaptures.any((capture) {
-            final origin = Uri.tryParse(capture.origin);
-            return origin != null && _sameOrigin(origin, currentUrl);
-          })) {
+          widget.login.localStorageCaptures.any(
+            (capture) => _matchesOrigin(capture.origin, currentUrl),
+          )) {
         await controller?.evaluateJavascript(
           source: 'localStorage.clear(); sessionStorage.clear();',
         );
@@ -391,7 +386,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     if (_isClosing) return;
     _isClosing = true;
     _pollTimer?.cancel();
-    unawaited(_clearLoginData());
+    _clearLoginData();
     if (!mounted) return;
     setState(() => _allowPop = true);
     await Future<void>.delayed(Duration.zero);
@@ -411,7 +406,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
       _startedAt = null;
       _lastCaptureSignature = null;
     });
-    unawaited(_prepareWebView(waitForDisposal: true));
+    _prepareWebView(waitForDisposal: true);
   }
 
   @override
@@ -432,14 +427,14 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) unawaited(_close());
+        if (!didPop) _close();
       },
       child: Scaffold(
         appBar: AppBar(
           title: Text(l10n.providerLoginTitle(widget.displayName)),
           leading: IconButton(
             tooltip: l10n.commonClose,
-            onPressed: _isClosing ? null : () => unawaited(_close()),
+            onPressed: _isClosing ? null : _close,
             icon: const Icon(Icons.close_rounded),
           ),
           actions: [
@@ -493,8 +488,8 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
                 },
                 onLoadStop: (_, _) {
                   if (mounted) setState(() => _isPageLoading = false);
-                  unawaited(_focusLoginPanel());
-                  unawaited(_checkCapture());
+                  _focusLoginPanel();
+                  _checkCapture();
                 },
                 shouldOverrideUrlLoading: _shouldOverrideUrlLoading,
                 onCreateWindow: _onCreateWindow,
