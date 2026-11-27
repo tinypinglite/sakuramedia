@@ -41,12 +41,7 @@ class MoviePlayerSubtitleSettingsView extends ConsumerWidget {
             Expanded(
               child: Text(
                 l10n.moviePlayerSubtitleSettingsTitle,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.bodyBold,
               ),
             ),
           ],
@@ -125,14 +120,7 @@ class _SubtitleSettingSliderState extends State<_SubtitleSettingSlider> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.label,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(widget.label, style: context.appText.caption),
         Slider(
           key: widget.sliderKey,
           value: _value.clamp(widget.min, widget.max),

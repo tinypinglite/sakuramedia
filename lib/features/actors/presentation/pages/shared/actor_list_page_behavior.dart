@@ -417,14 +417,7 @@ class _ActorProfileFilterOptionsMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          message,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(message, style: context.appText.captionMuted),
         if (onRetry != null) ...[
           SizedBox(width: context.appSpacing.sm),
           AppTextButton(
@@ -504,23 +497,16 @@ class ActorNumericRangeFilterSection extends StatelessWidget {
     if (!_hasValues) {
       return Text(
         l10n.widgetActorFilterNoProfileData(title),
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.medium,
-          tone: AppTextTone.muted,
+        style: context.appText.caption.copyWith(
+          fontWeight: FontWeight.w500,
+          color: context.appTextPalette.muted,
         ),
       );
     }
     if (range.min == range.max) {
       return Text(
         '$title ${range.min}$suffix',
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.medium,
-          tone: AppTextTone.secondary,
-        ),
+        style: context.appText.captionMid,
       );
     }
     return AppFilterRangeSection(
@@ -555,24 +541,12 @@ class ActorCupFilterSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.widgetActorCupLabel,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.widgetActorCupLabel, style: context.appText.captionMid),
         SizedBox(height: context.appSpacing.sm),
         if (options.isEmpty)
           Text(
             l10n.widgetActorFilterNoData,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           )
         else
           Wrap(

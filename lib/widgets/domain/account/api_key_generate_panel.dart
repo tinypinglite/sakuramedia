@@ -112,15 +112,7 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.apiKeyGenerateTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.apiKeyGenerateTitle, style: context.appText.subtitle),
         SizedBox(height: spacing.md),
         AppTextField(
           fieldKey: _nameFieldKey,
@@ -132,14 +124,7 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
         ),
         if (_errorMessage != null) ...[
           SizedBox(height: spacing.sm),
-          Text(
-            _errorMessage!,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
-          ),
+          Text(_errorMessage!, style: context.appText.captionError),
         ],
         SizedBox(height: spacing.lg),
         AppModalActionRow(
@@ -161,15 +146,7 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.apiKeyGeneratedTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.apiKeyGeneratedTitle, style: context.appText.subtitle),
         SizedBox(height: spacing.md),
         Container(
           padding: EdgeInsets.all(spacing.md),
@@ -182,11 +159,7 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
           ),
           child: Text(
             l10n.apiKeyOnlyOnceNotice,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.warning,
-            ),
+            style: context.appText.captionWarning,
           ),
         ),
         SizedBox(height: spacing.md),
@@ -200,10 +173,8 @@ class _ApiKeyGeneratePanelState extends ConsumerState<ApiKeyGeneratePanel> {
           child: SelectableText(
             created.key,
             key: _secretTextKey,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.primary,
+            style: context.appText.caption.copyWith(
+              color: context.appTextPalette.primary,
             ),
           ),
         ),

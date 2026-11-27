@@ -310,9 +310,7 @@ class DownloadTaskCenter extends _$DownloadTaskCenter
     if (current == null) return;
     final paged = current.paged.removeWhere((row) => row.task.id == taskId);
     if (identical(paged, current.paged)) return;
-    state = AsyncData(
-      current.copyWith(paged: paged),
-    );
+    state = AsyncData(current.copyWith(paged: paged));
   }
 
   void _addPending(int taskId) {

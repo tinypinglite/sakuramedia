@@ -84,7 +84,7 @@ class ActorSummaryCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: resolveCoverOverlayTextStyle(
                 context,
-                size: AppTextSize.s12,
+                base: context.appText.caption,
               ),
             ),
           ),
@@ -121,11 +121,11 @@ class ActorSummaryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final valueStyle = resolveCoverOverlayTextStyle(
       context,
-      size: AppTextSize.s10,
+      base: context.appText.micro,
     );
     final labelStyle = resolveCoverOverlayTextStyle(
       context,
-      size: AppTextSize.s10,
+      base: context.appText.micro,
       opacity: 0.6,
     );
     final birthday = actor.birthday;

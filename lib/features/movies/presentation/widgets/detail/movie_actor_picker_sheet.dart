@@ -237,11 +237,7 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
             Text(
               _createErrorMessage!,
               key: const Key('movie-actor-create-error'),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.error,
-              ),
+              style: context.appText.captionError,
             ),
           ],
         ],

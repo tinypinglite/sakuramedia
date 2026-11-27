@@ -241,105 +241,151 @@ class AppOverlayTokens extends ThemeExtension<AppOverlayTokens> {
     }
     return AppOverlayTokens(
       surfaceRadius: lerpDouble(surfaceRadius, other.surfaceRadius, t)!,
-      surfaceBorderAlpha:
-          lerpDouble(surfaceBorderAlpha, other.surfaceBorderAlpha, t)!,
-      surfaceShadowAlpha:
-          lerpDouble(surfaceShadowAlpha, other.surfaceShadowAlpha, t)!,
-      surfaceShadowBlur:
-          lerpDouble(surfaceShadowBlur, other.surfaceShadowBlur, t)!,
-      surfaceShadowOffsetY:
-          lerpDouble(surfaceShadowOffsetY, other.surfaceShadowOffsetY, t)!,
-      glassSurfaceAlpha:
-          lerpDouble(glassSurfaceAlpha, other.glassSurfaceAlpha, t)!,
+      surfaceBorderAlpha: lerpDouble(
+        surfaceBorderAlpha,
+        other.surfaceBorderAlpha,
+        t,
+      )!,
+      surfaceShadowAlpha: lerpDouble(
+        surfaceShadowAlpha,
+        other.surfaceShadowAlpha,
+        t,
+      )!,
+      surfaceShadowBlur: lerpDouble(
+        surfaceShadowBlur,
+        other.surfaceShadowBlur,
+        t,
+      )!,
+      surfaceShadowOffsetY: lerpDouble(
+        surfaceShadowOffsetY,
+        other.surfaceShadowOffsetY,
+        t,
+      )!,
+      glassSurfaceAlpha: lerpDouble(
+        glassSurfaceAlpha,
+        other.glassSurfaceAlpha,
+        t,
+      )!,
       glassBlurSigma: lerpDouble(glassBlurSigma, other.glassBlurSigma, t)!,
       hoverAlpha: lerpDouble(hoverAlpha, other.hoverAlpha, t)!,
       pressAlpha: lerpDouble(pressAlpha, other.pressAlpha, t)!,
-      primaryLabelAlpha:
-          lerpDouble(primaryLabelAlpha, other.primaryLabelAlpha, t)!,
+      primaryLabelAlpha: lerpDouble(
+        primaryLabelAlpha,
+        other.primaryLabelAlpha,
+        t,
+      )!,
       mutedLabelAlpha: lerpDouble(mutedLabelAlpha, other.mutedLabelAlpha, t)!,
-      switchTrackAlpha:
-          lerpDouble(switchTrackAlpha, other.switchTrackAlpha, t)!,
-      menuVerticalPadding:
-          lerpDouble(menuVerticalPadding, other.menuVerticalPadding, t)!,
-      drawerVerticalPadding:
-          lerpDouble(drawerVerticalPadding, other.drawerVerticalPadding, t)!,
+      switchTrackAlpha: lerpDouble(
+        switchTrackAlpha,
+        other.switchTrackAlpha,
+        t,
+      )!,
+      menuVerticalPadding: lerpDouble(
+        menuVerticalPadding,
+        other.menuVerticalPadding,
+        t,
+      )!,
+      drawerVerticalPadding: lerpDouble(
+        drawerVerticalPadding,
+        other.drawerVerticalPadding,
+        t,
+      )!,
       menuGap: lerpDouble(menuGap, other.menuGap, t)!,
       menuItemHeight: lerpDouble(menuItemHeight, other.menuItemHeight, t)!,
       controlMinWidth: lerpDouble(controlMinWidth, other.controlMinWidth, t)!,
-      controlMinHeight:
-          lerpDouble(controlMinHeight, other.controlMinHeight, t)!,
-      controlHorizontalPadding:
-          lerpDouble(
-            controlHorizontalPadding,
-            other.controlHorizontalPadding,
-            t,
-          )!,
-      controlVerticalPadding:
-          lerpDouble(controlVerticalPadding, other.controlVerticalPadding, t)!,
+      controlMinHeight: lerpDouble(
+        controlMinHeight,
+        other.controlMinHeight,
+        t,
+      )!,
+      controlHorizontalPadding: lerpDouble(
+        controlHorizontalPadding,
+        other.controlHorizontalPadding,
+        t,
+      )!,
+      controlVerticalPadding: lerpDouble(
+        controlVerticalPadding,
+        other.controlVerticalPadding,
+        t,
+      )!,
       controlSideGap: lerpDouble(controlSideGap, other.controlSideGap, t)!,
-      controlTrailingGap:
-          lerpDouble(controlTrailingGap, other.controlTrailingGap, t)!,
-      controlCheckSlotWidth:
-          lerpDouble(controlCheckSlotWidth, other.controlCheckSlotWidth, t)!,
-      controlCheckIconSize:
-          lerpDouble(controlCheckIconSize, other.controlCheckIconSize, t)!,
+      controlTrailingGap: lerpDouble(
+        controlTrailingGap,
+        other.controlTrailingGap,
+        t,
+      )!,
+      controlCheckSlotWidth: lerpDouble(
+        controlCheckSlotWidth,
+        other.controlCheckSlotWidth,
+        t,
+      )!,
+      controlCheckIconSize: lerpDouble(
+        controlCheckIconSize,
+        other.controlCheckIconSize,
+        t,
+      )!,
       menuWidthSm: lerpDouble(menuWidthSm, other.menuWidthSm, t)!,
       menuWidthMd: lerpDouble(menuWidthMd, other.menuWidthMd, t)!,
-      playerDrawerWidth:
-          lerpDouble(playerDrawerWidth, other.playerDrawerWidth, t)!,
+      playerDrawerWidth: lerpDouble(
+        playerDrawerWidth,
+        other.playerDrawerWidth,
+        t,
+      )!,
       playerSubtitleMenuWidth: lerpDouble(
         playerSubtitleMenuWidth,
         other.playerSubtitleMenuWidth,
         t,
       )!,
-      playerInfoDrawerWidth:
-          lerpDouble(playerInfoDrawerWidth, other.playerInfoDrawerWidth, t)!,
-      playerDrawerHorizontalInset:
-          lerpDouble(
-            playerDrawerHorizontalInset,
-            other.playerDrawerHorizontalInset,
-            t,
-          )!,
-      playerControlBarHorizontalInset:
-          lerpDouble(
-            playerControlBarHorizontalInset,
-            other.playerControlBarHorizontalInset,
-            t,
-          )!,
-      playerControlBarTopInset:
-          lerpDouble(
-            playerControlBarTopInset,
-            other.playerControlBarTopInset,
-            t,
-          )!,
-      playerSeekBarHorizontalInset:
-          lerpDouble(
-            playerSeekBarHorizontalInset,
-            other.playerSeekBarHorizontalInset,
-            t,
-          )!,
-      playerSeekBarBottomInset:
-          lerpDouble(
-            playerSeekBarBottomInset,
-            other.playerSeekBarBottomInset,
-            t,
-          )!,
-      playerBackBadgeMaxWidth:
-          lerpDouble(
-            playerBackBadgeMaxWidth,
-            other.playerBackBadgeMaxWidth,
-            t,
-          )!,
-      playerBackBadgeMinHeight:
-          lerpDouble(
-            playerBackBadgeMinHeight,
-            other.playerBackBadgeMinHeight,
-            t,
-          )!,
-      playerBackOverlayTop:
-          lerpDouble(playerBackOverlayTop, other.playerBackOverlayTop, t)!,
-      playerBackOverlayLeft:
-          lerpDouble(playerBackOverlayLeft, other.playerBackOverlayLeft, t)!,
+      playerInfoDrawerWidth: lerpDouble(
+        playerInfoDrawerWidth,
+        other.playerInfoDrawerWidth,
+        t,
+      )!,
+      playerDrawerHorizontalInset: lerpDouble(
+        playerDrawerHorizontalInset,
+        other.playerDrawerHorizontalInset,
+        t,
+      )!,
+      playerControlBarHorizontalInset: lerpDouble(
+        playerControlBarHorizontalInset,
+        other.playerControlBarHorizontalInset,
+        t,
+      )!,
+      playerControlBarTopInset: lerpDouble(
+        playerControlBarTopInset,
+        other.playerControlBarTopInset,
+        t,
+      )!,
+      playerSeekBarHorizontalInset: lerpDouble(
+        playerSeekBarHorizontalInset,
+        other.playerSeekBarHorizontalInset,
+        t,
+      )!,
+      playerSeekBarBottomInset: lerpDouble(
+        playerSeekBarBottomInset,
+        other.playerSeekBarBottomInset,
+        t,
+      )!,
+      playerBackBadgeMaxWidth: lerpDouble(
+        playerBackBadgeMaxWidth,
+        other.playerBackBadgeMaxWidth,
+        t,
+      )!,
+      playerBackBadgeMinHeight: lerpDouble(
+        playerBackBadgeMinHeight,
+        other.playerBackBadgeMinHeight,
+        t,
+      )!,
+      playerBackOverlayTop: lerpDouble(
+        playerBackOverlayTop,
+        other.playerBackOverlayTop,
+        t,
+      )!,
+      playerBackOverlayLeft: lerpDouble(
+        playerBackOverlayLeft,
+        other.playerBackOverlayLeft,
+        t,
+      )!,
     );
   }
 }

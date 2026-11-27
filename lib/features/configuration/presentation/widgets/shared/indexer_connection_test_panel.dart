@@ -52,12 +52,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
             Expanded(
               child: Text(
                 l10n.indexerTestPanelTitle,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.bodyBold,
               ),
             ),
             AppStatusChip(
@@ -77,15 +72,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
           ],
         ),
         SizedBox(height: spacing.xs),
-        Text(
-          l10n.indexerTestPanelDescription,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.indexerTestPanelDescription, style: context.appText.caption),
         SizedBox(height: spacing.md),
         AppButton(
           key: testButtonKey,
@@ -97,15 +84,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
         ),
         if (!isTestEnabled && disabledMessage != null) ...[
           SizedBox(height: spacing.sm),
-          Text(
-            disabledMessage!,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(disabledMessage!, style: context.appText.captionMuted),
         ],
         if (_hasResult) ...[
           SizedBox(height: spacing.md),
@@ -155,11 +134,8 @@ class _ResultSummary extends StatelessWidget {
         children: [
           Text(
             _headline(l10n),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.medium,
-              tone: tone,
+            style: context.appText.captionMid.copyWith(
+              color: context.appTextPalette.colorFor(tone),
             ),
           ),
           if (result != null) ...[
@@ -190,11 +166,8 @@ class _ResultSummary extends StatelessWidget {
               SizedBox(height: spacing.xs),
               Text(
                 result.error!.type,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s10,
-                  weight: AppTextWeight.regular,
-                  tone: tone,
+                style: context.appText.micro.copyWith(
+                  color: context.appTextPalette.colorFor(tone),
                 ),
               ),
             ],
@@ -203,11 +176,8 @@ class _ResultSummary extends StatelessWidget {
             SizedBox(height: spacing.xs),
             Text(
               _fixHint(l10n),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s10,
-                weight: AppTextWeight.regular,
-                tone: tone,
+              style: context.appText.micro.copyWith(
+                color: context.appTextPalette.colorFor(tone),
               ),
             ),
           ],
@@ -249,12 +219,7 @@ class _MetricText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       AppLocalizations.of(context).metricText(label, value),
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s10,
-        weight: AppTextWeight.regular,
-        tone: AppTextTone.secondary,
-      ),
+      style: context.appText.microSoft,
     );
   }
 }

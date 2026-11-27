@@ -77,15 +77,7 @@ class DownloadTaskFilterSections extends HookWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showTitle) ...[
-          Text(
-            l10n.downloadFilterTitle,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s18,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(l10n.downloadFilterTitle, style: context.appText.title),
           SizedBox(height: spacing.lg),
         ],
         AppTextField(

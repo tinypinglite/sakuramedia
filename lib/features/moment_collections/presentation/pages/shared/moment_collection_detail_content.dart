@@ -182,12 +182,7 @@ class _MomentCollectionDetailContentState
             collection.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s18,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.title,
           ),
         ),
         // 多选态隐藏「编辑合集」，避免和批量操作混在一起误触。
@@ -221,12 +216,7 @@ class _MomentCollectionDetailContentState
       return AppGlassListHeader(
         leading: Text(
           l10n.momentCollectionAllMomentsTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          style: context.appText.title,
         ),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[

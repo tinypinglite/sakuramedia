@@ -13,9 +13,7 @@ void main() {
       tester,
       theme: buildSakuraMobileThemeData(),
       physicalSize: const Size(390, 844),
-      home: MoviePlayerPlaybackErrorOverlay(
-        onRetry: () => retryCount += 1,
-      ),
+      home: MoviePlayerPlaybackErrorOverlay(onRetry: () => retryCount += 1),
     );
     await tester.pumpAndSettle();
 

@@ -41,9 +41,7 @@ void main() {
         isFalse,
       );
       expect(
-        isTransientImage(
-          'https://api.example.com/files/images/actors/abc.jpg',
-        ),
+        isTransientImage('https://api.example.com/files/images/actors/abc.jpg'),
         isFalse,
       );
       expect(

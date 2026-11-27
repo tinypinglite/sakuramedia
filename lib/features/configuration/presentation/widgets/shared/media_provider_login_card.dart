@@ -64,23 +64,14 @@ class MediaProviderLoginCard extends StatelessWidget {
                           ? l10n.providerLoginManualActive
                           : l10n.providerLoginTitle(provider.displayName),
                       key: const Key('media-library-provider-login-status'),
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.semibold,
-                        tone: AppTextTone.primary,
-                      ),
+                      style: context.appText.bodyBold,
                     ),
                     SizedBox(height: spacing.xs),
                     Text(
                       manualMode
                           ? l10n.providerLoginManualDescription
                           : l10n.providerLoginDescription,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.secondary,
-                      ),
+                      style: context.appText.caption,
                     ),
                   ],
                 ),

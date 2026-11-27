@@ -55,15 +55,7 @@ class AppSettingsGroup extends StatelessWidget {
         if (header != null && header!.isNotEmpty)
           Padding(
             padding: EdgeInsets.only(left: spacing.xs, bottom: spacing.sm),
-            child: Text(
-              header!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            child: Text(header!, style: context.appText.captionMuted),
           ),
         Container(
           width: double.infinity,
@@ -83,15 +75,7 @@ class AppSettingsGroup extends StatelessWidget {
         if (footer != null && footer!.isNotEmpty)
           Padding(
             padding: EdgeInsets.only(left: spacing.xs, top: spacing.sm),
-            child: Text(
-              footer!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            child: Text(footer!, style: context.appText.captionMuted),
           ),
       ],
     );
@@ -112,7 +96,7 @@ class AppSettingCell extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.titleTone = AppTextTone.primary,
-    this.titleWeight = AppTextWeight.regular,
+    this.titleWeight = FontWeight.w400,
     this.padding,
   });
 
@@ -123,7 +107,7 @@ class AppSettingCell extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final AppTextTone titleTone;
-  final AppTextWeight titleWeight;
+  final FontWeight titleWeight;
 
   /// 行内容内边距；默认按设置行标准内缩。嵌在已有内边距的卡片里时传更小的值，
   /// 让行内容与同卡片内的表单字段对齐。
@@ -154,11 +138,9 @@ class AppSettingCell extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: titleWeight,
-                    tone: titleTone,
+                  style: context.appText.body.copyWith(
+                    fontWeight: titleWeight,
+                    color: context.appTextPalette.colorFor(titleTone),
                   ),
                 ),
                 if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -167,12 +149,7 @@ class AppSettingCell extends StatelessWidget {
                     subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ],
               ],
@@ -297,7 +274,7 @@ class AppSettingCreateCell extends StatelessWidget {
       iconColor: Theme.of(context).colorScheme.primary,
       title: title,
       titleTone: AppTextTone.accent,
-      titleWeight: AppTextWeight.medium,
+      titleWeight: FontWeight.w500,
       trailing: const AppSettingCellChevron(),
       onTap: enabled ? onTap : null,
     );

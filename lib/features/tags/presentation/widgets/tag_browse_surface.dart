@@ -126,23 +126,13 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
         Text(
           l10n.tagBrowseTitle,
           textAlign: TextAlign.center,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s20,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          style: context.appText.headline,
         ),
         SizedBox(height: spacing.sm),
         Text(
           l10n.tagBrowseSubtitle,
           textAlign: TextAlign.center,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
         SizedBox(height: spacing.xl),
         Center(
@@ -267,12 +257,7 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
           Text(
             l10n.tagSearchFindsAll(selection.allTags.length),
             textAlign: TextAlign.center,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.micro,
           ),
         ],
       ],
@@ -343,12 +328,7 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
           Text(
             l10n.tagResultLimitHint(_searchResultLimit),
             textAlign: TextAlign.center,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.micro,
           ),
         ],
       ],
@@ -367,15 +347,7 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
       runSpacing: spacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
-        Text(
-          l10n.tagSelected,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.tagSelected, style: context.appText.caption),
         for (final tag in selection.selectedTags)
           AppTextButton(
             key: Key('tags-browse-selected-${tag.tagId}'),
@@ -413,26 +385,9 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
           ),
           SizedBox(width: context.appSpacing.xs),
         ],
-        Text(
-          label,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(label, style: context.appText.captionMid),
         const Spacer(),
-        if (trailing != null)
-          Text(
-            trailing,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
-          ),
+        if (trailing != null) Text(trailing, style: context.appText.micro),
       ],
     );
   }
@@ -513,12 +468,7 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
               children: <Widget>[
                 Text(
                   l10n.tagSelectedCount(selection.selectedCount),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
                 if (selection.selectedCount > 1) ...<Widget>[
                   SizedBox(width: context.appSpacing.md),
@@ -580,12 +530,7 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
               children: <Widget>[
                 Text(
                   l10n.tagSelectedCount(selection.selectedCount),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
                 const Spacer(),
                 if (selection.selectedCount > 1)
@@ -711,7 +656,7 @@ class _TagCloudItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    final (size, weight) = _styleFor(tier);
+    final role = _styleFor(tier);
     final tone = selected || personalized
         ? AppTextTone.accent
         : tier <= 1
@@ -735,30 +680,28 @@ class _TagCloudItem extends StatelessWidget {
         child: Text(
           tag.name,
           textAlign: TextAlign.center,
-          style: resolveAppTextStyle(
-            context,
-            size: size,
-            weight: weight,
-            tone: tone,
-          ).copyWith(height: 1.15),
+          style: role(context.appText).copyWith(
+            color: context.appTextPalette.colorFor(tone),
+            height: 1.15,
+          ),
         ),
       ),
     );
   }
 
-  (AppTextSize, AppTextWeight) _styleFor(int tier) {
+  TextStyle Function(AppText) _styleFor(int tier) {
     if (mobile) {
       return switch (tier) {
-        0 => (AppTextSize.s18, AppTextWeight.semibold),
-        1 => (AppTextSize.s16, AppTextWeight.medium),
-        _ => (AppTextSize.s14, AppTextWeight.regular),
+        0 => (text) => text.title,
+        1 => (text) => text.subtitleMid,
+        _ => (text) => text.body,
       };
     }
     return switch (tier) {
-      0 => (AppTextSize.s20, AppTextWeight.semibold),
-      1 => (AppTextSize.s18, AppTextWeight.medium),
-      2 => (AppTextSize.s16, AppTextWeight.regular),
-      _ => (AppTextSize.s14, AppTextWeight.regular),
+      0 => (text) => text.headline,
+      1 => (text) => text.title,
+      2 => (text) => text.subtitle,
+      _ => (text) => text.body,
     };
   }
 }
@@ -782,15 +725,7 @@ class _MatchModeToggle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         if (!mobile) ...<Widget>[
-          Text(
-            l10n.tagMatch,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(l10n.tagMatch, style: context.appText.micro),
           SizedBox(width: spacing.xs),
         ],
         AppTextButton(

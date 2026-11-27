@@ -596,12 +596,7 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
             Text(
               l10n.widgetMoviePlayerInfoTooltip,
               key: const Key('movie-player-info-panel-title'),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s18,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.title,
             ),
             SizedBox(height: context.appSpacing.md),
             Expanded(
@@ -769,14 +764,7 @@ class _MoviePlayerPlaybackInfoSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(title, style: context.appText.body),
           SizedBox(height: spacing.sm),
           for (int i = 0; i < rows.length; i++) ...[
             _MoviePlayerPlaybackInfoRow(data: rows[i]),
@@ -836,12 +824,12 @@ class _MoviePlayerPlaybackInfoRow extends StatelessWidget {
           width: _kLabelColumnWidth,
           child: Text(
             data.label,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: warning ? AppTextWeight.medium : AppTextWeight.regular,
-              tone: warning ? AppTextTone.error : AppTextTone.secondary,
-            ),
+            style: warning
+                ? context.appText.caption.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: context.appTextPalette.error,
+                  )
+                : context.appText.caption,
           ),
         ),
         SizedBox(width: context.appSpacing.sm),
@@ -849,12 +837,14 @@ class _MoviePlayerPlaybackInfoRow extends StatelessWidget {
           child: Text(
             data.value,
             key: data.valueKey,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: warning ? AppTextWeight.semibold : AppTextWeight.regular,
-              tone: warning ? AppTextTone.error : AppTextTone.primary,
-            ),
+            style: warning
+                ? context.appText.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: context.appTextPalette.error,
+                  )
+                : context.appText.caption.copyWith(
+                    color: context.appTextPalette.primary,
+                  ),
           ),
         ),
         if (data.copyable) ...[

@@ -117,11 +117,8 @@ class PlaylistBannerCard extends StatelessWidget {
                 child: Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s20,
-                    weight: AppTextWeight.semibold,
-                    tone: AppTextTone.onMedia,
+                  style: context.appText.headline.copyWith(
+                    color: context.appTextPalette.onMedia,
                   ),
                 ),
               ),

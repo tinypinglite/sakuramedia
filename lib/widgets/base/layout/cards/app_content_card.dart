@@ -40,17 +40,7 @@ class AppContentCard extends StatelessWidget {
     final title = this.title;
     final titleText = title == null
         ? null
-        : Text(
-            title,
-            style:
-                titleStyle ??
-                resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
-          );
+        : Text(title, style: titleStyle ?? context.appText.bodyBold);
     final hasHeaderLeading = headerLeading != null;
     final hasHeaderTrailing = headerTrailing != null;
     return Container(

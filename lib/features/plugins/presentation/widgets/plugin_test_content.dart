@@ -100,23 +100,11 @@ class _PluginTestContentState extends ConsumerState<PluginTestContent> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.pluginTestTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.pluginTestTitle, style: context.appText.subtitle),
         SizedBox(height: spacing.xs),
         Text(
           '${widget.plugin.displayName} · v${widget.plugin.version}',
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
         SizedBox(height: spacing.lg),
         Flexible(
@@ -134,11 +122,7 @@ class _PluginTestContentState extends ConsumerState<PluginTestContent> {
                 if (_capabilities.isEmpty)
                   Text(
                     l10n.pluginTestNoCapabilities,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   )
                 else
                   AppContentCard(
@@ -249,24 +233,9 @@ class _PluginTestCapabilityRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _label(l10n),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ),
-                ),
+                Text(_label(l10n), style: context.appText.bodyMid),
                 SizedBox(height: spacing.xs / 2),
-                Text(
-                  _description(l10n),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.secondary,
-                  ),
-                ),
+                Text(_description(l10n), style: context.appText.caption),
                 if (_hasResult) ...[
                   SizedBox(height: spacing.sm),
                   _PluginTestResultBox(capability: capability, entry: entry),
@@ -402,22 +371,15 @@ class _PluginTestResultBox extends StatelessWidget {
             text,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.medium,
-              tone: tone,
+            style: context.appText.captionMid.copyWith(
+              color: context.appTextPalette.colorFor(tone),
             ),
           ),
           if (result != null) ...[
             SizedBox(height: spacing.xs / 2),
             Text(
               l10n.pluginTestElapsed(result.durationMs),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s10,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.micro,
             ),
           ],
         ],

@@ -209,11 +209,7 @@ class ImageSearchFilterPanel extends StatelessWidget {
             SizedBox(height: spacing.xs),
             Text(
               l10n.imageSearchSelectAtLeastOneActor,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.error,
-              ),
+              style: context.appText.captionError,
             ),
           ],
         ],

@@ -23,25 +23,21 @@ class ImageSearchSessionDto {
     ImageSearchTarget target = ImageSearchTarget.thumbnail,
   }) {
     final itemsValue = json['items'];
-    final itemParser =
-        target == ImageSearchTarget.plot
-            ? ImageSearchResultItemDto.fromPlotImageJson
-            : ImageSearchResultItemDto.fromJson;
+    final itemParser = target == ImageSearchTarget.plot
+        ? ImageSearchResultItemDto.fromPlotImageJson
+        : ImageSearchResultItemDto.fromJson;
     return ImageSearchSessionDto(
       sessionId: json['session_id'] as String? ?? '',
       status: json['status'] as String? ?? '',
       pageSize: json['page_size'] as int? ?? 0,
       nextCursor: _cursorFromJson(json['next_cursor']),
       expiresAt: _dateTimeFromJson(json['expires_at']),
-      items:
-          itemsValue is List
-              ? itemsValue
-                  .whereType<Object?>()
-                  .map(
-                    (Object? item) => itemParser(_toMap(item)),
-                  )
-                  .toList(growable: false)
-              : const <ImageSearchResultItemDto>[],
+      items: itemsValue is List
+          ? itemsValue
+                .whereType<Object?>()
+                .map((Object? item) => itemParser(_toMap(item)))
+                .toList(growable: false)
+          : const <ImageSearchResultItemDto>[],
     );
   }
 

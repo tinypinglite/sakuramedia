@@ -354,12 +354,7 @@ class _DesktopConfigurationPageState
                   padding: EdgeInsets.only(bottom: spacing.lg),
                   child: Text(
                     _tabs[_selectedIndex].category.label,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s18,
-                      weight: AppTextWeight.semibold,
-                      tone: AppTextTone.primary,
-                    ),
+                    style: context.appText.title,
                   ),
                 ),
               Expanded(

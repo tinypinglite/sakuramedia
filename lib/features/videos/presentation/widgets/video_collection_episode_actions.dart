@@ -65,11 +65,7 @@ Future<bool> showVideoEpisodeDeleteConfirmation({
       title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s14,
-        tone: AppTextTone.primary,
-      ),
+      style: context.appText.body,
     ),
     confirmLabel: l10n.videoEpisodeDeleteTitle,
     danger: true,

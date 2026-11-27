@@ -75,7 +75,7 @@ class AppTextField extends StatefulWidget {
   /// 覆盖默认圆角；映射到液态玻璃形状。
   final BorderRadius? borderRadius;
 
-  /// 覆盖默认正文样式（默认 `resolveAppTextStyle(context, size: AppTextSize.s14)`）。
+  /// 覆盖默认正文样式（默认 `context.appText.body`）。
   /// 用于 JSON / 代码等需要等宽字体的编辑区。
   final TextStyle? style;
 
@@ -162,26 +162,15 @@ class _AppTextFieldState extends State<AppTextField> {
   Widget build(BuildContext context) {
     final formTokens = context.appFormTokens;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
-    final inheritedFontFamily = resolveAppFontFamily(context);
+    final inheritedFontFamily = context.appText.fontFamily;
     final resolvedRadius =
         (widget.borderRadius ?? context.appRadius.smBorder).topLeft.x;
-    final textStyle =
-        (widget.style ??
-                resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.primary,
-                ))
-            .copyWith(
-              fontFamily: widget.style?.fontFamily ?? inheritedFontFamily,
-            );
-    final placeholderStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s14,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    ).copyWith(fontFamily: inheritedFontFamily);
+    final textStyle = (widget.style ?? context.appText.body).copyWith(
+      fontFamily: widget.style?.fontFamily ?? inheritedFontFamily,
+    );
+    final placeholderStyle = context.appText.bodyMuted.copyWith(
+      fontFamily: inheritedFontFamily,
+    );
     final padding =
         widget.contentPadding ??
         EdgeInsets.symmetric(
@@ -267,11 +256,7 @@ class _AppTextFieldState extends State<AppTextField> {
               Text(
                 widget.label!,
                 softWrap: true,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
               SizedBox(height: formTokens.labelGap),
             ],
@@ -284,11 +269,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   field.errorText!,
                   softWrap: true,
                   maxLines: 10,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.error,
-                  ),
+                  style: context.appText.captionError,
                 ),
               ),
             ] else if (widget.helperText != null &&
@@ -298,11 +279,7 @@ class _AppTextFieldState extends State<AppTextField> {
                 widget.helperText!,
                 softWrap: true,
                 maxLines: 10,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ],
           ],

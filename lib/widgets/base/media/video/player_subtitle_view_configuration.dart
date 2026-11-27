@@ -17,11 +17,11 @@ SubtitleViewConfiguration buildPlayerSubtitleViewConfiguration({
   final spacing = context.appSpacing;
   return SubtitleViewConfiguration(
     style: TextStyle(
-      fontFamily: resolveAppFontFamily(context),
+      fontFamily: context.appText.fontFamily,
       height: 1.38,
       fontSize: _basePlayerSubtitleFontSize * preference.scale,
       color: Colors.white,
-      fontWeight: context.appTextWeights.medium,
+      fontWeight: FontWeight.w500,
       letterSpacing: 0,
       wordSpacing: 0,
       shadows: <Shadow>[

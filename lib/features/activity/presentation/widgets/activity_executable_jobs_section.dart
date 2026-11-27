@@ -300,15 +300,7 @@ class _ExecutableJobsHeader extends StatelessWidget {
       runSpacing: spacing.xs,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          l10n.activityExecutableJobsTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.activityExecutableJobsTitle, style: context.appText.subtitle),
         AppBadge(
           key: const Key('activity-executable-jobs-count'),
           label: countLabel,
@@ -342,25 +334,12 @@ class _JobSectionHeader extends StatelessWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyBold,
             ),
           ),
         ),
         SizedBox(width: spacing.md),
-        Text(
-          countLabel,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(countLabel, style: context.appText.caption),
       ],
     );
   }

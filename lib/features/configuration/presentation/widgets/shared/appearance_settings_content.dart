@@ -27,23 +27,9 @@ class AppearanceSettingsContent extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.appearanceDescription,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.appearanceDescription, style: context.appText.caption),
         SizedBox(height: spacing.lg),
-        Text(
-          l10n.appearanceThemeMode,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-          ),
-        ),
+        Text(l10n.appearanceThemeMode, style: context.appText.bodyMid),
         SizedBox(height: spacing.sm),
         AppSettingsGroup(
           children: [
@@ -77,14 +63,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
           ],
         ),
         SizedBox(height: spacing.xl),
-        Text(
-          l10n.appearanceThemeColor,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-          ),
-        ),
+        Text(l10n.appearanceThemeColor, style: context.appText.bodyMid),
         SizedBox(height: spacing.sm),
         AppSettingsGroup(
           footer: l10n.appearanceThemeColorFooter,
@@ -112,14 +91,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
           ],
         ),
         SizedBox(height: spacing.xl),
-        Text(
-          l10n.appearanceSurfaceStyle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-          ),
-        ),
+        Text(l10n.appearanceSurfaceStyle, style: context.appText.bodyMid),
         SizedBox(height: spacing.sm),
         AppSettingsGroup(
           footer: l10n.appearanceSurfaceStyleDescription,
@@ -150,14 +122,7 @@ class AppearanceSettingsContent extends ConsumerWidget {
         ),
         if (isMacOS) ...[
           SizedBox(height: spacing.xl),
-          Text(
-            l10n.appearanceMacosWindow,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.medium,
-            ),
-          ),
+          Text(l10n.appearanceMacosWindow, style: context.appText.bodyMid),
           SizedBox(height: spacing.sm),
           AppSettingsGroup(
             footer: l10n.appearanceWindowVibrancyFooter,

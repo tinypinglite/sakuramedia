@@ -529,7 +529,6 @@ class AppGlassTabBarBackend extends StatelessWidget {
     required this.horizontalPadding,
     required this.barBorderRadius,
     required this.iconSize,
-    required this.labelFontSize,
     required this.selectedIconColor,
     required this.unselectedIconColor,
     required this.selectedLabelColor,
@@ -547,7 +546,6 @@ class AppGlassTabBarBackend extends StatelessWidget {
   final double horizontalPadding;
   final double barBorderRadius;
   final double iconSize;
-  final double labelFontSize;
   final Color selectedIconColor;
   final Color unselectedIconColor;
   final Color selectedLabelColor;
@@ -568,7 +566,6 @@ class AppGlassTabBarBackend extends StatelessWidget {
         horizontalPadding: horizontalPadding,
         barBorderRadius: barBorderRadius,
         iconSize: iconSize,
-        labelFontSize: labelFontSize,
         selectedIconColor: selectedIconColor,
         unselectedIconColor: unselectedIconColor,
         selectedLabelColor: selectedLabelColor,
@@ -595,7 +592,6 @@ class AppGlassTabBarBackend extends StatelessWidget {
       horizontalPadding: horizontalPadding,
       barBorderRadius: barBorderRadius,
       iconSize: iconSize,
-      labelFontSize: labelFontSize,
       selectedIconColor: selectedIconColor,
       unselectedIconColor: unselectedIconColor,
       selectedLabelColor: selectedLabelColor,

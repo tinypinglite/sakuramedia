@@ -212,14 +212,7 @@ class _DesktopPluginsSectionState extends ConsumerState<DesktopPluginsSection>
               ),
             ),
             SizedBox(width: spacing.md),
-            Text(
-              l10n.pluginsZipSupport,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            Text(l10n.pluginsZipSupport, style: context.appText.captionMuted),
           ],
         ),
         SizedBox(height: spacing.lg),
@@ -302,12 +295,7 @@ class _PluginRow extends StatelessWidget {
                           plugin.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s14,
-                            weight: AppTextWeight.medium,
-                            tone: AppTextTone.primary,
-                          ),
+                          style: context.appText.bodyMid,
                         ),
                       ),
                       if (plugin.loadStatus == 'error') ...[
@@ -331,11 +319,7 @@ class _PluginRow extends StatelessWidget {
                     'v${plugin.version} · ${plugin.pluginId}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ],
               ),

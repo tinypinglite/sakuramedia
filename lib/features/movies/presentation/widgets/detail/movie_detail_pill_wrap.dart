@@ -29,15 +29,7 @@ class MovieDetailPillWrap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return Text(
-        emptyMessage,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.secondary,
-        ),
-      );
+      return Text(emptyMessage, style: context.appText.bodySoft);
     }
 
     final tokens = context.appComponentTokens;
@@ -80,12 +72,11 @@ class _MovieDetailPill extends StatelessWidget {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : context.appMotion.normal;
-    final textStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: item.isSelected ? AppTextWeight.semibold : AppTextWeight.medium,
-      tone: AppTextTone.primary,
-    ).copyWith(color: foregroundColor);
+    final textStyle =
+        (item.isSelected
+                ? context.appText.captionStrong
+                : context.appText.captionMid)
+            .copyWith(color: foregroundColor);
     final content = Padding(
       padding: EdgeInsets.symmetric(
         horizontal: tokens.movieDetailPillHorizontalPadding,

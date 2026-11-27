@@ -67,7 +67,7 @@ class AppEmptyState extends StatelessWidget {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
     final isSection = variant == AppStatePanelVariant.section;
-    final iconColor = resolveAppTextToneColor(context, AppTextTone.secondary);
+    final iconColor = context.appTextPalette.colorFor(AppTextTone.secondary);
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: spacing.lg,
@@ -94,24 +94,14 @@ class AppEmptyState extends StatelessWidget {
                 Text(
                   title!,
                   textAlign: TextAlign.center,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s16,
-                    weight: AppTextWeight.semibold,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.subtitle,
                 ),
                 SizedBox(height: spacing.sm),
               ],
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.bodySoft,
               ),
               if (onRetry != null) ...[
                 SizedBox(height: spacing.lg),
@@ -134,12 +124,7 @@ class AppEmptyState extends StatelessWidget {
             message,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ),
         if (retry != null) ...[

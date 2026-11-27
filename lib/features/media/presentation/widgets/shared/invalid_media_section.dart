@@ -130,12 +130,7 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
           leading: Text(
             l10n.mediaListSelectedItems(selectedCount),
             key: const Key('invalid-media-bottom-selection-count'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.bodyBold,
           ),
           actions: [
             AppButton(

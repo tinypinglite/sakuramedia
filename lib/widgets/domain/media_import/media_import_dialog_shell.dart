@@ -101,15 +101,7 @@ class _MediaImportDialogShellState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.title,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(widget.title, style: context.appText.subtitle),
           SizedBox(height: spacing.lg),
           Expanded(
             child: isInitialLoading

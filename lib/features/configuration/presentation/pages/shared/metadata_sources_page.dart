@@ -256,14 +256,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
         ),
         _buildActorMovieSourcesCard(context),
         SizedBox(height: spacing.md),
-        Text(
-          _l10n.metadataSourcesPluginsHint,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(_l10n.metadataSourcesPluginsHint, style: context.appText.caption),
         SizedBox(height: spacing.lg),
         PluginBindingsSection(onDirtyChanged: _handleBindingsDirtyChanged),
       ],
@@ -290,11 +283,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
           children: [
             Text(
               _l10n.metadataActorMovieSourcesDescription,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
             ),
             SizedBox(height: spacing.md),
             if (actorMovieSources.isEmpty)
@@ -350,16 +339,7 @@ class _ActorMovieSourcesWarning extends StatelessWidget {
             color: context.appTextPalette.warning,
           ),
           SizedBox(width: spacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.warning,
-              ),
-            ),
-          ),
+          Expanded(child: Text(message, style: context.appText.captionWarning)),
         ],
       ),
     );
@@ -399,12 +379,7 @@ class _ActorMovieSourceRow extends StatelessWidget {
               source.displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyMid,
             ),
           ),
         ],
@@ -453,12 +428,7 @@ class _MetadataSourceOrderRow extends StatelessWidget {
             child: Text(
               '${index + 1}',
               textAlign: TextAlign.center,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.captionStrong,
             ),
           ),
           SizedBox(width: spacing.sm),
@@ -467,12 +437,7 @@ class _MetadataSourceOrderRow extends StatelessWidget {
               source.displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyMid,
             ),
           ),
           AppIconButton(

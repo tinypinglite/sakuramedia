@@ -188,11 +188,7 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
                 padding: EdgeInsets.only(bottom: spacing.lg),
                 child: Text(
                   l10n.downloaderProviderUnavailable,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               )
             else if (data.downloadableLibraries.isEmpty)
@@ -200,11 +196,9 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
                 padding: EdgeInsets.only(bottom: spacing.lg),
                 child: Text(
                   l10n.downloaderNoDownloadableLibraryProvider,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ).copyWith(color: Theme.of(context).colorScheme.error),
+                  style: context.appText.captionMuted.copyWith(
+                    color: Theme.of(context).colorScheme.error,
+                  ),
                 ),
               ),
             if (data.clients.isEmpty)
@@ -329,12 +323,12 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
                     AppNoticeStat(
                       label: l10n.downloaderConfiguredCount,
                       value: '${data.clients.length}',
-                      valueSize: AppTextSize.s18,
+                      valueStyle: context.appText.title,
                     ),
                     AppNoticeStat(
                       label: l10n.downloaderAvailableLibraries,
                       value: '${data.downloadableLibraries.length}',
-                      valueSize: AppTextSize.s18,
+                      valueStyle: context.appText.title,
                     ),
                   ],
                 ),
@@ -554,23 +548,14 @@ class _DesktopDownloaderCard extends StatelessWidget {
                       client.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.medium,
-                        tone: AppTextTone.primary,
-                      ),
+                      style: context.appText.bodyMid,
                     ),
                     SizedBox(height: spacing.xs),
                     Text(
                       '$providerName · $libraryName',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ],
                 ),
@@ -640,12 +625,7 @@ class _MobileDownloaderCard extends StatelessWidget {
         client.name,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.medium,
-          tone: AppTextTone.primary,
-        ),
+        style: context.appText.bodyMid,
       ),
       body: [
         SizedBox(height: spacing.xs),
@@ -675,14 +655,7 @@ class _DownloaderMetaLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      '$label: $value',
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    return Text('$label: $value', style: context.appText.caption);
   }
 }
 

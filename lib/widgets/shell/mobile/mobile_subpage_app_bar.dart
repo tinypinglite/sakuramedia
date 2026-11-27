@@ -116,14 +116,9 @@ class AppMobileSubpageAppBar extends StatelessWidget
                   key: const Key('mobile-subpage-title'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: useGlassChrome ? AppTextSize.s16 : AppTextSize.s14,
-                    weight: useGlassChrome
-                        ? AppTextWeight.semibold
-                        : AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: useGlassChrome
+                      ? context.appText.subtitle
+                      : context.appText.bodyMid,
                 );
               },
             ),

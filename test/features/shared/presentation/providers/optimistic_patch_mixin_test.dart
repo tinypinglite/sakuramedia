@@ -22,9 +22,7 @@ class _ToggleState {
   final List<_Row> rows;
 
   _ToggleState flip(int id) => _ToggleState(
-    List<_Row>.unmodifiable(
-      rows.map((row) => row.id == id ? row.flip() : row),
-    ),
+    List<_Row>.unmodifiable(rows.map((row) => row.id == id ? row.flip() : row)),
   );
 
   bool onOf(int id) => rows.firstWhere((row) => row.id == id).on;
@@ -32,10 +30,7 @@ class _ToggleState {
   _Row rowOf(int id) => rows.firstWhere((row) => row.id == id);
 
   /// 按 original 逐项恢复 keys 里的行（模拟订阅场景的精准回滚）。
-  _ToggleState restoreFrom(
-    _ToggleState original,
-    Set<int> keys,
-  ) {
+  _ToggleState restoreFrom(_ToggleState original, Set<int> keys) {
     final byId = <int, _Row>{for (final row in original.rows) row.id: row};
     return _ToggleState(
       List<_Row>.unmodifiable(
@@ -65,11 +60,7 @@ class _ToggleNotifier extends AsyncNotifier<_ToggleState>
     with OptimisticPatchMixin<_ToggleState> {
   @override
   Future<_ToggleState> build() async {
-    return _ToggleState(const <_Row>[
-      _Row(1),
-      _Row(2),
-      _Row(3),
-    ]);
+    return _ToggleState(const <_Row>[_Row(1), _Row(2), _Row(3)]);
   }
 }
 
@@ -84,12 +75,16 @@ void main() {
     await container.read(_toggleProvider.future);
     final notifier = container.read(_toggleProvider.notifier);
 
-    final result = await notifier.withOptimisticPatch<int>(key: 1, apply: (s) {
-      return s.flip(1);
-    }, action: () async {
-      expect(container.read(_toggleProvider).value!.onOf(1), isTrue);
-      return 42;
-    });
+    final result = await notifier.withOptimisticPatch<int>(
+      key: 1,
+      apply: (s) {
+        return s.flip(1);
+      },
+      action: () async {
+        expect(container.read(_toggleProvider).value!.onOf(1), isTrue);
+        return 42;
+      },
+    );
 
     expect(result, 42);
     expect(container.read(_toggleProvider).value!.onOf(1), isTrue);
@@ -103,10 +98,13 @@ void main() {
     final original = container.read(_toggleProvider);
 
     await expectLater(
-      notifier.withOptimisticPatch<int>(key: 1, apply: (s) => s.flip(1),
-          action: () async {
-            throw Exception('boom');
-          }),
+      notifier.withOptimisticPatch<int>(
+        key: 1,
+        apply: (s) => s.flip(1),
+        action: () async {
+          throw Exception('boom');
+        },
+      ),
       throwsA(isA<Exception>()),
     );
 
@@ -158,10 +156,13 @@ void main() {
     final notifier = container.read(_toggleProvider.notifier);
 
     await expectLater(
-      notifier.withOptimisticPatch<int>(key: 2, apply: (s) => s.flip(2),
-          action: () async {
-            throw StateError('x');
-          }),
+      notifier.withOptimisticPatch<int>(
+        key: 2,
+        apply: (s) => s.flip(2),
+        action: () async {
+          throw StateError('x');
+        },
+      ),
       throwsA(isA<StateError>()),
     );
     expect(notifier.isInFlight(2), isFalse);
@@ -188,7 +189,8 @@ void main() {
         return keys.toList();
       },
       skippedFromResult: (result) => const <int>{},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     expect(result.isFullSuccess, isTrue);
@@ -215,7 +217,8 @@ void main() {
       },
       action: (keys) async => keys,
       skippedFromResult: (result) => <int>{2},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     expect(result.isPartialSuccess, isTrue);
@@ -248,7 +251,8 @@ void main() {
         return keys;
       },
       skippedFromResult: (result) => const <int>{},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     expect(received, {1, 2});
@@ -273,7 +277,8 @@ void main() {
       },
       action: (keys) async => throw Exception('net down'),
       skippedFromResult: (result) => const <int>{},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
       errorMessageOf: (error) => '网络错误',
     );
 
@@ -299,7 +304,8 @@ void main() {
         return keys;
       },
       skippedFromResult: (result) => const <int>{},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     // apply 抛出 → 不冒泡：整批走 total-failure、action 不发出、状态还原。
@@ -361,7 +367,8 @@ void main() {
       },
       action: (keys) async => keys,
       skippedFromResult: (result) => const <int>{},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     // 调用方按「accepted ∩ 实际打过补丁」过滤广播——与参考实现一致。
@@ -395,7 +402,8 @@ void main() {
       },
       action: (keys) async => keys,
       skippedFromResult: (result) => <int>{3},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     expect(result.skipped, {3});
@@ -417,7 +425,8 @@ void main() {
       apply: (s, keys) => s.flip(1),
       action: (keys) async => gate.future,
       skippedFromResult: (result) => const <int>{},
-      rollback: (current, original, keys) => current.restoreFrom(original, keys),
+      rollback: (current, original, keys) =>
+          current.restoreFrom(original, keys),
     );
 
     expect(container.read(_toggleProvider).value!.onOf(1), isTrue);
@@ -496,9 +505,6 @@ void main() {
       ).isTotalFailure,
       isTrue,
     );
-    expect(
-      BatchOptimisticResult<int>.empty().isFullSuccess,
-      isTrue,
-    );
+    expect(BatchOptimisticResult<int>.empty().isFullSuccess, isTrue);
   });
 }

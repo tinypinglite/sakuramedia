@@ -96,19 +96,14 @@ class VideoActionsPanel extends StatelessWidget {
           onPlay: !mobile && video.canPlay ? () => _run(context, onPlay) : null,
           title: video.displayTitle(l10n),
           titleKey: Key('$_keyPrefix-actions-title'),
-          titleSize: mobile ? AppTextSize.s18 : AppTextSize.s16,
+          titleStyle: mobile ? context.appText.title : context.appText.subtitle,
           rightPadding: closeGutter,
         ),
         if (video.mediaCount > 1) ...[
           SizedBox(height: spacing.xs),
           Text(
             l10n.videoMediaCount(video.mediaCount),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ],
         if (collections.isNotEmpty && onCollectionTap != null) ...[
@@ -116,11 +111,9 @@ class VideoActionsPanel extends StatelessWidget {
           Text(
             l10n.videoBelongsToCollections,
             key: Key('$_keyPrefix-actions-collections-title'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.secondary,
+            style: context.appText.body.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.appTextPalette.secondary,
             ),
           ),
           SizedBox(height: spacing.sm),

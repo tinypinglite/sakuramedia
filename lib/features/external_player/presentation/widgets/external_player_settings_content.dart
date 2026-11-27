@@ -126,25 +126,14 @@ class _ExternalPlayerSettingsContentState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.externalPlayerIntro,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.externalPlayerIntro, style: context.appText.caption),
         SizedBox(height: spacing.lg),
         Row(
           children: [
             Expanded(
               child: Text(
                 l10n.externalPlayerDefaultPlayer,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.medium,
-                ),
+                style: context.appText.bodyMid,
               ),
             ),
             AppTextButton(
@@ -161,14 +150,7 @@ class _ExternalPlayerSettingsContentState
           children: cells,
         ),
         SizedBox(height: spacing.xl),
-        Text(
-          l10n.externalPlayerPlaybackMode,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-          ),
-        ),
+        Text(l10n.externalPlayerPlaybackMode, style: context.appText.bodyMid),
         SizedBox(height: spacing.sm),
         RadioGroup<ExternalPlaybackMode>(
           groupValue: playbackMode,
@@ -241,21 +223,14 @@ class _PlaybackModeOption extends StatelessWidget {
         ),
         title: Text(
           title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: selected ? AppTextWeight.medium : AppTextWeight.regular,
-            tone: selected ? AppTextTone.accent : AppTextTone.primary,
-          ),
+          style: selected
+              ? context.appText.body.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: context.appTextPalette.accent,
+                )
+              : context.appText.body,
         ),
-        subtitle: Text(
-          description,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        subtitle: Text(description, style: context.appText.caption),
       ),
     );
   }

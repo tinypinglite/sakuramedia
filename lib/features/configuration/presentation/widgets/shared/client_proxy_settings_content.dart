@@ -20,14 +20,7 @@ class ClientProxySettingsContent extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.clientProxyDescription,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.clientProxyDescription, style: context.appText.caption),
         SizedBox(height: spacing.lg),
         AppSettingsGroup(
           children: [

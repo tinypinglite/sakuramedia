@@ -384,11 +384,7 @@ class _MediaImportSourcePickerState
             key: const Key('media-import-picker-current-path'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ),
         if (!isMobile) ...[
@@ -480,14 +476,7 @@ class _MediaImportSourcePickerState
       child: Column(
         children: [
           if (_loadMoreError != null)
-            Text(
-              _loadMoreError!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.error,
-              ),
-            ),
+            Text(_loadMoreError!, style: context.appText.captionError),
           AppButton(
             key: const Key('media-import-picker-load-more-button'),
             label: _loadMoreError == null
@@ -531,11 +520,7 @@ class _MediaImportSourcePickerState
         SizedBox(height: context.appSpacing.xs),
         Text(
           selectedDisposition.descriptionWith(l10n: l10n),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
         if (selectedDisposition == SourceDisposition.inPlace) ...[
           SizedBox(height: context.appSpacing.md),
@@ -603,11 +588,13 @@ class _ImportEntryRow extends StatelessWidget {
                 entry.name,
                 maxLines: isMobile ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: isMobile ? AppTextSize.s14 : AppTextSize.s12,
-                  tone: muted ? AppTextTone.muted : AppTextTone.primary,
-                ),
+                style:
+                    (isMobile ? context.appText.body : context.appText.caption)
+                        .copyWith(
+                          color: muted
+                              ? context.appTextPalette.muted
+                              : context.appTextPalette.primary,
+                        ),
               ),
             ),
             if (selected)
@@ -629,11 +616,7 @@ class _ImportEntryRow extends StatelessWidget {
               SizedBox(width: spacing.sm),
               Text(
                 formatFileSize(entry.sizeBytes!),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ],
           ],

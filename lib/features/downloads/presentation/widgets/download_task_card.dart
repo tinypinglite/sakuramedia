@@ -125,12 +125,7 @@ class DownloadTaskCard extends ConsumerWidget {
               displayTitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyMid,
             ),
             SizedBox(height: context.appSpacing.sm),
             // ③ 进度条：已完成态用中性灰，避免深色进度条抢眼。
@@ -273,19 +268,10 @@ String _resolveDisplayTitle(DownloadTaskDto task) {
   return task.name.isEmpty ? task.remoteId : task.name;
 }
 
-TextStyle _statTextStyle(BuildContext context) => resolveAppTextStyle(
-  context,
-  size: AppTextSize.s12,
-  weight: AppTextWeight.regular,
-  tone: AppTextTone.muted,
-);
+TextStyle _statTextStyle(BuildContext context) => context.appText.captionMuted;
 
-TextStyle _footnoteTextStyle(BuildContext context) => resolveAppTextStyle(
-  context,
-  size: AppTextSize.s10,
-  weight: AppTextWeight.regular,
-  tone: AppTextTone.tertiary,
-);
+TextStyle _footnoteTextStyle(BuildContext context) =>
+    context.appText.micro.copyWith(color: context.appTextPalette.tertiary);
 
 Color _progressBarColor(BuildContext context, String state) {
   final palette = context.appTextPalette;

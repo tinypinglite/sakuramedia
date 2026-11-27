@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('macOS deployment target stays aligned with plugin requirements', () {
     final podfile = File('macos/Podfile').readAsStringSync();
-    final projectFile =
-        File('macos/Runner.xcodeproj/project.pbxproj').readAsStringSync();
+    final projectFile = File(
+      'macos/Runner.xcodeproj/project.pbxproj',
+    ).readAsStringSync();
 
     expect(podfile, contains("platform :osx, '12.0'"));
     expect(

@@ -62,12 +62,7 @@ class MediaTagFilterSection extends ConsumerWidget {
             Expanded(
               child: Text(
                 l10n.movieMediaTagFilterTitle,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.captionMid,
               ),
             ),
             if (mediaTagIds.isNotEmpty)
@@ -88,11 +83,7 @@ class MediaTagFilterSection extends ConsumerWidget {
               Expanded(
                 child: Text(
                   l10n.mediaTagsLoadFailedTitle,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.error,
-                  ),
+                  style: context.appText.captionError,
                 ),
               ),
               AppTextButton(
@@ -104,14 +95,7 @@ class MediaTagFilterSection extends ConsumerWidget {
             ],
           )
         else if (tags.isEmpty)
-          Text(
-            l10n.mediaTagsEmpty,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
-          )
+          Text(l10n.mediaTagsEmpty, style: context.appText.captionMuted)
         else
           Wrap(
             spacing: spacing.sm,
@@ -133,11 +117,7 @@ class MediaTagFilterSection extends ConsumerWidget {
             children: [
               Text(
                 l10n.movieMediaTagFilterSelectedCount(mediaTagIds.length),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
               const Spacer(),
               AppTagMatchModeToggle(

@@ -62,12 +62,7 @@ class _MovieSubtitleViewerContentState
           key: const Key('movie-subtitle-viewer-title'),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          style: context.appText.subtitle,
         ),
         SizedBox(height: spacing.lg),
         Expanded(child: _buildBody(context)),
@@ -106,13 +101,9 @@ class _MovieSubtitleViewerContentState
                 ? AppLocalizations.of(context).movieWidgetSubtitleContentEmpty
                 : text,
             key: const Key('movie-subtitle-viewer-text'),
-            style:
-                resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.primary,
-                ).copyWith(
+            style: context.appText.caption
+                .copyWith(color: context.appTextPalette.primary)
+                .copyWith(
                   fontFamilyFallback: kAppMonospaceFontFallback,
                   height: 1.5,
                 ),

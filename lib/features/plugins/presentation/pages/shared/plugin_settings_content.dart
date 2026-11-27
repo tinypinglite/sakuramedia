@@ -242,21 +242,12 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
           children: [
             Text(
               AppLocalizations.of(context).pluginSettingsTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s16,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.subtitle,
             ),
             SizedBox(height: spacing.xs),
             Text(
               '${widget.plugin.displayName} · ${widget.plugin.pluginId}',
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
             ),
             SizedBox(height: spacing.lg),
             _buildMobileBody(context),
@@ -275,21 +266,12 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
         children: [
           Text(
             AppLocalizations.of(context).pluginSettingsTitle,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.subtitle,
           ),
           SizedBox(height: spacing.xs),
           Text(
             '${widget.plugin.displayName} · ${widget.plugin.pluginId}',
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
       ),
@@ -435,10 +417,9 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
             minLines: 14,
             maxLines: 14,
             enabled: !_saving,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-            ).copyWith(fontFamilyFallback: kAppMonospaceFontFallback),
+            style: context.appText.body.copyWith(
+              fontFamilyFallback: kAppMonospaceFontFallback,
+            ),
             validator: _validateJson,
           ),
         SizedBox(height: spacing.sm),

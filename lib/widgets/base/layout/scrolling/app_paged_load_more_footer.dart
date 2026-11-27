@@ -66,15 +66,7 @@ class AppPagedLoadMoreFooter extends StatelessWidget {
               ),
               SizedBox(width: spacing.sm),
               Flexible(
-                child: Text(
-                  errorMessage!,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
-                ),
+                child: Text(errorMessage!, style: context.appText.caption),
               ),
               SizedBox(width: spacing.sm),
               AppTextButton(

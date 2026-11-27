@@ -46,15 +46,7 @@ class CollectionHintBox extends StatelessWidget {
               onRetry: onRetry,
               retryKey: retryKey,
             )
-          : Text(
-              message,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+          : Text(message, style: context.appText.caption),
     );
   }
 }

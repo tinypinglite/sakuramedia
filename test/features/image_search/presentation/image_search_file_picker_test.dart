@@ -143,7 +143,15 @@ void main() {
 
     expect(
       recordingFilePicker.pickFileAllowedExtensions,
-      containsAll(<String>['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic', 'heif']),
+      containsAll(<String>[
+        'jpg',
+        'jpeg',
+        'png',
+        'gif',
+        'webp',
+        'heic',
+        'heif',
+      ]),
     );
   });
 

@@ -65,17 +65,7 @@ class ClipSelectionStatusBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              hint,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            ),
-          ),
+          Expanded(child: Text(hint, style: context.appText.caption)),
           if (hasSelection) ...[
             AppTextButton(
               key: Key('$keyPrefix-clip-clear'),

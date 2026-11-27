@@ -50,11 +50,9 @@ class _MovieRankingChip extends StatelessWidget {
         children: <Widget>[
           Text(
             '#${ranking.rank}',
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.warning,
+            style: context.appText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.appTextPalette.warning,
             ),
           ),
           if (label.isNotEmpty) ...[
@@ -64,11 +62,7 @@ class _MovieRankingChip extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.warning,
-                ),
+                style: context.appText.captionWarning,
               ),
             ),
           ],

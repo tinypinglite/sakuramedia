@@ -159,12 +159,7 @@ class DuplicateMediaSection extends HookConsumerWidget {
                     item.displayHeading(l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.medium,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.captionMid,
                   ),
               if (headingDiffers && showCollections)
                 SizedBox(width: spacing.sm),

@@ -145,15 +145,7 @@ class _CollectionListContentState<T>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          widget.title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(widget.title, style: context.appText.title),
         SizedBox(height: spacing.sm),
         AppGlassListHeader(
           leading: SizedBox(

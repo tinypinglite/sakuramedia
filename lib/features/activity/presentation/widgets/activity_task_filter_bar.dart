@@ -221,15 +221,7 @@ class _MobileTaskFilterSections extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.activityTaskFilterTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.activityTaskFilterTitle, style: context.appText.title),
         SizedBox(height: context.appSpacing.lg),
         AppFilterChoiceSection<String?>(
           title: l10n.activityTaskStateLabel,

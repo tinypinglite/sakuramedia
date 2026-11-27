@@ -63,14 +63,7 @@ class _MediaTagRetagCardState extends ConsumerState<MediaTagRetagCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.mediaTagsRetagDescription,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(l10n.mediaTagsRetagDescription, style: context.appText.caption),
           SizedBox(height: spacing.md),
           AppButton(
             key: const Key('media-tag-retag-submit'),

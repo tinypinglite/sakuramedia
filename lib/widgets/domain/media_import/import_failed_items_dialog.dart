@@ -103,23 +103,10 @@ class _ImportFailedItemsDialogBodyState
       children: [
         Text(
           AppLocalizations.of(context).widgetMediaImportFailedSkippedTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          style: context.appText.title,
         ),
         SizedBox(height: context.appSpacing.xs),
-        Text(
-          _subtitle(itemsAsync.value),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(_subtitle(itemsAsync.value), style: context.appText.captionMuted),
         SizedBox(height: context.appSpacing.lg),
         Expanded(child: _buildContent(itemsAsync)),
       ],
@@ -139,8 +126,7 @@ class _ImportFailedItemsDialogBodyState
     final parts = <String>[
       if (pendingFailures > 0)
         l10n.widgetMediaImportSubtitlePendingFailures(pendingFailures),
-      if (skippedCount > 0)
-        l10n.widgetMediaImportSubtitleSkipped(skippedCount),
+      if (skippedCount > 0) l10n.widgetMediaImportSubtitleSkipped(skippedCount),
     ];
     if (parts.isEmpty) {
       return l10n.widgetMediaImportSubtitleAllProcessed(widget.taskName);
@@ -181,9 +167,7 @@ class _ImportFailedItemsDialogBodyState
                 SizedBox(height: context.appSpacing.xl),
               if (skipped.isNotEmpty)
                 AppSettingsGroup(
-                  header: AppLocalizations.of(
-                    context,
-                  ).widgetMediaImportSkipped,
+                  header: AppLocalizations.of(context).widgetMediaImportSkipped,
                   children: [
                     for (final item in skipped) _FailedItemRow(item: item),
                   ],
@@ -278,12 +262,7 @@ class _FailedItemRow extends StatelessWidget {
               l10n.widgetMediaImportRetryFailed(lastRetryError),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.error,
-              ),
+              style: context.appText.captionError,
             ),
           ),
       ],

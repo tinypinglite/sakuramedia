@@ -191,12 +191,7 @@ class MovieInteractionRangeFilterSectionGroup extends ConsumerWidget {
               Text(
                 l10n.widgetMovieFilterInteractionTitle,
                 key: const Key('movie-filter-interaction-group-title'),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.captionMid,
               ),
               if (!filter.isDefault)
                 AppTextButton(
@@ -275,15 +270,7 @@ class MovieInteractionRangeFilterSectionGroup extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          message,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(message, style: context.appText.captionMuted),
         if (onRetry != null) ...[
           SizedBox(width: context.appSpacing.sm),
           AppTextButton(
@@ -464,11 +451,7 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
 
     final gap = context.appSpacing.sm;
     final horizontalPadding = context.appSpacing.md * 2 + 2;
-    final labelStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      tone: AppTextTone.muted,
-    );
+    final labelStyle = context.appText.captionMuted;
     final textScaler = MediaQuery.textScalerOf(context);
     final textDirection = Directionality.of(context);
     var visibleCount = 0;
@@ -510,12 +493,7 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
       children: [
         Text(
           l10n.widgetMovieFilterYearTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.captionMid,
         ),
         SizedBox(height: context.appSpacing.sm),
         if (widget.isLoading)
@@ -538,15 +516,7 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                widget.errorMessage!,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.muted,
-                ),
-              ),
+              Text(widget.errorMessage!, style: context.appText.captionMuted),
               SizedBox(width: context.appSpacing.sm),
               AppTextButton(
                 label: l10n.commonRetry,

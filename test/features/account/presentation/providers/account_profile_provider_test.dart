@@ -150,48 +150,50 @@ void main() {
     expect(bundle.adapter.hitCount('PATCH', '/account'), 0);
   });
 
-  test('saveUsername stays single-flight while request is in progress',
-      () async {
-    _enqueueAccount(bundle, username: 'account');
-    final completer = Completer<ResponseBody>();
-    bundle.adapter.enqueueResponder(
-      method: 'PATCH',
-      path: '/account',
-      responder: (_, __) => completer.future,
-    );
+  test(
+    'saveUsername stays single-flight while request is in progress',
+    () async {
+      _enqueueAccount(bundle, username: 'account');
+      final completer = Completer<ResponseBody>();
+      bundle.adapter.enqueueResponder(
+        method: 'PATCH',
+        path: '/account',
+        responder: (_, __) => completer.future,
+      );
 
-    await _pumpUntilAccountLoaded();
-    final firstSave = container
-        .read(accountProfileProvider.notifier)
-        .saveUsername('renamed');
-    await _waitForPatchRequest(bundle);
-    final secondSave = await container
-        .read(accountProfileProvider.notifier)
-        .saveUsername('renamed-again');
+      await _pumpUntilAccountLoaded();
+      final firstSave = container
+          .read(accountProfileProvider.notifier)
+          .saveUsername('renamed');
+      await _waitForPatchRequest(bundle);
+      final secondSave = await container
+          .read(accountProfileProvider.notifier)
+          .saveUsername('renamed-again');
 
-    expect(secondSave, isFalse);
-    expect(bundle.adapter.hitCount('PATCH', '/account'), 1);
+      expect(secondSave, isFalse);
+      expect(bundle.adapter.hitCount('PATCH', '/account'), 1);
 
-    completer.complete(
-      ResponseBody.fromString(
-        jsonEncode(<String, dynamic>{
-          'username': 'renamed',
-          'created_at': '2026-03-08T09:00:00Z',
-          'last_login_at': '2026-03-08T10:00:00Z',
-        }),
-        200,
-        headers: const <String, List<String>>{
-          Headers.contentTypeHeader: <String>[Headers.jsonContentType],
-        },
-      ),
-    );
+      completer.complete(
+        ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{
+            'username': 'renamed',
+            'created_at': '2026-03-08T09:00:00Z',
+            'last_login_at': '2026-03-08T10:00:00Z',
+          }),
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        ),
+      );
 
-    expect(await firstSave, isTrue);
-    expect(
-      container.read(accountProfileProvider).account?.username,
-      'renamed',
-    );
-  });
+      expect(await firstSave, isTrue);
+      expect(
+        container.read(accountProfileProvider).account?.username,
+        'renamed',
+      );
+    },
+  );
 
   test('登出失效：换账号后重新拉取新账号资料', () async {
     _enqueueAccount(bundle, username: 'first-account');

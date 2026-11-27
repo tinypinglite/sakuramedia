@@ -105,22 +105,21 @@ void main() {
         'page': page,
         'page_size': 2,
         'total': total,
-        'items':
-            ids
-                .map(
-                  (id) => <String, dynamic>{
-                    'position': id,
-                    'video': <String, dynamic>{
-                      'id': id,
-                      'title': '片$id',
-                      'media_count': 1,
-                      'can_play': true,
-                      'created_at': '2026-01-02T03:04:05',
-                      'updated_at': '2026-01-02T03:04:05',
-                    },
-                  },
-                )
-                .toList(),
+        'items': ids
+            .map(
+              (id) => <String, dynamic>{
+                'position': id,
+                'video': <String, dynamic>{
+                  'id': id,
+                  'title': '片$id',
+                  'media_count': 1,
+                  'can_play': true,
+                  'created_at': '2026-01-02T03:04:05',
+                  'updated_at': '2026-01-02T03:04:05',
+                },
+              },
+            )
+            .toList(),
       };
     }
 
@@ -159,10 +158,7 @@ void main() {
     );
 
     expect(adapter.requests.single.method, 'PUT');
-    expect(
-      adapter.requests.single.uri.path,
-      '/video-collections/3/videos/101',
-    );
+    expect(adapter.requests.single.uri.path, '/video-collections/3/videos/101');
   });
 
   test('removeVideoFromCollection 按视频 id 移出合集', () async {
@@ -178,9 +174,6 @@ void main() {
     );
 
     expect(adapter.requests.single.method, 'DELETE');
-    expect(
-      adapter.requests.single.uri.path,
-      '/video-collections/3/videos/101',
-    );
+    expect(adapter.requests.single.uri.path, '/video-collections/3/videos/101');
   });
 }

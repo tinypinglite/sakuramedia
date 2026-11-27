@@ -23,10 +23,7 @@ void main() {
         .withRange(MovieInteractionMetric.heat, min: 1000, max: 5000)
         .addQueryParameters(parameters);
 
-    expect(parameters, <String, dynamic>{
-      'heat_min': 1000,
-      'heat_max': 5000,
-    });
+    expect(parameters, <String, dynamic>{'heat_min': 1000, 'heat_max': 5000});
   });
 
   test('matches 按热度范围比较', () {

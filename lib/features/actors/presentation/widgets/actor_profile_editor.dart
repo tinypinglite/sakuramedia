@@ -119,11 +119,7 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           Text(
             _errorMessage!,
             key: const Key('actor-profile-editor-error'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
+            style: context.appText.captionError,
           ),
           SizedBox(height: spacing.md),
         ],
@@ -257,15 +253,7 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(title, style: context.appText.bodyMid),
         SizedBox(height: spacing.md),
         child,
       ],
@@ -314,20 +302,12 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
                 children: [
                   Text(
                     l10n.actorProfileCurrentAvatar,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      tone: AppTextTone.primary,
-                    ),
+                    style: context.appText.body,
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
                     l10n.actorProfileImageFormatHint,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                 ],
               ),

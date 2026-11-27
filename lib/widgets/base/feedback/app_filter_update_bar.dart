@@ -57,7 +57,7 @@ class AppFilterUpdateBar extends StatelessWidget {
           Icon(
             Icons.sync_problem_rounded,
             size: context.appComponentTokens.iconSizeXs,
-            color: resolveAppTextToneColor(context, AppTextTone.error),
+            color: context.appTextPalette.colorFor(AppTextTone.error),
           ),
           SizedBox(width: spacing.sm),
           Expanded(
@@ -67,11 +67,7 @@ class AppFilterUpdateBar extends StatelessWidget {
               children: [
                 Text(
                   l10n.baseFilterUpdateStale,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.error,
-                  ),
+                  style: context.appText.captionError,
                 ),
                 if (detail != null && detail.isNotEmpty) ...[
                   SizedBox(height: spacing.xs),
@@ -80,11 +76,7 @@ class AppFilterUpdateBar extends StatelessWidget {
                     key: const Key('app-filter-update-error-detail'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                 ],
               ],

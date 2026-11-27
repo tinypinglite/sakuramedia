@@ -81,23 +81,10 @@ class _MediaTransferResultDialogBodyState
           children: [
             Text(
               AppLocalizations.of(context).widgetMediaTransferResultTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s18,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.title,
             ),
             SizedBox(height: context.appSpacing.xs),
-            Text(
-              _subtitle(files),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            Text(_subtitle(files), style: context.appText.captionMuted),
             SizedBox(height: context.appSpacing.lg),
             Expanded(child: _buildContent(snapshot)),
           ],
@@ -178,15 +165,7 @@ class _MediaTransferResultDialogBodyState
               context.appSpacing.xs,
               context.appSpacing.sm,
             ),
-            child: Text(
-              entry.title!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            child: Text(entry.title!, style: context.appText.captionMuted),
           );
         }
         final next = index + 1 < entries.length ? entries[index + 1] : null;
@@ -248,12 +227,7 @@ class _MediaTransferFileRow extends StatelessWidget {
                       fileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.primary,
-                      ),
+                      style: context.appText.body,
                     ),
                     if (subtitle != null) ...[
                       SizedBox(height: context.appSpacing.xs),
@@ -261,12 +235,7 @@ class _MediaTransferFileRow extends StatelessWidget {
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          weight: AppTextWeight.regular,
-                          tone: AppTextTone.muted,
-                        ),
+                        style: context.appText.captionMuted,
                       ),
                     ],
                   ],

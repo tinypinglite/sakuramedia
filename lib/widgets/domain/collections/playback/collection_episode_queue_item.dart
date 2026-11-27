@@ -83,16 +83,12 @@ class CollectionEpisodeQueueItem extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        weight: isCurrent
-                            ? AppTextWeight.semibold
-                            : AppTextWeight.regular,
-                        tone: isCurrent
-                            ? AppTextTone.primary
-                            : AppTextTone.secondary,
-                      ),
+                      style: isCurrent
+                          ? context.appText.caption.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: context.appTextPalette.primary,
+                            )
+                          : context.appText.caption,
                     ),
                     SizedBox(height: spacing.xs),
                     Row(
@@ -108,11 +104,8 @@ class CollectionEpisodeQueueItem extends StatelessWidget {
                         Flexible(
                           child: Text(
                             subtitle,
-                            style: resolveAppTextStyle(
-                              context,
-                              size: AppTextSize.s12,
-                              weight: AppTextWeight.regular,
-                              tone: AppTextTone.tertiary,
+                            style: context.appText.caption.copyWith(
+                              color: context.appTextPalette.tertiary,
                             ),
                           ),
                         ),

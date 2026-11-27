@@ -14,10 +14,7 @@ String formatMediaTimecode(int seconds) {
 /// 以当前语言的「X时Y分Z秒」形式描述时长，用于切片标题等可读场景。
 ///
 /// 例（中文）：228 秒 → `3分48秒`；3661 秒 → `1时1分1秒`；45 秒 → `45秒`。
-String formatMediaDurationLabel(
-  int seconds, {
-  required AppLocalizations l10n,
-}) {
+String formatMediaDurationLabel(int seconds, {required AppLocalizations l10n}) {
   final safeSeconds = seconds < 0 ? 0 : seconds;
   final duration = Duration(seconds: safeSeconds);
   final hours = duration.inHours;

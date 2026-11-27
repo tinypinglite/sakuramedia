@@ -78,12 +78,9 @@ class _RailItem extends StatelessWidget {
     final spacing = context.appSpacing;
     final primary = Theme.of(context).colorScheme.primary;
 
-    final labelStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s14,
-      weight: selected ? AppTextWeight.medium : AppTextWeight.regular,
-      tone: selected ? AppTextTone.primary : AppTextTone.secondary,
-    ).copyWith(color: selected ? primary : null);
+    final labelStyle = selected
+        ? context.appText.bodyMid
+        : context.appText.bodySoft.copyWith(color: primary);
     final iconColor = selected ? primary : context.appTextPalette.muted;
 
     return AppInteractiveSurface(

@@ -232,14 +232,7 @@ class _SectionHint extends StatelessWidget {
           size: context.appComponentTokens.iconSizeXs,
           color: context.appTextPalette.muted,
         ),
-        Text(
-          text,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(text, style: context.appText.captionMuted),
       ],
     );
   }
@@ -287,11 +280,7 @@ class _AddActorTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ),
       ],

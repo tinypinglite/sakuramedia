@@ -128,24 +128,14 @@ class _ImportMetadataMatchViewState
                 children: [
                   Text(
                     l10n.widgetMediaImportManualMatchTitle,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s16,
-                      weight: AppTextWeight.semibold,
-                      tone: AppTextTone.primary,
-                    ),
+                    style: context.appText.subtitle,
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
                     widget.item.fileName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ],
               ),
@@ -199,15 +189,7 @@ class _ImportMetadataMatchViewState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              matchState.errorMessage!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text(matchState.errorMessage!, style: context.appText.bodySoft),
             SizedBox(height: context.appSpacing.md),
             AppButton(
               key: const Key('import-metadata-search-retry'),
@@ -323,24 +305,14 @@ class _MetadataCandidateCard extends StatelessWidget {
             candidate.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.body,
           ),
           SizedBox(height: context.appSpacing.xs),
           Text(
             metaParts.join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
           SizedBox(height: context.appSpacing.sm),
           Align(

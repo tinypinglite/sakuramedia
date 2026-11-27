@@ -244,34 +244,13 @@ class _CollectionEditorDialogState<T>
     final copy = _config.copy;
     switch (_config.headerStyle) {
       case CollectionEditorHeaderStyle.plain:
-        return Text(
-          copy.title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        );
+        return Text(copy.title, style: context.appText.bodySoft);
       case CollectionEditorHeaderStyle.strong:
-        return Text(
-          copy.title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        );
+        return Text(copy.title, style: context.appText.subtitle);
       case CollectionEditorHeaderStyle.edit:
         return Text(
           copy.title,
-          style: resolveAppTextStyle(
-            context,
-            size: _isDrawer ? AppTextSize.s16 : AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          style: _isDrawer ? context.appText.subtitle : context.appText.title,
         );
     }
   }

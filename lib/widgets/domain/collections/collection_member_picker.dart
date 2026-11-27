@@ -362,11 +362,7 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
               header: Text(
                 countLabel,
                 key: pickerKey('count'),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
               children: [
                 for (final item in pickerItems)

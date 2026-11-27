@@ -94,8 +94,10 @@ class _CastRemoteProgressBarState extends State<CastRemoteProgressBar> {
           behavior: HitTestBehavior.opaque,
           onTapUp: enabled
               ? (details) {
-                  final tapFraction = (details.localPosition.dx / width)
-                      .clamp(0.0, 1.0);
+                  final tapFraction = (details.localPosition.dx / width).clamp(
+                    0.0,
+                    1.0,
+                  );
                   widget.onSeek(_fractionToTarget(tapFraction));
                 }
               : null,

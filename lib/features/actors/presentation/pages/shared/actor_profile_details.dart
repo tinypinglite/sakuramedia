@@ -76,22 +76,11 @@ class _ActorProfileDetailsState extends State<ActorProfileDetails> {
             Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(
-                    text: '$label  ',
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s10,
-                      tone: AppTextTone.muted,
-                    ),
-                  ),
+                  TextSpan(text: '$label  ', style: context.appText.micro),
                   TextSpan(text: value),
                 ],
               ),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s10,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.microSoft,
             ),
         ],
       ),

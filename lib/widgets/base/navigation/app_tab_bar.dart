@@ -75,16 +75,8 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
           labelPadding: EdgeInsets.only(
             right: navigationTokens.desktopTabLabelTrailingPadding,
           ),
-          labelStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.primary,
-          ),
-          unselectedLabelStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.secondary,
-          ),
+          labelStyle: context.appText.body,
+          unselectedLabelStyle: context.appText.bodySoft,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           dividerColor: colors.divider,
@@ -95,16 +87,8 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
         return _AppTabBarStyleSpec(
           visualTabHeight: navigationTokens.compactTabHeight,
           labelPadding: EdgeInsets.only(right: context.appSpacing.sm),
-          labelStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.primary,
-          ),
-          unselectedLabelStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.muted,
-          ),
+          labelStyle: context.appText.body,
+          unselectedLabelStyle: context.appText.bodyMuted,
           isScrollable: true,
           tabAlignment: TabAlignment.start,
           dividerColor: Colors.transparent,
@@ -116,16 +100,10 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
           dividerHeight: 0,
           visualTabHeight: navigationTokens.mobileTopTabHeight,
           labelPadding: EdgeInsets.only(right: context.appSpacing.md),
-          labelStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            tone: AppTextTone.primary,
-            weight: AppTextWeight.medium,
-          ),
-          unselectedLabelStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            tone: AppTextTone.muted,
+          labelStyle: context.appText.subtitleMid,
+          unselectedLabelStyle: context.appText.subtitle.copyWith(
+            fontWeight: FontWeight.w400,
+            color: context.appTextPalette.muted,
           ),
           isScrollable: true,
           tabAlignment: TabAlignment.center,

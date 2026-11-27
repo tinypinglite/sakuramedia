@@ -66,12 +66,7 @@ class WatchTrendCard extends StatelessWidget {
       padding: embedded ? EdgeInsets.zero : null,
       backgroundColor: embedded ? Colors.transparent : null,
       borderColor: embedded ? Colors.transparent : null,
-      titleStyle: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s16,
-        weight: AppTextWeight.semibold,
-        tone: AppTextTone.primary,
-      ),
+      titleStyle: context.appText.subtitle,
       headerLeading: const OverviewCardIcon(icon: Icons.insights_rounded),
       headerTrailing: compactSelector ? null : selector,
       headerBottomSpacing: context.appSpacing.lg,
@@ -135,12 +130,7 @@ class WatchTrendCard extends StatelessWidget {
             key: const Key('overview-watch-trend-summary'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
           SizedBox(height: context.appSpacing.lg),
           SizedBox(
@@ -167,12 +157,7 @@ class WatchTrendCard extends StatelessWidget {
                 : Center(
                     child: Text(
                       l10n.overviewNoWatchHistoryInRange,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ),
           ),
@@ -251,12 +236,7 @@ class _TrendValueAxis extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s10,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final style = context.appText.micro;
     return SizedBox(
       width: width,
       child: Stack(
@@ -388,12 +368,7 @@ class _TrendAxisLabels extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final labelStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s10,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final labelStyle = context.appText.micro;
     return Row(
       children: <Widget>[
         Text(_formatPeriod(buckets.first.period), style: labelStyle),

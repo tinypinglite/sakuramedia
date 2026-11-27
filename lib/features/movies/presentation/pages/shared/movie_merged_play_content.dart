@@ -373,10 +373,8 @@ class _MovieMergedPlayContentState extends ConsumerState<MovieMergedPlayContent>
                     '${widget.movieNumber} · ${_medias[player!.state.playlist.index].fileName}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      tone: AppTextTone.onMedia,
+                    style: context.appText.body.copyWith(
+                      color: context.appTextPalette.onMedia,
                     ),
                   ),
                 ),

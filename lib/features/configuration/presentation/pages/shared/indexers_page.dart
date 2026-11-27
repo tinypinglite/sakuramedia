@@ -318,11 +318,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
             Expanded(
               child: Text(
                 l10n.indexerListTitle,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ),
             AppButton(
@@ -341,11 +337,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
           SizedBox(height: spacing.sm),
           Text(
             l10n.indexerCreateDownloaderHint,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
         SizedBox(height: spacing.md),
@@ -673,12 +665,7 @@ class _IndexerEntryCard extends StatelessWidget {
                         entry.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          weight: AppTextWeight.medium,
-                          tone: AppTextTone.primary,
-                        ),
+                        style: context.appText.bodyMid,
                       ),
                     ),
                     SizedBox(width: spacing.sm),
@@ -690,11 +677,7 @@ class _IndexerEntryCard extends StatelessWidget {
                   entry.url,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
                 SizedBox(height: spacing.xs),
                 Text(
@@ -705,22 +688,14 @@ class _IndexerEntryCard extends StatelessWidget {
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
                 SizedBox(height: spacing.xs),
                 Text(
                   l10n.indexerDownloaderLine(entry.downloadClientNames),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ],
             ),
@@ -758,26 +733,11 @@ class _MobileIndexerCard extends StatelessWidget {
       outerKey: Key('mobile-indexer-card-${entry.id}'),
       bodyKey: Key('mobile-indexer-card-body-${entry.id}'),
       leading: IndexerSourceAvatar(kind: entry.kind),
-      title: Text(
-        entry.name,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.semibold,
-          tone: AppTextTone.primary,
-        ),
-      ),
+      title: Text(entry.name, style: context.appText.bodyBold),
       titleTrailing: IndexerKindBadge(kind: entry.kind),
       body: [
         SizedBox(height: spacing.xs),
-        Text(
-          entry.url,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(entry.url, style: context.appText.caption),
         SizedBox(height: spacing.sm),
         Text(
           l10n.indexerApiKeyLine(
@@ -785,11 +745,7 @@ class _MobileIndexerCard extends StatelessWidget {
                 ? l10n.indexerConfigured
                 : l10n.indexerNotConfigured,
           ),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
         SizedBox(height: spacing.sm),
         Text(
@@ -798,11 +754,7 @@ class _MobileIndexerCard extends StatelessWidget {
                 ? l10n.indexerNotMatched
                 : entry.downloadClientNames,
           ),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
         if (hasInvalidBinding) ...[
           SizedBox(height: spacing.sm),
@@ -816,10 +768,8 @@ class _MobileIndexerCard extends StatelessWidget {
             ),
             child: Text(
               l10n.indexerBoundDownloaderInvalid,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.primary,
+              style: context.appText.caption.copyWith(
+                color: context.appTextPalette.primary,
               ),
             ),
           ),
@@ -872,14 +822,7 @@ class _IndexerEmptyState extends StatelessWidget {
             color: context.appTextPalette.muted,
           ),
           SizedBox(height: context.appSpacing.sm),
-          Text(
-            message,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(message, style: context.appText.bodySoft),
         ],
       ),
     );
@@ -930,24 +873,9 @@ class _MobileIndexerDetailDrawer extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        entry.name,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s16,
-                          weight: AppTextWeight.semibold,
-                          tone: AppTextTone.primary,
-                        ),
-                      ),
+                      Text(entry.name, style: context.appText.subtitle),
                       SizedBox(height: spacing.xs),
-                      Text(
-                        entry.url,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.secondary,
-                        ),
-                      ),
+                      Text(entry.url, style: context.appText.caption),
                     ],
                   ),
                 ),
@@ -984,10 +912,8 @@ class _MobileIndexerDetailDrawer extends StatelessWidget {
                 ),
                 child: Text(
                   l10n.indexerBoundDownloaderInvalid,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.primary,
+                  style: context.appText.caption.copyWith(
+                    color: context.appTextPalette.primary,
                   ),
                 ),
               ),

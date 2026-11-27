@@ -17,7 +17,7 @@ class MediaActionPreviewHeader extends StatelessWidget {
     this.titleKey,
     this.playButtonKey,
     this.coverKey,
-    this.titleSize = AppTextSize.s16,
+    this.titleStyle,
     this.titleMaxLines = 2,
     this.rightPadding = 0,
   });
@@ -31,7 +31,7 @@ class MediaActionPreviewHeader extends StatelessWidget {
   final Key? titleKey;
   final Key? playButtonKey;
   final Key? coverKey;
-  final AppTextSize titleSize;
+  final TextStyle? titleStyle;
   final int titleMaxLines;
   final double rightPadding;
 
@@ -86,12 +86,7 @@ class MediaActionPreviewHeader extends StatelessWidget {
                 key: titleKey,
                 maxLines: titleMaxLines,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: titleSize,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: titleStyle ?? context.appText.subtitle,
               ),
               if (sub != null && sub.isNotEmpty) ...[
                 SizedBox(height: spacing.xs),
@@ -99,12 +94,7 @@ class MediaActionPreviewHeader extends StatelessWidget {
                   sub,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
               ],
             ],

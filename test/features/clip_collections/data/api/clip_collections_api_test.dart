@@ -77,10 +77,7 @@ void main() {
     expect(collections.first.id, 7);
     expect(collections.first.name, '精选合集');
     expect(collections.first.clipCount, 3);
-    expect(
-      collections.first.coverImage?.origin,
-      '/clips/cover-large.webp',
-    );
+    expect(collections.first.coverImage?.origin, '/clips/cover-large.webp');
   });
 
   test('createCollection posts trimmed name and description', () async {

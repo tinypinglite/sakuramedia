@@ -301,11 +301,7 @@ class _MediaListItemBody extends StatelessWidget {
             subtitle,
             maxLines: mobile ? 1 : 2,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ],
         SizedBox(height: spacing.sm),
@@ -317,11 +313,7 @@ class _MediaListItemBody extends StatelessWidget {
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
         if (technicalLabel != null) ...[
           SizedBox(height: spacing.xs),
@@ -330,11 +322,7 @@ class _MediaListItemBody extends StatelessWidget {
             key: Key('$keyPrefix-row-tech-${item.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
         if (statusMessage != null) ...[
@@ -344,11 +332,7 @@ class _MediaListItemBody extends StatelessWidget {
             key: Key('$keyPrefix-reason-${item.id}'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
+            style: context.appText.captionError,
           ),
         ],
         if (item.isJav &&
@@ -425,12 +409,7 @@ class _MediaListItemHeading extends StatelessWidget {
             key: Key('$keyPrefix-row-heading-${item.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.subtitle,
           ),
         ),
         // JAV 是绝大多数，徽标只在「视频归属」这类非默认情况出现；

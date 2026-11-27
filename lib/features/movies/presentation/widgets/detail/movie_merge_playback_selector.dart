@@ -94,23 +94,9 @@ class _MovieMergePlaybackSelectorState
       mainAxisSize: MainAxisSize.max,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.moviePageMergedPlayback,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s20,
-            weight: AppTextWeight.semibold,
-          ),
-        ),
+        Text(l10n.moviePageMergedPlayback, style: context.appText.headline),
         SizedBox(height: context.appSpacing.xs),
-        Text(
-          widget.modeDescription,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(widget.modeDescription, style: context.appText.caption),
         SizedBox(height: context.appSpacing.lg),
         Expanded(
           child: AppBottomDrawerScrollRegion(
@@ -325,22 +311,14 @@ class _LibraryGroupCard extends StatelessWidget {
                           libraryName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s14,
-                            weight: AppTextWeight.semibold,
-                          ),
+                          style: context.appText.bodyBold,
                         ),
                         SizedBox(height: context.appSpacing.xs / 2),
                         Text(
                           hint,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            tone: AppTextTone.muted,
-                          ),
+                          style: context.appText.captionMuted,
                         ),
                       ],
                     ),
@@ -443,11 +421,7 @@ class _MediaSelectionRow extends StatelessWidget {
                           media.fileName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s14,
-                            weight: AppTextWeight.medium,
-                          ),
+                          style: context.appText.bodyMid,
                         ),
                       ),
                       if (selected) ...[
@@ -477,11 +451,7 @@ class _MediaSelectionRow extends StatelessWidget {
                       technicalSummary,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ],
                 ],
@@ -548,22 +518,14 @@ class _SelectionFooter extends StatelessWidget {
                             selected.length,
                             selectedLibraryName,
                           ),
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      weight: AppTextWeight.medium,
-                    ),
+                    style: context.appText.bodyMid,
                   ),
                   if (selected.isNotEmpty) ...[
                     SizedBox(height: spacing.xs),
                     Text(
                       '${l10n.movieMergePlaybackOrderHint} · '
                       '${l10n.movieMergePlaybackSameLibraryHint}',
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ],
                 ],

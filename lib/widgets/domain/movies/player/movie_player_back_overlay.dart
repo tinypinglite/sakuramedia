@@ -137,11 +137,13 @@ class MoviePlayerCurrentNumberBadge extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 resolvedMovieNumber,
-                style: resolveAppTextStyle(
-                  context,
-                  size: compact ? AppTextSize.s12 : AppTextSize.s14,
-                  tone: AppTextTone.onMedia,
-                ),
+                style: compact
+                    ? context.appText.caption.copyWith(
+                        color: context.appTextPalette.onMedia,
+                      )
+                    : context.appText.body.copyWith(
+                        color: context.appTextPalette.onMedia,
+                      ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,

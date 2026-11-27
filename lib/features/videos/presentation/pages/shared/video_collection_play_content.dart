@@ -714,10 +714,8 @@ class _VideoCollectionPlayContentState
                 _currentVideoTitle(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  tone: AppTextTone.onMedia,
+                style: context.appText.body.copyWith(
+                  color: context.appTextPalette.onMedia,
                 ),
               ),
             ),

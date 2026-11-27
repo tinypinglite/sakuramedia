@@ -131,11 +131,7 @@ class _DownloadSelectionIndexerPickerState
             Expanded(
               child: Text(
                 l10n.commonSelectedCount(_selected.length),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ),
             AppPickerIosActionButton(

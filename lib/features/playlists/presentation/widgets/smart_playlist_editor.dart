@@ -277,11 +277,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           Text(
             _errorMessage!,
             key: const Key('smart-playlist-editor-error'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
+            style: context.appText.captionError,
           ),
           SizedBox(height: spacing.md),
         ],
@@ -525,11 +521,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             SizedBox(height: spacing.xs),
             Text(
               l10n.smartPlaylistResolutionRequiresPlayable,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.captionMuted,
             ),
           ],
         ],
@@ -766,14 +758,6 @@ class _RowLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.medium,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    return Text(label, style: context.appText.captionMid);
   }
 }

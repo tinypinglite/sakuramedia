@@ -48,7 +48,7 @@ class AppPickerHeader extends StatelessWidget {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
     final accent = Theme.of(context).colorScheme.primary;
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     final effectiveSearchController = searchController;
     final hasNavRow = title != null || onDone != null;
     Widget navAction({
@@ -65,12 +65,10 @@ class AppPickerHeader extends StatelessWidget {
         child: Text(
           label,
           maxLines: 1,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.primary,
-          ).copyWith(fontFamily: fontFamily, color: accent),
+          style: context.appText.subtitleMid.copyWith(
+            fontFamily: fontFamily,
+            color: accent,
+          ),
         ),
       );
     }
@@ -94,12 +92,9 @@ class AppPickerHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s16,
-                        weight: AppTextWeight.semibold,
-                        tone: AppTextTone.primary,
-                      ).copyWith(fontFamily: fontFamily),
+                      style: context.appText.subtitle.copyWith(
+                        fontFamily: fontFamily,
+                      ),
                     ),
                   ),
                 if (onDone != null)
@@ -120,12 +115,9 @@ class AppPickerHeader extends StatelessWidget {
             description!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ).copyWith(fontFamily: fontFamily),
+            style: context.appText.captionMuted.copyWith(
+              fontFamily: fontFamily,
+            ),
           ),
         ],
         if (effectiveSearchController != null) ...[

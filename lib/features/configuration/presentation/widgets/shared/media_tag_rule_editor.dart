@@ -157,12 +157,7 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
         children: [
           Text(
             _isEditing ? l10n.mediaTagsEditTitle : l10n.mediaTagsAdd,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s18,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.title,
           ),
           SizedBox(height: spacing.lg),
           Expanded(
@@ -216,20 +211,12 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
                           children: [
                             Text(
                               l10n.mediaTagsEnabledLabel,
-                              style: resolveAppTextStyle(
-                                context,
-                                size: AppTextSize.s14,
-                                tone: AppTextTone.primary,
-                              ),
+                              style: context.appText.body,
                             ),
                             SizedBox(height: spacing.xs),
                             Text(
                               l10n.mediaTagsEnabledDescription,
-                              style: resolveAppTextStyle(
-                                context,
-                                size: AppTextSize.s12,
-                                tone: AppTextTone.muted,
-                              ),
+                              style: context.appText.captionMuted,
                             ),
                           ],
                         ),

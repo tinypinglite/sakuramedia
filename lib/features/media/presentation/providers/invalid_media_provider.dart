@@ -99,9 +99,6 @@ class InvalidMedia extends _$InvalidMedia
     final paged = current.paged
         .copyWith(isLoadingMore: false, loadMoreErrorMessage: null)
         .removeWhere((item) => item.id == mediaId);
-    return current.copyWith(
-      paged: paged,
-      deletingMediaId: null,
-    );
+    return current.copyWith(paged: paged, deletingMediaId: null);
   }
 }

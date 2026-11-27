@@ -98,12 +98,10 @@ class AppMobileShell extends StatelessWidget {
   ) {
     final foreground = context.appTextPalette.primary;
     final secondary = context.appTextPalette.secondary;
-    final labelStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s10,
-      weight: AppTextWeight.medium,
-      tone: AppTextTone.secondary,
-    ).copyWith(fontFamily: resolveAppFontFamily(context));
+    final labelStyle = context.appText.micro.copyWith(
+      fontWeight: FontWeight.w500,
+      color: context.appTextPalette.secondary,
+    );
     return SafeArea(
       key: const Key('mobile-shell-bottom-safe-area'),
       top: false,
@@ -131,14 +129,13 @@ class AppMobileShell extends StatelessWidget {
         horizontalPadding: 4,
         barBorderRadius: 28,
         iconSize: context.appComponentTokens.iconSizeXl,
-        labelFontSize: 10,
         selectedIconColor: foreground,
         unselectedIconColor: secondary,
         selectedLabelColor: foreground,
         unselectedLabelColor: secondary,
         selectedLabelStyle: labelStyle.copyWith(
           color: foreground,
-          fontWeight: context.appTextWeights.semibold,
+          fontWeight: FontWeight.w600,
         ),
         unselectedLabelStyle: labelStyle,
       ),

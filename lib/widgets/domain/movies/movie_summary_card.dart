@@ -204,8 +204,7 @@ class MovieSummaryCard extends ConsumerWidget {
       overflow: TextOverflow.ellipsis,
       style: resolveCoverOverlayTextStyle(
         context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.semibold,
+        base: context.appText.captionStrong,
       ),
     );
     final Widget info;
@@ -224,7 +223,7 @@ class MovieSummaryCard extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: resolveCoverOverlayTextStyle(
               context,
-              size: AppTextSize.s10,
+              base: context.appText.micro,
               opacity: 0.72,
             ),
           ),
@@ -262,7 +261,7 @@ class MovieSummaryCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: resolveCoverOverlayTextStyle(
                       context,
-                      size: AppTextSize.s10,
+                      base: context.appText.micro,
                       opacity: 0.72,
                     ),
                   ),
@@ -351,8 +350,7 @@ class MovieSummaryCard extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: resolveCoverOverlayTextStyle(
                 context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.semibold,
+                base: context.appText.captionStrong,
               ),
             ),
             SizedBox(width: spacing.xs),
@@ -365,7 +363,7 @@ class MovieSummaryCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 style: resolveCoverOverlayTextStyle(
                   context,
-                  size: AppTextSize.s10,
+                  base: context.appText.micro,
                   opacity: 0.64,
                 ),
               ),
@@ -380,7 +378,7 @@ class MovieSummaryCard extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: resolveCoverOverlayTextStyle(
               context,
-              size: AppTextSize.s10,
+              base: context.appText.micro,
               opacity: 0.72,
             ),
           ),
@@ -392,7 +390,7 @@ class MovieSummaryCard extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
           style: resolveCoverOverlayTextStyle(
             context,
-            size: AppTextSize.s12,
+            base: context.appText.caption,
             opacity: 0.78,
           ),
         ),
@@ -411,7 +409,10 @@ class MovieSummaryCard extends ConsumerWidget {
     final heatText = TextPainter(
       text: TextSpan(
         text: formatAppCompactCount(movie.heat),
-        style: resolveCoverOverlayTextStyle(context, size: AppTextSize.s10),
+        style: resolveCoverOverlayTextStyle(
+          context,
+          base: context.appText.micro,
+        ),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),

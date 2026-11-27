@@ -47,7 +47,7 @@ class AppFilterChip extends StatelessWidget {
     final tone = useAccent
         ? AppTextTone.accent
         : (selected ? AppTextTone.primary : AppTextTone.secondary);
-    final foreground = resolveAppTextToneColor(context, tone);
+    final foreground = context.appTextPalette.colorFor(tone);
     final interactive = enabled && onPressed != null;
     final backgroundColor = selected
         ? (useAccent
@@ -89,14 +89,11 @@ class AppFilterChip extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: selected
-                    ? AppTextWeight.semibold
-                    : AppTextWeight.regular,
-                tone: tone,
-              ),
+              style:
+                  (selected
+                          ? context.appText.captionStrong
+                          : context.appText.caption)
+                      .copyWith(color: context.appTextPalette.colorFor(tone)),
             ),
           ),
           if (trailing != null) ...[

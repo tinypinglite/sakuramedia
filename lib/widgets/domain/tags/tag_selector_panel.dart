@@ -146,12 +146,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
           children: [
             Text(
               widget.title ?? l10n.widgetTagSelectorTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyMid,
             ),
             const Spacer(),
             if (widget.showSearch && widget.collapsibleSearch)
@@ -286,15 +281,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          l10n.widgetTagMatchLabel,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(l10n.widgetTagMatchLabel, style: context.appText.captionMuted),
         SizedBox(width: spacing.sm),
         AppTagMatchModeToggle(
           matchMode: selection.matchMode,
@@ -313,15 +300,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
         : l10n.widgetTagPopular;
     return Row(
       children: [
-        Text(
-          headerLabel,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(headerLabel, style: context.appText.caption),
         const Spacer(),
         if (widget.onToggleExpanded != null &&
             !selection.isSearching &&
@@ -346,12 +325,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
       widget.selection.isSearching
           ? l10n.widgetTagNoMatch
           : l10n.widgetTagEmpty,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.regular,
-        tone: AppTextTone.muted,
-      ),
+      style: context.appText.captionMuted,
     );
   }
 

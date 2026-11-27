@@ -16,15 +16,7 @@ class MovieDetailEmptyPanel extends StatelessWidget {
         color: context.appColors.movieDetailEmptyBackground,
         borderRadius: context.appRadius.mdBorder,
       ),
-      child: Text(
-        message,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.secondary,
-        ),
-      ),
+      child: Text(message, style: context.appText.bodySoft),
     );
   }
 }

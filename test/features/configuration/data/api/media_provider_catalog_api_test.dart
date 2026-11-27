@@ -79,14 +79,12 @@ void main() {
       );
       expect(providers.first.downloadConfigFields, isNull);
       expect(providers.first.libraryLogin?.mode, 'webview');
-      expect(
-        providers.first.libraryLogin?.allowedHosts,
-        <String>['example.com'],
-      );
-      expect(
-        providers.first.libraryLogin?.managedConfigKeys,
-        <String>['token'],
-      );
+      expect(providers.first.libraryLogin?.allowedHosts, <String>[
+        'example.com',
+      ]);
+      expect(providers.first.libraryLogin?.managedConfigKeys, <String>[
+        'token',
+      ]);
       expect(providers.last.downloadConfigFields, isEmpty);
       expect(providers.last.libraryLogin, isNull);
       expect(bundle.adapter.requests.single.path, '/media-libraries/providers');

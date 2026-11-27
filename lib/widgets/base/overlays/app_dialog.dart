@@ -38,9 +38,7 @@ Future<T?> showAppDialog<T>({
       themes: themes,
       barrierColor: resolvedBarrierColor,
       barrierDismissible: barrierDismissible,
-      barrierLabel: MaterialLocalizations.of(
-        context,
-      ).modalBarrierDismissLabel,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     ),
   );
 }

@@ -282,12 +282,7 @@ class _MovieDetailInspectorPanelState
           child: Text(
             _title(AppLocalizations.of(context)),
             key: const Key('movie-detail-inspector-title'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            style: context.appText.subtitle,
           ),
         ),
         SizedBox(height: context.appSpacing.md),
@@ -520,22 +515,9 @@ class _MovieDetailReviewCard extends StatelessWidget {
                 review.username.trim().isEmpty
                     ? AppLocalizations.of(context).movieWidgetAnonymousUser
                     : review.username,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.bodySoft,
               ),
-              Text(
-                reviewDate,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
-              ),
+              Text(reviewDate, style: context.appText.caption),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -545,15 +527,7 @@ class _MovieDetailReviewCard extends StatelessWidget {
                     color: context.appColors.movieDetailScoreIcon,
                   ),
                   SizedBox(width: context.appSpacing.xs),
-                  Text(
-                    '${review.score}',
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
-                  ),
+                  Text('${review.score}', style: context.appText.captionMuted),
                 ],
               ),
               Row(
@@ -567,12 +541,7 @@ class _MovieDetailReviewCard extends StatelessWidget {
                   SizedBox(width: context.appSpacing.xs),
                   Text(
                     formatAppCount(review.likeCount),
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ],
               ),
@@ -584,12 +553,7 @@ class _MovieDetailReviewCard extends StatelessWidget {
                 ? AppLocalizations.of(context).movieWidgetNoReviewContent
                 : review.content,
             key: const Key('movie-detail-review-content'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.bodySoft,
             contextMenuBuilder: (context, editableTextState) {
               final editingValue = editableTextState.textEditingValue;
               final selectedText = editingValue.selection
@@ -857,12 +821,7 @@ class _MovieMagnetSearchContent extends ConsumerWidget {
             key: const Key('movie-detail-magnet-sort-field'),
             value: state.selectedSortField,
             size: AppSelectFieldSize.mini,
-            textStyle: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
+            textStyle: context.appText.micro,
             items: MovieDetailMagnetSortField.values
                 .map(
                   (value) => DropdownMenuItem<MovieDetailMagnetSortField>(
@@ -1072,15 +1031,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            candidate.title,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(candidate.title, style: context.appText.bodySoft),
           SizedBox(height: context.appSpacing.sm),
           Wrap(
             spacing: context.appSpacing.md,
@@ -1129,12 +1080,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                       Expanded(
                         child: Text(
                           l10n.widgetMovieMagnetSourceUriLabel,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            weight: AppTextWeight.medium,
-                            tone: AppTextTone.secondary,
-                          ),
+                          style: context.appText.captionMid,
                         ),
                       ),
                       AppButton(
@@ -1164,12 +1110,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                     sourceUri,
                     key: const Key('movie-detail-magnet-link-text'),
                     maxLines: 3,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s10,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.microSoft,
                   ),
                 ],
               ),
@@ -1229,14 +1170,6 @@ class _MagnetMetaText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      '$label: $value',
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.regular,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    return Text('$label: $value', style: context.appText.caption);
   }
 }

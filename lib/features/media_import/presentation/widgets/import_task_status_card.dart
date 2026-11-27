@@ -46,11 +46,7 @@ class ImportTaskStatusCard extends ConsumerWidget {
             Expanded(
               child: Text(
                 l10n.mediaImportLastTaskLoadFailed,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
             ),
             AppTextButton(
@@ -85,22 +81,13 @@ class ImportTaskStatusCard extends ConsumerWidget {
               child: Text(
                 activityTaskStateLabel(run.state, l10n),
                 key: const Key('media-import-last-task-state'),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.bodyMid,
               ),
             ),
             if (run.isActive && run.hasDeterminateProgress)
               Text(
                 formatAppPercent(run.progressValue!, decimals: 0),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
           ],
         ),
@@ -123,36 +110,15 @@ class ImportTaskStatusCard extends ConsumerWidget {
             ),
           if (progressText.isNotEmpty) ...[
             SizedBox(height: spacing.xs),
-            Text(
-              progressText,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            Text(progressText, style: context.appText.captionMuted),
           ],
         ] else if (run.resultText?.trim().isNotEmpty ?? false) ...[
           SizedBox(height: spacing.xs),
-          Text(
-            run.resultText!.trim(),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(run.resultText!.trim(), style: context.appText.caption),
         ],
         if (run.errorMessage?.trim().isNotEmpty ?? false) ...[
           SizedBox(height: spacing.xs),
-          Text(
-            run.errorMessage!.trim(),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
-          ),
+          Text(run.errorMessage!.trim(), style: context.appText.captionError),
         ],
         if (!run.isActive &&
             (run.unresolvedFailedFileCount > 0 ||

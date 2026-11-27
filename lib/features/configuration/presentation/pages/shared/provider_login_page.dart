@@ -560,11 +560,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
                         child: Text(
                           l10n.providerLoginWaitingHint,
                           textAlign: TextAlign.center,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            tone: AppTextTone.secondary,
-                          ),
+                          style: context.appText.caption,
                         ),
                       ),
                     ),
@@ -595,11 +591,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
                               Text(
                                 _error!,
                                 textAlign: TextAlign.center,
-                                style: resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s14,
-                                  tone: AppTextTone.primary,
-                                ),
+                                style: context.appText.body,
                               ),
                               SizedBox(height: spacing.lg),
                               AppButton(

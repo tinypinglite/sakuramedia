@@ -110,11 +110,7 @@ class MediaTagsPage extends ConsumerWidget {
                       if (!tag.enabled) SizedBox(width: spacing.sm),
                       Text(
                         l10n.mediaTagsMediaCount(tag.mediaCount),
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.muted,
-                        ),
+                        style: context.appText.captionMuted,
                       ),
                       SizedBox(width: spacing.sm),
                       AppSettingInlineActions(
@@ -390,15 +386,7 @@ class _MobileMediaTagCard extends StatelessWidget {
           color: Theme.of(context).colorScheme.primary,
         ),
       ),
-      title: Text(
-        tag.name,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.semibold,
-          tone: AppTextTone.primary,
-        ),
-      ),
+      title: Text(tag.name, style: context.appText.bodyBold),
       titleTrailing: tag.enabled
           ? null
           : AppBadge(
@@ -412,11 +400,7 @@ class _MobileMediaTagCard extends StatelessWidget {
           tag.includeTerms.join(' / '),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
         if (tag.excludeTerms.isNotEmpty) ...[
           SizedBox(height: spacing.xs),
@@ -425,21 +409,13 @@ class _MobileMediaTagCard extends StatelessWidget {
             '${tag.excludeTerms.join(' / ')}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
         SizedBox(height: spacing.sm),
         Text(
           l10n.mediaTagsMediaCount(tag.mediaCount),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
       ],
       onTap: onTap,

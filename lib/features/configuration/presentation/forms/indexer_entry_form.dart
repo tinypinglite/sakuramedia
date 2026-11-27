@@ -260,12 +260,7 @@ class IndexerEntryFormFields extends StatelessWidget {
                   SizedBox(height: spacing.sm),
                   Text(
                     l10n.indexerDownloadClientPriorityHint,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                   SizedBox(height: spacing.sm),
                   if (downloadClients.isEmpty)
@@ -390,14 +385,7 @@ class IndexerEntryFormFields extends StatelessWidget {
                   ],
                   if (field.hasError) ...[
                     SizedBox(height: spacing.xs),
-                    Text(
-                      field.errorText!,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.error,
-                      ),
-                    ),
+                    Text(field.errorText!, style: context.appText.captionError),
                   ],
                 ],
               );
@@ -500,15 +488,9 @@ class IndexerKindOptionButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style:
-              resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.tertiary,
-              ).copyWith(
-                color: enabled ? foregroundColor : context.appTextPalette.muted,
-              ),
+          style: context.appText.caption.copyWith(
+            color: enabled ? foregroundColor : context.appTextPalette.muted,
+          ),
         ),
       ),
     );
@@ -522,14 +504,6 @@ class IndexerFormFieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.regular,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    return Text(label, style: context.appText.caption);
   }
 }

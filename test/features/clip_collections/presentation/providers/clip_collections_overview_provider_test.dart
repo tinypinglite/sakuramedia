@@ -60,9 +60,7 @@ void main() {
     );
 
     keepAlive();
-    final result = await container.read(
-      clipCollectionsOverviewProvider.future,
-    );
+    final result = await container.read(clipCollectionsOverviewProvider.future);
 
     expect(result.map((c) => c.id), <int>[10, 11]);
   });
@@ -81,9 +79,7 @@ void main() {
 
     keepAlive();
     await container.read(clipCollectionsOverviewProvider.future);
-    await container
-        .read(clipCollectionsOverviewProvider.notifier)
-        .refresh();
+    await container.read(clipCollectionsOverviewProvider.notifier).refresh();
 
     final state = container.read(clipCollectionsOverviewProvider);
     expect(state.hasValue, isTrue);
@@ -105,9 +101,7 @@ void main() {
 
     keepAlive();
     await container.read(clipCollectionsOverviewProvider.future);
-    await container
-        .read(clipCollectionsOverviewProvider.notifier)
-        .refresh();
+    await container.read(clipCollectionsOverviewProvider.notifier).refresh();
 
     expect(container.read(clipCollectionsOverviewProvider).hasError, isTrue);
   });

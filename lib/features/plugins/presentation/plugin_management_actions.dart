@@ -169,11 +169,7 @@ class PluginManagementActions {
               child: SingleChildScrollView(
                 child: Text(
                   _l10n.pluginUpgradeNotes(notes),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
               ),
             ),

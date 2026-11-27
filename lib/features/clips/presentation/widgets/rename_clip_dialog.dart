@@ -62,15 +62,7 @@ class _RenameClipDialogState extends State<RenameClipDialog> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.clipRenameTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.clipRenameTitle, style: context.appText.subtitle),
         SizedBox(height: spacing.md),
         AppTextField(
           fieldKey: const Key('rename-clip-title-field'),

@@ -39,15 +39,10 @@ class PluginMarketState {
     // 当前语言，切换界面语言也不需要重新拉取索引。
     return plugin.pluginId.toLowerCase().contains(query) ||
         plugin.author.toLowerCase().contains(query) ||
-        plugin.searchTexts.any(
-          (text) => text.toLowerCase().contains(query),
-        );
+        plugin.searchTexts.any((text) => text.toLowerCase().contains(query));
   }
 
-  PluginMarketState copyWith({
-    Set<String>? busyPluginIds,
-    String? keyword,
-  }) {
+  PluginMarketState copyWith({Set<String>? busyPluginIds, String? keyword}) {
     return PluginMarketState(
       catalog: catalog,
       busyPluginIds: busyPluginIds ?? this.busyPluginIds,

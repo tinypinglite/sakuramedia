@@ -20,7 +20,11 @@ void main() {
     });
 
     test('全部移除：total 扣到 0、hasMore false、列表空', () {
-      final s = PagedListState<int>(items: const [1, 2], total: 2, hasMore: false);
+      final s = PagedListState<int>(
+        items: const [1, 2],
+        total: 2,
+        hasMore: false,
+      );
       final next = s.removeWhere((_) => true);
       expect(next.items, isEmpty);
       expect(next.total, 0);
@@ -28,7 +32,11 @@ void main() {
     });
 
     test('移除后恰满：hasMore false', () {
-      final s = PagedListState<int>(items: const [1, 2, 3], total: 3, hasMore: false);
+      final s = PagedListState<int>(
+        items: const [1, 2, 3],
+        total: 3,
+        hasMore: false,
+      );
       final next = s.removeWhere((item) => item == 3);
       expect(next.items, [1, 2]);
       expect(next.total, 2);
@@ -84,7 +92,11 @@ void main() {
 
   group('upsertFront', () {
     test('命中：原地替换，不改 total/hasMore', () {
-      final s = PagedListState<int>(items: const [1, 2], total: 5, hasMore: true);
+      final s = PagedListState<int>(
+        items: const [1, 2],
+        total: 5,
+        hasMore: true,
+      );
       final next = s.upsertFront(9, matches: (item) => item == 2);
       expect(next.items, [1, 9]);
       expect(next.total, 5);
@@ -92,7 +104,11 @@ void main() {
     });
 
     test('未命中：头部插入 + total+1 + 重算 hasMore', () {
-      final s = PagedListState<int>(items: const [1, 2], total: 2, hasMore: false);
+      final s = PagedListState<int>(
+        items: const [1, 2],
+        total: 2,
+        hasMore: false,
+      );
       final next = s.upsertFront(0, matches: (item) => item == 99);
       expect(next.items, [0, 1, 2]);
       expect(next.total, 3);
@@ -100,7 +116,11 @@ void main() {
     });
 
     test('未命中且还有更多页：hasMore 保持 true', () {
-      final s = PagedListState<int>(items: const [1, 2], total: 10, hasMore: true);
+      final s = PagedListState<int>(
+        items: const [1, 2],
+        total: 10,
+        hasMore: true,
+      );
       final next = s.upsertFront(0, matches: (item) => item == 99);
       expect(next.items, [0, 1, 2]);
       expect(next.total, 11);
@@ -119,10 +139,14 @@ void main() {
   group('不可变契约', () {
     test('三个原语产出的 items 都是 unmodifiable', () {
       final s = PagedListState<int>(items: const [1, 2, 3], total: 5);
-      expect(() => s.removeWhere((item) => item == 1).items.add(9),
-          throwsUnsupportedError);
-      expect(() => s.patchWhere((item) => item == 1, (_) => 0).items.add(9),
-          throwsUnsupportedError);
+      expect(
+        () => s.removeWhere((item) => item == 1).items.add(9),
+        throwsUnsupportedError,
+      );
+      expect(
+        () => s.patchWhere((item) => item == 1, (_) => 0).items.add(9),
+        throwsUnsupportedError,
+      );
       expect(
         () => s.upsertFront(0, matches: (item) => false).items.add(9),
         throwsUnsupportedError,

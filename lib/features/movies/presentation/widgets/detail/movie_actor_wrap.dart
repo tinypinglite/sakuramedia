@@ -93,12 +93,7 @@ class MovieActorWrap extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
               ),
             ],
@@ -134,15 +129,7 @@ class MovieActorWrap extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (actors.isEmpty) ...[
-          Text(
-            l10n.movieWidgetNoActors,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(l10n.movieWidgetNoActors, style: context.appText.bodySoft),
           if (trailing != null) SizedBox(height: spacing.sm),
         ],
         if (cards.isNotEmpty || trailing != null)

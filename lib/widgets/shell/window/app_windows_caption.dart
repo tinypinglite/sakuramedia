@@ -36,10 +36,7 @@ class AppWindowsCaption extends StatelessWidget {
         brightness: overlay ? Brightness.dark : Theme.of(context).brightness,
         backgroundColor: Colors.transparent,
         title: standalone
-            ? Text(
-                'SakuraMedia',
-                style: resolveAppTextStyle(context, size: AppTextSize.s14),
-              )
+            ? Text('SakuraMedia', style: context.appText.body)
             : null,
       ),
     );

@@ -55,10 +55,7 @@ void main() {
             'movie_number': 'ABC-001',
             'offset_seconds': 120,
             'score': 0.91,
-            'image': <String, dynamic>{
-              'id': 10,
-              'origin': 'large.webp',
-            },
+            'image': <String, dynamic>{'id': 10, 'origin': 'large.webp'},
           },
         ],
       },
@@ -116,24 +113,27 @@ void main() {
     expect(fields['exclude_movie_ids'], '30,40');
   });
 
-  test('createTextSession sends text to the selected target endpoint', () async {
-    adapter.enqueueJson(
-      method: 'POST',
-      path: '/image-search/plot-text-sessions',
-      body: _plotSessionBody(plotImageId: 321),
-    );
+  test(
+    'createTextSession sends text to the selected target endpoint',
+    () async {
+      adapter.enqueueJson(
+        method: 'POST',
+        path: '/image-search/plot-text-sessions',
+        body: _plotSessionBody(plotImageId: 321),
+      );
 
-    final session = await imageSearchApi.createTextSession(
-      text: '长发 海边',
-      target: ImageSearchTarget.plot,
-    );
+      final session = await imageSearchApi.createTextSession(
+        text: '长发 海边',
+        target: ImageSearchTarget.plot,
+      );
 
-    expect(session.items.single.plotImageId, 321);
-    final formData = adapter.requests.single.body as FormData;
-    final fields = Map<String, String>.fromEntries(formData.fields);
-    expect(fields['text'], '长发 海边');
-    expect(adapter.requests.single.path, '/image-search/plot-text-sessions');
-  });
+      expect(session.items.single.plotImageId, 321);
+      final formData = adapter.requests.single.body as FormData;
+      final fields = Map<String, String>.fromEntries(formData.fields);
+      expect(fields['text'], '长发 海边');
+      expect(adapter.requests.single.path, '/image-search/plot-text-sessions');
+    },
+  );
 
   test(
     'getNextResults sends cursor query parameter and parses response',
@@ -155,10 +155,7 @@ void main() {
               'movie_number': 'ABC-002',
               'offset_seconds': 240,
               'score': 0.87,
-              'image': <String, dynamic>{
-                'id': 11,
-                'origin': 'large-2.webp',
-              },
+              'image': <String, dynamic>{'id': 11, 'origin': 'large-2.webp'},
             },
           ],
         },
@@ -295,10 +292,7 @@ Map<String, dynamic> _plotSessionBody({
         'movie_id': 789,
         'movie_number': 'ABC-001',
         'score': 0.91,
-        'image': <String, dynamic>{
-          'id': 10,
-          'origin': 'large.webp',
-        },
+        'image': <String, dynamic>{'id': 10, 'origin': 'large.webp'},
       },
     ],
   };

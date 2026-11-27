@@ -157,11 +157,7 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
                               ),
                               child: Text(
                                 state.errorMessage!,
-                                style: resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s12,
-                                  tone: AppTextTone.error,
-                                ),
+                                style: context.appText.captionError,
                               ),
                             ),
                           SizedBox(height: context.appSpacing.xs),
@@ -262,14 +258,7 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
               SizedBox(width: spacing.sm),
             ],
             Expanded(
-              child: Text(
-                statusMessage,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
-              ),
+              child: Text(statusMessage, style: context.appText.caption),
             ),
             if (state.phase == CastRemotePhase.disconnected)
               AppTextButton(
@@ -313,13 +302,11 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
             ' / '
             '${formatMediaTimecode(state.duration.inSeconds)}',
             key: const Key('cast-remote-time'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: state.isSeeking
-                  ? AppTextTone.accent
-                  : AppTextTone.secondary,
-            ),
+            style: state.isSeeking
+                ? context.appText.caption.copyWith(
+                    color: context.appTextPalette.accent,
+                  )
+                : context.appText.caption,
           ),
         ],
       ),
@@ -426,9 +413,9 @@ class _CastRemoteTopBar extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final dotColor = switch (phase) {
       CastRemotePhase.playing || CastRemotePhase.paused =>
-        resolveAppTextToneColor(context, AppTextTone.success),
+        context.appTextPalette.colorFor(AppTextTone.success),
       CastRemotePhase.connecting => context.appTextPalette.muted,
-      _ => resolveAppTextToneColor(context, AppTextTone.error),
+      _ => context.appTextPalette.colorFor(AppTextTone.error),
     };
     // macOS 的窗口交通灯悬浮在左上角，顶栏整行下移避让。
     final topInset = defaultTargetPlatform == TargetPlatform.macOS
@@ -457,12 +444,7 @@ class _CastRemoteTopBar extends StatelessWidget {
               l10n.castToDevice(deviceName),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyMid,
             ),
           ),
           AppTextButton(

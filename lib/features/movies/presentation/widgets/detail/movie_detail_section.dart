@@ -29,16 +29,7 @@ class MovieDetailSection extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  key: titleKey,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.primary,
-                  ),
-                ),
+                child: Text(title, key: titleKey, style: context.appText.body),
               ),
               ?trailing,
             ],

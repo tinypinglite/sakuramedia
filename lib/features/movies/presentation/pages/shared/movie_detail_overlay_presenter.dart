@@ -89,11 +89,7 @@ class MovieDetailOverlayPresenter {
         extraContent: Text(
           _mediaDeleteLabel(context, mediaItem),
           key: const Key('movie-media-delete-path'),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
       );
     }
@@ -107,7 +103,7 @@ class MovieDetailOverlayPresenter {
         children: [
           Text(
             l10n.moviePageMediaDeleteTitle,
-            style: resolveAppTextStyle(drawerContext, size: AppTextSize.s18),
+            style: drawerContext.appText.title,
           ),
           SizedBox(height: drawerContext.appSpacing.lg),
           Text(_mediaDeleteMessage(drawerContext, mediaItem)),
@@ -115,11 +111,7 @@ class MovieDetailOverlayPresenter {
           Text(
             _mediaDeleteLabel(drawerContext, mediaItem),
             key: const Key('movie-media-delete-path'),
-            style: resolveAppTextStyle(
-              drawerContext,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: drawerContext.appText.captionMuted,
           ),
           SizedBox(height: drawerContext.appSpacing.xl),
           AppMobileConfirmActions(
@@ -167,11 +159,7 @@ class MovieDetailOverlayPresenter {
       cancelKey: const Key('movie-detail-refresh-metadata-cancel'),
       extraContent: Text(
         l10n.movieActionRefreshMetadataHint,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          tone: AppTextTone.muted,
-        ),
+        style: context.appText.captionMuted,
       ),
       variant: mobile
           ? AppAdaptiveModalVariant.drawer

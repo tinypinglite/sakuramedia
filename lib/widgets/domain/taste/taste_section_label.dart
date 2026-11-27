@@ -24,15 +24,7 @@ class TasteSectionLabel extends StatelessWidget {
           ),
         ),
         SizedBox(width: context.appSpacing.sm),
-        Text(
-          label,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(label, style: context.appText.captionStrong),
       ],
     );
   }

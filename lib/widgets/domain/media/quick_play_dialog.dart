@@ -188,12 +188,7 @@ class _QuickPlayDialogState extends State<QuickPlayDialog> {
               title.isEmpty ? widget.fallbackTitle : title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s16,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.subtitle,
             ),
           ),
           if (widget.subtitle != null) ...[

@@ -65,14 +65,15 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
         Text(
           title,
           key: titleKey,
-          style: resolveAppTextStyle(
-            context,
-            size: size == AppSegmentedSize.large
-                ? AppTextSize.s16
-                : AppTextSize.s12,
-            weight: AppTextWeight.medium,
-            tone: enabled ? AppTextTone.secondary : AppTextTone.muted,
-          ),
+          style:
+              (size == AppSegmentedSize.large
+                      ? context.appText.subtitleMid
+                      : context.appText.captionMid)
+                  .copyWith(
+                    color: enabled
+                        ? context.appTextPalette.secondary
+                        : context.appTextPalette.muted,
+                  ),
         ),
         SizedBox(height: spacing.sm),
         AnimatedSize(
@@ -85,14 +86,7 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
         ),
         if (resolvedItems.isEmpty && (emptyLabel?.isNotEmpty ?? false)) ...[
           SizedBox(height: spacing.xs),
-          Text(
-            emptyLabel!,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(emptyLabel!, style: context.appText.captionMuted),
         ],
       ],
     );

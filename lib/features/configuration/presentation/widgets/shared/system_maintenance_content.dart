@@ -298,14 +298,7 @@ class _SystemMaintenanceContentState
                     ),
             ),
     );
-    final descriptionText = Text(
-      description,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s14,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    final descriptionText = Text(description, style: context.appText.bodySoft);
 
     return AppContentCard(
       key: Key('$platformPrefix-system-maintenance-$taskKey-card'),
@@ -401,13 +394,11 @@ class _SystemMaintenanceContentState
         Expanded(
           child: Text(
             _buildImageSearchMessage(l10n, status),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              tone: requiresRebuild && !isRebuilding
-                  ? AppTextTone.warning
-                  : AppTextTone.secondary,
-            ),
+            style: requiresRebuild && !isRebuilding
+                ? context.appText.body.copyWith(
+                    color: context.appTextPalette.warning,
+                  )
+                : context.appText.bodySoft,
           ),
         ),
         SizedBox(width: context.appSpacing.lg),
@@ -439,13 +430,11 @@ class _SystemMaintenanceContentState
       children: [
         Text(
           _buildImageSearchMessage(l10n, status),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: requiresRebuild && !isRebuilding
-                ? AppTextTone.warning
-                : AppTextTone.secondary,
-          ),
+          style: requiresRebuild && !isRebuilding
+              ? context.appText.body.copyWith(
+                  color: context.appTextPalette.warning,
+                )
+              : context.appText.bodySoft,
         ),
         SizedBox(height: context.appSpacing.lg),
         if (requiresRebuild && !isRebuilding)
@@ -457,11 +446,7 @@ class _SystemMaintenanceContentState
             ),
             child: Text(
               l10n.systemMaintenanceRebuildNotice,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.warning,
-              ),
+              style: context.appText.captionWarning,
             ),
           ),
         if (requiresRebuild && !isRebuilding)

@@ -157,11 +157,7 @@ class CastRemoteController extends ChangeNotifier {
     final clamped = _clampToDuration(target);
     _pendingSeekTarget = clamped;
     _emit(
-      _state.copyWith(
-        position: clamped,
-        isSeeking: true,
-        errorMessage: null,
-      ),
+      _state.copyWith(position: clamped, isSeeking: true, errorMessage: null),
     );
     _seekDebounceTimer?.cancel();
     _seekDebounceTimer = Timer(

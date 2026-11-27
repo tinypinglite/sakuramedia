@@ -73,12 +73,10 @@ class AppGlassToast extends StatelessWidget {
 
   Widget _buildContent(BuildContext context) {
     final tokens = context.appToastTokens;
-    final textStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s16,
-      weight: AppTextWeight.medium,
-      tone: AppTextTone.primary,
-    ).copyWith(fontSize: tokens.textSize, height: 1.35);
+    final textStyle = context.appText.subtitleMid.copyWith(
+      fontSize: tokens.textSize,
+      height: 1.35,
+    );
     final text = Text(
       message,
       textAlign: tone == AppToastTone.neutral

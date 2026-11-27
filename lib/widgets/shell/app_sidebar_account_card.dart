@@ -66,11 +66,12 @@ class AppSidebarAccountCard extends StatelessWidget {
                 ),
                 child: Text(
                   'S',
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.medium,
-                  ).copyWith(color: Theme.of(context).colorScheme.onPrimary),
+                  style: context.appText.caption
+                      .copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: context.appTextPalette.primary,
+                      )
+                      .copyWith(color: Theme.of(context).colorScheme.onPrimary),
                 ),
               ),
               SizedBox(width: spacing.sm),
@@ -84,10 +85,9 @@ class AppSidebarAccountCard extends StatelessWidget {
                       key: const Key('sidebar-account-title'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        weight: AppTextWeight.medium,
+                      style: context.appText.caption.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: context.appTextPalette.primary,
                       ),
                     ),
                     const SizedBox(height: 1),
@@ -108,10 +108,8 @@ class AppSidebarAccountCard extends StatelessWidget {
                             key: const Key('sidebar-account-status'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: resolveAppTextStyle(
-                              context,
-                              size: AppTextSize.s10,
-                              tone: AppTextTone.tertiary,
+                            style: context.appText.micro.copyWith(
+                              color: context.appTextPalette.tertiary,
                             ),
                           ),
                         ),

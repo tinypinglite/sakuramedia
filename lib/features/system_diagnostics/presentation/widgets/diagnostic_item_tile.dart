@@ -71,25 +71,12 @@ class _DiagnosticItemTileState extends State<DiagnosticItemTile> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                item.displayName,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.primary,
-                ),
-              ),
+              Text(item.displayName, style: context.appText.bodyMid),
               if (item.summary != null && item.summary!.isNotEmpty) ...[
                 SizedBox(height: spacing.xs / 2),
                 Text(
                   _decorateSummaryWithElapsed(item),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
               ],
             ],
@@ -139,20 +126,13 @@ class _DiagnosticItemTileState extends State<DiagnosticItemTile> {
           padding: EdgeInsets.only(top: spacing.sm),
           child: RichText(
             text: TextSpan(
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
               children: <InlineSpan>[
                 TextSpan(
                   text: '$label：',
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.semibold,
-                    tone: AppTextTone.primary,
+                  style: context.appText.caption.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: context.appTextPalette.primary,
                   ),
                 ),
                 TextSpan(text: content),

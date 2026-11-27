@@ -176,12 +176,7 @@ class _GroupHeader extends StatelessWidget {
                   key: Key('$keyPrefix-row-heading-${movie.id}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s16,
-                    weight: AppTextWeight.semibold,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.subtitle,
                 ),
                 if (subtitle != null) ...[
                   SizedBox(height: spacing.xs / 2),
@@ -189,11 +184,7 @@ class _GroupHeader extends StatelessWidget {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                 ],
                 SizedBox(height: spacing.sm),
@@ -257,12 +248,7 @@ class _FileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final filenameStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s14,
-      weight: AppTextWeight.medium,
-      tone: AppTextTone.primary,
-    );
+    final filenameStyle = context.appText.bodyMid;
     final technicalLabel = buildMediaListItemTechnicalLabel(item, l10n: l10n);
     return Material(
       color: Colors.transparent,
@@ -324,11 +310,7 @@ class _FileRow extends StatelessWidget {
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: resolveAppTextStyle(
-                                context,
-                                size: AppTextSize.s12,
-                                tone: AppTextTone.muted,
-                              ),
+                              style: context.appText.captionMuted,
                             ),
                             if (technicalLabel != null) ...[
                               SizedBox(height: spacing.xs),
@@ -337,11 +319,7 @@ class _FileRow extends StatelessWidget {
                                 key: Key('$keyPrefix-file-tech-${item.id}'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s12,
-                                  tone: AppTextTone.muted,
-                                ),
+                                style: context.appText.captionMuted,
                               ),
                             ],
                             if (item.isJav &&

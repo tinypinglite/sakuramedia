@@ -101,23 +101,11 @@ class _DownloadSelectionKeywordGroupEditorState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            widget.title,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(widget.title, style: context.appText.subtitle),
           SizedBox(height: spacing.xs),
           Text(
             l10n.downloadSelectionKeywordGroupEditorHint,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
           SizedBox(height: spacing.lg),
           Flexible(

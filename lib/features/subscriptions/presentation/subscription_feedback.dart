@@ -216,12 +216,7 @@ Future<MovieSubscriptionBatchToggleResult> showMovieSubscriptionBatchFeedback(
                 current.message,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
             ],
           );
@@ -296,25 +291,9 @@ class _MovieSubscriptionBatchSkippedContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.subscriptionBatchSkippedTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.subscriptionBatchSkippedTitle, style: context.appText.title),
         SizedBox(height: spacing.xs),
-        Text(
-          subtitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(subtitle, style: context.appText.bodySoft),
         SizedBox(height: spacing.lg),
         Flexible(
           child: SingleChildScrollView(
@@ -370,12 +349,7 @@ class _SkippedNumbersGroup extends StatelessWidget {
       children: [
         Text(
           '$header · ${AppLocalizations.of(context).subscriptionSkippedNumbersCount(numbers.length)}',
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
         SizedBox(height: spacing.sm),
         Wrap(

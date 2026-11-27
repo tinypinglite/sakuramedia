@@ -79,11 +79,7 @@ class PluginMarketItemCard extends ConsumerWidget {
       plugin.localizedDescription(language),
       maxLines: mobile ? 3 : 2,
       overflow: TextOverflow.ellipsis,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.secondary,
-      ),
+      style: context.appText.caption,
     );
 
     final actionGroup = Row(
@@ -173,12 +169,7 @@ class PluginMarketItemCard extends ConsumerWidget {
       displayName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s14,
-        weight: AppTextWeight.medium,
-        tone: AppTextTone.primary,
-      ),
+      style: context.appText.bodyMid,
     );
   }
 
@@ -197,11 +188,7 @@ class PluginMarketItemCard extends ConsumerWidget {
       _subtitle(l10n),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.muted,
-      ),
+      style: context.appText.captionMuted,
     );
   }
 

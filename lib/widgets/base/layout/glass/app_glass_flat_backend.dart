@@ -635,7 +635,6 @@ class AppGlassFlatTabBarBackend extends StatelessWidget {
     required this.horizontalPadding,
     required this.barBorderRadius,
     required this.iconSize,
-    required this.labelFontSize,
     required this.selectedIconColor,
     required this.unselectedIconColor,
     required this.selectedLabelColor,
@@ -653,7 +652,6 @@ class AppGlassFlatTabBarBackend extends StatelessWidget {
   final double horizontalPadding;
   final double barBorderRadius;
   final double iconSize;
-  final double labelFontSize;
   final Color selectedIconColor;
   final Color unselectedIconColor;
   final Color selectedLabelColor;
@@ -689,7 +687,7 @@ class AppGlassFlatTabBarBackend extends StatelessWidget {
     final iconColor = selected ? selectedIconColor : unselectedIconColor;
     final labelColor = selected ? selectedLabelColor : unselectedLabelColor;
     final labelStyle = (selected ? selectedLabelStyle : unselectedLabelStyle)
-        .copyWith(fontSize: labelFontSize, color: labelColor);
+        .copyWith(color: labelColor);
 
     return Semantics(
       button: true,
@@ -795,10 +793,8 @@ class AppGlassFlatListTileBackend extends StatelessWidget {
                   DefaultTextStyle.merge(
                     style:
                         titleStyle ??
-                        resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s16,
-                          tone: AppTextTone.primary,
+                        context.appText.subtitle.copyWith(
+                          fontWeight: FontWeight.w400,
                         ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -807,13 +803,7 @@ class AppGlassFlatListTileBackend extends StatelessWidget {
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     DefaultTextStyle.merge(
-                      style:
-                          subtitleStyle ??
-                          resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            tone: AppTextTone.muted,
-                          ),
+                      style: subtitleStyle ?? context.appText.captionMuted,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       child: subtitle!,

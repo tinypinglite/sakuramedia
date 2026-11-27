@@ -570,10 +570,7 @@ class MovieDetailInteraction extends _$MovieDetailInteraction {
       );
     } catch (error) {
       return MovieDetailActionResult.error(
-        ref.apiErrorMessage(
-          error,
-          fallback: _l10n.movieWatchStateUpdateFailed,
-        ),
+        ref.apiErrorMessage(error, fallback: _l10n.movieWatchStateUpdateFailed),
       );
     } finally {
       if (!_disposed) {

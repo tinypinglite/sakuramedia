@@ -63,12 +63,9 @@ class AppInlineErrorBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 message,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: isError ? AppTextTone.error : AppTextTone.secondary,
-                ),
+                style: isError
+                    ? context.appText.captionError
+                    : context.appText.caption,
               ),
             ),
             if (onRetry != null) ...[

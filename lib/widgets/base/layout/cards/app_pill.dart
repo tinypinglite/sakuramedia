@@ -126,16 +126,14 @@ class AppPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = resolveAppPillColors(context, tone);
     final spec = _AppPillSizeSpec.resolve(context, size);
-    final labelStyle = resolveAppTextStyle(
-      context,
-      size: spec.textSize,
-      weight: switch (emphasis) {
-        AppPillEmphasis.regular => AppTextWeight.regular,
-        AppPillEmphasis.medium => AppTextWeight.medium,
-        AppPillEmphasis.semibold => AppTextWeight.semibold,
+    final labelStyle = spec.textStyle.copyWith(
+      fontWeight: switch (emphasis) {
+        AppPillEmphasis.regular => FontWeight.w400,
+        AppPillEmphasis.medium => FontWeight.w500,
+        AppPillEmphasis.semibold => FontWeight.w600,
       },
-      tone: AppTextTone.primary,
-    ).copyWith(color: colors.foreground);
+      color: colors.foreground,
+    );
     final content =
         child ??
         Text(
@@ -236,14 +234,14 @@ class _AppPillSizeSpec {
   const _AppPillSizeSpec({
     required this.horizontalPadding,
     required this.verticalPadding,
-    required this.textSize,
+    required this.textStyle,
     required this.iconSize,
     required this.gap,
   });
 
   final double horizontalPadding;
   final double verticalPadding;
-  final AppTextSize textSize;
+  final TextStyle textStyle;
   final double iconSize;
   final double gap;
 
@@ -254,21 +252,21 @@ class _AppPillSizeSpec {
       AppPillSize.compact => _AppPillSizeSpec(
         horizontalPadding: spacing.sm,
         verticalPadding: spacing.xs / 2,
-        textSize: AppTextSize.s10,
+        textStyle: context.appText.micro,
         iconSize: tokens.iconSize3xs,
         gap: spacing.xs,
       ),
       AppPillSize.regular => _AppPillSizeSpec(
         horizontalPadding: spacing.sm,
         verticalPadding: spacing.xs,
-        textSize: AppTextSize.s10,
+        textStyle: context.appText.micro,
         iconSize: tokens.iconSize2xs,
         gap: spacing.xs,
       ),
       AppPillSize.prominent => _AppPillSizeSpec(
         horizontalPadding: spacing.sm,
         verticalPadding: spacing.xs,
-        textSize: AppTextSize.s12,
+        textStyle: context.appText.caption,
         iconSize: tokens.iconSize2xs,
         gap: spacing.xs,
       ),

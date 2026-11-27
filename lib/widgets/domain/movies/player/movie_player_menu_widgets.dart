@@ -68,10 +68,10 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
                 key: labelKey,
                 overflow: overflow,
                 maxLines: maxLines,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  tone: selected ? AppTextTone.accent : labelTone,
+                style: context.appText.body.copyWith(
+                  color: context.appTextPalette.colorFor(
+                    selected ? AppTextTone.accent : labelTone,
+                  ),
                 ),
               ),
             ),

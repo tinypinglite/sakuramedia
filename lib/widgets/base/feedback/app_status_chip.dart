@@ -148,7 +148,7 @@ class AppStatusChip extends StatelessWidget {
     final iconSize = dense
         ? context.appComponentTokens.iconSize3xs
         : context.appComponentTokens.iconSize2xs;
-    final textSize = dense ? AppTextSize.s10 : AppTextSize.s12;
+    final textStyle = dense ? context.appText.micro : context.appText.caption;
 
     return AppPill(
       label: label,
@@ -171,15 +171,7 @@ class AppStatusChip extends StatelessWidget {
             )
           : Icon(palette.icon),
       trailing: detail != null && detail!.isNotEmpty
-          ? Text(
-              detail!,
-              style: resolveAppTextStyle(
-                context,
-                size: textSize,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.primary,
-              ).copyWith(color: colors.foreground),
-            )
+          ? Text(detail!, style: textStyle.copyWith(color: colors.foreground))
           : null,
     );
   }

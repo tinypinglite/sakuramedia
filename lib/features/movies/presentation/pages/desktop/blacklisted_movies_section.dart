@@ -92,12 +92,7 @@ class BlacklistedMoviesSection extends HookConsumerWidget {
         SliverToBoxAdapter(
           child: Text(
             l10n.moviePageBlacklistHint,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),

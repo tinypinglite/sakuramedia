@@ -61,7 +61,9 @@ void main() {
 
     keepAlive();
     await container.read(momentsProvider.future);
-    final errorMessage = await container.read(momentsProvider.notifier).refresh();
+    final errorMessage = await container
+        .read(momentsProvider.notifier)
+        .refresh();
 
     expect(errorMessage, isNull);
     final state = container.read(momentsProvider).requireValue;
@@ -70,70 +72,73 @@ void main() {
     expect(state.paged.hasMore, isFalse);
   });
 
-  test('refresh returns error message and keeps existing items on failure',
-      () async {
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/media-points',
-      body: _momentPage(pointIds: [1], total: 2),
-    );
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/media-points',
-      statusCode: 500,
-      body: <String, dynamic>{'detail': 'failed'},
-    );
+  test(
+    'refresh returns error message and keeps existing items on failure',
+    () async {
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/media-points',
+        body: _momentPage(pointIds: [1], total: 2),
+      );
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/media-points',
+        statusCode: 500,
+        body: <String, dynamic>{'detail': 'failed'},
+      );
 
-    keepAlive();
-    await container.read(momentsProvider.future);
-    final errorMessage = await container.read(momentsProvider.notifier).refresh();
+      keepAlive();
+      await container.read(momentsProvider.future);
+      final errorMessage = await container
+          .read(momentsProvider.notifier)
+          .refresh();
 
-    expect(errorMessage, isNotNull);
-    final state = container.read(momentsProvider).requireValue;
-    expect(state.paged.items.single.pointId, 1);
-    expect(state.paged.total, 2);
-  });
+      expect(errorMessage, isNotNull);
+      final state = container.read(momentsProvider).requireValue;
+      expect(state.paged.items.single.pointId, 1);
+      expect(state.paged.total, 2);
+    },
+  );
 
-  test('applyFilterState reloads with the new kind and sort apiValue',
-      () async {
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/media-points',
-      body: _momentPage(pointIds: [1], total: 1),
-    );
-    adapter.enqueueJson(
-      method: 'GET',
-      path: '/media-points',
-      body: _momentPage(pointIds: [2], total: 1),
-    );
+  test(
+    'applyFilterState reloads with the new kind and sort apiValue',
+    () async {
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/media-points',
+        body: _momentPage(pointIds: [1], total: 1),
+      );
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/media-points',
+        body: _momentPage(pointIds: [2], total: 1),
+      );
 
-    keepAlive();
-    await container.read(momentsProvider.future);
-    expect(
-      adapter.requests.single.uri.queryParameters['kind'],
-      'jav',
-    );
-    final notifier = container.read(momentsProvider.notifier);
+      keepAlive();
+      await container.read(momentsProvider.future);
+      expect(adapter.requests.single.uri.queryParameters['kind'], 'jav');
+      final notifier = container.read(momentsProvider.notifier);
 
-    // 同值去重：不发请求。
-    await notifier.applyFilterState(MomentsFilter.initial);
-    expect(adapter.requests, hasLength(1));
+      // 同值去重：不发请求。
+      await notifier.applyFilterState(MomentsFilter.initial);
+      expect(adapter.requests, hasLength(1));
 
-    // 换内容类型 + 排序：清列表重拉，新请求携带新 apiValue。
-    await notifier.applyFilterState(
-      const MomentsFilter(
-        sortOrder: MomentSortOrder.earliest,
-        kindFilter: MomentKindFilter.video,
-      ),
-    );
-    expect(adapter.requests, hasLength(2));
-    final query = adapter.requests.last.uri.queryParameters;
-    expect(query['kind'], 'video');
-    expect(query['sort'], 'created_at:asc');
-    final state = container.read(momentsProvider).requireValue;
-    expect(state.filter.kindFilter, MomentKindFilter.video);
-    expect(state.paged.items.single.pointId, 2);
-  });
+      // 换内容类型 + 排序：清列表重拉，新请求携带新 apiValue。
+      await notifier.applyFilterState(
+        const MomentsFilter(
+          sortOrder: MomentSortOrder.earliest,
+          kindFilter: MomentKindFilter.video,
+        ),
+      );
+      expect(adapter.requests, hasLength(2));
+      final query = adapter.requests.last.uri.queryParameters;
+      expect(query['kind'], 'video');
+      expect(query['sort'], 'created_at:asc');
+      final state = container.read(momentsProvider).requireValue;
+      expect(state.filter.kindFilter, MomentKindFilter.video);
+      expect(state.paged.items.single.pointId, 2);
+    },
+  );
 }
 
 Map<String, dynamic> _momentPage({

@@ -82,10 +82,9 @@ class TasteActressCard extends StatelessWidget {
                     actor.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.semibold,
+                    style: context.appText.caption.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: context.appTextPalette.primary,
                     ),
                   ),
                   SizedBox(height: spacing.xs / 2),
@@ -95,11 +94,7 @@ class TasteActressCard extends StatelessWidget {
                     ).widgetTasteMatchedMovies(entry.matchedMovieCount),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s10,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.micro,
                   ),
                 ],
               ),

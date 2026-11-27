@@ -138,12 +138,12 @@ class _MobilePluginsPageState extends ConsumerState<MobilePluginsPage> {
                             AppNoticeStat(
                               label: l10n.pluginsTabInstalled,
                               value: formatAppCount(state?.plugins.length ?? 0),
-                              valueSize: AppTextSize.s18,
+                              valueStyle: context.appText.title,
                             ),
                             AppNoticeStat(
                               label: l10n.pluginsUpdatableStat,
                               value: formatAppCount(state?.updates.length ?? 0),
-                              valueSize: AppTextSize.s18,
+                              valueStyle: context.appText.title,
                             ),
                           ],
                         ),
@@ -177,11 +177,7 @@ class _MobilePluginsPageState extends ConsumerState<MobilePluginsPage> {
                                         state.updates.length,
                                       ),
                                 textAlign: TextAlign.end,
-                                style: resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s12,
-                                  tone: AppTextTone.muted,
-                                ),
+                                style: context.appText.captionMuted,
                               ),
                             ),
                           ],
@@ -390,12 +386,7 @@ class _MobilePluginCard extends StatelessWidget {
                                   plugin.displayName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: resolveAppTextStyle(
-                                    context,
-                                    size: AppTextSize.s14,
-                                    weight: AppTextWeight.medium,
-                                    tone: AppTextTone.primary,
-                                  ),
+                                  style: context.appText.bodyMid,
                                 ),
                                 AppStatusChip(
                                   label: plugin.enabled
@@ -436,11 +427,7 @@ class _MobilePluginCard extends StatelessWidget {
                               'v${plugin.version} · ${plugin.pluginId}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: resolveAppTextStyle(
-                                context,
-                                size: AppTextSize.s12,
-                                tone: AppTextTone.secondary,
-                              ),
+                              style: context.appText.caption,
                             ),
                             if (plugin.loadStatus == 'error' &&
                                 plugin.loadError != null &&
@@ -450,11 +437,7 @@ class _MobilePluginCard extends StatelessWidget {
                                 plugin.loadError!,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s12,
-                                  tone: AppTextTone.error,
-                                ),
+                                style: context.appText.captionError,
                               ),
                             ],
                           ],
@@ -531,24 +514,9 @@ class _MobilePluginActionsSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              plugin.displayName,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s16,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
-            ),
+            Text(plugin.displayName, style: context.appText.subtitle),
             SizedBox(height: spacing.xs),
-            Text(
-              l10n.pluginsActionsTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text(l10n.pluginsActionsTitle, style: context.appText.caption),
             SizedBox(height: spacing.md),
             _MobilePluginActionRow(
               key: Key('mobile-plugin-toggle-${plugin.pluginId}'),
@@ -630,11 +598,11 @@ class _MobilePluginActionRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      tone: danger ? AppTextTone.error : AppTextTone.primary,
-                    ),
+                    style: danger
+                        ? context.appText.body.copyWith(
+                            color: context.appTextPalette.error,
+                          )
+                        : context.appText.body,
                   ),
                 ),
                 Icon(

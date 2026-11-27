@@ -151,17 +151,7 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                title,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.secondary,
-                ),
-              ),
-            ),
+            Expanded(child: Text(title, style: context.appText.captionMid)),
             if (canChangeMatchMode)
               AppTagMatchModeToggle(
                 matchMode: matchMode!,

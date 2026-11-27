@@ -99,25 +99,12 @@ class _HealthRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(vertical: context.appSpacing.md),
       child: Row(
         children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.primary,
-              ),
-            ),
-          ),
+          Expanded(child: Text(label, style: context.appText.body)),
           SizedBox(width: context.appSpacing.sm),
           Text(
             value ?? '',
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.medium,
-              tone: valueTone,
+            style: context.appText.bodyMid.copyWith(
+              color: context.appTextPalette.colorFor(valueTone),
             ),
           ),
           if (action != null) ...<Widget>[

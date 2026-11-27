@@ -613,11 +613,7 @@ class _DownloadSelectionPolicyContentState
                     removeIcon: Icons.close_rounded,
                     child: Text(
                       _rankingLabel(rules.ranking[index]),
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        tone: AppTextTone.primary,
-                      ),
+                      style: context.appText.body,
                     ),
                   ),
                 ),
@@ -680,11 +676,7 @@ class _DownloadSelectionPolicyContentState
                 if (rules.indexerPriorityNames.isEmpty)
                   Text(
                     l10n.downloadSelectionNoPriorityIndexers,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   )
                 else
                   Column(
@@ -713,11 +705,7 @@ class _DownloadSelectionPolicyContentState
                           child: Text(
                             rules.indexerPriorityNames[index],
                             overflow: TextOverflow.ellipsis,
-                            style: resolveAppTextStyle(
-                              context,
-                              size: AppTextSize.s14,
-                              tone: AppTextTone.primary,
-                            ),
+                            style: context.appText.body,
                           ),
                         ),
                     ],
@@ -845,11 +833,7 @@ class _DownloadSelectionPolicyContentState
           _sectionPadding(
             child: Text(
               l10n.downloadSelectionPreviewEmpty,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.captionMuted,
             ),
           ),
       ],
@@ -911,15 +895,7 @@ class _DownloadSelectionPolicyContentState
   /// 分类标题，与系统设置页其它分类的标题保持同一套排版。
   Widget _buildDesktopTitleText() {
     final l10n = AppLocalizations.of(context);
-    return Text(
-      l10n.configTabDownloadSelection,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s18,
-        weight: AppTextWeight.semibold,
-        tone: AppTextTone.primary,
-      ),
-    );
+    return Text(l10n.configTabDownloadSelection, style: context.appText.title);
   }
 
   /// 加载 / 错误态的外壳：桌面端保留标题行，避免操作区整块消失；
@@ -1398,14 +1374,7 @@ class _DownloadSelectionPolicyContentState
     Set<String> warningNames = const <String>{},
   }) {
     if (values.isEmpty) {
-      return Text(
-        emptyLabel,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          tone: AppTextTone.muted,
-        ),
-      );
+      return Text(emptyLabel, style: context.appText.captionMuted);
     }
     return Wrap(
       spacing: context.appSpacing.sm,
@@ -1455,16 +1424,7 @@ class _DownloadSelectionPolicyContentState
     final spacing = context.appSpacing;
     return Padding(
       padding: EdgeInsetsDirectional.only(start: spacing.xs, end: spacing.md),
-      child: Text(
-        unit,
-        key: key,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.medium,
-          tone: AppTextTone.secondary,
-        ),
-      ),
+      child: Text(unit, key: key, style: context.appText.captionMid),
     );
   }
 
@@ -1533,14 +1493,7 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    return Text(label, style: context.appText.caption);
   }
 }
 
@@ -1551,14 +1504,7 @@ class _RuleWarning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      message,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.warning,
-      ),
-    );
+    return Text(message, style: context.appText.captionWarning);
   }
 }
 
@@ -1582,11 +1528,7 @@ class _VersionConflictBanner extends StatelessWidget {
           Expanded(
             child: Text(
               l10n.downloadSelectionVersionConflict,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.warning,
-              ),
+              style: context.appText.captionWarning,
             ),
           ),
           SizedBox(width: context.appSpacing.sm),
@@ -1630,24 +1572,9 @@ class _KeywordGroupHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(title, style: context.appText.bodyMid),
         SizedBox(height: context.appSpacing.xs),
-        Text(
-          description,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(description, style: context.appText.captionMuted),
       ],
     );
   }
@@ -1920,12 +1847,7 @@ class _KeywordGroupList extends StatelessWidget {
                   groups[index].label?.trim().isNotEmpty ?? false
                       ? groups[index].label!
                       : l10n.downloadSelectionUnnamedGroup,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.bodyMid,
                 ),
                 SizedBox(height: spacing.xs),
                 Wrap(
@@ -2065,44 +1987,22 @@ class _PreviewCandidateCard extends StatelessWidget {
             ),
             SizedBox(height: spacing.sm),
           ],
-          Text(
-            candidate.title,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(candidate.title, style: context.appText.body),
           SizedBox(height: spacing.xs),
           Wrap(
             spacing: spacing.md,
             runSpacing: spacing.xs,
             children: [
-              Text(
-                candidate.indexerName,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
-              ),
+              Text(candidate.indexerName, style: context.appText.caption),
               Text(
                 formatFileSize(candidate.sizeBytes),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
               Text(
                 AppLocalizations.of(
                   context,
                 ).downloadSelectionSeedersValue(candidate.seeders),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
             ],
           ),

@@ -198,11 +198,13 @@ class _MoviePlayerMobileDrawerToggleButton extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: active ? AppTextTone.accent : AppTextTone.onMedia,
-          ),
+          style: active
+              ? context.appText.body.copyWith(
+                  color: context.appTextPalette.accent,
+                )
+              : context.appText.body.copyWith(
+                  color: context.appTextPalette.onMedia,
+                ),
         ),
       ),
     );
@@ -304,7 +306,7 @@ class _MoviePlayerMobileSpeedDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final overlayTokens = context.appOverlayTokens;
-    final selectedColor = resolveAppTextToneColor(context, AppTextTone.accent);
+    final selectedColor = context.appTextPalette.colorFor(AppTextTone.accent);
     return _MoviePlayerMobileDrawerSurface(
       child: Padding(
         padding: EdgeInsets.symmetric(
@@ -393,7 +395,7 @@ class _MoviePlayerMobileSubtitleDrawerState
   Widget build(BuildContext context) {
     final options = widget.subtitleState.options;
     final overlayTokens = context.appOverlayTokens;
-    final selectedColor = resolveAppTextToneColor(context, AppTextTone.accent);
+    final selectedColor = context.appTextPalette.colorFor(AppTextTone.accent);
     return AppSurfaceStyleScope(
       style: AppSurfaceStyle.flat,
       child: _MoviePlayerMobileDrawerSurface(
@@ -428,11 +430,7 @@ class _MoviePlayerMobileSubtitleDrawerState
                                 AppLocalizations.of(
                                   context,
                                 ).widgetMoviePlayerNoSubtitle,
-                                style: resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s14,
-                                  tone: AppTextTone.muted,
-                                ),
+                                style: context.appText.bodyMuted,
                               ),
                             ),
                           )

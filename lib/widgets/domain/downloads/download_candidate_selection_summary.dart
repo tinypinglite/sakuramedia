@@ -68,11 +68,7 @@ class DownloadCandidateSelectionSummary extends StatelessWidget {
             ),
             child: Text(
               l10n.downloadSelectionCandidateManualHint,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
             ),
           ),
         ],
@@ -95,22 +91,14 @@ class DownloadCandidateSelectionSummary extends StatelessWidget {
                   if (index > 0) SizedBox(height: spacing.xs),
                   Text(
                     '· ${evaluation.rejectionReasons[index].message}',
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.warning,
-                    ),
+                    style: context.appText.captionWarning,
                   ),
                 ],
                 if (showManualHint) ...[
                   SizedBox(height: spacing.xs),
                   Text(
                     l10n.downloadSelectionCandidateManualHint,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ],
               ],

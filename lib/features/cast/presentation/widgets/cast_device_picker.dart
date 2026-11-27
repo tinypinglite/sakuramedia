@@ -140,12 +140,7 @@ class _CastDevicePickerBodyState extends State<CastDevicePickerBody> {
             Expanded(
               child: Text(
                 l10n.castPickerTitle,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s16,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.subtitle,
               ),
             ),
             // 弹窗形态右上角有浮动的关闭按钮，给「重新搜索」留出避让间距。
@@ -237,11 +232,7 @@ class _CastDevicePickerBodyState extends State<CastDevicePickerBody> {
             padding: EdgeInsets.fromLTRB(spacing.lg, 0, spacing.lg, spacing.md),
             child: Text(
               _castErrorMessage!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.error,
-              ),
+              style: context.appText.captionError,
             ),
           ),
         );

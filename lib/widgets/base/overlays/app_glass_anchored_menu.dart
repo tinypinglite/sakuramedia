@@ -423,23 +423,17 @@ class AppGlassMenuRow extends StatelessWidget {
     final colors = context.appColors;
     final resolvedTitleStyle =
         titleStyle ??
-        resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: selected ? AppTextWeight.medium : AppTextWeight.regular,
-          tone: !enabled
-              ? AppTextTone.muted
-              : selected
-              ? AppTextTone.accent
-              : AppTextTone.primary,
+        context.appText.body.copyWith(
+          fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+          color: context.appTextPalette.colorFor(
+            !enabled
+                ? AppTextTone.muted
+                : selected
+                ? AppTextTone.accent
+                : AppTextTone.primary,
+          ),
         );
-    final resolvedSubtitleStyle =
-        subtitleStyle ??
-        resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          tone: AppTextTone.muted,
-        );
+    final resolvedSubtitleStyle = subtitleStyle ?? context.appText.captionMuted;
 
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),

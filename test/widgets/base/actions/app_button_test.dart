@@ -16,11 +16,7 @@ void main() {
           width: 600,
           child: Align(
             alignment: Alignment.centerRight,
-            child: AppButton(
-              key: buttonKey,
-              label: '保存',
-              onPressed: () {},
-            ),
+            child: AppButton(key: buttonKey, label: '保存', onPressed: () {}),
           ),
         ),
       ),
@@ -40,11 +36,7 @@ void main() {
         body: Center(
           child: SizedBox(
             width: 240,
-            child: AppButton(
-              key: buttonKey,
-              label: '保存',
-              onPressed: () {},
-            ),
+            child: AppButton(key: buttonKey, label: '保存', onPressed: () {}),
           ),
         ),
       ),
@@ -55,7 +47,9 @@ void main() {
     expect(tester.getSize(find.byKey(buttonKey)).width, greaterThan(200));
   });
 
-  testWidgets('loading button keeps the label and ignores taps', (tester) async {
+  testWidgets('loading button keeps the label and ignores taps', (
+    tester,
+  ) async {
     const buttonKey = Key('loading-button');
     var taps = 0;
     await pumpWithProviders(

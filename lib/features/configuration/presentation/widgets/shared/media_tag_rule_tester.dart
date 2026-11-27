@@ -89,11 +89,7 @@ class _MediaTagRuleTesterState extends ConsumerState<MediaTagRuleTester> {
           children: [
             Text(
               l10n.mediaTagsRuleTestDescription,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
             ),
             SizedBox(height: spacing.md),
             AppTextField(
@@ -135,25 +131,14 @@ class _MediaTagRuleTesterState extends ConsumerState<MediaTagRuleTester> {
             ),
             if (_errorMessage != null) ...[
               SizedBox(height: spacing.md),
-              Text(
-                _errorMessage!,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.error,
-                ),
-              ),
+              Text(_errorMessage!, style: context.appText.captionError),
             ],
             if (_matches != null) ...[
               SizedBox(height: spacing.md),
               if (_matches!.isEmpty)
                 Text(
                   l10n.mediaTagsPreviewNoMatch,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 )
               else
                 Wrap(
@@ -173,11 +158,7 @@ class _MediaTagRuleTesterState extends ConsumerState<MediaTagRuleTester> {
                           SizedBox(height: spacing.xs),
                           Text(
                             l10n.mediaTagsPreviewMatchedTerm(match.matchedTerm),
-                            style: resolveAppTextStyle(
-                              context,
-                              size: AppTextSize.s10,
-                              tone: AppTextTone.muted,
-                            ),
+                            style: context.appText.micro,
                           ),
                         ],
                       ),

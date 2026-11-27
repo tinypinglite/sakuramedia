@@ -9,7 +9,9 @@ import 'package:skeletonizer/skeletonizer.dart';
 ///
 /// 通知占位一律 `isRead: true`，避免构建后触发已读上报副作用。
 
-List<ActivityNotificationDto> activityNotificationPlaceholders({int count = 5}) {
+List<ActivityNotificationDto> activityNotificationPlaceholders({
+  int count = 5,
+}) {
   return List<ActivityNotificationDto>.generate(
     count,
     (index) => ActivityNotificationDto(

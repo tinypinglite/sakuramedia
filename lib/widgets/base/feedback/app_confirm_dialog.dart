@@ -142,15 +142,7 @@ class _ConfirmBodyState extends State<_ConfirmBody> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            widget.title,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s18,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(widget.title, style: context.appText.title),
           SizedBox(height: spacing.lg),
           Flexible(
             fit: FlexFit.loose,
@@ -159,15 +151,7 @@ class _ConfirmBodyState extends State<_ConfirmBody> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    widget.message,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.secondary,
-                    ),
-                  ),
+                  Text(widget.message, style: context.appText.bodySoft),
                   if (widget.extraContent != null) ...[
                     SizedBox(height: spacing.md),
                     widget.extraContent!,

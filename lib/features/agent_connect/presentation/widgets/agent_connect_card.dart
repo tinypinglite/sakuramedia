@@ -58,14 +58,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.agentConnectDescription,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(l10n.agentConnectDescription, style: context.appText.caption),
           SizedBox(height: context.appSpacing.md),
           catalog.when(
             loading: () => _buildLoading(context, l10n),
@@ -126,14 +119,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
         children: [
           const AppInlineSpinner(),
           SizedBox(width: context.appSpacing.sm),
-          Text(
-            l10n.agentConnectLoading,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(l10n.agentConnectLoading, style: context.appText.caption),
         ],
       ),
     );
@@ -164,11 +150,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
             Expanded(
               child: Text(
                 l10n.agentConnectSelectedCount(selectedCount),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ),
             AppButton(
@@ -240,11 +222,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
           SizedBox(height: context.appSpacing.sm),
           Text(
             l10n.agentConnectRevealUnsupported,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
+            style: context.appText.captionError,
           ),
         ],
       );
@@ -259,11 +237,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
         if (recoverableKeys.isEmpty) ...[
           Text(
             l10n.agentConnectNoRecoverableKey,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.warning,
-            ),
+            style: context.appText.captionWarning,
           ),
           SizedBox(height: context.appSpacing.sm),
         ],
@@ -300,12 +274,7 @@ class _AgentConnectCardState extends ConsumerState<AgentConnectCard> {
   Widget _keyTitle(BuildContext context, AppLocalizations l10n) {
     return Text(
       l10n.agentConnectSelectKeyTitle,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s14,
-        weight: AppTextWeight.medium,
-        tone: AppTextTone.primary,
-      ),
+      style: context.appText.bodyMid,
     );
   }
 
@@ -487,12 +456,7 @@ class _AgentSkillRow extends StatelessWidget {
                     skill.displayNameFor(chinese),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      weight: AppTextWeight.medium,
-                      tone: AppTextTone.primary,
-                    ),
+                    style: context.appText.bodyMid,
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
@@ -503,22 +467,14 @@ class _AgentSkillRow extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
                     skill.descriptionFor(chinese),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                 ],
               ),
@@ -559,12 +515,12 @@ class _AgentApiKeyRow extends StatelessWidget {
         ),
         title: Text(
           apiKey.name.isEmpty ? l10n.apiKeyUnnamed : apiKey.name,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: selected ? AppTextWeight.medium : AppTextWeight.regular,
-            tone: selected ? AppTextTone.accent : AppTextTone.primary,
-          ),
+          style: selected
+              ? context.appText.body.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: context.appTextPalette.accent,
+                )
+              : context.appText.body,
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -576,21 +532,13 @@ class _AgentApiKeyRow extends StatelessWidget {
                     ? l10n.apiKeyNeverUsed
                     : l10n.apiKeyLastUsed(lastUsed),
               ].join(' · '),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.captionMuted,
             ),
             if (!apiKey.recoverable) ...[
               SizedBox(height: context.appSpacing.xs),
               Text(
                 l10n.agentConnectKeyUnavailable,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.error,
-                ),
+                style: context.appText.captionError,
               ),
             ],
           ],

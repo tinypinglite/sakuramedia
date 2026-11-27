@@ -127,11 +127,7 @@ class MovieDetailPageContent extends ConsumerWidget {
 
   Widget _buildPlaylistMembership(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final style = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      tone: AppTextTone.muted,
-    );
+    final style = context.appText.captionMuted;
     return LayoutBuilder(
       builder: (context, constraints) {
         return Padding(
@@ -162,11 +158,7 @@ class MovieDetailPageContent extends ConsumerWidget {
                         playlist.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.secondary,
-                        ),
+                        style: context.appText.caption,
                       ),
                     ),
                   ),
@@ -308,12 +300,7 @@ class MovieDetailPageContent extends ConsumerWidget {
           child: Text(
             data.movie.preferredDescription,
             key: const Key('movie-detail-summary'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.bodySoft,
           ),
         ),
       if (data.movie.playlists.isNotEmpty) _buildPlaylistMembership(context),
@@ -497,12 +484,7 @@ class _MovieInlineMetaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final textStyle = context.appText.captionMuted;
     final label = '${item.label} · ${item.value}';
     final onTap = item.onTap;
     if (onTap == null) {

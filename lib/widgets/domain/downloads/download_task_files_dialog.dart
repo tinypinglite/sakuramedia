@@ -94,24 +94,14 @@ class _DownloadTaskFilesDialogBodyState
       children: [
         Text(
           AppLocalizations.of(context).widgetDownloadFilesTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          style: context.appText.title,
         ),
         SizedBox(height: context.appSpacing.xs),
         Text(
           _primaryTitle,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.primary,
-          ),
+          style: context.appText.bodyMid,
         ),
         if (secondaryTitle != null) ...[
           const SizedBox(height: 2),
@@ -119,11 +109,7 @@ class _DownloadTaskFilesDialogBodyState
             secondaryTitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
         SizedBox(height: context.appSpacing.lg),
@@ -209,22 +195,15 @@ class _DownloadTaskFileRow extends StatelessWidget {
               children: [
                 Text(
                   file.name,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: isMobile ? AppTextSize.s14 : AppTextSize.s12,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: isMobile
+                      ? context.appText.body
+                      : context.appText.caption.copyWith(
+                          color: context.appTextPalette.primary,
+                        ),
                 ),
                 if (showPath) ...[
                   SizedBox(height: spacing.xs),
-                  Text(
-                    file.relativePath,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s10,
-                      tone: AppTextTone.muted,
-                    ),
-                  ),
+                  Text(file.relativePath, style: context.appText.micro),
                 ],
               ],
             ),
@@ -232,11 +211,7 @@ class _DownloadTaskFileRow extends StatelessWidget {
           SizedBox(width: spacing.sm),
           Text(
             formatFileSize(file.sizeBytes),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
       ),

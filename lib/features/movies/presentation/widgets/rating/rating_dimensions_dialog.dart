@@ -164,20 +164,12 @@ class _RatingDimensionsDialogState
       children: [
         Text(
           l10n.movieWidgetRatingDimensionsTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s16,
-            weight: AppTextWeight.medium,
-          ),
+          style: context.appText.subtitleMid,
         ),
         SizedBox(height: context.appSpacing.xs),
         Text(
           l10n.movieWidgetRatingScaleHint,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
         SizedBox(height: context.appSpacing.md),
         if (dimensions.isLoading && !dimensions.hasValue)
@@ -244,11 +236,9 @@ class _RatingDimensionsDialogState
                   SizedBox(width: context.appSpacing.xs),
                   Text(
                     l10n.movieWidgetAddDimension,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      weight: AppTextWeight.medium,
-                      tone: AppTextTone.accent,
+                    style: context.appText.body.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: context.appTextPalette.accent,
                     ),
                   ),
                 ],
@@ -281,16 +271,12 @@ class _RatingDimensionsDialogState
                   dimension.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(context, size: AppTextSize.s14),
+                  style: context.appText.body,
                 ),
                 SizedBox(height: context.appSpacing.xs / 2),
                 Text(
                   '${dimension.minValue}–${dimension.maxValue}',
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ],
             ),
@@ -321,11 +307,7 @@ class _RatingDimensionsDialogState
           _editingId == null
               ? l10n.movieWidgetAddDimension
               : l10n.movieWidgetEditDimension,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-          ),
+          style: context.appText.bodyMid,
         ),
         SizedBox(height: context.appSpacing.sm),
         AppTextField(
@@ -334,14 +316,7 @@ class _RatingDimensionsDialogState
           hintText: l10n.movieWidgetDimensionNameHint,
         ),
         SizedBox(height: context.appSpacing.md),
-        Text(
-          l10n.movieWidgetRatingScaleLabel,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.movieWidgetRatingScaleLabel, style: context.appText.caption),
         SizedBox(height: context.appSpacing.xs),
         Opacity(
           opacity: _editingHasScores ? 0.5 : 1,
@@ -376,11 +351,7 @@ class _RatingDimensionsDialogState
               Expanded(
                 child: Text(
                   l10n.movieWidgetRatingScaleLocked,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ),
             ],

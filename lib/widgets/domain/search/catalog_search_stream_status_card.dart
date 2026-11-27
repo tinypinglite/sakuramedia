@@ -24,38 +24,17 @@ class CatalogSearchStreamStatusCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                status.message,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.primary,
-                ),
-              ),
+              Text(status.message, style: context.appText.body),
               if (status.progressLabel != null) ...[
                 SizedBox(height: spacing.xs),
                 Text(
                   status.progressLabel!,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ],
               if (status.statsLabel != null) ...[
                 SizedBox(height: spacing.xs),
-                Text(
-                  status.statsLabel!,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.muted,
-                  ),
-                ),
+                Text(status.statsLabel!, style: context.appText.captionMuted),
               ],
             ],
           ),

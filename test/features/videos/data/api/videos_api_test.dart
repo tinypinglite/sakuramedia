@@ -190,10 +190,7 @@ void main() {
           'thumbnail_id': 51,
           'media_id': 31,
           'offset_seconds': 90,
-          'image': <String, dynamic>{
-            'id': 88,
-            'origin': 'thumb-large.webp',
-          },
+          'image': <String, dynamic>{'id': 88, 'origin': 'thumb-large.webp'},
           'width': 1280,
           'height': 720,
         },
@@ -218,10 +215,7 @@ void main() {
         body: <String, dynamic>{
           'id': 7,
           'title': '详情视频',
-          'cover_image': <String, dynamic>{
-            'id': 88,
-            'origin': 'cover.webp',
-          },
+          'cover_image': <String, dynamic>{'id': 88, 'origin': 'cover.webp'},
           'media_count': 1,
           'can_play': true,
           'media_items': const <dynamic>[],

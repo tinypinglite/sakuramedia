@@ -171,14 +171,7 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
           ),
           SizedBox(height: spacing.lg),
           for (final message in unavailableBindings) ...[
-            Text(
-              message,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.error,
-              ),
-            ),
+            Text(message, style: context.appText.captionError),
             SizedBox(height: spacing.md),
           ],
           if (statsSources.isEmpty && reviewSources.isEmpty)
@@ -191,11 +184,7 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
             if (statsSources.isEmpty)
               Text(
                 _l10n.pluginBindingsNoStatsSource,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               )
             else
               AppSelectField<String?>(
@@ -212,11 +201,7 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
             if (reviewSources.isEmpty)
               Text(
                 _l10n.pluginBindingsNoReviewSource,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               )
             else
               AppSelectField<String?>(

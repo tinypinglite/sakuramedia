@@ -19,11 +19,7 @@ class AppMobilePageTitle extends StatelessWidget {
         title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s32,
-          weight: AppTextWeight.semibold,
-          tone: AppTextTone.primary,
+        style: context.appText.displayLarge.copyWith(
           height: 1.05,
           letterSpacing: -0.4,
         ),
@@ -58,18 +54,8 @@ class AppMobileHeaderText extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final titleStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s18,
-      weight: AppTextWeight.semibold,
-      tone: AppTextTone.primary,
-    );
-    final metaStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final titleStyle = context.appText.title;
+    final metaStyle = context.appText.captionMuted;
     final primary = Row(
       children: <Widget>[
         if (resolvedTitle.isNotEmpty)
@@ -212,12 +198,7 @@ class AppMobileSelectionHeader extends StatelessWidget {
               key: countKey,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyMid,
             ),
           ),
           AppGlassIconButton(

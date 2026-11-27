@@ -9,7 +9,7 @@ typedef AppButtonContentMetrics = (
   double horizontalPadding,
   double gap,
   double iconSize,
-  AppTextSize textSize,
+  TextStyle textStyle,
 );
 
 AppButtonContentMetrics resolveAppButtonContentMetrics(
@@ -23,35 +23,35 @@ AppButtonContentMetrics resolveAppButtonContentMetrics(
       tokens.buttonHorizontalPaddingMd,
       tokens.buttonGapMd,
       tokens.iconSizeSm,
-      AppTextSize.s14,
+      context.appText.body,
     ),
     AppButtonContentSize.medium => (
       tokens.buttonHeightMd,
       tokens.buttonHorizontalPaddingMd,
       tokens.buttonGapMd,
       tokens.iconSizeSm,
-      AppTextSize.s14,
+      context.appText.body,
     ),
     AppButtonContentSize.small => (
       tokens.buttonHeightSm,
       tokens.buttonHorizontalPaddingSm,
       tokens.buttonGapSm,
       tokens.iconSizeSm,
-      AppTextSize.s14,
+      context.appText.body,
     ),
     AppButtonContentSize.xSmall => (
       tokens.buttonHeightXs,
       tokens.buttonHorizontalPaddingXs,
       tokens.buttonGapXs,
       tokens.iconSizeXs,
-      AppTextSize.s12,
+      context.appText.caption,
     ),
     AppButtonContentSize.xxSmall => (
       tokens.buttonHeight2xs,
       tokens.buttonHorizontalPadding2xs,
       tokens.buttonGap2xs,
       tokens.iconSize2xs,
-      AppTextSize.s10,
+      context.appText.micro,
     ),
   };
 }

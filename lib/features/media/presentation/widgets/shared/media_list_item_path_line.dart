@@ -27,12 +27,7 @@ class MediaListItemPathLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    final mutedTextStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final mutedTextStyle = context.appText.captionMuted;
     final updatedLabel = showUpdatedAt && item.updatedAt != null
         ? formatUpdatedAtLabel(item.updatedAt)
         : null;

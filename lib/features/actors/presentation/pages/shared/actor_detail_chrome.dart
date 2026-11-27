@@ -127,12 +127,7 @@ class _ActorName extends StatelessWidget {
         key: Key(mobile ? 'mobile-actor-detail-name' : 'actor-detail-name'),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: resolveAppTextStyle(
-          context,
-          size: mobile ? AppTextSize.s14 : AppTextSize.s18,
-          weight: mobile ? AppTextWeight.regular : AppTextWeight.semibold,
-          tone: AppTextTone.primary,
-        ),
+        style: mobile ? context.appText.body : context.appText.title,
       ),
     );
   }
@@ -155,11 +150,7 @@ class _LocalHint extends StatelessWidget {
               ? 'mobile-actor-detail-local-subscription-hint'
               : 'actor-detail-local-subscription-hint',
         ),
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s10,
-          tone: AppTextTone.muted,
-        ),
+        style: context.appText.micro,
       ),
     );
   }

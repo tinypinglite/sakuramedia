@@ -22,10 +22,7 @@ void main() {
     messenger.setMockMethodCallHandler(channel, null);
   });
 
-  Future<BuildContext> pumpHarness(
-    WidgetTester tester,
-    _RouteLog log,
-  ) async {
+  Future<BuildContext> pumpHarness(WidgetTester tester, _RouteLog log) async {
     final sessionStore = SessionStore.inMemory();
     await sessionStore.saveBaseUrl('https://api.example.com');
     addTearDown(sessionStore.dispose);

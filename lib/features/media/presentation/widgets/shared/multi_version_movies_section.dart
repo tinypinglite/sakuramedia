@@ -163,12 +163,7 @@ class MultiVersionMoviesSection extends HookConsumerWidget {
           children: [
             Text(
               l10n.mediaListVersionsFilterTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.captionMid,
             ),
             SizedBox(height: spacing.sm),
             Wrap(

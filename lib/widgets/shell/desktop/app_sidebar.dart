@@ -202,12 +202,7 @@ class _SidebarSectionHeader extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s10,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.muted,
-        ).copyWith(letterSpacing: 1.2),
+        style: context.appText.micro.copyWith(letterSpacing: 1.2),
       ),
     );
   }

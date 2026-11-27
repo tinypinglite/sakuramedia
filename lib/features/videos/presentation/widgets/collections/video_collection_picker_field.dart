@@ -49,11 +49,7 @@ class VideoCollectionPickerField extends StatelessWidget {
           children: [
             Text(
               l10n.videoAddToCollectionOptional,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
             ),
             const Spacer(),
             if (canCreate)
@@ -86,13 +82,9 @@ class VideoCollectionPickerField extends StatelessWidget {
                     label.isEmpty ? l10n.videoNoCollection : label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      tone: label.isEmpty
-                          ? AppTextTone.muted
-                          : AppTextTone.primary,
-                    ),
+                    style: label.isEmpty
+                        ? context.appText.bodyMuted
+                        : context.appText.body,
                   ),
                 ),
                 SizedBox(width: context.appSpacing.sm),

@@ -831,11 +831,7 @@ class _PlaylistSavedConditions extends StatelessWidget {
             '${l10n.playlistSavedConditions} · $summary',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ),
         AppTextButton(

@@ -61,11 +61,7 @@ class _SystemLogExportCardState extends ConsumerState<SystemLogExportCard> {
         children: [
           Text(
             l10n.systemLogsExportDescription,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.bodySoft,
           ),
           SizedBox(height: spacing.lg),
           if (widget.isMobile)
@@ -105,11 +101,9 @@ class _SystemLogExportCardState extends ConsumerState<SystemLogExportCard> {
             _redactSensitive
                 ? l10n.systemLogsRedactDescription
                 : l10n.systemLogsRawWarning,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: _redactSensitive ? AppTextTone.muted : AppTextTone.error,
-            ),
+            style: _redactSensitive
+                ? context.appText.captionMuted
+                : context.appText.captionError,
           ),
         ],
       ),
@@ -120,14 +114,7 @@ class _SystemLogExportCardState extends ConsumerState<SystemLogExportCard> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          l10n.systemLogsRedactLabel,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.systemLogsRedactLabel, style: context.appText.body),
         SizedBox(width: context.appSpacing.sm),
         AppSwitch(
           key: const Key('system-logs-redact-switch'),

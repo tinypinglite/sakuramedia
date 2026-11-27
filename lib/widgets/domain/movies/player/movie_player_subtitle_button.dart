@@ -156,11 +156,13 @@ class _MoviePlayerSubtitleButtonState extends State<MoviePlayerSubtitleButton> {
             alignment: Alignment.center,
             child: Text(
               AppLocalizations.of(context).widgetMoviePlayerSubtitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                tone: isOpen ? AppTextTone.accent : AppTextTone.onMedia,
-              ),
+              style: isOpen
+                  ? context.appText.body.copyWith(
+                      color: context.appTextPalette.accent,
+                    )
+                  : context.appText.body.copyWith(
+                      color: context.appTextPalette.onMedia,
+                    ),
             ),
           ),
         );
@@ -255,8 +257,7 @@ class _MoviePlayerSubtitleMenuContentState
                     context,
                   ).moviePlayerSubtitleSettingsTitle,
                   selected: false,
-                  checkColor: resolveAppTextToneColor(
-                    context,
+                  checkColor: context.appTextPalette.colorFor(
                     AppTextTone.accent,
                   ),
                   trailing: Icon(
@@ -289,11 +290,7 @@ class _MoviePlayerSubtitleEmptyItem extends StatelessWidget {
         child: Text(
           AppLocalizations.of(context).widgetMoviePlayerNoSubtitle,
           key: const Key('movie-player-subtitle-menu-empty-label'),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.bodyMuted,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -327,7 +324,7 @@ class _MoviePlayerSubtitleMenuItem extends StatelessWidget {
       child: MoviePlayerMenuItemRow(
         label: label,
         selected: selected,
-        checkColor: resolveAppTextToneColor(context, AppTextTone.accent),
+        checkColor: context.appTextPalette.colorFor(AppTextTone.accent),
         labelKey: Key('movie-player-subtitle-menu-item-label-$subtitleId'),
         checkKey: Key('movie-player-subtitle-menu-item-check-$subtitleId'),
         checkSlotKey: Key(

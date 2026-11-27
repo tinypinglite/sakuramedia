@@ -64,9 +64,7 @@ void main() {
         final state = tester.state(find.byType(target.value));
         expect(state.mounted, isTrue);
 
-        await tester.tap(
-          find.byKey(const Key('configuration-tab-appearance')),
-        );
+        await tester.tap(find.byKey(const Key('configuration-tab-appearance')));
         await tester.pump();
 
         expect(state.mounted, isFalse);

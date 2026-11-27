@@ -106,10 +106,7 @@ class PlaybackRangeHealthDetector {
       for (final sample in _samples) sample.end - sample.start + 1,
     ]..sort();
     final medianLength = lengths[lengths.length ~/ 2];
-    final requiredGap = math.max(
-      minGapBytes,
-      medianLength * gapToRequestRatio,
-    );
+    final requiredGap = math.max(minGapBytes, medianLength * gapToRequestRatio);
     if (largestGap < requiredGap) {
       return null;
     }

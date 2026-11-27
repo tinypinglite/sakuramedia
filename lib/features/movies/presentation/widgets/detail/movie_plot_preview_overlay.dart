@@ -293,12 +293,7 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                   child: Text(
                     '${_currentIndex + 1} / ${widget.plotImages.length}',
                     key: const Key('movie-plot-preview-counter'),
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                 ),
               ],

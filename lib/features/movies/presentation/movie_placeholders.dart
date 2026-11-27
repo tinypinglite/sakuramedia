@@ -40,10 +40,7 @@ MovieDetailDto movieDetailPlaceholder() {
     coverImage: null,
     releaseDate: null,
     durationMinutes: 120,
-    interactionStats: const <String, num>{
-      'score': 4.5,
-      'watched_count': 12,
-    },
+    interactionStats: const <String, num>{'score': 4.5, 'watched_count': 12},
     statsSource: 'legacy:host',
     heat: 0,
     isCollection: false,

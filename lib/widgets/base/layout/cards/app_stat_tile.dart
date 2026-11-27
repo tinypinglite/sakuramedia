@@ -10,12 +10,12 @@ class AppStatTile extends StatelessWidget {
     super.key,
     required this.label,
     required this.value,
-    this.valueSize = AppTextSize.s16,
+    this.valueStyle,
   });
 
   final String label;
   final String value;
-  final AppTextSize valueSize;
+  final TextStyle? valueStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -28,25 +28,9 @@ class AppStatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: resolveAppTextStyle(
-              context,
-              size: valueSize,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(value, style: valueStyle ?? context.appText.subtitle),
           SizedBox(height: context.appSpacing.xs),
-          Text(
-            label,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(label, style: context.appText.micro),
         ],
       ),
     );

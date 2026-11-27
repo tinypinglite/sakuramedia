@@ -107,10 +107,8 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
     return Text(
       label,
       key: const Key('movie-player-speed-button'),
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s14,
-        tone: AppTextTone.onMedia,
+      style: context.appText.body.copyWith(
+        color: context.appTextPalette.onMedia,
       ),
     );
   }
@@ -180,7 +178,7 @@ class _MoviePlayerSpeedMenuItem extends StatelessWidget {
       child: MoviePlayerMenuItemRow(
         label: label,
         selected: selected,
-        checkColor: resolveAppTextToneColor(context, AppTextTone.accent),
+        checkColor: context.appTextPalette.colorFor(AppTextTone.accent),
         labelKey: Key('movie-player-speed-menu-item-label-$rateKey'),
         checkKey: Key('movie-player-speed-menu-item-check-$rateKey'),
         checkSlotKey: Key('movie-player-speed-menu-item-check-slot-$rateKey'),

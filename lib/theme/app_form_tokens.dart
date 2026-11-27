@@ -88,21 +88,32 @@ class AppFormTokens extends ThemeExtension<AppFormTokens> {
     }
     return AppFormTokens(
       labelGap: lerpDouble(labelGap, other.labelGap, t)!,
-      fieldHorizontalPadding:
-          lerpDouble(fieldHorizontalPadding, other.fieldHorizontalPadding, t)!,
-      miniFieldHorizontalPadding:
-          lerpDouble(
-            miniFieldHorizontalPadding,
-            other.miniFieldHorizontalPadding,
-            t,
-          )!,
-      fieldVerticalPadding:
-          lerpDouble(fieldVerticalPadding, other.fieldVerticalPadding, t)!,
+      fieldHorizontalPadding: lerpDouble(
+        fieldHorizontalPadding,
+        other.fieldHorizontalPadding,
+        t,
+      )!,
+      miniFieldHorizontalPadding: lerpDouble(
+        miniFieldHorizontalPadding,
+        other.miniFieldHorizontalPadding,
+        t,
+      )!,
+      fieldVerticalPadding: lerpDouble(
+        fieldVerticalPadding,
+        other.fieldVerticalPadding,
+        t,
+      )!,
       miniFieldHeight: lerpDouble(miniFieldHeight, other.miniFieldHeight, t)!,
-      miniMenuItemHeight:
-          lerpDouble(miniMenuItemHeight, other.miniMenuItemHeight, t)!,
-      compactFieldHeight:
-          lerpDouble(compactFieldHeight, other.compactFieldHeight, t)!,
+      miniMenuItemHeight: lerpDouble(
+        miniMenuItemHeight,
+        other.miniMenuItemHeight,
+        t,
+      )!,
+      compactFieldHeight: lerpDouble(
+        compactFieldHeight,
+        other.compactFieldHeight,
+        t,
+      )!,
       menuItemHeight: lerpDouble(menuItemHeight, other.menuItemHeight, t)!,
       menuGap: lerpDouble(menuGap, other.menuGap, t)!,
       menuMaxHeight: lerpDouble(menuMaxHeight, other.menuMaxHeight, t)!,

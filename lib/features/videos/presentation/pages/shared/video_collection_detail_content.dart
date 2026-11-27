@@ -172,15 +172,7 @@ class _VideoCollectionDetailContentState
             !selectionMode &&
             description.isNotEmpty) ...[
           SizedBox(height: context.appSpacing.sm),
-          Text(
-            description,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(description, style: context.appText.bodySoft),
         ],
         SizedBox(height: context.appSpacing.lg),
         Expanded(
@@ -241,12 +233,7 @@ class _VideoCollectionDetailContentState
                             ),
                             child: Text(
                               description,
-                              style: resolveAppTextStyle(
-                                context,
-                                size: AppTextSize.s14,
-                                weight: AppTextWeight.regular,
-                                tone: AppTextTone.secondary,
-                              ),
+                              style: context.appText.bodySoft,
                             ),
                           ),
                         ),
@@ -307,25 +294,12 @@ class _VideoCollectionDetailContentState
           collection.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            // 与切片合集详情统一 s18——两个合集详情是姊妹页。
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+          // 与切片合集详情统一 s18——两个合集详情是姊妹页。
+          style: context.appText.title,
         ),
         if (description.isNotEmpty) ...[
           SizedBox(height: context.appSpacing.sm),
-          Text(
-            description,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(description, style: context.appText.bodySoft),
         ],
       ],
     );
@@ -391,11 +365,8 @@ class _VideoCollectionDetailContentState
                           collection.name,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s24,
-                            weight: AppTextWeight.semibold,
-                            tone: AppTextTone.onMedia,
+                          style: context.appText.display.copyWith(
+                            color: context.appTextPalette.onMedia,
                             height: 1.08,
                           ),
                         ),
@@ -405,14 +376,12 @@ class _VideoCollectionDetailContentState
                             description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style:
-                                resolveAppTextStyle(
-                                  context,
-                                  size: AppTextSize.s12,
-                                  weight: AppTextWeight.regular,
-                                  tone: AppTextTone.onMedia,
+                            style: context.appText.caption
+                                .copyWith(
+                                  color: context.appTextPalette.onMedia,
                                   height: 1.35,
-                                ).copyWith(
+                                )
+                                .copyWith(
                                   color: context.appTextPalette.onMedia
                                       .withValues(alpha: 0.78),
                                 ),
@@ -535,12 +504,7 @@ class _VideoCollectionDetailContentState
                 collection.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s18,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.title,
               ),
             ),
           ),

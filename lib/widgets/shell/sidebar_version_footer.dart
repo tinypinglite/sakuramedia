@@ -89,11 +89,7 @@ class SidebarVersionFooter extends StatelessWidget {
                       '${version.backendVersionLabel}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s10,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.micro,
                     ),
                   ),
                 ],
@@ -118,11 +114,7 @@ class SidebarVersionFooter extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.shellSystemVersion,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      weight: AppTextWeight.semibold,
-                    ),
+                    style: context.appText.bodyBold,
                   ),
                 ),
                 if (hasUpdates)
@@ -216,12 +208,7 @@ class SidebarVersionFooter extends StatelessWidget {
             ),
             child: Text(
               l10n.shellAnnouncementsTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.captionStrong,
             ),
           ),
           for (final announcement in announcements)
@@ -256,18 +243,12 @@ class SidebarVersionFooter extends StatelessWidget {
 Widget _versionRow(BuildContext context, String label, String value) {
   return AppGlassMenuRow(
     title: Text(label),
-    titleStyle: resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      tone: AppTextTone.muted,
-    ),
+    titleStyle: context.appText.captionMuted,
     trailing: Text(
       value,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.medium,
-        tone: AppTextTone.tertiary,
+      style: context.appText.caption.copyWith(
+        fontWeight: FontWeight.w500,
+        color: context.appTextPalette.tertiary,
       ),
     ),
     enabled: false,
@@ -285,12 +266,14 @@ Widget _action(
   return AppGlassMenuRow(
     key: key,
     title: Text(label),
-    titleStyle: resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: primary ? AppTextWeight.medium : AppTextWeight.regular,
-      tone: primary ? AppTextTone.accent : AppTextTone.primary,
-    ),
+    titleStyle: primary
+        ? context.appText.caption.copyWith(
+            fontWeight: FontWeight.w500,
+            color: context.appTextPalette.accent,
+          )
+        : context.appText.caption.copyWith(
+            color: context.appTextPalette.primary,
+          ),
     minHeight: 36,
     onTap: onTap,
   );
@@ -350,19 +333,15 @@ class _UpdateSummary extends StatelessWidget {
         children: [
           TextSpan(
             text: l10n.shellUpdatesAvailable,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.accent,
+            style: context.appText.caption.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.appTextPalette.accent,
             ),
           ),
           TextSpan(
             text: '\n$details',
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              tone: AppTextTone.accent,
+            style: context.appText.micro.copyWith(
+              color: context.appTextPalette.accent,
             ),
           ),
         ],

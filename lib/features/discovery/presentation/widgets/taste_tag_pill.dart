@@ -76,20 +76,21 @@ class TasteTagPill extends StatelessWidget {
           ],
           Text(
             name,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: isTop ? AppTextWeight.semibold : AppTextWeight.medium,
-            ).copyWith(color: foreground),
+            style:
+                (isTop
+                        ? context.appText.captionStrong
+                        : context.appText.captionMid)
+                    .copyWith(color: foreground),
           ),
           SizedBox(width: spacing.xs),
           Text(
             '$matchedMovieCount',
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.medium,
-            ).copyWith(color: countColor),
+            style: context.appText.micro
+                .copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: context.appTextPalette.primary,
+                )
+                .copyWith(color: countColor),
           ),
         ],
       ),
@@ -97,7 +98,9 @@ class TasteTagPill extends StatelessWidget {
 
     return AppInteractiveSurface(
       onTap: onTap,
-      semanticLabel: AppLocalizations.of(context).discoveryTagSemanticLabel(name),
+      semanticLabel: AppLocalizations.of(
+        context,
+      ).discoveryTagSemanticLabel(name),
       child: pill,
     );
   }

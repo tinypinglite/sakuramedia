@@ -20,13 +20,7 @@ PagedListState<T> withoutLoadMoreStatus<T>(PagedListState<T> paged) =>
     : paged;
 
 /// 页脚间距档位（theme spacing token 名），在 build 时按 context 求值。
-enum PagedFooterSpacing {
-  none,
-  sm,
-  md,
-  lg,
-  xl,
-}
+enum PagedFooterSpacing { none, sm, md, lg, xl }
 
 double _resolveSpacing(BuildContext context, PagedFooterSpacing spacing) {
   final tokens = context.appSpacing;

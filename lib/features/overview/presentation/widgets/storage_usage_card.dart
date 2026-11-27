@@ -42,22 +42,13 @@ class StorageUsageCard extends StatelessWidget {
       padding: embedded ? EdgeInsets.zero : null,
       backgroundColor: embedded ? Colors.transparent : null,
       borderColor: embedded ? Colors.transparent : null,
-      titleStyle: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s16,
-        weight: AppTextWeight.semibold,
-        tone: AppTextTone.primary,
-      ),
+      titleStyle: context.appText.subtitle,
       headerLeading: const OverviewCardIcon(icon: Icons.storage_rounded),
       headerTrailing: libraryCount == null || libraryCount == 0
           ? null
           : Text(
               l10n.overviewLibraryCount(formatCount(libraryCount)),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s10,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.microSoft,
             ),
       headerBottomSpacing: context.appSpacing.md,
       child: _buildBody(context),
@@ -84,12 +75,7 @@ class StorageUsageCard extends StatelessWidget {
     if (items.isEmpty) {
       return Text(
         AppLocalizations.of(context).overviewNoMediaLibraries,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.muted,
-        ),
+        style: context.appText.captionMuted,
       );
     }
     return _buildLoaded(context, items);
@@ -170,12 +156,7 @@ class _StorageUsageRow extends StatelessWidget {
                 library.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.bodyMid,
               ),
             ),
             SizedBox(width: context.appSpacing.md),
@@ -186,12 +167,7 @@ class _StorageUsageRow extends StatelessWidget {
                       formatFileSize(library.totalSizeBytes),
                     )
                   : l10n.overviewFiles(formatCount(library.fileCount)),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
+              style: context.appText.caption,
             ),
           ],
         ),
@@ -351,15 +327,7 @@ class _StorageLegendItem extends StatelessWidget {
           ),
         ),
         SizedBox(width: context.appSpacing.xs),
-        Text(
-          '$label ${formatFileSize(bytes)}',
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s10,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text('$label ${formatFileSize(bytes)}', style: context.appText.micro),
       ],
     );
   }

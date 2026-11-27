@@ -10,7 +10,7 @@ class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({
     super.key,
     required this.title,
-    this.titleSize = AppTextSize.s14,
+    this.titleStyle,
     this.trailingText,
     this.actionLabel,
     this.actionKey,
@@ -20,8 +20,8 @@ class AppSectionHeader extends StatelessWidget {
 
   final String title;
 
-  /// 标题字号；默认 [AppTextSize.s14]，大屏布局可传更大档位。
-  final AppTextSize titleSize;
+  /// 标题样式；默认 [AppText.bodyBold]（14pt 加粗），大屏布局可传更大档位。
+  final TextStyle? titleStyle;
 
   /// 标题右侧的次要说明（如「128 部」）；null 时不占位。
   final String? trailingText;
@@ -36,26 +36,10 @@ class AppSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: <Widget>[
-        Text(
-          title,
-          style: resolveAppTextStyle(
-            context,
-            size: titleSize,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(title, style: titleStyle ?? context.appText.bodyBold),
         if (trailingText != null) ...<Widget>[
           SizedBox(width: context.appSpacing.sm),
-          Text(
-            trailingText!,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(trailingText!, style: context.appText.caption),
         ],
         const Spacer(),
         if (actionLabel != null)

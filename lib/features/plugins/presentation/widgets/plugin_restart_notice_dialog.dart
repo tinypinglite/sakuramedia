@@ -211,15 +211,7 @@ class _PluginRestartNoticeBodyState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.title,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(widget.title, style: context.appText.title),
         SizedBox(height: spacing.lg),
         Flexible(
           fit: FlexFit.loose,

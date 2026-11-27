@@ -129,12 +129,7 @@ class _SidebarAppearanceMenuState extends ConsumerState<SidebarAppearanceMenu> {
                 ),
                 child: Text(
                   l10n.shellThemeColor,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.captionMid,
                 ),
               ),
               for (final themeColor in AppThemeColor.values)
@@ -152,16 +147,12 @@ class _SidebarAppearanceMenuState extends ConsumerState<SidebarAppearanceMenu> {
                     ),
                   ),
                   title: Text(themeColor.labelFor(l10n)),
-                  titleStyle: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: appearance.themeColor.id == themeColor.id
-                        ? AppTextWeight.medium
-                        : AppTextWeight.regular,
-                    tone: appearance.themeColor.id == themeColor.id
-                        ? AppTextTone.accent
-                        : AppTextTone.secondary,
-                  ),
+                  titleStyle: appearance.themeColor.id == themeColor.id
+                      ? context.appText.caption.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: context.appTextPalette.accent,
+                        )
+                      : context.appText.caption,
                   selected: appearance.themeColor.id == themeColor.id,
                   showCheckmark: true,
                   minHeight: 40,

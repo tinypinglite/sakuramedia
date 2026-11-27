@@ -104,24 +104,16 @@ class _AppFilterRangeSectionState extends State<AppFilterRangeSection> {
             Text(
               widget.title,
               key: widget.titleKey,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.regular,
-                tone: widget.enabled ? AppTextTone.primary : AppTextTone.muted,
-              ),
+              style: widget.enabled
+                  ? context.appText.body
+                  : context.appText.bodyMuted,
             ),
             Text(
               key: widget.valueLabelKey,
               widget.valueLabelBuilder(_values),
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: widget.enabled
-                    ? AppTextTone.secondary
-                    : AppTextTone.muted,
-              ),
+              style: widget.enabled
+                  ? context.appText.caption
+                  : context.appText.captionMuted,
             ),
           ],
         ),
@@ -168,24 +160,8 @@ class _AppFilterRangeSectionState extends State<AppFilterRangeSection> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                widget.minLabel,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s10,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.muted,
-                ),
-              ),
-              Text(
-                widget.maxLabel,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s10,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.muted,
-                ),
-              ),
+              Text(widget.minLabel, style: context.appText.micro),
+              Text(widget.maxLabel, style: context.appText.micro),
             ],
           ),
         ),

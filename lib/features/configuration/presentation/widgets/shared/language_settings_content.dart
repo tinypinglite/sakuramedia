@@ -82,14 +82,7 @@ class _LanguageSettingsContentState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.settingsLanguageTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.medium,
-          ),
-        ),
+        Text(l10n.settingsLanguageTitle, style: context.appText.bodyMid),
         SizedBox(height: spacing.sm),
         AppSettingsGroup(
           footer: l10n.settingsLanguageHint,

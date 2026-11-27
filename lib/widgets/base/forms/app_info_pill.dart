@@ -19,15 +19,7 @@ class AppInfoTile extends StatelessWidget {
         borderRadius: context.appRadius.smBorder,
         border: Border.all(color: context.appColors.borderSubtle),
       ),
-      child: Text(
-        '$label: $value',
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.secondary,
-        ),
-      ),
+      child: Text('$label: $value', style: context.appText.caption),
     );
   }
 }

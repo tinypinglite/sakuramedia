@@ -66,11 +66,7 @@ class _CriticalAnnouncementsDialogState
               Expanded(
                 child: Text(
                   l10n.announcementCriticalDialogTitle,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s16,
-                    weight: AppTextWeight.semibold,
-                  ),
+                  style: context.appText.subtitle,
                 ),
               ),
             ],
@@ -153,11 +149,7 @@ class _CriticalAnnouncementCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   announcement.titleFor(locale),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.semibold,
-                  ),
+                  style: context.appText.bodyBold,
                 ),
               ),
               SizedBox(width: spacing.sm),
@@ -169,14 +161,7 @@ class _CriticalAnnouncementCard extends StatelessWidget {
             ],
           ),
           SizedBox(height: spacing.sm),
-          Text(
-            announcement.bodyFor(locale),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(announcement.bodyFor(locale), style: context.appText.caption),
           if (announcement.link != null && onOpenLink != null) ...[
             SizedBox(height: spacing.sm),
             Align(

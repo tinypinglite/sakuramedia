@@ -107,12 +107,12 @@ class AppGlassHeaderButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final componentTokens = context.appComponentTokens;
-    final bodyStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.medium,
-      tone: AppTextTone.primary,
-    ).copyWith(color: foregroundColor);
+    final bodyStyle = context.appText.caption
+        .copyWith(
+          fontWeight: FontWeight.w500,
+          color: context.appTextPalette.primary,
+        )
+        .copyWith(color: foregroundColor);
     final button = AppGlassCustomButtonBackend(
       onTap: () {
         if (isLoading) return;
@@ -183,11 +183,9 @@ class AppGlassHeaderText extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.primary,
+          style: context.appText.caption.copyWith(
+            fontWeight: FontWeight.w500,
+            color: context.appTextPalette.primary,
           ),
         ),
       ),

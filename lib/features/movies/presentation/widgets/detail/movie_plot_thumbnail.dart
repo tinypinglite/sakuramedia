@@ -93,11 +93,10 @@ class _MoviePlotThumbnailState extends State<MoviePlotThumbnail> {
       return widget.imageProvider;
     }
 
-    final baseUrl =
-        ProviderScope.containerOf(
-          context,
-          listen: false,
-        ).read(sessionStoreProvider).baseUrl;
+    final baseUrl = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(sessionStoreProvider).baseUrl;
     final resolvedUrl = resolveMediaUrl(
       rawUrl: widget.url ?? '',
       baseUrl: baseUrl,
@@ -126,20 +125,20 @@ class _MoviePlotThumbnailState extends State<MoviePlotThumbnail> {
     }
 
     final stream = provider.resolve(createLocalImageConfiguration(context));
-    final listener = ImageStreamListener(
-      (ImageInfo imageInfo, bool synchronousCall) {
-        final width = imageInfo.image.width.toDouble();
-        final height = imageInfo.image.height.toDouble();
-        if (!mounted || width <= 0 || height <= 0) {
-          return;
-        }
+    final listener = ImageStreamListener((
+      ImageInfo imageInfo,
+      bool synchronousCall,
+    ) {
+      final width = imageInfo.image.width.toDouble();
+      final height = imageInfo.image.height.toDouble();
+      if (!mounted || width <= 0 || height <= 0) {
+        return;
+      }
 
-        setState(() {
-          _aspectRatio = width / height;
-        });
-      },
-      onError: (Object error, StackTrace? stackTrace) {},
-    );
+      setState(() {
+        _aspectRatio = width / height;
+      });
+    }, onError: (Object error, StackTrace? stackTrace) {});
 
     stream.addListener(listener);
     _imageStream = stream;

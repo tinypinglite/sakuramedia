@@ -45,25 +45,9 @@ class NotificationCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      notification.title,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.secondary,
-                      ),
-                    ),
+                    Text(notification.title, style: context.appText.bodySoft),
                     SizedBox(height: context.appSpacing.xs),
-                    Text(
-                      notification.content,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.secondary,
-                      ),
-                    ),
+                    Text(notification.content, style: context.appText.bodySoft),
                   ],
                 ),
               ),
@@ -85,12 +69,7 @@ class NotificationCard extends StatelessWidget {
               Text(
                 formatUpdatedAtLabel(notification.createdAt) ??
                     l10n.activityTimeUnknown,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ],
           ),

@@ -65,10 +65,9 @@ class TasteProfileSection extends ConsumerWidget {
       sampleMovieCount: profile.sampleMovieCount,
       tags: profile.tags.take(8).toList(growable: false),
       actresses: actresses.take(6).toList(growable: false),
-      actressTitle:
-          hasRecommendations
-              ? l10n.discoveryTasteSuggestedActors
-              : l10n.discoveryTasteFrequentActors,
+      actressTitle: hasRecommendations
+          ? l10n.discoveryTasteSuggestedActors
+          : l10n.discoveryTasteFrequentActors,
       onTagTap: onTagTap,
       onActorTap: onActorTap,
       onFollowTap: (entry) => toggleActorSubscriptionWithFeedback(
@@ -105,7 +104,9 @@ class TasteProfileSection extends ConsumerWidget {
                   TasteProfileActressDto(actor: actor, matchedMovieCount: 0),
             )
             .toList(growable: false),
-        actressTitle: AppLocalizations.of(context).discoveryTasteSuggestedActors,
+        actressTitle: AppLocalizations.of(
+          context,
+        ).discoveryTasteSuggestedActors,
         onTagTap: null,
         onActorTap: null,
         onFollowTap: null,

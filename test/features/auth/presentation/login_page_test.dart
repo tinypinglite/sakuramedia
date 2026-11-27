@@ -21,9 +21,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('login brand asset is bundled', () async {
-    final data = await rootBundle.load(
-      'assets/brand/sakuramedia-logo.png',
-    );
+    final data = await rootBundle.load('assets/brand/sakuramedia-logo.png');
     expect(data.lengthInBytes, greaterThan(0));
   });
 

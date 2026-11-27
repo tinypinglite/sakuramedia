@@ -133,20 +133,12 @@ String? saveImageSearchDraft(
   required Uint8List? bytes,
   required String? mimeType,
 }) {
-  if (fileName == null ||
-      fileName.isEmpty ||
-      bytes == null ||
-      bytes.isEmpty) {
+  if (fileName == null || fileName.isEmpty || bytes == null || bytes.isEmpty) {
     return null;
   }
-  return ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(imageSearchDraftStoreProvider).save(
-    fileName: fileName,
-    bytes: bytes,
-    mimeType: mimeType,
-  );
+  return ProviderScope.containerOf(context, listen: false)
+      .read(imageSearchDraftStoreProvider)
+      .save(fileName: fileName, bytes: bytes, mimeType: mimeType);
 }
 
 AppRouteTarget _buildDesktopRoute({

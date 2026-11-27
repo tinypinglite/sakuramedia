@@ -279,12 +279,7 @@ class MomentsContent extends HookConsumerWidget {
           children: [
             Text(
               l10n.momentCollectionSectionTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
+              style: context.appText.bodyBold,
             ),
             const Spacer(),
             AppTextButton(

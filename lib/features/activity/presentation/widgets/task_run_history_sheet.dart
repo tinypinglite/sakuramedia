@@ -137,24 +137,14 @@ class _TaskRunHistoryHeader extends StatelessWidget {
               children: [
                 Text(
                   l10n.activityTaskRunHistoryTitle,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s18,
-                    weight: AppTextWeight.semibold,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.title,
                 ),
                 SizedBox(height: spacing.xs),
                 Text(
                   taskName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ],
             ),

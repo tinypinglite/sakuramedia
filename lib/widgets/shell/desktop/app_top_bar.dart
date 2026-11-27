@@ -143,12 +143,7 @@ class AppTopBar extends ConsumerWidget {
               child: Text(
                 config.title,
                 key: const Key('app-topbar-title'),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.bodyBold,
               ),
             ),
           ),

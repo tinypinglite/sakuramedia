@@ -81,11 +81,7 @@ class TastePanel extends StatelessWidget {
                     ),
                     SizedBox(height: compact ? spacing.md : spacing.lg),
                     DefaultTextStyle.merge(
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        tone: AppTextTone.primary,
-                      ),
+                      style: context.appText.body,
                       child: child,
                     ),
                   ],
@@ -154,49 +150,25 @@ class _TastePanelHeader extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s16,
-                  weight: AppTextWeight.semibold,
-                ),
+                style: context.appText.subtitle,
               ),
               SizedBox(height: spacing.xs / 2),
               Text.rich(
                 TextSpan(
                   children: <InlineSpan>[
                     if (count > 0) ...<InlineSpan>[
-                      TextSpan(
-                        text: prefix,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.secondary,
-                        ),
-                      ),
+                      TextSpan(text: prefix, style: context.appText.caption),
                       TextSpan(
                         text: countText,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s16,
-                          weight: AppTextWeight.semibold,
-                        ).copyWith(color: colors.primary),
-                      ),
-                      TextSpan(
-                        text: suffix,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.secondary,
+                        style: context.appText.subtitle.copyWith(
+                          color: colors.primary,
                         ),
                       ),
+                      TextSpan(text: suffix, style: context.appText.caption),
                     ] else
                       TextSpan(
                         text: sampleLabel,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.secondary,
-                        ),
+                        style: context.appText.caption,
                       ),
                   ],
                 ),

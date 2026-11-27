@@ -30,15 +30,7 @@ class PlaylistTypeChooser extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l10n.playlistCreateTitle,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(l10n.playlistCreateTitle, style: context.appText.subtitle),
           SizedBox(height: spacing.lg),
           _PlaylistTypeOption(
             key: const Key('playlist-type-custom'),
@@ -103,24 +95,9 @@ class _PlaylistTypeOption extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      weight: AppTextWeight.medium,
-                      tone: AppTextTone.primary,
-                    ),
-                  ),
+                  Text(title, style: context.appText.bodyMid),
                   SizedBox(height: spacing.xs),
-                  Text(
-                    description,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
-                  ),
+                  Text(description, style: context.appText.caption),
                 ],
               ),
             ),

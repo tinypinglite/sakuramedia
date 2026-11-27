@@ -17,13 +17,9 @@ class IndexerSettingsState {
   final IndexerSettingsDto draft;
   final bool isSaving;
 
-  bool get isDirty =>
-      !listEquals(saved.indexers, draft.indexers);
+  bool get isDirty => !listEquals(saved.indexers, draft.indexers);
 
-  IndexerSettingsState copyWith({
-    IndexerSettingsDto? draft,
-    bool? isSaving,
-  }) {
+  IndexerSettingsState copyWith({IndexerSettingsDto? draft, bool? isSaving}) {
     return IndexerSettingsState(
       saved: saved,
       draft: draft ?? this.draft,

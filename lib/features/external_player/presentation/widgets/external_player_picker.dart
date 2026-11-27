@@ -72,12 +72,7 @@ class _ExternalPlayerPickerBodyState
             Expanded(
               child: Text(
                 l10n.movieActionPlayExternal,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s16,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.subtitle,
               ),
             ),
             if (!AppAdaptiveModalShellScope.maybeIsDrawer(context))
@@ -93,11 +88,7 @@ class _ExternalPlayerPickerBodyState
         SizedBox(height: spacing.xs),
         Text(
           l10n.movieActionExternalPlayerPickerHint,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
         SizedBox(height: spacing.md),
         Expanded(child: _buildBody(context, l10n)),

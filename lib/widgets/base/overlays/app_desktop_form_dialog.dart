@@ -65,15 +65,7 @@ class _AppDesktopFormDialogState extends State<AppDesktopFormDialog>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              widget.title,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s18,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
-            ),
+            Text(widget.title, style: context.appText.title),
             SizedBox(height: spacing.xl),
             Flexible(child: SingleChildScrollView(child: widget.body)),
             SizedBox(height: spacing.xl),

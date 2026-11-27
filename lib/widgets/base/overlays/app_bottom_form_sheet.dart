@@ -92,26 +92,10 @@ class _AppBottomFormSheetState extends State<AppBottomFormSheet>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        widget.title,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s16,
-                          weight: AppTextWeight.semibold,
-                          tone: AppTextTone.primary,
-                        ),
-                      ),
+                      Text(widget.title, style: context.appText.subtitle),
                       if (resolvedSubtitle != null) ...[
                         SizedBox(height: spacing.xs),
-                        Text(
-                          resolvedSubtitle,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            weight: AppTextWeight.regular,
-                            tone: AppTextTone.secondary,
-                          ),
-                        ),
+                        Text(resolvedSubtitle, style: context.appText.caption),
                       ],
                       SizedBox(height: spacing.lg),
                       widget.body,

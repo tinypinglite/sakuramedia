@@ -153,11 +153,7 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
     final description = Text(
       '${_description(l10n)} ${l10n.mediaImportDescriptionSuffix}',
-      style: resolveAppTextStyle(
-        context,
-        size: isMobile ? AppTextSize.s14 : AppTextSize.s12,
-        tone: AppTextTone.secondary,
-      ),
+      style: isMobile ? context.appText.bodySoft : context.appText.caption,
     );
     final content = CustomScrollView(
       key: const Key('media-import-page'),
@@ -181,12 +177,9 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
         SliverToBoxAdapter(
           child: AppContentCard(
             title: _title(l10n),
-            titleStyle: resolveAppTextStyle(
-              context,
-              size: isMobile ? AppTextSize.s16 : AppTextSize.s14,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
+            titleStyle: isMobile
+                ? context.appText.subtitle
+                : context.appText.bodyBold,
             child: isMobile
                 ? description
                 : Row(

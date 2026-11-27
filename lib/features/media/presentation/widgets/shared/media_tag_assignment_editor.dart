@@ -194,23 +194,11 @@ class _MediaTagAssignmentEditorState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          l10n.mediaTagsAssignmentTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.mediaTagsAssignmentTitle, style: context.appText.title),
         SizedBox(height: spacing.xs),
         Text(
           l10n.mediaTagsAssignmentDescription,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
         SizedBox(height: spacing.md),
         if (_isLoading)
@@ -226,11 +214,7 @@ class _MediaTagAssignmentEditorState
                   Text(
                     _loadError!,
                     textAlign: TextAlign.center,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.error,
-                    ),
+                    style: context.appText.captionError,
                   ),
                   SizedBox(height: spacing.md),
                   AppButton(
@@ -282,11 +266,7 @@ class _MediaTagAssignmentEditorState
                       tagsAsync.value?.isEmpty == true
                           ? l10n.mediaTagsAssignmentEmpty
                           : l10n.mediaTagsEmpty,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   )
                 : SingleChildScrollView(
@@ -310,11 +290,7 @@ class _MediaTagAssignmentEditorState
                               if (!tag.enabled)
                                 Text(
                                   l10n.mediaTagsDisabledBadge,
-                                  style: resolveAppTextStyle(
-                                    context,
-                                    size: AppTextSize.s10,
-                                    tone: AppTextTone.muted,
-                                  ),
+                                  style: context.appText.micro,
                                 ),
                             ],
                           ),
@@ -331,11 +307,7 @@ class _MediaTagAssignmentEditorState
             SizedBox(height: spacing.sm),
             Text(
               l10n.mediaTagsAssignmentDisabledHint,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s10,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.micro,
             ),
           ],
           SizedBox(height: spacing.lg),

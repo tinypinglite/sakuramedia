@@ -242,11 +242,7 @@ class _CollectionMembershipDialogState<T>
                   key: _config.selectedCountKey,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
         ),
         SizedBox(width: spacing.sm),

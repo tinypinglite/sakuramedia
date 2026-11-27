@@ -233,7 +233,7 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
 
   double get _sourceBlockHeight =>
       context.appFormTokens.fieldVerticalPadding * 2 +
-      context.appTextScale.s14 * 3;
+      context.appText.body.fontSize! * 3;
 
   @override
   void initState() {
@@ -853,22 +853,13 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
                         _isCompact
                             ? l10n.downloadLinkDialogTitle
                             : l10n.downloadManualAddTitle,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s16,
-                          weight: AppTextWeight.semibold,
-                          tone: AppTextTone.primary,
-                        ),
+                        style: context.appText.subtitle,
                       ),
                       if (_isCompact) ...[
                         SizedBox(height: spacing.xs),
                         Text(
                           l10n.downloadSourcePrefilledDescription,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            tone: AppTextTone.secondary,
-                          ),
+                          style: context.appText.caption,
                         ),
                       ],
                     ],
@@ -1192,11 +1183,7 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
           SizedBox(width: spacing.sm),
           Text(
             l10n.downloadLoadingClients,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
       );
@@ -1226,22 +1213,11 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              l10n.downloadClientsEmpty,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                tone: AppTextTone.primary,
-              ),
-            ),
+            Text(l10n.downloadClientsEmpty, style: context.appText.body),
             SizedBox(height: spacing.xs),
             Text(
               l10n.downloadClientsEmptyHint,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.captionMuted,
             ),
             SizedBox(height: spacing.sm),
             AppButton(
@@ -1309,24 +1285,16 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
                         file?.fileName ?? l10n.downloadTorrentNotSelected,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          tone: file == null
-                              ? AppTextTone.muted
-                              : AppTextTone.primary,
-                        ),
+                        style: file == null
+                            ? context.appText.bodyMuted
+                            : context.appText.body,
                       ),
                       SizedBox(height: spacing.xs / 2),
                       Text(
                         file == null
                             ? l10n.downloadTorrentSelectHint
                             : formatFileSize(file.bytes.length),
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.muted,
-                        ),
+                        style: context.appText.captionMuted,
                       ),
                     ],
                   ),
@@ -1376,20 +1344,12 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
                 children: [
                   Text(
                     l10n.downloadDeleteSourceAfterImport,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      tone: AppTextTone.primary,
-                    ),
+                    style: context.appText.body,
                   ),
                   SizedBox(height: spacing.xs),
                   Text(
                     l10n.downloadDeleteSourceAfterImportHint,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ],
               ),
@@ -1427,11 +1387,7 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
                 child: Text(
                   resolution.message ??
                       l10n.downloadMovieNumberResolvingFallback,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ),
             ],
@@ -1513,12 +1469,7 @@ class _ResolvedMovieCard extends StatelessWidget {
                         movie.movieNumber,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          weight: AppTextWeight.semibold,
-                          tone: AppTextTone.primary,
-                        ),
+                        style: context.appText.bodyBold,
                       ),
                     ),
                     SizedBox(width: spacing.xs),
@@ -1546,11 +1497,7 @@ class _ResolvedMovieCard extends StatelessWidget {
                       : movie.title.trim(),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
               ],
             ),
@@ -1568,15 +1515,7 @@ class _FormSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.medium,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    return Text(label, style: context.appText.captionMid);
   }
 }
 

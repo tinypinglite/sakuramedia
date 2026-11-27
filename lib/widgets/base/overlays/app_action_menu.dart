@@ -110,8 +110,6 @@ class _AppContextMenuMetrics {
     required this.itemRadius,
     required this.dividerHorizontalInset,
     required this.dividerVerticalInset,
-    required this.titleSize,
-    required this.subtitleSize,
   });
 
   static const desktop = _AppContextMenuMetrics(
@@ -127,8 +125,6 @@ class _AppContextMenuMetrics {
     itemRadius: 6,
     dividerHorizontalInset: 6,
     dividerVerticalInset: 5,
-    titleSize: AppTextSize.s14,
-    subtitleSize: AppTextSize.s12,
   );
 
   static const mobile = _AppContextMenuMetrics(
@@ -144,8 +140,6 @@ class _AppContextMenuMetrics {
     itemRadius: 14,
     dividerHorizontalInset: 6,
     dividerVerticalInset: 5,
-    titleSize: AppTextSize.s14,
-    subtitleSize: AppTextSize.s12,
   );
 
   factory _AppContextMenuMetrics.of(BuildContext context) {
@@ -166,8 +160,6 @@ class _AppContextMenuMetrics {
   final double itemRadius;
   final double dividerHorizontalInset;
   final double dividerVerticalInset;
-  final AppTextSize titleSize;
-  final AppTextSize subtitleSize;
 }
 
 Future<T?> _showPopupMenu<T>({
@@ -198,17 +190,11 @@ double _resolveContextMenuWidth<T>(
   List<AppMenuItem<T>> items,
   _AppContextMenuMetrics metrics,
 ) {
-  final fontFamily = resolveAppFontFamily(context);
-  final titleStyle = resolveAppTextStyle(
-    context,
-    size: metrics.titleSize,
-    tone: AppTextTone.primary,
-  ).copyWith(fontFamily: fontFamily);
-  final subtitleStyle = resolveAppTextStyle(
-    context,
-    size: metrics.subtitleSize,
-    tone: AppTextTone.muted,
-  ).copyWith(fontFamily: fontFamily);
+  final fontFamily = context.appText.fontFamily;
+  final titleStyle = context.appText.body.copyWith(fontFamily: fontFamily);
+  final subtitleStyle = context.appText.captionMuted.copyWith(
+    fontFamily: fontFamily,
+  );
   final textScaler = MediaQuery.textScalerOf(context);
   final textDirection = Directionality.of(context);
   var widestRow = 0.0;
@@ -614,7 +600,7 @@ class _AppContextMenuActionRowState<T>
     final metrics = widget.metrics;
     final enabled = item.enabled;
     final titleTone = enabled ? item.tone : AppTextTone.muted;
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     final activeBackground = Color.alphaBlend(
       context.appTextPalette.primary.withValues(alpha: 0.10),
       context.appColors.surfaceMuted,
@@ -702,14 +688,13 @@ class _AppContextMenuActionRowState<T>
                         item.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: metrics.titleSize,
-                          weight: widget.active
-                              ? AppTextWeight.medium
-                              : AppTextWeight.regular,
-                          tone: titleTone,
-                        ).copyWith(fontFamily: fontFamily),
+                        style: context.appText.body.copyWith(
+                          fontWeight: widget.active
+                              ? FontWeight.w500
+                              : FontWeight.w400,
+                          color: context.appTextPalette.colorFor(titleTone),
+                          fontFamily: fontFamily,
+                        ),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
@@ -717,11 +702,9 @@ class _AppContextMenuActionRowState<T>
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: metrics.subtitleSize,
-                            tone: AppTextTone.muted,
-                          ).copyWith(fontFamily: fontFamily),
+                          style: context.appText.captionMuted.copyWith(
+                            fontFamily: fontFamily,
+                          ),
                         ),
                       ],
                     ],
@@ -881,26 +864,14 @@ class _AppActionMenuDrawer<T> extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (title != null)
-                    Text(
-                      title,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s16,
-                        weight: AppTextWeight.semibold,
-                        tone: AppTextTone.primary,
-                      ),
-                    ),
+                    Text(title, style: context.appText.subtitle),
                   if (titleSubtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       titleSubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ],
                 ],
@@ -949,7 +920,7 @@ class _AppDrawerRow<T> extends StatelessWidget {
           child: _AppMenuRow<T>(
             item: item,
             iconSize: iconSize,
-            labelSize: AppTextSize.s12,
+            labelStyle: context.appText.caption,
           ),
         ),
       ),
@@ -961,12 +932,12 @@ class _AppMenuRow<T> extends StatelessWidget {
   const _AppMenuRow({
     required this.item,
     required this.iconSize,
-    required this.labelSize,
+    required this.labelStyle,
   });
 
   final AppMenuItem<T> item;
   final double iconSize;
-  final AppTextSize labelSize;
+  final TextStyle labelStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -976,8 +947,7 @@ class _AppMenuRow<T> extends StatelessWidget {
     final isDanger = item.enabled && item.tone == AppTextTone.error;
     final iconColor = icon == null
         ? null
-        : resolveAppTextToneColor(
-            context,
+        : context.appTextPalette.colorFor(
             isDanger
                 ? AppTextTone.error
                 : (item.enabled ? AppTextTone.secondary : AppTextTone.muted),
@@ -998,10 +968,8 @@ class _AppMenuRow<T> extends StatelessWidget {
                 item.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: labelSize,
-                  tone: resolvedTone,
+                style: labelStyle.copyWith(
+                  color: context.appTextPalette.colorFor(resolvedTone),
                 ),
               ),
               if (item.subtitle != null) ...[
@@ -1010,11 +978,7 @@ class _AppMenuRow<T> extends StatelessWidget {
                   item.subtitle!,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ],
             ],

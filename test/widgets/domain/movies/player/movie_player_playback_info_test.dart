@@ -48,9 +48,6 @@ void main() {
     final text = tester.widget<Text>(valueFinder);
     final theme = Theme.of(tester.element(valueFinder));
     expect(text.style?.color, theme.appTextPalette.error);
-    expect(
-      text.style?.fontWeight,
-      theme.appTextWeights.weightFor(AppTextWeight.semibold),
-    );
+    expect(text.style?.fontWeight, FontWeight.w600);
   });
 }

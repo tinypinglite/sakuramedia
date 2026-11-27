@@ -372,10 +372,7 @@ class MovieSubscriptionManager extends _$MovieSubscriptionManager
       return;
     }
     state = AsyncData(
-      current.copyWith(
-        paged: nextPaged,
-        pendingMovieNumbers: nextPending,
-      ),
+      current.copyWith(paged: nextPaged, pendingMovieNumbers: nextPending),
     );
   }
 

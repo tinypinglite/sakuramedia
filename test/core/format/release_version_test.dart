@@ -35,10 +35,7 @@ void main() {
       parse('0.10.0-beta.10').compareTo(parse('0.10.0-beta.9')),
       greaterThan(0),
     );
-    expect(
-      parse('0.10.0-beta.1').compareTo(parse('0.9.6')),
-      greaterThan(0),
-    );
+    expect(parse('0.10.0-beta.1').compareTo(parse('0.9.6')), greaterThan(0));
   });
 
   test('returns null for prerelease suffixes outside the beta convention', () {

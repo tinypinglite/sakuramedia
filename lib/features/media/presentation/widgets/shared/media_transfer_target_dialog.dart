@@ -51,26 +51,14 @@ class _MediaTransferTargetDialogBodyState
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.mediaListTransferTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s18,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
-        ),
+        Text(l10n.mediaListTransferTitle, style: context.appText.title),
         SizedBox(height: spacing.lg),
         Text(
           l10n.mediaListTransferDescription(
             widget.selectedCount,
             widget.candidates.sourceLibrary.name,
           ),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.bodySoft,
         ),
         SizedBox(height: spacing.lg),
         AppSelectField<int>(
@@ -98,11 +86,7 @@ class _MediaTransferTargetDialogBodyState
           ),
           child: Text(
             l10n.mediaListTransferNotice,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.warning,
-            ),
+            style: context.appText.captionWarning,
           ),
         ),
         SizedBox(height: spacing.xl),

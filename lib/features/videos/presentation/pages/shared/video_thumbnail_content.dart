@@ -275,25 +275,20 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
                 key: const Key('video-thumbnail-title'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: widget.mobileLayout ? AppTextSize.s24 : AppTextSize.s18,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                  height: widget.mobileLayout ? 1.12 : null,
-                ),
+                style: widget.mobileLayout
+                    ? context.appText.display.copyWith(
+                        height: widget.mobileLayout ? 1.12 : null,
+                      )
+                    : context.appText.title.copyWith(
+                        height: widget.mobileLayout ? 1.12 : null,
+                      ),
               ),
               if (widget.mobileLayout && metadata.isNotEmpty) ...[
                 SizedBox(height: context.appSpacing.xs),
                 Text(
                   metadata,
                   key: const Key('video-thumbnail-metadata'),
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.caption,
                 ),
               ],
             ],

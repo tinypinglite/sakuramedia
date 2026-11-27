@@ -491,37 +491,19 @@ class MobileNotificationCard extends StatelessWidget {
                     Text(
                       formatUpdatedAtLabel(notification.createdAt) ??
                           l10n.activityTimeUnknown,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ],
                 ),
                 SizedBox(height: spacing.sm),
                 Text(
                   notification.title,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: isUnread
-                        ? AppTextWeight.semibold
-                        : AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: isUnread
+                      ? context.appText.bodyBold
+                      : context.appText.bodyMid,
                 ),
                 SizedBox(height: spacing.xs),
-                Text(
-                  notification.content,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.regular,
-                    tone: AppTextTone.secondary,
-                  ),
-                ),
+                Text(notification.content, style: context.appText.bodySoft),
               ],
             ),
           ),

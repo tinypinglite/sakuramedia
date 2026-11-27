@@ -189,7 +189,9 @@ class _MovieRatingInlinePanelState
             key: Key('movie-rating-name-${dimension.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(context, size: AppTextSize.s12),
+            style: context.appText.caption.copyWith(
+              color: context.appTextPalette.primary,
+            ),
           ),
         ),
         SizedBox(width: context.appSpacing.xs),
@@ -244,14 +246,7 @@ class _MovieRatingInlinePanelState
   }
 
   Widget _mutedText(BuildContext context, String text) {
-    return Text(
-      text,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.muted,
-      ),
-    );
+    return Text(text, style: context.appText.captionMuted);
   }
 
   Widget _errorLine(
@@ -272,14 +267,7 @@ class _MovieRatingInlinePanelState
       spacing: context.appSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          message,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(message, style: context.appText.captionMuted),
         AppTextButton(
           label: action,
           size: AppTextButtonSize.xSmall,
@@ -390,11 +378,7 @@ class _NumericScoreValueState extends State<_NumericScoreValue> {
 
   @override
   Widget build(BuildContext context) {
-    final suffixStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      tone: AppTextTone.muted,
-    );
+    final suffixStyle = context.appText.captionMuted;
     if (_editing) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -416,7 +400,9 @@ class _NumericScoreValueState extends State<_NumericScoreValue> {
               ],
               onTapOutside: (_) => _focusNode.unfocus(),
               onFieldSubmitted: (_) => _focusNode.unfocus(),
-              style: resolveAppTextStyle(context, size: AppTextSize.s12),
+              style: context.appText.caption.copyWith(
+                color: context.appTextPalette.primary,
+              ),
               height: 28,
               borderRadius: context.appRadius.smBorder,
               contentPadding: EdgeInsets.symmetric(
@@ -445,18 +431,12 @@ class _NumericScoreValueState extends State<_NumericScoreValue> {
               child: widget.value == null
                   ? Text(
                       AppLocalizations.of(context).movieWidgetRatingUnrated,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     )
                   : Text(
                       '${widget.value}/${widget.dimension.maxValue}',
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.primary,
+                      style: context.appText.caption.copyWith(
+                        color: context.appTextPalette.primary,
                       ),
                     ),
             ),

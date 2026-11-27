@@ -215,8 +215,7 @@ class AppCoverHoverInfoRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: resolveCoverOverlayTextStyle(
                   context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.semibold,
+                  base: context.appText.captionStrong,
                 ),
               ),
             ),
@@ -235,7 +234,7 @@ class AppCoverHoverInfoRow extends StatelessWidget {
                   softWrap: false,
                   style: resolveCoverOverlayTextStyle(
                     context,
-                    size: AppTextSize.s10,
+                    base: context.appText.micro,
                     opacity: 0.72,
                   ),
                 ),
@@ -364,36 +363,22 @@ class AppCoverHoverActionButton extends StatelessWidget {
 /// 封面悬停面板上的白字样式：onMedia 色 + macOS 行高/字距（与影片卡一致）。
 TextStyle resolveCoverOverlayTextStyle(
   BuildContext context, {
-  required AppTextSize size,
-  AppTextWeight weight = AppTextWeight.regular,
+  required TextStyle base,
   double opacity = 1,
 }) {
-  final base = switch (size) {
-    AppTextSize.s12 => resolveAppTextStyle(
-      context,
-      size: size,
-      weight: weight,
-      tone: AppTextTone.onMedia,
-      height: 16 / 13,
-      letterSpacing: -0.08,
-    ),
-    AppTextSize.s10 => resolveAppTextStyle(
-      context,
-      size: size,
-      weight: weight,
-      tone: AppTextTone.onMedia,
-      height: 13 / 10,
-      letterSpacing: 0.12,
-    ),
-    _ => resolveAppTextStyle(
-      context,
-      size: size,
-      weight: weight,
-      tone: AppTextTone.onMedia,
-    ),
+  // 10pt / 12pt 的封面遮罩字有专门的 macOS 行高与字距。
+  final (height, letterSpacing) = switch (base.fontSize) {
+    10 => (13 / 10, 0.12),
+    12 => (16 / 13, -0.08),
+    _ => (null, null),
   };
+  final style = base.copyWith(
+    color: context.appTextPalette.onMedia,
+    height: height,
+    letterSpacing: letterSpacing,
+  );
   if (opacity >= 1) {
-    return base;
+    return style;
   }
-  return base.copyWith(color: base.color?.withValues(alpha: opacity));
+  return style.copyWith(color: style.color?.withValues(alpha: opacity));
 }

@@ -74,22 +74,12 @@ class _DesktopSystemDiagnosticsPageState
             children: [
               Text(
                 l10n.systemDiagnosticsComponentTitle,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s20,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.headline,
               ),
               SizedBox(height: spacing.xs),
               Text(
                 _buildSubtitle(context, diagnostics),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
             ],
           ),

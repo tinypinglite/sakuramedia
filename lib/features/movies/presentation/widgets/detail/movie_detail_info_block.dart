@@ -145,12 +145,7 @@ class MovieDetailInfoBlock extends StatelessWidget {
                 key: const Key('movie-detail-hero-overlay-title'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s18,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.title,
               ),
             if (hasInfo || hasActions) ...[
               SizedBox(height: isWide ? spacing.md : spacing.xs),
@@ -231,12 +226,7 @@ class _InfoEyebrow extends StatelessWidget {
       key: const Key('movie-detail-hero-overlay-eyebrow'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.medium,
-        tone: AppTextTone.secondary,
-      ),
+      style: context.appText.captionMid,
     );
   }
 }
@@ -274,15 +264,7 @@ class _MetaSegment extends StatelessWidget {
   Widget _buildContent(BuildContext context) {
     final icon = item.icon;
     if (icon == null) {
-      return Text(
-        item.text,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.secondary,
-        ),
-      );
+      return Text(item.text, style: context.appText.caption);
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -293,15 +275,7 @@ class _MetaSegment extends StatelessWidget {
           color: item.iconColor ?? context.appTextPalette.secondary,
         ),
         SizedBox(width: context.appSpacing.xs),
-        Text(
-          item.text,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(item.text, style: context.appText.caption),
       ],
     );
   }
@@ -330,16 +304,7 @@ class _InfoColumn extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (var index = 0; index < info.metaItems.length; index++) ...[
-                if (index > 0)
-                  Text(
-                    '·',
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
-                  ),
+                if (index > 0) Text('·', style: context.appText.captionMuted),
                 _MetaSegment(item: info.metaItems[index]),
               ],
             ],
@@ -355,12 +320,7 @@ class _InfoColumn extends StatelessWidget {
             key: const Key('movie-detail-hero-overlay-size'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ],
         if (info.watchLabel != null) ...[
@@ -383,11 +343,7 @@ class _InfoColumn extends StatelessWidget {
                       info.watchLabel!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.secondary,
-                      ),
+                      style: context.appText.caption,
                     ),
                   ),
                 ],
@@ -646,12 +602,9 @@ class _InfoPlayButton extends StatelessWidget {
                       SizedBox(width: tokens.buttonGapMd),
                       Text(
                         playLabelText,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          weight: AppTextWeight.medium,
-                          tone: AppTextTone.primary,
-                        ).copyWith(color: playForeground),
+                        style: context.appText.bodyMid.copyWith(
+                          color: playForeground,
+                        ),
                       ),
                     ],
                   ),

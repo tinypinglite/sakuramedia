@@ -30,12 +30,7 @@ void main() {
       );
       expect(
         parseUpnpTime('01:02:03.500'),
-        const Duration(
-          hours: 1,
-          minutes: 2,
-          seconds: 3,
-          milliseconds: 500,
-        ),
+        const Duration(hours: 1, minutes: 2, seconds: 3, milliseconds: 500),
       );
       expect(parseUpnpTime('00:00:00'), Duration.zero);
     });
@@ -171,10 +166,11 @@ Future<HttpServer> _startMockRenderer(
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((request) async {
     final body = await utf8.decoder.bind(request).join();
-    final action =
-        RegExp(r'<u:([A-Za-z]+)').firstMatch(body)?.group(1) ?? '';
+    final action = RegExp(r'<u:([A-Za-z]+)').firstMatch(body)?.group(1) ?? '';
     request.response.headers.contentType = ContentType('text', 'xml');
-    request.response.write(responder(action, body) ?? _soapResponse(action, ''));
+    request.response.write(
+      responder(action, body) ?? _soapResponse(action, ''),
+    );
     await request.response.close();
   });
   return server;

@@ -117,8 +117,10 @@ void main() {
       page: 2,
       pageSize: 24,
       sort: 'heat:desc',
-      interaction: MovieInteractionFilter.initial
-          .withRange(MovieInteractionMetric.heat, min: 100),
+      interaction: MovieInteractionFilter.initial.withRange(
+        MovieInteractionMetric.heat,
+        min: 100,
+      ),
     );
 
     final request = adapter.requests.single;

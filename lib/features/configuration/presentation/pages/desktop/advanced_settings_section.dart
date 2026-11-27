@@ -878,17 +878,7 @@ class _CardTip extends StatelessWidget {
             color: context.appTextPalette.muted,
           ),
           SizedBox(width: spacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            ),
-          ),
+          Expanded(child: Text(message, style: context.appText.caption)),
         ],
       ),
     );
@@ -902,15 +892,7 @@ class _SubsectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s14,
-        weight: AppTextWeight.semibold,
-        tone: AppTextTone.primary,
-      ),
-    );
+    return Text(title, style: context.appText.bodyBold);
   }
 }
 
@@ -927,15 +909,7 @@ class _UnitSuffix extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: Padding(
         padding: EdgeInsets.only(right: context.appSpacing.md),
-        child: Text(
-          label,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        child: Text(label, style: context.appText.captionMuted),
       ),
     );
   }

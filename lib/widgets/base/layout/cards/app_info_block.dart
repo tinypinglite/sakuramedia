@@ -24,23 +24,12 @@ class AppInfoBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(label, style: context.appText.micro),
           SizedBox(height: context.appSpacing.xs),
           Text(
             value,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.primary,
+            style: context.appText.caption.copyWith(
+              color: context.appTextPalette.primary,
             ),
           ),
         ],

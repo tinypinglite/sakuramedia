@@ -23,23 +23,9 @@ class OverviewPageHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(
-          l10n.overviewLibraryTitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s20,
-            weight: AppTextWeight.semibold,
-          ),
-        ),
+        Text(l10n.overviewLibraryTitle, style: context.appText.headline),
         SizedBox(height: spacing.xs),
-        Text(
-          l10n.overviewLibrarySubtitle,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(l10n.overviewLibrarySubtitle, style: context.appText.caption),
       ],
     );
     final actions = Row(

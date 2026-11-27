@@ -437,15 +437,7 @@ class _MediaThumbnailOptionDrawer extends StatelessWidget {
                 spacing.lg,
                 spacing.sm,
               ),
-              child: Text(
-                title,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s16,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
-              ),
+              child: Text(title, style: context.appText.subtitle),
             ),
             for (final option in options)
               _MediaThumbnailOptionRow(
@@ -493,13 +485,11 @@ class _MediaThumbnailOptionRow extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s14,
-                      tone: isSelected
-                          ? AppTextTone.accent
-                          : AppTextTone.primary,
-                    ),
+                    style: isSelected
+                        ? context.appText.body.copyWith(
+                            color: context.appTextPalette.accent,
+                          )
+                        : context.appText.body,
                   ),
                 ),
                 if (isSelected)

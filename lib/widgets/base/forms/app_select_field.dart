@@ -144,14 +144,7 @@ class _AppSelectTrigger<T> extends StatelessWidget {
     final displayChild = selectedItem == null
         ? Text(placeholder, overflow: TextOverflow.ellipsis)
         : _buildTriggerDisplayChild(selectedItem);
-    final baseTextStyle =
-        textStyle ??
-        resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.primary,
-        );
+    final baseTextStyle = textStyle ?? context.appText.body;
     final formTokens = context.appFormTokens;
     final triggerHeight = switch (size) {
       AppSelectFieldSize.regular => null,
@@ -173,15 +166,7 @@ class _AppSelectTrigger<T> extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         if (label != null && label!.isNotEmpty) ...[
-          Text(
-            label!,
-            softWrap: true,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(label!, softWrap: true, style: context.appText.caption),
           SizedBox(height: formTokens.labelGap),
         ],
         AppInteractiveSurface(
@@ -206,7 +191,7 @@ class _AppSelectTrigger<T> extends StatelessWidget {
                         style: _resolveSelectTextStyle(
                           context,
                           baseStyle: baseTextStyle,
-                          fallbackSize: AppTextSize.s14,
+                          fallback: context.appText.body,
                           tone: selectedItem == null
                               ? AppTextTone.muted
                               : AppTextTone.primary,
@@ -241,14 +226,7 @@ class _AppSelectTrigger<T> extends StatelessWidget {
         ),
         if (hasError) ...[
           SizedBox(height: context.appSpacing.xs),
-          Text(
-            errorText!,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
-          ),
+          Text(errorText!, style: context.appText.captionError),
         ],
       ],
     );
@@ -303,11 +281,10 @@ class _AppSelectText extends StatelessWidget {
 TextStyle _resolveSelectTextStyle(
   BuildContext context, {
   required TextStyle? baseStyle,
-  required AppTextSize fallbackSize,
+  required TextStyle fallback,
   required AppTextTone tone,
 }) {
-  if (baseStyle != null) {
-    return baseStyle.copyWith(color: resolveAppTextToneColor(context, tone));
-  }
-  return resolveAppTextStyle(context, size: fallbackSize, tone: tone);
+  return (baseStyle ?? fallback).copyWith(
+    color: context.appTextPalette.colorFor(tone),
+  );
 }

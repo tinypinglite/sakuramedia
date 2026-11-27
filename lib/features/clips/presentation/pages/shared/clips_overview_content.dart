@@ -283,15 +283,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         if (_mobile) SizedBox(height: spacing.sm),
         Row(
           children: [
-            Text(
-              l10n.clipCollectionsTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
-            ),
+            Text(l10n.clipCollectionsTitle, style: context.appText.bodyBold),
             const Spacer(),
             AppTextButton(
               key: Key('$_pageKeyPrefix-create-collection-button'),

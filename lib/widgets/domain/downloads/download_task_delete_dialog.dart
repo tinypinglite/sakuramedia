@@ -85,22 +85,12 @@ class _DeleteFilesCheckbox extends HookWidget {
                 children: [
                   Text(
                     AppLocalizations.of(context).widgetDownloadDeleteFilesLabel,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                   SizedBox(height: context.appSpacing.xs / 2),
                   Text(
                     AppLocalizations.of(context).widgetDownloadDeleteFilesHint,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s10,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.micro,
                   ),
                 ],
               ),

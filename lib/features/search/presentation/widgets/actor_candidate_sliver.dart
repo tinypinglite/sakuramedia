@@ -89,23 +89,16 @@ class _ActorCandidateCard extends StatelessWidget {
                         candidate.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          weight: AppTextWeight.semibold,
-                          tone: AppTextTone.primary,
-                        ),
+                        style: context.appText.bodyBold,
                       ),
                     ),
                     if (exists) ...[
                       SizedBox(width: spacing.xs),
                       Text(
                         l10n.actorCandidateExisting,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s10,
-                          weight: AppTextWeight.medium,
-                          tone: AppTextTone.success,
+                        style: context.appText.micro.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: context.appTextPalette.success,
                         ),
                       ),
                     ],
@@ -117,11 +110,7 @@ class _ActorCandidateCard extends StatelessWidget {
                     aliases,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      tone: AppTextTone.secondary,
-                    ),
+                    style: context.appText.caption,
                   ),
                 ],
               ],

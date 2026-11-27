@@ -74,36 +74,41 @@ class AppNavigationTokens extends ThemeExtension<AppNavigationTokens> {
       return this;
     }
     return AppNavigationTokens(
-      desktopTabHeight:
-          lerpDouble(desktopTabHeight, other.desktopTabHeight, t)!,
-      compactTabHeight:
-          lerpDouble(compactTabHeight, other.compactTabHeight, t)!,
-      mobileTopTabHeight:
-          lerpDouble(mobileTopTabHeight, other.mobileTopTabHeight, t)!,
-      desktopTabLabelTrailingPadding:
-          lerpDouble(
-            desktopTabLabelTrailingPadding,
-            other.desktopTabLabelTrailingPadding,
-            t,
-          )!,
-      compactIndicatorThickness:
-          lerpDouble(
-            compactIndicatorThickness,
-            other.compactIndicatorThickness,
-            t,
-          )!,
-      desktopIndicatorThickness:
-          lerpDouble(
-            desktopIndicatorThickness,
-            other.desktopIndicatorThickness,
-            t,
-          )!,
-      mobileIndicatorThickness:
-          lerpDouble(
-            mobileIndicatorThickness,
-            other.mobileIndicatorThickness,
-            t,
-          )!,
+      desktopTabHeight: lerpDouble(
+        desktopTabHeight,
+        other.desktopTabHeight,
+        t,
+      )!,
+      compactTabHeight: lerpDouble(
+        compactTabHeight,
+        other.compactTabHeight,
+        t,
+      )!,
+      mobileTopTabHeight: lerpDouble(
+        mobileTopTabHeight,
+        other.mobileTopTabHeight,
+        t,
+      )!,
+      desktopTabLabelTrailingPadding: lerpDouble(
+        desktopTabLabelTrailingPadding,
+        other.desktopTabLabelTrailingPadding,
+        t,
+      )!,
+      compactIndicatorThickness: lerpDouble(
+        compactIndicatorThickness,
+        other.compactIndicatorThickness,
+        t,
+      )!,
+      desktopIndicatorThickness: lerpDouble(
+        desktopIndicatorThickness,
+        other.desktopIndicatorThickness,
+        t,
+      )!,
+      mobileIndicatorThickness: lerpDouble(
+        mobileIndicatorThickness,
+        other.mobileIndicatorThickness,
+        t,
+      )!,
     );
   }
 }

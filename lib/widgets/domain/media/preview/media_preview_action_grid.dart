@@ -174,11 +174,8 @@ class MediaPreviewActionTile extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: textTone,
+            style: context.appText.caption.copyWith(
+              color: context.appTextPalette.colorFor(textTone),
             ),
           ),
         ],

@@ -199,28 +199,19 @@ class MoviePlayerPanelMessage extends StatelessWidget {
                 SizedBox(height: context.appSpacing.lg),
                 Text(
                   title,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s18,
-                    weight: AppTextWeight.semibold,
-                    tone: AppTextTone.onMedia,
+                  style: context.appText.title.copyWith(
+                    color: context.appTextPalette.onMedia,
                   ),
                 ),
                 SizedBox(height: context.appSpacing.sm),
                 Text(
                   message,
                   textAlign: TextAlign.center,
-                  style:
-                      resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.secondary,
-                      ).copyWith(
-                        color: context.appTextPalette.onMedia.withValues(
-                          alpha: 0.8,
-                        ),
-                      ),
+                  style: context.appText.bodySoft.copyWith(
+                    color: context.appTextPalette.onMedia.withValues(
+                      alpha: 0.8,
+                    ),
+                  ),
                 ),
                 if (actionLabel != null && onAction != null) ...[
                   SizedBox(height: context.appSpacing.lg),

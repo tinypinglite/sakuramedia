@@ -132,11 +132,7 @@ class _ActorMergeDialogState extends State<ActorMergeDialog> {
           Text(
             _submitErrorMessage!,
             key: const Key('actor-merge-error'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.error,
-            ),
+            style: context.appText.captionError,
           ),
         ],
       ],

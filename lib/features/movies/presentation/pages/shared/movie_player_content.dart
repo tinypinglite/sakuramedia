@@ -1160,10 +1160,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           Expanded(
             child: Text(
               l10n.widgetMoviePlayerInterleaveWarning,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-              ).copyWith(color: textColor),
+              style: context.appText.body.copyWith(color: textColor),
             ),
           ),
           IconButton(
@@ -2060,11 +2057,8 @@ class _SeekBarPreviewCard extends StatelessWidget {
                   ),
                   child: Text(
                     formatMediaTimecode(thumbnail.offsetSeconds),
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s10,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.onMedia,
+                    style: context.appText.micro.copyWith(
+                      color: context.appTextPalette.onMedia,
                     ),
                   ),
                 ),
@@ -2104,11 +2098,8 @@ class MoviePlayerPlaybackErrorOverlay extends StatelessWidget {
                 l10n.widgetMoviePlayerPlaybackFailed,
                 key: const Key('movie-player-playback-error-title'),
                 textAlign: TextAlign.center,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s18,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.onMedia,
+                style: context.appText.title.copyWith(
+                  color: context.appTextPalette.onMedia,
                 ),
               ),
               SizedBox(height: context.appSpacing.sm),
@@ -2116,10 +2107,8 @@ class MoviePlayerPlaybackErrorOverlay extends StatelessWidget {
                 l10n.widgetMoviePlayerPlaybackUnavailable,
                 key: const Key('movie-player-playback-error-message'),
                 textAlign: TextAlign.center,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  tone: AppTextTone.onMedia,
+                style: context.appText.body.copyWith(
+                  color: context.appTextPalette.onMedia,
                 ),
               ),
               SizedBox(height: context.appSpacing.lg),

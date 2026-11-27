@@ -3,10 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 import 'package:sakuramedia/widgets/domain/collections/playback/collection_filmstrip_controller.dart';
 
-MovieImageDto _img(int id) => MovieImageDto(
-  id: id,
-  origin: '/f$id.webp',
-);
+MovieImageDto _img(int id) => MovieImageDto(id: id, origin: '/f$id.webp');
 
 /// 构造「每集帧」：传入每集的 offset 列表，按集生成 (offset, image)。
 CollectionEpisodeFrameLoader _loaderFrom(

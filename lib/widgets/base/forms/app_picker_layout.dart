@@ -69,7 +69,7 @@ class AppPickerIosSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     final childrenWithDividers = <Widget>[];
     for (var index = 0; index < children.length; index++) {
       final child = children[index];
@@ -147,7 +147,7 @@ class AppPickerIosRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final mutedColor = context.appTextPalette.muted;
     final accent = Theme.of(context).colorScheme.primary;
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     final trailing = <Widget>[];
     if (trailingText != null && trailingText!.isNotEmpty) {
       trailing.add(
@@ -155,11 +155,7 @@ class AppPickerIosRow extends StatelessWidget {
           trailingText!,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ).copyWith(fontFamily: fontFamily),
+          style: context.appText.captionMuted.copyWith(fontFamily: fontFamily),
         ),
       );
     }
@@ -218,23 +214,16 @@ class AppPickerIosRow extends StatelessWidget {
                   onTap?.call();
                 }
               : null,
-          titleStyle:
-              resolveAppTextStyle(
-                context,
-                size: AppTextSize.s16,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.primary,
-              ).copyWith(
-                fontFamily: fontFamily,
-                color: enabled
-                    ? (titleColor ?? context.appTextPalette.primary)
-                    : context.appTextPalette.muted,
-              ),
-          subtitleStyle: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ).copyWith(fontFamily: fontFamily),
+          titleStyle: context.appText.subtitle.copyWith(
+            fontWeight: FontWeight.w400,
+            fontFamily: fontFamily,
+            color: enabled
+                ? (titleColor ?? context.appTextPalette.primary)
+                : context.appTextPalette.muted,
+          ),
+          subtitleStyle: context.appText.caption.copyWith(
+            fontFamily: fontFamily,
+          ),
         ),
       ),
     );
@@ -331,7 +320,7 @@ class AppPickerIosState extends StatelessWidget {
       );
     }
     final accent = Theme.of(context).colorScheme.primary;
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     return SizedBox(
       height: 160,
       child: Center(
@@ -342,12 +331,9 @@ class AppPickerIosState extends StatelessWidget {
               Text(
                 title!,
                 textAlign: TextAlign.center,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s16,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.primary,
-                ).copyWith(fontFamily: fontFamily),
+                style: context.appText.subtitleMid.copyWith(
+                  fontFamily: fontFamily,
+                ),
               ),
               if (message != null && message!.trim().isNotEmpty)
                 const SizedBox(height: 4),
@@ -356,11 +342,9 @@ class AppPickerIosState extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  tone: AppTextTone.secondary,
-                ).copyWith(fontFamily: fontFamily),
+                style: context.appText.bodySoft.copyWith(
+                  fontFamily: fontFamily,
+                ),
               ),
             if (onRetry != null) ...[
               const SizedBox(height: 6),
@@ -373,12 +357,10 @@ class AppPickerIosState extends StatelessWidget {
                 onPressed: onRetry,
                 child: Text(
                   actionLabel ?? appL10n(context).commonRetry,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s16,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ).copyWith(fontFamily: fontFamily, color: accent),
+                  style: context.appText.subtitleMid.copyWith(
+                    fontFamily: fontFamily,
+                    color: accent,
+                  ),
                 ),
               ),
             ],
@@ -430,7 +412,7 @@ class AppPickerIosActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = Theme.of(context).colorScheme.primary;
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     final spacing = context.appSpacing;
     final child = Row(
       mainAxisSize: MainAxisSize.min,
@@ -447,12 +429,10 @@ class AppPickerIosActionButton extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.primary,
-            ).copyWith(fontFamily: fontFamily, color: foreground),
+            style: context.appText.bodyMid.copyWith(
+              fontFamily: fontFamily,
+              color: foreground,
+            ),
           ),
         ),
       ],
@@ -484,7 +464,7 @@ class AppPickerIosChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
     final labelColor = selected ? accent : context.appTextPalette.primary;
-    final fontFamily = resolveAppFontFamily(context);
+    final fontFamily = context.appText.fontFamily;
     final spacing = context.appSpacing;
     return cupertino.CupertinoButton(
       minimumSize: const Size(0, 32),
@@ -501,12 +481,8 @@ class AppPickerIosChip extends StatelessWidget {
       child: Text(
         label,
         maxLines: 1,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: selected ? AppTextWeight.semibold : AppTextWeight.regular,
-          tone: AppTextTone.primary,
-        ).copyWith(fontFamily: fontFamily, color: labelColor),
+        style: (selected ? context.appText.bodyBold : context.appText.body)
+            .copyWith(fontFamily: fontFamily, color: labelColor),
       ),
     );
   }

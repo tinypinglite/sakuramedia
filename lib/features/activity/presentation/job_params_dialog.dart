@@ -147,26 +147,13 @@ class _JobParamsDialogState extends State<_JobParamsDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.activityJobParamsTitle,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s18,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(l10n.activityJobParamsTitle, style: context.appText.title),
           SizedBox(height: spacing.xs),
           Text(
             widget.job.cliHelp.isEmpty
                 ? widget.job.taskKey
                 : widget.job.cliHelp,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.captionMuted,
           ),
         ],
       ),
@@ -182,15 +169,7 @@ class _JobParamsDialogState extends State<_JobParamsDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_fields.isEmpty)
-            Text(
-              l10n.activityJobParamsEmpty,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            )
+            Text(l10n.activityJobParamsEmpty, style: context.appText.bodySoft)
           else
             for (var index = 0; index < _fields.length; index++) ...[
               _buildField(context, _fields[index]),
@@ -309,18 +288,8 @@ class _JobParamsDialogState extends State<_JobParamsDialog> {
     required String label,
     required String helperText,
   }) {
-    final textStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s14,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.primary,
-    );
-    final helperStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final textStyle = context.appText.body;
+    final helperStyle = context.appText.captionMuted;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

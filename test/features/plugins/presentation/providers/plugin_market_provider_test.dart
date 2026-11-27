@@ -92,24 +92,26 @@ void main() {
     });
 
     test('setKeyword filters visible plugins', () async {
-      api.fetchMarketCatalogHandler = (_) async => catalogWith(<
-        PluginMarketItemDto
-      >[
-        pluginMarketItemDto(
-          pluginId: 'sakuramedia_115_provider',
-          displayName: '115 网盘',
-        ),
-        pluginMarketItemDto(
-          pluginId: 'sakuramedia_javbus_metadata',
-          displayName: 'JavBus',
-        ),
-      ]);
+      api.fetchMarketCatalogHandler = (_) async =>
+          catalogWith(<PluginMarketItemDto>[
+            pluginMarketItemDto(
+              pluginId: 'sakuramedia_115_provider',
+              displayName: '115 网盘',
+            ),
+            pluginMarketItemDto(
+              pluginId: 'sakuramedia_javbus_metadata',
+              displayName: 'JavBus',
+            ),
+          ]);
       await container.read(pluginMarketProvider.future);
 
       container.read(pluginMarketProvider.notifier).setKeyword('javbus');
 
       final state = container.read(pluginMarketProvider).requireValue;
-      expect(state.visiblePlugins.single.pluginId, 'sakuramedia_javbus_metadata');
+      expect(
+        state.visiblePlugins.single.pluginId,
+        'sakuramedia_javbus_metadata',
+      );
 
       container.read(pluginMarketProvider.notifier).setKeyword('');
       expect(
@@ -119,28 +121,30 @@ void main() {
     });
 
     test('setKeyword matches every language variant', () async {
-      api.fetchMarketCatalogHandler = (_) async => catalogWith(<
-        PluginMarketItemDto
-      >[
-        pluginMarketItemDto(
-          pluginId: 'sakuramedia_javbus_metadata',
-          displayName: 'JavBus',
-          displayNameI18n: <String, String>{
-            'zh-CN': 'JavBus',
-            'en': 'JavBus Metadata',
-          },
-          descriptionI18n: <String, String>{
-            'zh-CN': '按番号补全元数据',
-            'en': 'Fills in movie metadata by movie number',
-          },
-        ),
-      ]);
+      api.fetchMarketCatalogHandler = (_) async =>
+          catalogWith(<PluginMarketItemDto>[
+            pluginMarketItemDto(
+              pluginId: 'sakuramedia_javbus_metadata',
+              displayName: 'JavBus',
+              displayNameI18n: <String, String>{
+                'zh-CN': 'JavBus',
+                'en': 'JavBus Metadata',
+              },
+              descriptionI18n: <String, String>{
+                'zh-CN': '按番号补全元数据',
+                'en': 'Fills in movie metadata by movie number',
+              },
+            ),
+          ]);
       await container.read(pluginMarketProvider.future);
 
       container.read(pluginMarketProvider.notifier).setKeyword('metadata');
 
       final state = container.read(pluginMarketProvider).requireValue;
-      expect(state.visiblePlugins.single.pluginId, 'sakuramedia_javbus_metadata');
+      expect(
+        state.visiblePlugins.single.pluginId,
+        'sakuramedia_javbus_metadata',
+      );
 
       container.read(pluginMarketProvider.notifier).setKeyword('');
       expect(
@@ -149,67 +153,68 @@ void main() {
       );
     });
 
-    test('does not refetch the catalog when the interface language changes', () async {
-      api.fetchMarketCatalogHandler = (_) async =>
-          catalogWith(<PluginMarketItemDto>[pluginMarketItemDto()]);
-      await container.read(pluginMarketProvider.future);
-      expect(api.fetchMarketCatalogCalls, 1);
+    test(
+      'does not refetch the catalog when the interface language changes',
+      () async {
+        api.fetchMarketCatalogHandler = (_) async =>
+            catalogWith(<PluginMarketItemDto>[pluginMarketItemDto()]);
+        await container.read(pluginMarketProvider.future);
+        expect(api.fetchMarketCatalogCalls, 1);
 
-      await container
-          .read(appLanguageControllerProvider.notifier)
-          .setLanguage(AppLanguage.en);
+        await container
+            .read(appLanguageControllerProvider.notifier)
+            .setLanguage(AppLanguage.en);
 
-      expect(api.fetchMarketCatalogCalls, 1);
-    });
+        expect(api.fetchMarketCatalogCalls, 1);
+      },
+    );
 
-    test('install downloads, uploads with sha256 and reloads installed list', () async {
-      api.fetchMarketCatalogHandler = (_) async =>
-          catalogWith(<PluginMarketItemDto>[pluginMarketItemDto()]);
-      var listCalls = 0;
-      api.listHandler = () async {
-        listCalls += 1;
-        return listCalls == 1
-            ? const <PluginSummaryDto>[]
-            : <PluginSummaryDto>[
-                pluginSummaryDto(id: 'demo_plugin', version: '1.1.0'),
-              ];
-      };
-      await container.read(pluginsProvider.future);
-      await container.read(pluginMarketProvider.future);
+    test(
+      'install downloads, uploads with sha256 and reloads installed list',
+      () async {
+        api.fetchMarketCatalogHandler = (_) async =>
+            catalogWith(<PluginMarketItemDto>[pluginMarketItemDto()]);
+        var listCalls = 0;
+        api.listHandler = () async {
+          listCalls += 1;
+          return listCalls == 1
+              ? const <PluginSummaryDto>[]
+              : <PluginSummaryDto>[
+                  pluginSummaryDto(id: 'demo_plugin', version: '1.1.0'),
+                ];
+        };
+        await container.read(pluginsProvider.future);
+        await container.read(pluginMarketProvider.future);
 
-      Uint8List? uploadedBytes;
-      String? uploadedFileName;
-      String? uploadedSha256;
-      api.downloadMarketReleaseHandler = (_) async =>
-          Uint8List.fromList(<int>[80, 75, 3, 4]);
-      api.installHandler = (bytes, fileName, sha256) async {
-        uploadedBytes = bytes;
-        uploadedFileName = fileName;
-        uploadedSha256 = sha256;
-      };
+        Uint8List? uploadedBytes;
+        String? uploadedFileName;
+        String? uploadedSha256;
+        api.downloadMarketReleaseHandler = (_) async =>
+            Uint8List.fromList(<int>[80, 75, 3, 4]);
+        api.installHandler = (bytes, fileName, sha256) async {
+          uploadedBytes = bytes;
+          uploadedFileName = fileName;
+          uploadedSha256 = sha256;
+        };
 
-      await container
-          .read(pluginMarketProvider.notifier)
-          .install(pluginMarketItemDto());
+        await container
+            .read(pluginMarketProvider.notifier)
+            .install(pluginMarketItemDto());
 
-      expect(uploadedBytes, <int>[80, 75, 3, 4]);
-      expect(uploadedFileName, 'demo_plugin-1.1.0.zip');
-      expect(
-        uploadedSha256,
-        '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-      );
-      final marketState = container.read(pluginMarketProvider).requireValue;
-      expect(marketState.busyPluginIds, isEmpty);
-      expect(
-        container
-            .read(pluginsProvider)
-            .requireValue
-            .plugins
-            .single
-            .version,
-        '1.1.0',
-      );
-    });
+        expect(uploadedBytes, <int>[80, 75, 3, 4]);
+        expect(uploadedFileName, 'demo_plugin-1.1.0.zip');
+        expect(
+          uploadedSha256,
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+        );
+        final marketState = container.read(pluginMarketProvider).requireValue;
+        expect(marketState.busyPluginIds, isEmpty);
+        expect(
+          container.read(pluginsProvider).requireValue.plugins.single.version,
+          '1.1.0',
+        );
+      },
+    );
 
     test('upgrade downloads the release and reloads installed list', () async {
       api.fetchMarketCatalogHandler = (_) async =>
@@ -260,12 +265,13 @@ void main() {
       api.listHandler = () async => const <PluginSummaryDto>[];
       await container.read(pluginsProvider.future);
       await container.read(pluginMarketProvider.future);
-      api.downloadMarketReleaseHandler = (_) async => throw StateError('offline');
+      api.downloadMarketReleaseHandler = (_) async =>
+          throw StateError('offline');
 
       await expectLater(
-        container.read(pluginMarketProvider.notifier).install(
-          pluginMarketItemDto(),
-        ),
+        container
+            .read(pluginMarketProvider.notifier)
+            .install(pluginMarketItemDto()),
         throwsA(isA<StateError>()),
       );
 
@@ -288,7 +294,8 @@ class _FakePluginsApi extends PluginsApi {
   Future<Uint8List> Function(PluginMarketReleaseDto release)?
   downloadMarketReleaseHandler;
   Future<void> Function(Uint8List, String, String?)? installHandler;
-  Future<String> Function(String, PluginReleaseUpdate, Uint8List)? upgradeHandler;
+  Future<String> Function(String, PluginReleaseUpdate, Uint8List)?
+  upgradeHandler;
   Future<List<PluginSummaryDto>> Function()? listHandler;
 
   @override

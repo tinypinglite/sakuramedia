@@ -284,21 +284,10 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
           if (unavailable)
             Text(
               l10n.mediaLibraryUnavailable,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.error,
-              ),
+              style: context.appText.captionError,
             ),
           if (unavailable) SizedBox(width: context.appSpacing.sm),
-          Text(
-            'ID ${library.id}',
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text('ID ${library.id}', style: context.appText.captionMuted),
           SizedBox(width: context.appSpacing.sm),
           AppSettingInlineActions(
             editKey: Key('media-library-edit-${library.id}'),
@@ -488,15 +477,7 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
           color: Theme.of(context).colorScheme.primary,
         ),
       ),
-      title: Text(
-        library.name,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s14,
-          weight: AppTextWeight.semibold,
-          tone: AppTextTone.primary,
-        ),
-      ),
+      title: Text(library.name, style: context.appText.bodyBold),
       body: [
         SizedBox(height: spacing.xs),
         Text(
@@ -504,34 +485,18 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
               (catalogReady
                   ? l10n.mediaLibraryProviderUnavailable(library.providerKey)
                   : library.providerKey),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: unavailable ? AppTextTone.error : AppTextTone.secondary,
-          ),
+          style: unavailable
+              ? context.appText.captionError
+              : context.appText.caption,
         ),
         SizedBox(height: spacing.sm),
-        Text(
-          'ID: ${library.id}',
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text('ID: ${library.id}', style: context.appText.captionMuted),
         SizedBox(height: spacing.xs),
         Text(
           l10n.mediaLibraryUpdatedAt(
             formatUpdatedAtLabel(library.updatedAt) ?? l10n.commonUnknown,
           ),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
       ],
       onTap: () => _editLibrary(library),

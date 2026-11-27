@@ -58,23 +58,21 @@ class AppMediaBadge extends StatelessWidget {
     final compact = size == AppMediaBadgeSize.compact;
     final iconSize = compact ? tokens.iconSize3xs : tokens.iconSize2xs;
     final textStyle = compact
-        ? resolveAppTextStyle(
-            context,
-            size: AppTextSize.s10,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.onMedia,
+        ? context.appText.micro.copyWith(
+            fontWeight: FontWeight.w500,
+            color: context.appTextPalette.onMedia,
             height: 13 / 10,
             letterSpacing: 0.12,
           )
-        : resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.onMedia,
-          ).copyWith(
-            height: 1,
-            leadingDistribution: TextLeadingDistribution.even,
-          );
+        : context.appText.caption
+              .copyWith(
+                fontWeight: FontWeight.w600,
+                color: context.appTextPalette.onMedia,
+              )
+              .copyWith(
+                height: 1,
+                leadingDistribution: TextLeadingDistribution.even,
+              );
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(

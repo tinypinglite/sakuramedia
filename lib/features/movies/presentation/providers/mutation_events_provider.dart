@@ -36,10 +36,7 @@ class MovieSubscriptionEvents extends _$MovieSubscriptionEvents {
   }
 
   /// 单条变更：等价原 `reportChange` + `notifyListeners`。
-  void reportChange({
-    required String movieNumber,
-    required bool isSubscribed,
-  }) {
+  void reportChange({required String movieNumber, required bool isSubscribed}) {
     if (_controller.isClosed) return;
     _controller.add(<MovieSubscriptionChange>[
       MovieSubscriptionChange(

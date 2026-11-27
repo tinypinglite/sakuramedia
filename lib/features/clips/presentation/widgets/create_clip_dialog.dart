@@ -117,15 +117,7 @@ class _CreateClipDialogState extends ConsumerState<CreateClipDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.clipCreateTitle,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s16,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(l10n.clipCreateTitle, style: context.appText.subtitle),
           SizedBox(height: spacing.sm),
           Text(
             l10n.clipCreateRangeLabel(
@@ -133,12 +125,7 @@ class _CreateClipDialogState extends ConsumerState<CreateClipDialog> {
               formatMediaTimecode(hi),
               formatMediaTimecode(duration),
             ),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
           SizedBox(height: spacing.md),
           AppTextField(
@@ -150,11 +137,8 @@ class _CreateClipDialogState extends ConsumerState<CreateClipDialog> {
           SizedBox(height: spacing.sm),
           Text(
             l10n.clipCreateNotice,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.tertiary,
+            style: context.appText.caption.copyWith(
+              color: context.appTextPalette.tertiary,
             ),
           ),
           SizedBox(height: spacing.md),

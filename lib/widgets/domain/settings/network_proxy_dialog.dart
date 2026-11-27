@@ -79,24 +79,9 @@ class _NetworkProxyDialogState extends ConsumerState<NetworkProxyDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.clientProxyTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s16,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ),
-            ),
+            Text(l10n.clientProxyTitle, style: context.appText.subtitle),
             SizedBox(height: spacing.xs),
-            Text(
-              l10n.clientProxyDescription,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text(l10n.clientProxyDescription, style: context.appText.caption),
             SizedBox(height: spacing.md),
             AppTextField(
               fieldKey: const Key('network-proxy-field'),

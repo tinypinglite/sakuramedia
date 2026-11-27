@@ -70,8 +70,7 @@ void main() {
     server.listen((request) async {
       final body = await utf8.decoder.bind(request).join();
       soapBodies.add(body);
-      final action =
-          RegExp(r'<u:([A-Za-z]+)').firstMatch(body)?.group(1) ?? '';
+      final action = RegExp(r'<u:([A-Za-z]+)').firstMatch(body)?.group(1) ?? '';
       request.response.headers.contentType = ContentType('text', 'xml');
       request.response.write(
         '<?xml version="1.0"?>'
@@ -141,7 +140,11 @@ void main() {
         title: '测试影片',
       ),
       throwsA(
-        isA<UPnPException>().having((error) => error.errorCode, 'errorCode', 716),
+        isA<UPnPException>().having(
+          (error) => error.errorCode,
+          'errorCode',
+          716,
+        ),
       ),
     );
   });

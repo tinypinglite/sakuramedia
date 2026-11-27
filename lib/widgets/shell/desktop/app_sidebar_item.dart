@@ -64,12 +64,9 @@ class _AppSidebarItemState extends State<AppSidebarItem> {
         : idleBackground;
 
     final foregroundColor = context.appTextPalette.primary;
-    final labelStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s14,
-      weight: selected ? AppTextWeight.medium : AppTextWeight.regular,
-      tone: selected ? AppTextTone.primary : AppTextTone.secondary,
-    );
+    final labelStyle = selected
+        ? context.appText.bodyMid
+        : context.appText.bodySoft;
 
     return Tooltip(
       message: widget.label,

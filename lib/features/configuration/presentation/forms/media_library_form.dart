@@ -156,11 +156,7 @@ class MediaLibraryProviderUnavailableNotice extends StatelessWidget {
       AppLocalizations.of(
         context,
       ).mediaLibraryProviderUnavailableHint(providerKey),
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        tone: AppTextTone.error,
-      ),
+      style: context.appText.captionError,
     );
   }
 }

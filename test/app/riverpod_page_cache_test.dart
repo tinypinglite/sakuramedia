@@ -25,7 +25,10 @@ void main() {
   });
 
   test('obtain 未命中：收集 resolveLinks 的 link 并缓存', () {
-    final handle = cache.obtain(key: 'a', resolveLinks: () => <KeepAliveLink>[]);
+    final handle = cache.obtain(
+      key: 'a',
+      resolveLinks: () => <KeepAliveLink>[],
+    );
     expect(handle.key, 'a');
     expect(handle.links, isEmpty);
     expect(handle.refCount, 1);

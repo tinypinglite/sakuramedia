@@ -87,12 +87,7 @@ class MovieMediaItemList extends StatelessWidget {
                           child: Text(
                             technicalSummary,
                             key: const Key('movie-media-tech-summary'),
-                            style: resolveAppTextStyle(
-                              context,
-                              size: AppTextSize.s12,
-                              weight: AppTextWeight.regular,
-                              tone: AppTextTone.muted,
-                            ),
+                            style: context.appText.captionMuted,
                           ),
                         ),
                 ),
@@ -165,12 +160,7 @@ class MovieMediaItemList extends StatelessWidget {
           Text(
             AppLocalizations.of(context).movieWidgetMomentsTitle,
             key: const Key('movie-media-points-title'),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.bodySoft,
           ),
           SizedBox(
             height: context.appComponentTokens.movieDetailSectionTitleGap,

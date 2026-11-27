@@ -20,14 +20,7 @@ class ActivitySection extends StatelessWidget {
   Widget build(BuildContext context) {
     final titleWidget = Text(
       title,
-      style:
-          titleStyle ??
-          resolveAppTextStyle(
-            context,
-            size: AppTextSize.s14,
-            weight: AppTextWeight.semibold,
-            tone: AppTextTone.primary,
-          ),
+      style: titleStyle ?? context.appText.bodyBold,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

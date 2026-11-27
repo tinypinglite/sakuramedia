@@ -108,9 +108,7 @@ class AppGlassSurface extends StatelessWidget {
     // 都乘它，到 0 时渲染对象直接跳过 backdrop pass。
     final settings = entrance >= 1.0
         ? baseSettings
-        : baseSettings.copyWith(
-            visibility: baseSettings.visibility * entrance,
-          );
+        : baseSettings.copyWith(visibility: baseSettings.visibility * entrance);
     final quality = AppGlassStyle.qualityFor(role);
 
     if (!shape.isLeftOnly && !shape.isRightOnly) {
@@ -403,9 +401,7 @@ SweepGradient _rimGradient(
   final top = highlight.withValues(alpha: recipe.topRimAlpha * entrance);
   final side = highlight.withValues(alpha: recipe.sideRimAlpha * entrance);
   final low = highlight.withValues(alpha: recipe.lowRimAlpha * entrance);
-  final bottom = highlight.withValues(
-    alpha: recipe.bottomRimAlpha * entrance,
-  );
+  final bottom = highlight.withValues(alpha: recipe.bottomRimAlpha * entrance);
   return SweepGradient(
     center: Alignment.topCenter,
     startAngle: -math.pi / 2,
@@ -423,9 +419,7 @@ List<BoxShadow>? _scaleShadowAlpha(List<BoxShadow>? shadows, double entrance) {
   return <BoxShadow>[
     for (final shadow in shadows)
       BoxShadow(
-        color: shadow.color.withValues(
-          alpha: shadow.color.a * entrance,
-        ),
+        color: shadow.color.withValues(alpha: shadow.color.a * entrance),
         offset: shadow.offset,
         blurRadius: shadow.blurRadius,
         spreadRadius: shadow.spreadRadius,
@@ -434,10 +428,7 @@ List<BoxShadow>? _scaleShadowAlpha(List<BoxShadow>? shadows, double entrance) {
 }
 
 /// 模糊和饱和度同时随入场进度增长：只衰减染色会留下「透明但有模糊」的方块。
-ui.ImageFilter _backdropFilter(
-  AppGlassFallbackRecipe recipe,
-  double entrance,
-) {
+ui.ImageFilter _backdropFilter(AppGlassFallbackRecipe recipe, double entrance) {
   final sigma = recipe.blurSigma * entrance;
   final blur = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
   final saturation = 1.0 + (recipe.saturation - 1.0) * entrance;

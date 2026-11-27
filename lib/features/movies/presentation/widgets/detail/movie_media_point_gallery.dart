@@ -75,11 +75,8 @@ class MovieMediaPointGallery extends StatelessWidget {
                     child: Text(
                       formatMediaTimecode(point.offsetSeconds),
                       key: Key('movie-media-point-timecode-$index'),
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.onMedia,
+                      style: context.appText.caption.copyWith(
+                        color: context.appTextPalette.onMedia,
                       ),
                     ),
                   ),

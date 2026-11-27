@@ -47,15 +47,7 @@ class MobileConfigOnboardingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            description,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(description, style: context.appText.caption),
           if (tip != null) ...[
             SizedBox(height: spacing.sm),
             Container(
@@ -65,15 +57,7 @@ class MobileConfigOnboardingCard extends StatelessWidget {
                 color: context.appColors.surfaceMuted,
                 borderRadius: context.appRadius.mdBorder,
               ),
-              child: Text(
-                tip!,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.muted,
-                ),
-              ),
+              child: Text(tip!, style: context.appText.captionMuted),
             ),
           ],
           SizedBox(height: spacing.md),

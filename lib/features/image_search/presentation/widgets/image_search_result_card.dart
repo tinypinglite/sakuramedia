@@ -69,7 +69,7 @@ class ImageSearchResultCard extends StatelessWidget {
                   scoreText,
                   style: resolveCoverOverlayTextStyle(
                     context,
-                    size: AppTextSize.s12,
+                    base: context.appText.caption,
                   ),
                 ),
               ),

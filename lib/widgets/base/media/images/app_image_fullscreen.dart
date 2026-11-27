@@ -572,8 +572,9 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
   }
 
   int _resolveCurrentGalleryIndex(AppFullscreenZoomController session) {
-    final page =
-        session.pageController.hasClients ? session.pageController.page : null;
+    final page = session.pageController.hasClients
+        ? session.pageController.page
+        : null;
     if (page == null) {
       return session.galleryIndex;
     }
@@ -679,10 +680,9 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
   @override
   Widget build(BuildContext context) {
     final session = _session;
-    final overlay =
-        session == null
-            ? const SizedBox.shrink()
-            : _buildOverlay(context, session);
+    final overlay = session == null
+        ? const SizedBox.shrink()
+        : _buildOverlay(context, session);
 
     final bottomDrawer = _buildBottomDrawer(context);
 
@@ -747,16 +747,14 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
   ) {
     final viewport = MediaQuery.sizeOf(context);
     final targetRect = _resolveContainRect(viewport, session.aspectRatio);
-    final baseRect =
-        Rect.lerp(
-          session.sourceRect,
-          targetRect,
-          Curves.easeOutCubic.transform(_transitionController.value),
-        )!;
-    final alpha =
-        session.phase == AppImageFullscreenPhase.exiting
-            ? _transitionController.value
-            : Curves.easeOut.transform(_transitionController.value);
+    final baseRect = Rect.lerp(
+      session.sourceRect,
+      targetRect,
+      Curves.easeOutCubic.transform(_transitionController.value),
+    )!;
+    final alpha = session.phase == AppImageFullscreenPhase.exiting
+        ? _transitionController.value
+        : Curves.easeOut.transform(_transitionController.value);
     final overlayAlpha = alpha.clamp(0.0, 1.0) * _overlayMaxAlpha;
 
     return Positioned.fill(
@@ -868,16 +866,12 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
           maxScale: PhotoViewComputedScale.covered * 4,
           basePosition: Alignment.center,
           filterQuality: FilterQuality.medium,
-          errorBuilder:
-              (context, error, stackTrace) => const ColoredBox(
-                color: Colors.black,
-                child: Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    color: Colors.white70,
-                  ),
-                ),
-              ),
+          errorBuilder: (context, error, stackTrace) => const ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: Icon(Icons.broken_image_outlined, color: Colors.white70),
+            ),
+          ),
         );
       },
     );
@@ -1026,25 +1020,25 @@ class _AppPinchToFullscreenImageState
     }
 
     final stream = provider.resolve(createLocalImageConfiguration(context));
-    final listener = ImageStreamListener(
-      (ImageInfo imageInfo, bool synchronousCall) {
-        final width = imageInfo.image.width.toDouble();
-        final height = imageInfo.image.height.toDouble();
-        if (!mounted || width <= 0 || height <= 0) {
-          return;
-        }
+    final listener = ImageStreamListener((
+      ImageInfo imageInfo,
+      bool synchronousCall,
+    ) {
+      final width = imageInfo.image.width.toDouble();
+      final height = imageInfo.image.height.toDouble();
+      if (!mounted || width <= 0 || height <= 0) {
+        return;
+      }
 
-        final aspectRatio = width / height;
-        if (_resolvedAspectRatio == aspectRatio) {
-          return;
-        }
+      final aspectRatio = width / height;
+      if (_resolvedAspectRatio == aspectRatio) {
+        return;
+      }
 
-        setState(() {
-          _resolvedAspectRatio = aspectRatio;
-        });
-      },
-      onError: (Object error, StackTrace? stackTrace) {},
-    );
+      setState(() {
+        _resolvedAspectRatio = aspectRatio;
+      });
+    }, onError: (Object error, StackTrace? stackTrace) {});
 
     stream.addListener(listener);
     _imageStream = stream;

@@ -191,14 +191,7 @@ class _MobileOverviewDrawerSection extends StatelessWidget {
         if (header != null) ...[
           Padding(
             padding: EdgeInsets.only(left: spacing.xs, bottom: spacing.sm),
-            child: Text(
-              header!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
-            ),
+            child: Text(header!, style: context.appText.captionMuted),
           ),
         ],
         Column(
@@ -277,17 +270,7 @@ class _MobileOverviewDrawerItem extends StatelessWidget {
               ),
             ),
             SizedBox(width: spacing.md),
-            Expanded(
-              child: Text(
-                label,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.primary,
-                ),
-              ),
-            ),
+            Expanded(child: Text(label, style: context.appText.bodyMid)),
             if (trailing != null) ...[SizedBox(width: spacing.sm), trailing!],
           ],
         ),

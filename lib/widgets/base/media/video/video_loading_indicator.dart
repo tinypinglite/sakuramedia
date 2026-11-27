@@ -36,22 +36,23 @@ class VideoLoadingIndicator extends StatelessWidget {
                 dimension: componentTokens.iconSizeMd,
                 child: CircularProgressIndicator.adaptive(
                   backgroundColor: switch (Theme.of(context).platform) {
-                    TargetPlatform.iOS || TargetPlatform.macOS => context.appTextPalette.onMedia,
+                    TargetPlatform.iOS ||
+                    TargetPlatform.macOS => context.appTextPalette.onMedia,
                     _ => null,
                   },
                   key: const Key('video-loading-spinner'),
                   strokeWidth: componentTokens.movieCardLoaderStrokeWidth,
-                  valueColor: AlwaysStoppedAnimation<Color?>(context.appTextPalette.onMedia),
+                  valueColor: AlwaysStoppedAnimation<Color?>(
+                    context.appTextPalette.onMedia,
+                  ),
                 ),
               ),
               SizedBox(width: spacing.sm),
               Text(
                 text,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.onMedia,
+                style: context.appText.caption.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: context.appTextPalette.onMedia,
                 ),
               ),
             ],

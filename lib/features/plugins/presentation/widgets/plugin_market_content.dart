@@ -69,12 +69,12 @@ class PluginMarketContent extends ConsumerWidget {
               AppNoticeStat(
                 label: l10n.pluginMarketInstallable,
                 value: formatAppCount(marketState?.catalog.plugins.length ?? 0),
-                valueSize: AppTextSize.s18,
+                valueStyle: context.appText.title,
               ),
               AppNoticeStat(
                 label: l10n.pluginMarketUpdatable,
                 value: formatAppCount(_updateCount(marketState, installedById)),
-                valueSize: AppTextSize.s18,
+                valueStyle: context.appText.title,
               ),
             ],
           )

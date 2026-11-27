@@ -170,11 +170,7 @@ class _AccountSecurityContentState
               if (!widget.mobile)
                 Text(
                   l10n.accountUsernameHelpDesktop,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               if (displayAccount != null) ...[
                 SizedBox(height: widget.mobile ? 0 : spacing.lg),
@@ -217,11 +213,7 @@ class _AccountSecurityContentState
                         key: widget.mobile
                             ? const Key('mobile-account-username-error-text')
                             : const Key('configuration-username-error-text'),
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s12,
-                          tone: AppTextTone.error,
-                        ),
+                        style: context.appText.captionError,
                       ),
                     ],
                     SizedBox(height: spacing.lg),
@@ -340,11 +332,7 @@ class _AccountSecurityContentState
           children: [
             Text(
               l10n.accountChangePasswordNotice,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.muted,
-              ),
+              style: context.appText.captionMuted,
             ),
             SizedBox(height: widget.mobile ? spacing.md : spacing.lg),
             AppPasswordField(
@@ -538,14 +526,7 @@ class _AccountSecurityContentState
             ? CrossAxisAlignment.stretch
             : CrossAxisAlignment.start,
         children: [
-          Text(
-            l10n.apiKeysDescription,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(l10n.apiKeysDescription, style: context.appText.captionMuted),
           SizedBox(height: widget.mobile ? spacing.md : spacing.lg),
           if (showInitialLoading)
             Center(
@@ -641,23 +622,14 @@ class _AccountSecurityContentState
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.bodyMid,
                 ),
                 SizedBox(height: spacing.xs),
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    tone: AppTextTone.muted,
-                  ),
+                  style: context.appText.captionMuted,
                 ),
               ],
             ),
@@ -729,14 +701,7 @@ class _AccountInfoRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          label,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
-        ),
+        Text(label, style: context.appText.captionMuted),
         SizedBox(width: context.appSpacing.md),
         Expanded(
           child: Text(
@@ -744,11 +709,9 @@ class _AccountInfoRow extends StatelessWidget {
             key: Key('mobile-account-summary-$label'),
             textAlign: TextAlign.end,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.primary,
+            style: context.appText.caption.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.appTextPalette.primary,
             ),
           ),
         ),
@@ -810,24 +773,9 @@ class _AccountProfilePill extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.muted,
-            ),
-          ),
+          Text(label, style: context.appText.captionMuted),
           SizedBox(height: context.appSpacing.xs),
-          Text(
-            value,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(value, style: context.appText.bodyMid),
         ],
       ),
     );

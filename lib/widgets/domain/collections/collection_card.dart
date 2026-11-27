@@ -268,11 +268,9 @@ class _GlassCollectionInfoBar extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.onMedia,
+            style: context.appText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.appTextPalette.onMedia,
             ),
           ),
         ),
@@ -285,11 +283,9 @@ class _GlassCollectionInfoBar extends StatelessWidget {
         SizedBox(width: spacing.xs),
         Text(
           formatAppCount(count),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.onMedia,
+          style: context.appText.caption.copyWith(
+            fontWeight: FontWeight.w500,
+            color: context.appTextPalette.onMedia,
           ),
         ),
       ],

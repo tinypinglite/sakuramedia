@@ -40,11 +40,7 @@ class _AnnouncementDetailBody extends ConsumerWidget {
       child: SingleChildScrollView(
         child: Text(
           announcement.bodyFor(locale),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
+          style: context.appText.caption,
         ),
       ),
     );
@@ -59,11 +55,7 @@ class _AnnouncementDetailBody extends ConsumerWidget {
             Expanded(
               child: Text(
                 announcement.titleFor(locale),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s16,
-                  weight: AppTextWeight.semibold,
-                ),
+                style: context.appText.subtitle,
               ),
             ),
             SizedBox(width: spacing.sm),

@@ -190,12 +190,7 @@ class DownloadClientDiagnosticResultView extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.downloaderTestResultTitle,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.bodyMid,
                 ),
               ),
               AppStatusChip(
@@ -208,14 +203,7 @@ class DownloadClientDiagnosticResultView extends StatelessWidget {
             ],
           ),
           SizedBox(height: spacing.xs),
-          Text(
-            _summary(l10n, report.status),
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
+          Text(_summary(l10n, report.status), style: context.appText.caption),
           SizedBox(height: spacing.md),
           for (var index = 0; index < report.checks.length; index++) ...[
             if (index > 0) SizedBox(height: spacing.sm),
@@ -271,22 +259,13 @@ class _DiagnosticCheckRow extends StatelessWidget {
             children: [
               Text(
                 _checkLabel(l10n, check.key),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.medium,
-                  tone: AppTextTone.primary,
+                style: context.appText.caption.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: context.appTextPalette.primary,
                 ),
               ),
               SizedBox(height: spacing.xs),
-              Text(
-                check.message,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  tone: AppTextTone.secondary,
-                ),
-              ),
+              Text(check.message, style: context.appText.caption),
             ],
           ),
         ),

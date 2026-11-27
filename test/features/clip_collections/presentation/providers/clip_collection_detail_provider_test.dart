@@ -13,29 +13,29 @@ import 'package:sakuramedia/features/clips/presentation/providers/clips_api_prov
 import '../../../../support/fake_http_client_adapter.dart';
 
 Map<String, dynamic> _collectionJson({int clipCount = 3}) => <String, dynamic>{
-      'id': 7,
-      'name': '精选合集',
-      'description': '',
-      'clip_count': clipCount,
-      'cover_image': null,
-      'created_at': '2026-06-13T10:00:00Z',
-      'updated_at': '2026-06-13T11:00:00Z',
-    };
+  'id': 7,
+  'name': '精选合集',
+  'description': '',
+  'clip_count': clipCount,
+  'cover_image': null,
+  'created_at': '2026-06-13T10:00:00Z',
+  'updated_at': '2026-06-13T11:00:00Z',
+};
 
 Map<String, dynamic> _itemJson(int clipId, int position) => <String, dynamic>{
-      'clip_id': clipId,
-      'media_id': 1,
-      'movie_number': 'ABC-001',
-      'start_offset_seconds': 0,
-      'end_offset_seconds': 10,
-      'title': '片段$clipId',
-      'duration_seconds': 10,
-      'file_size_bytes': 1024,
-      'cover_image': null,
-      'stream_url': '/media-clips/$clipId/stream',
-      'created_at': '2026-06-13T10:00:00Z',
-      'position': position,
-    };
+  'clip_id': clipId,
+  'media_id': 1,
+  'movie_number': 'ABC-001',
+  'start_offset_seconds': 0,
+  'end_offset_seconds': 10,
+  'title': '片段$clipId',
+  'duration_seconds': 10,
+  'file_size_bytes': 1024,
+  'cover_image': null,
+  'stream_url': '/media-clips/$clipId/stream',
+  'created_at': '2026-06-13T10:00:00Z',
+  'position': position,
+};
 
 void main() {
   late SessionStore sessionStore;
@@ -107,9 +107,7 @@ void main() {
     enqueueLoad();
 
     keepAlive();
-    final state = await container.read(
-      clipCollectionDetailProvider(7).future,
-    );
+    final state = await container.read(clipCollectionDetailProvider(7).future);
 
     expect(state.collection.name, '精选合集');
     expect(state.clips.map((clip) => clip.clipId).toList(), <int>[10, 11, 12]);
@@ -154,8 +152,9 @@ void main() {
       await container
           .read(clipCollectionDetailProvider(7).notifier)
           .deleteClip(11);
-      final state =
-          container.read(clipCollectionDetailProvider(7)).requireValue;
+      final state = container
+          .read(clipCollectionDetailProvider(7))
+          .requireValue;
       expect(state.clips.map((clip) => clip.clipId).toList(), <int>[10, 12]);
       expect(state.collection.clipCount, 2);
     },
@@ -186,25 +185,31 @@ void main() {
     expect(state.collection.clipCount, 3);
   });
 
-  test('applyCollectionMeta updates name but preserves current count',
-      () async {
-    enqueueLoad(clipCount: 3);
+  test(
+    'applyCollectionMeta updates name but preserves current count',
+    () async {
+      enqueueLoad(clipCount: 3);
 
-    keepAlive();
-    await container.read(clipCollectionDetailProvider(7).future);
+      keepAlive();
+      await container.read(clipCollectionDetailProvider(7).future);
 
-    // Simulate an edit response arriving with a stale count (e.g. 999)—
-    // provider should preserve the local clip.length (3).
-    container.read(clipCollectionDetailProvider(7).notifier).applyCollectionMeta(
-          ClipCollectionDto.fromJson(
-            _collectionJson(clipCount: 999)..['name'] = '改名后',
-          ),
-        );
+      // Simulate an edit response arriving with a stale count (e.g. 999)—
+      // provider should preserve the local clip.length (3).
+      container
+          .read(clipCollectionDetailProvider(7).notifier)
+          .applyCollectionMeta(
+            ClipCollectionDto.fromJson(
+              _collectionJson(clipCount: 999)..['name'] = '改名后',
+            ),
+          );
 
-    final state = container.read(clipCollectionDetailProvider(7)).requireValue;
-    expect(state.collection.name, '改名后');
-    expect(state.collection.clipCount, 3);
-  });
+      final state = container
+          .read(clipCollectionDetailProvider(7))
+          .requireValue;
+      expect(state.collection.name, '改名后');
+      expect(state.collection.clipCount, 3);
+    },
+  );
 
   test('refresh reloads collection meta and clips', () async {
     enqueueLoad();
@@ -229,13 +234,10 @@ void main() {
       },
     );
 
-    await container
-        .read(clipCollectionDetailProvider(7).notifier)
-        .refresh();
+    await container.read(clipCollectionDetailProvider(7).notifier).refresh();
 
     final state = container.read(clipCollectionDetailProvider(7)).requireValue;
     expect(state.clips.map((c) => c.clipId).toList(), <int>[20]);
     expect(state.collection.clipCount, 1);
   });
 }
-

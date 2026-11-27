@@ -80,7 +80,10 @@ class CastDirector {
         final localDiscoverer = DeviceDiscoverer();
         discoverer = localDiscoverer;
         subscription = localDiscoverer.devices.listen((device) {
-          final castDevice = castDeviceFromRenderer(device, l10n: _localizations);
+          final castDevice = castDeviceFromRenderer(
+            device,
+            l10n: _localizations,
+          );
           if (castDevice != null && seen.add(castDevice.id)) {
             if (!controller.isClosed) {
               controller.add(castDevice);

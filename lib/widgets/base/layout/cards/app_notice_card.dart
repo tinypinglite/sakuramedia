@@ -36,35 +36,18 @@ class AppNoticeCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     final headerHasFullShape = title != null || stats.isNotEmpty;
-    final radius =
-        headerHasFullShape
-            ? context.appRadius.lgBorder
-            : context.appRadius.mdBorder;
+    final radius = headerHasFullShape
+        ? context.appRadius.lgBorder
+        : context.appRadius.mdBorder;
 
-    final descriptionText = Text(
-      description,
-      style: resolveAppTextStyle(
-        context,
-        size: AppTextSize.s12,
-        weight: AppTextWeight.regular,
-        tone: AppTextTone.secondary,
-      ),
-    );
+    final descriptionText = Text(description, style: context.appText.caption);
 
     final Widget textColumn;
     if (title != null) {
       textColumn = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title!,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.semibold,
-              tone: AppTextTone.primary,
-            ),
-          ),
+          Text(title!, style: context.appText.bodyBold),
           SizedBox(height: spacing.xs),
           descriptionText,
         ],
@@ -117,12 +100,12 @@ class AppNoticeStat {
   const AppNoticeStat({
     required this.label,
     required this.value,
-    this.valueSize = AppTextSize.s16,
+    this.valueStyle,
   });
 
   final String label;
   final String value;
-  final AppTextSize valueSize;
+  final TextStyle? valueStyle;
 }
 
 class _NoticeStatsGrid extends StatelessWidget {
@@ -150,19 +133,18 @@ class _NoticeStatsGrid extends StatelessWidget {
                 child: AppStatTile(
                   label: left.label,
                   value: left.value,
-                  valueSize: left.valueSize,
+                  valueStyle: left.valueStyle,
                 ),
               ),
               SizedBox(width: spacing.sm),
               Expanded(
-                child:
-                    right == null
-                        ? const SizedBox.shrink()
-                        : AppStatTile(
-                          label: right.label,
-                          value: right.value,
-                          valueSize: right.valueSize,
-                        ),
+                child: right == null
+                    ? const SizedBox.shrink()
+                    : AppStatTile(
+                        label: right.label,
+                        value: right.value,
+                        valueStyle: right.valueStyle,
+                      ),
               ),
             ],
           ),
@@ -182,7 +164,7 @@ class _NoticeStatsGrid extends StatelessWidget {
           child: AppStatTile(
             label: stats[i].label,
             value: stats[i].value,
-            valueSize: stats[i].valueSize,
+            valueStyle: stats[i].valueStyle,
           ),
         ),
       );

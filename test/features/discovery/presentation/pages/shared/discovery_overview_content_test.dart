@@ -45,10 +45,7 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('mobile-overview-discover-tab')),
-      findsWidgets,
-    );
+    expect(find.byKey(const Key('mobile-overview-discover-tab')), findsWidgets);
     _expectFeedPageSize(bundle, '10');
     expect(tester.takeException(), isNull);
   });

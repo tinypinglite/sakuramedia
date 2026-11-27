@@ -78,7 +78,9 @@ class RecentViews extends _$RecentViews {
       }
       changed = true;
       next.add(
-        entry.copyWith(actor: actor.copyWith(isSubscribed: change.isSubscribed)),
+        entry.copyWith(
+          actor: actor.copyWith(isSubscribed: change.isSubscribed),
+        ),
       );
     }
     if (changed) {

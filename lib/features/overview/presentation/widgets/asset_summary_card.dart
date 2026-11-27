@@ -63,12 +63,7 @@ class AssetSummaryCard extends StatelessWidget {
     if (current == null) {
       return Text(
         AppLocalizations.of(context).overviewNoAssetData,
-        style: resolveAppTextStyle(
-          context,
-          size: AppTextSize.s12,
-          weight: AppTextWeight.regular,
-          tone: AppTextTone.secondary,
-        ),
+        style: context.appText.caption,
       );
     }
     return _buildLoaded(context, current);
@@ -180,20 +175,6 @@ _AssetMetric _mediaSizeMetric(StatusDto status, AppLocalizations l10n) {
 
 Color _heroDividerColor(BuildContext context) {
   return context.appColors.divider;
-}
-
-TextStyle _heroTextStyle(
-  BuildContext context,
-  AppTextSize size, {
-  AppTextWeight weight = AppTextWeight.regular,
-  double opacity = 1,
-}) {
-  return resolveAppTextStyle(
-    context,
-    size: size,
-    weight: weight,
-    tone: opacity >= 0.7 ? AppTextTone.primary : AppTextTone.secondary,
-  );
 }
 
 class _AssetMetric {
@@ -323,12 +304,7 @@ class _AssetSupportingMetric extends StatelessWidget {
                   metric.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _heroTextStyle(
-                    context,
-                    AppTextSize.s12,
-                    weight: AppTextWeight.medium,
-                    opacity: 0.6,
-                  ),
+                  style: context.appText.captionMid,
                 ),
               ),
             ],
@@ -338,17 +314,10 @@ class _AssetSupportingMetric extends StatelessWidget {
             metric.value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style:
-                _heroTextStyle(
-                  context,
-                  AppTextSize.s20,
-                  weight: AppTextWeight.semibold,
-                ).copyWith(
-                  height: 1.1,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
+            style: context.appText.headline.copyWith(
+              height: 1.1,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
           SizedBox(height: spacing.xs),
           _AssetMetricDetail(metric: metric),
@@ -365,11 +334,7 @@ class _AssetMetricDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = _heroTextStyle(
-      context,
-      AppTextSize.s10,
-      opacity: 0.54,
-    ).copyWith(height: 1.4);
+    final style = context.appText.microSoft.copyWith(height: 1.4);
     return Text(
       metric.secondary,
       maxLines: 2,
@@ -424,23 +389,20 @@ class _AssetBacklogChip extends StatelessWidget {
           SizedBox(width: context.appSpacing.xs),
           Text(
             item.label,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.secondary,
+            style: context.appText.micro.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.appTextPalette.secondary,
             ),
           ),
           SizedBox(width: context.appSpacing.xs),
           Text(
             formatCount(item.count),
-            style:
-                resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s10,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.warning,
-                ).copyWith(
+            style: context.appText.micro
+                .copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: context.appTextPalette.warning,
+                )
+                .copyWith(
                   fontFeatures: const <FontFeature>[
                     FontFeature.tabularFigures(),
                   ],
@@ -495,11 +457,7 @@ class _AssetCardSurface extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: _heroTextStyle(
-                    context,
-                    AppTextSize.s18,
-                    weight: AppTextWeight.semibold,
-                  ),
+                  style: context.appText.title,
                 ),
               ),
               if (count != null) ...<Widget>[
@@ -531,10 +489,8 @@ class _AssetCardSurface extends StatelessWidget {
                         AppLocalizations.of(
                           context,
                         ).overviewLibraryCount(formatCount(count)),
-                        style: _heroTextStyle(
-                          context,
-                          AppTextSize.s10,
-                          opacity: 0.72,
+                        style: context.appText.micro.copyWith(
+                          color: context.appTextPalette.primary,
                         ),
                       ),
                     ],

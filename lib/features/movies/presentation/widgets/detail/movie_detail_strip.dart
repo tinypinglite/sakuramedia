@@ -68,17 +68,7 @@ class MovieDetailStripFeedback extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
-            child: Text(
-              message,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            ),
-          ),
+          Expanded(child: Text(message, style: context.appText.caption)),
           if (actionLabel != null && onAction != null) ...[
             SizedBox(width: context.appSpacing.sm),
             AppTextButton(

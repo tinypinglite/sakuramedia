@@ -16,12 +16,16 @@ void main() {
     final directMaterialColor = RegExp(
       r'(?:^|[^A-Za-z])Colors\.(?!transparent\b)',
     );
-    final directFontSize = RegExp(r'fontSize:\s*\d');
+    final directFontSize = RegExp(r'fontSize\s*:');
     final directInsets = RegExp(
       r'EdgeInsets\.(?:all|only|symmetric|fromLTRB)\([^)]*(?:[:(,]\s*[1-9]\d*(?:\.\d+)?)',
     );
     final directRadius = RegExp(r'(?:BorderRadius|Radius)\.circular\(\d');
     final directTextTheme = RegExp(r'(?:^|[^\w])textTheme(?:\b|\.)');
+    // 旧排版层已被 context.appText.* 完全取代，不允许复活。
+    final legacyTypography = RegExp(
+      r'resolveAppTextStyle|resolveAppTextToneColor|resolveAppTextFontSize|\bAppTextSize\b|\bAppTextWeight\b|\bAppTextScale\b|\bAppTextWeights\b',
+    );
 
     final violations = <String>[];
     for (final file in files) {
@@ -33,8 +37,12 @@ void main() {
         ('EdgeInsets literal', directInsets),
         ('circular radius literal', directRadius),
         ('textTheme access', directTextTheme),
+        ('legacy typography API', legacyTypography),
       ]) {
         if (name == 'Colors.*' && _isImmersiveMediaFile(file.path)) {
+          continue;
+        }
+        if (name == 'fontSize' && _allowsOwnFontSize(file.path)) {
           continue;
         }
         final match = pattern.firstMatch(source);
@@ -46,6 +54,16 @@ void main() {
 
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
+}
+
+/// 字号阶梯之外的两处独立排版，允许自带 `fontSize`：
+/// - 播放器字幕：字号由用户倍率驱动，不属于 UI 排版。
+/// - Toast：字号由 `AppToastTokens` 管，跟正文阶梯无关。
+bool _allowsOwnFontSize(String path) {
+  final normalized = path.replaceAll('\\', '/');
+  return normalized ==
+          'lib/widgets/base/media/video/player_subtitle_view_configuration.dart' ||
+      normalized == 'lib/widgets/base/feedback/app_glass_toast.dart';
 }
 
 /// 沉浸式媒体界面（播放器、全屏看图、封面遮罩）在设计上明暗模式共用同一套

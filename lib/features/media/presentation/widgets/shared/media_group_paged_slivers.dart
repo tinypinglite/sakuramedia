@@ -32,12 +32,7 @@ List<Widget> mediaGroupPagedSlivers<T>({
           child: Text(
             description,
             key: descriptionKey,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ),
       ),

@@ -45,25 +45,12 @@ class ActivityTaskRunCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      taskRun.taskName,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s14,
-                        weight: AppTextWeight.regular,
-                        tone: AppTextTone.secondary,
-                      ),
-                    ),
+                    Text(taskRun.taskName, style: context.appText.bodySoft),
                     if ((taskRun.progressText ?? '').trim().isNotEmpty) ...[
                       SizedBox(height: context.appSpacing.xs),
                       Text(
                         taskRun.progressText!,
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          weight: AppTextWeight.regular,
-                          tone: AppTextTone.secondary,
-                        ),
+                        style: context.appText.bodySoft,
                       ),
                     ],
                   ],
@@ -115,26 +102,13 @@ class ActivityTaskRunCard extends StatelessWidget {
                 ),
               Text(
                 activityTaskTimeSummary(taskRun, l10n),
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.muted,
-                ),
+                style: context.appText.captionMuted,
               ),
             ],
           ),
           if ((summary ?? '').trim().isNotEmpty) ...[
             SizedBox(height: context.appSpacing.md),
-            Text(
-              summary!,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text(summary!, style: context.appText.bodySoft),
           ],
           if ((taskRun.unresolvedFailedFileCount > 0 ||
                   taskRun.skippedFileCount > 0) &&

@@ -37,12 +37,7 @@ class VideoOverviewCollectionsSection extends ConsumerWidget {
 
     final title = Text(
       l10n.videoCollectionsTitle,
-      style: resolveAppTextStyle(
-        context,
-        size: mobile ? AppTextSize.s18 : AppTextSize.s14,
-        weight: AppTextWeight.semibold,
-        tone: AppTextTone.primary,
-      ),
+      style: mobile ? context.appText.title : context.appText.bodyBold,
     );
     final viewAll = mobile
         ? AppGlassIconButton(

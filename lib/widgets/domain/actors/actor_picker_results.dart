@@ -39,11 +39,7 @@ class ActorPickerResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final secondaryStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      tone: AppTextTone.secondary,
-    );
+    final secondaryStyle = context.appText.caption;
     final column = Column(
       mainAxisSize: _isMovieCast ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,11 +117,7 @@ class ActorPickerResults extends StatelessWidget {
         child: Text(
           l10n.movieWidgetActorSearchPrompt,
           key: Key('$_keyPrefix-hint'),
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
       );
     }

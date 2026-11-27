@@ -14,10 +14,7 @@ Map<String, dynamic> _clipJson({int clipId = 12}) => <String, dynamic>{
   'title': '精彩片段',
   'duration_seconds': 20,
   'file_size_bytes': 1048576,
-  'cover_image': <String, dynamic>{
-    'id': 1,
-    'origin': '/clips/12-large.webp',
-  },
+  'cover_image': <String, dynamic>{'id': 1, 'origin': '/clips/12-large.webp'},
   'stream_url': '/media-clips/12/stream?expires=1&signature=abc',
   'created_at': '2026-06-13T10:00:00Z',
 };
@@ -91,10 +88,7 @@ void main() {
 
     expect(page.items, hasLength(1));
     expect(page.items.single.clipId, 12);
-    expect(
-      page.items.single.coverImage?.origin,
-      '/clips/12-large.webp',
-    );
+    expect(page.items.single.coverImage?.origin, '/clips/12-large.webp');
     expect(page.total, 1);
     expect(adapter.requests.single.uri.queryParameters, <String, String>{
       'page': '1',
@@ -140,14 +134,8 @@ void main() {
         body: <String, dynamic>{
           ..._clipJson(),
           'preview_frames': <Map<String, dynamic>>[
-            <String, dynamic>{
-              'id': 2,
-              'origin': '/clips/12-f0-l.webp',
-            },
-            <String, dynamic>{
-              'id': 3,
-              'origin': '/clips/12-f1-l.webp',
-            },
+            <String, dynamic>{'id': 2, 'origin': '/clips/12-f0-l.webp'},
+            <String, dynamic>{'id': 3, 'origin': '/clips/12-f1-l.webp'},
           ],
           'collections': <Map<String, dynamic>>[
             <String, dynamic>{'id': 7, 'name': '精选合集'},

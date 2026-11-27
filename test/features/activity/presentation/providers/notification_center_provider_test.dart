@@ -60,7 +60,9 @@ void main() {
         hasLength(1),
       );
       final bootstrapCalls = bundle.adapter.requests
-          .where((request) => request.path.contains('/system/activity/bootstrap'))
+          .where(
+            (request) => request.path.contains('/system/activity/bootstrap'),
+          )
           .length;
 
       await container
@@ -76,7 +78,9 @@ void main() {
       );
       expect(
         bundle.adapter.requests
-            .where((request) => request.path.contains('/system/activity/bootstrap'))
+            .where(
+              (request) => request.path.contains('/system/activity/bootstrap'),
+            )
             .length,
         bootstrapCalls,
       );
@@ -230,10 +234,9 @@ void main() {
 
       state = container.read(notificationCenterProvider);
       expect(state.notifications, hasLength(40));
-      expect(
-        state.notifications.map((item) => item.id).toSet(),
-        <int>{for (var id = 1; id <= 40; id++) id},
-      );
+      expect(state.notifications.map((item) => item.id).toSet(), <int>{
+        for (var id = 1; id <= 40; id++) id,
+      });
       expect(state.hasMore, isFalse);
       expect(
         state.notifications.firstWhere((item) => item.id == 1).title,
@@ -243,16 +246,18 @@ void main() {
   });
 }
 
-Map<String, dynamic> _notificationJson({required int id, String title = '通知'}) =>
-    <String, dynamic>{
-      'id': id,
-      'category': 'reminder',
-      'title': title,
-      'content': '内容',
-      'is_read': false,
-      'created_at': '2026-03-26T09:10:00Z',
-      'updated_at': '2026-03-26T09:10:00Z',
-    };
+Map<String, dynamic> _notificationJson({
+  required int id,
+  String title = '通知',
+}) => <String, dynamic>{
+  'id': id,
+  'category': 'reminder',
+  'title': title,
+  'content': '内容',
+  'is_read': false,
+  'created_at': '2026-03-26T09:10:00Z',
+  'updated_at': '2026-03-26T09:10:00Z',
+};
 
 void _enqueueBootstrapItems(
   TestApiBundle bundle, {

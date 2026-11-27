@@ -562,37 +562,28 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       children: <Widget>[
         Text(
           l10n.loginHeroEyebrow,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s10,
-            weight: AppTextWeight.medium,
-            tone: AppTextTone.muted,
-          ).copyWith(letterSpacing: compact ? 1.6 : 2.2),
+          style: context.appText.micro
+              .copyWith(fontWeight: FontWeight.w500)
+              .copyWith(letterSpacing: compact ? 1.6 : 2.2),
         ),
         SizedBox(height: compact ? spacing.sm : spacing.lg),
         Text(
           l10n.loginHeroTitle,
           style:
-              resolveAppTextStyle(
-                context,
-                size: compact ? AppTextSize.s32 : AppTextSize.s48,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ).copyWith(
-                height: compact ? 1.18 : 1.16,
-                letterSpacing: compact ? -0.4 : -1,
-              ),
+              (compact
+                      ? context.appText.displayLarge
+                      : context.appText.displayHuge)
+                  .copyWith(
+                    height: compact ? 1.18 : 1.16,
+                    letterSpacing: compact ? -0.4 : -1,
+                  ),
         ),
         SizedBox(height: compact ? spacing.sm : spacing.lg),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
           child: Text(
             l10n.loginHeroDescription,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              tone: AppTextTone.secondary,
-            ).copyWith(height: 1.7),
+            style: context.appText.bodySoft.copyWith(height: 1.7),
           ),
         ),
       ],
@@ -709,12 +700,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         child: Text(
                           l10n.loginDockTitle,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s20,
-                            weight: AppTextWeight.semibold,
-                            tone: AppTextTone.primary,
-                          ),
+                          style: context.appText.headline,
                         ),
                       ),
                       SizedBox(width: spacing.sm),
@@ -722,11 +708,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         child: Text(
                           l10n.loginDockSubtitle,
                           overflow: TextOverflow.ellipsis,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s10,
-                            tone: AppTextTone.muted,
-                          ),
+                          style: context.appText.micro,
                         ),
                       ),
                     ],
@@ -792,12 +774,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           children: <Widget>[
             Text(
               l10n.loginWelcomeTitle,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s24,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ).copyWith(height: 1.12),
+              style: context.appText.display.copyWith(height: 1.12),
             ),
             SizedBox(height: spacing.lg),
             _buildServerField(context, l10n, compact: true),
@@ -973,16 +950,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           color: context.appTextPalette.muted,
         ),
         SizedBox(width: spacing.xs),
-        Expanded(
-          child: Text(
-            hint,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
-          ),
-        ),
+        Expanded(child: Text(hint, style: context.appText.caption)),
       ],
     );
   }
@@ -1044,11 +1012,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           child: Text(
             l10n.loginTrustLine,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              tone: AppTextTone.muted,
-            ),
+            style: context.appText.micro,
           ),
         ),
       ],
@@ -1108,21 +1072,13 @@ class _AuthBrandLockup extends StatelessWidget {
           children: <Widget>[
             Text(
               'SakuraMedia',
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.semibold,
-                tone: AppTextTone.primary,
-              ).copyWith(letterSpacing: 0.1),
+              style: context.appText.bodyBold.copyWith(letterSpacing: 0.1),
             ),
             Text(
               l10n.loginBrandTagline,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s10,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.muted,
-              ).copyWith(letterSpacing: 1.35),
+              style: context.appText.micro
+                  .copyWith(fontWeight: FontWeight.w500)
+                  .copyWith(letterSpacing: 1.35),
             ),
           ],
         ),
@@ -1504,14 +1460,7 @@ class _ProtocolPrefix extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              '$protocol://',
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text('$protocol://', style: context.appText.bodySoft),
             Icon(
               isOpen
                   ? Icons.keyboard_arrow_up_rounded
@@ -1583,14 +1532,7 @@ class _LoginTopBarPill extends StatelessWidget {
           ),
           if (showLabel) ...[
             SizedBox(width: spacing.xs),
-            Text(
-              label,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text(label, style: context.appText.caption),
           ],
           if (showArrow)
             Icon(

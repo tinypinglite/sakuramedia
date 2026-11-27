@@ -96,14 +96,7 @@ class _PluginSettingsFormState extends State<PluginSettingsForm> {
       child,
       if (description != null) ...[
         SizedBox(height: context.appSpacing.xs),
-        Text(
-          description,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            tone: AppTextTone.secondary,
-          ),
-        ),
+        Text(description, style: context.appText.caption),
       ],
     ],
   );
@@ -138,15 +131,7 @@ class _PluginSettingsFormState extends State<PluginSettingsForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _description(
-            Text(
-              title,
-              softWrap: true,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s16,
-                weight: AppTextWeight.semibold,
-              ),
-            ),
+            Text(title, softWrap: true, style: context.appText.subtitle),
             description,
           ),
           SizedBox(height: context.appSpacing.md),
@@ -206,11 +191,7 @@ class _PluginSettingsFormState extends State<PluginSettingsForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  title,
-                  softWrap: true,
-                  style: resolveAppTextStyle(context, size: AppTextSize.s14),
-                ),
+                child: Text(title, softWrap: true, style: context.appText.body),
               ),
               SizedBox(width: context.appSpacing.sm),
               Semantics(

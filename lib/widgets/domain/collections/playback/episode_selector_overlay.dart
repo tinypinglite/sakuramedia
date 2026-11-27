@@ -159,12 +159,7 @@ class _EpisodeSelectorOverlayState extends State<EpisodeSelectorOverlay> {
                         padding: EdgeInsets.all(spacing.md),
                         child: Text(
                           widget.title,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s14,
-                            weight: AppTextWeight.semibold,
-                            tone: AppTextTone.primary,
-                          ),
+                          style: context.appText.bodyBold,
                         ),
                       ),
                       Expanded(
@@ -189,11 +184,7 @@ class _EpisodeSelectorOverlayState extends State<EpisodeSelectorOverlay> {
                               itemExtent: _effectiveItemExtent,
                               itemBuilder: (context, index) =>
                                   DefaultTextStyle.merge(
-                                    style: resolveAppTextStyle(
-                                      context,
-                                      size: AppTextSize.s14,
-                                      tone: AppTextTone.primary,
-                                    ),
+                                    style: context.appText.body,
                                     child: widget.itemBuilder(context, index),
                                   ),
                             );

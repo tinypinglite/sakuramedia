@@ -88,11 +88,7 @@ class _ImageSearchActorSelectorBodyState
                     child: Text(
                       l10n.commonSelectedCount(_selectedActorIds.length),
                       key: const Key('image-search-actor-selected-count'),
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s12,
-                        tone: AppTextTone.muted,
-                      ),
+                      style: context.appText.captionMuted,
                     ),
                   ),
                   AppPickerIosActionButton(

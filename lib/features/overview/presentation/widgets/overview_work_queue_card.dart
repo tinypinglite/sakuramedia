@@ -63,12 +63,7 @@ class OverviewWorkQueueCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       l10n.overviewWorkbenchTitle,
-                      style: resolveAppTextStyle(
-                        context,
-                        size: AppTextSize.s18,
-                        weight: AppTextWeight.semibold,
-                        tone: AppTextTone.primary,
-                      ),
+                      style: context.appText.title,
                     ),
                   ),
                   if (activeCount > 0) ...<Widget>[
@@ -236,7 +231,7 @@ class _WorkQueueMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    final foreground = resolveAppTextToneColor(context, tone);
+    final foreground = context.appTextPalette.colorFor(tone);
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: spacing.xs,
@@ -258,12 +253,7 @@ class _WorkQueueMetric extends StatelessWidget {
                   label,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s12,
-                    weight: AppTextWeight.medium,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.captionMid,
                 ),
               ),
             ],
@@ -272,17 +262,17 @@ class _WorkQueueMetric extends StatelessWidget {
           Text(
             formatCount(count),
             style:
-                resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s20,
-                  weight: AppTextWeight.semibold,
-                  tone: count > 0 ? AppTextTone.primary : AppTextTone.muted,
-                ).copyWith(
-                  height: 1,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
+                (count > 0
+                        ? context.appText.headline
+                        : context.appText.headline.copyWith(
+                            color: context.appTextPalette.muted,
+                          ))
+                    .copyWith(
+                      height: 1,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
           ),
         ],
       ),
@@ -314,11 +304,9 @@ class _WorkQueueEmptyState extends StatelessWidget {
             SizedBox(width: context.appSpacing.md),
             Text(
               message,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s14,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.secondary,
+              style: context.appText.body.copyWith(
+                fontWeight: FontWeight.w500,
+                color: context.appTextPalette.secondary,
               ),
             ),
           ],
@@ -355,11 +343,9 @@ class _WorkbenchActiveBadge extends StatelessWidget {
           SizedBox(width: context.appSpacing.xs),
           Text(
             label,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s10,
-              weight: AppTextWeight.medium,
-              tone: AppTextTone.accent,
+            style: context.appText.micro.copyWith(
+              fontWeight: FontWeight.w500,
+              color: context.appTextPalette.accent,
             ),
           ),
         ],
@@ -385,15 +371,7 @@ class _WorkbenchAllTasksAction extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(
-              label,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.secondary,
-              ),
-            ),
+            Text(label, style: context.appText.captionMid),
             SizedBox(width: context.appSpacing.xs),
             Icon(
               Icons.chevron_right_rounded,

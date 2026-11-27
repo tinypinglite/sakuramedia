@@ -93,7 +93,9 @@ class UpnpCastTransport implements CastTransport {
   Future<void> stop() => _transport.stop().timeout(_actionTimeout);
 }
 
-final RegExp _upnpTimePattern = RegExp(r'^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d+))?$');
+final RegExp _upnpTimePattern = RegExp(
+  r'^(\d+):(\d{1,2}):(\d{1,2})(?:\.(\d+))?$',
+);
 
 /// 解析 DLNA 时间字符串（`HH:MM:SS`，可带小数秒）；无效值返回 null。
 @visibleForTesting

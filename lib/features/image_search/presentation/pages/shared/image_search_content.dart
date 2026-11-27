@@ -512,11 +512,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
                 SizedBox(width: spacing.sm),
                 Text(
                   l10n.imageSearchPickImage,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    tone: AppTextTone.secondary,
-                  ),
+                  style: context.appText.bodySoft,
                 ),
               ],
             ),
@@ -548,11 +544,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
             searchState.fileName ?? '',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s12,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.caption,
           ),
         ),
         SizedBox(width: spacing.sm),
@@ -708,12 +700,7 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
             children: [
               Text(
                 l10n.imageSearchAutoLoadPaused,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
               SizedBox(width: spacing.sm),
               AppTextButton(

@@ -187,24 +187,14 @@ class _HeadingLine extends StatelessWidget {
                 key: Key('movie-subscription-row-number-${item.movieNumber}'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s14,
-                  weight: AppTextWeight.semibold,
-                  tone: AppTextTone.primary,
-                ),
+                style: context.appText.bodyBold,
               ),
               SizedBox(height: spacing.xs),
               Text(
                 item.displayTitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: resolveAppTextStyle(
-                  context,
-                  size: AppTextSize.s12,
-                  weight: AppTextWeight.regular,
-                  tone: AppTextTone.secondary,
-                ),
+                style: context.appText.caption,
               ),
             ],
           ),
@@ -255,12 +245,7 @@ class _SearchProgressLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final style = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final style = context.appText.captionMuted;
     final showProgress = switch (item.status) {
       MovieSubscriptionStatus.pending ||
       MovieSubscriptionStatus.missing ||
@@ -339,12 +324,7 @@ class _LastErrorLine extends StatelessWidget {
               key: Key('movie-subscription-row-$keySuffix-${item.movieNumber}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.regular,
-                tone: AppTextTone.error,
-              ),
+              style: context.appText.captionError,
             ),
           ),
         ],
@@ -395,12 +375,7 @@ class _FooterLine extends StatelessWidget {
       if (item.mediaCount > 0)
         l10n.subscriptionLocalMediaCount(item.mediaCount),
     ];
-    final mutedStyle = resolveAppTextStyle(
-      context,
-      size: AppTextSize.s12,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.muted,
-    );
+    final mutedStyle = context.appText.captionMuted;
     final factsLine = Row(
       children: [
         Icon(

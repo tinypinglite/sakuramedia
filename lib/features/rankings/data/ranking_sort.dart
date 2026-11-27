@@ -3,10 +3,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 export 'package:sakuramedia/features/shared/data/sort_direction.dart'
     show SortDirection, SortDirectionX;
 
-enum RankingSortField {
-  rank,
-  heat,
-}
+enum RankingSortField { rank, heat }
 
 extension RankingSortFieldX on RankingSortField {
   String get apiValue => switch (this) {

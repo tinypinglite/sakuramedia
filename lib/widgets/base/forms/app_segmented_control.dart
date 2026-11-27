@@ -95,18 +95,15 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
         widget.items.length >= 2 && widget.items.length <= 6,
     };
     final inheritedFontFamily = DefaultTextStyle.of(context).style.fontFamily;
-    final unselectedTextStyle = resolveAppTextStyle(
-      context,
-      size: spec.textSize,
-      weight: AppTextWeight.regular,
-      tone: AppTextTone.secondary,
-    ).copyWith(fontFamily: inheritedFontFamily);
-    final selectedTextStyle = resolveAppTextStyle(
-      context,
-      size: spec.textSize,
-      weight: AppTextWeight.semibold,
-      tone: AppTextTone.primary,
-    ).copyWith(fontFamily: inheritedFontFamily);
+    final unselectedTextStyle = spec.textStyle.copyWith(
+      color: context.appTextPalette.secondary,
+      fontFamily: inheritedFontFamily,
+    );
+    final selectedTextStyle = spec.textStyle.copyWith(
+      fontWeight: FontWeight.w600,
+      color: context.appTextPalette.primary,
+      fontFamily: inheritedFontFamily,
+    );
     final segments = <AppGlassSegmentData>[
       for (final item in widget.items)
         AppGlassSegmentData(
@@ -118,9 +115,7 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
     ];
 
     final textScale = MediaQuery.textScalerOf(context);
-    final scaledTextHeight = textScale.scale(
-      context.appTextScale.sizeOf(spec.textSize),
-    );
+    final scaledTextHeight = textScale.scale(spec.textStyle.fontSize!);
     final controlHeight = math.max(spec.height, scaledTextHeight + 14.0);
     void selectSegment(int index) {
       if (!widget.enabled || index < 0 || index >= widget.items.length) {
@@ -161,13 +156,13 @@ class _AppSegmentedSizeSpec {
   const _AppSegmentedSizeSpec({
     required this.height,
     required this.horizontalPadding,
-    required this.textSize,
+    required this.textStyle,
     required this.iconSize,
   });
 
   final double height;
   final double horizontalPadding;
-  final AppTextSize textSize;
+  final TextStyle textStyle;
   final double iconSize;
 
   static _AppSegmentedSizeSpec resolve(
@@ -180,19 +175,19 @@ class _AppSegmentedSizeSpec {
       AppSegmentedSize.compact => _AppSegmentedSizeSpec(
         height: tokens.buttonHeight2xs,
         horizontalPadding: spacing.sm,
-        textSize: AppTextSize.s12,
+        textStyle: context.appText.caption,
         iconSize: tokens.iconSize3xs,
       ),
       AppSegmentedSize.regular => _AppSegmentedSizeSpec(
         height: tokens.buttonHeightXs,
         horizontalPadding: spacing.md,
-        textSize: AppTextSize.s12,
+        textStyle: context.appText.caption,
         iconSize: tokens.iconSize2xs,
       ),
       AppSegmentedSize.large => _AppSegmentedSizeSpec(
         height: tokens.buttonHeightLg,
         horizontalPadding: spacing.lg,
-        textSize: AppTextSize.s16,
+        textStyle: context.appText.subtitle,
         iconSize: tokens.iconSizeSm,
       ),
     };

@@ -202,12 +202,7 @@ class AppGlassFilterFooter extends StatelessWidget {
       children: [
         Text(
           appL10n(context).baseFilterAppliesImmediately,
-          style: resolveAppTextStyle(
-            context,
-            size: AppTextSize.s12,
-            weight: AppTextWeight.regular,
-            tone: AppTextTone.muted,
-          ),
+          style: context.appText.captionMuted,
         ),
         const Spacer(),
         AppGlassResetButton(
@@ -255,11 +250,9 @@ class AppGlassResetButton extends StatelessWidget {
             SizedBox(width: spacing.xs),
             Text(
               appL10n(context).baseFilterReset,
-              style: resolveAppTextStyle(
-                context,
-                size: AppTextSize.s12,
-                weight: AppTextWeight.medium,
-                tone: AppTextTone.primary,
+              style: context.appText.caption.copyWith(
+                fontWeight: FontWeight.w500,
+                color: context.appTextPalette.primary,
               ),
             ),
           ],

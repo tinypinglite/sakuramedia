@@ -39,9 +39,7 @@ List<File> _dartSourcesUnderLib() {
 
 Set<String> _arbKeys(String path) {
   final arb = jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
-  return arb.keys
-      .where((String key) => !key.startsWith('@'))
-      .toSet();
+  return arb.keys.where((String key) => !key.startsWith('@')).toSet();
 }
 
 void main() {
@@ -53,16 +51,18 @@ void main() {
         .map((File file) => file.readAsStringSync())
         .join('\n');
 
-    final unreferenced = arbKeys
-        .where((String key) => !_allowedUnreferencedKeys.containsKey(key))
-        .where((String key) => !sources.contains('.$key'))
-        .toList()
-      ..sort();
+    final unreferenced =
+        arbKeys
+            .where((String key) => !_allowedUnreferencedKeys.containsKey(key))
+            .where((String key) => !sources.contains('.$key'))
+            .toList()
+          ..sort();
 
     expect(
       unreferenced,
       isEmpty,
-      reason: '以下 ARB key 在 lib/ 中找不到引用，请删除或接入代码；'
+      reason:
+          '以下 ARB key 在 lib/ 中找不到引用，请删除或接入代码；'
           '若确实无法静态引用，请补充到 _allowedUnreferencedKeys 并说明原因：'
           '${unreferenced.join(', ')}',
     );
@@ -93,15 +93,14 @@ void main() {
     final end = source.indexOf('];', start);
     expect(end, isNot(-1), reason: '生成文件里 supportedLocales 没有闭合');
     final block = source.substring(start, end);
-    final generatedLocales = RegExp(r"Locale\('([^']+)'\)")
-        .allMatches(block)
-        .map((Match match) => match.group(1)!)
-        .toSet();
+    final generatedLocales = RegExp(
+      r"Locale\('([^']+)'\)",
+    ).allMatches(block).map((Match match) => match.group(1)!).toSet();
 
     final arbLocales = <String>{};
     for (final path in <String>[_arbZhPath, _arbEnPath]) {
-      final arb = jsonDecode(File(path).readAsStringSync())
-          as Map<String, dynamic>;
+      final arb =
+          jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
       final locale = arb['@@locale'];
       if (locale is String) {
         arbLocales.add(locale);

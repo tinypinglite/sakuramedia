@@ -119,22 +119,16 @@ class _PlaybackResumePromptState extends State<PlaybackResumePrompt> {
                       TextSpan(text: '${l10n.baseResumeLastWatched} '),
                       TextSpan(
                         text: formatMediaTimecode(widget.position.inSeconds),
-                        style: resolveAppTextStyle(
-                          context,
-                          size: AppTextSize.s14,
-                          weight: AppTextWeight.semibold,
-                          tone: AppTextTone.accent,
+                        style: context.appText.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: context.appTextPalette.accent,
                         ),
                       ),
                     ],
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: resolveAppTextStyle(
-                    context,
-                    size: AppTextSize.s14,
-                    tone: AppTextTone.primary,
-                  ),
+                  style: context.appText.body,
                 ),
               ),
               SizedBox(width: spacing.md),

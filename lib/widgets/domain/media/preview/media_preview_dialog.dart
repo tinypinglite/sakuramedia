@@ -412,12 +412,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
                   child: Text(
                     _summaryText,
                     textAlign: TextAlign.center,
-                    style: resolveAppTextStyle(
-                      context,
-                      size: AppTextSize.s12,
-                      weight: AppTextWeight.regular,
-                      tone: AppTextTone.muted,
-                    ),
+                    style: context.appText.captionMuted,
                   ),
                 ),
                 movieInfoSection,
@@ -459,12 +454,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
           child: Text(
             _summaryText,
             textAlign: TextAlign.center,
-            style: resolveAppTextStyle(
-              context,
-              size: AppTextSize.s14,
-              weight: AppTextWeight.regular,
-              tone: AppTextTone.secondary,
-            ),
+            style: context.appText.bodySoft,
           ),
         ),
         Expanded(child: SingleChildScrollView(child: movieInfoSection)),
@@ -799,11 +789,7 @@ class _MovieActorStrip extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: resolveAppTextStyle(
-                            context,
-                            size: AppTextSize.s12,
-                            tone: AppTextTone.secondary,
-                          ),
+                          style: context.appText.caption,
                         ),
                       ),
                     ],
