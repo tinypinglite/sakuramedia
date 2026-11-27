@@ -11,22 +11,13 @@ import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
 /// 影片卡右上角热度胶囊：火焰图标 + 紧凑数值。
 class MovieHeatBadge extends StatelessWidget {
-  const MovieHeatBadge({
-    super.key,
-    required this.movieNumber,
-    required this.heat,
-    this.keyPrefix = 'movie-summary-card',
-  });
+  const MovieHeatBadge({super.key, required this.heat});
 
-  final String movieNumber;
   final int heat;
-  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
     return AppMediaBadge(
-      key: Key('$keyPrefix-heat-$movieNumber'),
-      labelKey: Key('$keyPrefix-heat-text-$movieNumber'),
       label: formatAppCompactCount(heat),
       leading: Icon(
         Icons.local_fire_department_rounded,
@@ -38,20 +29,12 @@ class MovieHeatBadge extends StatelessWidget {
 
 /// 影片卡左上角可播放圆标：4K/8K 清晰度标出现时不再重复显示。
 class MoviePlayableBadge extends StatelessWidget {
-  const MoviePlayableBadge({
-    super.key,
-    required this.movieNumber,
-    this.keyPrefix = 'movie-summary-card',
-  });
-
-  final String movieNumber;
-  final String keyPrefix;
+  const MoviePlayableBadge({super.key});
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.appComponentTokens;
     return Container(
-      key: Key('$keyPrefix-status-playable-$movieNumber'),
       width: tokens.movieCardStatusBadgeSize,
       height: tokens.movieCardStatusBadgeSize,
       alignment: Alignment.center,
@@ -70,16 +53,9 @@ class MoviePlayableBadge extends StatelessWidget {
 
 /// 影片卡左上角清晰度胶囊：有效媒体最高宽度 ≥7680 为 8K、≥3840 为 4K。
 class MovieResolutionBadge extends StatelessWidget {
-  const MovieResolutionBadge({
-    super.key,
-    required this.movieNumber,
-    required this.maxMediaWidth,
-    this.keyPrefix = 'movie-summary-card',
-  });
+  const MovieResolutionBadge({super.key, required this.maxMediaWidth});
 
-  final String movieNumber;
   final int maxMediaWidth;
-  final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +63,6 @@ class MovieResolutionBadge extends StatelessWidget {
     final spacing = context.appSpacing;
     return IgnorePointer(
       child: AppMediaBadge(
-        key: Key('$keyPrefix-resolution-$movieNumber'),
         label: formatMovieResolutionLabel(maxMediaWidth),
         width: tokens.movieCardStatusBadgeSize + spacing.sm,
         height: tokens.movieCardStatusBadgeSize,
@@ -103,16 +78,10 @@ class MovieResolutionBadge extends StatelessWidget {
 /// FC2- 番号用主封面 + [BoxFit.contain]；其余优先用瘦封面（默认 cover 铺满），
 /// 无瘦封面再退主封面 + contain；都缺失则渲染占位纯色块。
 class MoviePosterCover extends StatelessWidget {
-  const MoviePosterCover({
-    super.key,
-    required this.movie,
-    this.memCacheWidth,
-    this.placeholderKeyPrefix = 'movie-summary-card',
-  });
+  const MoviePosterCover({super.key, required this.movie, this.memCacheWidth});
 
   final MovieListItemDto movie;
   final int? memCacheWidth;
-  final String placeholderKeyPrefix;
 
   @override
   Widget build(BuildContext context) {
@@ -144,10 +113,7 @@ class MoviePosterCover extends StatelessWidget {
       );
     }
 
-    return ColoredBox(
-      key: Key('$placeholderKeyPrefix-placeholder-$movieNumber'),
-      color: context.appColors.surfaceMuted,
-    );
+    return ColoredBox(color: context.appColors.surfaceMuted);
   }
 }
 
@@ -155,13 +121,11 @@ class MoviePosterCover extends StatelessWidget {
 class SubscriptionHeartBadge extends StatelessWidget {
   const SubscriptionHeartBadge({
     super.key,
-    required this.loadingKey,
     required this.isSubscribed,
     required this.isUpdating,
     required this.onTap,
   });
 
-  final Key loadingKey;
   final bool isSubscribed;
   final bool isUpdating;
   final VoidCallback? onTap;
@@ -180,10 +144,7 @@ class SubscriptionHeartBadge extends StatelessWidget {
       height: badgeSize,
       child: Center(
         child: isUpdating
-            ? AppInlineSpinner(
-                key: loadingKey,
-                color: colors.subscriptionHeartIcon,
-              )
+            ? AppInlineSpinner(color: colors.subscriptionHeartIcon)
             : Icon(
                 isSubscribed
                     ? Icons.favorite_rounded

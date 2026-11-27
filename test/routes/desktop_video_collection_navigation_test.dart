@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_router.dart';
@@ -27,7 +28,7 @@ void main() {
 
       router.push(desktopVideoCollectionsPath);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('video-collection-card-tap-1')));
+      await tester.tap(find.widgetWithText(CollectionCard, '测试合集'));
       await tester.pumpAndSettle();
 
       expect(
@@ -42,7 +43,7 @@ void main() {
         desktopVideoCollectionsPath,
       );
 
-      await tester.tap(find.byKey(const Key('video-collection-card-tap-1')));
+      await tester.tap(find.widgetWithText(CollectionCard, '测试合集'));
       await tester.pumpAndSettle();
       await _tapRankingsSidebar(tester);
 

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/search/pages/catalog_search_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -121,7 +122,7 @@ void main() {
         );
 
         await tester.tap(
-          find.byKey(const Key('movie-summary-card-$_movieNumber')),
+          find.widgetWithText(MovieSummaryCard, _movieNumber),
         );
         await tester.pumpAndSettle();
         final detailLocation = AppPaths.movieDetail(

@@ -6,7 +6,12 @@ import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -86,44 +91,39 @@ void main() {
       presentation: AppAdaptiveModalVariant.dialog,
     );
 
-    expect(
-      find.byKey(const Key('movie-playlist-picker-dialog')),
-      findsOneWidget,
-    );
+    expect(find.byType(AppDesktopDialog), findsOneWidget);
     expect(find.text('稍后再看'), findsOneWidget);
     expect(find.text('收藏夹'), findsOneWidget);
     expect(find.text('最近播放'), findsNothing);
     expect(find.text('3 部'), findsOneWidget);
     expect(find.text('已选 1'), findsOneWidget);
 
-    expect(find.byKey(const Key('movie-playlist-search-field')), findsNothing);
-    await tester.tap(find.byKey(const Key('movie-playlist-search-toggle')));
-    await _pumpFrames(tester);
-    expect(
-      find.byKey(const Key('movie-playlist-search-field')),
-      findsOneWidget,
+    expect(find.byType(AppGlassSearchField), findsNothing);
+    await tester.tap(
+      find.widgetWithIcon(AppIconButton, Icons.search_rounded),
     );
+    await _pumpFrames(tester);
+    expect(find.byType(AppGlassSearchField), findsOneWidget);
     expect(find.text('已选 1'), findsNothing);
 
-    await tester.enterText(
-      find.byKey(const Key('movie-playlist-search-field')),
-      '收藏',
-    );
+    await tester.enterText(find.byType(AppGlassSearchField), '收藏');
     await _pumpFrames(tester);
     expect(find.text('稍后再看'), findsNothing);
     expect(find.text('收藏夹'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('movie-playlist-search-toggle')));
+    await tester.tap(
+      find.widgetWithIcon(AppIconButton, Icons.search_rounded),
+    );
     await _pumpFrames(tester);
-    expect(find.byKey(const Key('movie-playlist-search-field')), findsNothing);
+    expect(find.byType(AppGlassSearchField), findsNothing);
     expect(find.text('已选 1'), findsOneWidget);
     expect(find.text('稍后再看'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('movie-playlist-option-1')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, '稍后再看'));
     await _pumpFrames(tester);
     expect(bundle.adapter.hitCount('DELETE', '/playlists/1/movies/ABC-001'), 1);
     expect(find.text('已选 0'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('movie-playlist-option-3')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, '收藏夹'));
     await _pumpFrames(tester);
     expect(bundle.adapter.hitCount('PUT', '/playlists/3/movies/ABC-001'), 1);
     expect(find.text('已选 1'), findsOneWidget);
@@ -131,7 +131,7 @@ void main() {
   });
 
   testWidgets(
-    'bottom drawer keeps its legacy key and rolls back failed remove',
+    'bottom drawer uses drawer surface and rolls back failed remove',
     (tester) async {
       bundle.adapter.setFallbackJson(
         method: 'DELETE',
@@ -151,16 +151,10 @@ void main() {
         presentation: AppAdaptiveModalVariant.drawer,
       );
 
-      expect(
-        find.byKey(const Key('movie-playlist-picker-bottom-sheet')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('movie-playlist-picker-dialog')),
-        findsNothing,
-      );
+      expect(find.byType(AppBottomDrawerSurface), findsOneWidget);
+      expect(find.byType(AppDesktopDialog), findsNothing);
 
-      await tester.tap(find.byKey(const Key('movie-playlist-option-1')));
+      await tester.tap(find.widgetWithText(AppPickerIosRow, '稍后再看'));
       await _pumpFrames(tester);
       expect(
         bundle.adapter.hitCount('DELETE', '/playlists/1/movies/ABC-001'),

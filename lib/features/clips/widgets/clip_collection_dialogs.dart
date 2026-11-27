@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/providers/clip_collections_overview_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -42,7 +43,6 @@ Future<ClipCollectionDto?> _showClipCollectionEditDialog(
     context,
     config: CollectionEditorConfig<ClipCollectionDto>(
       presentation: presentation,
-      keyPrefix: 'clip-collection',
       copy: CollectionEditorCopy(
         title: isEditing ? l10n.clipCollectionEdit : l10n.clipCollectionCreate,
         nameHint: l10n.clipCollectionNameHint,
@@ -51,14 +51,12 @@ Future<ClipCollectionDto?> _showClipCollectionEditDialog(
         submitLabel: isEditing
             ? l10n.commonSave
             : l10n.clipCollectionCreateAction,
+        errorFallback: isEditing
+            ? l10n.clipCollectionSaveFailed
+            : l10n.clipCollectionCreateFailed,
       ),
       initialName: collection?.name ?? '',
       initialDescription: collection?.description ?? '',
-      errorFallback: (l10n) => isEditing
-          ? l10n.clipCollectionSaveFailed
-          : l10n.clipCollectionCreateFailed,
-      drawerKey: const Key('clip-collection-edit-bottom-sheet'),
-      drawerMaxHeightFactor: 0.62,
       onSubmit: (ref, name, description) {
         final api = ref.read(clipCollectionsApiProvider);
         if (collection == null) {
@@ -87,14 +85,15 @@ Future<void> showAddToClipCollectionDialog(
     context: context,
     variant: presentation,
     config: CollectionMembershipConfig<ClipCollectionDto>(
-      keyPrefix: 'add-to-clip-collection',
-      searchHint: l10n.clipCollectionSearchHint,
-      createLabel: l10n.clipCollectionCreate,
-      emptyMessage: l10n.clipCollectionEmptyCreateHint,
-      noMatchMessage: l10n.clipCollectionNoMatch,
-      loadErrorFallback: l10n.clipCollectionCollectionsLoadFailed,
-      addErrorFallback: l10n.clipCollectionAddFailed,
-      removeErrorFallback: l10n.clipCollectionRemoveFailed,
+      copy: CollectionMembershipCopy(
+        searchHint: l10n.clipCollectionSearchHint,
+        createLabel: l10n.clipCollectionCreate,
+        emptyMessage: l10n.clipCollectionEmptyCreateHint,
+        noMatchMessage: l10n.clipCollectionNoMatch,
+        loadErrorFallback: l10n.clipCollectionCollectionsLoadFailed,
+        addErrorFallback: l10n.clipCollectionAddFailed,
+        removeErrorFallback: l10n.clipCollectionRemoveFailed,
+      ),
       loadCollections: (ref) =>
           ref.read(clipCollectionsOverviewProvider.future),
       loadSelectedIds: (ref) async {
@@ -117,9 +116,9 @@ Future<void> showAddToClipCollectionDialog(
       ),
       idOf: (collection) => collection.id,
       nameOf: (collection) => collection.name,
-      countOf: (collection) => collection.clipCount,
-      dialogKey: const Key('add-to-clip-collection-dialog'),
-      drawerKey: const Key('add-to-clip-collection-bottom-sheet'),
+      trailingTextOf: (collection) => collection.clipCount > 0
+          ? formatAppCount(collection.clipCount)
+          : null,
     ),
   );
 }

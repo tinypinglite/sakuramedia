@@ -141,48 +141,31 @@ class _ClipCollectionsContentState
     final l10n = AppLocalizations.of(context);
     return CollectionListContent<ClipCollectionDto>(
       mobile: widget.mobile,
-      keyPrefix: widget.mobile ? 'mobile-clip-collections' : 'clip-collections',
-      title: l10n.clipCollectionPageTitle,
-      searchHint: l10n.clipCollectionSearchHint,
-      createLabel: l10n.clipCollectionCreate,
-      emptyDesktopMessage: l10n.clipCollectionEmptyDesktop,
-      emptyMobileMessage: l10n.clipCollectionEmptyMobile,
-      noMatchMessage: l10n.clipCollectionNoMatch,
-      loadErrorMessage: l10n.clipCollectionLoadFailed,
+      copy: CollectionListCopy(
+        title: l10n.clipCollectionPageTitle,
+        searchHint: l10n.clipCollectionSearchHint,
+        createLabel: l10n.clipCollectionCreate,
+        emptyMessage: widget.mobile
+            ? l10n.clipCollectionEmptyMobile
+            : l10n.clipCollectionEmptyDesktop,
+        noMatchMessage: l10n.clipCollectionNoMatch,
+        loadErrorMessage: l10n.clipCollectionLoadFailed,
+      ),
       collections: ref.watch(clipCollectionsOverviewProvider),
       onRefresh: _refresh,
-      placeholders: (mobile) =>
-          clipCollectionPlaceholders(count: mobile ? 6 : 8),
+      placeholders: clipCollectionPlaceholders(count: widget.mobile ? 6 : 8),
       nameOf: (collection) => collection.name,
-      cardBuilder:
-          (
-            context,
-            collection, {
-            required onTap,
-            required onEdit,
-            required onDelete,
-          }) => CollectionCard(
-            key: Key(
-              '${widget.mobile ? 'mobile-' : ''}'
-              'clip-collection-card-${collection.id}',
-            ),
-            tapKey: Key('clip-collection-card-tap-${collection.id}'),
-            menuKey: Key('clip-collection-more-${collection.id}'),
-            title: collection.name,
-            count: collection.clipCount,
-            countIcon: Icons.video_library_rounded,
-            coverUrl: collection.coverImage?.origin,
-            coverFit: BoxFit.cover,
-            placeholderIcon: Icons.video_library_outlined,
-            onTap: onTap,
-            onEdit: onEdit,
-            onDelete: onDelete,
-          ),
-      onOpen: _open,
+      cardBuilder: (context, collection) => CollectionCard(
+        title: collection.name,
+        count: collection.clipCount,
+        countIcon: Icons.video_library_rounded,
+        coverUrl: collection.coverImage?.origin,
+        placeholderIcon: Icons.video_library_outlined,
+        onTap: () => _open(context, collection),
+        onEdit: () => _openEditor(context, collection: collection),
+        onDelete: () => _delete(context, collection),
+      ),
       onCreate: (context) => _openEditor(context),
-      onEdit: (context, collection) =>
-          _openEditor(context, collection: collection),
-      onDelete: _delete,
     );
   }
 }

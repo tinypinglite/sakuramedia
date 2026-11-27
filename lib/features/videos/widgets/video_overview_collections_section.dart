@@ -132,11 +132,6 @@ class VideoOverviewCollectionsSection extends ConsumerWidget {
           itemBuilder: (context, index) {
             final collection = display[index];
             final card = CollectionCard(
-              key: mobile
-                  ? Key('mobile-video-collection-card-${collection.id}')
-                  : null,
-              tapKey: Key('video-collection-card-tap-${collection.id}'),
-              menuKey: Key('video-collection-more-${collection.id}'),
               title: collection.name,
               count: collection.itemCount,
               countIcon: Icons.video_collection_rounded,

@@ -445,7 +445,6 @@ class _MultiVersionMoviesSectionState
           itemBuilder: (context, group, index) => _buildGroup(context, group),
           initialErrorMessage: l10n.errorMultiVersionMovieLoadFailed,
           emptyMessage: l10n.mediaListVersionsEmpty,
-          initialRetryKey: Key('$keyPrefix-versions-retry'),
           onReload: () => ref.read(provider.notifier).reload(),
           onLoadMore: () => ref.read(provider.notifier).loadMore(),
           watchFooter: (ref) => ref.watch(

@@ -22,29 +22,25 @@ Future<PlaylistDto?> showPlaylistEditor(
     context,
     config: CollectionEditorConfig<PlaylistDto>(
       presentation: presentation,
-      keyPrefix: isEditing ? 'playlist-edit' : 'create-playlist',
       copy: CollectionEditorCopy(
         title: isEditing ? l10n.playlistEditTitle : l10n.playlistCreateTitle,
         nameHint: l10n.playlistNameHint,
         descriptionHint: l10n.playlistDescriptionHint,
         nameRequiredMessage: l10n.playlistNameRequired,
         submitLabel: isEditing ? l10n.commonSave : l10n.playlistCreateAction,
+        errorFallback: isEditing
+            ? l10n.playlistUpdateFailed
+            : l10n.playlistCreateFailed,
       ),
       initialName: playlist?.name ?? '',
       initialDescription: playlist?.description ?? '',
       headerStyle: isEditing
           ? CollectionEditorHeaderStyle.edit
           : CollectionEditorHeaderStyle.plain,
-      descriptionMaxLines: isEditing ? 3 : 1,
-      descriptionMinLines: isEditing ? 3 : 1,
+      descriptionLines: isEditing ? 3 : 1,
       autovalidateAfterSubmit: isEditing,
       unfocusOnSubmit: isEditing,
-      drawerKey: Key(
-        isEditing ? 'playlist-edit-drawer' : 'create-playlist-bottom-sheet',
-      ),
       drawerMaxHeightFactor: isEditing ? 0.62 : 0.7,
-      errorFallback: (l10n) =>
-          isEditing ? l10n.playlistUpdateFailed : l10n.playlistCreateFailed,
       onSuccess: isEditing
           ? (context, result) => showToast(
               AppLocalizations.of(context).playlistUpdatedToast,

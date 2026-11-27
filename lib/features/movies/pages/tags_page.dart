@@ -5,17 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/widgets/tag_browse_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
-import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 /// 标签页：标签浏览态 + 所选标签下的影片列表。
 ///
@@ -115,54 +116,64 @@ class _TagsPageState extends ConsumerState<TagsPage> {
     return MovieSummaryListContent(
       key: const Key('tags-page'),
       scope: _movieScope,
-      surfaceColor: widget.mobile
-          ? context.appColors.surfaceCard
-          : context.appColors.surfaceElevated,
-      contentKey: const Key('tags-page-movies'),
-      totalKey: const Key('tags-page-total'),
-      sectionSpacing: widget.mobile
-          ? context.appSpacing.md
-          : context.appSpacing.lg,
-      emptyMessage: AppLocalizations.of(context).tagEmptyMovieList,
-      enableRefresh: widget.mobile,
-      registerPageRefresh: !widget.mobile,
-      headerLeading: TagSelectionSummary(
-        scope: _selectionScope,
-        mobile: widget.mobile,
-        onEdit: _enterBrowseFromResults,
-        onRemoveTag: _removeTag,
-        onClear: _clearTags,
+      mobile: widget.mobile,
+      scrollStorageKey: PageStorageKey<String>(
+        '${_selectionScope.instanceKey}:movies',
       ),
-      headerBuilder: widget.mobile ? _buildMobileHeader : null,
-      usePinnedMobileHeader: widget.mobile,
-      useMobileSelectionLayout: widget.mobile,
+      emptyMessage: AppLocalizations.of(context).tagEmptyMovieList,
+      header: MovieSummaryListHeader(
+        builder: widget.mobile ? _buildMobileHeader : _buildDesktopHeader,
+        leading: TagSelectionSummary(
+          scope: _selectionScope,
+          mobile: widget.mobile,
+          onEdit: _enterBrowseFromResults,
+          onRemoveTag: _removeTag,
+          onClear: _clearTags,
+        ),
+        pinned: widget.mobile,
+      ),
       onMovieTap: _openMovieDetail,
-      bodyBuilder: _buildBody,
     );
   }
 
-  Widget _buildBody(
+  Widget _buildDesktopHeader(
     BuildContext context,
-    ScrollController scrollController,
-    Widget sliver,
-    Future<void> Function()? onRefresh,
+    MovieSummaryListHeaderArgs args,
   ) {
-    final storageKey = PageStorageKey<String>(
-      '${_selectionScope.instanceKey}:movies',
-    );
-    if (widget.mobile) {
-      return AppAdaptiveRefreshScrollView(
-        key: storageKey,
-        onRefresh: onRefresh!,
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: <Widget>[sliver],
-      );
-    }
-    return CustomScrollView(
-      key: storageKey,
-      controller: scrollController,
-      slivers: [sliver],
+    final l10n = AppLocalizations.of(context);
+    final filter = args.filterState;
+    return AppGlassListHeader(
+      leading: AppGlassFilterPopover(
+        scrollable: true,
+        isDefault: !filter.hasActiveFilters,
+        onReset: () => args.onApply(filter.resetFilters()),
+        label: filter.triggerLabel(l10n),
+        info: <Widget>[
+          AppGlassHeaderText(label: l10n.moviePageMovieCount(args.total)),
+        ],
+        panelBuilder: (context) => MovieFilterSectionGroup(
+          filterState: filter,
+          onChanged: args.onApply,
+        ),
+      ),
+      trailing: AppGlassHeaderGroup(
+        children: <Widget>[
+          MovieSortMenuButton(
+            filterState: filter,
+            glassGrouped: true,
+            onChanged: args.onApply,
+          ),
+          if (args.onEnterSelection != null)
+            AppGlassHeaderButton(
+              icon: Icons.check_circle_outline,
+              label: l10n.baseSelect,
+              onTap: args.onEnterSelection!,
+            ),
+        ],
+      ),
+      filterUpdate: args.filterUpdate,
+      hasPreviousFilterItems: args.total > 0,
+      onRetryFilter: args.onRetryFilter,
     );
   }
 

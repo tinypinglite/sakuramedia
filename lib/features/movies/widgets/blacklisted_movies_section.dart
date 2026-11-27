@@ -119,12 +119,14 @@ class _BlacklistedMoviesSectionState
         MovieSummarySliver(
           items: isLoading ? movieListItemPlaceholders() : view.items,
           emptyMessage: l10n.moviePageBlacklistEmpty,
-          onMovieTap: (movie) => context.push(
-            AppPaths.movieDetail(movie.movieNumber),
-            extra: desktopMoviesPath,
+          actions: MovieSummaryActions(
+            onTap: (movie) => context.push(
+              AppPaths.movieDetail(movie.movieNumber),
+              extra: desktopMoviesPath,
+            ),
+            onMenuRequest: (movie, position) =>
+                _showMovieActions(movie, position),
           ),
-          onMovieMenuRequest: (movie, position) =>
-              _showMovieActions(movie, position),
         ),
         // loadMore 页脚独立订阅：翻页 loading / 失败只重建页脚。
         PagedLoadMoreFooterSliver(

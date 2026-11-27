@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/features/videos/pages/video_list_page.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,7 +94,7 @@ void main() {
         .dx;
     final collectionTitleLeft = tester.getTopLeft(find.text('视频合集')).dx;
     final collectionCardLeft = tester
-        .getTopLeft(find.byKey(const Key('mobile-video-collection-card-1')))
+        .getTopLeft(find.widgetWithText(CollectionCard, '合集 1'))
         .dx;
     final videoCardLeft = tester
         .getTopLeft(find.byKey(const Key('video-summary-card-1')))

@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/format/synced_at_label.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranked_movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranking_filter_widgets.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
@@ -134,9 +135,9 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     action();
   }
 
-  void _openMovie(RankedMovieListItemDto movie) {
+  void _openMovie(String movieNumber) {
     context.push(
-      AppPaths.movieDetail(movie.movieNumber, mobile: widget.mobile),
+      AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
       extra: widget.mobile ? null : desktopRankingsPath,
     );
   }
@@ -392,7 +393,6 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     final items = paged.items;
     final loading =
         (paged.isInitialLoading || view.filters.isLoading) && items.isEmpty;
-    final hoverActions = movieCardHoverFeatureActions(context);
     return <Widget>[
       if (view.filters.hasNoSources &&
           !(paged.filterUpdate.hasFailed && items.isEmpty))
@@ -404,31 +404,36 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
             items: loading ? rankedMoviePlaceholders(count: 24) : items,
             errorMessage: view.initialErrorMessage,
             onErrorRetry: _ranking.reloadFiltersAndData,
-            onMovieTap: (movie) =>
-                selectionAwareTap(movie.movieNumber, () => _openMovie(movie))(),
-            onMovieLongPress: widget.mobile
-                ? (movie) => selectionLongPressHandler(movie.movieNumber).call()
-                : null,
-            onMovieMenuRequest: (movie, globalPosition) =>
-                requestMovieCollectionMenu(
-                  context,
-                  movie.movieNumber,
-                  globalPosition,
-                  isSubscribed: movie.isSubscribed,
-                  onEnterSelection: widget.mobile
-                      ? () => enterSelection(initial: movie.movieNumber)
-                      : null,
-                ),
-            onMovieSubscriptionTap: (movie) =>
-                _toggleSubscription(movie.movieNumber),
-            onMovieToggleCollectionType: hoverActions.toggleCollectionType,
-            onMovieBlacklist: hoverActions.blacklist,
-            isMovieSubscriptionUpdating: (movie) =>
-                view.subscriptionUpdating.contains(movie.movieNumber),
-            selectionMode: selectionMode,
-            isMovieSelected: (movie) => isSelected(movie.movieNumber),
-            onMovieSelectedChanged: (movie, _) =>
-                handleSelectTap(movie.movieNumber),
+            actions: MovieSummaryActions(
+              onTap: (movie) => selectionAwareTap(
+                movie.movieNumber,
+                () => _openMovie(movie.movieNumber),
+              )(),
+              onMenuRequest: (movie, globalPosition) =>
+                  requestMovieCollectionMenu(
+                    context,
+                    movie.movieNumber,
+                    globalPosition,
+                    isSubscribed: movie.isSubscribed,
+                    onEnterSelection: widget.mobile
+                        ? () => enterSelection(initial: movie.movieNumber)
+                        : null,
+                  ),
+              onSubscriptionTap: (movie) =>
+                  _toggleSubscription(movie.movieNumber),
+              isSubscriptionUpdating: (movie) =>
+                  view.subscriptionUpdating.contains(movie.movieNumber),
+              enableFeatureActions: true,
+            ),
+            selection: MovieSummarySelection<RankedMovieListItemDto>(
+              active: selectionMode,
+              isSelected: (movie) => isSelected(movie.movieNumber),
+              onToggle: (movie) => handleSelectTap(movie.movieNumber),
+              onLongPress: widget.mobile
+                  ? (movie) =>
+                        selectionLongPressHandler(movie.movieNumber).call()
+                  : null,
+            ),
           ),
         ),
       // loadMore 页脚独立订阅：翻页 loading / 失败只重建页脚。

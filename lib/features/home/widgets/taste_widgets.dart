@@ -374,7 +374,6 @@ class TasteActressCard extends StatelessWidget {
           SizedBox(width: spacing.xs),
           SubscriptionHeartBadge(
             key: Key('taste-follow-${actor.id}'),
-            loadingKey: Key('taste-follow-loading-${actor.id}'),
             isSubscribed: actor.isSubscribed,
             isUpdating: isFollowUpdating,
             onTap: onFollowTap,

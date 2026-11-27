@@ -99,7 +99,7 @@ class _DiscoveryOverviewContentState
     final hotPaged = hot.value;
     final dailyPaged = daily.value;
     final momentPaged = moment.value;
-    final hoverActions = mobile ? null : movieCardHoverFeatureActions(context);
+    final enableFeatureActions = !mobile;
     final sectionGap = mobile ? context.appSpacing.lg : context.appSpacing.xl;
     final hotLabels = <String, String>{
       for (final item in hotPaged?.items ?? const <HotActressReleaseMovieDto>[])
@@ -145,7 +145,7 @@ class _DiscoveryOverviewContentState
               _toggleFollowSubscription(followScope, movie.movieNumber),
           isMovieSubscriptionUpdating: (movie) =>
               follow.value?.isSubscriptionUpdating(movie.movieNumber) ?? false,
-          hoverActions: hoverActions,
+          enableFeatureActions: enableFeatureActions,
         ),
         SizedBox(height: sectionGap),
         _buildMovieRailSection(
@@ -174,7 +174,7 @@ class _DiscoveryOverviewContentState
               ? null
               : (movie) => hotLabels[movie.movieNumber],
           useDefaultSubscriptionActions: true,
-          hoverActions: hoverActions,
+          enableFeatureActions: enableFeatureActions,
         ),
         SizedBox(height: sectionGap),
         _buildMovieRailSection(
@@ -199,7 +199,7 @@ class _DiscoveryOverviewContentState
           onRetry: () => ref
               .read(dailyRecommendationFeedProvider(previewSize).notifier)
               .reload(),
-          hoverActions: hoverActions,
+          enableFeatureActions: enableFeatureActions,
         ),
         SizedBox(height: sectionGap),
         _buildMomentSection(
@@ -273,7 +273,7 @@ class _DiscoveryOverviewContentState
     bool useDefaultSubscriptionActions = false,
     ValueChanged<MovieListItemDto>? onMovieSubscriptionTap,
     bool Function(MovieListItemDto movie)? isMovieSubscriptionUpdating,
-    MovieCardHoverFeatureActions? hoverActions,
+    required bool enableFeatureActions,
   }) {
     return _buildSection(
       context,
@@ -295,19 +295,20 @@ class _DiscoveryOverviewContentState
                     : items,
                 emptyMessage: emptyMessage,
                 secondaryLabelForMovie: secondaryLabelForMovie,
-                useDefaultSubscriptionActions: useDefaultSubscriptionActions,
-                onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
-                onMovieMenuRequest: (movie, globalPosition) =>
-                    requestMovieCollectionMenu(
-                      context,
-                      movie.movieNumber,
-                      globalPosition,
-                      isSubscribed: movie.isSubscribed,
-                    ),
-                onMovieSubscriptionTap: onMovieSubscriptionTap,
-                isMovieSubscriptionUpdating: isMovieSubscriptionUpdating,
-                onMovieToggleCollectionType: hoverActions?.toggleCollectionType,
-                onMovieBlacklist: hoverActions?.blacklist,
+                actions: MovieSummaryActions(
+                  useDefaultSubscription: useDefaultSubscriptionActions,
+                  enableFeatureActions: enableFeatureActions,
+                  onTap: (movie) => _openMovieDetail(movie.movieNumber),
+                  onMenuRequest: (movie, globalPosition) =>
+                      requestMovieCollectionMenu(
+                        context,
+                        movie.movieNumber,
+                        globalPosition,
+                        isSubscribed: movie.isSubscribed,
+                      ),
+                  onSubscriptionTap: onMovieSubscriptionTap,
+                  isSubscriptionUpdating: isMovieSubscriptionUpdating,
+                ),
               ),
             ),
     );

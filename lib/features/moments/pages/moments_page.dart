@@ -294,13 +294,10 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             return SizedBox(
               width: itemWidth,
               child: CollectionCard(
-                tapKey: Key('moment-collection-card-${collection.id}'),
-                menuKey: Key('moment-collection-more-${collection.id}'),
                 title: collection.name,
                 count: collection.pointCount,
                 countIcon: Icons.bookmarks_rounded,
                 coverUrl: collection.coverImage?.origin,
-                coverFit: BoxFit.cover,
                 placeholderIcon: Icons.bookmarks_outlined,
                 onTap: () => context.push(
                   AppPaths.momentCollectionDetail(
@@ -338,12 +335,10 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     final l10n = AppLocalizations.of(context);
     return CollectionSelectionHeader(
       mobile: _isMobile,
-      keyPrefix: _keyPrefix,
-      selectedCount: selectedCount,
-      allSelected: isAllSelected(ids),
       selectionLabel: l10n.momentSelectedCount(selectedCount),
-      selectAllLabel: l10n.momentSelectAll,
-      deselectAllLabel: l10n.momentDeselectAll,
+      toggleAllLabel: isAllSelected(ids)
+          ? l10n.momentDeselectAll
+          : l10n.momentSelectAll,
       onToggleAll: () => toggleSelectAll(ids),
       onExitSelection: exitSelection,
       actions: _isMobile

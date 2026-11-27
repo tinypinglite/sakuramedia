@@ -291,7 +291,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           fallback: l10n.clipCollectionsLoadFailedFallback,
           l10n: l10n,
         ),
-        retryKey: const Key('clips-collections-retry'),
         onRetry: ref.read(clipCollectionsOverviewProvider.notifier).refresh,
       );
     }
@@ -304,9 +303,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     }
     final spacing = context.appSpacing;
     final itemWidth = _mobile ? 168.0 : 210.0;
-    final cardKeyPrefix = _mobile
-        ? 'mobile-clip-collection-card'
-        : 'clip-collection-card';
     return AppSkeletonizer(
       enabled: isLoading,
       child: SizedBox(
@@ -322,14 +318,10 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             return SizedBox(
               width: itemWidth,
               child: CollectionCard(
-                key: Key('$cardKeyPrefix-${collection.id}'),
-                tapKey: Key('clip-collection-card-tap-${collection.id}'),
-                menuKey: Key('clip-collection-more-${collection.id}'),
                 title: collection.name,
                 count: collection.clipCount,
                 countIcon: Icons.video_library_rounded,
                 coverUrl: collection.coverImage?.origin,
-                coverFit: BoxFit.cover,
                 placeholderIcon: Icons.video_library_outlined,
                 onTap: () => context.push(
                   AppPaths.clipCollectionDetail(collection.id, mobile: _mobile),
@@ -465,12 +457,10 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final enabled = selectedCount > 0 && !submitting;
     return CollectionSelectionHeader(
       mobile: _mobile,
-      keyPrefix: _pageKeyPrefix,
-      selectedCount: selectedCount,
-      allSelected: isAllSelected(clipIds),
       selectionLabel: l10n.clipSelectionCount(selectedCount),
-      selectAllLabel: l10n.clipSelectAll,
-      deselectAllLabel: l10n.clipDeselectAll,
+      toggleAllLabel: isAllSelected(clipIds)
+          ? l10n.clipDeselectAll
+          : l10n.clipSelectAll,
       onToggleAll: () => toggleSelectAll(clipIds),
       onExitSelection: exitSelection,
       actions: _mobile

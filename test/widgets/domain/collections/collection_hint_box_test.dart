@@ -12,14 +12,13 @@ void main() {
       home: Scaffold(
         body: CollectionHintBox.error(
           message: '合集加载失败',
-          retryKey: const Key('collection-hint-retry'),
           onRetry: () => retries++,
         ),
       ),
       physicalSize: const Size(390, 300),
     );
 
-    await tester.tap(find.byKey(const Key('collection-hint-retry')));
+    await tester.tap(find.text('重试'));
 
     expect(retries, 1);
   });

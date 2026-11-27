@@ -4,7 +4,10 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -137,10 +140,20 @@ void main() {
     );
     await _pumpFrames(tester);
     await tester.enterText(
-      find.byKey(const Key('create-playlist-name-field')),
+      find
+          .descendant(
+            of: find.byType(CollectionEditorDialog<PlaylistDto>),
+            matching: find.byType(AppTextField),
+          )
+          .first,
       'New list',
     );
-    await tester.tap(find.byKey(const Key('create-playlist-submit-button')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CollectionEditorDialog<PlaylistDto>),
+        matching: find.widgetWithText(AppButton, '创建'),
+      ),
+    );
     await _pumpFrames(tester);
 
     expect(picked?.id, 9);

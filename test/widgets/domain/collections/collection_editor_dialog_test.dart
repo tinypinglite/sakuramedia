@@ -10,6 +10,8 @@ import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/logged_in_session_store.dart';
@@ -52,10 +54,15 @@ void main() {
       ),
     );
     await tester.enterText(
-      find.byKey(const Key('clip-collection-name-field')),
+      find
+          .descendant(
+            of: find.byType(CollectionEditorDialog<ClipCollectionDto>),
+            matching: find.byType(AppTextField),
+          )
+          .first,
       'My clips',
     );
-    await tester.tap(find.byKey(const Key('clip-collection-submit-button')));
+    await tester.tap(find.widgetWithText(AppButton, '创建'));
     await _pumpFrames(tester);
 
     expect(result?.id, 30);
@@ -87,10 +94,15 @@ void main() {
     );
     expect(find.text('Old'), findsOneWidget);
     await tester.enterText(
-      find.byKey(const Key('playlist-edit-name-field')),
+      find
+          .descendant(
+            of: find.byType(CollectionEditorDialog<PlaylistDto>),
+            matching: find.byType(AppTextField),
+          )
+          .first,
       'Updated',
     );
-    await tester.tap(find.byKey(const Key('playlist-edit-submit-button')));
+    await tester.tap(find.widgetWithText(AppButton, '保存'));
     await _pumpFrames(tester);
 
     expect(result?.name, 'Updated');
@@ -123,10 +135,15 @@ void main() {
       ),
     );
     await tester.enterText(
-      find.byKey(const Key('video-collection-name-field')),
+      find
+          .descendant(
+            of: find.byType(CollectionEditorDialog<VideoCollectionDto>),
+            matching: find.byType(AppTextField),
+          )
+          .first,
       'New videos',
     );
-    await tester.tap(find.byKey(const Key('video-collection-submit-button')));
+    await tester.tap(find.widgetWithText(AppButton, '创建'));
     await _pumpFrames(tester);
 
     expect(result?.id, 40);

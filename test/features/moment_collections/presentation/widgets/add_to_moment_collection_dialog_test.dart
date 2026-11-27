@@ -2,8 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_collection_dialogs.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -45,7 +48,7 @@ void main() {
 
     await _pumpAndOpen(tester, bundle);
 
-    await tester.tap(find.byKey(const Key('add-to-moment-collection-20')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Alpha'));
     await _pumpFrames(tester);
     expect(bundle.adapter.hitCount('POST', '/media-points'), 1);
     expect(
@@ -53,7 +56,7 @@ void main() {
       1,
     );
 
-    await tester.tap(find.byKey(const Key('add-to-moment-collection-20')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Alpha'));
     await _pumpFrames(tester);
     expect(
       bundle.adapter.hitCount('DELETE', '/moment-collections/20/points/55'),
@@ -79,7 +82,7 @@ void main() {
 
     await _pumpAndOpen(tester, bundle);
 
-    await tester.tap(find.byKey(const Key('add-to-moment-collection-20')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Alpha'));
     await _pumpFrames(tester);
     expect(bundle.adapter.hitCount('POST', '/media-points'), 1);
     expect(bundle.adapter.hitCount('DELETE', '/media-points/55'), 1);
@@ -103,7 +106,7 @@ Future<void> _pumpAndOpen(WidgetTester tester, TestApiBundle bundle) async {
   await tester.tap(find.text('打开加入合集'));
   await _pumpFrames(tester);
   expect(
-    find.byKey(const Key('add-to-moment-collection-dialog')),
+    find.byType(CollectionMembershipDialog<MomentCollectionDto>),
     findsOneWidget,
   );
 }

@@ -62,11 +62,12 @@ class RecentViewCard extends ConsumerWidget {
           globalPosition,
           isSubscribed: movie.isSubscribed,
         ),
-        onSubscriptionTap: () =>
-            unawaited(_toggleMovieSubscription(ref, context, movie)),
-        isSubscriptionUpdating: ref
-            .watch(movieSubscriptionToggleProvider)
-            .contains(movie.movieNumber),
+        subscription: (
+          onTap: () => unawaited(_toggleMovieSubscription(ref, context, movie)),
+          updating: ref
+              .watch(movieSubscriptionToggleProvider)
+              .contains(movie.movieNumber),
+        ),
       );
     }
     final actor = entry.actor!;

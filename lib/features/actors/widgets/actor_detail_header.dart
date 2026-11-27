@@ -99,9 +99,6 @@ class ActorDetailHeader extends StatelessWidget {
             SizedBox(width: spacing.sm),
             SubscriptionHeartBadge(
               key: Key('$prefix-subscription-${actor.summary.id}'),
-              loadingKey: Key(
-                '$prefix-subscription-loading-${actor.summary.id}',
-              ),
               isSubscribed: isSubscribed,
               isUpdating: isSubscriptionUpdating,
               onTap: onSubscriptionTap,

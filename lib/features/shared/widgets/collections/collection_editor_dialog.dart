@@ -24,6 +24,7 @@ class CollectionEditorCopy {
     required this.descriptionHint,
     required this.nameRequiredMessage,
     required this.submitLabel,
+    required this.errorFallback,
   });
 
   final String title;
@@ -31,49 +32,38 @@ class CollectionEditorCopy {
   final String descriptionHint;
   final String nameRequiredMessage;
   final String submitLabel;
+  final String errorFallback;
 }
 
 class CollectionEditorConfig<T> {
   const CollectionEditorConfig({
     required this.presentation,
-    required this.keyPrefix,
     required this.copy,
-    required this.initialName,
-    required this.initialDescription,
-    required this.errorFallback,
     required this.onSubmit,
+    this.initialName = '',
+    this.initialDescription = '',
     this.headerStyle = CollectionEditorHeaderStyle.plain,
-    this.descriptionMaxLines = 1,
-    this.descriptionMinLines = 1,
+    this.descriptionLines = 1,
     this.autovalidateAfterSubmit = false,
     this.unfocusOnSubmit = false,
     this.dialogWidth,
-    this.drawerKey,
     this.drawerMaxHeightFactor = 0.62,
     this.onSuccess,
   });
 
   final CollectionEditorPresentation presentation;
-  final String keyPrefix;
   final CollectionEditorCopy copy;
-  final String initialName;
-  final String initialDescription;
-  final String Function(AppLocalizations l10n) errorFallback;
   final Future<T> Function(WidgetRef ref, String name, String description)
   onSubmit;
+  final String initialName;
+  final String initialDescription;
   final CollectionEditorHeaderStyle headerStyle;
-  final int descriptionMaxLines;
-  final int descriptionMinLines;
+  final int descriptionLines;
   final bool autovalidateAfterSubmit;
   final bool unfocusOnSubmit;
   final double? dialogWidth;
-  final Key? drawerKey;
   final double drawerMaxHeightFactor;
   final void Function(BuildContext context, T result)? onSuccess;
-
-  Key get nameFieldKey => Key('$keyPrefix-name-field');
-  Key get descriptionFieldKey => Key('$keyPrefix-description-field');
-  Key get submitKey => Key('$keyPrefix-submit-button');
 }
 
 Future<T?> showCollectionEditor<T>(
@@ -92,19 +82,16 @@ Future<T?> showCollectionEditor<T>(
     ),
     CollectionEditorPresentation.drawer => showAppBottomDrawer<T>(
       context: context,
-      drawerKey: config.drawerKey,
       maxHeightFactor: config.drawerMaxHeightFactor,
       builder: (_) => scrollInDrawer(CollectionEditorDialog<T>(config: config)),
     ),
     CollectionEditorPresentation.bottomFormSheet => showAppBottomDrawer<T>(
       context: context,
-      drawerKey: config.drawerKey,
       maxHeightFactor: config.drawerMaxHeightFactor,
       builder: (_) => CollectionEditorDialog<T>(config: config),
     ),
     CollectionEditorPresentation.adaptive => showAppAdaptiveModal<T>(
       context: context,
-      drawerKey: config.drawerKey,
       desktopWidth: config.dialogWidth,
       mobileMaxHeightFactor: config.drawerMaxHeightFactor,
       builder: (modalContext) {
@@ -186,7 +173,7 @@ class _CollectionEditorDialogState<T>
         return AppBottomFormSheet(
           formKey: _formKey,
           title: _config.copy.title,
-          submitKey: _config.submitKey,
+          submitKey: null,
           submitLabel: _config.copy.submitLabel,
           isSubmitting: _isSubmitting,
           onSubmit: _submit,
@@ -217,7 +204,6 @@ class _CollectionEditorDialogState<T>
             SizedBox(height: sectionGap),
             AppModalActionRow(
               submitLabel: _config.copy.submitLabel,
-              submitKey: _config.submitKey,
               isSubmitting: _isSubmitting,
               showCancel: false,
               equalWidth: _isDrawer,
@@ -246,7 +232,6 @@ class _CollectionEditorDialogState<T>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppTextField(
-          fieldKey: _config.nameFieldKey,
           controller: _nameController,
           hintText: _config.copy.nameHint,
           enabled: !_isSubmitting,
@@ -257,13 +242,12 @@ class _CollectionEditorDialogState<T>
         ),
         SizedBox(height: spacing.sm),
         AppTextField(
-          fieldKey: _config.descriptionFieldKey,
           controller: _descriptionController,
           hintText: _config.copy.descriptionHint,
           enabled: !_isSubmitting,
           autovalidateMode: _autovalidateMode,
-          maxLines: _config.descriptionMaxLines,
-          minLines: _config.descriptionMinLines,
+          maxLines: _config.descriptionLines,
+          minLines: _config.descriptionLines,
         ),
       ],
     );
@@ -304,7 +288,7 @@ class _CollectionEditorDialogState<T>
       showToast(
         apiErrorMessage(
           error,
-          fallback: _config.errorFallback(l10n),
+          fallback: _config.copy.errorFallback,
           l10n: l10n,
         ),
         tone: AppToastTone.error,

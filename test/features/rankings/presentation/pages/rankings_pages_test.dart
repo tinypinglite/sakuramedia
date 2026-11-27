@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
@@ -117,7 +118,7 @@ void main() {
         )
         .dx;
     final cardLeft = tester
-        .getTopLeft(find.byKey(const Key('movie-summary-card-ABC-001')))
+        .getTopLeft(find.widgetWithText(MovieSummaryCard, 'ABC-001'))
         .dx;
     expect(headerLeft, closeTo(titleLeft, 0.1));
     expect(cardLeft, closeTo(titleLeft, 0.1));
@@ -132,7 +133,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(_itemRequests(bundle), hasLength(2));
 
-    await tester.longPress(find.byKey(const Key('movie-summary-card-ABC-001')));
+    await tester.longPress(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('mobile-rankings-batch-add-playlist-button')),

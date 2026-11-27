@@ -14,13 +14,11 @@ import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 class CollectionCard extends StatelessWidget {
   const CollectionCard({
     super.key,
-    required this.tapKey,
-    required this.menuKey,
     required this.title,
     required this.count,
     required this.countIcon,
     required this.coverUrl,
-    required this.coverFit,
+    this.coverFit = BoxFit.cover,
     required this.placeholderIcon,
     required this.onTap,
     this.onEdit,
@@ -28,8 +26,6 @@ class CollectionCard extends StatelessWidget {
     this.coverBackdrop = false,
   });
 
-  final Key tapKey;
-  final Key menuKey;
   final String title;
   final int count;
   final IconData countIcon;
@@ -50,7 +46,6 @@ class CollectionCard extends StatelessWidget {
     final cover = coverUrl;
 
     final card = AppInteractiveSurface(
-      key: tapKey,
       onTap: onTap,
       child: AppCoverCard(
         coverAspectRatio: 16 / 9,
@@ -94,7 +89,6 @@ class CollectionCard extends StatelessWidget {
       return card;
     }
     return AppContextMenuTrigger(
-      key: menuKey,
       onRequestMenu: (position) => _showContextMenu(context, position),
       child: card,
     );

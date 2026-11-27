@@ -7,9 +7,13 @@ import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/pages/series_movies_page.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
+import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,14 +59,14 @@ void main() {
       initialSeriesName: 'Series Alpha',
     );
 
-    expect(find.byKey(const Key('desktop-series-movies-page')), findsOneWidget);
+    expect(find.byType(SeriesMoviesContent), findsOneWidget);
     expect(
       find.byKey(const Key('desktop-series-movies-total')),
       findsOneWidget,
     );
     expect(find.byKey(const Key('series-movies-title')), findsOneWidget);
     expect(find.byKey(const Key('series-movies-import-button')), findsNothing);
-    expect(find.byKey(const Key('movie-summary-card-ABC-001')), findsOneWidget);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-001'), findsOneWidget);
 
     final firstRequest = _seriesRequests(bundle).single;
     expect(firstRequest.body, <String, dynamic>{
@@ -77,18 +81,13 @@ void main() {
     await _pumpFrames(tester);
 
     expect(
-      find.byKey(const Key('series-movies-exit-selection-button')),
+      find.widgetWithText(AppGlassHeaderButton, '取消'),
       findsOneWidget,
     );
-    await tester.tap(
-      find.byKey(const Key('movie-summary-card-checkbox-ABC-001')),
-    );
+    await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('series-movies-selection-count-text')),
-      findsOneWidget,
-    );
+    expect(find.text('已选 1 部'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -116,8 +115,8 @@ void main() {
       initialSeriesName: 'Series Alpha',
     );
 
-    expect(find.byKey(const Key('movie-summary-card-ABC-001')), findsOneWidget);
-    expect(find.byKey(const Key('movie-summary-card-ABC-002')), findsOneWidget);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-001'), findsOneWidget);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-002'), findsOneWidget);
     expect(
       _seriesRequests(bundle).map((request) => request.body['page']),
       <int>[1, 2],
@@ -158,16 +157,12 @@ void main() {
         find.byKey(const Key('series-movies-enter-selection-button')),
       );
       await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const Key('movie-summary-card-checkbox-ABC-001')),
-      );
-      await tester.tap(
-        find.byKey(const Key('movie-summary-card-checkbox-ABC-002')),
-      );
+      await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
+      await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-002'));
       await _pumpFrames(tester);
 
       await tester.tap(
-        find.byKey(const Key('series-movies-batch-add-playlist-button')),
+        find.widgetWithText(AppGlassHeaderButton, '加入播放列表'),
       );
       await _pumpFrames(tester);
       await tester.tap(
@@ -182,7 +177,7 @@ void main() {
         'movie_numbers': <String>['ABC-001', 'ABC-002'],
       });
       expect(
-        find.byKey(const Key('series-movies-exit-selection-button')),
+        find.widgetWithText(AppGlassHeaderButton, '取消'),
         findsNothing,
       );
       await tester.pump(const Duration(seconds: 4));
@@ -229,15 +224,11 @@ void main() {
         find.byKey(const Key('series-movies-enter-selection-button')),
       );
       await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const Key('movie-summary-card-checkbox-ABC-001')),
-      );
-      await tester.tap(
-        find.byKey(const Key('movie-summary-card-checkbox-ABC-002')),
-      );
+      await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
+      await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-002'));
       await _pumpFrames(tester);
       await tester.tap(
-        find.byKey(const Key('series-movies-batch-add-playlist-button')),
+        find.widgetWithText(AppGlassHeaderButton, '加入播放列表'),
       );
       await _pumpFrames(tester);
       await tester.tap(
@@ -246,13 +237,10 @@ void main() {
       await _pumpFrames(tester);
 
       expect(
-        find.byKey(const Key('series-movies-exit-selection-button')),
+        find.widgetWithText(AppGlassHeaderButton, '取消'),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('series-movies-selection-count-text')),
-        findsOneWidget,
-      );
+      expect(find.text('已选 1 部'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -288,15 +276,11 @@ void main() {
         find.byKey(const Key('series-movies-enter-selection-button')),
       );
       await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const Key('movie-summary-card-checkbox-ABC-001')),
-      );
-      await tester.tap(
-        find.byKey(const Key('movie-summary-card-checkbox-ABC-002')),
-      );
+      await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
+      await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-002'));
       await _pumpFrames(tester);
       await tester.tap(
-        find.byKey(const Key('series-movies-batch-add-playlist-button')),
+        find.widgetWithText(AppGlassHeaderButton, '加入播放列表'),
       );
       await _pumpFrames(tester);
       await tester.tap(
@@ -305,13 +289,10 @@ void main() {
       await _pumpFrames(tester);
 
       expect(
-        find.byKey(const Key('series-movies-exit-selection-button')),
+        find.widgetWithText(AppGlassHeaderButton, '取消'),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('series-movies-selection-count-text')),
-        findsOneWidget,
-      );
+      expect(find.text('已选 2 部'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -340,7 +321,6 @@ void main() {
       bundle: bundle,
       desktop: true,
       initialSeriesName: 'Series Alpha',
-      enableRefresh: true,
       wrap: (child) => AppPageRefreshRegistrarScope(
         registrar: AppPageRefreshRegistrar(
           register: refreshCallbacks.add,
@@ -354,8 +334,8 @@ void main() {
     unawaited(refreshCallbacks.single());
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('movie-summary-card-ABC-001')), findsNothing);
-    expect(find.byKey(const Key('movie-summary-card-ABC-002')), findsOneWidget);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-001'), findsNothing);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-002'), findsOneWidget);
     expect(_seriesRequests(bundle), hasLength(2));
     expect(tester.takeException(), isNull);
   });
@@ -384,7 +364,6 @@ void main() {
       bundle: bundle,
       desktop: true,
       initialSeriesName: 'Series Alpha',
-      enableRefresh: true,
       onRefreshFailure: (_) => failures += 1,
       wrap: (child) => AppPageRefreshRegistrarScope(
         registrar: AppPageRefreshRegistrar(
@@ -399,7 +378,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(failures, 1);
-    expect(find.byKey(const Key('movie-summary-card-ABC-001')), findsOneWidget);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-001'), findsOneWidget);
     expect(_seriesRequests(bundle), hasLength(2));
     expect(tester.takeException(), isNull);
   });
@@ -426,12 +405,12 @@ void main() {
       initialSeriesName: 'Series Alpha',
     );
 
-    final retry = find.byKey(const Key('series-movies-initial-error-retry'));
+    final retry = find.widgetWithText(AppButton, '重试');
     expect(retry, findsOneWidget);
     await tester.tap(retry);
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('movie-summary-card-ABC-001')), findsOneWidget);
+    expect(find.widgetWithText(MovieSummaryCard, 'ABC-001'), findsOneWidget);
     expect(_seriesRequests(bundle), hasLength(2));
     expect(tester.takeException(), isNull);
   });
@@ -466,19 +445,11 @@ void main() {
         findsNothing,
       );
 
-      await tester.longPress(
-        find.byKey(const Key('movie-summary-card-ABC-001')),
-      );
+      await tester.longPress(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
       await _pumpFrames(tester);
 
-      expect(
-        find.byKey(const Key('series-movies-exit-selection-button')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('series-movies-batch-bottom-bar')),
-        findsOneWidget,
-      );
+      expect(find.byTooltip('取消'), findsOneWidget);
+      expect(find.byType(AppSelectionBottomBar), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -490,7 +461,6 @@ Future<void> _pumpSeriesContent(
   required bool desktop,
   String? initialSeriesName,
   bool hoistTitleToSubpageShell = false,
-  bool enableRefresh = false,
   void Function(BuildContext context)? onRefreshFailure,
   Widget Function(Widget child)? wrap,
 }) async {
@@ -525,7 +495,6 @@ Future<void> _pumpSeriesContent(
                   desktop: desktop,
                   initialSeriesName: initialSeriesName,
                   hoistTitleToSubpageShell: hoistTitleToSubpageShell,
-                  enableRefresh: enableRefresh,
                   onRefreshFailure: onRefreshFailure,
                 ),
               ) ??
@@ -534,7 +503,6 @@ Future<void> _pumpSeriesContent(
                   desktop: desktop,
                   initialSeriesName: initialSeriesName,
                   hoistTitleToSubpageShell: hoistTitleToSubpageShell,
-                  enableRefresh: enableRefresh,
                   onRefreshFailure: onRefreshFailure,
                 ),
               ),
@@ -578,7 +546,6 @@ Widget _seriesContent({
   required bool desktop,
   required String? initialSeriesName,
   required bool hoistTitleToSubpageShell,
-  required bool enableRefresh,
   required void Function(BuildContext context)? onRefreshFailure,
 }) {
   return SeriesMoviesContent(
@@ -586,11 +553,6 @@ Widget _seriesContent({
     mobile: !desktop,
     initialSeriesName: initialSeriesName,
     onMovieTap: (_, _) {},
-    bodyBuilder: (_, scrollController, sliver, _) => CustomScrollView(
-      controller: scrollController,
-      slivers: <Widget>[sliver],
-    ),
-    enableRefresh: enableRefresh,
     onRefreshFailure: onRefreshFailure,
     hoistTitleToSubpageShell: hoistTitleToSubpageShell,
   );

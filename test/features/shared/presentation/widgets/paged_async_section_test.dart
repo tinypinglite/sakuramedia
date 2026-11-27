@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_footer.dart';
 
 import '../../../../support/pump_with_providers.dart';
 
@@ -35,8 +39,8 @@ void main() {
       onLoadMore: () => loadMores++,
     );
 
-    expect(find.byKey(const Key('paged-async-error')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('section-initial-retry')));
+    expect(find.byType(AppErrorState), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppButton, '重试'));
 
     expect(reloads, 1);
     expect(loadMores, 0);
@@ -51,8 +55,8 @@ void main() {
       onLoadMore: () => loadMores++,
     );
 
-    expect(find.byKey(const Key('paged-async-empty')), findsOneWidget);
-    expect(find.byKey(const Key('paged-async-load-more-footer')), findsNothing);
+    expect(find.byType(AppEmptyState), findsOneWidget);
+    expect(find.byType(AppPagedLoadMoreFooter), findsNothing);
     expect(loadMores, 0);
   });
 
@@ -73,12 +77,14 @@ void main() {
     );
 
     expect(find.byKey(const Key('item-0')), findsOneWidget);
-    expect(
-      find.byKey(const Key('paged-async-load-more-footer')),
-      findsOneWidget,
-    );
+    expect(find.byType(AppPagedLoadMoreFooter), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('paged-async-load-more-retry')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppPagedLoadMoreFooter),
+        matching: find.text('重试'),
+      ),
+    );
 
     expect(loadMores, 1);
   });
@@ -105,7 +111,6 @@ Future<void> _pumpSection(
             emptyMessage: '暂无数据',
             onReload: onReload,
             onLoadMore: onLoadMore,
-            initialRetryKey: const Key('section-initial-retry'),
             skeletonBuilder: (context) =>
                 const SizedBox(key: Key('section-skeleton'), height: 120),
           ),

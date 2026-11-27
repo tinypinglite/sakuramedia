@@ -1,11 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
-import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 
 /// 「最近添加」全量列表页：概览页分区的「更多」落点，按最新入库分页加载。
@@ -23,9 +23,6 @@ class LatestMoviesPage extends StatelessWidget {
     return _OverviewMovieListPage(
       mobile: mobile,
       scope: mobile ? _mobileScope : _desktopScope,
-      contentKey: Key(
-        mobile ? 'mobile-latest-movies-page' : 'desktop-latest-movies-page',
-      ),
       scrollStorageKey: const PageStorageKey<String>('mobile:latest:list'),
       emptyMessage: l10n.overviewNoLatestMovies,
       desktopFallbackPath: desktopLatestMoviesPath,
@@ -47,11 +44,6 @@ class RecentlySubscribedMoviesPage extends StatelessWidget {
     return _OverviewMovieListPage(
       mobile: mobile,
       scope: _scope,
-      contentKey: Key(
-        mobile
-            ? 'mobile-recently-subscribed-movies-page'
-            : 'desktop-recently-subscribed-movies-page',
-      ),
       scrollStorageKey: const PageStorageKey<String>(
         'mobile:recently-subscribed:list',
       ),
@@ -61,11 +53,10 @@ class RecentlySubscribedMoviesPage extends StatelessWidget {
   }
 }
 
-class _OverviewMovieListPage extends StatelessWidget {
+class _OverviewMovieListPage extends ConsumerWidget {
   const _OverviewMovieListPage({
     required this.mobile,
     required this.scope,
-    required this.contentKey,
     required this.scrollStorageKey,
     required this.emptyMessage,
     required this.desktopFallbackPath,
@@ -73,30 +64,27 @@ class _OverviewMovieListPage extends StatelessWidget {
 
   final bool mobile;
   final MovieSummaryScope scope;
-  final Key contentKey;
   final PageStorageKey<String> scrollStorageKey;
   final String emptyMessage;
   final String desktopFallbackPath;
 
+  Future<void> _refresh(BuildContext context, WidgetRef ref, String failedMsg) async {
+    final error = await ref.read(movieSummaryProvider(scope).notifier).refresh();
+    if (error != null && context.mounted) {
+      showToast(failedMsg, tone: AppToastTone.error);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return MovieSummaryListContent(
       scope: scope,
-      surfaceColor: mobile
-          ? context.appColors.surfaceCard
-          : context.appColors.surfaceElevated,
-      contentKey: contentKey,
+      mobile: mobile,
       scrollStorageKey: mobile ? scrollStorageKey : null,
-      sectionSpacing: mobile ? context.appSpacing.md : context.appSpacing.lg,
-      registerPageRefresh: !mobile,
-      enableRefresh: mobile,
-      useMobileSelectionLayout: mobile,
-      showHeader: false,
       emptyMessage: emptyMessage,
-      onRefreshFailure: mobile
-          ? (_) =>
-                showToast(l10n.overviewRefreshFailed, tone: AppToastTone.error)
+      onRefresh: mobile
+          ? () => _refresh(context, ref, l10n.overviewRefreshFailed)
           : null,
       onMovieTap: (context, movieNumber) => context.push(
         AppPaths.movieDetail(movieNumber, mobile: mobile),

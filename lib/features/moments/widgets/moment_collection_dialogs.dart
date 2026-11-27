@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moments/providers/moment_collections_overview_provider.dart';
@@ -19,7 +20,6 @@ Future<MomentCollectionDto?> showMomentCollectionEditor(
     context,
     config: CollectionEditorConfig<MomentCollectionDto>(
       presentation: CollectionEditorPresentation.adaptive,
-      keyPrefix: 'moment-collection',
       copy: CollectionEditorCopy(
         title: isEditing
             ? l10n.momentCollectionEditTitle
@@ -28,13 +28,12 @@ Future<MomentCollectionDto?> showMomentCollectionEditor(
         descriptionHint: l10n.momentCollectionDescriptionHint,
         nameRequiredMessage: l10n.momentCollectionNameRequired,
         submitLabel: isEditing ? l10n.commonSave : l10n.momentCreateAction,
+        errorFallback: isEditing
+            ? l10n.momentErrorSaveFailed
+            : l10n.momentErrorCreateFailed,
       ),
       initialName: collection?.name ?? '',
       initialDescription: collection?.description ?? '',
-      drawerKey: const Key('moment-collection-editor-drawer'),
-      drawerMaxHeightFactor: 0.62,
-      errorFallback: (l10n) =>
-          isEditing ? l10n.momentErrorSaveFailed : l10n.momentErrorCreateFailed,
       onSubmit: (ref, name, description) {
         final api = ref.read(momentCollectionsApiProvider);
         if (collection == null) {
@@ -87,14 +86,15 @@ Future<void> showAddToMomentCollectionDialog(
   return showCollectionMembershipDialog<MomentCollectionDto>(
     context: context,
     config: CollectionMembershipConfig<MomentCollectionDto>(
-      keyPrefix: 'add-to-moment-collection',
-      searchHint: l10n.momentCollectionSearchHint,
-      createLabel: l10n.momentCollectionCreateTitle,
-      emptyMessage: l10n.momentCollectionEmptyAddDialog,
-      noMatchMessage: l10n.momentCollectionNoMatch,
-      loadErrorFallback: l10n.momentErrorCollectionsLoadFailed,
-      addErrorFallback: l10n.momentErrorAddToCollectionFailed,
-      removeErrorFallback: l10n.momentErrorRemoveFromCollectionBriefFailed,
+      copy: CollectionMembershipCopy(
+        searchHint: l10n.momentCollectionSearchHint,
+        createLabel: l10n.momentCollectionCreateTitle,
+        emptyMessage: l10n.momentCollectionEmptyAddDialog,
+        noMatchMessage: l10n.momentCollectionNoMatch,
+        loadErrorFallback: l10n.momentErrorCollectionsLoadFailed,
+        addErrorFallback: l10n.momentErrorAddToCollectionFailed,
+        removeErrorFallback: l10n.momentErrorRemoveFromCollectionBriefFailed,
+      ),
       loadCollections: (ref) =>
           ref.read(momentCollectionsOverviewProvider.future),
       loadSelectedIds: (ref) async {
@@ -154,11 +154,9 @@ Future<void> showAddToMomentCollectionDialog(
       createCollection: (context, ref) => showMomentCollectionEditor(context),
       idOf: (collection) => collection.id,
       nameOf: (collection) => collection.name,
-      countOf: (collection) => collection.pointCount,
-      optionKeyBuilder: (collectionId) =>
-          Key('add-to-moment-collection-$collectionId'),
-      dialogKey: const Key('add-to-moment-collection-dialog'),
-      drawerKey: const Key('add-to-moment-collection-drawer'),
+      trailingTextOf: (collection) => collection.pointCount > 0
+          ? formatAppCount(collection.pointCount)
+          : null,
     ),
   );
 }

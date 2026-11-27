@@ -198,7 +198,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     });
 
     final l10n = AppLocalizations.of(context);
-    final hoverActions = movieCardHoverFeatureActions(context);
     final slivers = [
       AppPinnedSliverSection(
         headerKey: _listHeaderKey,
@@ -222,31 +221,33 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                 errorMessage: view.initialError != null
                     ? _scope.errorText(l10n)
                     : null,
-                onMovieTap: (movie) => selectionAwareTap(
-                  movie.movieNumber,
-                  () => _openMovieDetail(context, movie),
-                )(),
-                onMovieMenuRequest: (movie, globalPosition) =>
-                    requestMovieCollectionMenu(
-                      context,
-                      movie.movieNumber,
-                      globalPosition,
-                      isSubscribed: movie.isSubscribed,
-                    ),
-                onMovieSubscriptionTap: (movie) =>
-                    _toggleMovieSubscription(movie.movieNumber),
-                onMovieToggleCollectionType: hoverActions.toggleCollectionType,
-                onMovieBlacklist: hoverActions.blacklist,
-                isMovieSubscriptionUpdating: (movie) =>
-                    subscriptionUpdating.contains(movie.movieNumber),
                 emptyMessage:
                     !_hasTemporaryFilterChanges(_filterState, tagSelection)
                     ? l10n.playlistNoMovies
                     : l10n.playlistNoMatchingMovies,
-                selectionMode: selectionMode,
-                isMovieSelected: (movie) => isSelected(movie.movieNumber),
-                onMovieSelectedChanged: (movie, _) =>
-                    handleSelectTap(movie.movieNumber),
+                actions: MovieSummaryActions(
+                  onTap: (movie) => selectionAwareTap(
+                    movie.movieNumber,
+                    () => _openMovieDetail(context, movie),
+                  )(),
+                  onMenuRequest: (movie, globalPosition) =>
+                      requestMovieCollectionMenu(
+                        context,
+                        movie.movieNumber,
+                        globalPosition,
+                        isSubscribed: movie.isSubscribed,
+                      ),
+                  onSubscriptionTap: (movie) =>
+                      _toggleMovieSubscription(movie.movieNumber),
+                  isSubscriptionUpdating: (movie) =>
+                      subscriptionUpdating.contains(movie.movieNumber),
+                  enableFeatureActions: true,
+                ),
+                selection: MovieSummarySelection<MovieListItemDto>(
+                  active: selectionMode,
+                  isSelected: (movie) => isSelected(movie.movieNumber),
+                  onToggle: (movie) => handleSelectTap(movie.movieNumber),
+                ),
               ),
             ),
           PagedLoadMoreFooterSliver(
@@ -768,7 +769,7 @@ class PlaylistDetailLoadingContent extends StatelessWidget {
           ),
           MovieSummarySliver(
             items: movieListItemPlaceholders(count: 12),
-            onMovieTap: (_) {},
+            actions: MovieSummaryActions(onTap: (_) {}),
           ),
           ...bottomSafeAreaSliver(context),
         ],

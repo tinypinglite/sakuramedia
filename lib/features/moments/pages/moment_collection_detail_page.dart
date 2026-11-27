@@ -237,12 +237,10 @@ class _MomentCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     return CollectionSelectionHeader(
       mobile: _isMobile,
-      keyPrefix: _keyPrefix,
-      selectedCount: selectedCount,
-      allSelected: isAllSelected(pointIds),
       selectionLabel: l10n.momentSelectedCount(selectedCount),
-      selectAllLabel: l10n.momentSelectAll,
-      deselectAllLabel: l10n.momentDeselectAll,
+      toggleAllLabel: isAllSelected(pointIds)
+          ? l10n.momentDeselectAll
+          : l10n.momentSelectAll,
       onToggleAll: () => toggleSelectAll(pointIds),
       actions: _isMobile
           ? const <AppGlassSelectionAction>[]
@@ -339,40 +337,54 @@ class _MomentCollectionDetailContentState
     return CollectionMemberCard(
       key: ValueKey<int>(point.pointId),
       coverUrl: item.image?.origin,
-      coverAspectRatio: 16 / 9,
       title: item.localizedDisplayLabel(l10n),
       subtitle: item.localizedHoverMeta(l10n),
-      onPlay: item.mediaId > 0 && !_isMobile
-          ? () => playMomentItem(
-              context: context,
-              item: item,
-              fallbackPath: _fallbackPath,
-            )
-          : null,
-      playButtonKey: _isMobile
-          ? null
-          : Key('$_keyPrefix-grid-play-${point.pointId}'),
       onTap: selectionAwareTap(point.pointId, () => _preview(item)),
-      menuKey: Key('$_keyPrefix-grid-menu-${point.pointId}'),
-      onOpenSource: !_isMobile && item.hasSourceMovie
-          ? () => openMomentSourceMovie(
-              context: context,
-              item: item,
-              fallbackPath: _fallbackPath,
-            )
-          : null,
-      openSourceLabel: l10n.momentSourceMovie,
-      openSourceButtonKey: Key('$_keyPrefix-grid-movie-${point.pointId}'),
-      onRemove: _isMobile ? null : () => _removePoint(point),
-      removeButtonKey: Key('$_keyPrefix-grid-remove-${point.pointId}'),
-      onDelete: _isMobile ? null : () => _deletePoint(point),
-      deleteButtonKey: Key('$_keyPrefix-grid-delete-${point.pointId}'),
-      deleteLabel: l10n.momentDeleteTitle,
       selectionMode: selectionMode,
       onLongPress: _isMobile && !selectionMode
           ? selectionLongPressHandler(point.pointId)
           : null,
       isSelected: isSelected(point.pointId),
+      actions: _isMobile
+          ? const []
+          : [
+              if (item.mediaId > 0)
+                CollectionMemberAction(
+                  icon: Icons.play_arrow_rounded,
+                  tooltip: l10n.widgetCollectionMemberPlay,
+                  primary: true,
+                  onTap: () => playMomentItem(
+                    context: context,
+                    item: item,
+                    fallbackPath: _fallbackPath,
+                  ),
+                ),
+              if (item.hasSourceMovie)
+                CollectionMemberAction(
+                  icon: Icons.movie_outlined,
+                  tooltip: l10n.momentSourceMovie,
+                  menuLabel: l10n.momentSourceMovie,
+                  onTap: () => openMomentSourceMovie(
+                    context: context,
+                    item: item,
+                    fallbackPath: _fallbackPath,
+                  ),
+                ),
+              CollectionMemberAction(
+                icon: Icons.playlist_remove_rounded,
+                tooltip: l10n.widgetCollectionMemberRemoveFromCollection,
+                menuLabel: l10n.widgetCollectionMemberRemoveFromCollection,
+                showMenuDividerBefore: true,
+                onTap: () => _removePoint(point),
+              ),
+              CollectionMemberAction(
+                icon: Icons.delete_outline_rounded,
+                tooltip: l10n.momentDeleteTitle,
+                menuLabel: l10n.momentDeleteTitle,
+                destructive: true,
+                onTap: () => _deletePoint(point),
+              ),
+            ],
     );
   }
 

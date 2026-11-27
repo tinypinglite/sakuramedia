@@ -2,8 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/widgets/clip_collection_dialogs.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -66,26 +69,19 @@ void main() {
       await _pumpFrames(tester);
 
       expect(
-        find.byKey(const Key('add-to-clip-collection-dialog')),
+        find.byType(CollectionMembershipDialog<ClipCollectionDto>),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const Key('add-to-clip-collection-list')),
-        findsOneWidget,
-      );
+      expect(find.byType(AppPickerIosSection), findsOneWidget);
 
-      await tester.tap(
-        find.byKey(const Key('add-to-clip-collection-option-10')),
-      );
+      await tester.tap(find.widgetWithText(AppPickerIosRow, 'Alpha'));
       await _pumpFrames(tester);
       expect(
         bundle.adapter.hitCount('DELETE', '/clip-collections/10/clips/1'),
         1,
       );
 
-      await tester.tap(
-        find.byKey(const Key('add-to-clip-collection-option-10')),
-      );
+      await tester.tap(find.widgetWithText(AppPickerIosRow, 'Alpha'));
       await _pumpFrames(tester);
       expect(bundle.adapter.hitCount('PUT', '/clip-collections/10/clips/1'), 1);
       expect(tester.takeException(), isNull);

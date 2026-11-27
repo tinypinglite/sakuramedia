@@ -1,16 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
+import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
-import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -20,20 +23,6 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_s
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
-
-typedef MovieSummaryListBodyBuilder =
-    Widget Function(
-      BuildContext context,
-      ScrollController scrollController,
-      Widget sliver,
-      Future<void> Function()? onRefresh,
-    );
 
 typedef MovieSummaryListHeaderBuilder =
     Widget Function(BuildContext context, MovieSummaryListHeaderArgs args);
@@ -62,53 +51,47 @@ class MovieSummaryListHeaderArgs {
   final VoidCallback onRetryFilter;
 }
 
+class MovieSummaryListHeader {
+  const MovieSummaryListHeader({
+    required this.builder,
+    this.leading,
+    this.pinned = false,
+    this.showLeadingInSelection = false,
+  });
+
+  final MovieSummaryListHeaderBuilder builder;
+  final Widget? leading;
+  final bool pinned;
+  final bool showLeadingInSelection;
+}
+
 /// Riverpod 版影片列表共用渲染壳。
 class MovieSummaryListContent extends ConsumerStatefulWidget {
   const MovieSummaryListContent({
     super.key,
     required this.scope,
-    required this.surfaceColor,
-    required this.contentKey,
-    required this.sectionSpacing,
+    required this.mobile,
     required this.onMovieTap,
-    this.bodyBuilder,
+    this.header,
+    this.surfaceColor,
     this.scrollStorageKey,
-    this.batchKeyPrefix = 'movie-list',
-    this.totalKey,
     this.emptyMessage,
-    this.enableRefresh = false,
-    this.registerPageRefresh = false,
-    this.onRefreshFailure,
-    this.onRefreshOverride,
-    this.headerBuilder,
-    this.headerLeading,
-    this.showHeaderLeadingInSelection = false,
-    this.showHeader = true,
-    this.useMobileSelectionLayout = false,
-    this.usePinnedMobileHeader = false,
+    this.registerPageRefresh,
+    this.onRefresh,
+    this.enableSelection = true,
     this.trailingLabelForMovie,
   });
 
   final MovieSummaryScope scope;
-  final Color surfaceColor;
-  final Key contentKey;
-  final Key? totalKey;
-  final double sectionSpacing;
+  final bool mobile;
   final void Function(BuildContext context, String movieNumber) onMovieTap;
-  final MovieSummaryListBodyBuilder? bodyBuilder;
-  final Key? scrollStorageKey;
-  final String batchKeyPrefix;
+  final MovieSummaryListHeader? header;
+  final Color? surfaceColor;
+  final PageStorageKey<String>? scrollStorageKey;
   final String? emptyMessage;
-  final bool enableRefresh;
-  final bool registerPageRefresh;
-  final void Function(BuildContext context)? onRefreshFailure;
-  final Future<void> Function()? onRefreshOverride;
-  final MovieSummaryListHeaderBuilder? headerBuilder;
-  final Widget? headerLeading;
-  final bool showHeaderLeadingInSelection;
-  final bool showHeader;
-  final bool useMobileSelectionLayout;
-  final bool usePinnedMobileHeader;
+  final bool? registerPageRefresh;
+  final Future<void> Function()? onRefresh;
+  final bool enableSelection;
   final String? Function(MovieListItemDto movie)? trailingLabelForMovie;
 
   @override
@@ -126,16 +109,6 @@ class _MovieSummaryListContentState
 
   MovieSummary get _notifier =>
       ref.read(movieSummaryProvider(widget.scope).notifier);
-
-  MovieCardHoverFeatureActions get _hoverFeatureActions =>
-      movieCardHoverFeatureActions(
-        context,
-        onBlacklisted: (movieNumber) =>
-            _notifier.removeMovies(<String>[movieNumber]),
-      );
-
-  @override
-  String get batchKeyPrefix => widget.batchKeyPrefix;
 
   @override
   MovieBatchToggleExecutor get batchSubscriptionExecutor =>
@@ -186,15 +159,12 @@ class _MovieSummaryListContentState
   }
 
   Future<void> _handleRefresh() async {
-    final onRefreshOverride = widget.onRefreshOverride;
-    if (onRefreshOverride != null) {
-      await onRefreshOverride();
+    final onRefresh = widget.onRefresh;
+    if (onRefresh != null) {
+      await onRefresh();
       return;
     }
-    final error = await _notifier.refresh();
-    if (error != null && mounted) {
-      widget.onRefreshFailure?.call(context);
-    }
+    await _notifier.refresh();
   }
 
   Widget _buildScrollView(
@@ -202,14 +172,10 @@ class _MovieSummaryListContentState
     Widget sliver,
     Future<void> Function()? onRefresh,
   ) {
-    final builder = widget.bodyBuilder;
-    if (builder != null) {
-      return builder(context, _scrollController, sliver, onRefresh);
-    }
-    if (widget.enableRefresh) {
+    if (onRefresh != null) {
       return AppAdaptiveRefreshScrollView(
         key: widget.scrollStorageKey,
-        onRefresh: onRefresh!,
+        onRefresh: onRefresh,
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: <Widget>[sliver],
@@ -235,7 +201,7 @@ class _MovieSummaryListContentState
       child: _buildScrollView(
         context,
         sliver,
-        widget.enableRefresh ? _handleRefresh : null,
+        widget.mobile ? _handleRefresh : null,
       ),
     );
   }
@@ -290,49 +256,54 @@ class _MovieSummaryListContentState
       removeSelection([change.movieNumber]);
     });
 
-    final header = _buildHeader(context, l10n, filter, paged, items.isNotEmpty);
+    final header = _buildHeader(filter, paged);
     final moviesSliver = AppSkeletonizer.sliver(
       enabled: isInitialLoading,
       child: MovieSummarySliver(
         items: isInitialLoading ? movieListItemPlaceholders(count: 24) : items,
         errorMessage: initialErrorMessage,
         onErrorRetry: _notifier.reload,
-        errorRetryKey: Key('$batchKeyPrefix-initial-error-retry'),
         trailingLabelForMovie: widget.trailingLabelForMovie,
-        onMovieTap: (movie) => selectionAwareTap(
-          movie.movieNumber,
-          () => widget.onMovieTap(context, movie.movieNumber),
-        )(),
-        onMovieLongPress: widget.useMobileSelectionLayout
-            ? (movie) => selectionLongPressHandler(movie.movieNumber)()
-            : null,
-        onMovieMenuRequest: (movie, globalPosition) =>
-            showMovieCollectionFeatureActionMenu(
-              context: context,
-              movieNumber: movie.movieNumber,
-              globalPosition: globalPosition,
-              isSubscribed: movie.isSubscribed,
-              onBlacklisted: () =>
-                  _notifier.removeMovies(<String>[movie.movieNumber]),
-              onEnterSelection: widget.useMobileSelectionLayout
-                  ? () => enterSelection(initial: movie.movieNumber)
-                  : null,
-            ),
-        onMovieSubscriptionTap: (movie) =>
-            _toggleMovieSubscription(movie.movieNumber),
-        onMovieToggleCollectionType: _hoverFeatureActions.toggleCollectionType,
-        onMovieBlacklist: _hoverFeatureActions.blacklist,
-        isMovieSubscriptionUpdating: (movie) =>
-            updating.contains(movie.movieNumber),
         emptyMessage:
             widget.emptyMessage ??
             (!filter.hasActiveFilters
                 ? l10n.moviePageEmptyNoMovies
                 : l10n.moviePageEmptyNoMatches),
-        selectionMode: selectionMode,
-        isMovieSelected: (movie) => isSelected(movie.movieNumber),
-        onMovieSelectedChanged: (movie, _) =>
-            handleSelectTap(movie.movieNumber),
+        actions: MovieSummaryActions(
+          onTap: (movie) => selectionAwareTap(
+            movie.movieNumber,
+            () => widget.onMovieTap(context, movie.movieNumber),
+          )(),
+          onMenuRequest: (movie, globalPosition) =>
+              showMovieCollectionFeatureActionMenu(
+                context: context,
+                movieNumber: movie.movieNumber,
+                globalPosition: globalPosition,
+                isSubscribed: movie.isSubscribed,
+                onBlacklisted: () =>
+                    _notifier.removeMovies(<String>[movie.movieNumber]),
+                onEnterSelection: widget.enableSelection && widget.mobile
+                    ? () => enterSelection(initial: movie.movieNumber)
+                    : null,
+              ),
+          onSubscriptionTap: (movie) =>
+              _toggleMovieSubscription(movie.movieNumber),
+          isSubscriptionUpdating: (movie) =>
+              updating.contains(movie.movieNumber),
+          enableFeatureActions: true,
+          onBlacklisted: (movie) =>
+              _notifier.removeMovies(<String>[movie.movieNumber]),
+        ),
+        selection: widget.enableSelection
+            ? MovieSummarySelection<MovieListItemDto>(
+                active: selectionMode,
+                isSelected: (movie) => isSelected(movie.movieNumber),
+                onToggle: (movie) => handleSelectTap(movie.movieNumber),
+                onLongPress: widget.mobile
+                    ? (movie) => selectionLongPressHandler(movie.movieNumber)()
+                    : null,
+              )
+            : null,
       ),
     );
 
@@ -359,15 +330,24 @@ class _MovieSummaryListContentState
             onRetry: _notifier.retryFilter,
           )
         : null;
+    final surfaceColor =
+        widget.surfaceColor ??
+        (widget.mobile
+            ? context.appColors.surfaceCard
+            : context.appColors.surfaceElevated);
+    final sectionSpacing = widget.mobile
+        ? context.appSpacing.md
+        : context.appSpacing.lg;
+    final headerConfig = widget.header;
     final showLeading =
-        (!selectionMode || widget.showHeaderLeadingInSelection) &&
-        widget.headerLeading != null;
+        headerConfig?.leading != null &&
+        (!selectionMode || headerConfig!.showLeadingInSelection);
     final isFilterLoading = paged.filterUpdate.isLoading && !isInitialLoading;
 
     final Widget body;
-    if (widget.usePinnedMobileHeader) {
+    if (headerConfig?.pinned ?? false) {
       body = AppFilterResultLoadingOverlay(
-        surfaceColor: widget.surfaceColor,
+        surfaceColor: surfaceColor,
         protectedHeaderKey: _listHeaderKey,
         scrollController: _scrollController,
         isLoading: isFilterLoading,
@@ -375,16 +355,15 @@ class _MovieSummaryListContentState
         child: _wrapLoadMoreAndScroll(
           context,
           AppPinnedSliverSection(
-            key: widget.contentKey,
             headerKey: _listHeaderKey,
             before: <Widget>[
-              if (showLeading) SliverToBoxAdapter(child: widget.headerLeading),
+              if (showLeading) SliverToBoxAdapter(child: headerConfig!.leading),
             ],
             header: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [?header, ?noHeaderErrorBanner],
             ),
-            headerBottomSpacing: widget.sectionSpacing,
+            headerBottomSpacing: sectionSpacing,
             after: <Widget>[listSliver],
           ),
         ),
@@ -392,17 +371,16 @@ class _MovieSummaryListContentState
     } else {
       body = AppFixedHeaderLayout(
         header: Column(
-          key: widget.contentKey,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (showLeading) widget.headerLeading!,
+            if (showLeading) headerConfig!.leading!,
             ?header,
             ?noHeaderErrorBanner,
-            SizedBox(height: widget.sectionSpacing),
+            SizedBox(height: sectionSpacing),
           ],
         ),
         child: AppFilterResultLoadingOverlay(
-          surfaceColor: widget.surfaceColor,
+          surfaceColor: surfaceColor,
           isLoading: isFilterLoading,
           hasPreviousItems: items.isNotEmpty,
           child: _wrapLoadMoreAndScroll(context, listSliver),
@@ -410,7 +388,7 @@ class _MovieSummaryListContentState
       );
     }
 
-    final content = widget.useMobileSelectionLayout
+    final content = widget.enableSelection && widget.mobile
         ? Column(
             children: [
               Expanded(child: body),
@@ -418,80 +396,36 @@ class _MovieSummaryListContentState
             ],
           )
         : body;
-    return widget.registerPageRefresh
+    final registerPageRefresh = widget.registerPageRefresh ?? !widget.mobile;
+    return registerPageRefresh
         ? AppPageRefreshScope(onRefresh: _handleRefresh, child: content)
         : content;
   }
 
   Widget? _buildHeader(
-    BuildContext context,
-    AppLocalizations l10n,
     MovieFilterState filter,
     PagedViewSnapshot<MovieListItemDto> paged,
-    bool hasItems,
   ) {
     if (selectionMode) {
-      return widget.useMobileSelectionLayout
+      return widget.mobile
           ? buildMobileBatchSelectionHeader()
           : buildGlassBatchSelectionToolbar();
     }
-    if (!widget.showHeader) return null;
-    final headerBuilder = widget.headerBuilder;
-    if (headerBuilder != null) {
-      return headerBuilder(
-        context,
-        MovieSummaryListHeaderArgs(
-          filterState: filter,
-          onApply: _applyFilter,
-          total: paged.total,
-          onEnterSelection: batchSelectableNumbers.isEmpty
-              ? null
-              : enterSelection,
-          filterUpdate: paged.filterUpdate,
-          onRetryFilter: _notifier.retryFilter,
-        ),
-      );
-    }
-    return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        panelKey: const Key('movies-filter-panel'),
-        scrollable: true,
-        isDefault: !filter.hasActiveFilters,
-        onReset: () => _applyFilter(filter.resetFilters()),
-        triggerKey: const Key('movies-filter-trigger'),
-        label: filter.triggerLabel(l10n),
-        info: <Widget>[
-          AppGlassHeaderText(
-            key: widget.totalKey,
-            label: l10n.moviePageMovieCount(paged.total),
-          ),
-        ],
-        panelBuilder: (context) => MovieFilterSectionGroup(
-          filterState: filter,
-          onChanged: _applyFilter,
-        ),
+    final headerBuilder = widget.header?.builder;
+    if (headerBuilder == null) return null;
+    return headerBuilder(
+      context,
+      MovieSummaryListHeaderArgs(
+        filterState: filter,
+        onApply: _applyFilter,
+        total: paged.total,
+        onEnterSelection:
+            widget.enableSelection && batchSelectableNumbers.isNotEmpty
+            ? enterSelection
+            : null,
+        filterUpdate: paged.filterUpdate,
+        onRetryFilter: _notifier.retryFilter,
       ),
-      trailing: AppGlassHeaderGroup(
-        children: <Widget>[
-          MovieSortMenuButton(
-            triggerKey: const Key('movies-sort-trigger'),
-            panelKey: const Key('movies-sort-panel'),
-            filterState: filter,
-            glassGrouped: true,
-            onChanged: _applyFilter,
-          ),
-          if (batchSelectableNumbers.isNotEmpty)
-            AppGlassHeaderButton(
-              key: Key('$batchKeyPrefix-enter-selection-button'),
-              icon: Icons.check_circle_outline,
-              label: l10n.baseSelect,
-              onTap: enterSelection,
-            ),
-        ],
-      ),
-      filterUpdate: paged.filterUpdate,
-      hasPreviousFilterItems: hasItems,
-      onRetryFilter: _notifier.retryFilter,
     );
   }
 }

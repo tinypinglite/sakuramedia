@@ -6,20 +6,21 @@ import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
+import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 
 void main() {
   testWidgets('heat badge follows the stats capability', (tester) async {
     await tester.pumpWidget(_wrap(statsEnabled: false));
 
     expect(
-      find.byKey(const Key('movie-summary-card-heat-ABC-001')),
+      find.widgetWithIcon(AppMediaBadge, Icons.local_fire_department_rounded),
       findsNothing,
     );
 
     await tester.pumpWidget(_wrap(statsEnabled: true));
 
     expect(
-      find.byKey(const Key('movie-summary-card-heat-ABC-001')),
+      find.widgetWithIcon(AppMediaBadge, Icons.local_fire_department_rounded),
       findsOneWidget,
     );
   });
@@ -40,7 +41,10 @@ void main() {
       ),
     );
 
-    final fill = find.byKey(const Key('movie-summary-card-progress-fill-1'));
+    final fill = find.descendant(
+      of: find.byType(FractionallySizedBox),
+      matching: find.byType(ColoredBox),
+    );
     expect(fill, findsOneWidget);
     final size = tester.getSize(fill);
     expect(size.height, greaterThan(0));

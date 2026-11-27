@@ -345,7 +345,6 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
               ),
             );
           },
-          initialRetryKey: const Key('invalid-media-initial-retry-button'),
           onReload: () => ref.read(invalidMediaProvider.notifier).reload(),
           onLoadMore: () => ref.read(invalidMediaProvider.notifier).loadMore(),
           itemBuilder: (context, item, _) => _buildRow(

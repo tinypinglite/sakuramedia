@@ -268,12 +268,10 @@ class _ClipCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     return CollectionSelectionHeader(
       mobile: _isMobile,
-      keyPrefix: _keyPrefix,
-      selectedCount: selectedCount,
-      allSelected: isAllSelected(clipIds),
       selectionLabel: l10n.clipCollectionSelectedCount(selectedCount),
-      selectAllLabel: l10n.clipCollectionSelectAll,
-      deselectAllLabel: l10n.clipCollectionDeselectAll,
+      toggleAllLabel: isAllSelected(clipIds)
+          ? l10n.clipCollectionDeselectAll
+          : l10n.clipCollectionSelectAll,
       onToggleAll: () => toggleSelectAll(clipIds),
       actions: _isMobile
           ? const <AppGlassSelectionAction>[]
@@ -381,33 +379,52 @@ class _ClipCollectionDetailContentState
                     : selectionLongPressHandler(clip.clipId),
               );
             }
+            final openMovie = _openMovieCallback(clip);
             return CollectionMemberCard(
               key: ValueKey<int>(clip.clipId),
               coverUrl: clip.coverImage?.origin,
-              coverAspectRatio: 16 / 9,
               title: clip.displayNumber(l10n),
               subtitle: formatMediaTimecode(clip.durationSeconds),
-              onPlay: () => _playSingle(clip),
-              playButtonKey: Key('$_keyPrefix-grid-play-${clip.clipId}'),
               onTap: selectionAwareTap(
                 clip.clipId,
                 () => _openMemberActions(clip),
               ),
-              menuKey: Key('$_keyPrefix-grid-menu-${clip.clipId}'),
-              onOpenSource: _openMovieCallback(clip),
-              openSourceLabel: l10n.clipCollectionMovieSource,
-              openSourceButtonKey: Key('$_keyPrefix-grid-movie-${clip.clipId}'),
-              onAddToCollection: () => _addToOtherCollection(clip),
-              addToCollectionButtonKey: Key(
-                '$_keyPrefix-grid-add-collection-${clip.clipId}',
-              ),
-              onRemove: () => _removeClip(clip),
-              removeButtonKey: Key('$_keyPrefix-grid-remove-${clip.clipId}'),
-              onDelete: () => _deleteClip(clip),
-              deleteButtonKey: Key('$_keyPrefix-grid-delete-${clip.clipId}'),
-              deleteLabel: l10n.clipCollectionDeleteClips,
               selectionMode: selectionMode,
               isSelected: isSelected(clip.clipId),
+              actions: [
+                CollectionMemberAction(
+                  icon: Icons.play_arrow_rounded,
+                  tooltip: l10n.widgetCollectionMemberPlay,
+                  primary: true,
+                  onTap: () => _playSingle(clip),
+                ),
+                if (openMovie != null)
+                  CollectionMemberAction(
+                    icon: Icons.movie_outlined,
+                    tooltip: l10n.clipCollectionMovieSource,
+                    menuLabel: l10n.clipCollectionMovieSource,
+                    onTap: openMovie,
+                  ),
+                CollectionMemberAction(
+                  icon: Icons.playlist_add_rounded,
+                  tooltip: l10n.widgetCollectionMemberAddToCollection,
+                  onTap: () => _addToOtherCollection(clip),
+                ),
+                CollectionMemberAction(
+                  icon: Icons.playlist_remove_rounded,
+                  tooltip: l10n.widgetCollectionMemberRemoveFromCollection,
+                  menuLabel: l10n.widgetCollectionMemberRemoveFromCollection,
+                  showMenuDividerBefore: true,
+                  onTap: () => _removeClip(clip),
+                ),
+                CollectionMemberAction(
+                  icon: Icons.delete_outline_rounded,
+                  tooltip: l10n.clipCollectionDeleteClips,
+                  menuLabel: l10n.clipCollectionDeleteClips,
+                  destructive: true,
+                  onTap: () => _deleteClip(clip),
+                ),
+              ],
             );
           },
         );

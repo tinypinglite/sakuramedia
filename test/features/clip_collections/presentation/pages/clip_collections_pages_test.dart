@@ -3,9 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/pages/clip_collections_page.dart';
 import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
+import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_wrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -37,13 +41,19 @@ void main() {
     await _pumpDesktop(tester, bundle);
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('clip-collections-grid')), findsOneWidget);
-    expect(find.byKey(const Key('clip-collection-card-10')), findsOneWidget);
+    expect(
+      find.byType(AppAdaptiveCardWrapSliver<ClipCollectionDto>),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(CollectionCard, 'Collection 10'),
+      findsOneWidget,
+    );
     expect(bundle.adapter.hitCount('GET', '/clip-collections'), 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('mobile collections filters by search and keeps card keys', (
+  testWidgets('mobile collections filters by search and keeps cards', (
     tester,
   ) async {
     _enqueueCollections(
@@ -56,32 +66,17 @@ void main() {
     await _pumpFrames(tester);
 
     expect(
-      find.byKey(const Key('mobile-clip-collections-grid')),
+      find.byType(AppAdaptiveCardWrapSliver<ClipCollectionDto>),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('mobile-clip-collection-card-10')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('mobile-clip-collection-card-11')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(CollectionCard, 'Alpha'), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Beta'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('mobile-clip-collections-search-field')),
-      'alpha',
-    );
+    await tester.enterText(find.byType(AppGlassSearchField), 'alpha');
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('mobile-clip-collection-card-10')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('mobile-clip-collection-card-11')),
-      findsNothing,
-    );
+    expect(find.widgetWithText(CollectionCard, 'Alpha'), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Beta'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -223,7 +223,7 @@ mixin MovieBatchSelectionMixin<W extends ConsumerStatefulWidget>
   bool get isBatchOperating => _operatingAction != null;
 
   /// 页面/子域前缀，用来生成稳定 Widget Key（如 `movie-list`、`desktop-rankings`）。
-  String get batchKeyPrefix;
+  String get batchKeyPrefix => 'movie-list';
 
   /// 绑定到本页分页控制器的 `batchToggleSubscription`。
   MovieBatchToggleExecutor get batchSubscriptionExecutor;

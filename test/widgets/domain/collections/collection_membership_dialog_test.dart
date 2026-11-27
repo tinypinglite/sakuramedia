@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/logged_in_session_store.dart';
@@ -40,14 +42,15 @@ void main() {
     final addCalls = <int>[];
     final removeCalls = <int>[];
     final config = CollectionMembershipConfig<_FakeCollection>(
-      keyPrefix: 'test-membership',
-      searchHint: '搜索合集',
-      createLabel: '新建合集',
-      emptyMessage: '暂无合集',
-      noMatchMessage: '没有匹配的合集',
-      loadErrorFallback: '加载失败',
-      addErrorFallback: '加入失败',
-      removeErrorFallback: '移出失败',
+      copy: const CollectionMembershipCopy(
+        searchHint: '搜索合集',
+        createLabel: '新建合集',
+        emptyMessage: '暂无合集',
+        noMatchMessage: '没有匹配的合集',
+        loadErrorFallback: '加载失败',
+        addErrorFallback: '加入失败',
+        removeErrorFallback: '移出失败',
+      ),
       loadCollections: (ref) async => const <_FakeCollection>[
         _FakeCollection(id: 1, name: 'Alpha', count: 2),
         _FakeCollection(id: 2, name: 'Beta'),
@@ -58,7 +61,8 @@ void main() {
       createCollection: (context, ref) async => null,
       idOf: (collection) => collection.id,
       nameOf: (collection) => collection.name,
-      countOf: (collection) => collection.count,
+      trailingTextOf: (collection) =>
+          collection.count > 0 ? formatAppCount(collection.count) : null,
     );
 
     await pumpPreviewApp(
@@ -72,15 +76,15 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('test-membership-list')), findsOneWidget);
+    expect(find.byType(AppPickerIosSection), findsOneWidget);
     expect(find.text('已选 1'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('test-membership-option-1')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Alpha'));
     await _pumpFrames(tester);
     expect(removeCalls, <int>[1]);
     expect(find.text('已选 0'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('test-membership-option-2')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Beta'));
     await _pumpFrames(tester);
     expect(addCalls, <int>[2]);
     expect(find.text('已选 1'), findsOneWidget);

@@ -34,21 +34,16 @@ class RatedMoviesPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return MovieSummaryListContent(
       scope: _scope,
-      surfaceColor: mobile
-          ? context.appColors.surfaceCard
-          : context.appColors.surfaceElevated,
-      contentKey: mobile
-          ? const Key('mobile-rated-movies-page')
-          : const Key('desktop-rated-movies-page'),
+      mobile: mobile,
       scrollStorageKey: mobile
           ? const PageStorageKey<String>('mobile:rated:list')
           : const PageStorageKey<String>('desktop:rated:list'),
-      sectionSpacing: mobile ? context.appSpacing.md : context.appSpacing.lg,
-      registerPageRefresh: !mobile,
-      enableRefresh: mobile,
       emptyMessage: l10n.moviePageEmptyNotRated,
-      headerBuilder: (context, args) =>
-          RatedMoviesHeader(args: args, isMobile: mobile),
+      enableSelection: false,
+      header: MovieSummaryListHeader(
+        builder: (context, args) =>
+            RatedMoviesHeader(args: args, isMobile: mobile),
+      ),
       trailingLabelForMovie: (movie) =>
           ratedTotalLabel(movie, l10n: AppLocalizations.of(context)),
       onMovieTap: (context, movieNumber) => context.push(

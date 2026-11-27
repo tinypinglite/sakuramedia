@@ -12,7 +12,6 @@ class AppMediaBadge extends StatelessWidget {
   const AppMediaBadge({
     super.key,
     required this.label,
-    this.labelKey,
     this.leading,
     this.width,
     this.height,
@@ -42,7 +41,6 @@ class AppMediaBadge extends StatelessWidget {
   }
 
   final String label;
-  final Key? labelKey;
   final Widget? leading;
   final double? width;
   final double? height;
@@ -103,7 +101,6 @@ class AppMediaBadge extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
-                  key: labelKey,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textStyle,

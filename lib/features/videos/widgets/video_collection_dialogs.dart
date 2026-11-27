@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_collections_overview_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -27,22 +28,20 @@ Future<VideoCollectionDto?> showVideoCollectionDialog(
     context,
     config: CollectionEditorConfig<VideoCollectionDto>(
       presentation: presentation,
-      keyPrefix: 'video-collection',
       copy: CollectionEditorCopy(
         title: isEditing ? l10n.videoEditCollection : l10n.videoNewCollection,
         nameHint: l10n.videoCollectionNameHint,
         descriptionHint: l10n.videoCollectionDescriptionHint,
         nameRequiredMessage: l10n.videoCollectionNameRequired,
         submitLabel: isEditing ? l10n.commonSave : l10n.videoCreateCollection,
+        errorFallback: isEditing
+            ? l10n.videoSaveFailed
+            : l10n.videoCreateFailed,
       ),
       initialName: existing?.name ?? '',
       initialDescription: existing?.description ?? '',
       headerStyle: CollectionEditorHeaderStyle.strong,
       dialogWidth: 420,
-      drawerKey: const Key('video-collection-edit-bottom-sheet'),
-      drawerMaxHeightFactor: 0.62,
-      errorFallback: (l10n) =>
-          isEditing ? l10n.videoSaveFailed : l10n.videoCreateFailed,
       onSubmit: (ref, name, description) {
         final api = ref.read(videoCollectionsApiProvider);
         if (existing == null) {
@@ -72,14 +71,15 @@ Future<void> showAddToVideoCollectionDialog(
     context: context,
     variant: presentation,
     config: CollectionMembershipConfig<VideoCollectionDto>(
-      keyPrefix: 'add-to-video-collection',
-      searchHint: l10n.videoSearchCollections,
-      createLabel: l10n.videoCreateCollectionAndAdd,
-      emptyMessage: l10n.videoCollectionsEmptyDialog,
-      noMatchMessage: l10n.videoCollectionsNoMatch,
-      loadErrorFallback: l10n.videoCollectionsLoadFailedShort,
-      addErrorFallback: l10n.videoAddToCollectionFailedShort,
-      removeErrorFallback: l10n.videoRemoveFromCollectionFailed,
+      copy: CollectionMembershipCopy(
+        searchHint: l10n.videoSearchCollections,
+        createLabel: l10n.videoCreateCollectionAndAdd,
+        emptyMessage: l10n.videoCollectionsEmptyDialog,
+        noMatchMessage: l10n.videoCollectionsNoMatch,
+        loadErrorFallback: l10n.videoCollectionsLoadFailedShort,
+        addErrorFallback: l10n.videoAddToCollectionFailedShort,
+        removeErrorFallback: l10n.videoRemoveFromCollectionFailed,
+      ),
       loadCollections: (ref) =>
           ref.read(videoCollectionsOverviewProvider.future),
       loadSelectedIds: (ref) async =>
@@ -104,9 +104,9 @@ Future<void> showAddToVideoCollectionDialog(
       ),
       idOf: (collection) => collection.id,
       nameOf: (collection) => collection.name,
-      countOf: (collection) => collection.itemCount,
-      dialogKey: const Key('add-to-video-collection-dialog'),
-      drawerKey: const Key('add-to-video-collection-bottom-sheet'),
+      trailingTextOf: (collection) => collection.itemCount > 0
+          ? formatAppCount(collection.itemCount)
+          : null,
     ),
   );
 }

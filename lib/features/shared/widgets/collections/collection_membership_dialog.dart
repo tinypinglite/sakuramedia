@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -11,12 +10,9 @@ import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
 
-/// 单条内容“加入合集”的状态与展示适配。
-///
-/// 各业务域只提供数据源、展示适配和成员增删动作；搜索、勾选、乐观回滚和弹层形态由共享层统一。
-class CollectionMembershipConfig<T> {
-  const CollectionMembershipConfig({
-    required this.keyPrefix,
+/// 「加入合集」弹层的本地化文案组。
+class CollectionMembershipCopy {
+  const CollectionMembershipCopy({
     required this.searchHint,
     required this.createLabel,
     required this.emptyMessage,
@@ -24,22 +20,8 @@ class CollectionMembershipConfig<T> {
     required this.loadErrorFallback,
     required this.addErrorFallback,
     required this.removeErrorFallback,
-    required this.loadCollections,
-    required this.loadSelectedIds,
-    required this.add,
-    required this.remove,
-    required this.createCollection,
-    required this.idOf,
-    required this.nameOf,
-    this.countOf,
-    this.trailingTextOf,
-    this.blockWhileUpdating = true,
-    this.optionKeyBuilder,
-    this.dialogKey,
-    this.drawerKey,
   });
 
-  final String keyPrefix;
   final String searchHint;
   final String createLabel;
   final String emptyMessage;
@@ -47,6 +29,26 @@ class CollectionMembershipConfig<T> {
   final String loadErrorFallback;
   final String addErrorFallback;
   final String removeErrorFallback;
+}
+
+/// 单条内容“加入合集”的状态与展示适配。
+///
+/// 各业务域只提供数据源、展示适配和成员增删动作；搜索、勾选、乐观回滚和弹层形态由共享层统一。
+class CollectionMembershipConfig<T> {
+  const CollectionMembershipConfig({
+    required this.copy,
+    required this.loadCollections,
+    required this.loadSelectedIds,
+    required this.add,
+    required this.remove,
+    required this.createCollection,
+    required this.idOf,
+    required this.nameOf,
+    this.trailingTextOf,
+    this.blockWhileUpdating = true,
+  });
+
+  final CollectionMembershipCopy copy;
   final Future<List<T>> Function(WidgetRef ref) loadCollections;
   final Future<Set<int>> Function(WidgetRef ref) loadSelectedIds;
   final Future<void> Function(WidgetRef ref, int collectionId) add;
@@ -55,34 +57,10 @@ class CollectionMembershipConfig<T> {
   createCollection;
   final int Function(T collection) idOf;
   final String Function(T collection) nameOf;
-  final int? Function(T collection)? countOf;
-
-  /// 覆盖行尾文案；返回非 null 时优先于 [countOf] 的数字展示。
   final String? Function(T collection)? trailingTextOf;
 
   /// 有更新请求进行中时是否阻塞整个列表。默认串行；关闭后仅禁用正在更新的行。
   final bool blockWhileUpdating;
-  final Key Function(int collectionId)? optionKeyBuilder;
-  final Key? dialogKey;
-  final Key? drawerKey;
-
-  Key get searchFieldKey => Key('$keyPrefix-search-field');
-  Key get searchClearKey => Key('$keyPrefix-search-clear');
-  Key get searchToggleKey => Key('$keyPrefix-search-toggle');
-  Key get loadingKey => Key('$keyPrefix-loading');
-  Key get retryKey => Key('$keyPrefix-retry');
-  Key get listKey => Key('$keyPrefix-list');
-  Key get selectedCountKey => Key('$keyPrefix-selected-count');
-  Key get createKey => Key('$keyPrefix-create-button');
-
-  Key optionKey(int collectionId) {
-    return optionKeyBuilder?.call(collectionId) ??
-        Key('$keyPrefix-option-$collectionId');
-  }
-
-  Key updatingKey(int collectionId) {
-    return Key('$keyPrefix-updating-$collectionId');
-  }
 }
 
 Future<void> showCollectionMembershipDialog<T>({
@@ -93,8 +71,6 @@ Future<void> showCollectionMembershipDialog<T>({
   await showAppAdaptiveModal<void>(
     context: context,
     variant: variant,
-    dialogKey: config.dialogKey,
-    drawerKey: config.drawerKey,
     desktopWidth: context.appComponentTokens.playlistDialogWidth,
     mobileMaxHeightFactor: 0.7,
     showDesktopCloseButton: true,
@@ -186,7 +162,7 @@ class _CollectionMembershipDialogState<T>
       setState(() {
         _errorMessage = apiErrorMessage(
           error,
-          fallback: _config.loadErrorFallback,
+          fallback: _config.copy.loadErrorFallback,
           l10n: l10n,
         );
         _isLoading = false;
@@ -230,16 +206,13 @@ class _CollectionMembershipDialogState<T>
           child: expanded
               ? AppGlassSearchField(
                   controller: _searchController,
-                  hintText: _config.searchHint,
-                  fieldKey: _config.searchFieldKey,
-                  clearKey: _config.searchClearKey,
+                  hintText: _config.copy.searchHint,
                   focusNode: _searchFocusNode,
                   onChanged: (value) =>
                       setState(() => _keyword = value.trim().toLowerCase()),
                 )
               : Text(
                   l10n.commonSelectedCount(_selectedIds.length),
-                  key: _config.selectedCountKey,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.captionMuted,
@@ -247,11 +220,12 @@ class _CollectionMembershipDialogState<T>
         ),
         SizedBox(width: spacing.sm),
         AppIconButton(
-          key: _config.searchToggleKey,
-          tooltip: expanded ? l10n.commonCollapseSearch : _config.searchHint,
+          tooltip: expanded
+              ? l10n.commonCollapseSearch
+              : _config.copy.searchHint,
           semanticLabel: expanded
               ? l10n.commonCollapseSearch
-              : _config.searchHint,
+              : _config.copy.searchHint,
           size: AppIconButtonSize.regular,
           iconColor: expanded ? accent : context.appTextPalette.secondary,
           icon: const Icon(Icons.search_rounded),
@@ -260,8 +234,7 @@ class _CollectionMembershipDialogState<T>
         SizedBox(width: spacing.xs),
         Flexible(
           child: AppPickerIosActionButton(
-            key: _config.createKey,
-            label: _config.createLabel,
+            label: _config.copy.createLabel,
             icon: const Icon(Icons.add_circle_outline_rounded),
             onPressed: _isLoading || _blocksInput ? null : _createAndAdd,
           ),
@@ -273,28 +246,26 @@ class _CollectionMembershipDialogState<T>
   Widget _buildList(BuildContext context) {
     final List<Widget> children;
     if (_isLoading) {
-      children = [AppPickerIosState(key: _config.loadingKey, loading: true)];
+      children = const [AppPickerIosState(loading: true)];
     } else if (_errorMessage != null) {
       children = [
         AppPickerIosState(
           message: _errorMessage!,
           onRetry: () => _load(showLoading: true),
-          retryKey: _config.retryKey,
         ),
       ];
     } else if (_collections.isEmpty) {
-      children = [AppPickerIosState(message: _config.emptyMessage)];
+      children = [AppPickerIosState(message: _config.copy.emptyMessage)];
     } else {
       final visibleCollections = _visibleCollections;
       children = visibleCollections.isEmpty
-          ? [AppPickerIosState(message: _config.noMatchMessage)]
+          ? [AppPickerIosState(message: _config.copy.noMatchMessage)]
           : [
               for (final collection in visibleCollections)
                 _buildOptionRow(collection),
             ];
     }
     Widget buildList(ScrollController? scrollController) => CustomScrollView(
-      key: _config.listKey,
       controller: scrollController,
       shrinkWrap: true,
       slivers: [
@@ -316,21 +287,10 @@ class _CollectionMembershipDialogState<T>
       showCheckmark: true,
       enabled: _config.blockWhileUpdating ? !_blocksInput : !isUpdating,
       busy: isUpdating,
-      busyKey: _config.updatingKey(id),
       onTap: () => _toggle(collection),
       title: _config.nameOf(collection),
-      trailingText: _trailingText(collection),
-      optionKey: _config.optionKey(id),
+      trailingText: _config.trailingTextOf?.call(collection),
     );
-  }
-
-  String? _trailingText(T collection) {
-    final trailingText = _config.trailingTextOf?.call(collection);
-    if (trailingText != null) {
-      return trailingText;
-    }
-    final count = _config.countOf?.call(collection);
-    return count != null && count > 0 ? formatAppCount(count) : null;
   }
 
   void _toggleSearch() {
@@ -388,8 +348,8 @@ class _CollectionMembershipDialogState<T>
         apiErrorMessage(
           error,
           fallback: wasSelected
-              ? _config.removeErrorFallback
-              : _config.addErrorFallback,
+              ? _config.copy.removeErrorFallback
+              : _config.copy.addErrorFallback,
           l10n: l10n,
         ),
         tone: AppToastTone.error,

@@ -130,7 +130,6 @@ class _DiscoveryMovieListContent<
               movieOf(item).movieNumber: label,
         };
         final isLoading = async.isLoading && async.value == null;
-        final hoverActions = movieCardHoverFeatureActions(context);
         return AppSkeletonizer.sliver(
           enabled: isLoading,
           child: MovieSummarySliver(
@@ -141,19 +140,20 @@ class _DiscoveryMovieListContent<
             secondaryLabelForMovie: secondaryLabels.isEmpty
                 ? null
                 : (movie) => secondaryLabels[movie.movieNumber],
-            useDefaultSubscriptionActions: useDefaultSubscriptionActions,
-            onMovieTap: (movie) => context.push(
-              '$basePath/${Uri.encodeComponent(movie.movieNumber)}',
+            actions: MovieSummaryActions(
+              useDefaultSubscription: useDefaultSubscriptionActions,
+              enableFeatureActions: true,
+              onTap: (movie) => context.push(
+                '$basePath/${Uri.encodeComponent(movie.movieNumber)}',
+              ),
+              onMenuRequest: (movie, globalPosition) =>
+                  requestMovieCollectionMenu(
+                    context,
+                    movie.movieNumber,
+                    globalPosition,
+                    isSubscribed: movie.isSubscribed,
+                  ),
             ),
-            onMovieMenuRequest: (movie, globalPosition) =>
-                requestMovieCollectionMenu(
-                  context,
-                  movie.movieNumber,
-                  globalPosition,
-                  isSubscribed: movie.isSubscribed,
-                ),
-            onMovieToggleCollectionType: hoverActions.toggleCollectionType,
-            onMovieBlacklist: hoverActions.blacklist,
           ),
         );
       },

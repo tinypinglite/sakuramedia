@@ -385,7 +385,6 @@ class _ListBodySliver extends ConsumerWidget {
           ],
         ),
       ),
-      initialRetryKey: const Key('movie-subscriptions-initial-retry-button'),
       onReload: notifier.reload,
       onLoadMore: notifier.loadMore,
       itemBuilder: (context, item, _) => MovieSubscriptionRow(

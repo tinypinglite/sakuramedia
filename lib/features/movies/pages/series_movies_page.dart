@@ -20,8 +20,6 @@ class SeriesMoviesContent extends ConsumerStatefulWidget {
     required this.mobile,
     this.initialSeriesName,
     this.onMovieTap,
-    this.bodyBuilder,
-    this.enableRefresh,
     this.onRefreshFailure,
     this.hoistTitleToSubpageShell,
   });
@@ -30,8 +28,6 @@ class SeriesMoviesContent extends ConsumerStatefulWidget {
   final bool mobile;
   final String? initialSeriesName;
   final void Function(BuildContext context, String movieNumber)? onMovieTap;
-  final MovieSummaryListBodyBuilder? bodyBuilder;
-  final bool? enableRefresh;
   final void Function(BuildContext context)? onRefreshFailure;
 
   /// 把系列名报给外层移动子页壳返回栏；默认移动端开启、桌面留在页内信息槽。
@@ -49,10 +45,6 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       MovieSummaryScope.series(seriesId: widget.seriesId);
 
   bool get _hoistTitle => widget.hoistTitleToSubpageShell ?? widget.mobile;
-  bool get _enableRefresh => widget.enableRefresh ?? widget.mobile;
-  Key get _contentKey => widget.mobile
-      ? const Key('mobile-series-movies-page')
-      : const Key('desktop-series-movies-page');
   Key get _totalKey => widget.mobile
       ? const Key('mobile-series-movies-total')
       : const Key('desktop-series-movies-total');
@@ -67,6 +59,13 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
       extra: widget.mobile ? null : desktopMoviesPath,
     );
+  }
+
+  Future<void> _handleRefresh() async {
+    final error = await ref.read(movieSummaryProvider(_scope).notifier).refresh();
+    if (error != null && mounted) {
+      widget.onRefreshFailure?.call(context);
+    }
   }
 
   @override
@@ -87,19 +86,14 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
     }
     return MovieSummaryListContent(
       scope: _scope,
+      mobile: widget.mobile,
       surfaceColor: context.appColors.surfaceElevated,
-      contentKey: _contentKey,
-      sectionSpacing: widget.mobile
-          ? context.appSpacing.md
-          : context.appSpacing.lg,
-      batchKeyPrefix: 'series-movies',
-      onMovieTap: _openMovieDetail,
-      bodyBuilder: widget.bodyBuilder,
-      enableRefresh: _enableRefresh,
       registerPageRefresh: true,
-      onRefreshFailure: widget.onRefreshFailure,
-      useMobileSelectionLayout: widget.mobile,
-      headerBuilder: (context, args) => _buildHeader(context, items, args),
+      onRefresh: widget.onRefreshFailure == null ? null : _handleRefresh,
+      header: MovieSummaryListHeader(
+        builder: (context, args) => _buildHeader(context, items, args),
+      ),
+      onMovieTap: _openMovieDetail,
     );
   }
 

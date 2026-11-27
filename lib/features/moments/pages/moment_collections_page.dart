@@ -128,45 +128,33 @@ class _MomentCollectionsContentState
     final l10n = AppLocalizations.of(context);
     return CollectionListContent<MomentCollectionDto>(
       mobile: widget.isMobile,
-      keyPrefix: widget.isMobile
-          ? 'mobile-moment-collections'
-          : 'moment-collections',
-      title: l10n.momentCollectionSectionTitle,
-      searchHint: l10n.momentCollectionSearchHint,
-      createLabel: l10n.momentCollectionCreateTitle,
-      emptyDesktopMessage: l10n.momentCollectionEmptyDesktop,
-      emptyMobileMessage: l10n.momentCollectionEmptyMobile,
-      noMatchMessage: l10n.momentCollectionNoMatch,
-      loadErrorMessage: l10n.momentErrorCollectionLoadFailed,
+      copy: CollectionListCopy(
+        title: l10n.momentCollectionSectionTitle,
+        searchHint: l10n.momentCollectionSearchHint,
+        createLabel: l10n.momentCollectionCreateTitle,
+        emptyMessage: widget.isMobile
+            ? l10n.momentCollectionEmptyMobile
+            : l10n.momentCollectionEmptyDesktop,
+        noMatchMessage: l10n.momentCollectionNoMatch,
+        loadErrorMessage: l10n.momentErrorCollectionLoadFailed,
+      ),
       collections: ref.watch(momentCollectionsOverviewProvider),
       onRefresh: _refresh,
-      placeholders: (mobile) =>
-          momentCollectionPlaceholders(count: mobile ? 6 : 8),
+      placeholders: momentCollectionPlaceholders(
+        count: widget.isMobile ? 6 : 8,
+      ),
       nameOf: (collection) => collection.name,
-      cardBuilder:
-          (
-            context,
-            collection, {
-            required onTap,
-            required onEdit,
-            required onDelete,
-          }) => CollectionCard(
-            tapKey: Key('moment-collection-card-${collection.id}'),
-            menuKey: Key('moment-collection-more-${collection.id}'),
-            title: collection.name,
-            count: collection.pointCount,
-            countIcon: Icons.bookmarks_rounded,
-            coverUrl: collection.coverImage?.origin,
-            coverFit: BoxFit.cover,
-            placeholderIcon: Icons.bookmarks_outlined,
-            onTap: onTap,
-            onEdit: onEdit,
-            onDelete: onDelete,
-          ),
-      onOpen: _open,
+      cardBuilder: (context, collection) => CollectionCard(
+        title: collection.name,
+        count: collection.pointCount,
+        countIcon: Icons.bookmarks_rounded,
+        coverUrl: collection.coverImage?.origin,
+        placeholderIcon: Icons.bookmarks_outlined,
+        onTap: () => _open(context, collection),
+        onEdit: () => _edit(context, collection: collection),
+        onDelete: () => _delete(context, collection),
+      ),
       onCreate: (context) => _edit(context),
-      onEdit: (context, collection) => _edit(context, collection: collection),
-      onDelete: _delete,
     );
   }
 }

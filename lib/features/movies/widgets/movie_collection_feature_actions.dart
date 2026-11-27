@@ -187,36 +187,6 @@ Future<void> blacklistMovie({
   }
 }
 
-/// 影片卡悬停动作行里「标记合集/单体 + 屏蔽」两个回调的默认接线。
-///
-/// 各列表页把它直接传给 `MovieSummarySliver` / `RankedMovieSummarySliver` /
-/// 搜索结果页的悬停回调；
-/// [onBlacklisted] 由页面提供（通常把该影片从当前列表移除）。
-typedef MovieCardHoverFeatureActions = ({
-  ValueChanged<MovieListItemDto> toggleCollectionType,
-  ValueChanged<MovieListItemDto> blacklist,
-});
-
-/// 组装 [MovieCardHoverFeatureActions]；其余悬停动作（播放 / 订阅）由各页自己接线。
-MovieCardHoverFeatureActions movieCardHoverFeatureActions(
-  BuildContext context, {
-  void Function(String movieNumber)? onBlacklisted,
-}) {
-  return (
-    toggleCollectionType: (movie) => toggleMovieCollectionType(
-      context: context,
-      movieNumber: movie.movieNumber,
-    ),
-    blacklist: (movie) => blacklistMovie(
-      context: context,
-      movieNumber: movie.movieNumber,
-      onBlacklisted: onBlacklisted == null
-          ? null
-          : () => onBlacklisted(movie.movieNumber),
-    ),
-  );
-}
-
 Future<void> _handleToggleSubscriptionAction({
   required BuildContext context,
   required String movieNumber,

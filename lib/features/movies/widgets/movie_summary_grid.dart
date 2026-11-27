@@ -14,81 +14,91 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_scroll_rail.dart';
 
-/// [MovieSummaryCard] 的接线参数（sliver / rail 共用）。
-class MovieSummaryCardWiring {
-  const MovieSummaryCardWiring({
-    required this.onMovieTap,
-    required this.onMovieLongPress,
-    required this.onMovieMenuRequest,
-    required this.onMovieSubscriptionTap,
-    required this.onMovieToggleCollectionType,
-    required this.onMovieBlacklist,
-    required this.isMovieSubscriptionUpdating,
-    required this.useDefaultSubscriptionActions,
-    required this.secondaryLabelForMovie,
-    this.trailingLabelForMovie,
+/// [MovieSummaryCard] 的交互与动作接线（sliver / rail / 榜单共用）。
+class MovieSummaryActions {
+  const MovieSummaryActions({
+    this.onTap,
+    this.onMenuRequest,
+    this.onSubscriptionTap,
+    this.isSubscriptionUpdating,
+    this.useDefaultSubscription = false,
+    this.enableFeatureActions = false,
+    this.onBlacklisted,
   });
 
-  final ValueChanged<MovieListItemDto>? onMovieTap;
-  final ValueChanged<MovieListItemDto>? onMovieLongPress;
+  final ValueChanged<MovieListItemDto>? onTap;
   final void Function(MovieListItemDto movie, Offset globalPosition)?
-  onMovieMenuRequest;
-  final ValueChanged<MovieListItemDto>? onMovieSubscriptionTap;
-  final ValueChanged<MovieListItemDto>? onMovieToggleCollectionType;
-  final ValueChanged<MovieListItemDto>? onMovieBlacklist;
-  final bool Function(MovieListItemDto movie)? isMovieSubscriptionUpdating;
-  final bool useDefaultSubscriptionActions;
-  final String? Function(MovieListItemDto movie)? secondaryLabelForMovie;
-  final String? Function(MovieListItemDto movie)? trailingLabelForMovie;
+  onMenuRequest;
+  final ValueChanged<MovieListItemDto>? onSubscriptionTap;
+  final bool Function(MovieListItemDto movie)? isSubscriptionUpdating;
+  final bool useDefaultSubscription;
+  final bool enableFeatureActions;
+  final ValueChanged<MovieListItemDto>? onBlacklisted;
 
-  Set<String> _watchUpdatingMovieNumbers(WidgetRef ref) =>
-      _usesDefaultSubscriptionActions
-      ? ref.watch(movieSubscriptionToggleProvider)
-      : const <String>{};
+  bool get _usesDefaultSubscription =>
+      useDefaultSubscription && onSubscriptionTap == null;
 
-  bool get _usesDefaultSubscriptionActions =>
-      useDefaultSubscriptionActions && onMovieSubscriptionTap == null;
-
-  MovieSummaryCard build(
+  MovieSummaryCard buildCard(
     BuildContext context,
     WidgetRef ref,
     MovieListItemDto movie, {
-    bool selectionMode = false,
-    bool isSelected = false,
-    void Function(bool selected)? onSelectedChanged,
+    int? rank,
+    String? secondaryLabel,
+    String? trailingLabel,
+    VoidCallback? onLongPress,
+    ({bool selected, VoidCallback onToggle})? selection,
   }) {
-    final updatingMovieNumbers = _watchUpdatingMovieNumbers(ref);
+    final updatingMovieNumbers = _usesDefaultSubscription
+        ? ref.watch(movieSubscriptionToggleProvider)
+        : const <String>{};
+    final subscriptionTap = onSubscriptionTap != null
+        ? () => onSubscriptionTap!(movie)
+        : _usesDefaultSubscription
+        ? () => unawaited(_toggleDefaultMovieSubscription(ref, context, movie))
+        : null;
+    final updating =
+        isSubscriptionUpdating?.call(movie) ??
+        updatingMovieNumbers.contains(movie.movieNumber);
     return MovieSummaryCard(
       movie: movie,
-      onTap: onMovieTap == null ? null : () => onMovieTap!(movie),
-      onLongPress: onMovieLongPress == null
+      rank: rank,
+      secondaryLabel: secondaryLabel,
+      trailingLabel: trailingLabel,
+      onTap: onTap == null ? null : () => onTap!(movie),
+      onLongPress: onLongPress,
+      onRequestMenu: onMenuRequest == null
           ? null
-          : () => onMovieLongPress!(movie),
-      onRequestMenu: onMovieMenuRequest == null
+          : (globalPosition) => onMenuRequest!(movie, globalPosition),
+      subscription: subscriptionTap == null
           ? null
-          : (globalPosition) => onMovieMenuRequest!(movie, globalPosition),
-      onSubscriptionTap: onMovieSubscriptionTap != null
-          ? () => onMovieSubscriptionTap!(movie)
-          : _usesDefaultSubscriptionActions
-          ? () =>
-                unawaited(_toggleDefaultMovieSubscription(ref, context, movie))
-          : null,
-      onToggleCollectionType: onMovieToggleCollectionType == null
-          ? null
-          : () => onMovieToggleCollectionType!(movie),
-      onBlacklist: onMovieBlacklist == null
-          ? null
-          : () => onMovieBlacklist!(movie),
-      isSubscriptionUpdating:
-          isMovieSubscriptionUpdating?.call(movie) ??
-          updatingMovieNumbers.contains(movie.movieNumber),
-      secondaryLabel: secondaryLabelForMovie?.call(movie),
-      trailingLabel: trailingLabelForMovie?.call(movie),
-      selectionMode: selectionMode,
-      isSelected: isSelected,
-      onSelectedChanged: onSelectedChanged,
+          : (onTap: subscriptionTap, updating: updating),
+      enableFeatureActions: enableFeatureActions,
+      onBlacklisted: onBlacklisted == null ? null : () => onBlacklisted!(movie),
+      selection: selection,
     );
   }
+}
+
+/// 累计分页网格的多选状态配置。
+class MovieSummarySelection<T> {
+  const MovieSummarySelection({
+    required this.active,
+    required this.isSelected,
+    required this.onToggle,
+    this.onLongPress,
+  });
+
+  final bool active;
+  final bool Function(T item) isSelected;
+  final ValueChanged<T> onToggle;
+  final ValueChanged<T>? onLongPress;
+
+  ({bool selected, VoidCallback onToggle})? cardSelectionFor(T item) => active
+      ? (selected: isSelected(item), onToggle: () => onToggle(item))
+      : null;
+
+  VoidCallback? longPressFor(T item) =>
+      !active && onLongPress != null ? () => onLongPress!(item) : null;
 }
 
 Future<void> _toggleDefaultMovieSubscription(
@@ -111,83 +121,39 @@ class MovieSummarySliver extends ConsumerWidget {
     required this.items,
     this.errorMessage,
     this.onErrorRetry,
-    this.errorRetryKey,
-    this.onMovieTap,
-    this.onMovieLongPress,
-    this.onMovieMenuRequest,
-    this.onMovieSubscriptionTap,
-    this.onMovieToggleCollectionType,
-    this.onMovieBlacklist,
-    this.isMovieSubscriptionUpdating,
-    this.useDefaultSubscriptionActions = false,
+    this.emptyMessage,
     this.secondaryLabelForMovie,
     this.trailingLabelForMovie,
-    this.emptyMessage,
-    this.selectionMode = false,
-    this.isMovieSelected,
-    this.onMovieSelectedChanged,
+    this.actions,
+    this.selection,
   });
 
   final List<MovieListItemDto> items;
   final String? errorMessage;
   final VoidCallback? onErrorRetry;
-  final Key? errorRetryKey;
-  final ValueChanged<MovieListItemDto>? onMovieTap;
-  final ValueChanged<MovieListItemDto>? onMovieLongPress;
-  final void Function(MovieListItemDto movie, Offset globalPosition)?
-  onMovieMenuRequest;
-  final ValueChanged<MovieListItemDto>? onMovieSubscriptionTap;
-  final ValueChanged<MovieListItemDto>? onMovieToggleCollectionType;
-  final ValueChanged<MovieListItemDto>? onMovieBlacklist;
-  final bool Function(MovieListItemDto movie)? isMovieSubscriptionUpdating;
-  final bool useDefaultSubscriptionActions;
+  final String? emptyMessage;
   final String? Function(MovieListItemDto movie)? secondaryLabelForMovie;
   final String? Function(MovieListItemDto movie)? trailingLabelForMovie;
-  final String? emptyMessage;
-  final bool selectionMode;
-  final bool Function(MovieListItemDto movie)? isMovieSelected;
-  final void Function(MovieListItemDto movie, bool selected)?
-  onMovieSelectedChanged;
-
-  MovieSummaryCardWiring get _wiring => MovieSummaryCardWiring(
-    onMovieTap: onMovieTap,
-    onMovieLongPress: onMovieLongPress,
-    onMovieMenuRequest: onMovieMenuRequest,
-    onMovieSubscriptionTap: onMovieSubscriptionTap,
-    onMovieToggleCollectionType: onMovieToggleCollectionType,
-    onMovieBlacklist: onMovieBlacklist,
-    isMovieSubscriptionUpdating: isMovieSubscriptionUpdating,
-    useDefaultSubscriptionActions: useDefaultSubscriptionActions,
-    secondaryLabelForMovie: secondaryLabelForMovie,
-    trailingLabelForMovie: trailingLabelForMovie,
-  );
+  final MovieSummaryActions? actions;
+  final MovieSummarySelection<MovieListItemDto>? selection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final effectiveActions = actions ?? const MovieSummaryActions();
     return AppAdaptiveCardSliver<MovieListItemDto>(
-      gridKey: const Key('movie-summary-grid'),
       items: items,
       errorMessage: errorMessage,
       onErrorRetry: onErrorRetry,
-      errorBuilder: errorRetryKey == null
-          ? null
-          : (context) => AppErrorState(
-              title: l10n.baseActionFailed,
-              message: errorMessage ?? l10n.baseEmptyData,
-              onRetry: onErrorRetry,
-              retryKey: errorRetryKey,
-            ),
       emptyMessage: emptyMessage ?? l10n.widgetMovieEmptyList,
-      itemBuilder: (context, movie, index) => _wiring.build(
+      itemBuilder: (context, movie, index) => effectiveActions.buildCard(
         context,
         ref,
         movie,
-        selectionMode: selectionMode,
-        isSelected: isMovieSelected?.call(movie) ?? false,
-        onSelectedChanged: onMovieSelectedChanged == null
-            ? null
-            : (selected) => onMovieSelectedChanged!(movie, selected),
+        secondaryLabel: secondaryLabelForMovie?.call(movie),
+        trailingLabel: trailingLabelForMovie?.call(movie),
+        onLongPress: selection?.longPressFor(movie),
+        selection: selection?.cardSelectionFor(movie),
       ),
     );
   }
@@ -200,46 +166,19 @@ class MovieSummaryRail extends ConsumerWidget {
     required this.items,
     this.errorMessage,
     this.onErrorRetry,
-    this.onMovieTap,
-    this.onMovieMenuRequest,
-    this.onMovieSubscriptionTap,
-    this.onMovieToggleCollectionType,
-    this.onMovieBlacklist,
-    this.isMovieSubscriptionUpdating,
-    this.useDefaultSubscriptionActions = false,
-    this.secondaryLabelForMovie,
     this.emptyMessage,
-    this.scrollViewKey = const Key('movie-summary-rail'),
+    this.secondaryLabelForMovie,
+    this.actions,
   });
 
   final List<MovieListItemDto> items;
   final String? errorMessage;
   final VoidCallback? onErrorRetry;
-  final ValueChanged<MovieListItemDto>? onMovieTap;
-  final void Function(MovieListItemDto movie, Offset globalPosition)?
-  onMovieMenuRequest;
-  final ValueChanged<MovieListItemDto>? onMovieSubscriptionTap;
-  final ValueChanged<MovieListItemDto>? onMovieToggleCollectionType;
-  final ValueChanged<MovieListItemDto>? onMovieBlacklist;
-  final bool Function(MovieListItemDto movie)? isMovieSubscriptionUpdating;
-  final bool useDefaultSubscriptionActions;
-  final String? Function(MovieListItemDto movie)? secondaryLabelForMovie;
   final String? emptyMessage;
-  final Key scrollViewKey;
+  final String? Function(MovieListItemDto movie)? secondaryLabelForMovie;
+  final MovieSummaryActions? actions;
 
   static const double _desktopCardWidthFactor = 0.75;
-
-  MovieSummaryCardWiring get _wiring => MovieSummaryCardWiring(
-    onMovieTap: onMovieTap,
-    onMovieLongPress: null,
-    onMovieMenuRequest: onMovieMenuRequest,
-    onMovieSubscriptionTap: onMovieSubscriptionTap,
-    onMovieToggleCollectionType: onMovieToggleCollectionType,
-    onMovieBlacklist: onMovieBlacklist,
-    isMovieSubscriptionUpdating: isMovieSubscriptionUpdating,
-    useDefaultSubscriptionActions: useDefaultSubscriptionActions,
-    secondaryLabelForMovie: secondaryLabelForMovie,
-  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -263,16 +202,21 @@ class MovieSummaryRail extends ConsumerWidget {
         ? tokens.mobileLatestMovieCardWidth
         : tokens.movieCardTargetWidth * _desktopCardWidthFactor;
     final cardHeight = cardWidth / tokens.movieCardAspectRatio;
+    final effectiveActions = actions ?? const MovieSummaryActions();
 
     return AppScrollRail(
       height: cardHeight,
       itemCount: items.length,
-      scrollViewKey: scrollViewKey,
       itemBuilder: (context, index) {
         final movie = items[index];
         return SizedBox(
           width: cardWidth,
-          child: _wiring.build(context, ref, movie),
+          child: effectiveActions.buildCard(
+            context,
+            ref,
+            movie,
+            secondaryLabel: secondaryLabelForMovie?.call(movie),
+          ),
         );
       },
     );

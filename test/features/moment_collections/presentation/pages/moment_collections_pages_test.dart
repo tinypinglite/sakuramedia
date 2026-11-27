@@ -3,9 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moments/pages/moment_collections_page.dart';
 import 'package:sakuramedia/features/moments/providers/moment_collections_overview_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
+import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_wrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -35,8 +39,14 @@ void main() {
     await _pumpDesktop(tester, bundle);
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('moment-collections-grid')), findsOneWidget);
-    expect(find.byKey(const Key('moment-collection-card-10')), findsOneWidget);
+    expect(
+      find.byType(AppAdaptiveCardWrapSliver<MomentCollectionDto>),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(CollectionCard, 'Collection 10'),
+      findsOneWidget,
+    );
     expect(bundle.adapter.hitCount('GET', '/moment-collections'), 1);
     expect(tester.takeException(), isNull);
   });
@@ -52,20 +62,17 @@ void main() {
     await _pumpFrames(tester);
 
     expect(
-      find.byKey(const Key('mobile-moment-collections-grid')),
+      find.byType(AppAdaptiveCardWrapSliver<MomentCollectionDto>),
       findsOneWidget,
     );
-    expect(find.byKey(const Key('moment-collection-card-10')), findsOneWidget);
-    expect(find.byKey(const Key('moment-collection-card-11')), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Alpha'), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Beta'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('mobile-moment-collections-search-field')),
-      'alpha',
-    );
+    await tester.enterText(find.byType(AppGlassSearchField), 'alpha');
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('moment-collection-card-10')), findsOneWidget);
-    expect(find.byKey(const Key('moment-collection-card-11')), findsNothing);
+    expect(find.widgetWithText(CollectionCard, 'Alpha'), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Beta'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

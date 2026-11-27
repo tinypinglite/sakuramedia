@@ -251,7 +251,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
           itemBuilder: (context, group, index) => _buildGroup(context, group),
           initialErrorMessage: l10n.errorDuplicateMediaLoadFailed,
           emptyMessage: l10n.mediaListDuplicateEmpty,
-          initialRetryKey: Key('$keyPrefix-duplicate-initial-retry-button'),
           onReload: () => ref.read(provider.notifier).reload(),
           onLoadMore: () => ref.read(provider.notifier).loadMore(),
           watchFooter: (ref) => ref.watch(

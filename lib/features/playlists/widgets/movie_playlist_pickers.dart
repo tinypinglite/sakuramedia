@@ -26,14 +26,15 @@ Future<void> showMoviePlaylistPickerDialog(
     context: context,
     variant: presentation,
     config: CollectionMembershipConfig<PlaylistDto>(
-      keyPrefix: 'movie-playlist',
-      searchHint: l10n.playlistSearchHint,
-      createLabel: l10n.playlistCreateTitle,
-      emptyMessage: l10n.playlistEmpty,
-      noMatchMessage: l10n.playlistNoMatch,
-      loadErrorFallback: l10n.playlistPickerLoadFailed,
-      addErrorFallback: l10n.playlistAddFailed,
-      removeErrorFallback: l10n.playlistRemoveFailed,
+      copy: CollectionMembershipCopy(
+        searchHint: l10n.playlistSearchHint,
+        createLabel: l10n.playlistCreateTitle,
+        emptyMessage: l10n.playlistEmpty,
+        noMatchMessage: l10n.playlistNoMatch,
+        loadErrorFallback: l10n.playlistPickerLoadFailed,
+        addErrorFallback: l10n.playlistAddFailed,
+        removeErrorFallback: l10n.playlistRemoveFailed,
+      ),
       loadCollections: (ref) => ref.read(playlistTargetsProvider.future),
       loadSelectedIds: (ref) async =>
           initialPlaylists.map((playlist) => playlist.id).toSet(),
@@ -57,8 +58,6 @@ Future<void> showMoviePlaylistPickerDialog(
       trailingTextOf: (playlist) =>
           l10n.playlistMovieCountShort(playlist.movieCount),
       blockWhileUpdating: false,
-      dialogKey: const Key('movie-playlist-picker-dialog'),
-      drawerKey: const Key('movie-playlist-picker-bottom-sheet'),
     ),
   );
 }

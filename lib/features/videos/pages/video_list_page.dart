@@ -467,15 +467,10 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     final enabled = hasSelection && !submitting;
     return CollectionSelectionHeader(
       mobile: widget.mobile,
-      keyPrefix: widget.mobile ? 'mobile-pornbox' : 'videos',
-      selectedCount: selectedCount,
-      allSelected: isAllSelected(videoIds),
       selectionLabel: l10n.videoSelectedCount(selectedCount),
-      selectAllLabel: l10n.videoSelectAllCount(videos.length),
-      deselectAllLabel: l10n.videoDeselectAll,
-      countKey: widget.mobile
-          ? const Key('mobile-pornbox-selection-count')
-          : const Key('videos-selection-count-text'),
+      toggleAllLabel: isAllSelected(videoIds)
+          ? l10n.videoDeselectAll
+          : l10n.videoSelectAllCount(videos.length),
       onToggleAll: () => toggleSelectAll(videoIds),
       onExitSelection: exitSelection,
       actions: widget.mobile

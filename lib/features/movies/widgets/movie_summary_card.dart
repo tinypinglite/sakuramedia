@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/platform/haptic_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -40,13 +41,10 @@ class MovieSummaryCard extends ConsumerWidget {
     this.onTap,
     this.onLongPress,
     this.onRequestMenu,
-    this.onSubscriptionTap,
-    this.onToggleCollectionType,
-    this.onBlacklist,
-    this.isSubscriptionUpdating = false,
-    this.selectionMode = false,
-    this.isSelected = false,
-    this.onSelectedChanged,
+    this.subscription,
+    this.enableFeatureActions = false,
+    this.onBlacklisted,
+    this.selection,
   });
 
   final MovieListItemDto movie;
@@ -58,34 +56,30 @@ class MovieSummaryCard extends ConsumerWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final ValueChanged<Offset>? onRequestMenu;
-  final VoidCallback? onSubscriptionTap;
+  final ({VoidCallback onTap, bool updating})? subscription;
+  final bool enableFeatureActions;
+  final VoidCallback? onBlacklisted;
 
-  /// 悬停动作行的「标记为合集 / 单体」；为 `null` 时不显示该按钮。
-  final VoidCallback? onToggleCollectionType;
-
-  /// 悬停动作行的「屏蔽影片」；为 `null` 或影片已订阅（不可屏蔽）时不显示。
-  final VoidCallback? onBlacklist;
-  final bool isSubscriptionUpdating;
-
-  /// 选择模式开关：为 true 时卡片进入多选态——外圈换选中描边、叠勾选徽标、
-  /// 屏蔽 [onRequestMenu] / [onSubscriptionTap]，点击整卡切换选中。
-  final bool selectionMode;
-  final bool isSelected;
-  final ValueChanged<bool>? onSelectedChanged;
+  /// 选择模式配置：非空时卡片进入多选态——外圈换选中描边、叠勾选徽标、
+  /// 屏蔽 [onRequestMenu] / [subscription]，点击整卡触发 [onToggle]。
+  final ({bool selected, VoidCallback? onToggle})? selection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final componentTokens = context.appComponentTokens;
     final spacing = context.appSpacing;
+    final selection = this.selection;
+    final selectionMode = selection != null;
+    final isSelected = selection?.selected ?? false;
+    final subscription = this.subscription;
     final handlesSubscriptionTapAtCardLevel =
         !selectionMode &&
-        onSubscriptionTap != null &&
+        subscription != null &&
         (onTap != null || onRequestMenu != null);
     final showCluster = !selectionMode;
     final showHeat = ref.watch(statsFeaturesEnabledProvider) && movie.heat > 0;
 
     final card = AppCoverCard(
-      key: Key('movie-summary-card-${movie.movieNumber}'),
       coverAspectRatio: componentTokens.movieCardAspectRatio,
       hoverEnabled: !selectionMode,
       selectionMode: selectionMode,
@@ -109,26 +103,17 @@ class MovieSummaryCard extends ConsumerWidget {
                   IgnorePointer(
                     ignoring: handlesSubscriptionTapAtCardLevel,
                     child: SubscriptionHeartBadge(
-                      key: Key(
-                        'movie-summary-card-subscription-${movie.movieNumber}',
-                      ),
-                      loadingKey: Key(
-                        'movie-summary-card-subscription-loading-${movie.movieNumber}',
-                      ),
                       isSubscribed: movie.isSubscribed,
-                      isUpdating: isSubscriptionUpdating,
+                      isUpdating: subscription?.updating ?? false,
                       onTap: handlesSubscriptionTapAtCardLevel
                           ? null
-                          : onSubscriptionTap,
+                          : subscription?.onTap,
                     ),
                   ),
-                  if (_showPlayableBadge)
-                    MoviePlayableBadge(movieNumber: movie.movieNumber),
-                  if (_showResolutionBadge)
-                    MovieResolutionBadge(
-                      movieNumber: movie.movieNumber,
-                      maxMediaWidth: movie.maxMediaWidth,
-                    ),
+                  if (_showPlayableBadge(selectionMode))
+                    const MoviePlayableBadge(),
+                  if (_showResolutionBadge(selectionMode))
+                    MovieResolutionBadge(maxMediaWidth: movie.maxMediaWidth),
                 ],
               ),
             ),
@@ -140,20 +125,16 @@ class MovieSummaryCard extends ConsumerWidget {
                   : spacing.xs,
               left: wrapHeat ? spacing.xs : null,
               right: wrapHeat ? null : spacing.xs,
-              child: MovieHeatBadge(
-                movieNumber: movie.movieNumber,
-                heat: movie.heat,
-              ),
+              child: MovieHeatBadge(heat: movie.heat),
             ),
         ];
       },
     );
 
-    if (selectionMode) {
+    if (selection != null) {
       return AppInteractiveSurface(
-        key: Key('movie-summary-card-checkbox-${movie.movieNumber}'),
-        enabled: onSelectedChanged != null,
-        onTap: () => onSelectedChanged?.call(!isSelected),
+        enabled: selection.onToggle != null,
+        onTap: selection.onToggle,
         child: card,
       );
     }
@@ -174,9 +155,9 @@ class MovieSummaryCard extends ConsumerWidget {
                   hitPadding;
               if (localPosition.dx <= hitExtent &&
                   localPosition.dy <= hitExtent) {
-                if (!isSubscriptionUpdating) {
+                if (!subscription.updating) {
                   triggerSelectionHaptic();
-                  onSubscriptionTap!();
+                  subscription.onTap();
                 }
               } else {
                 onTap?.call();
@@ -195,7 +176,6 @@ class MovieSummaryCard extends ConsumerWidget {
     final spacing = context.appSpacing;
     final number = Text(
       movie.movieNumber,
-      key: Key('movie-summary-card-number-${movie.movieNumber}'),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: resolveCoverOverlayTextStyle(
@@ -250,9 +230,6 @@ class MovieSummaryCard extends ConsumerWidget {
                   SizedBox(width: spacing.sm),
                   Text(
                     label,
-                    key: Key(
-                      'movie-summary-card-trailing-${movie.movieNumber}',
-                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: resolveCoverOverlayTextStyle(
@@ -264,10 +241,7 @@ class MovieSummaryCard extends ConsumerWidget {
                 ],
                 if (rank case final rank?) ...[
                   SizedBox(width: spacing.sm),
-                  AppMediaBadge(
-                    key: Key('movie-summary-card-rank-${movie.movieNumber}'),
-                    label: '#$rank',
-                  ),
+                  AppMediaBadge(label: '#$rank'),
                 ],
               ],
             ),
@@ -278,13 +252,7 @@ class MovieSummaryCard extends ConsumerWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: AppCoverProgressBar(
-              key: Key('movie-summary-card-progress-${progress.mediaId}'),
-              fillKey: Key(
-                'movie-summary-card-progress-fill-${progress.mediaId}',
-              ),
-              ratio: progress.ratio,
-            ),
+            child: AppCoverProgressBar(ratio: progress.ratio),
           ),
       ],
     );
@@ -296,44 +264,46 @@ class MovieSummaryCard extends ConsumerWidget {
   Widget _buildHoverInfo(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final showBadges = !selectionMode;
+    final subscription = this.subscription;
+    final showBadges = selection == null;
     final actions = <Widget>[
       // 播放是这一层的主操作，用白底实心；选择模式与不可播放时不出。
       if (showBadges && movie.canPlay)
         AppCoverHoverActionButton(
-          key: Key('movie-summary-card-play-${movie.movieNumber}'),
           icon: Icons.play_arrow_rounded,
           primary: true,
           tooltip: l10n.widgetMoviePlay,
           onTap: () => _handlePlay(context),
         ),
-      if (onSubscriptionTap != null)
+      if (subscription != null)
         AppCoverHoverActionButton(
-          key: Key(
-            'movie-summary-card-subscription-action-${movie.movieNumber}',
-          ),
           icon: movie.isSubscribed
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
           tooltip: movie.isSubscribed
               ? l10n.widgetMovieUnsubscribe
               : l10n.widgetMovieSubscribeMovie,
-          onTap: isSubscriptionUpdating ? null : onSubscriptionTap,
+          onTap: subscription.updating ? null : subscription.onTap,
         ),
-      if (onToggleCollectionType != null)
+      if (enableFeatureActions)
         AppCoverHoverActionButton(
-          key: Key('movie-summary-card-collection-type-${movie.movieNumber}'),
           icon: Icons.category_outlined,
           tooltip: l10n.widgetMovieToggleCollectionType,
-          onTap: onToggleCollectionType,
+          onTap: () => toggleMovieCollectionType(
+            context: context,
+            movieNumber: movie.movieNumber,
+          ),
         ),
       // 已订阅影片不可屏蔽，与右键菜单的显隐规则一致。
-      if (onBlacklist != null && !movie.isSubscribed)
+      if (enableFeatureActions && !movie.isSubscribed)
         AppCoverHoverActionButton(
-          key: Key('movie-summary-card-blacklist-${movie.movieNumber}'),
           icon: Icons.block_rounded,
           tooltip: l10n.widgetMovieBlacklistMovie,
-          onTap: onBlacklist,
+          onTap: () => blacklistMovie(
+            context: context,
+            movieNumber: movie.movieNumber,
+            onBlacklisted: onBlacklisted,
+          ),
         ),
     ];
     return Column(
@@ -344,7 +314,6 @@ class MovieSummaryCard extends ConsumerWidget {
           children: [
             Text(
               movie.movieNumber,
-              key: Key('movie-summary-card-number-${movie.movieNumber}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: resolveCoverOverlayTextStyle(
@@ -405,6 +374,7 @@ class MovieSummaryCard extends ConsumerWidget {
   bool _shouldWrapHeat(BuildContext context, double cardWidth) {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
+    final selectionMode = selection != null;
     final heatText = TextPainter(
       text: TextSpan(
         text: formatAppCompactCount(movie.heat),
@@ -421,10 +391,10 @@ class MovieSummaryCard extends ConsumerWidget {
     heatText.dispose();
     final statusWidth =
         tokens.movieCardStatusBadgeSize +
-        (_showPlayableBadge
+        (_showPlayableBadge(selectionMode)
             ? spacing.xs + tokens.movieCardStatusBadgeSize
             : 0) +
-        (_showResolutionBadge
+        (_showResolutionBadge(selectionMode)
             ? spacing.xs + spacing.sm + tokens.movieCardStatusBadgeSize
             : 0);
     return statusWidth + heatWidth + spacing.xs * 3 > cardWidth;
@@ -433,11 +403,11 @@ class MovieSummaryCard extends ConsumerWidget {
   /// 可播放标：只有在没有清晰度标时才画。清晰度标只在存在有效媒体时出现，
   /// 而有效媒体即 `canPlay`（见 `MovieListItemDto.maxMediaWidth` 的解析与后端
   /// `playable_exists_expression`），4K/8K 卡上再画播放标是重复信息。
-  bool get _showPlayableBadge =>
+  bool _showPlayableBadge(bool selectionMode) =>
       !selectionMode && movie.canPlay && movie.maxMediaWidth < 3840;
 
   /// 清晰度标：有效媒体最高宽度 ≥7680 为 8K、≥3840 为 4K 档。
-  bool get _showResolutionBadge =>
+  bool _showResolutionBadge(bool selectionMode) =>
       !selectionMode && movie.maxMediaWidth >= 3840;
 
   /// 播放：走统一播放入口，并把当前路由作为应用内播放页的返回落点。

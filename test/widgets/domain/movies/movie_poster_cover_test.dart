@@ -91,14 +91,13 @@ void main() {
   });
 
   testWidgets('两图都缺失时渲染纯色占位', (tester) async {
-    await _pump(
-      tester,
-      bundle,
-      _cover(movieNumber: 'ABC-001', placeholderKeyPrefix: 'tv-movie-card'),
-    );
+    await _pump(tester, bundle, _cover(movieNumber: 'ABC-001'));
 
     expect(
-      find.byKey(const Key('tv-movie-card-placeholder-ABC-001')),
+      find.descendant(
+        of: find.byType(MoviePosterCover),
+        matching: find.byType(ColoredBox),
+      ),
       findsOneWidget,
     );
     expect(find.byType(MaskedImage), findsNothing);
@@ -122,7 +121,6 @@ MoviePosterCover _cover({
   required String movieNumber,
   MovieImageDto? coverImage,
   MovieImageDto? thinCoverImage,
-  String placeholderKeyPrefix = 'movie-summary-card',
 }) {
   return MoviePosterCover(
     movie: MovieListItemDto(
@@ -136,6 +134,5 @@ MoviePosterCover _cover({
       isSubscribed: false,
       canPlay: false,
     ),
-    placeholderKeyPrefix: placeholderKeyPrefix,
   );
 }

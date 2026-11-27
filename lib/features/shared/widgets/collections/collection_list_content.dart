@@ -16,14 +16,24 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_s
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 
-typedef CollectionListCardBuilder<T> =
-    Widget Function(
-      BuildContext context,
-      T collection, {
-      required VoidCallback onTap,
-      required VoidCallback onEdit,
-      required VoidCallback onDelete,
-    });
+/// 合集列表页的本地化文案组。
+class CollectionListCopy {
+  const CollectionListCopy({
+    required this.title,
+    required this.searchHint,
+    required this.createLabel,
+    required this.emptyMessage,
+    required this.noMatchMessage,
+    required this.loadErrorMessage,
+  });
+
+  final String title;
+  final String searchHint;
+  final String createLabel;
+  final String emptyMessage;
+  final String noMatchMessage;
+  final String loadErrorMessage;
+}
 
 /// 合集列表的共享页面壳：搜索、桌面/移动顶栏、加载/错误/空态、懒加载网格。
 ///
@@ -32,43 +42,23 @@ class CollectionListContent<T> extends StatefulWidget {
   const CollectionListContent({
     super.key,
     required this.mobile,
-    required this.keyPrefix,
-    required this.title,
-    required this.searchHint,
-    required this.createLabel,
-    required this.emptyDesktopMessage,
-    required this.emptyMobileMessage,
-    required this.noMatchMessage,
-    required this.loadErrorMessage,
+    required this.copy,
     required this.collections,
-    required this.onRefresh,
     required this.placeholders,
     required this.nameOf,
     required this.cardBuilder,
-    required this.onOpen,
+    required this.onRefresh,
     required this.onCreate,
-    required this.onEdit,
-    required this.onDelete,
   });
 
   final bool mobile;
-  final String keyPrefix;
-  final String title;
-  final String searchHint;
-  final String createLabel;
-  final String emptyDesktopMessage;
-  final String emptyMobileMessage;
-  final String noMatchMessage;
-  final String loadErrorMessage;
+  final CollectionListCopy copy;
   final AsyncValue<List<T>> collections;
-  final Future<void> Function() onRefresh;
-  final List<T> Function(bool mobile) placeholders;
+  final List<T> placeholders;
   final String Function(T collection) nameOf;
-  final CollectionListCardBuilder<T> cardBuilder;
-  final Future<void> Function(BuildContext context, T collection) onOpen;
+  final Widget Function(BuildContext context, T collection) cardBuilder;
+  final Future<void> Function() onRefresh;
   final Future<void> Function(BuildContext context) onCreate;
-  final Future<void> Function(BuildContext context, T collection) onEdit;
-  final Future<void> Function(BuildContext context, T collection) onDelete;
 
   @override
   State<CollectionListContent<T>> createState() =>
@@ -90,16 +80,14 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
 
   Widget _buildSearchField() => AppGlassSearchField(
     controller: _searchController,
-    hintText: widget.searchHint,
-    fieldKey: Key('${widget.keyPrefix}-search-field'),
-    clearKey: Key('${widget.keyPrefix}-search-clear'),
+    hintText: widget.copy.searchHint,
     onChanged: (value) => setState(() => _keyword = value.trim().toLowerCase()),
   );
 
   @override
   Widget build(BuildContext context) {
     final allCollections = _isLoading
-        ? widget.placeholders(widget.mobile)
+        ? widget.placeholders
         : (widget.collections.value ?? <T>[]);
     final visibleCollections = _keyword.isEmpty
         ? allCollections
@@ -116,16 +104,11 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
     );
     final scrollView = widget.mobile
         ? AppAdaptiveRefreshScrollView(
-            key: Key('${widget.keyPrefix}-scroll'),
             onRefresh: widget.onRefresh,
             slivers: slivers,
           )
-        : CustomScrollView(
-            key: Key('${widget.keyPrefix}-scroll'),
-            slivers: slivers,
-          );
+        : CustomScrollView(slivers: slivers);
     final page = Column(
-      key: Key('${widget.keyPrefix}-page'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.mobile)
@@ -147,16 +130,15 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(widget.title, style: context.appText.title),
+        Text(widget.copy.title, style: context.appText.title),
         SizedBox(height: spacing.sm),
         AppGlassListHeader(
           leading: SizedBox(width: 320, child: _buildSearchField()),
           trailing: AppGlassHeaderGroup(
             children: [
               AppGlassHeaderButton(
-                key: Key('${widget.keyPrefix}-create-button'),
                 icon: Icons.add_rounded,
-                label: widget.createLabel,
+                label: widget.copy.createLabel,
                 onTap: () => widget.onCreate(context),
               ),
             ],
@@ -174,8 +156,7 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
         leading: _buildSearchField(),
         actions: [
           AppGlassIconButton(
-            key: Key('${widget.keyPrefix}-create-button'),
-            tooltip: widget.createLabel,
+            tooltip: widget.copy.createLabel,
             icon: Icons.add_rounded,
             onPressed: () => widget.onCreate(context),
           ),
@@ -196,13 +177,12 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
         SliverFillRemaining(
           hasScrollBody: false,
           child: AppErrorState(
-            title: widget.loadErrorMessage,
+            title: widget.copy.loadErrorMessage,
             message: apiErrorMessage(
               error,
-              fallback: widget.loadErrorMessage,
+              fallback: widget.copy.loadErrorMessage,
               l10n: l10n,
             ),
-            retryKey: Key('${widget.keyPrefix}-error-retry'),
             onRetry: widget.onRefresh,
           ),
         ),
@@ -212,11 +192,7 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: AppEmptyState(
-            message: widget.mobile
-                ? widget.emptyMobileMessage
-                : widget.emptyDesktopMessage,
-          ),
+          child: AppEmptyState(message: widget.copy.emptyMessage),
         ),
       ];
     }
@@ -224,7 +200,7 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
       return [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: AppEmptyState(message: widget.noMatchMessage),
+          child: AppEmptyState(message: widget.copy.noMatchMessage),
         ),
       ];
     }
@@ -236,16 +212,10 @@ class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
           bottom: widget.mobile ? spacing.md : spacing.lg,
         ),
         sliver: AppAdaptiveCardWrapSliver<T>(
-          gridKey: Key('${widget.keyPrefix}-grid'),
           items: visibleCollections,
           orientation: AppCardGridOrientation.landscape,
-          itemBuilder: (context, collection, _) => widget.cardBuilder(
-            context,
-            collection,
-            onTap: () => widget.onOpen(context, collection),
-            onEdit: () => widget.onEdit(context, collection),
-            onDelete: () => widget.onDelete(context, collection),
-          ),
+          itemBuilder: (context, collection, _) =>
+              widget.cardBuilder(context, collection),
         ),
       ),
     ];
@@ -261,7 +231,6 @@ class CollectionHintBox extends StatelessWidget {
     required this.message,
     this.variant = CollectionHintBoxVariant.empty,
     this.onRetry,
-    this.retryKey,
   }) : assert(
          variant == CollectionHintBoxVariant.empty || onRetry != null,
          'error variant 必须提供 onRetry',
@@ -272,13 +241,11 @@ class CollectionHintBox extends StatelessWidget {
     super.key,
     required this.message,
     required this.onRetry,
-    this.retryKey,
   }) : variant = CollectionHintBoxVariant.error;
 
   final String message;
   final CollectionHintBoxVariant variant;
   final VoidCallback? onRetry;
-  final Key? retryKey;
 
   @override
   Widget build(BuildContext context) {
@@ -288,11 +255,7 @@ class CollectionHintBox extends StatelessWidget {
       borderRadius: context.appRadius.mdBorder,
       backgroundColor: isError ? context.appColors.errorSurface : null,
       child: isError
-          ? AppErrorState.inline(
-              message: message,
-              onRetry: onRetry,
-              retryKey: retryKey,
-            )
+          ? AppErrorState.inline(message: message, onRetry: onRetry)
           : Text(message, style: context.appText.caption),
     );
   }
@@ -303,51 +266,35 @@ class CollectionSelectionHeader extends StatelessWidget {
   const CollectionSelectionHeader({
     super.key,
     required this.mobile,
-    required this.keyPrefix,
-    required this.selectedCount,
-    required this.allSelected,
     required this.selectionLabel,
-    required this.selectAllLabel,
-    required this.deselectAllLabel,
+    required this.toggleAllLabel,
     required this.onToggleAll,
     required this.onExitSelection,
     required this.actions,
-    this.countKey,
   });
 
   final bool mobile;
-  final String keyPrefix;
-  final int selectedCount;
-  final bool allSelected;
   final String selectionLabel;
-  final String selectAllLabel;
-  final String deselectAllLabel;
+  final String toggleAllLabel;
   final VoidCallback onToggleAll;
   final VoidCallback onExitSelection;
   final List<AppGlassSelectionAction> actions;
-  final Key? countKey;
 
   @override
   Widget build(BuildContext context) {
     if (mobile) {
       return AppMobileSelectionHeader(
         selectionLabel: selectionLabel,
-        countKey: countKey,
-        exitKey: Key('$keyPrefix-exit-selection-button'),
         onExitSelection: onExitSelection,
-        selectAllKey: Key('$keyPrefix-select-all-button'),
-        selectAllTooltip: allSelected ? deselectAllLabel : selectAllLabel,
+        selectAllTooltip: toggleAllLabel,
         onToggleAll: onToggleAll,
       );
     }
     return AppGlassSelectionHeader(
       selectionLabel: selectionLabel,
-      countKey: countKey,
-      selectAllLabel: allSelected ? deselectAllLabel : selectAllLabel,
-      selectAllKey: Key('$keyPrefix-select-all-button'),
+      selectAllLabel: toggleAllLabel,
       onToggleAll: onToggleAll,
       actions: actions,
-      exitKey: Key('$keyPrefix-exit-selection-button'),
       onExitSelection: onExitSelection,
     );
   }

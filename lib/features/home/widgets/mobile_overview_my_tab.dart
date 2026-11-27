@@ -149,7 +149,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 title: l10n.overviewRecentlyAdded,
                 actionKey: const Key('mobile-overview-latest-more'),
                 onMore: () => context.push(AppPaths.latestMovies(mobile: true)),
-                scrollViewKey: const Key('mobile-overview-latest-movies-list'),
                 async: latestAsync,
                 errorText: l10n.overviewLatestMoviesLoadFailed,
                 onErrorRetry: () => ref
@@ -221,7 +220,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
     required String title,
     required Key actionKey,
     required VoidCallback onMore,
-    Key? scrollViewKey,
     required AsyncValue<MovieSummaryState> async,
     required String errorText,
     VoidCallback? onErrorRetry,
@@ -244,7 +242,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
         AppSkeletonizer(
           enabled: isLoading,
           child: MovieSummaryRail(
-            scrollViewKey: scrollViewKey ?? const Key('movie-summary-rail'),
             items: isLoading
                 ? movieListItemPlaceholders(count: _previewCount)
                 : summary?.paged.items.take(_previewCount).toList() ??
@@ -252,8 +249,10 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
             errorMessage: async.hasError && summary == null ? errorText : null,
             onErrorRetry: onErrorRetry,
             emptyMessage: emptyMessage,
-            onMovieTap: (movie) => context.push(
-              AppPaths.movieDetail(movie.movieNumber, mobile: true),
+            actions: MovieSummaryActions(
+              onTap: (movie) => context.push(
+                AppPaths.movieDetail(movie.movieNumber, mobile: true),
+              ),
             ),
           ),
         ),

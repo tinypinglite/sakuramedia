@@ -250,22 +250,24 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
                 : summary?.paged.items.take(_previewItemCount).toList() ??
                       const [],
             errorMessage: errorMessage,
-            onMovieTap: (movie) => context.push(
-              AppPaths.movieDetail(movie.movieNumber),
-              extra: desktopOverviewPath,
-            ),
-            onMovieMenuRequest: (movie, globalPosition) =>
-                requestMovieCollectionMenu(
-                  context,
-                  movie.movieNumber,
-                  globalPosition,
-                  isSubscribed: movie.isSubscribed,
-                ),
-            onMovieSubscriptionTap: (movie) =>
-                _toggleMovieSubscription(context, scope, movie.movieNumber),
-            isMovieSubscriptionUpdating: (movie) =>
-                summary?.isSubscriptionUpdating(movie.movieNumber) ?? false,
             emptyMessage: emptyMessage,
+            actions: MovieSummaryActions(
+              onTap: (movie) => context.push(
+                AppPaths.movieDetail(movie.movieNumber),
+                extra: desktopOverviewPath,
+              ),
+              onMenuRequest: (movie, globalPosition) =>
+                  requestMovieCollectionMenu(
+                    context,
+                    movie.movieNumber,
+                    globalPosition,
+                    isSubscribed: movie.isSubscribed,
+                  ),
+              onSubscriptionTap: (movie) =>
+                  _toggleMovieSubscription(context, scope, movie.movieNumber),
+              isSubscriptionUpdating: (movie) =>
+                  summary?.isSubscriptionUpdating(movie.movieNumber) ?? false,
+            ),
           ),
         ),
       ),

@@ -23,7 +23,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
@@ -351,61 +350,47 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       final isActorSubscribed = actor.summary.isSubscribed;
       content = MovieSummaryListContent(
         scope: _scope,
+        mobile: mobile,
         surfaceColor: mobile
             ? context.appColors.surfaceCard
             : context.appColors.surfacePage,
-        contentKey: Key(
-          mobile ? 'mobile-actor-detail-page' : 'actor-detail-page',
-        ),
-        sectionSpacing: sectionSpacing,
-        batchKeyPrefix: 'actor-detail',
         emptyMessage: l10n.actorMoviesEmpty,
+        registerPageRefresh: false,
+        onRefresh: _handleRefresh,
+        header: MovieSummaryListHeader(
+          builder: _buildFilterHeader,
+          leading: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ActorDetailHeader(
+                mobile: mobile,
+                actor: actor,
+                isSubscribed: isActorSubscribed,
+                isSubscriptionUpdating: isSubscriptionUpdating,
+                onSubscriptionTap: isSubscriptionUpdating
+                    ? null
+                    : () => toggleActorSubscriptionWithFeedback(
+                        context,
+                        ref,
+                        actorId: widget.actorId,
+                        isSubscribed: isActorSubscribed,
+                      ),
+                onEditTap: () => _openActorEditor(actor),
+                onMergeTap: () => _openActorMerger(actor),
+              ),
+              SizedBox(height: sectionSpacing),
+            ],
+          ),
+          pinned: true,
+          showLeadingInSelection: true,
+        ),
         onMovieTap:
             widget.onMovieTap ??
             (context, movieNumber) => context.push(
               AppPaths.movieDetail(movieNumber, mobile: mobile),
               extra: mobile ? null : AppPaths.actorDetail(widget.actorId),
             ),
-        bodyBuilder: (context, scrollController, child, onRefresh) => mobile
-            ? AppAdaptiveRefreshScrollView(
-                onRefresh: onRefresh!,
-                controller: scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: <Widget>[child],
-              )
-            : CustomScrollView(
-                controller: scrollController,
-                slivers: <Widget>[child],
-              ),
-        enableRefresh: mobile,
-        onRefreshOverride: _handleRefresh,
-        usePinnedMobileHeader: true,
-        useMobileSelectionLayout: mobile,
-        showHeaderLeadingInSelection: true,
-        headerLeading: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ActorDetailHeader(
-              mobile: mobile,
-              actor: actor,
-              isSubscribed: isActorSubscribed,
-              isSubscriptionUpdating: isSubscriptionUpdating,
-              onSubscriptionTap: isSubscriptionUpdating
-                  ? null
-                  : () => toggleActorSubscriptionWithFeedback(
-                      context,
-                      ref,
-                      actorId: widget.actorId,
-                      isSubscribed: isActorSubscribed,
-                    ),
-              onEditTap: () => _openActorEditor(actor),
-              onMergeTap: () => _openActorMerger(actor),
-            ),
-            SizedBox(height: sectionSpacing),
-          ],
-        ),
-        headerBuilder: _buildFilterHeader,
       );
     }
     return AppPageRefreshScope(onRefresh: _handleRefresh, child: content);

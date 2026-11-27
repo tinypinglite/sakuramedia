@@ -3,9 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
+import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/pages/video_collections_page.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
+import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_wrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -37,12 +41,15 @@ void main() {
     await _pumpDesktop(tester, bundle);
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('video-collections-grid')), findsOneWidget);
+    expect(
+      find.byType(AppAdaptiveCardWrapSliver<VideoCollectionDto>),
+      findsOneWidget,
+    );
     expect(bundle.adapter.hitCount('GET', '/video-collections'), 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('mobile collections filters by search and renders card keys', (
+  testWidgets('mobile collections filters by search and renders cards', (
     tester,
   ) async {
     _enqueueCollections(
@@ -55,32 +62,17 @@ void main() {
     await _pumpFrames(tester);
 
     expect(
-      find.byKey(const Key('mobile-video-collections-grid')),
+      find.byType(AppAdaptiveCardWrapSliver<VideoCollectionDto>),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('mobile-video-collection-card-10')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('mobile-video-collection-card-11')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(CollectionCard, 'Alpha'), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Beta'), findsOneWidget);
 
-    await tester.enterText(
-      find.byKey(const Key('mobile-video-collections-search-field')),
-      'alpha',
-    );
+    await tester.enterText(find.byType(AppGlassSearchField), 'alpha');
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('mobile-video-collection-card-10')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('mobile-video-collection-card-11')),
-      findsNothing,
-    );
+    expect(find.widgetWithText(CollectionCard, 'Alpha'), findsOneWidget);
+    expect(find.widgetWithText(CollectionCard, 'Beta'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

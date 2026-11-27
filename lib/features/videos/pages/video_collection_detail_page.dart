@@ -383,13 +383,10 @@ class _VideoCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     return CollectionSelectionHeader(
       mobile: _isMobile,
-      keyPrefix: widget.keyPrefix,
-      selectedCount: selectedCount,
-      allSelected: isAllSelected(videoIds),
       selectionLabel: l10n.videoSelectedCount(selectedCount),
-      selectAllLabel: l10n.videoSelectAll,
-      deselectAllLabel: l10n.videoDeselectAll,
-      countKey: Key('${widget.keyPrefix}-selection-count-text'),
+      toggleAllLabel: isAllSelected(videoIds)
+          ? l10n.videoDeselectAll
+          : l10n.videoSelectAll,
       onToggleAll: () => toggleSelectAll(videoIds),
       actions: _isMobile
           ? const <AppGlassSelectionAction>[]
@@ -486,15 +483,15 @@ class _VideoCollectionDetailContentState
   }
 
   Widget _buildMemberCard(BuildContext context, VideoItemListItemDto video) {
-    final prefix = widget.keyPrefix;
+    final l10n = AppLocalizations.of(context);
     return CollectionMemberCard(
       key: ValueKey<int>(video.id),
       onLongPress: _isMobile && !selectionMode
           ? selectionLongPressHandler(video.id)
           : null,
       coverUrl: video.coverImage?.origin,
-      coverAspectRatio: kVideoFallbackCoverAspect,
-      title: video.displayTitle(AppLocalizations.of(context)),
+      coverAspectRatio: null,
+      title: video.displayTitle(l10n),
       subtitle: video.releaseDate == null
           ? null
           : formatAppDate(video.releaseDate!),
@@ -502,22 +499,42 @@ class _VideoCollectionDetailContentState
         video.id,
         () => _openMemberActions(context, video),
       ),
-      menuKey: Key('$prefix-grid-menu-${video.id}'),
-      onPlay: _isMobile ? null : () => _playSingle(video),
-      playButtonKey: Key('$prefix-grid-play-${video.id}'),
-      onThumbnails: _isMobile ? null : () => _openThumbnails(video.id),
-      thumbnailsButtonKey: Key('$prefix-grid-thumbnails-${video.id}'),
-      onAddToCollection: _isMobile
-          ? null
-          : () => _addToOtherCollection(video.id),
-      addToCollectionButtonKey: Key('$prefix-grid-add-collection-${video.id}'),
-      onRemove: _isMobile ? null : () => _removeVideo(video.id),
-      removeButtonKey: Key('$prefix-grid-remove-${video.id}'),
-      onDelete: _isMobile ? null : () => _deleteVideo(video),
-      deleteButtonKey: Key('$prefix-grid-delete-${video.id}'),
-      expandToParent: true,
       selectionMode: selectionMode,
       isSelected: isSelected(video.id),
+      actions: _isMobile
+          ? const []
+          : [
+              CollectionMemberAction(
+                icon: Icons.play_arrow_rounded,
+                tooltip: l10n.widgetCollectionMemberPlay,
+                primary: true,
+                onTap: () => _playSingle(video),
+              ),
+              CollectionMemberAction(
+                icon: Icons.photo_library_outlined,
+                tooltip: l10n.widgetCollectionMemberThumbnails,
+                onTap: () => _openThumbnails(video.id),
+              ),
+              CollectionMemberAction(
+                icon: Icons.playlist_add_rounded,
+                tooltip: l10n.widgetCollectionMemberAddToCollection,
+                onTap: () => _addToOtherCollection(video.id),
+              ),
+              CollectionMemberAction(
+                icon: Icons.playlist_remove_rounded,
+                tooltip: l10n.widgetCollectionMemberRemoveFromCollection,
+                menuLabel: l10n.widgetCollectionMemberRemoveFromCollection,
+                showMenuDividerBefore: true,
+                onTap: () => _removeVideo(video.id),
+              ),
+              CollectionMemberAction(
+                icon: Icons.delete_outline_rounded,
+                tooltip: l10n.widgetCollectionMemberDeleteVideo,
+                menuLabel: l10n.widgetCollectionMemberDeleteVideo,
+                destructive: true,
+                onTap: () => _deleteVideo(video),
+              ),
+            ],
     );
   }
 

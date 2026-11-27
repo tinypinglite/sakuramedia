@@ -96,34 +96,28 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     return MovieSummaryListContent(
       scope: _scope,
+      mobile: widget.mobile,
       surfaceColor: widget.mobile
           ? (highContrast
                 ? context.appColors.surfacePage
                 : context.appColors.surfaceCard.withValues(alpha: 0.9))
-          : context.appColors.surfaceElevated,
-      contentKey: widget.mobile
-          ? const Key('mobile-movies-page')
-          : const Key('movies-page'),
+          : null,
       scrollStorageKey: widget.mobile
           ? const PageStorageKey<String>('mobile:movies:list')
           : const PageStorageKey<String>('desktop:movies:list'),
-      sectionSpacing: widget.mobile
-          ? context.appSpacing.md
-          : context.appSpacing.lg,
-      registerPageRefresh: !widget.mobile,
-      enableRefresh: widget.mobile,
-      usePinnedMobileHeader: widget.mobile,
-      useMobileSelectionLayout: widget.mobile,
-      showHeaderLeadingInSelection: widget.mobile,
-      headerLeading: widget.mobile
-          ? AppMobilePageTitle(
-              key: const Key('mobile-movies-large-title'),
-              title: l10n.routeMoviesTitle,
-            )
-          : null,
-      headerBuilder: (context, args) => widget.mobile
-          ? _buildMobileHeader(context, args, tagSelection)
-          : _buildDesktopHeader(context, args, tagSelection),
+      header: MovieSummaryListHeader(
+        builder: (context, args) => widget.mobile
+            ? _buildMobileHeader(context, args, tagSelection)
+            : _buildDesktopHeader(context, args, tagSelection),
+        leading: widget.mobile
+            ? AppMobilePageTitle(
+                key: const Key('mobile-movies-large-title'),
+                title: l10n.routeMoviesTitle,
+              )
+            : null,
+        pinned: widget.mobile,
+        showLeadingInSelection: widget.mobile,
+      ),
       onMovieTap: (context, movieNumber) => context.push(
         AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
         extra: widget.mobile ? null : desktopMoviesPath,

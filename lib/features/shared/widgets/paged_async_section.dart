@@ -21,9 +21,7 @@ class SliverPagedAsyncSection<S, T> extends StatelessWidget {
     required this.emptyMessage,
     required this.onReload,
     required this.onLoadMore,
-    this.initialRetryKey,
     required this.skeletonBuilder,
-    this.footerTopSpacing,
     this.emptyBuilder,
     this.showLoadMoreFooter = true,
   });
@@ -36,9 +34,7 @@ class SliverPagedAsyncSection<S, T> extends StatelessWidget {
   final String emptyMessage;
   final VoidCallback onReload;
   final VoidCallback onLoadMore;
-  final Key? initialRetryKey;
   final WidgetBuilder skeletonBuilder;
-  final double? footerTopSpacing;
   final WidgetBuilder? emptyBuilder;
   final bool showLoadMoreFooter;
 
@@ -50,11 +46,9 @@ class SliverPagedAsyncSection<S, T> extends StatelessWidget {
     if (asyncState.hasError && !asyncState.hasValue) {
       return SliverToBoxAdapter(
         child: AppErrorState(
-          key: const Key('paged-async-error'),
           title: appL10n(context).baseActionFailed,
           message: initialErrorMessage,
           onRetry: onReload,
-          retryKey: initialRetryKey,
         ),
       );
     }
@@ -68,10 +62,7 @@ class SliverPagedAsyncSection<S, T> extends StatelessWidget {
       return SliverToBoxAdapter(
         child: builder != null
             ? builder(context)
-            : AppEmptyState(
-                key: const Key('paged-async-empty'),
-                message: emptyMessage,
-              ),
+            : AppEmptyState(message: emptyMessage),
       );
     }
 
@@ -99,13 +90,11 @@ class SliverPagedAsyncSection<S, T> extends StatelessWidget {
         itemSliver,
         SliverToBoxAdapter(
           child: Padding(
-            padding: EdgeInsets.only(top: footerTopSpacing ?? spacing.md),
+            padding: EdgeInsets.only(top: spacing.md),
             child: AppPagedLoadMoreFooter(
-              key: const Key('paged-async-load-more-footer'),
               isLoading: paged.isLoadingMore,
               errorMessage: paged.loadMoreErrorMessage,
               onRetry: onLoadMore,
-              retryKey: const Key('paged-async-load-more-retry'),
             ),
           ),
         ),

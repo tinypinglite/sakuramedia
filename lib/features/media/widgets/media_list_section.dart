@@ -551,7 +551,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
               ),
             );
           },
-          initialRetryKey: Key('${widget.keyPrefix}-initial-retry-button'),
           onReload: () => ref.read(mediaBrowseProvider.notifier).reload(),
           onLoadMore: () => ref.read(mediaBrowseProvider.notifier).loadMore(),
           itemBuilder: (context, item, _) =>

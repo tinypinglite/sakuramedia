@@ -6,6 +6,7 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
 import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/features/clips/providers/clips_overview_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,7 +40,10 @@ void main() {
     await _pumpFrames(tester);
 
     expect(find.byKey(const Key('clips-grid')), findsOneWidget);
-    expect(find.byKey(const Key('clip-collection-card-10')), findsOneWidget);
+    expect(
+      find.widgetWithText(CollectionCard, 'Collection 10'),
+      findsOneWidget,
+    );
     expect(bundle.adapter.hitCount('GET', '/media-clips'), 1);
     expect(bundle.adapter.hitCount('GET', '/clip-collections'), 1);
     expect(
@@ -63,7 +67,7 @@ void main() {
 
     expect(find.byKey(const Key('mobile-clips-grid')), findsOneWidget);
     expect(
-      find.byKey(const Key('mobile-clip-collection-card-10')),
+      find.widgetWithText(CollectionCard, 'Collection 10'),
       findsOneWidget,
     );
     expect(bundle.adapter.hitCount('GET', '/media-clips'), 1);

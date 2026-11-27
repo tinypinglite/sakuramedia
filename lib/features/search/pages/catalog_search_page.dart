@@ -206,7 +206,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
             l10n.widgetSearchLocalNoMovies,
           );
         }
-        final hoverActions = movieCardHoverFeatureActions(context);
         return AppSkeletonizer.sliver(
           enabled: state.isLoading,
           child: MovieSummarySliver(
@@ -216,21 +215,22 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
             emptyMessage: state.isOnlineSearchActive
                 ? l10n.widgetSearchOnlineNoMovie
                 : l10n.widgetSearchLocalNoMatchingMovies,
-            onMovieTap: (movie) => context.push(
-              AppPaths.movieDetail(movie.movieNumber, mobile: widget.mobile),
+            actions: MovieSummaryActions(
+              onTap: (movie) => context.push(
+                AppPaths.movieDetail(movie.movieNumber, mobile: widget.mobile),
+              ),
+              onMenuRequest: (movie, pos) => requestMovieCollectionMenu(
+                context,
+                movie.movieNumber,
+                pos,
+                isSubscribed: movie.isSubscribed,
+              ),
+              onSubscriptionTap: (movie) =>
+                  _toggleMovieSubscription(movie.movieNumber),
+              isSubscriptionUpdating: (movie) =>
+                  state.isMovieSubscriptionUpdating(movie.movieNumber),
+              enableFeatureActions: true,
             ),
-            onMovieMenuRequest: (movie, pos) => requestMovieCollectionMenu(
-              context,
-              movie.movieNumber,
-              pos,
-              isSubscribed: movie.isSubscribed,
-            ),
-            onMovieToggleCollectionType: hoverActions.toggleCollectionType,
-            onMovieBlacklist: hoverActions.blacklist,
-            onMovieSubscriptionTap: (movie) =>
-                _toggleMovieSubscription(movie.movieNumber),
-            isMovieSubscriptionUpdating: (movie) =>
-                state.isMovieSubscriptionUpdating(movie.movieNumber),
           ),
         );
       case CatalogSearchKind.actors:

@@ -133,9 +133,6 @@ class ActorSummaryCard extends StatelessWidget {
           left: spacing.xs,
           child: SubscriptionHeartBadge(
             key: Key('actor-summary-card-subscription-${actor.id}'),
-            loadingKey: Key(
-              'actor-summary-card-subscription-loading-${actor.id}',
-            ),
             isSubscribed: actor.isSubscribed,
             isUpdating: isSubscriptionUpdating,
             onTap: onSubscriptionTap,

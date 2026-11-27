@@ -68,7 +68,6 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
     }
 
     final updatingMovieNumbers = ref.watch(movieSubscriptionToggleProvider);
-    final hoverActions = movieCardHoverFeatureActions(context);
     final Widget content;
 
     if (similar.isLoading && similar.movies.isEmpty) {
@@ -105,14 +104,12 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
                     globalPosition,
                     isSubscribed: movie.isSubscribed,
                   ),
-                  onSubscriptionTap: () =>
-                      unawaited(_toggleSubscription(ref, context, movie)),
-                  onToggleCollectionType: () =>
-                      hoverActions.toggleCollectionType(movie),
-                  onBlacklist: () => hoverActions.blacklist(movie),
-                  isSubscriptionUpdating: updatingMovieNumbers.contains(
-                    movie.movieNumber,
+                  subscription: (
+                    onTap: () =>
+                        unawaited(_toggleSubscription(ref, context, movie)),
+                    updating: updatingMovieNumbers.contains(movie.movieNumber),
                   ),
+                  enableFeatureActions: true,
                 ),
               ),
             )
