@@ -279,7 +279,6 @@ extension PagedListStatePatch<T> on PagedListState<T> {
 ///
 ///   @override
 ///   Future<MediaBrowseState> build() async {
-///     attachDisposeGuard();
 ///     final paged = await loadInitialPage();
 ///     return MediaBrowseState.initial.copyWith(paged: paged);
 ///   }
@@ -293,15 +292,9 @@ extension PagedListStatePatch<T> on PagedListState<T> {
 /// 关闭 provider 自动重试（`AsyncNotifierProvider` 传 `retry: (_, __) => null`
 /// 或 `@Riverpod(..., retry: kNoAsyncNotifierRetry)`）避免失败态里 `build()` 打爆后端。
 mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
-  bool _disposed = false;
-
-  /// 「首页重置」代次：每次 [reload] / [refresh] 开始时 +1。
-  /// 正在飞的 [loadMore] 在 await 返回后若发现代次已变，即视为结果作废、
-  /// 不再写回 State——避免用旧 `paged.items` 覆盖 reload 后的新首页。
+  /// 「首页重置」代次：每次 [loadInitialPage] / [reload] / [refresh] 开始时 +1。
+  /// 正在飞的 [loadMore] 在 await 返回后若发现代次已变，即视为结果作废。
   int _generation = 0;
-
-  @protected
-  bool get isDisposed => _disposed;
 
   @protected
   int get initialPage => 1;
@@ -327,31 +320,10 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
   S applyPaged(S state, PagedListState<T> paged);
 
   /// [loadMore] 合并分页结果时的条目身份键，用于去重。
-  ///
-  /// 条目自带稳定 `==` 时用默认实现即可；条目是每次响应新建的包装对象时，
-  /// 子类应覆写为稳定业务 id，避免轮询/重试/页码漂移造成重复行。
   @protected
   Object? itemKeyOf(T item) => item;
 
-  /// 必须在 `build()` 首行调用；防 dispose 后 `state = ...` 静默失败或抛错。
-  ///
-  /// Riverpod 在 element 存活期间复用同一个 notifier 实例：`ref.invalidate`
-  /// 触发的重建会执行上一轮 build 注册的 `ref.onDispose`，但不会新建实例。
-  /// 因此这里在每次 build 时复位 [_disposed] 并推进 [_generation]：既避免重建后
-  /// notifier 被永久判死（`loadMore` 卡在 loading、轮询/筛选全部短路），也让
-  /// 重建前飞出的 `loadMore` 结果作废。
-  @protected
-  void attachDisposeGuard() {
-    _disposed = false;
-    _generation++;
-    ref.onDispose(() => _disposed = true);
-  }
-
-  /// 让**当前正在飞的 [loadMore]** 视为过期结果（回来后不再写回 State）。
-  ///
-  /// 子类在自定义「重置首页」路径（比如筛选切换想要保留旧 items + 展示结果区
-  /// 轻量进度层而不走 [reload] 的 AsyncLoading 分支）时，
-  /// 在**开始拉取新第一页之前**调用一次，避免旧 loadMore 覆盖新首页。
+  /// 让当前正在飞的 [loadMore] 视为过期结果（回来后不再写回 State）。
   @protected
   void invalidateInFlightLoadMore() {
     _generation++;
@@ -360,14 +332,12 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
   /// 抓第一页并构造 [PagedListState]。抛出交给 [AsyncNotifier] 自动转 [AsyncError]。
   @protected
   Future<PagedListState<T>> loadInitialPage() async {
+    _generation++;
     final response = await fetchPage(initialPage, pageSize);
     return PagedListState<T>.fromFirstPage(response);
   }
 
   /// 强制重新加载：切 [AsyncLoading] → 拉第一页 → 覆盖回 State。
-  ///
-  /// 若子类要在 reload 前对 S 打补丁（如清空多选/清空辅助集合），传 [updateBaseState]。
-  /// 尚未成功 build 时（还在 loading / 初次失败）走 `ref.invalidateSelf()`。
   Future<void> reload({S Function(S current)? updateBaseState}) async {
     _generation++;
     final current = state.value;
@@ -388,24 +358,12 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
       final firstPage = await loadInitialPage();
       return applyPaged(baseState, firstPage);
     });
-    if (!_disposed) {
+    if (ref.mounted) {
       state = next;
     }
   }
 
-  /// 保留态刷新：不切 loading；失败返回中文错误消息由页面 toast。
-  ///
-  /// 子类可覆写以在刷新前清辅助集合（如 `_deleteEnabledMediaIds`），例如：
-  /// ```dart
-  /// @override
-  /// Future<String?> refresh() async {
-  ///   final current = state.value;
-  ///   if (current != null) {
-  ///     state = AsyncData(current.copyWith(deleteEnabledMediaIds: const {}));
-  ///   }
-  ///   return super.refresh();
-  /// }
-  /// ```
+  /// 保留态刷新：不切 loading；失败返回错误消息由页面 toast。
   Future<String?> refresh() async {
     final current = state.value;
     if (current == null) {
@@ -418,7 +376,7 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
     _generation++;
     try {
       final response = await fetchPage(initialPage, pageSize);
-      if (_disposed) return null;
+      if (!ref.mounted) return null;
       final currentAfter = state.value ?? current;
       state = AsyncData(
         applyPaged(currentAfter, PagedListState<T>.fromFirstPage(response)),
@@ -437,7 +395,6 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
     final paged = pagedOf(current);
     if (paged.isLoadingMore || !paged.hasMore) return;
 
-    // 抢占当前代次；reload / refresh 期间飞出去的响应用它来判「已作废」。
     final generation = _generation;
 
     state = AsyncData(
@@ -449,10 +406,7 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
 
     try {
       final response = await fetchPage(paged.currentPage + 1, pageSize);
-      if (_disposed || generation != _generation) return;
-      // 合并基线取 await **之后**的分页态，不是入口处的 `paged` 快照：await 期间
-      // mutation 广播可能已对 items 做过就地补丁（取消订阅摘行、删除等），拿旧快照
-      // 整体覆盖会把补丁抹掉、让数据短暂回退。失败分支一直是这么写的，这里对齐。
+      if (!ref.mounted || generation != _generation) return;
       final currentAfter = state.value ?? current;
       final pagedAfter = pagedOf(currentAfter);
       final seenKeys = <Object?>{
@@ -462,13 +416,7 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
         for (final item in response.items)
           if (seenKeys.add(itemKeyOf(item))) item,
       ];
-      final merged = List<T>.unmodifiable(<T>[
-        ...pagedAfter.items,
-        ...appended,
-      ]);
-      // 一页没有带来任何新条目说明已经翻到底（或数据变动后页码已越界）：
-      // 必须停掉 hasMore。否则每次状态写回都会再次触发 loadMore，形成
-      // 「越界空页 → 继续请求」的无限循环，底部转圈会一直重启。
+      final merged = <T>[...pagedAfter.items, ...appended];
       state = AsyncData(
         applyPaged(
           currentAfter,
@@ -484,7 +432,7 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
         ),
       );
     } catch (_) {
-      if (_disposed || generation != _generation) return;
+      if (!ref.mounted || generation != _generation) return;
       final currentAfter = state.value ?? current;
       final currentPaged = pagedOf(currentAfter);
       state = AsyncData(
@@ -522,7 +470,6 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
 ///
 ///   @override
 ///   Future<MediaBrowseState> build() async {
-///     attachDisposeGuard();
 ///     final paged = await loadInitialPage();
 ///     return MediaBrowseState(paged: paged, filter: activeFilter);
 ///   }
@@ -613,7 +560,7 @@ mixin FilterablePagedAsyncNotifierMixin<S, T, F>
       return;
     }
 
-    if (isDisposed || !_filterRequests.isCurrent(requestId)) return;
+    if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
     state = AsyncData(
       applyPaged(
         current,
@@ -627,11 +574,11 @@ mixin FilterablePagedAsyncNotifierMixin<S, T, F>
 
     try {
       final firstPage = await loadInitialPage();
-      if (isDisposed || !_filterRequests.isCurrent(requestId)) return;
+      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
       final now = state.value ?? current;
       state = AsyncData(applyPaged(now, firstPage));
     } catch (error) {
-      if (isDisposed || !_filterRequests.isCurrent(requestId)) return;
+      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
       final now = state.value ?? current;
       state = AsyncData(
         applyPaged(
@@ -660,9 +607,7 @@ mixin FilterablePagedAsyncNotifierMixin<S, T, F>
   @override
   Future<String?> refresh() async {
     await retryFilter();
-    // 页面缓存可能在刷新途中释放 provider（例如订阅事件触发的后台刷新），
-    // 异步回来后不能再读 state。
-    if (isDisposed) return null;
+    if (!ref.mounted) return null;
     final current = state.value;
     return current == null ? null : pagedOf(current).filterUpdate.errorMessage;
   }

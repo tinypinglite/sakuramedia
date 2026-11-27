@@ -10,24 +10,6 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 /// 失败态里静默重放 `build()`。
 Duration? kNoAsyncNotifierRetry(int retryCount, Object error) => null;
 
-/// 非分页 `AsyncNotifier<S>` 的 dispose 守卫样板。
-///
-/// 在 `build()` 首行调 [attachDisposeGuard]，await 回写 State 前用 [isDisposed]
-/// 判断，避免 provider 已 dispose 后 `state = ...` 静默失败或抛错。
-/// 分页宿主请用 `PagedAsyncNotifierMixin` 自带的同款守卫。
-mixin AsyncNotifierDisposeGuardMixin<S> on AsyncNotifier<S> {
-  bool _disposed = false;
-
-  /// 必须在 `build()` 首行调用；防 dispose 后 `state = ...` 静默失败或抛错。
-  @protected
-  void attachDisposeGuard() {
-    ref.onDispose(() => _disposed = true);
-  }
-
-  @protected
-  bool get isDisposed => _disposed;
-}
-
 /// 跨页同步广播事件的公共 Riverpod [StreamNotifier] 基类。
 ///
 /// 使用 `StreamController.broadcast(sync: true)` 承载事件流，在 provider 销毁时

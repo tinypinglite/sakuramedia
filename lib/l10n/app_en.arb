@@ -3038,9 +3038,6 @@
       }
     }
   },
-  "activityConnectionConnectingNotifications": "Syncing notifications",
-  "activityConnectionPollingNotifications": "Syncing notifications every 30 seconds",
-  "activityConnectionNotificationSyncFailed": "Notification sync failed; refresh manually",
   "downloadStateAll": "All",
   "downloadStateDownloading": "Downloading",
   "downloadStateQueued": "Queued",

@@ -82,9 +82,7 @@ final videoCollectionDetailProvider = AsyncNotifierProvider.autoDispose
     );
 
 class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
-    with
-        AsyncNotifierDisposeGuardMixin<VideoCollectionDetailState>,
-        OptimisticPatchMixin<VideoCollectionDetailState> {
+    with OptimisticPatchMixin<VideoCollectionDetailState> {
   VideoCollectionDetail(this.collectionId);
 
   final int collectionId;
@@ -94,7 +92,6 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
 
   @override
   Future<VideoCollectionDetailState> build() async {
-    attachDisposeGuard();
     ref.listen(videoMutationEventsProvider, (_, next) {
       final change = next.value;
       final current = state.value;
@@ -154,7 +151,7 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
     _sortRequests.cancel();
     try {
       final (collection, items) = await _fetchDetail(current.sort);
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncData(
         current.copyWith(
           collection: collection,
@@ -163,7 +160,7 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
         ),
       );
     } catch (error, stack) {
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncError(error, stack);
     }
   }
@@ -204,7 +201,9 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
 
   Future<void> _loadSort(int requestId, VideoCollectionSort sort) async {
     final current = state.value;
-    if (current == null || isDisposed || !_sortRequests.isCurrent(requestId)) {
+    if (current == null ||
+        !ref.mounted ||
+        !_sortRequests.isCurrent(requestId)) {
       return;
     }
     state = AsyncData(
@@ -218,7 +217,7 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
             sort: sort.apiValue,
             includePlayUrl: true,
           );
-      if (isDisposed || !_sortRequests.isCurrent(requestId)) return;
+      if (!ref.mounted || !_sortRequests.isCurrent(requestId)) return;
       final now = state.value ?? current;
       state = AsyncData(
         now.copyWith(
@@ -227,7 +226,7 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
         ),
       );
     } catch (error) {
-      if (isDisposed || !_sortRequests.isCurrent(requestId)) return;
+      if (!ref.mounted || !_sortRequests.isCurrent(requestId)) return;
       final now = state.value ?? current;
       state = AsyncData(
         now.copyWith(

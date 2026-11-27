@@ -26,12 +26,10 @@ final mediaTagsProvider = AsyncNotifierProvider<MediaTags, List<MediaTagDto>>(
   retry: kNoAsyncNotifierRetry,
 );
 
-class MediaTags extends AsyncNotifier<List<MediaTagDto>>
-    with AsyncNotifierDisposeGuardMixin<List<MediaTagDto>> {
+class MediaTags extends AsyncNotifier<List<MediaTagDto>> {
   @override
   Future<List<MediaTagDto>> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return ref.read(mediaTagsApiProvider).getTags();
   }
 
@@ -40,7 +38,7 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>>
     final next = await AsyncValue.guard(
       () => ref.read(mediaTagsApiProvider).getTags(),
     );
-    if (!isDisposed) state = next;
+    if (ref.mounted) state = next;
   }
 
   Future<String?> refresh() async {
@@ -58,7 +56,7 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>>
     }
     try {
       final next = await ref.read(mediaTagsApiProvider).getTags();
-      if (!isDisposed) state = AsyncData(next);
+      if (ref.mounted) state = AsyncData(next);
       return null;
     } catch (error) {
       return ref.apiErrorMessage(
@@ -87,7 +85,7 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>>
 
   Future<void> delete(int tagId) async {
     await ref.read(mediaTagsApiProvider).deleteTag(tagId);
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
@@ -100,7 +98,7 @@ class MediaTags extends AsyncNotifier<List<MediaTagDto>>
   }
 
   void upsert(MediaTagDto tag) {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) {
       // 列表还没加载成功（错误态）时无法就地合并；改为重新拉取，

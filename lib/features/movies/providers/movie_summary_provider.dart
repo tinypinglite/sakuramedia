@@ -329,10 +329,6 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
   final MovieSummaryScope scope;
 
   Future<void>? _broadcastRefreshInFlight;
-
-  @override
-  bool get isOptimisticPatchDisposed => isDisposed;
-
   @override
   int get pageSize => scope.pageSize;
 
@@ -486,7 +482,6 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
 
   @override
   Future<MovieSummaryState> build() async {
-    attachDisposeGuard();
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
       final changes = next.value;
       if (changes == null) return;
@@ -525,6 +520,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     });
     if (scope.source == MovieSummarySource.tags &&
         activeFilter.tagIds.isEmpty) {
+      invalidateInFlightLoadMore();
       return MovieSummaryState(
         paged: const PagedListState<MovieListItemDto>(),
         filter: activeFilter,
@@ -545,7 +541,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
   /// 避免把已加载的后续页全部丢掉导致滚动跳变。
   Future<void> _warmRefreshFromBroadcast() async {
     final current = state.value;
-    if (isDisposed || current == null) return;
+    if (!ref.mounted || current == null) return;
     if (pagedOf(current).currentPage <= initialPage) {
       await refresh();
       return;
@@ -553,7 +549,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     try {
       final response = await fetchPage(initialPage, pageSize);
       final latest = state.value;
-      if (isDisposed || latest == null) return;
+      if (!ref.mounted || latest == null) return;
       final paged = pagedOf(latest);
       final seen = <String>{for (final item in paged.items) item.movieNumber};
       final fresh = <MovieListItemDto>[

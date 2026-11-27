@@ -108,7 +108,6 @@ class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
 
   @override
   Future<ClipsOverviewState> build() async {
-    attachDisposeGuard();
     final paged = await loadInitialPage();
     return ClipsOverviewState(paged: paged, filter: activeFilter);
   }

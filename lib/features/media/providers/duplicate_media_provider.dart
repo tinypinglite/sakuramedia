@@ -59,7 +59,6 @@ class DuplicateMedia
   @override
   Future<PagedListState<DuplicateMediaGroupDto>> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return loadInitialPage();
   }
 
@@ -71,7 +70,7 @@ class DuplicateMedia
     }
 
     await ref.read(mediaApiProvider).deleteMedia(mediaId: mediaId);
-    if (isDisposed) return;
+    if (!ref.mounted) return;
 
     var now = state.value ?? current;
     invalidateInFlightLoadMore();

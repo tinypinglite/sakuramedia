@@ -11,12 +11,10 @@ final mediaLibrariesProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>>
-    with AsyncNotifierDisposeGuardMixin<List<MediaLibraryDto>> {
+class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>> {
   @override
   Future<List<MediaLibraryDto>> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return ref.read(mediaLibrariesApiProvider).getLibraries();
   }
 
@@ -25,7 +23,7 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>>
     final next = await AsyncValue.guard(
       () => ref.read(mediaLibrariesApiProvider).getLibraries(),
     );
-    if (!isDisposed) state = next;
+    if (ref.mounted) state = next;
   }
 
   /// 下拉刷新保留已呈现的列表；失败由调用方显示轻提示。
@@ -44,7 +42,7 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>>
     }
     try {
       final next = await ref.read(mediaLibrariesApiProvider).getLibraries();
-      if (!isDisposed) state = AsyncData(next);
+      if (ref.mounted) state = AsyncData(next);
       return null;
     } catch (error) {
       return ref.apiErrorMessage(
@@ -77,7 +75,7 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>>
 
   Future<void> delete(int libraryId) async {
     await ref.read(mediaLibrariesApiProvider).deleteLibrary(libraryId);
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
@@ -88,7 +86,7 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>>
   }
 
   void upsert(MediaLibraryDto library) {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     final index = current.indexWhere((item) => item.id == library.id);

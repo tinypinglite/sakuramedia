@@ -12,15 +12,13 @@ final playlistDetailProvider = AsyncNotifierProvider.autoDispose
       retry: kNoAsyncNotifierRetry,
     );
 
-class PlaylistDetail extends AsyncNotifier<PlaylistDto>
-    with AsyncNotifierDisposeGuardMixin<PlaylistDto> {
+class PlaylistDetail extends AsyncNotifier<PlaylistDto> {
   PlaylistDetail(this.playlistId);
 
   final int playlistId;
 
   @override
   Future<PlaylistDto> build() async {
-    attachDisposeGuard();
     return ref
         .read(playlistsApiProvider)
         .getPlaylistDetail(playlistId: playlistId);
@@ -32,17 +30,17 @@ class PlaylistDetail extends AsyncNotifier<PlaylistDto>
       final playlist = await ref
           .read(playlistsApiProvider)
           .getPlaylistDetail(playlistId: playlistId);
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncData(playlist);
     } catch (error, stack) {
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncError(error, stack);
     }
   }
 
   /// 编辑成功后由详情页就地更新，避免重新请求。
   void applyUpdated(PlaylistDto playlist) {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     state = AsyncData(playlist);
   }
 }

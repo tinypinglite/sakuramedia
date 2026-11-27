@@ -76,7 +76,6 @@ class InvalidMedia extends AsyncNotifier<InvalidMediaState>
   @override
   Future<InvalidMediaState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     final paged = await loadInitialPage();
     return InvalidMediaState(paged: paged);
   }
@@ -97,7 +96,7 @@ class InvalidMedia extends AsyncNotifier<InvalidMediaState>
     state = AsyncData(current.copyWith(deletingMediaId: mediaId));
     try {
       await ref.read(mediaApiProvider).deleteMedia(mediaId: mediaId);
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       // 非 JAV 媒体删除会同步删除视频条目并级联清理合集成员，通知 videos 域就地补丁。
       if (videoItemId != null) {
         ref
@@ -110,7 +109,7 @@ class InvalidMedia extends AsyncNotifier<InvalidMediaState>
       await refresh();
     } finally {
       final now = state.value;
-      if (!isDisposed && now != null && now.deletingMediaId == mediaId) {
+      if (ref.mounted && now != null && now.deletingMediaId == mediaId) {
         state = AsyncData(now.copyWith(deletingMediaId: null));
       }
     }

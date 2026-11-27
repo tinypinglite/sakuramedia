@@ -77,8 +77,7 @@ final reviewFeaturesEnabledProvider = Provider<bool>((ref) {
   return bindings.value?.reviewSourceAvailable ?? false;
 });
 
-class Plugins extends AsyncNotifier<PluginsState>
-    with AsyncNotifierDisposeGuardMixin<PluginsState> {
+class Plugins extends AsyncNotifier<PluginsState> {
   PluginsApi get _api => ref.read(pluginsApiProvider);
 
   @override
@@ -87,14 +86,13 @@ class Plugins extends AsyncNotifier<PluginsState>
     // 语言一变这份快照就过期，必须跟着重拉。
     ref.watch(appLanguageControllerProvider);
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return _fetchPlugins();
   }
 
   Future<void> reload() async {
     state = const AsyncLoading<PluginsState>();
     final next = await AsyncValue.guard(_fetchPlugins);
-    if (!isDisposed) {
+    if (ref.mounted) {
       state = next;
     }
   }
@@ -127,7 +125,7 @@ class Plugins extends AsyncNotifier<PluginsState>
     }
     try {
       final next = await _fetchPlugins();
-      if (!isDisposed) {
+      if (ref.mounted) {
         _applyInstalledPlugins(next.plugins);
       }
       return true;
@@ -164,7 +162,7 @@ class Plugins extends AsyncNotifier<PluginsState>
         allChecksSucceeded = false;
       }
     }
-    if (!isDisposed) {
+    if (ref.mounted) {
       _applyUpdateResults(results, checkedVersions);
     }
     return allChecksSucceeded;
@@ -214,7 +212,7 @@ class Plugins extends AsyncNotifier<PluginsState>
     _setBusy(pluginId, true);
     try {
       await _api.remove(pluginId);
-      if (!isDisposed) {
+      if (ref.mounted) {
         final updates = Map<String, PluginReleaseUpdate>.of(current!.updates)
           ..remove(pluginId);
         state = AsyncData(
@@ -254,7 +252,7 @@ class Plugins extends AsyncNotifier<PluginsState>
   }
 
   void _setInstalling(bool installing) {
-    if (isDisposed) {
+    if (!ref.mounted) {
       return;
     }
     final current = state.value;

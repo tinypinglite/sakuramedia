@@ -197,10 +197,6 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
 
   RankingFilterState _activeFilters = RankingFilterState.initial;
   late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();
-
-  @override
-  bool get isOptimisticPatchDisposed => isDisposed;
-
   @override
   int get pageSize => 24;
 
@@ -216,7 +212,7 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
       ref.read(appLocalizationsProvider).errorRankingFilterLoadFailed;
 
   bool _isStale(int requestId) =>
-      isDisposed || !_filterRequests.isCurrent(requestId);
+      !ref.mounted || !_filterRequests.isCurrent(requestId);
 
   RankingFilterState _sanitize(RankingFilterState filters) =>
       ref.read(statsFeaturesEnabledProvider)
@@ -235,7 +231,6 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
 
   @override
   Future<RankingSummaryState> build() async {
-    attachDisposeGuard();
     ref.onDispose(_filterRequests.cancel);
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
       final changes = next.value;

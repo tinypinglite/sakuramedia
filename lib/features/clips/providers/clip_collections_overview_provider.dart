@@ -13,11 +13,9 @@ final clipCollectionsOverviewProvider =
       List<ClipCollectionDto>
     >(ClipCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
-class ClipCollectionsOverview extends AsyncNotifier<List<ClipCollectionDto>>
-    with AsyncNotifierDisposeGuardMixin<List<ClipCollectionDto>> {
+class ClipCollectionsOverview extends AsyncNotifier<List<ClipCollectionDto>> {
   @override
   Future<List<ClipCollectionDto>> build() {
-    attachDisposeGuard();
     return ref.read(clipCollectionsApiProvider).getCollections();
   }
 
@@ -25,10 +23,10 @@ class ClipCollectionsOverview extends AsyncNotifier<List<ClipCollectionDto>>
   Future<void> refresh() async {
     try {
       final next = await ref.read(clipCollectionsApiProvider).getCollections();
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncData(next);
     } catch (error, stack) {
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncError(error, stack);
     }
   }

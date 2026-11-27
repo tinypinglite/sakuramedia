@@ -34,8 +34,7 @@ final mediaProviderCatalogProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class MediaProviderCatalog extends AsyncNotifier<List<MediaProviderDto>>
-    with AsyncNotifierDisposeGuardMixin<List<MediaProviderDto>> {
+class MediaProviderCatalog extends AsyncNotifier<List<MediaProviderDto>> {
   MediaProviderCatalogApi get _api => ref.read(mediaProviderCatalogApiProvider);
 
   @override
@@ -44,14 +43,13 @@ class MediaProviderCatalog extends AsyncNotifier<List<MediaProviderDto>>
     // 语言一变这份快照就过期，必须跟着重拉。
     ref.watch(appLanguageControllerProvider);
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return _api.getProviders();
   }
 
   Future<void> reload() async {
     state = const AsyncLoading<List<MediaProviderDto>>();
     final next = await AsyncValue.guard(_api.getProviders);
-    if (!isDisposed) {
+    if (ref.mounted) {
       state = next;
     }
   }

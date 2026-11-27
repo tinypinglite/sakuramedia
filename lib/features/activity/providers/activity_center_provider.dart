@@ -711,7 +711,6 @@ class TaskRunHistory extends AsyncNotifier<TaskRunHistoryState>
 
   @override
   Future<TaskRunHistoryState> build() async {
-    attachDisposeGuard();
     return TaskRunHistoryState(paged: await loadInitialPage());
   }
 

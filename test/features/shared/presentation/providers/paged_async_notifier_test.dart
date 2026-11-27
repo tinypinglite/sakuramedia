@@ -40,7 +40,6 @@ class _PlainNotifier extends AsyncNotifier<PagedListState<int>>
 
   @override
   Future<PagedListState<int>> build() async {
-    attachDisposeGuard();
     return loadInitialPage();
   }
 
@@ -97,7 +96,6 @@ class _CompositeNotifier extends AsyncNotifier<_CompositeState>
 
   @override
   Future<_CompositeState> build() async {
-    attachDisposeGuard();
     final paged = await loadInitialPage();
     return _CompositeState(paged: paged);
   }
@@ -326,9 +324,7 @@ void main() {
     });
 
     test('invalidate while watched keeps loadMore writable', () async {
-      // Riverpod 在 element 存活期间复用 notifier 实例；重建时
-      // attachDisposeGuard 必须复位 _disposed，否则 loadMore 回来后不再写回，
-      // isLoadingMore 永远停在 true（底部转圈不消失）。
+      // invalidate 重建后使用 ref.mounted 仍可正常写回 loadMore 结果。
       var page1Version = 0;
       final container = _makeContainer((page, size) async {
         if (page == 1) {

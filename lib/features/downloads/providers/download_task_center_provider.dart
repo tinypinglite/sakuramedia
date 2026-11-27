@@ -317,7 +317,6 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   @override
   Future<DownloadTaskCenterState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     ref.onDispose(() => _pollTimer?.cancel());
     unawaited(_loadClientOptionsInBackground());
     final paged = await loadInitialPage();
@@ -327,7 +326,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
         filter: activeFilter,
       ),
     );
-    if (_pollRequested && _pollingEnabled && !isDisposed) _beginPolling();
+    if (_pollRequested && _pollingEnabled && ref.mounted) _beginPolling();
     return result;
   }
 
@@ -336,13 +335,13 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
 
   Future<void> startPolling() async {
     _pollRequested = true;
-    if (isDisposed || !_pollingEnabled || state.value == null) return;
+    if (!ref.mounted || !_pollingEnabled || state.value == null) return;
     _beginPolling();
     await _pollSnapshot();
   }
 
   void stopPolling() {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     _pollRequested = false;
     _pollingEnabled = true;
     _pollTimer?.cancel();
@@ -351,7 +350,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   }
 
   void pausePolling() {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     _pollingEnabled = false;
     _pollTimer?.cancel();
     _pollTimer = null;
@@ -361,13 +360,13 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   Future<void> resumePolling() async {
     if (_pollingEnabled) return;
     _pollingEnabled = true;
-    if (!_pollRequested || isDisposed || state.value == null) return;
+    if (!_pollRequested || !ref.mounted || state.value == null) return;
     _beginPolling();
     await _pollSnapshot();
   }
 
   void _beginPolling() {
-    if (isDisposed || !_pollRequested || !_pollingEnabled) return;
+    if (!ref.mounted || !_pollRequested || !_pollingEnabled) return;
     _pollTimer?.cancel();
     _setPollingState(DownloadTaskPollingState.polling);
     _pollTimer = Timer.periodic(_pollingInterval, (_) {
@@ -376,7 +375,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   }
 
   Future<void> _pollSnapshot() async {
-    if (isDisposed ||
+    if (!ref.mounted ||
         !_pollRequested ||
         !_pollingEnabled ||
         state.value == null) {
@@ -385,7 +384,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
     final requestedFilter = activeFilter;
     try {
       final firstPage = await fetchPage(1, _pageSize);
-      if (isDisposed ||
+      if (!ref.mounted ||
           !_pollRequested ||
           !_pollingEnabled ||
           requestedFilter != activeFilter) {
@@ -438,7 +437,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
       await ref
           .read(downloadsApiProvider)
           .deleteDownloadTask(taskId, deleteFiles: deleteFiles);
-      if (!isDisposed) _removeItemById(taskId);
+      if (ref.mounted) _removeItemById(taskId);
     } finally {
       _setTaskPending(taskId, pending: false);
     }
@@ -469,7 +468,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   Future<void> _loadClientOptionsInBackground() async {
     try {
       final clients = await ref.read(downloadClientsApiProvider).getClients();
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       final options = clients
           .map(
             (client) => DownloadClientOption(id: client.id, name: client.name),
@@ -512,7 +511,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   }
 
   void _setTaskPending(int taskId, {required bool pending}) {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     final ids = Set<int>.of(current.pendingActionTaskIds);

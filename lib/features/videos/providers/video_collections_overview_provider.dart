@@ -10,11 +10,9 @@ final videoCollectionsOverviewProvider =
       List<VideoCollectionDto>
     >(VideoCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
-class VideoCollectionsOverview extends AsyncNotifier<List<VideoCollectionDto>>
-    with AsyncNotifierDisposeGuardMixin<List<VideoCollectionDto>> {
+class VideoCollectionsOverview extends AsyncNotifier<List<VideoCollectionDto>> {
   @override
   Future<List<VideoCollectionDto>> build() async {
-    attachDisposeGuard();
     return ref.read(videoCollectionsApiProvider).getCollections();
   }
 
@@ -22,10 +20,10 @@ class VideoCollectionsOverview extends AsyncNotifier<List<VideoCollectionDto>>
   Future<void> refresh() async {
     try {
       final next = await ref.read(videoCollectionsApiProvider).getCollections();
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncData(next);
     } catch (error, stack) {
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncError(error, stack);
     }
   }

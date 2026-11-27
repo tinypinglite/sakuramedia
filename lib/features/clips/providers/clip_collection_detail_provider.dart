@@ -45,9 +45,7 @@ final clipCollectionDetailProvider = AsyncNotifierProvider.autoDispose
     );
 
 class ClipCollectionDetail extends AsyncNotifier<ClipCollectionDetailState>
-    with
-        AsyncNotifierDisposeGuardMixin<ClipCollectionDetailState>,
-        OptimisticPatchMixin<ClipCollectionDetailState> {
+    with OptimisticPatchMixin<ClipCollectionDetailState> {
   ClipCollectionDetail(this.collectionId);
 
   final int collectionId;
@@ -57,7 +55,6 @@ class ClipCollectionDetail extends AsyncNotifier<ClipCollectionDetailState>
 
   @override
   Future<ClipCollectionDetailState> build() {
-    attachDisposeGuard();
     return _load();
   }
 
@@ -74,10 +71,10 @@ class ClipCollectionDetail extends AsyncNotifier<ClipCollectionDetailState>
   Future<void> refresh() async {
     try {
       final next = await _load();
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncData(next);
     } catch (error, stack) {
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       state = AsyncError(error, stack);
     }
   }

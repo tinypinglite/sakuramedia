@@ -74,7 +74,6 @@ class _Notifier extends AsyncNotifier<_State>
 
   @override
   Future<_State> build() async {
-    attachDisposeGuard();
     final paged = await loadInitialPage();
     return _State(paged: paged, filter: activeFilter);
   }

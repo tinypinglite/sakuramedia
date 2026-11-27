@@ -12,12 +12,10 @@ final tasteProfileProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class TasteProfile extends AsyncNotifier<TasteProfileDto>
-    with AsyncNotifierDisposeGuardMixin<TasteProfileDto> {
+class TasteProfile extends AsyncNotifier<TasteProfileDto> {
   @override
   Future<TasteProfileDto> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     ref.listen(actorSubscriptionEventsProvider, (_, next) {
       if (next.value case final change?) {
         applySubscription(
@@ -34,12 +32,12 @@ class TasteProfile extends AsyncNotifier<TasteProfileDto>
     final hasValue = state.value != null;
     try {
       final next = await ref.read(discoveryApiProvider).getTasteProfile();
-      if (!isDisposed) {
+      if (ref.mounted) {
         state = AsyncData(next);
       }
       return null;
     } catch (error, stackTrace) {
-      if (!hasValue && !isDisposed) {
+      if (!hasValue && ref.mounted) {
         state = AsyncError(error, stackTrace);
       }
       return ref.apiErrorMessage(
@@ -52,7 +50,7 @@ class TasteProfile extends AsyncNotifier<TasteProfileDto>
   }
 
   void applySubscription({required int actorId, required bool isSubscribed}) {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(

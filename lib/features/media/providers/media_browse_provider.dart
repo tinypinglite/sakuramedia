@@ -273,7 +273,6 @@ class MediaBrowse extends AsyncNotifier<MediaBrowseState>
   @override
   Future<MediaBrowseState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     ref.listen(statsFeaturesEnabledProvider, (_, enabled) {
       if (enabled) return;
       final sanitized = activeFilter.withoutStatsFeatures();
@@ -321,7 +320,7 @@ class MediaBrowse extends AsyncNotifier<MediaBrowseState>
 
   Future<void> deleteMediaFile(MediaListItemDto item) async {
     await ref.read(mediaApiProvider).deleteMedia(mediaId: item.id);
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     removeItemsByIds([item.id]);
     await refresh();
   }

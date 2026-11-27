@@ -93,8 +93,7 @@ final playlistsOverviewProvider = AsyncNotifierProvider.autoDispose
       retry: kNoAsyncNotifierRetry,
     );
 
-class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
-    with AsyncNotifierDisposeGuardMixin<PlaylistsOverviewState> {
+class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
   PlaylistsOverview(this.scope);
 
   final PlaylistsOverviewScope scope;
@@ -106,7 +105,6 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
 
   @override
   Future<PlaylistsOverviewState> build() async {
-    attachDisposeGuard();
     ref.listen(playlistMutationEventsProvider, (_, next) {
       final change = next.value;
       if (change == null) return;
@@ -135,7 +133,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
     final playlists = _mergePendingCreatedPlaylists(
       await _loadAndApplyPlaylists(),
     );
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     final coverFetchGeneration = ++_coverFetchGeneration;
     state = AsyncData(
@@ -206,7 +204,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
     final playlist = await ref
         .read(playlistsApiProvider)
         .createPlaylist(name: name, description: description);
-    if (!isDisposed) {
+    if (ref.mounted) {
       insertPlaylist(playlist);
     }
     return playlist;
@@ -369,7 +367,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
   ) async {
     final api = ref.read(playlistsApiProvider);
     for (final playlist in playlists) {
-      if (isDisposed || generation != _coverFetchGeneration) return;
+      if (!ref.mounted || generation != _coverFetchGeneration) return;
       if (playlist.movieCount <= 0) continue;
       String? url;
       try {
@@ -381,7 +379,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState>
       } catch (_) {
         continue;
       }
-      if (isDisposed || generation != _coverFetchGeneration) return;
+      if (!ref.mounted || generation != _coverFetchGeneration) return;
       final current = state.value;
       if (current == null) return;
       final isStillNonEmpty = current.playlists.any(

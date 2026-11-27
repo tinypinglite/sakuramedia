@@ -53,7 +53,6 @@ abstract class _DiscoveryPagedFeed<T> extends AsyncNotifier<PagedListState<T>>
 
   @override
   Future<PagedListState<T>> build() async {
-    attachDisposeGuard();
     return loadInitialPage();
   }
 }

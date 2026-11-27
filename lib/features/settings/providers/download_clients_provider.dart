@@ -11,12 +11,10 @@ final downloadClientsProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class DownloadClients extends AsyncNotifier<List<DownloadClientDto>>
-    with AsyncNotifierDisposeGuardMixin<List<DownloadClientDto>> {
+class DownloadClients extends AsyncNotifier<List<DownloadClientDto>> {
   @override
   Future<List<DownloadClientDto>> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return ref.read(downloadClientsApiProvider).getClients();
   }
 
@@ -25,7 +23,7 @@ class DownloadClients extends AsyncNotifier<List<DownloadClientDto>>
     final next = await AsyncValue.guard(
       () => ref.read(downloadClientsApiProvider).getClients(),
     );
-    if (!isDisposed) state = next;
+    if (ref.mounted) state = next;
   }
 
   /// 下拉刷新保留已呈现的列表；失败交给调用方展示轻提示。
@@ -44,7 +42,7 @@ class DownloadClients extends AsyncNotifier<List<DownloadClientDto>>
     }
     try {
       final next = await ref.read(downloadClientsApiProvider).getClients();
-      if (!isDisposed) state = AsyncData(next);
+      if (ref.mounted) state = AsyncData(next);
       return null;
     } catch (error) {
       return ref.apiErrorMessage(
@@ -77,7 +75,7 @@ class DownloadClients extends AsyncNotifier<List<DownloadClientDto>>
 
   Future<void> delete(int clientId) async {
     await ref.read(downloadClientsApiProvider).deleteClient(clientId);
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
@@ -86,7 +84,7 @@ class DownloadClients extends AsyncNotifier<List<DownloadClientDto>>
   }
 
   void upsert(DownloadClientDto client) {
-    if (isDisposed) return;
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     final index = current.indexWhere((item) => item.id == client.id);

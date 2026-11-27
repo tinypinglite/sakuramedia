@@ -42,12 +42,10 @@ final indexerSettingsProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class IndexerSettings extends AsyncNotifier<IndexerSettingsState>
-    with AsyncNotifierDisposeGuardMixin<IndexerSettingsState> {
+class IndexerSettings extends AsyncNotifier<IndexerSettingsState> {
   @override
   Future<IndexerSettingsState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     final settings = await ref.read(indexerSettingsApiProvider).getSettings();
     return IndexerSettingsState.fromDto(settings);
   }
@@ -58,7 +56,7 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState>
       final settings = await ref.read(indexerSettingsApiProvider).getSettings();
       return IndexerSettingsState.fromDto(settings);
     });
-    if (!isDisposed) state = next;
+    if (ref.mounted) state = next;
   }
 
   /// 刷新失败时保留当前草稿，避免下拉刷新打断用户正在编辑的内容。
@@ -77,7 +75,7 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState>
     }
     try {
       final settings = await ref.read(indexerSettingsApiProvider).getSettings();
-      if (!isDisposed) {
+      if (ref.mounted) {
         state = AsyncData(IndexerSettingsState.fromDto(settings));
       }
       return null;
@@ -111,12 +109,12 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState>
           .updateSettings(
             UpdateIndexerSettingsPayload(indexers: current.draft.indexers),
           );
-      if (!isDisposed) {
+      if (ref.mounted) {
         state = AsyncData(IndexerSettingsState.fromDto(saved));
       }
       return saved;
     } catch (_) {
-      if (!isDisposed) state = AsyncData(current.copyWith(isSaving: false));
+      if (ref.mounted) state = AsyncData(current.copyWith(isSaving: false));
       rethrow;
     }
   }

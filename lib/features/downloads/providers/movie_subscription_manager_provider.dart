@@ -154,12 +154,10 @@ final movieSubscriptionStatusCountsProvider =
     >(MovieSubscriptionStatusCounts.new, retry: kNoAsyncNotifierRetry);
 
 class MovieSubscriptionStatusCounts
-    extends AsyncNotifier<MovieSubscriptionStatusCountsDto>
-    with AsyncNotifierDisposeGuardMixin<MovieSubscriptionStatusCountsDto> {
+    extends AsyncNotifier<MovieSubscriptionStatusCountsDto> {
   @override
   Future<MovieSubscriptionStatusCountsDto> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return ref.read(movieSubscriptionsApiProvider).getStatusCounts();
   }
 
@@ -169,7 +167,7 @@ class MovieSubscriptionStatusCounts
       final counts = await ref
           .read(movieSubscriptionsApiProvider)
           .getStatusCounts();
-      if (!isDisposed) state = AsyncData(counts);
+      if (ref.mounted) state = AsyncData(counts);
     } catch (_) {
       // 保留上一份计数，避免角标突然消失。
     }
@@ -246,7 +244,6 @@ class MovieSubscriptionManager
   @override
   Future<MovieSubscriptionManagerState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
       final changes = next.value;
       if (changes != null) _applyExternalSubscriptionChanges(changes);

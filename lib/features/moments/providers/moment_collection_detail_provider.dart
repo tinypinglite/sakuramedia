@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
-import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
 
 class MomentCollectionDetailState {
@@ -28,30 +27,23 @@ final momentCollectionDetailProvider = AsyncNotifierProvider.autoDispose
     );
 
 class MomentCollectionDetail extends AsyncNotifier<MomentCollectionDetailState>
-    with
-        AsyncNotifierDisposeGuardMixin<MomentCollectionDetailState>,
-        OptimisticPatchMixin<MomentCollectionDetailState> {
+    with OptimisticPatchMixin<MomentCollectionDetailState> {
   MomentCollectionDetail(this.collectionId);
 
   final int collectionId;
 
   static const Object _mutationKey = #momentCollectionDetailMutation;
-
-  @override
-  bool get isOptimisticPatchDisposed => isDisposed;
-
   @override
   Future<MomentCollectionDetailState> build() {
-    attachDisposeGuard();
     return _fetchDetail();
   }
 
   Future<void> refresh() async {
     try {
       final next = await _fetchDetail();
-      if (!isDisposed) state = AsyncData(next);
+      if (ref.mounted) state = AsyncData(next);
     } catch (error, stack) {
-      if (!isDisposed) state = AsyncError(error, stack);
+      if (ref.mounted) state = AsyncError(error, stack);
     }
   }
 

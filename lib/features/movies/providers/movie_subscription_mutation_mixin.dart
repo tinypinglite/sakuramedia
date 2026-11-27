@@ -49,7 +49,7 @@ mixin MovieSubscriptionMutationMixin<
           deleteMedia: false,
         );
       }
-      if (isOptimisticPatchDisposed) {
+      if (!ref.mounted) {
         return const MovieSubscriptionToggleResult.ignored();
       }
       _patchSubscription(movieNumber, subscribe);
@@ -76,7 +76,7 @@ mixin MovieSubscriptionMutationMixin<
         ),
       );
     } finally {
-      if (!isOptimisticPatchDisposed) {
+      if (ref.mounted) {
         _setSubscriptionUpdating(movieNumber, false);
       }
     }
@@ -152,7 +152,7 @@ mixin MovieSubscriptionMutationMixin<
     }
 
     final resolved = response!;
-    if (!isOptimisticPatchDisposed) {
+    if (ref.mounted) {
       final acceptedPatched = result.accepted.intersection(patched);
       _reportSubscriptionChanges(<MovieSubscriptionChange>[
         for (final movieNumber in ordered)
@@ -253,7 +253,7 @@ mixin MovieSubscriptionMutationMixin<
   }
 
   void _reportSubscriptionChanges(List<MovieSubscriptionChange> changes) {
-    if (changes.isEmpty || isOptimisticPatchDisposed) {
+    if (changes.isEmpty || !ref.mounted) {
       return;
     }
     // 统一走 reportBatch：单条也保留载荷原字段（如 fromBatch），

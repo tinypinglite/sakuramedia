@@ -19,11 +19,10 @@ final momentCollectionsOverviewProvider =
       List<MomentCollectionDto>
     >(MomentCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
-class MomentCollectionsOverview extends AsyncNotifier<List<MomentCollectionDto>>
-    with AsyncNotifierDisposeGuardMixin<List<MomentCollectionDto>> {
+class MomentCollectionsOverview
+    extends AsyncNotifier<List<MomentCollectionDto>> {
   @override
   Future<List<MomentCollectionDto>> build() async {
-    attachDisposeGuard();
     return ref.read(momentCollectionsApiProvider).getCollections();
   }
 
@@ -32,9 +31,9 @@ class MomentCollectionsOverview extends AsyncNotifier<List<MomentCollectionDto>>
       final next = await ref
           .read(momentCollectionsApiProvider)
           .getCollections();
-      if (!isDisposed) state = AsyncData(next);
+      if (ref.mounted) state = AsyncData(next);
     } catch (error, stack) {
-      if (!isDisposed) state = AsyncError(error, stack);
+      if (ref.mounted) state = AsyncError(error, stack);
     }
   }
 

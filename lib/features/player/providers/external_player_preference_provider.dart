@@ -14,8 +14,7 @@ final externalPlayerPreferenceProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class ExternalPlayerPreference extends AsyncNotifier<ExternalPlayerSelection>
-    with AsyncNotifierDisposeGuardMixin<ExternalPlayerSelection> {
+class ExternalPlayerPreference extends AsyncNotifier<ExternalPlayerSelection> {
   static String get _playerIdKey => switch (defaultTargetPlatform) {
     // 保留 Android 已发布版本的键，已有选择升级后无需重选。
     TargetPlatform.android => 'android.external_player.package_name',
@@ -35,7 +34,6 @@ class ExternalPlayerPreference extends AsyncNotifier<ExternalPlayerSelection>
 
   @override
   Future<ExternalPlayerSelection> build() async {
-    attachDisposeGuard();
     try {
       final preferences = await SharedPreferences.getInstance();
       final storedPlayerId = preferences.getString(_playerIdKey);

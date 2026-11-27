@@ -156,7 +156,6 @@ class VideoSummary extends AsyncNotifier<VideoSummaryState>
 
   @override
   Future<VideoSummaryState> build() async {
-    attachDisposeGuard();
     ref.listen(videoMutationEventsProvider, (_, next) {
       final change = next.value;
       if (change?.kind == VideoMutationKind.deleted) {

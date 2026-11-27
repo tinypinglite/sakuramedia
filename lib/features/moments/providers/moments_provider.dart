@@ -111,7 +111,6 @@ class Moments extends AsyncNotifier<MomentsState>
 
   @override
   Future<MomentsState> build() async {
-    attachDisposeGuard();
     final paged = await loadInitialPage();
     return MomentsState(paged: paged, filter: activeFilter);
   }

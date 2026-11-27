@@ -40,12 +40,10 @@ final mediaLibrariesProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class MediaLibraries extends AsyncNotifier<MediaLibrariesState>
-    with AsyncNotifierDisposeGuardMixin<MediaLibrariesState> {
+class MediaLibraries extends AsyncNotifier<MediaLibrariesState> {
   @override
   Future<MediaLibrariesState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     final libraries = await ref.watch(
       configuration.mediaLibrariesProvider.future,
     );

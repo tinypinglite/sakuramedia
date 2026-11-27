@@ -80,7 +80,6 @@ class MultiVersionMovies
 
   @override
   Future<PagedListState<MultiVersionMovieDto>> build() async {
-    attachDisposeGuard();
     invalidateOnSessionChange(ref);
     return loadInitialPage();
   }
@@ -109,13 +108,13 @@ class MultiVersionMovies
     try {
       // 先收完旧刷新，避免其在删除后回写过期列表。
       await _refreshRequest;
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       await ref.read(mediaApiProvider).deleteMedia(mediaId: item.id);
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       _applyDeletedMedia(item);
       await super.refresh();
       final movieNumber = item.movieNumber;
-      if (!isDisposed &&
+      if (ref.mounted &&
           movieNumber != null &&
           ref.exists(movieDetailProvider(movieNumber))) {
         await ref
@@ -137,7 +136,7 @@ class MultiVersionMovies
     _processing = true;
     try {
       await _refreshRequest;
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       try {
         await ref
             .read(mediaApiProvider)
@@ -146,12 +145,12 @@ class MultiVersionMovies
               mediaIds: group.mediaItems.map((item) => item.id).toList(),
             );
       } on ApiException catch (error) {
-        if (!isDisposed && error.error?.code == 'multi_version_changed') {
+        if (ref.mounted && error.error?.code == 'multi_version_changed') {
           await super.refresh();
         }
         rethrow;
       }
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       _applyProcessedState(group, processed: true);
     } finally {
       _processing = false;
@@ -165,11 +164,11 @@ class MultiVersionMovies
     _processing = true;
     try {
       await _refreshRequest;
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       await ref
           .read(mediaApiProvider)
           .clearMultiVersionProcessed(movieNumber: group.movieNumber);
-      if (isDisposed) return;
+      if (!ref.mounted) return;
       _applyProcessedState(group, processed: false);
     } finally {
       _processing = false;
@@ -182,7 +181,7 @@ class MultiVersionMovies
     required bool processed,
   }) {
     final current = state.value;
-    if (current == null || isDisposed) return;
+    if (current == null || !ref.mounted) return;
     invalidateInFlightLoadMore();
     var paged = !includeProcessed && processed
         ? current.removeWhere((item) => item.movieNumber == group.movieNumber)
@@ -198,7 +197,7 @@ class MultiVersionMovies
 
   void _applyDeletedMedia(MediaListItemDto item) {
     final current = state.value;
-    if (current == null || isDisposed) return;
+    if (current == null || !ref.mounted) return;
     invalidateInFlightLoadMore();
     var paged = current.isLoadingMore || current.loadMoreErrorMessage != null
         ? current.copyWith(isLoadingMore: false, loadMoreErrorMessage: null)

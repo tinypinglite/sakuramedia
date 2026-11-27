@@ -3038,9 +3038,6 @@
       }
     }
   },
-  "activityConnectionConnectingNotifications": "正在同步通知",
-  "activityConnectionPollingNotifications": "每 30 秒同步通知",
-  "activityConnectionNotificationSyncFailed": "通知同步失败，可手动刷新",
   "downloadStateAll": "全部",
   "downloadStateDownloading": "下载中",
   "downloadStateQueued": "排队中",

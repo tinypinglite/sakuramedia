@@ -75,8 +75,7 @@ final downloadSelectionPolicyProvider =
     >(DownloadSelectionPolicy.new, retry: kNoAsyncNotifierRetry);
 
 class DownloadSelectionPolicy
-    extends AsyncNotifier<DownloadSelectionPolicyState>
-    with AsyncNotifierDisposeGuardMixin<DownloadSelectionPolicyState> {
+    extends AsyncNotifier<DownloadSelectionPolicyState> {
   int _previewGeneration = 0;
 
   static const versionConflictCode =
@@ -85,7 +84,6 @@ class DownloadSelectionPolicy
   @override
   Future<DownloadSelectionPolicyState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     final policy = await ref
         .read(downloadSelectionPolicyApiProvider)
         .getPolicy();
@@ -101,7 +99,7 @@ class DownloadSelectionPolicy
           .getPolicy();
       return DownloadSelectionPolicyState.fromPolicy(policy);
     });
-    if (!isDisposed) state = next;
+    if (ref.mounted) state = next;
   }
 
   void updateDraft(DownloadSelectionRulesDto rules) {
@@ -150,12 +148,12 @@ class DownloadSelectionPolicy
             expectedVersion: current.saved.version,
             rules: current.draft,
           );
-      if (!isDisposed) {
+      if (ref.mounted) {
         state = AsyncData(DownloadSelectionPolicyState.fromPolicy(saved));
       }
       return true;
     } on ApiException catch (error) {
-      if (isDisposed) return false;
+      if (!ref.mounted) return false;
       final conflict = error.error?.code == versionConflictCode;
       state = AsyncData(
         current.copyWith(isSaving: false, hasVersionConflict: conflict),
@@ -163,7 +161,7 @@ class DownloadSelectionPolicy
       if (conflict) return false;
       rethrow;
     } catch (_) {
-      if (!isDisposed) {
+      if (ref.mounted) {
         state = AsyncData(current.copyWith(isSaving: false));
       }
       rethrow;
@@ -208,7 +206,7 @@ class DownloadSelectionPolicy
       final result = await ref
           .read(downloadSelectionPolicyApiProvider)
           .preview(movieNumber: normalized, rules: current.draft);
-      if (isDisposed || generation != _previewGeneration) return;
+      if (!ref.mounted || generation != _previewGeneration) return;
       final latest = state.value;
       if (latest == null) return;
       state = AsyncData(
@@ -219,7 +217,7 @@ class DownloadSelectionPolicy
         ),
       );
     } catch (error) {
-      if (isDisposed || generation != _previewGeneration) return;
+      if (!ref.mounted || generation != _previewGeneration) return;
       final latest = state.value;
       if (latest == null) return;
       final l10n = ref.read(appLocalizationsProvider);

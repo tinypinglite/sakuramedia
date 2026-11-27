@@ -330,7 +330,6 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
 
   @override
   Future<ActorSummaryState> build() async {
-    attachDisposeGuard();
     ref.listen(actorMutationEventsProvider, (_, next) {
       if (next.value case final actor?) {
         _patchActor(actor);
@@ -412,7 +411,7 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
       unsubscribeActor: ref.read(actorsApiProvider).unsubscribeActor,
       l10n: ref.read(appLocalizationsProvider),
     );
-    if (isDisposed) {
+    if (!ref.mounted) {
       return const ActorSubscriptionToggleResult.ignored();
     }
     if (result.status == ActorSubscriptionToggleStatus.subscribed ||

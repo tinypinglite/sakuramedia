@@ -89,14 +89,12 @@ final pluginMarketProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class PluginMarket extends AsyncNotifier<PluginMarketState>
-    with AsyncNotifierDisposeGuardMixin<PluginMarketState> {
+class PluginMarket extends AsyncNotifier<PluginMarketState> {
   PluginsApi get _api => ref.read(pluginsApiProvider);
 
   @override
   Future<PluginMarketState> build() async {
     invalidateOnSessionChange(ref);
-    attachDisposeGuard();
     return PluginMarketState(catalog: await _fetchCatalog());
   }
 
@@ -111,7 +109,7 @@ class PluginMarket extends AsyncNotifier<PluginMarketState>
       final catalog = await _fetchCatalog();
       return PluginMarketState(catalog: catalog, keyword: previousKeyword);
     });
-    if (!isDisposed) {
+    if (ref.mounted) {
       state = next;
     }
   }
@@ -176,7 +174,7 @@ class PluginMarket extends AsyncNotifier<PluginMarketState>
   }
 
   void _setBusy(String pluginId, bool busy) {
-    if (isDisposed) {
+    if (!ref.mounted) {
       return;
     }
     final current = state.value;
