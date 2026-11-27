@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
-import 'package:sakuramedia/features/media/presentation/providers/duplicate_media_provider.dart';
-import 'package:sakuramedia/features/media/presentation/widgets/shared/duplicate_media_section.dart';
-import 'package:sakuramedia/features/media/presentation/widgets/shared/multi_version_movies_section.dart';
+import 'package:sakuramedia/features/media/providers/duplicate_media_provider.dart';
+import 'package:sakuramedia/features/media/widgets/duplicate_media_section.dart';
+import 'package:sakuramedia/features/media/widgets/multi_version_movies_section.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

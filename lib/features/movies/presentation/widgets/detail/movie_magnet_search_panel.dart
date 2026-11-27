@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/clipboard_copy.dart';
-import 'package:sakuramedia/features/downloads/data/download_candidate_dto.dart';
+import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_magnet_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -17,7 +17,7 @@ import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_selectable_text_scroll_configuration.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
-import 'package:sakuramedia/widgets/domain/downloads/download_candidate_selection_summary.dart';
+import 'package:sakuramedia/features/downloads/widgets/download_candidate_selection_summary.dart';
 
 /// 可嵌入影片详情功能弹窗或独立弹窗的影片磁力搜索内容。
 class MovieMagnetSearchPanel extends ConsumerWidget {

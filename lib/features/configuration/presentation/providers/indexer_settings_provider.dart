@@ -1,12 +1,39 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
-import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/indexer_settings_state.dart';
+import 'package:sakuramedia/features/configuration/data/dto/indexer_settings_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 
-/// 索引器设置的共享远端快照与桌面草稿。
+@immutable
+class IndexerSettingsState {
+  const IndexerSettingsState({
+    required this.saved,
+    required this.draft,
+    this.isSaving = false,
+  });
+
+  factory IndexerSettingsState.fromDto(IndexerSettingsDto value) {
+    return IndexerSettingsState(saved: value, draft: value);
+  }
+
+  final IndexerSettingsDto saved;
+  final IndexerSettingsDto draft;
+  final bool isSaving;
+
+  bool get isDirty => !listEquals(saved.indexers, draft.indexers);
+
+  IndexerSettingsState copyWith({IndexerSettingsDto? draft, bool? isSaving}) {
+    return IndexerSettingsState(
+      saved: saved,
+      draft: draft ?? this.draft,
+      isSaving: isSaving ?? this.isSaving,
+    );
+  }
+}
+
+/// 索引器设置的共享远端快照与草稿。
 ///
 /// 下载器列表由 [downloadClientsProvider] 独立提供，避免下载器更新时重建并丢弃
 /// 尚未保存的索引器草稿。
@@ -95,7 +122,7 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState>
     }
   }
 
-  /// 移动端编辑抽屉按原行为立即提交完整 settings，再回写 saved/draft。
+  /// 提交完整 settings 并回写 saved/draft。
   Future<IndexerSettingsDto> saveDraft({
     required List<IndexerEntryDto> indexers,
   }) async {

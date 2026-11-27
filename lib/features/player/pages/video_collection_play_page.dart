@@ -38,7 +38,7 @@ import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dar
 import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_media_thumbnail_grid.dart';
+import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 
 /// 视频合集连播页（桌面 / 移动双端共用）。
 class VideoCollectionPlayPage extends ConsumerStatefulWidget {

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/downloads/data/download_source_link.dart';
+import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 
 List<DownloadSourceLink> _extractMagnets(String text) =>
     extractDownloadLinks(text)

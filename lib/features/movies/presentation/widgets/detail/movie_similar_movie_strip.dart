@@ -10,7 +10,7 @@ import 'package:sakuramedia/features/movies/presentation/providers/movie_subscri
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_section.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_strip.dart';
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
+import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';

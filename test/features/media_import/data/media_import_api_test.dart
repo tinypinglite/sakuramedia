@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/media_import/data/import_failed_item_dto.dart';
-import 'package:sakuramedia/features/media_import/data/media_import_api.dart';
-import 'package:sakuramedia/features/media_import/data/media_import_source.dart';
+import 'package:sakuramedia/features/media/data/media_import_api.dart';
+import 'package:sakuramedia/features/media/data/media_import_dto.dart';
 
 import '../../../support/fake_http_client_adapter.dart';
 

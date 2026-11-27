@@ -1,10 +1,11 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/configuration/data/dto/metadata_source_dto.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/plugin_bindings_section.dart';
 import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_restart_notice_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -17,7 +18,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 
 class MetadataSourcesPage extends ConsumerStatefulWidget {
   const MetadataSourcesPage({
@@ -51,9 +51,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.active || widget.mobile) {
-      unawaited(_load());
-    }
+    if (widget.active || widget.mobile) unawaited(_load());
   }
 
   @override
@@ -71,9 +69,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   }
 
   Future<void> _load() async {
-    if (_loading) {
-      return;
-    }
+    if (_loading) return;
     setState(() {
       _loading = true;
       _errorMessage = null;
@@ -103,17 +99,13 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   }
 
   Future<void> _refresh() async {
-    if (_saving || _loading) {
-      return;
-    }
+    if (_saving || _loading) return;
     await _load();
   }
 
   void _move(int index, int delta) {
     final target = index + delta;
-    if (target < 0 || target >= _sources.length) {
-      return;
-    }
+    if (target < 0 || target >= _sources.length) return;
     final next = List<MetadataSourceDto>.of(_sources);
     final item = next.removeAt(index);
     next.insert(target, item);
@@ -125,9 +117,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_orderDirty) {
-      return;
-    }
+    if (_saving || !_orderDirty) return;
     setState(() => _saving = true);
     try {
       await ref
@@ -161,34 +151,28 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     );
   }
 
+  void _handleBindingsDirtyChanged(bool dirty) {
+    if (_bindingsDirty == dirty) return;
+    _bindingsDirty = dirty;
+    widget.onDirtyChanged?.call(_dirty);
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!widget.active && !widget.mobile) {
-      return const SizedBox.shrink();
-    }
+    if (!widget.active && !widget.mobile) return const SizedBox.shrink();
+    final content = _buildContent(context);
     return AppPageRefreshScope(
       onRefresh: _refresh,
       child: widget.mobile
-          ? _buildMobileContent(context)
-          : _buildContent(context),
-    );
-  }
-
-  Widget _buildMobileContent(BuildContext context) {
-    final spacing = context.appSpacing;
-    return ColoredBox(
-      key: const Key('mobile-settings-metadata-sources'),
-      color: context.appColors.surfaceCard,
-      child: AppAdaptiveRefreshScrollView(
-        onRefresh: _refresh,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(top: spacing.md, bottom: spacing.lg),
-            sliver: SliverToBoxAdapter(child: _buildContent(context)),
-          ),
-        ],
-      ),
+          ? ColoredBox(
+              key: const Key('mobile-settings-metadata-sources'),
+              color: context.appColors.surfaceCard,
+              child: MobileConfigRefreshBody(
+                onRefresh: _refresh,
+                child: content,
+              ),
+            )
+          : content,
     );
   }
 
@@ -204,9 +188,8 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
         onRetry: _load,
       );
     }
-    if (!_initialized) {
-      return const SizedBox.shrink();
-    }
+    if (!_initialized) return const SizedBox.shrink();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -230,13 +213,46 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                   children: [
                     for (var index = 0; index < _sources.length; index++) ...[
                       if (index > 0) SizedBox(height: spacing.sm),
-                      _MetadataSourceOrderRow(
-                        index: index,
-                        source: _sources[index],
-                        canMoveUp: index > 0 && !_saving,
-                        canMoveDown: index < _sources.length - 1 && !_saving,
-                        onMoveUp: () => _move(index, -1),
-                        onMoveDown: () => _move(index, 1),
+                      _MetadataSourceTile(
+                        key: Key(
+                          'metadata-source-row-${_sources[index].pluginId}',
+                        ),
+                        leading: SizedBox(
+                          width: spacing.xl,
+                          child: Text(
+                            '${index + 1}',
+                            textAlign: TextAlign.center,
+                            style: context.appText.captionStrong,
+                          ),
+                        ),
+                        displayName: _sources[index].displayName,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppIconButton(
+                              key: Key(
+                                'metadata-source-up-${_sources[index].pluginId}',
+                              ),
+                              icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                              tooltip: _l10n.metadataSourcesMoveUp,
+                              onPressed: index > 0 && !_saving
+                                  ? () => _move(index, -1)
+                                  : null,
+                            ),
+                            AppIconButton(
+                              key: Key(
+                                'metadata-source-down-${_sources[index].pluginId}',
+                              ),
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                              ),
+                              tooltip: _l10n.metadataSourcesMoveDown,
+                              onPressed: index < _sources.length - 1 && !_saving
+                                  ? () => _move(index, 1)
+                                  : null,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                     SizedBox(height: spacing.lg),
@@ -287,8 +303,31 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
             ),
             SizedBox(height: spacing.md),
             if (actorMovieSources.isEmpty)
-              _ActorMovieSourcesWarning(
-                message: _l10n.metadataActorMovieSourcesEmptyWarning,
+              Container(
+                key: const Key('metadata-actor-movie-sources-warning'),
+                width: double.infinity,
+                padding: EdgeInsets.all(spacing.md),
+                decoration: BoxDecoration(
+                  color: context.appColors.warningSurface,
+                  borderRadius: context.appRadius.mdBorder,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: context.appComponentTokens.iconSizeMd,
+                      color: context.appTextPalette.warning,
+                    ),
+                    SizedBox(width: spacing.sm),
+                    Expanded(
+                      child: Text(
+                        _l10n.metadataActorMovieSourcesEmptyWarning,
+                        style: context.appText.captionWarning,
+                      ),
+                    ),
+                  ],
+                ),
               )
             else
               for (
@@ -297,121 +336,42 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                 index++
               ) ...[
                 if (index > 0) SizedBox(height: spacing.sm),
-                _ActorMovieSourceRow(source: actorMovieSources[index]),
+                _MetadataSourceTile(
+                  key: Key(
+                    'metadata-actor-movie-source-${actorMovieSources[index].pluginId}',
+                  ),
+                  leading: Icon(
+                    Icons.movie_outlined,
+                    size: context.appComponentTokens.iconSizeMd,
+                    color: context.appTextPalette.secondary,
+                  ),
+                  displayName: actorMovieSources[index].displayName,
+                ),
               ],
           ],
         ),
       ),
     );
   }
-
-  void _handleBindingsDirtyChanged(bool dirty) {
-    if (_bindingsDirty == dirty) {
-      return;
-    }
-    _bindingsDirty = dirty;
-    widget.onDirtyChanged?.call(_dirty);
-  }
 }
 
-class _ActorMovieSourcesWarning extends StatelessWidget {
-  const _ActorMovieSourcesWarning({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    return Container(
-      key: const Key('metadata-actor-movie-sources-warning'),
-      width: double.infinity,
-      padding: EdgeInsets.all(spacing.md),
-      decoration: BoxDecoration(
-        color: context.appColors.warningSurface,
-        borderRadius: context.appRadius.mdBorder,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.warning_amber_rounded,
-            size: context.appComponentTokens.iconSizeMd,
-            color: context.appTextPalette.warning,
-          ),
-          SizedBox(width: spacing.sm),
-          Expanded(child: Text(message, style: context.appText.captionWarning)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActorMovieSourceRow extends StatelessWidget {
-  const _ActorMovieSourceRow({required this.source});
-
-  final MetadataSourceDto source;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final colors = context.appColors;
-    return Container(
-      key: Key('metadata-actor-movie-source-${source.pluginId}'),
-      padding: EdgeInsets.symmetric(
-        horizontal: spacing.md,
-        vertical: spacing.sm,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surfaceMuted,
-        borderRadius: context.appRadius.mdBorder,
-        border: Border.all(color: colors.borderSubtle),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.movie_outlined,
-            size: context.appComponentTokens.iconSizeMd,
-            color: context.appTextPalette.secondary,
-          ),
-          SizedBox(width: spacing.sm),
-          Expanded(
-            child: Text(
-              source.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.appText.bodyMid,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MetadataSourceOrderRow extends StatelessWidget {
-  const _MetadataSourceOrderRow({
-    required this.index,
-    required this.source,
-    required this.canMoveUp,
-    required this.canMoveDown,
-    required this.onMoveUp,
-    required this.onMoveDown,
+class _MetadataSourceTile extends StatelessWidget {
+  const _MetadataSourceTile({
+    super.key,
+    required this.leading,
+    required this.displayName,
+    this.trailing,
   });
 
-  final int index;
-  final MetadataSourceDto source;
-  final bool canMoveUp;
-  final bool canMoveDown;
-  final VoidCallback onMoveUp;
-  final VoidCallback onMoveDown;
+  final Widget leading;
+  final String displayName;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final colors = context.appColors;
     final spacing = context.appSpacing;
     return Container(
-      key: Key('metadata-source-row-${source.pluginId}'),
       padding: EdgeInsets.symmetric(
         horizontal: spacing.md,
         vertical: spacing.sm,
@@ -423,35 +383,17 @@ class _MetadataSourceOrderRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SizedBox(
-            width: spacing.xl,
-            child: Text(
-              '${index + 1}',
-              textAlign: TextAlign.center,
-              style: context.appText.captionStrong,
-            ),
-          ),
+          leading,
           SizedBox(width: spacing.sm),
           Expanded(
             child: Text(
-              source.displayName,
+              displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.appText.bodyMid,
             ),
           ),
-          AppIconButton(
-            key: Key('metadata-source-up-${source.pluginId}'),
-            icon: const Icon(Icons.keyboard_arrow_up_rounded),
-            tooltip: l10n.metadataSourcesMoveUp,
-            onPressed: canMoveUp ? onMoveUp : null,
-          ),
-          AppIconButton(
-            key: Key('metadata-source-down-${source.pluginId}'),
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-            tooltip: l10n.metadataSourcesMoveDown,
-            onPressed: canMoveDown ? onMoveDown : null,
-          ),
+          ?trailing,
         ],
       ),
     );

@@ -3,8 +3,8 @@ import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/media/media_action_preview_header.dart';
-import 'package:sakuramedia/widgets/domain/media/preview/media_preview_action_grid.dart';
+import 'package:sakuramedia/features/media/widgets/media_action_preview_header.dart';
+import 'package:sakuramedia/features/media/widgets/media_preview_action_grid.dart';
 
 /// 切片操作面板：封面预览 + 标题/元信息 + 横向操作格。
 ///

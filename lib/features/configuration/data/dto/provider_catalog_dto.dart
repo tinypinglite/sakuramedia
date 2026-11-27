@@ -334,3 +334,12 @@ List<T> _requiredObjectList<T>(
   }
   return List<T>.unmodifiable(result);
 }
+
+extension MediaProviderListLookup on List<MediaProviderDto> {
+  MediaProviderDto? findByKey(String providerKey) {
+    for (final provider in this) {
+      if (provider.providerKey == providerKey) return provider;
+    }
+    return null;
+  }
+}

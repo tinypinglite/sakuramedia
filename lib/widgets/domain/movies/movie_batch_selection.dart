@@ -9,7 +9,7 @@ import 'package:sakuramedia/features/playlists/providers/playlist_mutation_event
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
 import 'package:sakuramedia/features/shared/data/batch_limits.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
+import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

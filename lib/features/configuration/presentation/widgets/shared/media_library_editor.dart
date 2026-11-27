@@ -88,7 +88,7 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
   bool get _webLoginSupported => defaultTargetPlatform != TargetPlatform.linux;
 
   MediaProviderDto? get _selectedProvider =>
-      _findProvider(widget.providers, _selectedProviderKey ?? '');
+      widget.providers.findByKey(_selectedProviderKey ?? '');
 
   ProviderLoginDto? get _libraryLogin => _selectedProvider?.libraryLogin;
 
@@ -145,7 +145,7 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
     }
     _providerConfigController.dispose();
     _clearLoginSession();
-    final provider = _findProvider(widget.providers, providerKey);
+    final provider = widget.providers.findByKey(providerKey);
     setState(() {
       _selectedProviderKey = providerKey;
       _providerConfigController = ProviderConfigFormController(
@@ -353,14 +353,4 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
       ],
     );
   }
-}
-
-MediaProviderDto? _findProvider(
-  List<MediaProviderDto> providers,
-  String providerKey,
-) {
-  for (final provider in providers) {
-    if (provider.providerKey == providerKey) return provider;
-  }
-  return null;
 }

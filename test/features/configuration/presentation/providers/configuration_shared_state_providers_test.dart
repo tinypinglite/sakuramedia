@@ -16,7 +16,7 @@ import 'package:sakuramedia/features/configuration/presentation/providers/downlo
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_libraries_provider.dart';
-import 'package:sakuramedia/features/media/presentation/providers/media_libraries_provider.dart'
+import 'package:sakuramedia/features/media/providers/media_libraries_provider.dart'
     as media;
 
 void main() {

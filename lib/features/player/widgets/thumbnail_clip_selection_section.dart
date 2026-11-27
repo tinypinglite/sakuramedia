@@ -6,7 +6,7 @@ import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
 import 'package:sakuramedia/features/clips/widgets/clip_selection_status_bar.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_media_thumbnail_grid.dart';
+import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 
 typedef ThumbnailSectionToolbarBuilder =
     Widget Function(BuildContext context, int columns, double width);

@@ -72,7 +72,6 @@ bool _isImmersiveMediaFile(String path) {
   final normalizedPath = path.replaceAll('\\', '/');
   const allowedPrefixes = <String>[
     'lib/widgets/base/media/',
-    'lib/widgets/domain/media/',
     'lib/features/player/',
   ];
   const allowedFiles = <String>{
@@ -80,6 +79,7 @@ bool _isImmersiveMediaFile(String path) {
     'lib/widgets/base/interaction/selection/selection_check_badge.dart',
     'lib/features/image_search/presentation/widgets/image_search_result_card.dart',
     'lib/features/movies/presentation/widgets/detail/movie_detail_hero_card.dart',
+    'lib/features/media/widgets/media_preview_stage.dart',
     'lib/features/movies/presentation/widgets/detail/movie_media_point_gallery.dart',
   };
   if (allowedFiles.contains(normalizedPath)) {

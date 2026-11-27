@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/image_file_extension.dart';
 import 'package:sakuramedia/features/image_search/data/image_search_result_item_dto.dart';
 import 'package:sakuramedia/features/image_search/presentation/widgets/image_search_result_card.dart';
-import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
+import 'package:sakuramedia/features/media/widgets/media_preview_dialog.dart';
 
 /// 图搜结果到通用媒体预览的字段映射。
 class ImageSearchResultPreviewDialog extends StatelessWidget {

@@ -19,7 +19,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_filter_sections.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_sort_menu_button.dart';
-import 'package:sakuramedia/widgets/domain/tags/media_tag_filter_section.dart';
+import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 
 /// 影片库双端共享列表页：按 [mobile] 切换桌面玻璃浮层与移动底部抽屉筛选。
 class MoviesPage extends ConsumerStatefulWidget {

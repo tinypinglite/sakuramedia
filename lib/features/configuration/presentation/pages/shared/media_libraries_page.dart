@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
@@ -9,13 +9,11 @@ import 'package:sakuramedia/features/configuration/data/dto/provider_catalog_dto
 import 'package:sakuramedia/features/configuration/presentation/configuration_placeholders.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_provider_catalog_provider.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_config_list_body.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_entity_list_card.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/config_delete_helpers.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/media_library_editor.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
@@ -24,7 +22,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
 /// 媒体库设置页：桌面分类页与移动子页共用同一份数据、动作和编辑器。
@@ -166,6 +163,45 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     }
   }
 
+  Widget? _buildCatalogStatusNotice(
+    BuildContext context,
+    AsyncValue<List<MediaProviderDto>> catalog, {
+    required double bottomSpacing,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final (IconData icon, String description)? notice;
+    if (catalog.hasError) {
+      notice = (
+        Icons.warning_amber_rounded,
+        l10n.mediaLibraryProviderCatalogUnavailable,
+      );
+    } else if (catalog.hasValue && catalog.value!.isEmpty) {
+      notice = (
+        Icons.extension_off_outlined,
+        l10n.mediaLibraryNoProviderInstalled,
+      );
+    } else {
+      notice = null;
+    }
+    if (notice == null) return null;
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomSpacing),
+      child: AppNoticeCard(leadingIcon: notice.$1, description: notice.$2),
+    );
+  }
+
+  String _providerLabel(
+    AppLocalizations l10n,
+    MediaLibraryDto library,
+    MediaProviderDto? provider, {
+    required bool catalogReady,
+  }) {
+    return provider?.displayName ??
+        (catalogReady
+            ? l10n.mediaLibraryProviderUnavailable(library.providerKey)
+            : library.providerKey);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return const SizedBox.shrink();
@@ -189,10 +225,9 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
       );
     } else {
       final catalog = ref.watch(mediaProviderCatalogProvider);
-      final isLoading = libraries.value == null;
       final display = libraries.value ?? mediaLibraryPlaceholders();
       content = AppSkeletonizer(
-        enabled: isLoading,
+        enabled: libraries.value == null,
         child: _buildDesktopLoaded(context, display, catalog),
       );
     }
@@ -207,6 +242,12 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final providers = catalog.value ?? const <MediaProviderDto>[];
+    final catalogNotice = _buildCatalogStatusNotice(
+      context,
+      catalog,
+      bottomSpacing: spacing.lg,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -216,18 +257,7 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
           description: l10n.mediaLibraryStorageDescriptionDesktop,
         ),
         SizedBox(height: spacing.lg),
-        if (catalog.hasError)
-          AppNoticeCard(
-            leadingIcon: Icons.warning_amber_rounded,
-            description: l10n.mediaLibraryProviderCatalogUnavailable,
-          ),
-        if (catalog.hasError) SizedBox(height: spacing.lg),
-        if (catalog.hasValue && providers.isEmpty)
-          AppNoticeCard(
-            leadingIcon: Icons.extension_off_outlined,
-            description: l10n.mediaLibraryNoProviderInstalled,
-          ),
-        if (catalog.hasValue && providers.isEmpty) SizedBox(height: spacing.lg),
+        ?catalogNotice,
         if (libraries.isEmpty)
           AppEmptyState(
             key: const Key('media-libraries-empty-state'),
@@ -267,26 +297,28 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     required bool catalogReady,
   }) {
     final l10n = AppLocalizations.of(context);
-    final provider = _findProvider(providers, library.providerKey);
+    final provider = providers.findByKey(library.providerKey);
     final unavailable = catalogReady && provider == null;
     return AppSettingCell(
       key: Key('media-library-card-${library.id}'),
       icon: Icons.folder_open_outlined,
       title: library.name,
-      subtitle:
-          provider?.displayName ??
-          (catalogReady
-              ? l10n.mediaLibraryProviderUnavailable(library.providerKey)
-              : library.providerKey),
+      subtitle: _providerLabel(
+        l10n,
+        library,
+        provider,
+        catalogReady: catalogReady,
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (unavailable)
+          if (unavailable) ...[
             Text(
               l10n.mediaLibraryUnavailable,
               style: context.appText.captionError,
             ),
-          if (unavailable) SizedBox(width: context.appSpacing.sm),
+            SizedBox(width: context.appSpacing.sm),
+          ],
           Text('ID ${library.id}', style: context.appText.captionMuted),
           SizedBox(width: context.appSpacing.sm),
           AppSettingInlineActions(
@@ -302,148 +334,81 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
 
   Widget _buildMobile(BuildContext context) {
     final spacing = context.appSpacing;
-    final colors = context.appColors;
     final l10n = AppLocalizations.of(context);
     final libraries = ref.watch(mediaLibrariesProvider);
     final catalog = ref.watch(mediaProviderCatalogProvider);
+    final providers = catalog.value ?? const <MediaProviderDto>[];
+    final catalogNotice = _buildCatalogStatusNotice(
+      context,
+      catalog,
+      bottomSpacing: spacing.md,
+    );
+
     return ColoredBox(
       key: const Key('mobile-settings-media-libraries'),
-      color: colors.surfaceCard,
+      color: context.appColors.surfaceCard,
       child: Column(
         children: [
           Expanded(
-            child: AppAdaptiveRefreshScrollView(
+            child: MobileConfigRefreshBody(
               onRefresh: _refreshMobile,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: <Widget>[
-                SliverPadding(
-                  padding: EdgeInsets.only(top: spacing.md, bottom: spacing.lg),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        AppNoticeCard(
-                          key: const Key('mobile-media-libraries-notice-card'),
-                          leadingIcon: Icons.folder_open_outlined,
-                          title: l10n.mediaLibraryStorageTitle,
-                          description:
-                              l10n.mediaLibraryStorageDescriptionMobile,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppNoticeCard(
+                    key: const Key('mobile-media-libraries-notice-card'),
+                    leadingIcon: Icons.folder_open_outlined,
+                    title: l10n.mediaLibraryStorageTitle,
+                    description: l10n.mediaLibraryStorageDescriptionMobile,
+                  ),
+                  SizedBox(height: spacing.md),
+                  ?catalogNotice,
+                  MobileConfigListBody<MediaLibraryDto>(
+                    loading: libraries.isLoading && libraries.value == null,
+                    error: libraries.error,
+                    items: libraries.value ?? const <MediaLibraryDto>[],
+                    loadingBuilder: (_) =>
+                        MobileConfigSkeletonList<MediaLibraryDto>(
+                          items: mediaLibraryPlaceholders(count: 3),
+                          itemBuilder: (context, library) =>
+                              _buildMobileLibraryCard(
+                                context,
+                                library,
+                                const <MediaProviderDto>[],
+                                catalogReady: false,
+                              ),
                         ),
-                        SizedBox(height: spacing.md),
-                        _buildMobileCatalogNotice(context, catalog),
-                        _buildMobileContent(context, libraries, catalog),
-                      ],
+                    errorTitle: l10n.mediaLibraryLoadFailedTitle,
+                    errorMessage: libraries.hasError
+                        ? apiErrorMessage(
+                            libraries.error!,
+                            fallback: l10n.mediaLibraryLoadFailedFallback,
+                            l10n: l10n,
+                          )
+                        : '',
+                    emptyMessage: l10n.mediaLibraryEmpty,
+                    onRetry: () =>
+                        ref.read(mediaLibrariesProvider.notifier).reload(),
+                    emptyKey: const Key('mobile-media-libraries-empty-state'),
+                    errorKey: const Key('mobile-media-libraries-error-state'),
+                    retryKey: const Key('mobile-media-libraries-retry-button'),
+                    cardBuilder: (context, library) => _buildMobileLibraryCard(
+                      context,
+                      library,
+                      providers,
+                      catalogReady: catalog.hasValue,
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
-            padding: EdgeInsets.all(spacing.md),
-            decoration: BoxDecoration(
-              color: colors.surfaceCard,
-              border: Border(top: BorderSide(color: colors.divider)),
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                key: const Key('mobile-media-libraries-create-button'),
-                label: l10n.mediaLibraryAdd,
-                variant: AppButtonVariant.primary,
-                icon: const Icon(Icons.add_rounded),
-                onPressed: _createLibrary,
+                ],
               ),
             ),
           ),
+          MobileConfigBottomAction(
+            buttonKey: const Key('mobile-media-libraries-create-button'),
+            label: l10n.mediaLibraryAdd,
+            onPressed: _createLibrary,
+          ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildMobileCatalogNotice(
-    BuildContext context,
-    AsyncValue<List<MediaProviderDto>> catalog,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    if (catalog.hasError) {
-      return Padding(
-        padding: EdgeInsets.only(bottom: context.appSpacing.md),
-        child: AppNoticeCard(
-          leadingIcon: Icons.warning_amber_rounded,
-          description: l10n.mediaLibraryProviderCatalogUnavailable,
-        ),
-      );
-    }
-    if (catalog.hasValue && catalog.value!.isEmpty) {
-      return Padding(
-        padding: EdgeInsets.only(bottom: context.appSpacing.md),
-        child: AppNoticeCard(
-          leadingIcon: Icons.extension_off_outlined,
-          description: l10n.mediaLibraryNoProviderInstalled,
-        ),
-      );
-    }
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildMobileContent(
-    BuildContext context,
-    AsyncValue<List<MediaLibraryDto>> async,
-    AsyncValue<List<MediaProviderDto>> catalog,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    final libraries = async.value ?? const <MediaLibraryDto>[];
-    final providers = catalog.value ?? const <MediaProviderDto>[];
-    return MobileConfigListBody<MediaLibraryDto>(
-      loading: async.isLoading && async.value == null,
-      error: async.error,
-      items: libraries,
-      loadingBuilder: _buildMobileLoading,
-      errorTitle: l10n.mediaLibraryLoadFailedTitle,
-      errorMessage: async.hasError
-          ? apiErrorMessage(
-              async.error!,
-              fallback: l10n.mediaLibraryLoadFailedFallback,
-              l10n: l10n,
-            )
-          : '',
-      emptyMessage: l10n.mediaLibraryEmpty,
-      onRetry: () => ref.read(mediaLibrariesProvider.notifier).reload(),
-      emptyKey: const Key('mobile-media-libraries-empty-state'),
-      errorKey: const Key('mobile-media-libraries-error-state'),
-      retryKey: const Key('mobile-media-libraries-retry-button'),
-      cardBuilder: (context, library) => _buildMobileLibraryCard(
-        context,
-        library,
-        providers,
-        catalogReady: catalog.hasValue,
-      ),
-    );
-  }
-
-  Widget _buildMobileLoading(BuildContext context) {
-    final libraries = mediaLibraryPlaceholders(count: 3);
-    return AppSkeletonizer(
-      enabled: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: libraries
-            .expand(
-              (library) => <Widget>[
-                _buildMobileLibraryCard(
-                  context,
-                  library,
-                  const <MediaProviderDto>[],
-                  catalogReady: false,
-                ),
-                if (library != libraries.last)
-                  SizedBox(height: context.appSpacing.sm),
-              ],
-            )
-            .toList(growable: false),
       ),
     );
   }
@@ -458,7 +423,7 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     final colors = context.appColors;
     final componentTokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
-    final provider = _findProvider(providers, library.providerKey);
+    final provider = providers.findByKey(library.providerKey);
     final unavailable = catalogReady && provider == null;
     final avatarSide = componentTokens.iconSizeXl + spacing.md;
     return MobileEntityListCard(
@@ -481,10 +446,7 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
       body: [
         SizedBox(height: spacing.xs),
         Text(
-          provider?.displayName ??
-              (catalogReady
-                  ? l10n.mediaLibraryProviderUnavailable(library.providerKey)
-                  : library.providerKey),
+          _providerLabel(l10n, library, provider, catalogReady: catalogReady),
           style: unavailable
               ? context.appText.captionError
               : context.appText.caption,
@@ -510,16 +472,6 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
       ),
     );
   }
-}
-
-MediaProviderDto? _findProvider(
-  List<MediaProviderDto> providers,
-  String providerKey,
-) {
-  for (final provider in providers) {
-    if (provider.providerKey == providerKey) return provider;
-  }
-  return null;
 }
 
 enum _MediaLibraryAction { edit, delete }

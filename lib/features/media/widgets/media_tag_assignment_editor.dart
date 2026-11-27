@@ -1,0 +1,323 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/features/media/data/media_tag_dto.dart';
+import 'package:sakuramedia/features/media/providers/media_tags_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
+
+Future<MediaTagAssignmentDto?> showMediaTagAssignmentEditor(
+  BuildContext context, {
+  required int mediaId,
+  required bool mobile,
+}) {
+  return showAppAdaptiveModal<MediaTagAssignmentDto>(
+    context: context,
+    variant: mobile
+        ? AppAdaptiveModalVariant.drawer
+        : AppAdaptiveModalVariant.dialog,
+    dialogKey: const Key('media-tag-assignment-dialog'),
+    drawerKey: const Key('media-tag-assignment-drawer'),
+    desktopConstraints: const BoxConstraints(maxWidth: 680, maxHeight: 720),
+    mobileHeightFactor: 0.86,
+    builder: (_) => _MediaTagAssignmentEditor(mediaId: mediaId, mobile: mobile),
+  );
+}
+
+class _MediaTagAssignmentEditor extends ConsumerStatefulWidget {
+  const _MediaTagAssignmentEditor({
+    required this.mediaId,
+    required this.mobile,
+  });
+
+  final int mediaId;
+  final bool mobile;
+
+  @override
+  ConsumerState<_MediaTagAssignmentEditor> createState() =>
+      _MediaTagAssignmentEditorState();
+}
+
+class _MediaTagAssignmentEditorState
+    extends ConsumerState<_MediaTagAssignmentEditor> {
+  MediaTagAssignmentDto? _assignment;
+  String? _loadError;
+  bool _isLoading = true;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final assignment = await ref
+          .read(mediaTagsApiProvider)
+          .getAssignment(widget.mediaId);
+      if (!mounted) return;
+      setState(() {
+        _assignment = assignment;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      setState(() {
+        _isLoading = false;
+        _loadError = apiErrorMessage(
+          error,
+          fallback: l10n.mediaTagsAssignmentLoadFailed,
+          l10n: l10n,
+        );
+      });
+    }
+  }
+
+  void _toggleTag(int tagId) {
+    final assignment = _assignment;
+    if (assignment == null) return;
+    final next = assignment.tags.map((tag) => tag.id).toList();
+    if (!next.remove(tagId)) next.add(tagId);
+    final tagsById = <int, MediaTagDto>{
+      for (final tag
+          in ref.read(mediaTagsProvider).value ?? const <MediaTagDto>[])
+        tag.id: tag,
+    };
+    setState(() {
+      _assignment = MediaTagAssignmentDto(
+        mediaId: assignment.mediaId,
+        tags: <MediaTagRefDto>[
+          for (final id in next)
+            if (tagsById[id] case final tag?) tag.ref,
+        ],
+        isManuallyManaged: assignment.isManuallyManaged,
+      );
+    });
+  }
+
+  Future<void> _save() async {
+    final assignment = _assignment;
+    if (assignment == null || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final saved = await ref
+          .read(mediaTagsApiProvider)
+          .setAssignment(
+            mediaId: widget.mediaId,
+            tagIds: assignment.tags.map((tag) => tag.id).toList(),
+          );
+      if (!mounted) return;
+      _finish(saved);
+    } catch (error) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      showToast(
+        apiErrorMessage(
+          error,
+          fallback: l10n.mediaTagsAssignmentSaveFailed,
+          l10n: l10n,
+        ),
+        tone: AppToastTone.error,
+      );
+      setState(() => _isSubmitting = false);
+    }
+  }
+
+  Future<void> _resetToAuto() async {
+    if (_isSubmitting) return;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.mediaTagsAssignmentResetTitle,
+      message: l10n.mediaTagsAssignmentResetMessage,
+      confirmLabel: l10n.mediaTagsAssignmentResetAuto,
+      dialogKey: const Key('media-tag-assignment-reset-dialog'),
+      confirmKey: const Key('media-tag-assignment-reset-confirm'),
+      cancelKey: const Key('media-tag-assignment-reset-cancel'),
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final reset = await ref
+          .read(mediaTagsApiProvider)
+          .resetAssignmentToAuto(widget.mediaId);
+      if (!mounted) return;
+      _finish(reset);
+    } catch (error) {
+      if (!mounted) return;
+      showToast(
+        apiErrorMessage(
+          error,
+          fallback: l10n.mediaTagsAssignmentResetFailed,
+          l10n: l10n,
+        ),
+        tone: AppToastTone.error,
+      );
+      setState(() => _isSubmitting = false);
+    }
+  }
+
+  void _finish(MediaTagAssignmentDto assignment) {
+    ref.invalidate(mediaTagsProvider);
+    ref
+        .read(mediaTagAssignmentEventsProvider.notifier)
+        .reportChange(const MediaTagAssignmentChange());
+    Navigator.of(context).pop(assignment);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final tagsAsync = ref.watch(mediaTagsProvider);
+    final assignment = _assignment;
+    final tags = tagsAsync.value ?? const <MediaTagDto>[];
+    final disabledTagIds = {
+      for (final tag in tags)
+        if (!tag.enabled) tag.id,
+    };
+
+    return Column(
+      key: const Key('media-tag-assignment-editor'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.mediaTagsAssignmentTitle, style: context.appText.title),
+        SizedBox(height: spacing.xs),
+        Text(
+          l10n.mediaTagsAssignmentDescription,
+          style: context.appText.caption,
+        ),
+        SizedBox(height: spacing.md),
+        if (_isLoading)
+          const Expanded(
+            child: Center(child: CircularProgressIndicator.adaptive()),
+          )
+        else if (_loadError != null)
+          Expanded(
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    _loadError!,
+                    textAlign: TextAlign.center,
+                    style: context.appText.captionError,
+                  ),
+                  SizedBox(height: spacing.md),
+                  AppButton(
+                    key: const Key('media-tag-assignment-retry'),
+                    label: l10n.commonRetry,
+                    onPressed: _load,
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (assignment != null) ...[
+          Row(
+            children: [
+              AppBadge(
+                label: assignment.isManuallyManaged
+                    ? l10n.mediaTagsAssignmentManualBadge
+                    : l10n.mediaTagsAssignmentAutoBadge,
+                tone: assignment.isManuallyManaged
+                    ? AppBadgeTone.primary
+                    : AppBadgeTone.neutral,
+              ),
+              const Spacer(),
+              if (assignment.isManuallyManaged)
+                AppTextButton(
+                  key: const Key('media-tag-assignment-reset-auto'),
+                  label: l10n.mediaTagsAssignmentResetAuto,
+                  size: AppTextButtonSize.xSmall,
+                  onPressed: _isSubmitting ? null : _resetToAuto,
+                ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          Expanded(
+            child: tagsAsync.isLoading && tagsAsync.value == null
+                ? const Center(child: CircularProgressIndicator.adaptive())
+                : tagsAsync.hasError && tagsAsync.value == null
+                ? Center(
+                    child: AppButton(
+                      key: const Key('media-tag-assignment-tags-retry'),
+                      label: l10n.commonRetry,
+                      onPressed: () =>
+                          ref.read(mediaTagsProvider.notifier).reload(),
+                    ),
+                  )
+                : tags.isEmpty
+                ? Center(
+                    child: Text(
+                      l10n.mediaTagsAssignmentEmpty,
+                      style: context.appText.captionMuted,
+                    ),
+                  )
+                : SingleChildScrollView(
+                    child: Wrap(
+                      spacing: spacing.sm,
+                      runSpacing: spacing.sm,
+                      children: [
+                        for (final tag in tags)
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AppTextButton(
+                                key: Key('media-tag-assignment-tag-${tag.id}'),
+                                label: tag.name,
+                                size: AppTextButtonSize.xSmall,
+                                isSelected: assignment.tags.any(
+                                  (selected) => selected.id == tag.id,
+                                ),
+                                onPressed: () => _toggleTag(tag.id),
+                              ),
+                              if (!tag.enabled)
+                                Text(
+                                  l10n.mediaTagsDisabledBadge,
+                                  style: context.appText.micro,
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+          if (assignment.tags.any(
+            (tag) => disabledTagIds.contains(tag.id),
+          )) ...[
+            SizedBox(height: spacing.sm),
+            Text(
+              l10n.mediaTagsAssignmentDisabledHint,
+              style: context.appText.micro,
+            ),
+          ],
+          SizedBox(height: spacing.lg),
+          AppModalActionRow(
+            submitKey: const Key('media-tag-assignment-save'),
+            submitLabel: l10n.mediaTagsAssignmentSave,
+            showCancel: false,
+            equalWidth: widget.mobile,
+            isSubmitting: _isSubmitting,
+            onSubmit: _save,
+          ),
+        ],
+      ],
+    );
+  }
+}

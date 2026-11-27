@@ -6,7 +6,7 @@ import 'package:sakuramedia/core/format/file_size.dart';
 import 'package:sakuramedia/core/format/media_technical.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
-import 'package:sakuramedia/features/media/presentation/widgets/shared/media_tag_assignment_editor.dart';
+import 'package:sakuramedia/features/media/widgets/media_tag_assignment_editor.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_detail_action_menu.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_plot_image_actions.dart';
@@ -24,7 +24,7 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
+import 'package:sakuramedia/features/media/widgets/media_preview_dialog.dart';
 
 /// 影片详情页「媒体源」区块：直连详情交互 Provider，切换版本、编标签、删媒体、
 /// 预览与右键操作标记点均自包含完成，不再层层回传回调。

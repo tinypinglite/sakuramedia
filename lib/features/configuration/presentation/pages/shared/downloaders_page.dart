@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/configuration/data/dto/download_client_dto.dart';
 import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
@@ -9,29 +9,25 @@ import 'package:sakuramedia/features/configuration/presentation/configuration_pl
 import 'package:sakuramedia/features/configuration/presentation/providers/download_clients_provider.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_provider_catalog_provider.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_config_empty_card.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_config_onboarding_card.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_entity_list_card.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/mobile/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/config_delete_helpers.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/download_client_editor.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_info_pill.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 import 'package:sakuramedia/widgets/base/layout/keep_alive_page.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
+
+typedef _DownloaderLabels = ({String providerName, String libraryName});
 
 /// 下载器设置页：桌面分类页与移动子页共用数据、动作和编辑器。
 class DownloadersPage extends ConsumerStatefulWidget {
@@ -60,43 +56,26 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
     super.dispose();
   }
 
-  Future<void> _refresh() async {
-    try {
-      await Future.wait<void>([
-        ref.read(downloadClientsProvider.notifier).reload(),
-        ref.read(mediaLibrariesProvider.notifier).reload(),
-        ref.read(mediaProviderCatalogProvider.notifier).reload(),
-      ]);
-    } catch (error) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context);
-      showToast(
-        apiErrorMessage(
-          error,
-          fallback: l10n.downloaderLoadFailedFallback,
-          l10n: l10n,
-        ),
-        tone: AppToastTone.error,
-      );
-    }
+  Future<void> _refresh() {
+    return Future.wait<void>([
+      ref.read(downloadClientsProvider.notifier).reload(),
+      ref.read(mediaLibrariesProvider.notifier).reload(),
+      ref.read(mediaProviderCatalogProvider.notifier).reload(),
+    ]);
   }
 
-  Future<void> _createClient(_DownloadersData data) {
+  Future<void> _openEditor(
+    _DownloadersData data, {
+    DownloadClientDto? initialClient,
+  }) {
     return showDownloadClientEditor(
       context,
       mobile: widget.mobile,
-      libraries: data.downloadableLibraries,
+      libraries: initialClient == null
+          ? data.downloadableLibraries
+          : data.librariesForEdit(initialClient),
       providers: data.providers,
-    );
-  }
-
-  Future<void> _editClient(DownloadClientDto client, _DownloadersData data) {
-    return showDownloadClientEditor(
-      context,
-      mobile: widget.mobile,
-      libraries: data.librariesForEdit(client),
-      providers: data.providers,
-      initialClient: client,
+      initialClient: initialClient,
     );
   }
 
@@ -123,25 +102,22 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
     final clientsAsync = ref.watch(downloadClientsProvider);
     final librariesAsync = ref.watch(mediaLibrariesProvider);
     final providersAsync = ref.watch(mediaProviderCatalogProvider);
-    final clients =
-        clientsAsync.value ??
-        (withPlaceholders
-            ? downloadClientPlaceholders()
-            : const <DownloadClientDto>[]);
-    final libraries =
-        librariesAsync.value ??
-        (withPlaceholders
-            ? mediaLibraryPlaceholders()
-            : const <MediaLibraryDto>[]);
-    final providers =
-        providersAsync.value ??
-        (withPlaceholders
-            ? mediaProviderPlaceholders()
-            : const <MediaProviderDto>[]);
     return _DownloadersData(
-      clients: clients,
-      libraries: libraries,
-      providers: providers,
+      clients:
+          clientsAsync.value ??
+          (withPlaceholders
+              ? downloadClientPlaceholders()
+              : const <DownloadClientDto>[]),
+      libraries:
+          librariesAsync.value ??
+          (withPlaceholders
+              ? mediaLibraryPlaceholders()
+              : const <MediaLibraryDto>[]),
+      providers:
+          providersAsync.value ??
+          (withPlaceholders
+              ? mediaProviderPlaceholders()
+              : const <MediaProviderDto>[]),
       loading:
           (clientsAsync.isLoading && clientsAsync.value == null) ||
           (librariesAsync.isLoading && librariesAsync.value == null) ||
@@ -160,25 +136,21 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
   Widget _buildDesktop(BuildContext context) {
     final data = _readData(withPlaceholders: true);
     final l10n = AppLocalizations.of(context);
-    if (!data.loading && data.error != null) {
-      return AppPageRefreshScope(
-        onRefresh: _refresh,
-        child: AppSectionError(
-          key: const Key('downloaders-error-state'),
-          title: l10n.downloaderConfigLoadFailed,
-          message: apiErrorMessage(
-            data.error!,
-            fallback: l10n.downloaderConfigLoadFailedFallback,
-            l10n: l10n,
-          ),
-          onRetry: _refresh,
-        ),
-      );
-    }
     final spacing = context.appSpacing;
-    return AppPageRefreshScope(
-      onRefresh: _refresh,
-      child: AppSkeletonizer(
+    final Widget child;
+    if (!data.loading && data.error != null) {
+      child = AppSectionError(
+        key: const Key('downloaders-error-state'),
+        title: l10n.downloaderConfigLoadFailed,
+        message: apiErrorMessage(
+          data.error!,
+          fallback: l10n.downloaderConfigLoadFailedFallback,
+          l10n: l10n,
+        ),
+        onRetry: _refresh,
+      );
+    } else {
+      child = AppSkeletonizer(
         enabled: data.loading,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +185,7 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
                     _DesktopDownloaderCard(
                       client: client,
                       labels: data.labels(client, l10n),
-                      onEdit: () => _editClient(client, data),
+                      onEdit: () => _openEditor(data, initialClient: client),
                       onDelete: () => _deleteClient(client),
                     ),
                 ],
@@ -227,28 +199,28 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
                   enabled: data.downloadableLibraries.isNotEmpty,
                   onTap: data.downloadableLibraries.isEmpty
                       ? null
-                      : () => _createClient(data),
+                      : () => _openEditor(data),
                 ),
               ],
             ),
           ],
         ),
-      ),
-    );
+      );
+    }
+    return AppPageRefreshScope(onRefresh: _refresh, child: child);
   }
 
   Widget _buildMobile(BuildContext context) {
     final spacing = context.appSpacing;
-    final colors = context.appColors;
     final l10n = AppLocalizations.of(context);
     final data = _readData();
     return ColoredBox(
       key: const Key('mobile-settings-downloaders'),
-      color: colors.surfaceCard,
+      color: context.appColors.surfaceCard,
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.sm),
+            padding: EdgeInsets.symmetric(vertical: spacing.sm),
             child: Align(
               alignment: Alignment.centerLeft,
               child: AppTabBar(
@@ -276,23 +248,16 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
               ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.all(spacing.md),
-            child: SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                key: const Key('mobile-downloaders-create-button'),
-                label: l10n.downloaderAdd,
-                variant: AppButtonVariant.primary,
-                icon: const Icon(Icons.add_rounded),
-                onPressed:
-                    data.loading ||
-                        data.error != null ||
-                        data.downloadableLibraries.isEmpty
-                    ? null
-                    : () => _createClient(data),
-              ),
-            ),
+          MobileConfigBottomAction(
+            buttonKey: const Key('mobile-downloaders-create-button'),
+            label: l10n.downloaderAdd,
+            showTopBorder: false,
+            onPressed:
+                data.loading ||
+                    data.error != null ||
+                    data.downloadableLibraries.isEmpty
+                ? null
+                : () => _openEditor(data),
           ),
         ],
       ),
@@ -305,139 +270,126 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
   ) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    return AppAdaptiveRefreshScrollView(
+    const emptyLabels = (providerName: '', libraryName: '');
+    return MobileConfigRefreshBody(
       onRefresh: _refresh,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.lg),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppNoticeCard(
-                  key: const Key('mobile-downloaders-overview-card'),
-                  title: l10n.downloaderOverviewTitle,
-                  description: l10n.downloaderOverviewDescription,
-                  stats: [
-                    AppNoticeStat(
-                      label: l10n.downloaderConfiguredCount,
-                      value: '${data.clients.length}',
-                      valueStyle: context.appText.title,
-                    ),
-                    AppNoticeStat(
-                      label: l10n.downloaderAvailableLibraries,
-                      value: '${data.downloadableLibraries.length}',
-                      valueStyle: context.appText.title,
-                    ),
-                  ],
-                ),
-                SizedBox(height: spacing.md),
-                if (data.providerCatalogUnavailable) ...[
-                  AppNoticeCard(
-                    key: const Key('mobile-downloaders-provider-catalog-error'),
-                    leadingIcon: Icons.warning_amber_rounded,
-                    description: l10n.downloaderProviderUnavailable,
-                  ),
-                  SizedBox(height: spacing.md),
-                ],
-                if (data.loading)
-                  _MobileDownloadersLoading()
-                else if (data.error != null)
-                  AppMobileSectionError(
-                    key: const Key('mobile-downloaders-error-state'),
-                    title: l10n.downloaderLoadFailedTitle,
-                    message: apiErrorMessage(
-                      data.error!,
-                      fallback: l10n.downloaderLoadFailedFallback,
-                      l10n: l10n,
-                    ),
-                    onRetry: _refresh,
-                    retryButtonKey: const Key(
-                      'mobile-downloaders-retry-button',
-                    ),
+      padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppNoticeCard(
+            key: const Key('mobile-downloaders-overview-card'),
+            title: l10n.downloaderOverviewTitle,
+            description: l10n.downloaderOverviewDescription,
+            stats: [
+              AppNoticeStat(
+                label: l10n.downloaderConfiguredCount,
+                value: '${data.clients.length}',
+                valueStyle: context.appText.title,
+              ),
+              AppNoticeStat(
+                label: l10n.downloaderAvailableLibraries,
+                value: '${data.downloadableLibraries.length}',
+                valueStyle: context.appText.title,
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.md),
+          if (data.providerCatalogUnavailable) ...[
+            AppNoticeCard(
+              key: const Key('mobile-downloaders-provider-catalog-error'),
+              leadingIcon: Icons.warning_amber_rounded,
+              description: l10n.downloaderProviderUnavailable,
+            ),
+            SizedBox(height: spacing.md),
+          ],
+          MobileConfigListBody<DownloadClientDto>(
+            loading: data.loading,
+            error: data.error,
+            items: data.clients,
+            loadingBuilder: (_) => MobileConfigSkeletonList<DownloadClientDto>(
+              items: downloadClientPlaceholders(count: 3),
+              itemBuilder: (_, client) => _MobileDownloaderCard(
+                client: client,
+                labels: emptyLabels,
+                onEdit: () {},
+                onDelete: () {},
+              ),
+            ),
+            errorTitle: l10n.downloaderLoadFailedTitle,
+            errorMessage: data.error != null
+                ? apiErrorMessage(
+                    data.error!,
+                    fallback: l10n.downloaderLoadFailedFallback,
+                    l10n: l10n,
                   )
-                else if (data.clients.isEmpty)
-                  MobileConfigEmptyCard(
-                    key: const Key('mobile-downloaders-empty-state'),
-                    message: l10n.downloaderEmpty,
-                  )
-                else
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (
-                        var index = 0;
-                        index < data.clients.length;
-                        index++
-                      ) ...[
-                        if (index > 0) SizedBox(height: spacing.sm),
-                        _MobileDownloaderCard(
-                          client: data.clients[index],
-                          labels: data.labels(data.clients[index], l10n),
-                          onEdit: () => _editClient(data.clients[index], data),
-                          onDelete: () => _deleteClient(data.clients[index]),
-                        ),
-                      ],
-                    ],
-                  ),
-              ],
+                : '',
+            emptyMessage: l10n.downloaderEmpty,
+            onRetry: _refresh,
+            emptyKey: const Key('mobile-downloaders-empty-state'),
+            errorKey: const Key('mobile-downloaders-error-state'),
+            retryKey: const Key('mobile-downloaders-retry-button'),
+            cardBuilder: (_, client) => _MobileDownloaderCard(
+              client: client,
+              labels: data.labels(client, l10n),
+              onEdit: () => _openEditor(data, initialClient: client),
+              onDelete: () => _deleteClient(client),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildMobileGuideTab(BuildContext context, _DownloadersData data) {
     final l10n = AppLocalizations.of(context);
-    final readyLibraries = data.downloadableLibraries.isNotEmpty;
-    return AppAdaptiveRefreshScrollView(
+    final spacing = context.appSpacing;
+    final steps = <(Key, String, String, String, bool, String, VoidCallback)>[
+      (
+        const Key('mobile-downloaders-guide-step-libraries'),
+        l10n.downloaderGuideLibrariesTitle,
+        l10n.downloaderGuideLibrariesDescription,
+        l10n.downloaderGuideLibrariesTip,
+        data.downloadableLibraries.isNotEmpty,
+        l10n.downloaderGuideGoToLibraries,
+        () => GoRouter.of(context).push(mobileSettingsMediaLibrariesPath),
+      ),
+      (
+        const Key('mobile-downloaders-guide-step-downloaders'),
+        l10n.downloaderGuideConfigureTitle,
+        l10n.downloaderGuideConfigureDescription,
+        l10n.downloaderGuideSensitiveHint,
+        data.clients.isNotEmpty,
+        l10n.downloaderGuideSwitchToDownloaders,
+        () => _tabController.animateTo(0),
+      ),
+    ];
+
+    return MobileConfigRefreshBody(
       onRefresh: _refresh,
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.all(context.appSpacing.md),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MobileConfigOnboardingCard(
-                  key: const Key('mobile-downloaders-guide-step-libraries'),
-                  title: l10n.downloaderGuideLibrariesTitle,
-                  description: l10n.downloaderGuideLibrariesDescription,
-                  tip: l10n.downloaderGuideLibrariesTip,
-                  badgeLabel: readyLibraries
-                      ? l10n.downloaderGuideConfigured
-                      : l10n.downloaderGuidePending,
-                  badgeTone: readyLibraries
-                      ? AppBadgeTone.success
-                      : AppBadgeTone.warning,
-                  actionLabel: l10n.downloaderGuideGoToLibraries,
-                  onActionTap: () => GoRouter.of(
-                    context,
-                  ).push(mobileSettingsMediaLibrariesPath),
-                ),
-                SizedBox(height: context.appSpacing.md),
-                MobileConfigOnboardingCard(
-                  key: const Key('mobile-downloaders-guide-step-downloaders'),
-                  title: l10n.downloaderGuideConfigureTitle,
-                  description: l10n.downloaderGuideConfigureDescription,
-                  tip: l10n.downloaderGuideSensitiveHint,
-                  badgeLabel: data.clients.isNotEmpty
-                      ? l10n.downloaderGuideConfigured
-                      : l10n.downloaderGuidePending,
-                  badgeTone: data.clients.isNotEmpty
-                      ? AppBadgeTone.success
-                      : AppBadgeTone.warning,
-                  actionLabel: l10n.downloaderGuideSwitchToDownloaders,
-                  onActionTap: () => _tabController.animateTo(0),
-                ),
-              ],
+      padding: EdgeInsets.all(spacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < steps.length; i++) ...[
+            if (i > 0) SizedBox(height: spacing.md),
+            MobileConfigOnboardingCard(
+              key: steps[i].$1,
+              title: steps[i].$2,
+              description: steps[i].$3,
+              tip: steps[i].$4,
+              badgeLabel: steps[i].$5
+                  ? l10n.downloaderGuideConfigured
+                  : l10n.downloaderGuidePending,
+              badgeTone: steps[i].$5
+                  ? AppBadgeTone.success
+                  : AppBadgeTone.warning,
+              actionLabel: steps[i].$6,
+              onActionTap: steps[i].$7,
             ),
-          ),
-        ),
-      ],
+          ],
+        ],
+      ),
     );
   }
 }
@@ -450,11 +402,10 @@ class _DownloadersData {
     required this.loading,
     required this.error,
     required this.providerCatalogUnavailable,
-  }) {
-    providersByKey = {
-      for (final provider in providers) provider.providerKey: provider,
-    };
-    librariesById = {for (final library in libraries) library.id: library};
+  }) : providersByKey = {
+         for (final provider in providers) provider.providerKey: provider,
+       },
+       librariesById = {for (final library in libraries) library.id: library} {
     downloadableLibraries = libraries
         .where(
           (library) =>
@@ -466,8 +417,8 @@ class _DownloadersData {
   final List<DownloadClientDto> clients;
   final List<MediaLibraryDto> libraries;
   final List<MediaProviderDto> providers;
-  late final Map<String, MediaProviderDto> providersByKey;
-  late final Map<int, MediaLibraryDto> librariesById;
+  final Map<String, MediaProviderDto> providersByKey;
+  final Map<int, MediaLibraryDto> librariesById;
   late final List<MediaLibraryDto> downloadableLibraries;
   final bool loading;
   final Object? error;
@@ -476,7 +427,7 @@ class _DownloadersData {
   _DownloaderLabels labels(DownloadClientDto client, AppLocalizations l10n) {
     final library = librariesById[client.libraryId];
     final provider = providersByKey[library?.providerKey];
-    return _DownloaderLabels(
+    return (
       providerName:
           provider?.displayName ??
           library?.providerKey ??
@@ -493,19 +444,10 @@ class _DownloadersData {
       return downloadableLibraries;
     }
     final currentLibrary = librariesById[client.libraryId];
-    if (currentLibrary == null) return downloadableLibraries;
-    return <MediaLibraryDto>[currentLibrary, ...downloadableLibraries];
+    return currentLibrary == null
+        ? downloadableLibraries
+        : <MediaLibraryDto>[currentLibrary, ...downloadableLibraries];
   }
-}
-
-class _DownloaderLabels {
-  const _DownloaderLabels({
-    required this.providerName,
-    required this.libraryName,
-  });
-
-  final String providerName;
-  final String libraryName;
 }
 
 class _DesktopDownloaderCard extends StatelessWidget {
@@ -525,8 +467,6 @@ class _DesktopDownloaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final providerName = labels.providerName;
-    final libraryName = labels.libraryName;
     return Padding(
       key: Key('download-client-card-${client.id}'),
       padding: EdgeInsets.symmetric(
@@ -552,7 +492,7 @@ class _DesktopDownloaderCard extends StatelessWidget {
                     ),
                     SizedBox(height: spacing.xs),
                     Text(
-                      '$providerName · $libraryName',
+                      '${labels.providerName} · ${labels.libraryName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.appText.captionMuted,
@@ -576,10 +516,13 @@ class _DesktopDownloaderCard extends StatelessWidget {
               spacing: spacing.md,
               runSpacing: spacing.sm,
               children: [
-                AppInfoTile(label: l10n.commonProvider, value: providerName),
+                AppInfoTile(
+                  label: l10n.commonProvider,
+                  value: labels.providerName,
+                ),
                 AppInfoTile(
                   label: l10n.downloaderMediaLibraryLabel,
-                  value: libraryName,
+                  value: labels.libraryName,
                 ),
               ],
             ),
@@ -607,14 +550,13 @@ class _MobileDownloaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final providerName = labels.providerName;
-    final libraryName = labels.libraryName;
+    final iconBoxSize = context.appComponentTokens.iconSizeXl + spacing.md;
     return MobileEntityListCard(
       outerKey: Key('mobile-downloader-card-${client.id}'),
       bodyKey: Key('mobile-downloader-card-body-${client.id}'),
       leading: Container(
-        width: context.appComponentTokens.iconSizeXl + spacing.md,
-        height: context.appComponentTokens.iconSizeXl + spacing.md,
+        width: iconBoxSize,
+        height: iconBoxSize,
         decoration: BoxDecoration(
           color: context.appColors.surfaceMuted,
           borderRadius: context.appRadius.mdBorder,
@@ -629,10 +571,13 @@ class _MobileDownloaderCard extends StatelessWidget {
       ),
       body: [
         SizedBox(height: spacing.xs),
-        _DownloaderMetaLine(label: l10n.commonProvider, value: providerName),
-        _DownloaderMetaLine(
-          label: l10n.downloaderMediaLibraryLabel,
-          value: libraryName,
+        Text(
+          '${l10n.commonProvider}: ${labels.providerName}',
+          style: context.appText.caption,
+        ),
+        Text(
+          '${l10n.downloaderMediaLibraryLabel}: ${labels.libraryName}',
+          style: context.appText.caption,
         ),
       ],
       onTap: onEdit,
@@ -642,47 +587,6 @@ class _MobileDownloaderCard extends StatelessWidget {
         size: AppIconButtonSize.mini,
         icon: const Icon(Icons.delete_outline),
         onPressed: onDelete,
-      ),
-    );
-  }
-}
-
-class _DownloaderMetaLine extends StatelessWidget {
-  const _DownloaderMetaLine({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text('$label: $value', style: context.appText.caption);
-  }
-}
-
-class _MobileDownloadersLoading extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final placeholders = downloadClientPlaceholders(count: 3);
-    final emptyLabels = const _DownloaderLabels(
-      providerName: '',
-      libraryName: '',
-    );
-    return AppSkeletonizer(
-      enabled: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var index = 0; index < placeholders.length; index++) ...[
-            if (index > 0) SizedBox(height: spacing.sm),
-            _MobileDownloaderCard(
-              client: placeholders[index],
-              labels: emptyLabels,
-              onEdit: () {},
-              onDelete: () {},
-            ),
-          ],
-        ],
       ),
     );
   }

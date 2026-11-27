@@ -1,10 +1,7 @@
-import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
-import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/validation/url_validators.dart';
@@ -14,15 +11,18 @@ import 'package:sakuramedia/features/status/presentation/providers/server_capabi
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
+import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 
 class DesktopAdvancedSettingsSection extends ConsumerStatefulWidget {
   const DesktopAdvancedSettingsSection({
@@ -41,26 +41,28 @@ class DesktopAdvancedSettingsSection extends ConsumerStatefulWidget {
 
 class _DesktopAdvancedSettingsSectionState
     extends ConsumerState<DesktopAdvancedSettingsSection> {
-  final GlobalKey<FormState> _mediaFormKey = GlobalKey<FormState>();
-  final GlobalKey<FormState> _schedulerFormKey = GlobalKey<FormState>();
-  final GlobalKey<FormState> _otherFormKey = GlobalKey<FormState>();
-
-  late final TextEditingController _allowedMinVideoFileSizeController;
-  late final TextEditingController _workerDefaultConcurrencyController;
-  late final Map<String, TextEditingController> _cronControllers;
+  final Map<_AdvancedCardKind, GlobalKey<FormState>> _formKeys = {
+    for (final kind in _AdvancedCardKind.values) kind: GlobalKey<FormState>(),
+  };
+  final TextEditingController _allowedMinVideoFileSizeController =
+      TextEditingController();
+  final TextEditingController _workerDefaultConcurrencyController =
+      TextEditingController();
+  final Map<String, TextEditingController> _cronControllers = {
+    for (final key in AdvancedSchedulerConfigDto.cronKeys)
+      key: TextEditingController(),
+  };
+  final TextEditingController _qdrantUrl = TextEditingController();
+  final TextEditingController _qdrantKey = TextEditingController();
+  final TextEditingController _inferenceUrl = TextEditingController();
+  final TextEditingController _inferenceKey = TextEditingController();
 
   final Set<_AdvancedCardKind> _dirtyCards = <_AdvancedCardKind>{};
   final Set<_AdvancedCardKind> _savingCards = <_AdvancedCardKind>{};
 
-  final _optionalFormKey = GlobalKey<FormState>();
-  final _qdrantUrl = TextEditingController();
-  final _qdrantKey = TextEditingController();
-  final _inferenceUrl = TextEditingController();
-  final _inferenceKey = TextEditingController();
   bool _hasOptionalServices = false;
   bool _qdrantEnabled = false;
   bool _imageSearchEnabled = false;
-
   bool _initialized = false;
   bool _isLoading = false;
   String? _errorMessage;
@@ -72,15 +74,7 @@ class _DesktopAdvancedSettingsSectionState
   @override
   void initState() {
     super.initState();
-    _allowedMinVideoFileSizeController = TextEditingController();
-    _workerDefaultConcurrencyController = TextEditingController();
-    _cronControllers = <String, TextEditingController>{
-      for (final key in AdvancedSchedulerConfigDto.cronKeys)
-        key: TextEditingController(),
-    };
-    if (widget.active) {
-      unawaited(_load());
-    }
+    if (widget.active) unawaited(_load());
   }
 
   @override
@@ -107,10 +101,7 @@ class _DesktopAdvancedSettingsSectionState
 
   @override
   Widget build(BuildContext context) {
-    if (!_initialized && !widget.active) {
-      return const SizedBox.shrink();
-    }
-
+    if (!_initialized && !widget.active) return const SizedBox.shrink();
     final content = _buildContent(context);
     return widget.active
         ? AppPageRefreshScope(onRefresh: _refresh, child: content)
@@ -128,9 +119,6 @@ class _DesktopAdvancedSettingsSectionState
     }
 
     final spacing = context.appSpacing;
-    // loading 用当前（默认）字段值渲染真实设置卡，由 [AppSkeletonizer] 灰化；
-    // 首次加载数据未到，按完整形态展示可选服务卡，避免数据到达后多出一张卡。
-    // 仅首屏骨架：下拉刷新保留已展示的设置，不重铺骨架。
     return AppSkeletonizer(
       enabled: _isLoading && !_initialized,
       child: Column(
@@ -157,7 +145,7 @@ class _DesktopAdvancedSettingsSectionState
     return _AdvancedCard(
       cardKey: const Key('configuration-optional-services-card'),
       title: l10n.configOptionalServicesTitle,
-      formKey: _optionalFormKey,
+      formKey: _formKeys[_AdvancedCardKind.optionalServices]!,
       dirty: _dirtyCards.contains(_AdvancedCardKind.optionalServices),
       saving: saving,
       saveButtonKey: const Key('configuration-optional-services-save'),
@@ -168,94 +156,101 @@ class _DesktopAdvancedSettingsSectionState
           message: l10n.configOptionalServicesTip,
         ),
         SizedBox(height: spacing.md),
-        _optionalSwitch(
-          key: const Key('configuration-qdrant-enabled'),
+        ..._buildOptionalServiceSection(
+          context,
+          switchKey: const Key('configuration-qdrant-enabled'),
           title: l10n.configQdrantEnabledTitle,
           subtitle: l10n.configQdrantEnabledSubtitle,
-          value: _qdrantEnabled,
-          onChanged: saving ? null : _changeQdrantEnabled,
+          enabled: _qdrantEnabled,
+          saving: saving,
+          onToggle: saving ? null : _changeQdrantEnabled,
+          urlFieldKey: const Key('configuration-qdrant-url'),
+          urlController: _qdrantUrl,
+          urlLabel: l10n.configQdrantUrlLabel,
+          urlHint: 'http://qdrant:6333',
+          keyController: _qdrantKey,
+          keyLabel: l10n.configQdrantApiKeyLabel,
         ),
-        if (_qdrantEnabled)
-          _buildFieldGrid(
-            context,
-            children: [
-              AppTextField(
-                controller: _qdrantUrl,
-                label: l10n.configQdrantUrlLabel,
-                hintText: 'http://qdrant:6333',
-                helperText: l10n.configComposeDefaultHelper,
-                fieldKey: const Key('configuration-qdrant-url'),
-                enabled: !saving,
-                validator: _httpUrlError,
-                onChanged: (_) =>
-                    _markDirty(_AdvancedCardKind.optionalServices),
-              ),
-              AppPasswordField(
-                controller: _qdrantKey,
-                label: l10n.configQdrantApiKeyLabel,
-                enabled: !saving,
-                onChanged: (_) =>
-                    _markDirty(_AdvancedCardKind.optionalServices),
-              ),
-            ],
-          ),
         SizedBox(height: spacing.md),
-        _optionalSwitch(
-          key: const Key('configuration-image-search-enabled'),
+        ..._buildOptionalServiceSection(
+          context,
+          switchKey: const Key('configuration-image-search-enabled'),
           title: l10n.configImageSearchEnabledTitle,
           subtitle: _qdrantEnabled
               ? l10n.configImageSearchEnabledSubtitle
               : l10n.configImageSearchRequiresQdrant,
-          value: _imageSearchEnabled,
-          onChanged: saving || !_qdrantEnabled
+          enabled: _imageSearchEnabled,
+          saving: saving,
+          onToggle: saving || !_qdrantEnabled
               ? null
               : (value) {
                   setState(() => _imageSearchEnabled = value);
                   _markDirty(_AdvancedCardKind.optionalServices);
                 },
+          urlFieldKey: const Key('configuration-inference-url'),
+          urlController: _inferenceUrl,
+          urlLabel: l10n.configEmbeddingUrlLabel,
+          urlHint: 'http://siglip2-embed:8080',
+          keyController: _inferenceKey,
+          keyLabel: l10n.configEmbeddingApiKeyLabel,
         ),
-        if (_imageSearchEnabled)
-          _buildFieldGrid(
-            context,
-            children: [
-              AppTextField(
-                controller: _inferenceUrl,
-                label: l10n.configEmbeddingUrlLabel,
-                hintText: 'http://siglip2-embed:8080',
-                helperText: l10n.configComposeDefaultHelper,
-                fieldKey: const Key('configuration-inference-url'),
-                enabled: !saving,
-                validator: _httpUrlError,
-                onChanged: (_) =>
-                    _markDirty(_AdvancedCardKind.optionalServices),
-              ),
-              AppPasswordField(
-                controller: _inferenceKey,
-                label: l10n.configEmbeddingApiKeyLabel,
-                enabled: !saving,
-                onChanged: (_) =>
-                    _markDirty(_AdvancedCardKind.optionalServices),
-              ),
-            ],
-          ),
       ],
     );
   }
 
-  Widget _optionalSwitch({
-    required Key key,
+  List<Widget> _buildOptionalServiceSection(
+    BuildContext context, {
+    required Key switchKey,
     required String title,
     required String subtitle,
-    required bool value,
-    required ValueChanged<bool>? onChanged,
+    required bool enabled,
+    required bool saving,
+    required ValueChanged<bool>? onToggle,
+    required Key urlFieldKey,
+    required TextEditingController urlController,
+    required String urlLabel,
+    required String urlHint,
+    required TextEditingController keyController,
+    required String keyLabel,
   }) {
-    return AppSettingCell(
-      padding: EdgeInsets.symmetric(vertical: context.appSpacing.md),
-      title: title,
-      subtitle: subtitle,
-      onTap: onChanged == null ? null : () => onChanged(!value),
-      trailing: AppSwitch(key: key, value: value, onChanged: onChanged),
-    );
+    final l10n = AppLocalizations.of(context);
+    return [
+      AppSettingCell(
+        padding: EdgeInsets.symmetric(vertical: context.appSpacing.md),
+        title: title,
+        subtitle: subtitle,
+        onTap: onToggle == null ? null : () => onToggle(!enabled),
+        trailing: AppSwitch(
+          key: switchKey,
+          value: enabled,
+          onChanged: onToggle,
+        ),
+      ),
+      if (enabled)
+        _buildFieldGrid(
+          context,
+          children: [
+            AppTextField(
+              controller: urlController,
+              label: urlLabel,
+              hintText: urlHint,
+              helperText: l10n.configComposeDefaultHelper,
+              fieldKey: urlFieldKey,
+              enabled: !saving,
+              validator: (value) => isValidHttpUrl(value ?? '')
+                  ? null
+                  : l10n.configInvalidHttpUrl,
+              onChanged: (_) => _markDirty(_AdvancedCardKind.optionalServices),
+            ),
+            AppPasswordField(
+              controller: keyController,
+              label: keyLabel,
+              enabled: !saving,
+              onChanged: (_) => _markDirty(_AdvancedCardKind.optionalServices),
+            ),
+          ],
+        ),
+    ];
   }
 
   Future<void> _changeQdrantEnabled(bool value) async {
@@ -276,50 +271,27 @@ class _DesktopAdvancedSettingsSectionState
     _markDirty(_AdvancedCardKind.optionalServices);
   }
 
-  String? _httpUrlError(String? value) {
-    return isValidHttpUrl(value ?? '')
-        ? null
-        : AppLocalizations.of(context).configInvalidHttpUrl;
-  }
-
-  Future<void> _saveOptionalServices() async {
-    if (!(_optionalFormKey.currentState?.validate() ?? false)) return;
-    await _savePartial(_AdvancedCardKind.optionalServices, {
-      'qdrant': {
-        'enabled': _qdrantEnabled,
-        'url': _qdrantUrl.text.trim(),
-        'api_key': _qdrantKey.text.trim(),
-      },
-      'image_search': {
-        'enabled': _imageSearchEnabled,
-        'inference_base_url': _inferenceUrl.text.trim(),
-        'inference_api_key': _inferenceKey.text.trim(),
-      },
-    }, (values) => _applyOptionalServices(values.optionalServices));
-  }
-
-  void _applyOptionalServices(OptionalServicesConfigDto? config) {
-    _hasOptionalServices = config != null;
-    if (config == null) return;
-    _qdrantEnabled = config.qdrantEnabled;
-    _imageSearchEnabled = config.imageSearchEnabled;
-    _qdrantUrl.text = config.qdrantUrl;
-    _qdrantKey.text = config.qdrantApiKey;
-    _inferenceUrl.text = config.inferenceUrl;
-    _inferenceKey.text = config.inferenceApiKey;
-  }
-
   Widget _buildMediaCard(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return _AdvancedCard(
       cardKey: const Key('configuration-advanced-media-card'),
       title: l10n.configMediaImportTitle,
-      formKey: _mediaFormKey,
+      formKey: _formKeys[_AdvancedCardKind.media]!,
       dirty: _dirtyCards.contains(_AdvancedCardKind.media),
       saving: _savingCards.contains(_AdvancedCardKind.media),
       saveButtonKey: const Key('configuration-advanced-media-save-button'),
-      onSave: _handleSaveMedia,
+      onSave: () => _savePartial(
+        _AdvancedCardKind.media,
+        () => <String, dynamic>{
+          'media': <String, dynamic>{
+            'allowed_min_video_file_size':
+                int.parse(_allowedMinVideoFileSizeController.text.trim()) *
+                _bytesPerMegabyte,
+          },
+        },
+        (values) => _applyMedia(values.media),
+      ),
       children: [
         _CardTip(
           icon: Icons.info_outline_rounded,
@@ -338,10 +310,16 @@ class _DesktopAdvancedSettingsSectionState
               hintText: l10n.configMinVideoSizeHint,
               helperText: l10n.configMinVideoSizeHelper,
               keyboardType: TextInputType.number,
-              suffix: const _UnitSuffix(label: 'MB'),
+              suffix: _unitSuffix(context, 'MB'),
               tightSuffix: true,
-              validator: (value) =>
-                  _positiveIntError(value, label: l10n.configMinVideoSizeShort),
+              validator: (value) {
+                final parsed = int.tryParse(value?.trim() ?? '');
+                return (parsed == null || parsed <= 0)
+                    ? l10n.configPositiveIntRequired(
+                        l10n.configMinVideoSizeShort,
+                      )
+                    : null;
+              },
               onChanged: (_) => _markDirty(_AdvancedCardKind.media),
             ),
           ],
@@ -357,18 +335,30 @@ class _DesktopAdvancedSettingsSectionState
     return _AdvancedCard(
       cardKey: const Key('configuration-advanced-scheduler-card'),
       title: l10n.configSchedulerTitle,
-      formKey: _schedulerFormKey,
+      formKey: _formKeys[_AdvancedCardKind.scheduler]!,
       dirty: _dirtyCards.contains(_AdvancedCardKind.scheduler),
       saving: _savingCards.contains(_AdvancedCardKind.scheduler),
       saveButtonKey: const Key('configuration-advanced-scheduler-save-button'),
-      onSave: _handleSaveScheduler,
+      onSave: () => _savePartial(
+        _AdvancedCardKind.scheduler,
+        () => <String, dynamic>{
+          'scheduler': <String, dynamic>{
+            'worker_default_concurrency': int.parse(
+              _workerDefaultConcurrencyController.text.trim(),
+            ),
+            for (final key in AdvancedSchedulerConfigDto.cronKeys)
+              '${key}_cron': _cronControllers[key]!.text.trim(),
+          },
+        },
+        (values) => _applyScheduler(values.scheduler),
+      ),
       children: [
         _CardTip(
           icon: Icons.schedule_outlined,
           message: l10n.configSchedulerTip,
         ),
         SizedBox(height: spacing.lg),
-        _SubsectionTitle(title: l10n.configWorkerSectionTitle),
+        Text(l10n.configWorkerSectionTitle, style: context.appText.bodyBold),
         SizedBox(height: spacing.md),
         _buildFieldGrid(
           context,
@@ -382,33 +372,45 @@ class _DesktopAdvancedSettingsSectionState
               hintText: '4',
               helperText: l10n.configWorkerConcurrencyHelper,
               keyboardType: TextInputType.number,
-              suffix: _UnitSuffix(label: l10n.configWorkerConcurrencyUnit),
+              suffix: _unitSuffix(context, l10n.configWorkerConcurrencyUnit),
               tightSuffix: true,
-              validator: _workerConcurrencyError,
+              validator: (value) {
+                final parsed = int.tryParse(value?.trim() ?? '');
+                return (parsed == null ||
+                        parsed < _workerConcurrencyMin ||
+                        parsed > _workerConcurrencyMax)
+                    ? l10n.configWorkerConcurrencyRange(
+                        _workerConcurrencyMin,
+                        _workerConcurrencyMax,
+                      )
+                    : null;
+              },
               onChanged: (_) => _markDirty(_AdvancedCardKind.scheduler),
             ),
           ],
         ),
         SizedBox(height: spacing.lg),
-        for (final group in cronGroups) ...[
-          _SubsectionTitle(title: group.title),
+        for (var i = 0; i < cronGroups.length; i++) ...[
+          if (i > 0) SizedBox(height: spacing.lg),
+          Text(cronGroups[i].title, style: context.appText.bodyBold),
           SizedBox(height: spacing.md),
           _buildFieldGrid(
             context,
             children: [
-              for (final key in group.keys)
+              for (final field in cronGroups[i].fields)
                 AppTextField(
-                  fieldKey: Key('configuration-advanced-cron-$key-field'),
-                  controller: _cronControllers[key],
-                  label: _cronCopy(l10n, key),
+                  fieldKey: Key(
+                    'configuration-advanced-cron-${field.key}-field',
+                  ),
+                  controller: _cronControllers[field.key],
+                  label: field.label,
                   hintText: '0 2 * * *',
-                  helperText: _cronFieldHelper(l10n, key),
-                  validator: _cronError,
+                  helperText: field.helper,
+                  validator: (value) => _cronError(l10n, value),
                   onChanged: (_) => _markDirty(_AdvancedCardKind.scheduler),
                 ),
             ],
           ),
-          if (group != cronGroups.last) SizedBox(height: spacing.lg),
         ],
       ],
     );
@@ -420,7 +422,7 @@ class _DesktopAdvancedSettingsSectionState
     return _AdvancedCard(
       cardKey: const Key('configuration-advanced-other-card'),
       title: l10n.configLoggingTitle,
-      formKey: _otherFormKey,
+      formKey: _formKeys[_AdvancedCardKind.other]!,
       dirty: _dirtyCards.contains(_AdvancedCardKind.other),
       saving: _savingCards.contains(_AdvancedCardKind.other),
       saveButtonKey: const Key('configuration-advanced-other-save-button'),
@@ -442,18 +444,26 @@ class _DesktopAdvancedSettingsSectionState
               onChanged: _savingCards.contains(_AdvancedCardKind.other)
                   ? null
                   : (value) {
-                      if (value == null || value == _loggingLevel) {
-                        return;
-                      }
-                      setState(() {
-                        _loggingLevel = value;
-                      });
+                      if (value == null || value == _loggingLevel) return;
+                      setState(() => _loggingLevel = value);
                       _markDirty(_AdvancedCardKind.other);
                     },
             ),
           ],
         ),
       ],
+    );
+  }
+
+  Widget _unitSuffix(BuildContext context, String label) {
+    return Align(
+      widthFactor: 1,
+      heightFactor: 1,
+      alignment: Alignment.centerRight,
+      child: Padding(
+        padding: EdgeInsets.only(right: context.appSpacing.md),
+        child: Text(label, style: context.appText.captionMuted),
+      ),
     );
   }
 
@@ -464,10 +474,9 @@ class _DesktopAdvancedSettingsSectionState
     return LayoutBuilder(
       builder: (context, constraints) {
         final spacing = context.appSpacing;
-        final layout = context.appLayoutTokens;
-        final minTwoColumnWidth = layout.filterFieldWidthXl * 2 + spacing.md;
-        final useTwoColumns = constraints.maxWidth >= minTwoColumnWidth;
-        final fieldWidth = useTwoColumns
+        final minTwoColumnWidth =
+            context.appLayoutTokens.filterFieldWidthXl * 2 + spacing.md;
+        final fieldWidth = constraints.maxWidth >= minTwoColumnWidth
             ? (constraints.maxWidth - spacing.md) / 2
             : constraints.maxWidth;
         return Wrap(
@@ -483,12 +492,11 @@ class _DesktopAdvancedSettingsSectionState
   }
 
   Future<void> _load() async {
-    if (_isLoading) {
-      return;
-    }
-    // 打开/刷新高级设置时顺带重探服务器能力：可选服务开关保存并重启容器后，
-    // 无需等概览刷新即可让侧栏与页面入口恢复。
-    _scheduleCapabilitiesRefresh();
+    if (_isLoading) return;
+    // 打开/刷新高级设置时顺带重探服务器能力；延后到帧结束避免 build 阶段同步 invalidate。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(serverCapabilitiesProvider);
+    });
     setState(() {
       _isLoading = true;
       _errorMessage = null;
@@ -496,19 +504,19 @@ class _DesktopAdvancedSettingsSectionState
 
     try {
       final resource = await _api.get();
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() {
-        _applyResource(resource);
+        _applyOptionalServices(resource.optionalServices);
+        _applyMedia(resource.media);
+        _applyScheduler(resource.scheduler);
+        _applyLogging(resource.logging);
+        _dirtyCards.clear();
         _initialized = true;
         _isLoading = false;
       });
-      _notifyDirtyChanged();
+      widget.onDirtyChanged?.call(false);
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
         _initialized = true;
@@ -522,21 +530,8 @@ class _DesktopAdvancedSettingsSectionState
     }
   }
 
-  /// `_load` 可能由 `didUpdateWidget` 在 build 阶段触发，而 Riverpod 的
-  /// `invalidate` 会同步对 ProviderScope 调用 `setState`，因此延后到帧结束。
-  void _scheduleCapabilitiesRefresh() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      ref.invalidate(serverCapabilitiesProvider);
-    });
-  }
-
   Future<void> _refresh() async {
-    if (_isLoading || _savingCards.isNotEmpty) {
-      return;
-    }
+    if (_isLoading || _savingCards.isNotEmpty) return;
     if (_dirtyCards.isNotEmpty) {
       final l10n = AppLocalizations.of(context);
       final confirmed = await showAppConfirmDialog(
@@ -548,33 +543,31 @@ class _DesktopAdvancedSettingsSectionState
         confirmKey: const Key('configuration-advanced-refresh-confirm-button'),
         cancelKey: const Key('configuration-advanced-refresh-cancel-button'),
       );
-      if (!confirmed || !mounted) {
-        return;
-      }
+      if (!confirmed || !mounted) return;
     }
     await _load();
   }
 
-  Future<void> _handleSaveMedia() async {
-    if (!(_mediaFormKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    await _savePartial(_AdvancedCardKind.media, <String, dynamic>{
-      'media': _buildMediaPayload(),
-    }, (values) => _applyMedia(values.media));
-  }
-
-  Future<void> _handleSaveScheduler() async {
-    if (!(_schedulerFormKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    await _savePartial(_AdvancedCardKind.scheduler, <String, dynamic>{
-      'scheduler': _buildSchedulerPayload(),
-    }, (values) => _applyScheduler(values.scheduler));
+  Future<void> _saveOptionalServices() {
+    return _savePartial(
+      _AdvancedCardKind.optionalServices,
+      () => <String, dynamic>{
+        'qdrant': <String, dynamic>{
+          'enabled': _qdrantEnabled,
+          'url': _qdrantUrl.text.trim(),
+          'api_key': _qdrantKey.text.trim(),
+        },
+        'image_search': <String, dynamic>{
+          'enabled': _imageSearchEnabled,
+          'inference_base_url': _inferenceUrl.text.trim(),
+          'inference_api_key': _inferenceKey.text.trim(),
+        },
+      },
+      (values) => _applyOptionalServices(values.optionalServices),
+    );
   }
 
   Future<void> _handleSaveOther() async {
-    if (!(_otherFormKey.currentState?.validate() ?? false)) return;
     if (_loggingLevel != _savedLoggingLevel) {
       final l10n = AppLocalizations.of(context);
       final confirmed = await showAppConfirmDialog(
@@ -586,42 +579,35 @@ class _DesktopAdvancedSettingsSectionState
         confirmKey: const Key('configuration-advanced-logging-confirm-button'),
         cancelKey: const Key('configuration-advanced-logging-cancel-button'),
       );
-      if (!confirmed || !mounted) {
-        return;
-      }
+      if (!confirmed || !mounted) return;
     }
     await _savePartial(
       _AdvancedCardKind.other,
-      <String, dynamic>{'logging': _buildLoggingPayload()},
-      (values) {
-        _applyLogging(values.logging);
+      () => <String, dynamic>{
+        'logging': <String, dynamic>{'level': _loggingLevel},
       },
+      (values) => _applyLogging(values.logging),
     );
   }
 
   Future<void> _savePartial(
     _AdvancedCardKind card,
-    Map<String, dynamic> partial,
+    Map<String, dynamic> Function() buildPayload,
     void Function(ConfigResourceDto values) applyValues,
   ) async {
-    if (_savingCards.contains(card)) {
-      return;
-    }
-    setState(() {
-      _savingCards.add(card);
-    });
+    if (_savingCards.contains(card)) return;
+    if (!(_formKeys[card]!.currentState?.validate() ?? false)) return;
+    setState(() => _savingCards.add(card));
 
     try {
-      final result = await _api.patch(partial);
-      if (!mounted) {
-        return;
-      }
+      final result = await _api.patch(buildPayload());
+      if (!mounted) return;
       setState(() {
         applyValues(result.values);
         _savingCards.remove(card);
         _dirtyCards.remove(card);
       });
-      _notifyDirtyChanged();
+      widget.onDirtyChanged?.call(_dirtyCards.isNotEmpty);
       showToast(
         buildAdvancedConfigSaveSuccessMessage(
           result.restartRequired,
@@ -630,13 +616,9 @@ class _DesktopAdvancedSettingsSectionState
         tone: AppToastTone.warning,
       );
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       final l10n = AppLocalizations.of(context);
-      setState(() {
-        _savingCards.remove(card);
-      });
+      setState(() => _savingCards.remove(card));
       showToast(
         apiErrorMessage(
           error,
@@ -648,34 +630,15 @@ class _DesktopAdvancedSettingsSectionState
     }
   }
 
-  Map<String, dynamic> _buildMediaPayload() {
-    return <String, dynamic>{
-      'allowed_min_video_file_size':
-          _parseInt(_allowedMinVideoFileSizeController.text) *
-          _bytesPerMegabyte,
-    };
-  }
-
-  Map<String, dynamic> _buildSchedulerPayload() {
-    return <String, dynamic>{
-      'worker_default_concurrency': _parseInt(
-        _workerDefaultConcurrencyController.text,
-      ),
-      for (final key in AdvancedSchedulerConfigDto.cronKeys)
-        '${key}_cron': _cronControllers[key]!.text.trim(),
-    };
-  }
-
-  Map<String, dynamic> _buildLoggingPayload() {
-    return <String, dynamic>{'level': _loggingLevel};
-  }
-
-  void _applyResource(ConfigResourceDto resource) {
-    _applyOptionalServices(resource.optionalServices);
-    _applyMedia(resource.media);
-    _applyScheduler(resource.scheduler);
-    _applyLogging(resource.logging);
-    _dirtyCards.clear();
+  void _applyOptionalServices(OptionalServicesConfigDto? config) {
+    _hasOptionalServices = config != null;
+    if (config == null) return;
+    _qdrantEnabled = config.qdrantEnabled;
+    _imageSearchEnabled = config.imageSearchEnabled;
+    _qdrantUrl.text = config.qdrantUrl;
+    _qdrantKey.text = config.qdrantApiKey;
+    _inferenceUrl.text = config.inferenceUrl;
+    _inferenceKey.text = config.inferenceApiKey;
   }
 
   void _applyMedia(AdvancedMediaConfigDto media) {
@@ -700,67 +663,26 @@ class _DesktopAdvancedSettingsSectionState
   }
 
   void _markDirty(_AdvancedCardKind card) {
-    setState(() {
-      _dirtyCards.add(card);
-    });
-    _notifyDirtyChanged();
+    setState(() => _dirtyCards.add(card));
+    widget.onDirtyChanged?.call(true);
   }
 
-  void _notifyDirtyChanged() {
-    widget.onDirtyChanged?.call(_dirtyCards.isNotEmpty);
-  }
-
-  String? _cronError(String? value) {
-    final parts = (value?.trim() ?? '')
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
-    if (parts.length != _cronPartCount) {
-      return AppLocalizations.of(context).configCronRequired;
-    }
-    return null;
-  }
-
-  String? _positiveIntError(String? value, {required String label}) {
-    final parsed = int.tryParse(value?.trim() ?? '');
-    if (parsed == null || parsed <= 0) {
-      return AppLocalizations.of(context).configPositiveIntRequired(label);
-    }
-    return null;
-  }
-
-  String? _workerConcurrencyError(String? value) {
-    final parsed = int.tryParse(value?.trim() ?? '');
-    if (parsed == null ||
-        parsed < _workerConcurrencyMin ||
-        parsed > _workerConcurrencyMax) {
-      return AppLocalizations.of(context).configWorkerConcurrencyRange(
-        _workerConcurrencyMin,
-        _workerConcurrencyMax,
-      );
-    }
-    return null;
-  }
-
-  int _parseInt(String value) {
-    return int.parse(value.trim());
+  String? _cronError(AppLocalizations l10n, String? value) {
+    final trimmed = value?.trim() ?? '';
+    final count = trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
+    return count == _cronPartCount ? null : l10n.configCronRequired;
   }
 }
 
 enum _AdvancedCardKind { media, scheduler, other, optionalServices }
 
 /// 根据 `PATCH /config` 响应里的 `restart_required` 列表拼保存成功后的 toast 文案。
-///
-/// 抽为顶层函数便于单元测试（widget 测里 oktoast 在 test env 下不可靠）。
 String buildAdvancedConfigSaveSuccessMessage(
   List<String> restartRequired,
   AppLocalizations l10n,
 ) {
   final saved = l10n.commonSaved;
-  if (restartRequired.isEmpty) {
-    return saved;
-  }
-  return l10n.restartRequiredMessage(saved);
+  return restartRequired.isEmpty ? saved : l10n.restartRequiredMessage(saved);
 }
 
 class _AdvancedCard extends StatelessWidget {
@@ -793,8 +715,11 @@ class _AdvancedCard extends StatelessWidget {
       title: title,
       padding: EdgeInsets.all(spacing.lg),
       headerBottomSpacing: spacing.md,
-      headerTrailing: _CardBadges(
-        badges: [
+      headerTrailing: Wrap(
+        spacing: spacing.sm,
+        runSpacing: spacing.xs,
+        alignment: WrapAlignment.end,
+        children: [
           AppBadge(
             label: l10n.configRestartRequiredBadge,
             tone: AppBadgeTone.warning,
@@ -813,40 +738,22 @@ class _AdvancedCard extends StatelessWidget {
           children: [
             ...children,
             SizedBox(height: spacing.lg),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                SizedBox(
-                  width: context.appLayoutTokens.filterFieldWidthMd,
-                  child: AppButton(
-                    key: saveButtonKey,
-                    label: l10n.commonSave,
-                    variant: AppButtonVariant.primary,
-                    isLoading: saving,
-                    onPressed: onSave,
-                  ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                width: context.appLayoutTokens.filterFieldWidthMd,
+                child: AppButton(
+                  key: saveButtonKey,
+                  label: l10n.commonSave,
+                  variant: AppButtonVariant.primary,
+                  isLoading: saving,
+                  onPressed: onSave,
                 ),
-              ],
+              ),
             ),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _CardBadges extends StatelessWidget {
-  const _CardBadges({required this.badges});
-
-  final List<Widget> badges;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: context.appSpacing.sm,
-      runSpacing: context.appSpacing.xs,
-      alignment: WrapAlignment.end,
-      children: badges,
     );
   }
 }
@@ -884,42 +791,8 @@ class _CardTip extends StatelessWidget {
   }
 }
 
-class _SubsectionTitle extends StatelessWidget {
-  const _SubsectionTitle({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(title, style: context.appText.bodyBold);
-  }
-}
-
-class _UnitSuffix extends StatelessWidget {
-  const _UnitSuffix({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      widthFactor: 1,
-      heightFactor: 1,
-      alignment: Alignment.centerRight,
-      child: Padding(
-        padding: EdgeInsets.only(right: context.appSpacing.md),
-        child: Text(label, style: context.appText.captionMuted),
-      ),
-    );
-  }
-}
-
-class _CronGroup {
-  const _CronGroup({required this.title, required this.keys});
-
-  final String title;
-  final List<String> keys;
-}
+typedef _CronFieldSpec = ({String key, String label, String helper});
+typedef _CronGroupSpec = ({String title, List<_CronFieldSpec> fields});
 
 const int _bytesPerMegabyte = 1024 * 1024;
 const int _cronPartCount = 5;
@@ -934,77 +807,101 @@ const List<String> _loggingLevels = <String>[
   'CRITICAL',
 ];
 
-List<_CronGroup> _buildCronGroups(AppLocalizations l10n) => <_CronGroup>[
-  _CronGroup(
-    title: l10n.configCronGroupDownloadImport,
-    keys: <String>[
-      'download_task_sync',
-      'download_task_auto_import',
-      'subscribed_movie_auto_download',
-    ],
-  ),
-  _CronGroup(
-    title: l10n.configCronGroupScrapeBackfill,
-    keys: <String>[
-      'actor_subscription_sync',
-      'media_file_hash_backfill',
-      'gfriends_filetree_refresh',
-    ],
-  ),
-  _CronGroup(
-    title: l10n.configOptionalServicesTitle,
-    keys: <String>['image_search_index', 'movie_similarity_recompute'],
-  ),
-  _CronGroup(
-    title: l10n.configCronGroupRecommendation,
-    keys: <String>[
-      'moment_recommendation_generate',
-      'daily_recommendation_generate',
-    ],
-  ),
-  _CronGroup(
-    title: l10n.configCronGroupMaintenance,
-    keys: <String>[
-      'media_thumbnail',
-      'movie_stats_sync',
-      'media_file_scan',
-      'activity_cleanup',
-    ],
-  ),
-];
-
-String _cronCopy(AppLocalizations l10n, String key) => switch (key) {
-  'actor_subscription_sync' => l10n.taskNameActorSubscriptionSync,
-  'subscribed_movie_auto_download' => l10n.taskNameSubscribedMovieAutoDownload,
-  'download_task_sync' => l10n.taskNameDownloadTaskSync,
-  'download_task_auto_import' => l10n.taskNameDownloadTaskAutoImport,
-  'movie_stats_sync' => l10n.taskNameMovieStatsSync,
-  'media_file_hash_backfill' => l10n.taskNameMediaFileHashBackfill,
-  'media_file_scan' => l10n.taskNameMediaFileScan,
-  'media_thumbnail' => l10n.taskNameMediaThumbnailGeneration,
-  'image_search_index' => l10n.taskNameImageSearchIndex,
-  'movie_similarity_recompute' => l10n.taskNameMovieSimilarityRecompute,
-  'moment_recommendation_generate' => l10n.taskNameMomentRecommendationGenerate,
-  'daily_recommendation_generate' => l10n.taskNameDailyRecommendationGenerate,
-  'activity_cleanup' => l10n.taskNameActivityRecordCleanup,
-  'gfriends_filetree_refresh' => l10n.taskNameGfriendsFiletreeRefresh,
-  _ => key,
-};
-
-String _cronFieldHelper(AppLocalizations l10n, String key) => switch (key) {
-  'actor_subscription_sync' => l10n.taskHelpActorSubscriptionSync,
-  'subscribed_movie_auto_download' => l10n.taskHelpSubscribedMovieAutoDownload,
-  'download_task_sync' => l10n.taskHelpDownloadTaskSync,
-  'download_task_auto_import' => l10n.taskHelpDownloadTaskAutoImport,
-  'movie_stats_sync' => l10n.taskHelpMovieStatsSync,
-  'media_file_hash_backfill' => l10n.taskHelpMediaFileHashBackfill,
-  'media_file_scan' => l10n.taskHelpMediaFileScan,
-  'media_thumbnail' => l10n.taskHelpMediaThumbnailGeneration,
-  'image_search_index' => l10n.taskHelpImageSearchIndex,
-  'movie_similarity_recompute' => l10n.taskHelpMovieSimilarityRecompute,
-  'moment_recommendation_generate' => l10n.taskHelpMomentRecommendationGenerate,
-  'daily_recommendation_generate' => l10n.taskHelpDailyRecommendationGenerate,
-  'activity_cleanup' => l10n.taskHelpActivityRecordCleanup,
-  'gfriends_filetree_refresh' => l10n.taskHelpGfriendsFiletreeRefresh,
-  _ => '',
-};
+List<_CronGroupSpec> _buildCronGroups(AppLocalizations l10n) =>
+    <_CronGroupSpec>[
+      (
+        title: l10n.configCronGroupDownloadImport,
+        fields: <_CronFieldSpec>[
+          (
+            key: 'download_task_sync',
+            label: l10n.taskNameDownloadTaskSync,
+            helper: l10n.taskHelpDownloadTaskSync,
+          ),
+          (
+            key: 'download_task_auto_import',
+            label: l10n.taskNameDownloadTaskAutoImport,
+            helper: l10n.taskHelpDownloadTaskAutoImport,
+          ),
+          (
+            key: 'subscribed_movie_auto_download',
+            label: l10n.taskNameSubscribedMovieAutoDownload,
+            helper: l10n.taskHelpSubscribedMovieAutoDownload,
+          ),
+        ],
+      ),
+      (
+        title: l10n.configCronGroupScrapeBackfill,
+        fields: <_CronFieldSpec>[
+          (
+            key: 'actor_subscription_sync',
+            label: l10n.taskNameActorSubscriptionSync,
+            helper: l10n.taskHelpActorSubscriptionSync,
+          ),
+          (
+            key: 'media_file_hash_backfill',
+            label: l10n.taskNameMediaFileHashBackfill,
+            helper: l10n.taskHelpMediaFileHashBackfill,
+          ),
+          (
+            key: 'gfriends_filetree_refresh',
+            label: l10n.taskNameGfriendsFiletreeRefresh,
+            helper: l10n.taskHelpGfriendsFiletreeRefresh,
+          ),
+        ],
+      ),
+      (
+        title: l10n.configOptionalServicesTitle,
+        fields: <_CronFieldSpec>[
+          (
+            key: 'image_search_index',
+            label: l10n.taskNameImageSearchIndex,
+            helper: l10n.taskHelpImageSearchIndex,
+          ),
+          (
+            key: 'movie_similarity_recompute',
+            label: l10n.taskNameMovieSimilarityRecompute,
+            helper: l10n.taskHelpMovieSimilarityRecompute,
+          ),
+        ],
+      ),
+      (
+        title: l10n.configCronGroupRecommendation,
+        fields: <_CronFieldSpec>[
+          (
+            key: 'moment_recommendation_generate',
+            label: l10n.taskNameMomentRecommendationGenerate,
+            helper: l10n.taskHelpMomentRecommendationGenerate,
+          ),
+          (
+            key: 'daily_recommendation_generate',
+            label: l10n.taskNameDailyRecommendationGenerate,
+            helper: l10n.taskHelpDailyRecommendationGenerate,
+          ),
+        ],
+      ),
+      (
+        title: l10n.configCronGroupMaintenance,
+        fields: <_CronFieldSpec>[
+          (
+            key: 'media_thumbnail',
+            label: l10n.taskNameMediaThumbnailGeneration,
+            helper: l10n.taskHelpMediaThumbnailGeneration,
+          ),
+          (
+            key: 'movie_stats_sync',
+            label: l10n.taskNameMovieStatsSync,
+            helper: l10n.taskHelpMovieStatsSync,
+          ),
+          (
+            key: 'media_file_scan',
+            label: l10n.taskNameMediaFileScan,
+            helper: l10n.taskHelpMediaFileScan,
+          ),
+          (
+            key: 'activity_cleanup',
+            label: l10n.taskNameActivityRecordCleanup,
+            helper: l10n.taskHelpActivityRecordCleanup,
+          ),
+        ],
+      ),
+    ];

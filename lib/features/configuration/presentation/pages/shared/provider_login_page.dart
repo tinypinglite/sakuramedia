@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/configuration/data/api/provider_login_api.dart';
@@ -13,8 +14,6 @@ import 'package:sakuramedia/features/configuration/data/dto/provider_catalog_dto
 import 'package:sakuramedia/features/configuration/data/dto/provider_login_dto.dart';
 import 'package:sakuramedia/features/configuration/presentation/forms/provider_login_capture.dart';
 import 'package:sakuramedia/features/configuration/presentation/forms/provider_login_session_reset.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/configuration/presentation/widgets/shared/provider_login_validating_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -89,10 +88,9 @@ Future<ProviderLoginSessionDto?> showProviderLoginPage({
   required MediaProviderDto provider,
 }) {
   final login = provider.libraryLogin;
-  if (login == null || login.mode != 'webview') {
-    return Future<ProviderLoginSessionDto?>.value();
-  }
-  if (defaultTargetPlatform == TargetPlatform.linux) {
+  if (login == null ||
+      login.mode != 'webview' ||
+      defaultTargetPlatform == TargetPlatform.linux) {
     return Future<ProviderLoginSessionDto?>.value();
   }
   return Navigator.of(
@@ -108,6 +106,8 @@ Future<ProviderLoginSessionDto?> showProviderLoginPage({
     ),
   );
 }
+
+enum _LoginStage { preparing, interactive, validating }
 
 class ProviderLoginPage extends ConsumerStatefulWidget {
   const ProviderLoginPage({
@@ -131,15 +131,16 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   DateTime? _startedAt;
   String? _lastCaptureSignature;
   String? _error;
-  bool _isLoading = true;
+  _LoginStage _stage = _LoginStage.preparing;
+  bool _isPageLoading = true;
   bool _isChecking = false;
   bool _isFocusingLoginPanel = false;
   bool _isClosing = false;
-  bool _isPreparingWebView = true;
-  bool _isValidatingSession = false;
   bool _allowPop = false;
   double _progress = 0;
   int _webViewGeneration = 0;
+
+  bool get _canRetry => !_isClosing && _stage == _LoginStage.interactive;
 
   @override
   void initState() {
@@ -154,10 +155,8 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   }
 
   bool _allowed(Uri uri) {
-    if (uri.scheme == 'about' && uri.toString() == 'about:blank') {
-      return true;
-    }
-    return isAllowedProviderLoginUri(uri, widget.login.allowedHosts);
+    return (uri.scheme == 'about' && uri.toString() == 'about:blank') ||
+        isAllowedProviderLoginUri(uri, widget.login.allowedHosts);
   }
 
   Future<void> _openExternal(Uri uri) async {
@@ -172,10 +171,9 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     final uri = action.request.url;
     if (uri == null) return NavigationActionPolicy.CANCEL;
     if (_allowed(uri)) return NavigationActionPolicy.ALLOW;
-    if (isAllowedProviderLoginHttpUri(uri, widget.login.allowedHosts)) {
-      return NavigationActionPolicy.CANCEL;
+    if (!isAllowedProviderLoginHttpUri(uri, widget.login.allowedHosts)) {
+      await _openExternal(uri);
     }
-    await _openExternal(uri);
     return NavigationActionPolicy.CANCEL;
   }
 
@@ -188,39 +186,33 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     if (_allowed(uri) ||
         isAllowedProviderLoginHttpUri(uri, widget.login.allowedHosts)) {
       await controller.loadUrl(urlRequest: action.request);
-      return false;
+    } else {
+      await _openExternal(uri);
     }
-    await _openExternal(uri);
     return false;
   }
 
   Future<void> _prepareWebView({bool waitForDisposal = false}) async {
-    if (waitForDisposal) {
-      await WidgetsBinding.instance.endOfFrame;
-    }
+    if (waitForDisposal) await WidgetsBinding.instance.endOfFrame;
     try {
       await resetProviderLoginWebViewSession(widget.login);
     } catch (_) {
       if (!mounted || _isClosing) return;
       setState(() {
-        _isPreparingWebView = false;
-        _isLoading = false;
+        _stage = _LoginStage.interactive;
+        _isPageLoading = false;
         _error = AppLocalizations.of(context).providerLoginSessionResetFailed;
       });
       return;
     }
     if (!mounted || _isClosing) return;
     setState(() {
-      _isPreparingWebView = false;
+      _stage = _LoginStage.interactive;
       _webViewGeneration += 1;
       _startedAt = DateTime.now();
-      _isLoading = true;
+      _isPageLoading = true;
       _error = null;
     });
-    _startCapturePolling();
-  }
-
-  void _startCapturePolling() {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(
       const Duration(seconds: 1),
@@ -229,12 +221,12 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   }
 
   Future<void> _checkCapture() async {
+    final controller = _controller;
     if (_isChecking ||
         _isClosing ||
-        _isPreparingWebView ||
-        _isValidatingSession ||
-        _controller == null ||
-        _isLoading ||
+        _stage != _LoginStage.interactive ||
+        controller == null ||
+        _isPageLoading ||
         _error != null) {
       return;
     }
@@ -243,19 +235,17 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
         DateTime.now().difference(startedAt).inSeconds >
             widget.login.timeoutSeconds) {
       _pollTimer?.cancel();
-      if (mounted) {
-        setState(() {
-          _error = AppLocalizations.of(context).providerLoginTimedOut;
-        });
-      }
+      setState(() {
+        _error = AppLocalizations.of(context).providerLoginTimedOut;
+      });
       return;
     }
     _isChecking = true;
     try {
-      final currentUrl = await _controller?.getUrl();
+      final currentUrl = await controller.getUrl();
       if (!mounted || currentUrl == null) return;
-      final cookiesByUrl = await _readCookies();
-      final storageByOrigin = await _readLocalStorage(currentUrl);
+      final cookiesByUrl = await _readCookies(controller);
+      final storageByOrigin = await _readLocalStorage(controller, currentUrl);
       if (!mounted ||
           !isProviderLoginCaptureComplete(
             login: widget.login,
@@ -280,7 +270,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
       _lastCaptureSignature = signature;
       _pollTimer?.cancel();
       final api = ref.read(providerLoginApiProvider);
-      setState(() => _isValidatingSession = true);
+      setState(() => _stage = _LoginStage.validating);
       final session = await api.createSession(
         providerKey: widget.providerKey,
         cookies: payloadCookies,
@@ -295,7 +285,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
       if (!mounted || _isClosing) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
-        _isValidatingSession = false;
+        _stage = _LoginStage.interactive;
         _error = apiErrorMessage(
           error,
           fallback: l10n.providerLoginFailed,
@@ -315,7 +305,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     try {
       await api.deleteSession(session.id);
     } catch (_) {
-      // The unused login session expires on the server if deletion fails.
+      // 未消费会话在服务端自动过期。
     }
   }
 
@@ -339,9 +329,9 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     }
   }
 
-  Future<Map<String, Map<String, String>>> _readCookies() async {
-    final controller = _controller;
-    if (controller == null) return const <String, Map<String, String>>{};
+  Future<Map<String, Map<String, String>>> _readCookies(
+    InAppWebViewController controller,
+  ) async {
     final result = <String, Map<String, String>>{};
     for (final capture in widget.login.cookieCaptures) {
       final cookies = await CookieManager.instance().getCookies(
@@ -357,10 +347,9 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   }
 
   Future<Map<String, Map<String, String>>> _readLocalStorage(
+    InAppWebViewController controller,
     Uri currentUrl,
   ) async {
-    final controller = _controller;
-    if (controller == null) return const <String, Map<String, String>>{};
     final result = <String, Map<String, String>>{};
     for (final capture in widget.login.localStorageCaptures) {
       final origin = Uri.tryParse(capture.origin);
@@ -373,9 +362,8 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
     return result;
   }
 
-  bool _sameOrigin(Uri a, Uri b) {
-    return a.scheme == b.scheme && a.host == b.host && a.port == b.port;
-  }
+  bool _sameOrigin(Uri a, Uri b) =>
+      a.scheme == b.scheme && a.host == b.host && a.port == b.port;
 
   Future<void> _clearLoginData() async {
     final controller = _controller;
@@ -386,19 +374,18 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
           webViewController: controller,
         );
       }
-      for (final capture in widget.login.localStorageCaptures) {
-        final origin = Uri.tryParse(capture.origin);
-        final currentUrl = await controller?.getUrl();
-        if (origin != null &&
-            currentUrl != null &&
-            _sameOrigin(origin, currentUrl)) {
-          await controller?.evaluateJavascript(
-            source: 'localStorage.clear(); sessionStorage.clear();',
-          );
-        }
+      final currentUrl = await controller?.getUrl();
+      if (currentUrl != null &&
+          widget.login.localStorageCaptures.any((capture) {
+            final origin = Uri.tryParse(capture.origin);
+            return origin != null && _sameOrigin(origin, currentUrl);
+          })) {
+        await controller?.evaluateJavascript(
+          source: 'localStorage.clear(); sessionStorage.clear();',
+        );
       }
     } catch (_) {
-      // Best-effort cleanup should not block closing the login page.
+      // 关闭页时尽力清理，不阻塞退出。
     }
   }
 
@@ -415,14 +402,13 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
   }
 
   void _retry() {
-    if (_isClosing || _isPreparingWebView || _isValidatingSession) return;
+    if (!_canRetry) return;
     _pollTimer?.cancel();
     setState(() {
       _controller = null;
-      _isPreparingWebView = true;
+      _stage = _LoginStage.preparing;
       _error = null;
-      _isLoading = true;
-      _isValidatingSession = false;
+      _isPageLoading = true;
       _progress = 0;
       _startedAt = null;
       _lastCaptureSignature = null;
@@ -444,6 +430,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
         body: Center(child: Text(l10n.providerLoginUnavailable)),
       );
     }
+
     return PopScope(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) {
@@ -460,10 +447,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
           actions: [
             IconButton(
               tooltip: l10n.commonRetry,
-              onPressed:
-                  _isClosing || _isPreparingWebView || _isValidatingSession
-                  ? null
-                  : _retry,
+              onPressed: _canRetry ? _retry : null,
               icon: const Icon(Icons.refresh_rounded),
             ),
           ],
@@ -478,7 +462,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
         ),
         body: Stack(
           children: [
-            if (_isPreparingWebView)
+            if (_stage == _LoginStage.preparing)
               const Positioned.fill(child: Center(child: AppInlineSpinner()))
             else if (_error == null)
               InAppWebView(
@@ -497,27 +481,20 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
                   supportMultipleWindows: true,
                   useShouldOverrideUrlLoading: true,
                 ),
-                onWebViewCreated: (controller) {
-                  _controller = controller;
-                },
+                onWebViewCreated: (controller) => _controller = controller,
                 onLoadStart: (_, _) {
                   if (mounted) {
                     setState(() {
-                      _isLoading = true;
+                      _isPageLoading = true;
                       _progress = 0;
                     });
                   }
                 },
                 onProgressChanged: (_, progress) {
-                  if (!mounted) return;
-                  setState(() {
-                    _progress = progress / 100;
-                  });
+                  if (mounted) setState(() => _progress = progress / 100);
                 },
                 onLoadStop: (_, _) {
-                  if (mounted) {
-                    setState(() => _isLoading = false);
-                  }
+                  if (mounted) setState(() => _isPageLoading = false);
                   unawaited(_focusLoginPanel());
                   unawaited(_checkCapture());
                 },
@@ -526,16 +503,16 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
                 onReceivedError: (_, request, error) {
                   if (request.isForMainFrame == true &&
                       error.type != WebResourceErrorType.CANCELLED &&
-                      !_isValidatingSession &&
+                      _stage != _LoginStage.validating &&
                       mounted) {
                     setState(() {
                       _error = l10n.providerLoginPageLoadFailed;
-                      _isLoading = false;
+                      _isPageLoading = false;
                     });
                   }
                 },
               ),
-            if (_error == null && !_isPreparingWebView && !_isValidatingSession)
+            if (_error == null && _stage == _LoginStage.interactive)
               Positioned(
                 left: spacing.md,
                 right: spacing.md,
@@ -567,7 +544,7 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
                   ),
                 ),
               ),
-            if (_isValidatingSession)
+            if (_stage == _LoginStage.validating)
               Positioned.fill(
                 child: ProviderLoginValidatingCard(
                   providerName: widget.displayName,
@@ -575,39 +552,134 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
               ),
             if (_error != null)
               Positioned.fill(
-                child: ColoredBox(
-                  color: context.appColors.mediaOverlayStrong,
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: Material(
-                        color: context.appColors.surfaceCard,
-                        borderRadius: context.appRadius.lgBorder,
-                        child: Padding(
-                          padding: EdgeInsets.all(spacing.lg),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                _error!,
-                                textAlign: TextAlign.center,
-                                style: context.appText.body,
-                              ),
-                              SizedBox(height: spacing.lg),
-                              AppButton(
-                                label: l10n.commonRetry,
-                                onPressed: _isValidatingSession ? null : _retry,
-                              ),
-                            ],
-                          ),
-                        ),
+                child: _ProviderLoginOverlayCard(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: context.appText.body,
                       ),
-                    ),
+                      SizedBox(height: spacing.lg),
+                      AppButton(
+                        label: l10n.commonRetry,
+                        onPressed: _canRetry ? _retry : null,
+                      ),
+                    ],
                   ),
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProviderLoginOverlayCard extends StatelessWidget {
+  const _ProviderLoginOverlayCard({
+    this.cardKey,
+    this.absorbPointer = false,
+    required this.child,
+  });
+
+  final Key? cardKey;
+  final bool absorbPointer;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    final content = ColoredBox(
+      color: colors.mediaOverlayStrong,
+      child: Center(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(spacing.lg),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Material(
+              key: cardKey,
+              color: colors.surfaceCard,
+              shape: RoundedRectangleBorder(
+                borderRadius: context.appRadius.lgBorder,
+                side: BorderSide(color: colors.borderSubtle),
+              ),
+              child: Padding(padding: EdgeInsets.all(spacing.lg), child: child),
+            ),
+          ),
+        ),
+      ),
+    );
+    return absorbPointer ? AbsorbPointer(child: content) : content;
+  }
+}
+
+class ProviderLoginValidatingCard extends StatefulWidget {
+  const ProviderLoginValidatingCard({super.key, required this.providerName});
+
+  final String providerName;
+
+  @override
+  State<ProviderLoginValidatingCard> createState() =>
+      _ProviderLoginValidatingCardState();
+}
+
+class _ProviderLoginValidatingCardState
+    extends State<ProviderLoginValidatingCard> {
+  Timer? _slowHintTimer;
+  bool _showSlowHint = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _slowHintTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _showSlowHint = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _slowHintTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    return _ProviderLoginOverlayCard(
+      cardKey: const Key('provider-login-validating-card'),
+      absorbPointer: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 32,
+            height: 32,
+            child: CircularProgressIndicator(
+              key: Key('provider-login-validating-indicator'),
+              strokeWidth: 3,
+            ),
+          ),
+          SizedBox(height: spacing.md),
+          Text(
+            l10n.providerLoginValidatingTitle,
+            key: const Key('provider-login-validating-title'),
+            textAlign: TextAlign.center,
+            style: context.appText.subtitle,
+          ),
+          SizedBox(height: spacing.sm),
+          Text(
+            _showSlowHint
+                ? l10n.providerLoginValidatingSlow(widget.providerName)
+                : l10n.providerLoginValidating(widget.providerName),
+            key: const Key('provider-login-validating-message'),
+            textAlign: TextAlign.center,
+            style: context.appText.bodySoft,
+          ),
+        ],
       ),
     );
   }

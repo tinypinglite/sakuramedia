@@ -6,8 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/downloads/presentation/providers/download_task_center_provider.dart';
-import 'package:sakuramedia/features/downloads/presentation/providers/download_task_center_state.dart';
+import 'package:sakuramedia/features/downloads/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../../../../support/test_api_bundle.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/media/data/media_technical_info_dto.dart';
+import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 
 void main() {
   test('parses the list technical fields from video_info', () {

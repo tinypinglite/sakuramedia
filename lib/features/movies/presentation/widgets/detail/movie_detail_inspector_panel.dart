@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/clips/widgets/create_clip_dialog.dart';
-import 'package:sakuramedia/features/downloads/data/download_source_link.dart';
-import 'package:sakuramedia/features/downloads/presentation/manual_download_dialog.dart';
+import 'package:sakuramedia/features/downloads/data/download_dto.dart';
+import 'package:sakuramedia/features/downloads/widgets/manual_download_dialog.dart';
 import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_review_dto.dart';
@@ -39,8 +39,8 @@ import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_desktop_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
-import 'package:sakuramedia/widgets/domain/media/media_thumbnail_action_support.dart';
-import 'package:sakuramedia/widgets/domain/media/media_thumbnail_tab.dart';
+import 'package:sakuramedia/features/media/widgets/media_thumbnail_action_support.dart';
+import 'package:sakuramedia/features/media/widgets/media_thumbnail_tab.dart';
 
 /// 检查器承载的功能：评论 / 磁力搜索 / 缩略图。
 enum MovieDetailInspectorPane { review, magnetSearch, thumbnail }

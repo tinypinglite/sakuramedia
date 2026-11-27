@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
-import 'package:sakuramedia/features/media/presentation/media_browse_filter_state.dart';
+import 'package:sakuramedia/features/media/providers/media_browse_provider.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 
 void main() {

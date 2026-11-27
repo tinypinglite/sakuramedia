@@ -22,8 +22,8 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/media/media_thumbnail_action_support.dart';
-import 'package:sakuramedia/widgets/domain/media/media_thumbnail_tab.dart';
+import 'package:sakuramedia/features/media/widgets/media_thumbnail_action_support.dart';
+import 'package:sakuramedia/features/media/widgets/media_thumbnail_tab.dart';
 
 class VideoThumbnailContent extends ConsumerStatefulWidget {
   const VideoThumbnailContent({

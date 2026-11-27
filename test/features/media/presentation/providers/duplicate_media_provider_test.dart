@@ -9,7 +9,7 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
-import 'package:sakuramedia/features/media/presentation/providers/duplicate_media_provider.dart';
+import 'package:sakuramedia/features/media/providers/duplicate_media_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
 

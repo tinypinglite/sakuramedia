@@ -19,7 +19,7 @@ import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dar
 import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
-import 'package:sakuramedia/widgets/domain/media/media_thumbnail_action_support.dart';
+import 'package:sakuramedia/features/media/widgets/media_thumbnail_action_support.dart';
 
 typedef PlayerPageShellBuilder =
     Widget Function(

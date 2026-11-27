@@ -5,8 +5,8 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/media/media_action_preview_header.dart';
-import 'package:sakuramedia/widgets/domain/media/preview/media_preview_action_grid.dart';
+import 'package:sakuramedia/features/media/widgets/media_action_preview_header.dart';
+import 'package:sakuramedia/features/media/widgets/media_preview_action_grid.dart';
 
 /// 视频操作弹层：桌面居中弹窗、移动端底部抽屉共用同一份内容。
 Future<void> showVideoActions(

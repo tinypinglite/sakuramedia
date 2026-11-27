@@ -83,16 +83,10 @@ class _DownloadClientEditorState extends ConsumerState<_DownloadClientEditor>
 
   MediaProviderDto? _providerForLibrary(int? libraryId) {
     if (libraryId == null) return null;
-    MediaLibraryDto? library;
     for (final item in widget.libraries) {
       if (item.id == libraryId) {
-        library = item;
-        break;
+        return widget.providers.findByKey(item.providerKey);
       }
-    }
-    if (library == null) return null;
-    for (final provider in widget.providers) {
-      if (provider.providerKey == library.providerKey) return provider;
     }
     return null;
   }

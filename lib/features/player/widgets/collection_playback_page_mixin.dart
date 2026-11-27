@@ -6,7 +6,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
-import 'package:sakuramedia/widgets/domain/media/movie_media_thumbnail_grid.dart';
+import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 
 /// 合集连播底栏：含上一首 / 下一首 + 全屏左侧的「选集」按钮。
 List<Widget> buildCollectionPlayBottomControls({

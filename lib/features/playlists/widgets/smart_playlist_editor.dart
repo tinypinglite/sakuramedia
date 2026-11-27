@@ -25,7 +25,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/domain/actors/actor_avatar.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_filter_sections.dart';
 import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
-import 'package:sakuramedia/widgets/domain/tags/media_tag_filter_section.dart';
+import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 
 export 'package:sakuramedia/features/playlists/widgets/smart_playlist_draft.dart';
 

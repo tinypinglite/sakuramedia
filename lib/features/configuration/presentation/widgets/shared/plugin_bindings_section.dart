@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_binding_dto.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_bindings_provider.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_restart_notice_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -33,9 +33,7 @@ class PluginBindingsSection extends ConsumerWidget {
       error: (_, _) => AppSectionError(
         title: AppLocalizations.of(context).pluginBindingsTitle,
         message: AppLocalizations.of(context).pluginBindingsLoadFailed,
-        onRetry: () async {
-          ref.invalidate(pluginBindingsProvider);
-        },
+        onRetry: () async => ref.invalidate(pluginBindingsProvider),
       ),
       data: (data) => _PluginBindingsForm(
         key: ValueKey(
@@ -86,32 +84,27 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
       _reviewSource != widget.data.reviewSource;
 
   Future<void> _save() async {
-    if (_saving || !_dirty) {
-      return;
-    }
+    if (_saving || !_dirty) return;
     setState(() => _saving = true);
     try {
-      final statsSource = _availableSourceId(
-        _statsSource,
-        widget.data.availableStatsSources,
-      );
-      final reviewSource = _availableSourceId(
-        _reviewSource,
-        widget.data.availableReviewSources,
-      );
       await ref
           .read(pluginsApiProvider)
-          .updateBindings(statsSource: statsSource, reviewSource: reviewSource);
-      if (!mounted) {
-        return;
-      }
+          .updateBindings(
+            statsSource: _availableSourceId(
+              _statsSource,
+              widget.data.availableStatsSources,
+            ),
+            reviewSource: _availableSourceId(
+              _reviewSource,
+              widget.data.availableReviewSources,
+            ),
+          );
+      if (!mounted) return;
       setState(() => _saving = false);
       widget.onDirtyChanged?.call(false);
       ref.invalidate(pluginBindingsProvider);
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() => _saving = false);
       showToast(
         apiErrorMessage(
@@ -123,23 +116,47 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
       );
       return;
     }
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     await showPluginRestartNoticeDialog(
       context,
       action: PluginRestartNoticeAction.bindingsSaved,
     );
   }
 
-  void _setStatsSource(String? value) {
-    setState(() => _statsSource = value);
-    widget.onDirtyChanged?.call(_dirty);
-  }
-
-  void _setReviewSource(String? value) {
-    setState(() => _reviewSource = value);
-    widget.onDirtyChanged?.call(_dirty);
+  Widget _buildSourcePicker(
+    BuildContext context, {
+    required Key fieldKey,
+    required String label,
+    required String emptyMessage,
+    required String? value,
+    required List<PluginBindingSourceDto> sources,
+    required ValueChanged<String?> onChanged,
+  }) {
+    if (sources.isEmpty) {
+      return Text(emptyMessage, style: context.appText.caption);
+    }
+    return AppSelectField<String?>(
+      key: fieldKey,
+      label: label,
+      value: value,
+      onChanged: widget.loading
+          ? null
+          : (next) {
+              setState(() => onChanged(next));
+              widget.onDirtyChanged?.call(_dirty);
+            },
+      items: <DropdownMenuItem<String?>>[
+        DropdownMenuItem<String?>(
+          value: null,
+          child: Text(_l10n.pluginBindingsUnbound),
+        ),
+        for (final source in sources)
+          DropdownMenuItem<String?>(
+            value: source.pluginId,
+            child: Text(source.displayName),
+          ),
+      ],
+    );
   }
 
   @override
@@ -158,6 +175,7 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
           widget.data.reviewSourceDisplayName ?? widget.data.reviewSource!,
         ),
     ];
+
     return AppContentCard(
       key: const Key('plugin-bindings-card'),
       title: _l10n.pluginBindingsTitle,
@@ -181,39 +199,25 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
               message: _l10n.pluginBindingsEmpty,
             )
           else ...[
-            if (statsSources.isEmpty)
-              Text(
-                _l10n.pluginBindingsNoStatsSource,
-                style: context.appText.caption,
-              )
-            else
-              AppSelectField<String?>(
-                key: const Key('plugin-bindings-stats-select'),
-                label: _l10n.pluginBindingsStatsLabel,
-                value: _statsSource,
-                onChanged: widget.loading ? null : _setStatsSource,
-                items: _bindingItems(
-                  unboundLabel: _l10n.pluginBindingsUnbound,
-                  sources: statsSources,
-                ),
-              ),
+            _buildSourcePicker(
+              context,
+              fieldKey: const Key('plugin-bindings-stats-select'),
+              label: _l10n.pluginBindingsStatsLabel,
+              emptyMessage: _l10n.pluginBindingsNoStatsSource,
+              value: _statsSource,
+              sources: statsSources,
+              onChanged: (next) => _statsSource = next,
+            ),
             SizedBox(height: spacing.md),
-            if (reviewSources.isEmpty)
-              Text(
-                _l10n.pluginBindingsNoReviewSource,
-                style: context.appText.caption,
-              )
-            else
-              AppSelectField<String?>(
-                key: const Key('plugin-bindings-review-select'),
-                label: _l10n.pluginBindingsReviewLabel,
-                value: _reviewSource,
-                onChanged: widget.loading ? null : _setReviewSource,
-                items: _bindingItems(
-                  unboundLabel: _l10n.pluginBindingsUnbound,
-                  sources: reviewSources,
-                ),
-              ),
+            _buildSourcePicker(
+              context,
+              fieldKey: const Key('plugin-bindings-review-select'),
+              label: _l10n.pluginBindingsReviewLabel,
+              emptyMessage: _l10n.pluginBindingsNoReviewSource,
+              value: _reviewSource,
+              sources: reviewSources,
+              onChanged: (next) => _reviewSource = next,
+            ),
             SizedBox(height: spacing.lg),
             Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -232,27 +236,11 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
     );
   }
 
-  List<DropdownMenuItem<String?>> _bindingItems({
-    required String unboundLabel,
-    required List<PluginBindingSourceDto> sources,
-  }) {
-    return <DropdownMenuItem<String?>>[
-      DropdownMenuItem<String?>(value: null, child: Text(unboundLabel)),
-      for (final source in sources)
-        DropdownMenuItem<String?>(
-          value: source.pluginId,
-          child: Text(source.displayName),
-        ),
-    ];
-  }
-
   String? _availableSourceId(
     String? value,
     List<PluginBindingSourceDto> sources,
   ) {
-    if (value == null) {
-      return null;
-    }
+    if (value == null) return null;
     return sources.any((source) => source.pluginId == value) ? value : null;
   }
 }

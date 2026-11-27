@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/movie_subscription_filter_state.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/widgets/movie_subscription_filter_sections.dart';
+import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
+import 'package:sakuramedia/features/downloads/providers/movie_subscription_manager_provider.dart';
+import 'package:sakuramedia/features/downloads/widgets/movie_subscription_filter_sections.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';

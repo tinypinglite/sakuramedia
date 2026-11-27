@@ -7,8 +7,8 @@ import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
-import 'package:sakuramedia/widgets/domain/media/media_transfer_result_dialog.dart';
-import 'package:sakuramedia/widgets/domain/media_import/import_failed_items_dialog.dart';
+import 'package:sakuramedia/features/media/widgets/media_transfer_result_dialog.dart';
+import 'package:sakuramedia/features/media/widgets/import_failed_items_dialog.dart';
 
 /// 单条任务运行记录卡：活动区、任务历史列表与单个任务的历史弹层共用。
 class ActivityTaskRunCard extends StatelessWidget {

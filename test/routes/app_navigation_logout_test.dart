@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:sakuramedia/core/session/providers/credential_store_provider.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
+import 'package:sakuramedia/features/auth/providers/account_profile_provider.dart';
 
 import '../support/in_memory_credential_store.dart';
 

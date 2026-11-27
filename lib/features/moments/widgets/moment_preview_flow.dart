@@ -14,7 +14,7 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
+import 'package:sakuramedia/features/media/widgets/media_preview_dialog.dart';
 
 /// 时刻预览统一流程：全部时刻列表、时刻合集详情与发现推荐时刻都走这里。
 ///

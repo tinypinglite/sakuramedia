@@ -1,0 +1,106 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/media/widgets/media_preview_stage.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
+import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
+
+/// 媒体动作弹层的封面预览头：16:9 封面 + 时长角标 + 可选播放键 + 标题/副标题。
+class MediaActionPreviewHeader extends StatelessWidget {
+  const MediaActionPreviewHeader({
+    super.key,
+    required this.coverUrl,
+    required this.coverFit,
+    required this.title,
+    this.subtitle,
+    this.durationSeconds,
+    this.onPlay,
+    this.titleKey,
+    this.playButtonKey,
+    this.coverKey,
+    this.titleStyle,
+    this.titleMaxLines = 2,
+    this.rightPadding = 0,
+  });
+
+  final String? coverUrl;
+  final BoxFit coverFit;
+  final String title;
+  final String? subtitle;
+  final int? durationSeconds;
+  final VoidCallback? onPlay;
+  final Key? titleKey;
+  final Key? playButtonKey;
+  final Key? coverKey;
+  final TextStyle? titleStyle;
+  final int titleMaxLines;
+  final double rightPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final url = coverUrl?.trim();
+    final duration = durationSeconds;
+    final sub = subtitle?.trim();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ClipRRect(
+          borderRadius: context.appRadius.mdBorder,
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(
+                  key: coverKey,
+                  color: context.appColors.surfaceMuted,
+                  child: url == null || url.isEmpty
+                      ? null
+                      : MaskedImage(url: url, fit: coverFit),
+                ),
+                if (duration != null && duration > 0)
+                  Positioned(
+                    right: spacing.xs,
+                    bottom: spacing.xs,
+                    child: AppMediaBadge.duration(seconds: duration),
+                  ),
+                if (onPlay != null)
+                  MediaCenterPlayButton(
+                    buttonKey: playButtonKey,
+                    onTap: onPlay!,
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: spacing.md),
+        Padding(
+          padding: EdgeInsets.only(right: rightPadding),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                key: titleKey,
+                maxLines: titleMaxLines,
+                overflow: TextOverflow.ellipsis,
+                style: titleStyle ?? context.appText.subtitle,
+              ),
+              if (sub != null && sub.isNotEmpty) ...[
+                SizedBox(height: spacing.xs),
+                Text(
+                  sub,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.appText.caption,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

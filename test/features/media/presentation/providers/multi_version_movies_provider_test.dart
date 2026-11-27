@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/media/presentation/providers/multi_version_movies_provider.dart';
+import 'package:sakuramedia/features/media/providers/multi_version_movies_provider.dart';
 import '../../../../support/test_api_bundle.dart';
 
 void main() {

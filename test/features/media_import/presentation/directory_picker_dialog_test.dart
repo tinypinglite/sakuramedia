@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/configuration/data/dto/media_library_dto.dart';
-import 'package:sakuramedia/features/media_import/data/media_import_source.dart';
-import 'package:sakuramedia/features/media_import/presentation/directory_picker_dialog.dart';
+import 'package:sakuramedia/features/media/data/media_import_dto.dart';
+import 'package:sakuramedia/features/media/widgets/directory_picker_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/domain/media_import/media_import_source_picker.dart';
+import 'package:sakuramedia/features/media/widgets/media_import_source_picker.dart';
 
 import '../../../support/test_api_bundle.dart';
 

@@ -5,7 +5,7 @@ import 'package:sakuramedia/features/actors/presentation/providers/actor_subscri
 import 'package:sakuramedia/features/discovery/data/taste_profile_dto.dart';
 import 'package:sakuramedia/features/discovery/presentation/providers/taste_profile_provider.dart';
 import 'package:sakuramedia/features/discovery/presentation/widgets/taste_tag_pill.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
+import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
