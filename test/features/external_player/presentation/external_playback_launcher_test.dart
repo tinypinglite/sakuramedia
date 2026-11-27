@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/external_player/presentation/external_playback_launcher.dart';
+import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

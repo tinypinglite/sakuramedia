@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/cast/data/cast_device.dart';
-import 'package:sakuramedia/features/cast/data/cast_transport.dart';
+import 'package:sakuramedia/features/player/data/cast_models.dart';
+import 'package:sakuramedia/features/player/data/cast_transport.dart';
 
 import '../../support/cast_test_helpers.dart';
 

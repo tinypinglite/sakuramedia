@@ -14,7 +14,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/media/thumbnail_clip_selection_section.dart';
+import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 
 /// 媒体缩略图页签内容。
 ///
@@ -72,15 +72,17 @@ class MediaThumbnailTab extends ConsumerWidget {
       activeIndex: state.activeIndex,
       onRetry: controller.retry,
       onThumbnailMenuRequested: onThumbnailMenuRequested,
-      clipSelectionMode: state.clipSelectionMode,
-      clipStartIndex: state.clipStartIndex,
-      clipEndIndex: state.clipEndIndex,
-      clipStartSeconds: state.clipStartThumbnail?.offsetSeconds,
-      clipEndSeconds: state.clipEndThumbnail?.offsetSeconds,
-      clipDurationSeconds: state.clipSelectionDurationSeconds,
-      canCreateClip: state.canCreateClip,
-      onCreateClip: onCreateClip,
-      onClearClipSelection: controller.clearClipSelection,
+      clipSelection: ThumbnailClipSelection(
+        active: state.clipSelectionMode,
+        startIndex: state.clipStartIndex,
+        endIndex: state.clipEndIndex,
+        startSeconds: state.clipStartThumbnail?.offsetSeconds,
+        endSeconds: state.clipEndThumbnail?.offsetSeconds,
+        durationSeconds: state.clipSelectionDurationSeconds,
+        canCreate: state.canCreateClip,
+        onCreate: onCreateClip,
+        onClear: controller.clearClipSelection,
+      ),
       onColumnsChanged: controller.setColumns,
       toolbarBuilder: (context, columns, width) {
         if (width < _compactToolbarWidthThreshold) {

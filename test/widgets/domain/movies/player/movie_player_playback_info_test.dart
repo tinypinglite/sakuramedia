@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/media/playback_interleave.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_native_stats_sampler.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_playback_info.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_native_stats_sampler.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_playback_info.dart';
 
 void main() {
   testWidgets('音视频交错行使用错误色强调', (tester) async {

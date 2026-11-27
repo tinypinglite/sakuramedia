@@ -1,8 +1,8 @@
-import 'package:sakuramedia/features/external_player/data/external_playback_mode.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/external_player/presentation/providers/external_player_preference_provider.dart';
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
+import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

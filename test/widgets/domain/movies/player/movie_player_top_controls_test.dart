@@ -5,8 +5,8 @@ import 'package:multi_split_view/multi_split_view.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
-import 'package:sakuramedia/widgets/domain/media/collapsible_player_split_view.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_controls.dart';
+import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 
 import '../../../../support/pump_with_providers.dart';
 

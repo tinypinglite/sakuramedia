@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/cast/data/cast_director.dart';
+import 'package:sakuramedia/features/player/data/cast_director.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 import 'package:upnp_client/upnp_client.dart';
 

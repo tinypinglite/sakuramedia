@@ -9,7 +9,7 @@ import 'package:sakuramedia/features/shared/presentation/providers/batch_operati
 import 'package:sakuramedia/features/shared/presentation/providers/paged_view_snapshot.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
 import 'package:sakuramedia/features/videos/data/dto/video_item_list_item_dto.dart';
-import 'package:sakuramedia/features/videos/presentation/actions/video_playback_launcher.dart';
+import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/videos/presentation/controllers/listing/video_filter_state.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_filter_drawer.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_actions_modal.dart';

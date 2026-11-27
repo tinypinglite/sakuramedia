@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/player/movie_player_subtitle_state.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_player_content.dart';
+import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_surface.dart';
 
 void main() {
   group('openMoviePlayerSurface', () {

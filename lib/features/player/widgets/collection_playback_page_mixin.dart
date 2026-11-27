@@ -1,0 +1,317 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
+import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
+import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
+import 'package:sakuramedia/widgets/domain/media/movie_media_thumbnail_grid.dart';
+
+/// 合集连播底栏：含上一首 / 下一首 + 全屏左侧的「选集」按钮。
+List<Widget> buildCollectionPlayBottomControls({
+  required bool useTouchOptimizedControls,
+  required VoidCallback onOpenEpisodes,
+  bool includeEpisodeButton = true,
+  Widget? progressIndicator,
+}) {
+  final middle = progressIndicator != null
+      ? <Widget>[progressIndicator]
+      : const <Widget>[MaterialPositionIndicator(), Spacer()];
+  if (useTouchOptimizedControls) {
+    return <Widget>[
+      const MaterialSkipPreviousButton(),
+      const MaterialPlayOrPauseButton(),
+      const MaterialSkipNextButton(),
+      ...middle,
+      if (includeEpisodeButton)
+        MaterialCustomButton(
+          onPressed: onOpenEpisodes,
+          icon: const Icon(Icons.playlist_play_rounded),
+        ),
+    ];
+  }
+  return <Widget>[
+    const MaterialDesktopSkipPreviousButton(),
+    const MaterialPlayOrPauseButton(),
+    const MaterialDesktopSkipNextButton(),
+    const MaterialDesktopVolumeButton(),
+    ...middle,
+    if (includeEpisodeButton)
+      MaterialDesktopCustomButton(
+        onPressed: onOpenEpisodes,
+        icon: const Icon(Icons.playlist_play_rounded),
+      ),
+    const PlayerAppFullscreenButton(),
+  ];
+}
+
+/// 合集连播与影片合播共享的播放装配与「整部合集」关键帧面板接线。
+mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
+  bool playbackMutationInProgress = false;
+
+  Player? player;
+  VideoController? videoController;
+  CollectionFilmstripController? filmstrip;
+  int currentIndex = 0;
+  bool isEpisodePanelOpen = false;
+  List<int> episodeDurationsSeconds = const <int>[];
+
+  StreamSubscription<Playlist>? _playlistSub;
+  StreamSubscription<Duration>? _positionSub;
+  StreamSubscription<Duration>? _pendingSeekSub;
+  ({int episodeIndex, int offsetSeconds})? _pendingSeek;
+
+  void openEpisodePanel() {
+    if (isEpisodePanelOpen) return;
+    setState(() => isEpisodePanelOpen = true);
+  }
+
+  void closeEpisodePanel() {
+    if (!isEpisodePanelOpen) return;
+    setState(() => isEpisodePanelOpen = false);
+  }
+
+  void attachPlayback({
+    required Player player,
+    required VideoController videoController,
+    required CollectionFilmstripController filmstrip,
+    required int startIndex,
+    List<int> episodeDurationsSeconds = const <int>[],
+  }) {
+    this.player = player;
+    this.videoController = videoController;
+    this.filmstrip = filmstrip;
+    this.episodeDurationsSeconds = episodeDurationsSeconds;
+    currentIndex = startIndex;
+    _playlistSub = player.stream.playlist.listen(_handlePlaylist);
+    _positionSub = player.stream.position.listen((position) {
+      if (!playbackMutationInProgress) {
+        filmstrip.updatePosition(
+          player.state.playlist.index,
+          position.inSeconds,
+        );
+      }
+    });
+  }
+
+  void disposePlayback() {
+    _playlistSub?.cancel();
+    _positionSub?.cancel();
+    _pendingSeekSub?.cancel();
+    filmstrip?.dispose();
+    player?.dispose();
+  }
+
+  Future<void> jumpTo(int index) async {
+    if (playbackMutationInProgress) return;
+    _clearPendingSeek();
+    await player?.jump(index);
+  }
+
+  void _handlePlaylist(Playlist playlist) {
+    if (!mounted || playbackMutationInProgress) {
+      return;
+    }
+    if (playlist.index != currentIndex) {
+      setState(() => currentIndex = playlist.index);
+    }
+    final pending = _pendingSeek;
+    final activePlayer = player;
+    if (pending != null &&
+        activePlayer != null &&
+        playlist.index == pending.episodeIndex) {
+      _pendingSeek = null;
+      _armPendingSeek(activePlayer, pending.offsetSeconds);
+    }
+  }
+
+  void _armPendingSeek(Player activePlayer, int offsetSeconds) {
+    _pendingSeekSub?.cancel();
+    _pendingSeekSub = activePlayer.stream.position.listen((_) {
+      _pendingSeekSub?.cancel();
+      _pendingSeekSub = null;
+      activePlayer.seek(Duration(seconds: offsetSeconds));
+    });
+  }
+
+  /// 持久化成功后原位更新队列；仅删除正在使用的媒体时先释放源。
+  Future<void> removePlaybackEpisode(
+    int index, {
+    required bool deleteMedia,
+    required Future<void> Function() persist,
+    required VoidCallback onRemoved,
+  }) async {
+    final activePlayer = player!;
+    if (playbackMutationInProgress) return;
+    playbackMutationInProgress = true;
+    _clearPendingSeek();
+    final original = activePlayer.state.playlist;
+    final originalPosition = activePlayer.state.position;
+    final wasPlaying = activePlayer.state.playing;
+    final releaseSource = deleteMedia && original.index == index;
+    var committed = false;
+    try {
+      if (releaseSource) await activePlayer.stop();
+      await persist();
+      committed = true;
+      onRemoved();
+      if (!mounted) return;
+      final current = releaseSource
+          ? original.index
+          : activePlayer.state.playlist.index;
+      final removingCurrent = current == index;
+      final remaining = original.medias.toList()..removeAt(index);
+      if (remaining.isEmpty) {
+        if (!releaseSource) await activePlayer.stop();
+      } else if (releaseSource) {
+        await activePlayer.open(
+          Playlist(remaining, index: index.clamp(0, remaining.length - 1)),
+          play: wasPlaying && index < remaining.length,
+        );
+      } else {
+        final keepPlaying = activePlayer.state.playing;
+        await activePlayer.remove(index);
+        if (removingCurrent) {
+          if (index == remaining.length) {
+            await activePlayer.jump(remaining.length - 1);
+            await activePlayer.pause();
+          } else if (keepPlaying) {
+            await activePlayer.play();
+          } else {
+            await activePlayer.pause();
+          }
+        }
+      }
+    } catch (_) {
+      if (!committed && releaseSource && mounted) {
+        await activePlayer.open(original, play: wasPlaying);
+        if (mounted && originalPosition > Duration.zero) {
+          if (activePlayer.state.duration > Duration.zero) {
+            await activePlayer.seek(originalPosition);
+          } else {
+            _pendingSeekSub = activePlayer.stream.duration.listen((duration) {
+              if (duration <= Duration.zero) return;
+              _clearPendingSeek();
+              activePlayer.seek(originalPosition);
+            });
+          }
+        }
+      }
+      rethrow;
+    } finally {
+      if (committed && mounted) {
+        episodeDurationsSeconds = episodeDurationsSeconds.toList()
+          ..removeAt(index);
+        filmstrip?.removeEpisode(index);
+      }
+      playbackMutationInProgress = false;
+      if (mounted) {
+        currentIndex = activePlayer.state.playlist.index;
+        filmstrip?.updatePosition(
+          currentIndex,
+          activePlayer.state.position.inSeconds,
+        );
+        setState(() {});
+      }
+    }
+  }
+
+  /// 点击「整部合集」缩略图：定位到该帧所属集的对应时间（必要时跨集）。
+  void seekToFrame(int globalIndex) {
+    final target = filmstrip?.resolveTarget(globalIndex);
+    if (target == null) {
+      return;
+    }
+    _seekToEpisodeOffset(target.episodeIndex, target.offsetSeconds);
+  }
+
+  /// 合并模式拖进度条：把「虚拟总秒」解到目标集 + 集内 offset 并跳转。
+  void seekToGlobalSeconds(int globalSeconds) {
+    final durations = episodeDurationsSeconds;
+    if (durations.isEmpty) {
+      return;
+    }
+    final clamped = globalSeconds < 0 ? 0 : globalSeconds;
+    var cumulative = 0;
+    var targetEpisode = durations.length - 1;
+    var offsetSeconds = 0;
+    for (var i = 0; i < durations.length; i++) {
+      final duration = durations[i] > 0 ? durations[i] : 0;
+      if (clamped < cumulative + duration) {
+        targetEpisode = i;
+        offsetSeconds = clamped - cumulative;
+        break;
+      }
+      cumulative += duration;
+      if (i == durations.length - 1) {
+        offsetSeconds = duration > 0 ? duration - 1 : 0;
+      }
+    }
+    _seekToEpisodeOffset(targetEpisode, offsetSeconds);
+  }
+
+  void _seekToEpisodeOffset(int episodeIndex, int offsetSeconds) {
+    final activePlayer = player;
+    if (activePlayer == null || playbackMutationInProgress) {
+      return;
+    }
+    final target = (episodeIndex: episodeIndex, offsetSeconds: offsetSeconds);
+    final currentEpisode =
+        _pendingSeek?.episodeIndex ?? activePlayer.state.playlist.index;
+    if (episodeIndex == currentEpisode) {
+      if (_pendingSeek != null) {
+        _pendingSeek = target;
+      } else {
+        _clearPendingSeek();
+        activePlayer.seek(Duration(seconds: offsetSeconds));
+      }
+      return;
+    }
+    _clearPendingSeek();
+    _pendingSeek = target;
+    unawaited(activePlayer.jump(episodeIndex));
+  }
+
+  void _clearPendingSeek() {
+    _pendingSeek = null;
+    _pendingSeekSub?.cancel();
+    _pendingSeekSub = null;
+  }
+
+  Widget buildFilmstripPanel({
+    void Function(int index, Offset globalPosition)? onThumbnailMenuRequested,
+    ThumbnailGridLayout layout = ThumbnailGridLayout.uniform16x9,
+  }) {
+    final activeFilmstrip = filmstrip;
+    if (activeFilmstrip == null) {
+      return const SizedBox.expand();
+    }
+    return AnimatedBuilder(
+      animation: activeFilmstrip,
+      builder: (context, _) {
+        return ValueListenableBuilder<int?>(
+          valueListenable: activeFilmstrip.activeIndex,
+          builder: (context, activeIndex, _) {
+            return ThumbnailClipSelectionSection(
+              thumbnails: activeFilmstrip.thumbnails,
+              isLoading: activeFilmstrip.isLoading,
+              errorMessage: null,
+              columns: activeFilmstrip.columns,
+              activeIndex: activeIndex,
+              isScrollLocked: activeFilmstrip.isScrollLocked,
+              usesAutoColumns: activeFilmstrip.usesAutoColumns,
+              onAutoColumnsResolved: activeFilmstrip.applyAutoColumns,
+              onColumnsChanged: activeFilmstrip.setColumns,
+              onToggleScrollLock: activeFilmstrip.toggleScrollLock,
+              onThumbnailTap: seekToFrame,
+              onThumbnailMenuRequested: onThumbnailMenuRequested,
+              onRetry: () {},
+              layout: layout,
+            );
+          },
+        );
+      },
+    );
+  }
+}

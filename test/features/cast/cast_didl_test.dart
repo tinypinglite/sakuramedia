@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/cast/data/cast_didl.dart';
+import 'package:sakuramedia/features/player/data/cast_models.dart';
 
 void main() {
   group('buildVideoDidl', () {

@@ -16,9 +16,8 @@ import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_pag
 import 'package:sakuramedia/features/agent_connect/presentation/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
 import 'package:sakuramedia/features/auth/presentation/login_page.dart';
-import 'package:sakuramedia/features/cast/presentation/pages/cast_remote_page.dart';
+import 'package:sakuramedia/features/player/pages/cast_remote_page.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_content.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_play_content.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collections_content.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/mobile/mobile_download_selection_policy_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/downloaders_page.dart';
@@ -30,7 +29,7 @@ import 'package:sakuramedia/features/configuration/presentation/widgets/shared/a
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/system_maintenance_content.dart';
 import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_recommendation_content.dart';
 import 'package:sakuramedia/features/downloads/presentation/pages/desktop/download_tasks_page.dart';
-import 'package:sakuramedia/features/external_player/presentation/widgets/external_player_settings_content.dart';
+import 'package:sakuramedia/features/player/widgets/external_player_settings_content.dart';
 import 'package:sakuramedia/features/image_search/presentation/image_search_filter_state.dart';
 import 'package:sakuramedia/features/image_search/presentation/pages/shared/image_search_draft_page.dart';
 import 'package:sakuramedia/features/image_search/presentation/providers/image_search_state.dart';
@@ -39,8 +38,6 @@ import 'package:sakuramedia/features/media_import/presentation/pages/shared/medi
 import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collection_detail_content.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collections_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_merged_play_content.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_player_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/rated_movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/series_movies_content.dart';
@@ -49,6 +46,11 @@ import 'package:sakuramedia/features/overview/presentation/pages/mobile/system_o
 import 'package:sakuramedia/features/overview/presentation/pages/shared/latest_movies_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/shared/recently_subscribed_movies_page.dart';
 import 'package:sakuramedia/features/overview/presentation/providers/mobile_overview_tab_index_provider.dart';
+import 'package:sakuramedia/features/player/pages/clip_collection_play_page.dart';
+import 'package:sakuramedia/features/player/pages/movie_merged_play_page.dart';
+import 'package:sakuramedia/features/player/pages/movie_player_page.dart';
+import 'package:sakuramedia/features/player/pages/video_collection_play_page.dart';
+import 'package:sakuramedia/features/player/pages/video_player_page.dart';
 import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/shared/playlist_detail_content.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/shared/system_playlist_page.dart';
@@ -61,17 +63,14 @@ import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/fol
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_detail_content.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_play_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collections_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_list_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/shared/video_player_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_thumbnail_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_route_target.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/landscape_player_system_ui.dart';
 import 'package:sakuramedia/widgets/domain/settings/network_proxy_dialog.dart';
 import 'package:sakuramedia/widgets/domain/updates/sidebar_version_info.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_ambient_backdrop.dart';
@@ -94,7 +93,6 @@ final GlobalKey<NavigatorState> mobilePornboxNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'mobile-pornbox-navigator');
 
 const int mobileOverviewBranchIndex = 0;
-const double _mobilePlayerDividerHandleBuffer = 12;
 
 List<AppNavItem> mobileNavItems(AppLocalizations l10n) {
   return <AppNavItem>[
@@ -364,30 +362,21 @@ List<RouteBase> buildMobileRouteTree() {
           'positionSeconds',
           alias: 'position-seconds',
         );
-        return MobileLandscapePlayerShell(
-          builder: (orientationLock) {
-            if (mergedLibraryId != null) {
-              return MovieMergedPlayContent(
-                movieNumber: movieNumber,
-                libraryId: mergedLibraryId,
-                mediaIds: mergedMediaIds,
-                fallbackPath: fallbackPath,
-                useTouchOptimizedControls: true,
-                imageSearchRoutePath: mobileImageSearchPath,
-                orientationLock: orientationLock,
-              );
-            }
-            return MoviePlayerContent(
-              movieNumber: movieNumber,
-              initialMediaId: initialMediaId,
-              initialPositionSeconds: initialPositionSeconds,
-              fallbackPath: fallbackPath,
-              imageSearchRoutePath: mobileImageSearchPath,
-              useTouchOptimizedControls: true,
-              dividerHandleBuffer: _mobilePlayerDividerHandleBuffer,
-              orientationLock: orientationLock,
-            );
-          },
+        if (mergedLibraryId != null) {
+          return MovieMergedPlayPage(
+            movieNumber: movieNumber,
+            libraryId: mergedLibraryId,
+            mediaIds: mergedMediaIds,
+            fallbackPath: fallbackPath,
+            mobile: true,
+          );
+        }
+        return MoviePlayerPage(
+          movieNumber: movieNumber,
+          initialMediaId: initialMediaId,
+          initialPositionSeconds: initialPositionSeconds,
+          fallbackPath: fallbackPath,
+          mobile: true,
         );
       },
     ),
@@ -399,69 +388,45 @@ List<RouteBase> buildMobileRouteTree() {
     _mobileCupertinoRoute(
       path: '$mobileVideosPath/:videoId/player',
       name: 'mobile-video-player',
-      builder: (_, state) {
-        final videoId = int.parse(state.pathParameters['videoId']!);
-        final initialPositionSeconds = routeQueryInt(
+      builder: (_, state) => VideoPlayerPage(
+        videoId: int.parse(state.pathParameters['videoId']!),
+        fallbackPath: mobilePornboxPath,
+        initialPositionSeconds: routeQueryInt(
           state,
           'positionSeconds',
           alias: 'position-seconds',
-        );
-        return MobileLandscapePlayerShell(
-          builder: (orientationLock) => VideoPlayerContent(
-            videoId: videoId,
-            fallbackPath: mobilePornboxPath,
-            initialPositionSeconds: initialPositionSeconds,
-            imageSearchRoutePath: mobileImageSearchPath,
-            useTouchOptimizedControls: true,
-            orientationLock: orientationLock,
-          ),
-        );
-      },
+        ),
+        mobile: true,
+      ),
     ),
     _mobileCupertinoRoute(
       path: '$mobileClipCollectionsPath/:collectionId/play',
       name: 'mobile-clip-collection-play',
-      builder: (_, state) {
-        final collectionId = int.parse(state.pathParameters['collectionId']!);
-        final startIndex = routeQueryInt(
+      builder: (_, state) => ClipCollectionPlayPage(
+        collectionId: int.parse(state.pathParameters['collectionId']!),
+        startIndex: routeQueryInt(
           state,
           'startIndex',
           alias: 'start-index',
           defaultValue: 0,
-        )!;
-        return MobileLandscapePlayerShell(
-          builder: (orientationLock) => ClipCollectionPlayContent(
-            collectionId: collectionId,
-            startIndex: startIndex,
-            useTouchOptimizedControls: true,
-            orientationLock: orientationLock,
-          ),
-        );
-      },
+        )!,
+        mobile: true,
+      ),
     ),
     _mobileCupertinoRoute(
       path: '$mobileVideoCollectionsPath/:collectionId/play',
       name: 'mobile-video-collection-play',
-      builder: (_, state) {
-        final collectionId = int.parse(state.pathParameters['collectionId']!);
-        final startIndex = routeQueryInt(
+      builder: (_, state) => VideoCollectionPlayPage(
+        collectionId: int.parse(state.pathParameters['collectionId']!),
+        startIndex: routeQueryInt(
           state,
           'startIndex',
           alias: 'start-index',
           defaultValue: 0,
-        )!;
-        final sort = routeQueryString(state, 'sort');
-        return MobileLandscapePlayerShell(
-          builder: (orientationLock) => VideoCollectionPlayContent(
-            collectionId: collectionId,
-            startIndex: startIndex,
-            sort: sort,
-            imageSearchRoutePath: mobileImageSearchPath,
-            useTouchOptimizedControls: true,
-            orientationLock: orientationLock,
-          ),
-        );
-      },
+        )!,
+        sort: routeQueryString(state, 'sort'),
+        mobile: true,
+      ),
     ),
 
     // 壳外搜索、抽屉入口与设置子页

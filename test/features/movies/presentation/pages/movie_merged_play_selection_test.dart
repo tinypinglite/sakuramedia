@@ -6,7 +6,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_merged_play_content.dart';
+import 'package:sakuramedia/features/player/pages/movie_merged_play_page.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -77,7 +77,7 @@ void main() {
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const MovieMergedPlayContent(
+          home: const MovieMergedPlayPage(
             movieNumber: 'TEST-001',
             libraryId: 1,
             fallbackPath: '/desktop/library/movies/TEST-001',
@@ -140,7 +140,7 @@ void main() {
           theme: buildSakuraDesktopThemeData(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const MovieMergedPlayContent(
+          home: const MovieMergedPlayPage(
             movieNumber: 'TEST-001',
             libraryId: 1,
             mediaIds: <int>[2, 1],

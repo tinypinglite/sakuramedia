@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/media/playback_interleave.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_native_stats_sampler.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_native_stats_sampler.dart';
 
 void main() {
   test(

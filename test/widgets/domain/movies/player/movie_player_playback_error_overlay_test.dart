@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_player_content.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_surface.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/pump_with_providers.dart';

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_screen_orientation.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/landscape_player_system_ui.dart';
+import 'package:sakuramedia/features/player/widgets/landscape_player_system_ui.dart';
 
 const MethodChannel _immersiveChannel = MethodChannel(
   'sakuramedia/immersive_system_ui',

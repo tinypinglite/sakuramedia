@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/player/movie_player_subtitle_state.dart';
+import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_speed_button.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_subtitle_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_speed_button.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_subtitle_button.dart';
 
 void main() {
   Widget app(Widget child) {
@@ -80,7 +80,6 @@ void main() {
           isApplyingListenable: isApplying,
           onSubtitleSelected: (subtitleId) async =>
               selectedSubtitleId = subtitleId,
-          onReloadRequested: () async {},
         ),
       ),
     );
@@ -124,7 +123,6 @@ void main() {
           subtitleStateListenable: subtitleState,
           isApplyingListenable: isApplying,
           onSubtitleSelected: (_) async {},
-          onReloadRequested: () async {},
         ),
       ),
     );

@@ -2,10 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/player/movie_player_subtitle_state.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_player_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_player_scope.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_player_state.dart';
+import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
 
 /// 让原控制器回归逐项落到真实 Riverpod provider 上的测试适配器。
 class MoviePlayerHarness {

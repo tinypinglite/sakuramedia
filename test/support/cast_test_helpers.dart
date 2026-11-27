@@ -1,6 +1,5 @@
-import 'package:sakuramedia/features/cast/data/cast_device.dart';
-import 'package:sakuramedia/features/cast/data/cast_session.dart';
-import 'package:sakuramedia/features/cast/data/cast_transport.dart';
+import 'package:sakuramedia/features/player/data/cast_models.dart';
+import 'package:sakuramedia/features/player/data/cast_transport.dart';
 import 'package:upnp_client/upnp_client.dart';
 import 'package:xml/xml.dart';
 

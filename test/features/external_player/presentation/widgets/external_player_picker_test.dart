@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/external_player/data/external_player_app.dart';
-import 'package:sakuramedia/features/external_player/presentation/widgets/external_player_picker.dart';
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
+import 'package:sakuramedia/features/player/widgets/external_player_picker.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/pump_with_providers.dart';

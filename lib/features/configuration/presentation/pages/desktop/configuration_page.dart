@@ -15,8 +15,8 @@ import 'package:sakuramedia/features/configuration/presentation/widgets/shared/a
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/client_proxy_settings_content.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/download_selection_policy_content.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/system_maintenance_content.dart';
-import 'package:sakuramedia/features/external_player/data/external_player_channel.dart';
-import 'package:sakuramedia/features/external_player/presentation/widgets/external_player_settings_content.dart';
+import 'package:sakuramedia/features/player/data/external_player_channel.dart';
+import 'package:sakuramedia/features/player/widgets/external_player_settings_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/desktop/blacklisted_movies_section.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugins_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

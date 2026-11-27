@@ -7,7 +7,7 @@ import 'package:sakuramedia/features/configuration/presentation/pages/shared/dow
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/indexers_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/media_libraries_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/metadata_sources_page.dart';
-import 'package:sakuramedia/features/external_player/presentation/widgets/external_player_settings_content.dart';
+import 'package:sakuramedia/features/player/widgets/external_player_settings_content.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugins_section.dart';
 import 'package:sakuramedia/theme.dart';
 

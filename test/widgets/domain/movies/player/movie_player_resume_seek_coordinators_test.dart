@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_player_content.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 
 void main() {
   group('MoviePlayerResumePromptCoordinator', () {

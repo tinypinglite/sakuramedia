@@ -73,21 +73,14 @@ bool _isImmersiveMediaFile(String path) {
   const allowedPrefixes = <String>[
     'lib/widgets/base/media/',
     'lib/widgets/domain/media/',
-    'lib/widgets/domain/collections/',
-    'lib/widgets/domain/movies/player/',
+    'lib/features/player/',
   ];
   const allowedFiles = <String>{
     'lib/widgets/base/interaction/app_cover_hover_info.dart',
     'lib/widgets/base/interaction/selection/selection_check_badge.dart',
-    'lib/features/clip_collections/presentation/pages/shared/clip_collection_play_content.dart',
-    'lib/features/clips/presentation/pages/mobile/clip_player_page.dart',
     'lib/features/image_search/presentation/widgets/image_search_result_card.dart',
-    'lib/features/movies/presentation/pages/shared/movie_merged_play_content.dart',
-    'lib/features/movies/presentation/pages/shared/movie_player_content.dart',
     'lib/features/movies/presentation/widgets/detail/movie_detail_hero_card.dart',
     'lib/features/movies/presentation/widgets/detail/movie_media_point_gallery.dart',
-    'lib/features/videos/presentation/pages/shared/video_collection_play_content.dart',
-    'lib/features/videos/presentation/pages/shared/video_player_content.dart',
   };
   if (allowedFiles.contains(normalizedPath)) {
     return true;

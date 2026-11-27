@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/collections/playback/collection_filmstrip_controller.dart';
-import 'package:sakuramedia/widgets/domain/collections/playback/collection_playback_page_mixin.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/merged_position_indicator.dart';
+import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
+import 'package:sakuramedia/features/player/widgets/collection_playback_page_mixin.dart';
+import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
 import '../../../../support/test_playlist_player.dart';
 
 class _VideoController extends Fake implements VideoController {}

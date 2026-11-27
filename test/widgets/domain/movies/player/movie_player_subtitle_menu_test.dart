@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/media/providers/player_subtitle_preference_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/player/movie_player_subtitle_state.dart';
+import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_subtitle_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_subtitle_button.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_mobile_drawers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -85,7 +85,6 @@ void main() {
           ValueNotifier<MoviePlayerSubtitleState>(subtitleState()),
       isApplyingListenable: isApplyingNotifier ?? ValueNotifier<bool>(false),
       onSubtitleSelected: onSubtitleSelected ?? (_) async {},
-      onReloadRequested: () async {},
     );
   }
 

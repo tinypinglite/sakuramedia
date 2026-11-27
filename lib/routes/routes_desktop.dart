@@ -11,9 +11,8 @@ import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_pag
 import 'package:sakuramedia/features/agent_connect/presentation/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
 import 'package:sakuramedia/features/auth/presentation/login_page.dart';
-import 'package:sakuramedia/features/cast/presentation/pages/cast_remote_page.dart';
+import 'package:sakuramedia/features/player/pages/cast_remote_page.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_content.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_play_content.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collections_content.dart';
 import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/desktop/configuration_page.dart';
@@ -30,14 +29,17 @@ import 'package:sakuramedia/features/moment_collections/presentation/pages/share
 import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collections_content.dart';
 import 'package:sakuramedia/features/moments/presentation/pages/shared/moments_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_merged_play_content.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_player_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/rated_movies_page.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/series_movies_content.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/desktop/overview_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/shared/latest_movies_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/shared/recently_subscribed_movies_page.dart';
+import 'package:sakuramedia/features/player/pages/clip_collection_play_page.dart';
+import 'package:sakuramedia/features/player/pages/movie_merged_play_page.dart';
+import 'package:sakuramedia/features/player/pages/movie_player_page.dart';
+import 'package:sakuramedia/features/player/pages/video_collection_play_page.dart';
+import 'package:sakuramedia/features/player/pages/video_player_page.dart';
 import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/desktop/playlists_page.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/shared/playlist_detail_content.dart';
@@ -51,10 +53,8 @@ import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/mov
 import 'package:sakuramedia/features/system_diagnostics/presentation/pages/desktop/system_diagnostics_page.dart';
 import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_detail_content.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_play_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collections_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_list_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/shared/video_player_content.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_thumbnail_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -294,7 +294,7 @@ List<RouteBase> buildDesktopRouteTree() {
           alias: 'merged-library-id',
         );
         if (mergedLibraryId != null) {
-          return MovieMergedPlayContent(
+          return MovieMergedPlayPage(
             movieNumber: movieNumber,
             libraryId: mergedLibraryId,
             mediaIds: parseMergedMediaIds(
@@ -305,11 +305,9 @@ List<RouteBase> buildDesktopRouteTree() {
               ),
             ),
             fallbackPath: fallbackPath,
-            useTouchOptimizedControls: false,
-            imageSearchRoutePath: desktopImageSearchPath,
           );
         }
-        return MoviePlayerContent(
+        return MoviePlayerPage(
           movieNumber: movieNumber,
           initialMediaId: routeQueryInt(state, 'mediaId', alias: 'media-id'),
           initialPositionSeconds: routeQueryInt(
@@ -318,9 +316,6 @@ List<RouteBase> buildDesktopRouteTree() {
             alias: 'position-seconds',
           ),
           fallbackPath: fallbackPath,
-          imageSearchRoutePath: desktopImageSearchPath,
-          useTouchOptimizedControls: false,
-          dividerHandleBuffer: 0,
         );
       },
     ),
@@ -332,7 +327,7 @@ List<RouteBase> buildDesktopRouteTree() {
     _desktopRoute(
       path: '$desktopVideosPath/:videoId/player',
       name: 'desktop-video-player',
-      builder: (_, state) => VideoPlayerContent(
+      builder: (_, state) => VideoPlayerPage(
         videoId: int.parse(state.pathParameters['videoId']!),
         initialPositionSeconds: routeQueryInt(
           state,
@@ -350,7 +345,7 @@ List<RouteBase> buildDesktopRouteTree() {
     _desktopRoute(
       path: '$desktopClipCollectionsPath/:collectionId/play',
       name: 'desktop-clip-collection-play',
-      builder: (_, state) => ClipCollectionPlayContent(
+      builder: (_, state) => ClipCollectionPlayPage(
         collectionId: int.parse(state.pathParameters['collectionId']!),
         startIndex: routeQueryInt(
           state,
@@ -363,7 +358,7 @@ List<RouteBase> buildDesktopRouteTree() {
     _desktopRoute(
       path: '$desktopVideoCollectionsPath/:collectionId/play',
       name: 'desktop-video-collection-play',
-      builder: (_, state) => VideoCollectionPlayContent(
+      builder: (_, state) => VideoCollectionPlayPage(
         collectionId: int.parse(state.pathParameters['collectionId']!),
         startIndex: routeQueryInt(
           state,

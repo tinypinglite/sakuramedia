@@ -1,8 +1,8 @@
-import 'package:sakuramedia/features/external_player/data/external_playback_mode.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/external_player/data/external_player_channel.dart';
+import 'package:sakuramedia/features/player/data/external_player_channel.dart';
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
