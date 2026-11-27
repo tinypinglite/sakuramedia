@@ -123,7 +123,55 @@ void main() {
     final request = adapter.requests.single;
     expect(request.uri.queryParameters['actor_age_min'], isNull);
     expect(request.uri.queryParameters['actor_age_max'], isNull);
+    expect(request.uri.queryParameters['include_blacklisted'], isNull);
   });
+
+  test(
+    'getMovies sends include_blacklisted and parses is_blacklisted',
+    () async {
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies',
+        statusCode: 200,
+        body: <String, dynamic>{
+          'items': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': 1,
+              'movie_number': 'BLK-001',
+              'title': 'Blocked Movie',
+              'is_subscribed': false,
+              'is_blacklisted': true,
+              'can_play': false,
+            },
+            <String, dynamic>{
+              'id': 2,
+              'movie_number': 'NRM-002',
+              'title': 'Normal Movie',
+              'is_subscribed': false,
+              'can_play': false,
+            },
+          ],
+          'page': 1,
+          'page_size': 50,
+          'total': 2,
+        },
+      );
+
+      final page = await moviesApi.getMovies(
+        query: '00',
+        includeBlacklisted: true,
+      );
+
+      final request = adapter.requests.single;
+      expect(request.uri.queryParameters['include_blacklisted'], 'true');
+      expect(page.items[0].isBlacklisted, isTrue);
+      expect(page.items[1].isBlacklisted, isFalse);
+      expect(
+        page.items[0].copyWithSubscriptionStatus(true).isBlacklisted,
+        isFalse,
+      );
+    },
+  );
 
   test('getMoviesBySeries sends series body and parses response', () async {
     adapter.enqueueJson(

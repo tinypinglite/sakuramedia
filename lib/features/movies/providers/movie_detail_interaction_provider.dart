@@ -172,7 +172,32 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   final String movieNumber;
 
   @override
-  MovieDetailInteractionState build() => const MovieDetailInteractionState();
+  MovieDetailInteractionState build() {
+    ref.listen(movieBlacklistEventsProvider, (_, next) {
+      final changes = next.value;
+      if (changes == null || !ref.mounted) return;
+      for (final change in changes) {
+        if (change.movieNumber != movieNumber) continue;
+        if (state.isBlacklistedOverride != change.isBlacklisted) {
+          state = state.copyWith(isBlacklistedOverride: change.isBlacklisted);
+        }
+      }
+    });
+    ref.listen(movieSubscriptionEventsProvider, (_, next) {
+      final changes = next.value;
+      if (changes == null || !ref.mounted) return;
+      for (final change in changes) {
+        if (change.movieNumber != movieNumber) continue;
+        state = state.copyWith(
+          isSubscribedOverride: change.isSubscribed,
+          isBlacklistedOverride: change.isSubscribed
+              ? false
+              : state.isBlacklistedOverride,
+        );
+      }
+    });
+    return const MovieDetailInteractionState();
+  }
 
   AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
 
@@ -444,7 +469,13 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
         result = const MovieSubscriptionToggleResult.subscribed();
       }
       if (ref.mounted) {
-        state = state.copyWith(isSubscribedOverride: !isSubscribed);
+        final nextSubscribed = !isSubscribed;
+        state = state.copyWith(
+          isSubscribedOverride: nextSubscribed,
+          isBlacklistedOverride: nextSubscribed
+              ? false
+              : state.isBlacklistedOverride,
+        );
       }
     } catch (error) {
       result = isMovieSubscriptionBlockedByMedia(error)
@@ -532,6 +563,12 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
             );
         if (!ref.mounted) return const MovieDetailActionResult.ignored();
         state = state.copyWith(isBlacklistedOverride: isBlacklisted);
+        ref
+            .read(movieBlacklistEventsProvider.notifier)
+            .reportChange(
+              movieNumber: movieNumber,
+              isBlacklisted: isBlacklisted,
+            );
         return MovieDetailActionResult.success(
           isBlacklisted
               ? _l10n.moviePageBlacklisted

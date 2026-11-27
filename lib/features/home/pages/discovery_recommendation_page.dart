@@ -152,6 +152,7 @@ class _DiscoveryMovieListContent<
                     movie.movieNumber,
                     globalPosition,
                     isSubscribed: movie.isSubscribed,
+                    isBlacklisted: movie.isBlacklisted,
                   ),
             ),
           ),

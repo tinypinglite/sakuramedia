@@ -115,6 +115,7 @@ class MovieListItemDto
     required this.durationMinutes,
     required this.heat,
     required this.isSubscribed,
+    this.isBlacklisted = false,
     required this.canPlay,
     this.similarityScore,
     this.maxMediaWidth = 0,
@@ -139,6 +140,7 @@ class MovieListItemDto
   final int heat;
   @override
   final bool isSubscribed;
+  final bool isBlacklisted;
   final bool canPlay;
   final double? similarityScore;
   final int maxMediaWidth;
@@ -165,6 +167,7 @@ class MovieListItemDto
     int? durationMinutes,
     int? heat,
     bool? isSubscribed,
+    bool? isBlacklisted,
     bool? canPlay,
     double? similarityScore,
     double? myScore,
@@ -184,6 +187,7 @@ class MovieListItemDto
       durationMinutes: durationMinutes ?? this.durationMinutes,
       heat: heat ?? this.heat,
       isSubscribed: isSubscribed ?? this.isSubscribed,
+      isBlacklisted: isBlacklisted ?? this.isBlacklisted,
       canPlay: canPlay ?? this.canPlay,
       similarityScore: similarityScore ?? this.similarityScore,
       myScore: myScore ?? this.myScore,
@@ -193,8 +197,10 @@ class MovieListItemDto
   }
 
   @override
-  MovieListItemDto copyWithSubscriptionStatus(bool isSubscribed) =>
-      copyWith(isSubscribed: isSubscribed);
+  MovieListItemDto copyWithSubscriptionStatus(bool isSubscribed) => copyWith(
+    isSubscribed: isSubscribed,
+    isBlacklisted: isSubscribed ? false : null,
+  );
 
   factory MovieListItemDto.fromJson(Map<String, dynamic> json) {
     return MovieListItemDto(
@@ -210,6 +216,7 @@ class MovieListItemDto
       durationMinutes: asInt(json['duration_minutes']),
       heat: asInt(json['heat']),
       isSubscribed: asBool(json['is_subscribed']),
+      isBlacklisted: asBool(json['is_blacklisted']),
       canPlay: asBool(json['can_play']),
       similarityScore: asDoubleOrNull(json['similarity_score']),
       myScore: asDoubleOrNull(json['my_score']),

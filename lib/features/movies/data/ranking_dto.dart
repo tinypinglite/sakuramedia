@@ -108,6 +108,7 @@ class RankedMovieListItemDto
     required this.durationMinutes,
     required this.heat,
     required this.isSubscribed,
+    this.isBlacklisted = false,
     required this.canPlay,
   });
 
@@ -123,6 +124,7 @@ class RankedMovieListItemDto
   final int heat;
   @override
   final bool isSubscribed;
+  final bool isBlacklisted;
   final bool canPlay;
 
   RankedMovieListItemDto copyWith({
@@ -135,6 +137,7 @@ class RankedMovieListItemDto
     int? durationMinutes,
     int? heat,
     bool? isSubscribed,
+    bool? isBlacklisted,
     bool? canPlay,
   }) {
     return RankedMovieListItemDto(
@@ -148,13 +151,17 @@ class RankedMovieListItemDto
       durationMinutes: durationMinutes ?? this.durationMinutes,
       heat: heat ?? this.heat,
       isSubscribed: isSubscribed ?? this.isSubscribed,
+      isBlacklisted: isBlacklisted ?? this.isBlacklisted,
       canPlay: canPlay ?? this.canPlay,
     );
   }
 
   @override
   RankedMovieListItemDto copyWithSubscriptionStatus(bool isSubscribed) =>
-      copyWith(isSubscribed: isSubscribed);
+      copyWith(
+        isSubscribed: isSubscribed,
+        isBlacklisted: isSubscribed ? false : null,
+      );
 
   MovieListItemDto toMovieListItem() {
     return MovieListItemDto(
@@ -166,6 +173,7 @@ class RankedMovieListItemDto
       durationMinutes: durationMinutes,
       heat: heat,
       isSubscribed: isSubscribed,
+      isBlacklisted: isBlacklisted,
       canPlay: canPlay,
       maxMediaWidth: maxMediaWidth,
     );
@@ -184,6 +192,7 @@ class RankedMovieListItemDto
       durationMinutes: movie.durationMinutes,
       heat: movie.heat,
       isSubscribed: movie.isSubscribed,
+      isBlacklisted: movie.isBlacklisted,
       canPlay: movie.canPlay,
     );
   }

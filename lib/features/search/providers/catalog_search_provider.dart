@@ -191,6 +191,11 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
         applyMovieSubscriptionChanges(changes);
       }
     });
+    ref.listen(movieBlacklistEventsProvider, (_, next) {
+      if (next.value case final changes?) {
+        applyMovieBlacklistChanges(changes);
+      }
+    });
     ref.listen(actorSubscriptionEventsProvider, (_, next) {
       if (next.value case final change?) {
         applyActorSubscriptionChange(change);
@@ -389,6 +394,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       actorAgeMin: filter.actorAgeMin,
       actorAgeMax: filter.actorAgeMax,
       resolution: filter.resolution?.apiValue,
+      includeBlacklisted: true,
     );
   }
 
@@ -560,9 +566,40 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       );
       return;
     }
-    if (state.movieResults[index].isSubscribed == isSubscribed) return;
+    final current = state.movieResults[index];
+    final next = current.copyWithSubscriptionStatus(isSubscribed);
+    if (current.isSubscribed == next.isSubscribed &&
+        current.isBlacklisted == next.isBlacklisted) {
+      return;
+    }
     final items = List.of(state.movieResults);
-    items[index] = items[index].copyWith(isSubscribed: isSubscribed);
+    items[index] = next;
+    state = state.copyWith(movieResults: items);
+  }
+
+  void applyMovieBlacklistChanges(List<MovieBlacklistChange> changes) {
+    if (changes.isEmpty || !ref.mounted) return;
+    for (final change in changes) {
+      applyMovieBlacklistChange(
+        movieNumber: change.movieNumber,
+        isBlacklisted: change.isBlacklisted,
+      );
+    }
+  }
+
+  void applyMovieBlacklistChange({
+    required String movieNumber,
+    required bool isBlacklisted,
+  }) {
+    if (!ref.mounted) return;
+    final index = state.movieResults.indexWhere(
+      (m) => m.movieNumber == movieNumber,
+    );
+    if (index < 0 || state.movieResults[index].isBlacklisted == isBlacklisted) {
+      return;
+    }
+    final items = List.of(state.movieResults);
+    items[index] = items[index].copyWith(isBlacklisted: isBlacklisted);
     state = state.copyWith(movieResults: items);
   }
 

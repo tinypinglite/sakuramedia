@@ -26,6 +26,8 @@ void main() {
       container.read(movieSubscriptionEventsProvider.notifier);
   MovieCollectionTypeEvents collectionBroadcaster() =>
       container.read(movieCollectionTypeEventsProvider.notifier);
+  MovieBlacklistEvents blacklistBroadcaster() =>
+      container.read(movieBlacklistEventsProvider.notifier);
 
   setUp(() async {
     sessionStore = SessionStore.inMemory();
@@ -637,7 +639,37 @@ void main() {
     expect(adapter.requests.last.body, <String, dynamic>{
       'movie_numbers': <String>['ABC-001'],
     });
+
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-002',
+      isSubscribed: true,
+    );
+    expect(
+      container.read(movieSummaryProvider(scope)).requireValue.paged.items,
+      isEmpty,
+    );
   });
+
+  test(
+    'blacklisting a movie emits event that removes it from normal movie lists',
+    () async {
+      const scope = MovieSummaryScope.movies();
+      await prime(scope, <Map<String, dynamic>>[
+        _movie('ABC-001'),
+        _movie('ABC-002'),
+      ]);
+
+      blacklistBroadcaster().reportChange(
+        movieNumber: 'ABC-001',
+        isBlacklisted: true,
+      );
+
+      final state = container.read(movieSummaryProvider(scope)).requireValue;
+      expect(state.paged.items.map((item) => item.movieNumber), <String>[
+        'ABC-002',
+      ]);
+    },
+  );
 
   test('播放列表和系列各自保持 family 实例隔离', () async {
     const playlistScope = MovieSummaryScope.playlist(playlistId: 7);

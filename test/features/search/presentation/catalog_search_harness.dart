@@ -6,6 +6,7 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/search/providers/catalog_search_provider.dart';
 
@@ -105,6 +106,13 @@ class CatalogSearchHarness {
         isSubscribed: isSubscribed,
         removeIfUnsubscribed: removeIfUnsubscribed,
       );
+
+  void reportBlacklistChange({
+    required String movieNumber,
+    required bool isBlacklisted,
+  }) => _container
+      .read(movieBlacklistEventsProvider.notifier)
+      .reportChange(movieNumber: movieNumber, isBlacklisted: isBlacklisted);
 
   void dispose() {
     _subscription.close();

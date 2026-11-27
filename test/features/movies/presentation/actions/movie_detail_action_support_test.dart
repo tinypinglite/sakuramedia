@@ -52,7 +52,7 @@ void main() {
       );
       expect(
         blacklistedActions.map((action) => action.type),
-        isNot(contains(MovieDetailActionType.toggleSubscription)),
+        contains(MovieDetailActionType.toggleSubscription),
       );
       // 合集 / 单体、屏蔽 / 取消屏蔽是两种不同意图，文案必须能区分。
       expect(

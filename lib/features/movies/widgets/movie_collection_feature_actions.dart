@@ -18,6 +18,7 @@ enum _MovieCollectionFeatureMenuAction {
   toggleSubscription,
   toggleCollectionType,
   blacklist,
+  unblacklist,
 }
 
 typedef _MovieCollectionStatusLookupResult = ({
@@ -34,14 +35,20 @@ void requestMovieCollectionMenu(
   String movieNumber,
   Offset globalPosition, {
   bool? isSubscribed,
+  bool isBlacklisted = false,
   VoidCallback? onEnterSelection,
+  VoidCallback? onBlacklisted,
+  VoidCallback? onUnblacklisted,
 }) {
   showMovieCollectionFeatureActionMenu(
     context: context,
     movieNumber: movieNumber,
     globalPosition: globalPosition,
     isSubscribed: isSubscribed,
+    isBlacklisted: isBlacklisted,
     onEnterSelection: onEnterSelection,
+    onBlacklisted: onBlacklisted,
+    onUnblacklisted: onUnblacklisted,
   );
 }
 
@@ -55,8 +62,10 @@ Future<void> showMovieCollectionFeatureActionMenu({
   required String movieNumber,
   required Offset globalPosition,
   bool? isSubscribed,
+  bool isBlacklisted = false,
   VoidCallback? onEnterSelection,
   VoidCallback? onBlacklisted,
+  VoidCallback? onUnblacklisted,
 }) async {
   final moviesApi = ProviderScope.containerOf(
     context,
@@ -81,6 +90,7 @@ Future<void> showMovieCollectionFeatureActionMenu({
     context: context,
     isCollection: statusResult?.status?.isCollection,
     isSubscribed: isSubscribed,
+    isBlacklisted: isBlacklisted,
     globalPosition: globalPosition,
     canEnterSelection: onEnterSelection != null,
   );
@@ -128,6 +138,13 @@ Future<void> showMovieCollectionFeatureActionMenu({
         onBlacklisted: onBlacklisted,
       );
       return;
+    case _MovieCollectionFeatureMenuAction.unblacklist:
+      await unblacklistMovie(
+        context: context,
+        movieNumber: movieNumber,
+        onUnblacklisted: onUnblacklisted,
+      );
+      return;
   }
 }
 
@@ -163,10 +180,8 @@ Future<void> blacklistMovie({
   required String movieNumber,
   VoidCallback? onBlacklisted,
 }) async {
-  final moviesApi = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(moviesApiProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final moviesApi = container.read(moviesApiProvider);
   final l10n = AppLocalizations.of(context);
   final confirmed = await showAppConfirmDialog(
     context,
@@ -182,8 +197,48 @@ Future<void> blacklistMovie({
     ),
   );
   if (confirmed && context.mounted) {
+    container
+        .read(movieBlacklistEventsProvider.notifier)
+        .reportChange(movieNumber: movieNumber, isBlacklisted: true);
     onBlacklisted?.call();
     showToast(l10n.movieActionMovieBlacklisted, tone: AppToastTone.success);
+  }
+}
+
+/// 取消屏蔽影片（直接解除黑名单并广播状态同步）。右键菜单与卡片悬停动作行共用。
+Future<void> unblacklistMovie({
+  required BuildContext context,
+  required String movieNumber,
+  VoidCallback? onUnblacklisted,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final moviesApi = container.read(moviesApiProvider);
+  final l10n = AppLocalizations.of(context);
+  try {
+    await moviesApi.setMoviesBlacklisted(
+      movieNumbers: <String>[movieNumber],
+      isBlacklisted: false,
+    );
+    container
+        .read(movieBlacklistEventsProvider.notifier)
+        .reportChange(movieNumber: movieNumber, isBlacklisted: false);
+    if (!context.mounted) {
+      return;
+    }
+    onUnblacklisted?.call();
+    showToast(l10n.moviePageUnblacklisted, tone: AppToastTone.success);
+  } catch (error) {
+    if (!context.mounted) {
+      return;
+    }
+    showToast(
+      apiErrorMessage(
+        error,
+        fallback: l10n.moviePageUnblacklistFailed,
+        l10n: l10n,
+      ),
+      tone: AppToastTone.error,
+    );
   }
 }
 
@@ -291,6 +346,7 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
   required BuildContext context,
   required bool? isCollection,
   required bool? isSubscribed,
+  required bool isBlacklisted,
   required Offset globalPosition,
   required bool canEnterSelection,
 }) {
@@ -328,7 +384,16 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
                   : l10n.movieActionMarkAsCollection),
         icon: Icons.category_outlined,
       ),
-      if (isSubscribed != true)
+      if (isBlacklisted)
+        AppMenuItem(
+          key: const Key('movie-collection-feature-menu-unblacklist-item'),
+          value: _MovieCollectionFeatureMenuAction.unblacklist,
+          label: l10n.moviePageUnblacklistAction,
+          icon: Icons.undo_rounded,
+          tone: AppTextTone.primary,
+          showDividerBefore: true,
+        )
+      else if (isSubscribed != true)
         AppMenuItem(
           key: const Key('movie-collection-feature-menu-blacklist-item'),
           value: _MovieCollectionFeatureMenuAction.blacklist,

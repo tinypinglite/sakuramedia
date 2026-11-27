@@ -100,3 +100,41 @@ final movieMediaEventsProvider =
 class MovieMediaEvents extends BroadcastEventNotifier<MovieMediaChange> {
   void reportChange(MovieMediaChange change) => emit(change);
 }
+
+/// 一次跨页影片屏蔽状态变更事件的载荷。
+@immutable
+class MovieBlacklistChange {
+  const MovieBlacklistChange({
+    required this.movieNumber,
+    required this.isBlacklisted,
+  });
+
+  final String movieNumber;
+  final bool isBlacklisted;
+}
+
+/// 跨页影片屏蔽状态变更广播，供普通列表、屏蔽列表、搜索结果与详情页就地同步。
+final movieBlacklistEventsProvider =
+    StreamNotifierProvider<MovieBlacklistEvents, List<MovieBlacklistChange>>(
+      MovieBlacklistEvents.new,
+    );
+
+class MovieBlacklistEvents
+    extends BroadcastEventNotifier<List<MovieBlacklistChange>> {
+  void reportChange({
+    required String movieNumber,
+    required bool isBlacklisted,
+  }) {
+    emit(<MovieBlacklistChange>[
+      MovieBlacklistChange(
+        movieNumber: movieNumber,
+        isBlacklisted: isBlacklisted,
+      ),
+    ]);
+  }
+
+  void reportBatch(List<MovieBlacklistChange> changes) {
+    if (changes.isEmpty) return;
+    emit(changes);
+  }
+}

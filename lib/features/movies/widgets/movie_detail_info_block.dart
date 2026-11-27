@@ -18,6 +18,7 @@ import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
@@ -183,6 +184,22 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.title,
                 ),
+              if (!placeholder && derived.isBlacklisted) ...[
+                if (title.isNotEmpty || eyebrow.isNotEmpty)
+                  SizedBox(height: spacing.sm),
+                _BlacklistedMovieNotice(
+                  isWide: isWide,
+                  isLoading:
+                      interaction.activeMovieAction ==
+                      MovieDetailActionType.toggleBlacklist,
+                  isDisabled: derived.isActionControlsLocked,
+                  onUnblacklist: () => unblacklistMovieFromDetail(
+                    context,
+                    ref,
+                    movieNumber: widget.movieNumber,
+                  ),
+                ),
+              ],
               SizedBox(height: isWide ? spacing.md : spacing.xs),
               if (isWide)
                 Row(
@@ -353,10 +370,7 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
           )
         : null;
     final onSubscriptionTap =
-        placeholder ||
-            derived.isActionControlsLocked ||
-            derived.isBlacklisted ||
-            isSubscriptionUpdating
+        placeholder || derived.isActionControlsLocked || isSubscriptionUpdating
         ? null
         : () => toggleMovieDetailSubscription(
             context,
@@ -798,6 +812,92 @@ class _InfoActionStateSwitcher extends StatelessWidget {
         ),
       ),
       child: child,
+    );
+  }
+}
+
+class _BlacklistedMovieNotice extends StatelessWidget {
+  const _BlacklistedMovieNotice({
+    required this.isWide,
+    required this.isLoading,
+    required this.isDisabled,
+    required this.onUnblacklist,
+  });
+
+  final bool isWide;
+  final bool isLoading;
+  final bool isDisabled;
+  final VoidCallback onUnblacklist;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    final componentTokens = context.appComponentTokens;
+    final textBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          l10n.moviePageBlacklistedNoticeTitle,
+          style: context.appText.bodyBold,
+        ),
+        SizedBox(height: spacing.xs),
+        Text(
+          l10n.moviePageBlacklistedNoticeDescription,
+          style: context.appText.caption,
+        ),
+      ],
+    );
+    final actionButton = AppButton(
+      key: const Key('movie-detail-unblacklist-button'),
+      label: l10n.moviePageUnblacklistAction,
+      icon: const Icon(Icons.undo_rounded),
+      size: AppButtonSize.small,
+      variant: AppButtonVariant.tonal,
+      isLoading: isLoading,
+      onPressed: (isDisabled || isLoading) ? null : onUnblacklist,
+    );
+    return DecoratedBox(
+      key: const Key('movie-detail-blacklisted-notice'),
+      decoration: BoxDecoration(
+        color: colors.errorSurface,
+        borderRadius: context.appRadius.mdBorder,
+        border: Border.all(
+          color: colors.errorAccentForeground.withValues(alpha: 0.28),
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(spacing.md),
+        child: Row(
+          crossAxisAlignment: isWide
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.block_rounded,
+              size: componentTokens.iconSizeMd,
+              color: context.appTextPalette.error,
+            ),
+            SizedBox(width: spacing.sm),
+            Expanded(
+              child: isWide
+                  ? textBlock
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        textBlock,
+                        SizedBox(height: spacing.sm),
+                        actionButton,
+                      ],
+                    ),
+            ),
+            if (isWide) ...[SizedBox(width: spacing.sm), actionButton],
+          ],
+        ),
+      ),
     );
   }
 }

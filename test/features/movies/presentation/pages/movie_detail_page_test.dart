@@ -348,6 +348,88 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
   });
+
+  testWidgets(
+    'blacklisted movie shows notice banner and allows unblacklisting',
+    (tester) async {
+      _primeSupportingRequests(bundle);
+      final movie = _movieJson()
+        ..['is_subscribed'] = false
+        ..['is_blacklisted'] = true
+        ..['can_play'] = false
+        ..['media_items'] = const <Map<String, dynamic>>[];
+      _enqueue(bundle, method: 'GET', path: '/movies/ABC-001', body: movie);
+      _enqueue(
+        bundle,
+        method: 'DELETE',
+        path: '/movies/blacklist',
+        statusCode: 204,
+      );
+
+      await _pumpPage(tester, bundle, mobile: false, settle: false);
+      await _pumpFrames(tester);
+
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsOneWidget,
+      );
+      expect(find.text('该影片已被屏蔽'), findsOneWidget);
+      final unblacklistButton = find.byKey(
+        const Key('movie-detail-unblacklist-button'),
+      );
+      expect(unblacklistButton, findsOneWidget);
+
+      await tester.tap(unblacklistButton);
+      await _pumpFrames(tester);
+
+      expect(bundle.adapter.hitCount('DELETE', '/movies/blacklist'), 1);
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsNothing,
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'blacklisted movie can be subscribed directly and clears notice banner',
+    (tester) async {
+      _primeSupportingRequests(bundle);
+      final movie = _movieJson()
+        ..['is_subscribed'] = false
+        ..['is_blacklisted'] = true
+        ..['can_play'] = false
+        ..['media_items'] = const <Map<String, dynamic>>[];
+      _enqueue(bundle, method: 'GET', path: '/movies/ABC-001', body: movie);
+      _enqueue(
+        bundle,
+        method: 'PUT',
+        path: '/movies/ABC-001/subscription',
+        statusCode: 204,
+      );
+
+      await _pumpPage(tester, bundle, mobile: true, settle: false);
+      await _pumpFrames(tester);
+
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-subscription-icon')),
+      );
+      await _pumpFrames(tester);
+
+      expect(bundle.adapter.hitCount('PUT', '/movies/ABC-001/subscription'), 1);
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsNothing,
+      );
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    },
+  );
 }
 
 Future<void> _pumpPage(

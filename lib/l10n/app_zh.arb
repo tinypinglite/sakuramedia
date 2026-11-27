@@ -3548,6 +3548,8 @@
   "moviePageBlacklistHint": "已屏蔽的影片不会出现在普通列表和推荐中。右键影片可取消屏蔽。",
   "moviePageBlacklistEmpty": "还没有屏蔽任何影片",
   "moviePageUnblacklistAction": "取消屏蔽",
+  "moviePageBlacklistedNoticeTitle": "该影片已被屏蔽",
+  "moviePageBlacklistedNoticeDescription": "已屏蔽的影片不会出现在普通列表和推荐中。你可以直接取消屏蔽，或订阅后自动解除屏蔽。",
   "moviePageCastSessionLabel": "投屏中 · {device}",
   "@moviePageCastSessionLabel": {
     "placeholders": {
@@ -5470,6 +5472,7 @@
   "widgetMovieSubscribeMovie": "订阅影片",
   "widgetMovieToggleCollectionType": "标记为合集/单体",
   "widgetMovieBlacklistMovie": "屏蔽影片",
+  "widgetMovieUnblacklistMovie": "取消屏蔽影片",
   "widgetMovieEmptyList": "当前没有可展示的影片数据。",
   "widgetMovieDurationWithDate": "{duration} · {date}",
   "@widgetMovieDurationWithDate": {

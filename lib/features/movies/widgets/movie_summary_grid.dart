@@ -24,6 +24,7 @@ class MovieSummaryActions {
     this.useDefaultSubscription = false,
     this.enableFeatureActions = false,
     this.onBlacklisted,
+    this.onUnblacklisted,
   });
 
   final ValueChanged<MovieListItemDto>? onTap;
@@ -34,6 +35,7 @@ class MovieSummaryActions {
   final bool useDefaultSubscription;
   final bool enableFeatureActions;
   final ValueChanged<MovieListItemDto>? onBlacklisted;
+  final ValueChanged<MovieListItemDto>? onUnblacklisted;
 
   bool get _usesDefaultSubscription =>
       useDefaultSubscription && onSubscriptionTap == null;
@@ -74,6 +76,9 @@ class MovieSummaryActions {
           : (onTap: subscriptionTap, updating: updating),
       enableFeatureActions: enableFeatureActions,
       onBlacklisted: onBlacklisted == null ? null : () => onBlacklisted!(movie),
+      onUnblacklisted: onUnblacklisted == null
+          ? null
+          : () => onUnblacklisted!(movie),
       selection: selection,
     );
   }

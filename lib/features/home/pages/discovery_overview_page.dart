@@ -305,6 +305,7 @@ class _DiscoveryOverviewContentState
                         movie.movieNumber,
                         globalPosition,
                         isSubscribed: movie.isSubscribed,
+                        isBlacklisted: movie.isBlacklisted,
                       ),
                   onSubscriptionTap: onMovieSubscriptionTap,
                   isSubscriptionUpdating: isMovieSubscriptionUpdating,

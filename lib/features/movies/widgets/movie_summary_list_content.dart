@@ -280,6 +280,7 @@ class _MovieSummaryListContentState
                 movieNumber: movie.movieNumber,
                 globalPosition: globalPosition,
                 isSubscribed: movie.isSubscribed,
+                isBlacklisted: movie.isBlacklisted,
                 onBlacklisted: () =>
                     _notifier.removeMovies(<String>[movie.movieNumber]),
                 onEnterSelection: widget.enableSelection && widget.mobile

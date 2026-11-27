@@ -41,6 +41,7 @@ class MoviesApi {
     int? actorAgeMax,
     String? resolution,
     bool? blacklisted,
+    bool? includeBlacklisted,
     bool? rated,
     String? query,
     int page = 1,
@@ -88,6 +89,9 @@ class MoviesApi {
     }
     if (blacklisted != null) {
       queryParameters['blacklisted'] = blacklisted;
+    }
+    if (includeBlacklisted != null) {
+      queryParameters['include_blacklisted'] = includeBlacklisted;
     }
     if (rated == true) {
       queryParameters['rated'] = true;

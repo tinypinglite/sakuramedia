@@ -24,7 +24,7 @@ import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 /// - 收起态：番号（+ 推荐理由）、排名徽标压在底部渐变上常显；触摸端没有
 ///   hover，停留在这层；排名只在这层显示；
 /// - 桌面悬停：底部渐显压暗层（180ms ease-out），标题/时长/日期与整行动作
-///   （播放 / 订阅 / 标记合集-单体 / 屏蔽影片）淡入，收起态主键层（含排名徽标）
+///   （播放 / 订阅 / 标记合集-单体 / 屏蔽或取消屏蔽影片）淡入，收起态主键层（含排名徽标）
 ///   淡出；系统开启
 ///   「减弱动态效果」时退化为瞬时切换；
 /// - 参数与全站封面卡一致：`lg` 圆角、`surfaceCard` 底色、常驻 1px 边框与常驻
@@ -44,6 +44,7 @@ class MovieSummaryCard extends ConsumerWidget {
     this.subscription,
     this.enableFeatureActions = false,
     this.onBlacklisted,
+    this.onUnblacklisted,
     this.selection,
   });
 
@@ -59,6 +60,7 @@ class MovieSummaryCard extends ConsumerWidget {
   final ({VoidCallback onTap, bool updating})? subscription;
   final bool enableFeatureActions;
   final VoidCallback? onBlacklisted;
+  final VoidCallback? onUnblacklisted;
 
   /// 选择模式配置：非空时卡片进入多选态——外圈换选中描边、叠勾选徽标、
   /// 屏蔽 [onRequestMenu] / [subscription]，点击整卡触发 [onToggle]。
@@ -294,8 +296,18 @@ class MovieSummaryCard extends ConsumerWidget {
             movieNumber: movie.movieNumber,
           ),
         ),
-      // 已订阅影片不可屏蔽，与右键菜单的显隐规则一致。
-      if (enableFeatureActions && !movie.isSubscribed)
+      // 已屏蔽影片显示「取消屏蔽」，其余未订阅影片显示「屏蔽影片」。
+      if (enableFeatureActions && movie.isBlacklisted)
+        AppCoverHoverActionButton(
+          icon: Icons.undo_rounded,
+          tooltip: l10n.widgetMovieUnblacklistMovie,
+          onTap: () => unblacklistMovie(
+            context: context,
+            movieNumber: movie.movieNumber,
+            onUnblacklisted: onUnblacklisted,
+          ),
+        )
+      else if (enableFeatureActions && !movie.isSubscribed)
         AppCoverHoverActionButton(
           icon: Icons.block_rounded,
           tooltip: l10n.widgetMovieBlacklistMovie,

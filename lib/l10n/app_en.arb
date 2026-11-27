@@ -3548,6 +3548,8 @@
   "moviePageBlacklistHint": "Blacklisted movies are hidden from regular lists and recommendations. Right-click a movie to remove it from the blacklist.",
   "moviePageBlacklistEmpty": "No blacklisted movies yet",
   "moviePageUnblacklistAction": "Remove from blacklist",
+  "moviePageBlacklistedNoticeTitle": "This movie is blacklisted",
+  "moviePageBlacklistedNoticeDescription": "Blacklisted movies are hidden from regular lists and recommendations. You can remove it from the blacklist directly, or subscribe to unblacklist automatically.",
   "moviePageCastSessionLabel": "Casting · {device}",
   "@moviePageCastSessionLabel": {
     "placeholders": {
@@ -5317,6 +5319,7 @@
   "widgetMovieSubscribeMovie": "Subscribe movie",
   "widgetMovieToggleCollectionType": "Mark as collection/single",
   "widgetMovieBlacklistMovie": "Blacklist movie",
+  "widgetMovieUnblacklistMovie": "Unblacklist movie",
   "widgetMovieEmptyList": "No movie data to display.",
   "widgetMovieDurationWithDate": "{duration} · {date}",
   "@widgetMovieDurationWithDate": {

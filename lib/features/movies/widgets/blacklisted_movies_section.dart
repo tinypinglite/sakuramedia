@@ -120,6 +120,7 @@ class _BlacklistedMoviesSectionState
           items: isLoading ? movieListItemPlaceholders() : view.items,
           emptyMessage: l10n.moviePageBlacklistEmpty,
           actions: MovieSummaryActions(
+            enableFeatureActions: true,
             onTap: (movie) => context.push(
               AppPaths.movieDetail(movie.movieNumber),
               extra: desktopMoviesPath,

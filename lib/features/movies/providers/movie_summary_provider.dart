@@ -504,6 +504,10 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       final change = next.value;
       if (change != null) _applyMediaChange(change);
     });
+    ref.listen(movieBlacklistEventsProvider, (_, next) {
+      final changes = next.value;
+      if (changes != null) _applyBlacklistChanges(changes);
+    });
     ref.listen(mediaTagAssignmentEventsProvider, (_, next) {
       if (next.value != null && activeFilter.movie.mediaTagIds.isNotEmpty) {
         _scheduleBroadcastRefresh();
@@ -628,6 +632,12 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
         .read(moviesApiProvider)
         .setMoviesBlacklisted(movieNumbers: ordered, isBlacklisted: true);
     removeMovies(ordered);
+    ref
+        .read(movieBlacklistEventsProvider.notifier)
+        .reportBatch(<MovieBlacklistChange>[
+          for (final movieNumber in ordered)
+            MovieBlacklistChange(movieNumber: movieNumber, isBlacklisted: true),
+        ]);
   }
 
   Future<void> unblacklistMovie({required String movieNumber}) async {
@@ -639,6 +649,33 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
           isBlacklisted: false,
         );
     removeMovies(<String>[movieNumber]);
+    ref
+        .read(movieBlacklistEventsProvider.notifier)
+        .reportChange(movieNumber: movieNumber, isBlacklisted: false);
+  }
+
+  void _applyBlacklistChanges(List<MovieBlacklistChange> changes) {
+    if (changes.isEmpty) return;
+    if (scope.source == MovieSummarySource.blacklisted) {
+      final unblacklisted = <String>[
+        for (final change in changes)
+          if (!change.isBlacklisted) change.movieNumber,
+      ];
+      if (unblacklisted.isNotEmpty) {
+        removeMovies(unblacklisted);
+      }
+      if (changes.any((change) => change.isBlacklisted)) {
+        _scheduleBroadcastRefresh();
+      }
+      return;
+    }
+    final newlyBlacklisted = <String>[
+      for (final change in changes)
+        if (change.isBlacklisted) change.movieNumber,
+    ];
+    if (newlyBlacklisted.isNotEmpty) {
+      removeMovies(newlyBlacklisted);
+    }
   }
 
   void removeMovies(Iterable<String> movieNumbers) {
@@ -699,6 +736,10 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
 
   @override
   bool shouldRemoveSubscriptionChange(MovieSubscriptionChange change) {
+    // 屏蔽列表中订阅影片会自动解除屏蔽，因此同步移出。
+    if (scope.source == MovieSummarySource.blacklisted) {
+      return change.isSubscribed;
+    }
     // 「最近订阅」是订阅集合语义：退订即不再属于该列表。
     if (scope.source == MovieSummarySource.recentlySubscribed) {
       return !change.isSubscribed;

@@ -13,6 +13,7 @@ import 'catalog_search_harness.dart';
 Map<String, dynamic> _movieItem({
   String movieNumber = 'ABP-123',
   bool isSubscribed = false,
+  bool isBlacklisted = false,
 }) => <String, dynamic>{
   'id': 11,
   'movie_number': movieNumber,
@@ -21,6 +22,7 @@ Map<String, dynamic> _movieItem({
   'release_date': null,
   'duration_minutes': 120,
   'is_subscribed': isSubscribed,
+  'is_blacklisted': isBlacklisted,
   'can_play': true,
 };
 
@@ -180,6 +182,7 @@ void main() {
     expect(parameters['collection_type'], 'all');
     expect(parameters['year'], '2024');
     expect(parameters['sort'], 'heat:desc');
+    expect(parameters['include_blacklisted'], 'true');
   });
 
   test(
@@ -590,4 +593,51 @@ void main() {
     expect(controller.actorResults, isEmpty);
     expect(controller.errorMessage, isNotNull);
   });
+
+  test(
+    'local search includes blacklisted movies, clears blacklist on subscribe, and syncs blacklist events',
+    () async {
+      _enqueueLocalSearch(
+        bundle,
+        movies: <Map<String, dynamic>>[
+          _movieItem(movieNumber: 'BLK-001', isBlacklisted: true),
+        ],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/movies/BLK-001/subscription',
+        statusCode: 204,
+      );
+
+      await controller.submit('blk', useOnlineSearch: false);
+
+      expect(controller.movieResults.single.isBlacklisted, isTrue);
+      expect(
+        bundle.adapter.requests
+            .firstWhere((r) => r.path == '/movies')
+            .uri
+            .queryParameters['include_blacklisted'],
+        'true',
+      );
+
+      final subResult = await controller.toggleMovieSubscription(
+        movieNumber: 'BLK-001',
+      );
+      expect(subResult.status, MovieSubscriptionToggleStatus.subscribed);
+      expect(controller.movieResults.single.isSubscribed, isTrue);
+      expect(controller.movieResults.single.isBlacklisted, isFalse);
+
+      controller.reportBlacklistChange(
+        movieNumber: 'BLK-001',
+        isBlacklisted: true,
+      );
+      expect(controller.movieResults.single.isBlacklisted, isTrue);
+
+      controller.reportBlacklistChange(
+        movieNumber: 'BLK-001',
+        isBlacklisted: false,
+      );
+      expect(controller.movieResults.single.isBlacklisted, isFalse);
+    },
+  );
 }

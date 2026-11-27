@@ -233,6 +233,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                         movie.movieNumber,
                         globalPosition,
                         isSubscribed: movie.isSubscribed,
+                        isBlacklisted: movie.isBlacklisted,
                       ),
                   onSubscriptionTap: (movie) =>
                       _toggleMovieSubscription(movie.movieNumber),

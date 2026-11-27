@@ -8,6 +8,8 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_interaction_provider.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 
 import '../../../../support/test_api_bundle.dart';
 
@@ -260,10 +262,50 @@ void main() {
     );
     expect(state().isActionLocked, isFalse);
   });
+
+  test(
+    'subscribing to a blacklisted movie clears local blacklist state and syncs blacklist events',
+    () async {
+      _enqueue(
+        bundle,
+        method: 'PUT',
+        path: '/movies/ABC-001/subscription',
+        statusCode: 204,
+      );
+      final blacklistedMovie = _movie(isSubscribed: false, isBlacklisted: true);
+
+      final result = await notifier.toggleSubscription(isSubscribed: false);
+
+      expect(result.status, MovieSubscriptionToggleStatus.subscribed);
+      final derived = state().derive(blacklistedMovie);
+      expect(derived.isSubscribed, isTrue);
+      expect(derived.isBlacklisted, isFalse);
+
+      container
+          .read(movieBlacklistEventsProvider.notifier)
+          .reportChange(movieNumber: 'ABC-001', isBlacklisted: true);
+      expect(state().derive(blacklistedMovie).isBlacklisted, isTrue);
+
+      container
+          .read(movieBlacklistEventsProvider.notifier)
+          .reportChange(movieNumber: 'ABC-001', isBlacklisted: false);
+      expect(state().derive(blacklistedMovie).isBlacklisted, isFalse);
+    },
+  );
 }
 
-MovieDetailDto _movie({List<int> mediaIds = const <int>[10, 20]}) {
-  return MovieDetailDto.fromJson(_movieJson(mediaIds: mediaIds));
+MovieDetailDto _movie({
+  List<int> mediaIds = const <int>[10, 20],
+  bool isSubscribed = true,
+  bool isBlacklisted = false,
+}) {
+  return MovieDetailDto.fromJson(
+    _movieJson(
+      mediaIds: mediaIds,
+      isSubscribed: isSubscribed,
+      isBlacklisted: isBlacklisted,
+    ),
+  );
 }
 
 MovieMediaPointDto _point(int id, {int offsetSeconds = 0}) {
@@ -278,6 +320,8 @@ MovieMediaPointDto _point(int id, {int offsetSeconds = 0}) {
 Map<String, dynamic> _movieJson({
   List<int> mediaIds = const <int>[10, 20],
   String title = 'Movie 1',
+  bool isSubscribed = true,
+  bool isBlacklisted = false,
 }) {
   return <String, dynamic>{
     'id': 5,
@@ -286,8 +330,8 @@ Map<String, dynamic> _movieJson({
     'release_date': '2024-01-02',
     'duration_minutes': 120,
     'is_collection': false,
-    'is_subscribed': true,
-    'is_blacklisted': false,
+    'is_subscribed': isSubscribed,
+    'is_blacklisted': isBlacklisted,
     'can_play': true,
     'summary': '',
     'actors': const <Map<String, dynamic>>[],

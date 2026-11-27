@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,11 +51,45 @@ void main() {
     expect(size.height, greaterThan(0));
     expect(size.width, greaterThan(0));
   });
+
+  testWidgets(
+    'hover actions switch between blacklist and unblacklist buttons',
+    (tester) async {
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await pointer.addPointer(location: Offset.zero);
+      addTearDown(pointer.removePointer);
+
+      await tester.pumpWidget(
+        _wrap(statsEnabled: false, enableFeatureActions: true),
+      );
+      await pointer.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.block_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.undo_rounded), findsNothing);
+      expect(find.byTooltip('屏蔽影片'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _wrap(
+          statsEnabled: false,
+          enableFeatureActions: true,
+          isBlacklisted: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.undo_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.block_rounded), findsNothing);
+      expect(find.byTooltip('取消屏蔽影片'), findsOneWidget);
+    },
+  );
 }
 
 Widget _wrap({
   required bool statsEnabled,
   MovieWatchProgressDto? watchProgress,
+  bool enableFeatureActions = false,
+  bool isBlacklisted = false,
 }) {
   return ProviderScope(
     overrides: [statsFeaturesEnabledProvider.overrideWithValue(statsEnabled)],
@@ -72,6 +107,7 @@ Widget _wrap({
             width: 220,
             height: 320,
             child: MovieSummaryCard(
+              enableFeatureActions: enableFeatureActions,
               movie: MovieListItemDto(
                 id: 1,
                 movieNumber: 'ABC-001',
@@ -81,6 +117,7 @@ Widget _wrap({
                 durationMinutes: 120,
                 heat: 100,
                 isSubscribed: false,
+                isBlacklisted: isBlacklisted,
                 canPlay: false,
                 watchProgress: watchProgress,
               ),

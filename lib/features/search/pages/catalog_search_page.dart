@@ -228,6 +228,7 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
                 movie.movieNumber,
                 pos,
                 isSubscribed: movie.isSubscribed,
+                isBlacklisted: movie.isBlacklisted,
               ),
               onSubscriptionTap: (movie) =>
                   _toggleMovieSubscription(movie.movieNumber),

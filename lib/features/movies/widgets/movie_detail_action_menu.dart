@@ -82,17 +82,16 @@ List<MovieDetailActionDescriptor> buildMovieDetailActionDescriptors({
         label: l10n.moviePageMergedPlayback,
         icon: Icons.merge_rounded,
       ),
-    if (!isBlacklisted)
-      MovieDetailActionDescriptor(
-        type: MovieDetailActionType.toggleSubscription,
-        label: isSubscribed
-            ? l10n.movieActionUnsubscribeMovie
-            : l10n.movieActionSubscribeMovie,
-        icon: isSubscribed
-            ? Icons.favorite_border_rounded
-            : Icons.favorite_rounded,
-        tone: isSubscribed ? AppTextTone.error : AppTextTone.primary,
-      ),
+    MovieDetailActionDescriptor(
+      type: MovieDetailActionType.toggleSubscription,
+      label: isSubscribed
+          ? l10n.movieActionUnsubscribeMovie
+          : l10n.movieActionSubscribeMovie,
+      icon: isSubscribed
+          ? Icons.favorite_border_rounded
+          : Icons.favorite_rounded,
+      tone: isSubscribed ? AppTextTone.error : AppTextTone.primary,
+    ),
     MovieDetailActionDescriptor(
       type: MovieDetailActionType.openMagnetSearch,
       label: l10n.widgetMovieMagnetSearchResources,
@@ -244,6 +243,17 @@ Future<void> toggleMovieDetailFavorite(
   final result = await ref
       .read(movieDetailInteractionProvider(movie.movieNumber).notifier)
       .toggleFavorite(movie: movie, isFavorite: isFavorite);
+  if (context.mounted) showMovieDetailActionFeedback(context, result);
+}
+
+Future<void> unblacklistMovieFromDetail(
+  BuildContext context,
+  WidgetRef ref, {
+  required String movieNumber,
+}) async {
+  final result = await ref
+      .read(movieDetailInteractionProvider(movieNumber).notifier)
+      .setBlacklisted(isBlacklisted: false);
   if (context.mounted) showMovieDetailActionFeedback(context, result);
 }
 
