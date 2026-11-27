@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/app/app_window_fullscreen.dart';
+import 'package:sakuramedia/core/platform/app_window_fullscreen.dart';
 
 /// macOS / Windows 都走原生 `setFullScreen`（窗口是非无边框的，
 /// `TitleBarStyle.hidden` 只藏标题栏）；这组单测锁住平台分支。

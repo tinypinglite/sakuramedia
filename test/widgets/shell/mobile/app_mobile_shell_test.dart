@@ -4,7 +4,11 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_tab_bar.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_shell.dart';
+import 'package:sakuramedia/widgets/shell/mobile/mobile_overview_drawer.dart';
 import 'package:sakuramedia/widgets/shell/shell_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../support/pump_with_providers.dart';
 
 void main() {
   testWidgets('tapping a destination invokes the optional callback', (
@@ -135,6 +139,75 @@ void main() {
     await tester.tap(find.text('PornBox'));
     expect(selected, <int>[4]);
   });
+
+  testWidgets(
+    'mobile overview drawer renders unread badge, version slot, and logout',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      var logoutCount = 0;
+
+      await pumpWithProviders(
+        tester,
+        home: Builder(
+          builder: (hostContext) => AppMobileShell(
+            currentPath: '/mobile/overview',
+            currentIndex: 0,
+            navItems: _navItems(),
+            drawer: MobileOverviewDrawer(
+              hostContext: hostContext,
+              sections: const <AppDrawerSection>[
+                AppDrawerSection(
+                  id: 'home',
+                  header: 'Home',
+                  entries: <AppDrawerEntry>[
+                    AppDrawerEntry(
+                      key: 'notifications',
+                      path: '/mobile/notifications',
+                      label: 'Notifications',
+                      icon: Icons.notifications_none_rounded,
+                      badge: AppDrawerBadge.notifications,
+                    ),
+                  ],
+                ),
+              ],
+              unreadNotificationCount: 12,
+              onSelected: (_) {},
+              onLogout: () => logoutCount += 1,
+              versionFooter: const Text(
+                'v1.0.0',
+                key: Key('mobile-drawer-version-slot'),
+              ),
+            ),
+            child: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                child: const Text('Open drawer'),
+              ),
+            ),
+          ),
+        ),
+        physicalSize: const Size(390, 844),
+        theme: sakuraMobileThemeData,
+      );
+
+      await tester.tap(find.text('Open drawer'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('mobile-overview-drawer-notifications-badge')),
+        findsOneWidget,
+      );
+      expect(find.text('12'), findsOneWidget);
+      expect(
+        find.byKey(const Key('mobile-drawer-version-slot')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('mobile-overview-drawer-logout')));
+      await tester.pumpAndSettle();
+      expect(logoutCount, 1);
+    },
+  );
 }
 
 List<AppNavItem> _navItems() {

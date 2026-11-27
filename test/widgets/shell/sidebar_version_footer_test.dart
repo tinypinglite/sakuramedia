@@ -5,7 +5,7 @@ import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
 import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/shell/sidebar_version_footer.dart';
+import 'package:sakuramedia/widgets/domain/updates/sidebar_version_footer.dart';
 
 void main() {
   testWidgets('footer exposes version actions without provider access', (

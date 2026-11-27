@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/movie_subscription_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';

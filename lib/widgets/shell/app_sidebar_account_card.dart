@@ -3,7 +3,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
-import 'package:sakuramedia/widgets/domain/updates/sidebar_version_info.dart';
 import 'package:sakuramedia/widgets/shell/sidebar_appearance_menu.dart';
 
 /// 侧栏底部账户卡：产品信息、外观入口、版本信息和退出登录。
@@ -13,12 +12,12 @@ class AppSidebarAccountCard extends StatelessWidget {
   const AppSidebarAccountCard({
     super.key = const Key('sidebar-account-card'),
     required this.onLogout,
-    required this.onOpenPluginUpdates,
+    this.versionFooter,
     this.logoutKey = const Key('sidebar-logout-button'),
   });
 
   final VoidCallback onLogout;
-  final VoidCallback onOpenPluginUpdates;
+  final Widget? versionFooter;
   final Key logoutKey;
 
   @override
@@ -121,11 +120,7 @@ class AppSidebarAccountCard extends StatelessWidget {
           ),
           Row(
             children: <Widget>[
-              Expanded(
-                child: SidebarVersionInfo(
-                  onOpenPluginUpdates: onOpenPluginUpdates,
-                ),
-              ),
+              Expanded(child: versionFooter ?? const SizedBox.shrink()),
               SizedBox(width: spacing.xs),
               AppIconButton(
                 key: logoutKey,

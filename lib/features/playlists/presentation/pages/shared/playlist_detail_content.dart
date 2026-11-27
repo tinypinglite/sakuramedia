@@ -8,7 +8,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';

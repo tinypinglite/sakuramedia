@@ -14,7 +14,7 @@ import 'package:sakuramedia/features/announcements/presentation/widgets/announce
 import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
-import 'package:sakuramedia/widgets/shell/sidebar_version_footer.dart';
+import 'package:sakuramedia/widgets/domain/updates/sidebar_version_footer.dart';
 
 /// 账户卡版本入口的数据容器：读取版本、插件更新和前后端更新状态。
 class SidebarVersionInfo extends ConsumerStatefulWidget {

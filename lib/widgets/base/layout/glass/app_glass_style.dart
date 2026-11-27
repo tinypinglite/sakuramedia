@@ -26,9 +26,11 @@ abstract final class AppGlassStyle {
       blur: recipe.blur,
       saturation: recipe.saturation,
       lightIntensity: recipe.lightIntensity,
-      chromaticAberration: recipe.quality == GlassQuality.standard ? 0.008 : 0,
+      chromaticAberration: qualityFor(role) == GlassQuality.standard
+          ? 0.008
+          : 0,
       shadowElevation: 0,
-      shadow: recipe.shadow ?? const <BoxShadow>[],
+      shadow: recipe.shadow,
       frost: recipe.frost,
       frostOpacity: recipe.frostOpacity,
       frostClamp: recipe.frostClamp,
@@ -37,7 +39,7 @@ abstract final class AppGlassStyle {
       rimLight: recipe.rimLight,
       bodyShade: recipe.bodyShade,
       whitenStrength: recipe.whitenStrength,
-      edgeAbsorption: recipe.edgeAbsorption,
+      edgeAbsorption: 0.035,
       backerColor: recipe.backerColor,
       bodyMode: recipe.clearBody ? GlassBodyMode.clear : GlassBodyMode.adaptive,
     );
@@ -45,15 +47,15 @@ abstract final class AppGlassStyle {
 
   static GlassQuality qualityFor(AppGlassRole role) {
     return switch (role) {
-      AppGlassRole.surface => GlassQuality.standard,
-      AppGlassRole.popover => GlassQuality.premium,
-      AppGlassRole.control => GlassQuality.standard,
-      AppGlassRole.toolbarControl => GlassQuality.premium,
-      AppGlassRole.input => GlassQuality.standard,
-      AppGlassRole.toolbarInput => GlassQuality.premium,
-      AppGlassRole.bar => GlassQuality.premium,
-      AppGlassRole.overlay => GlassQuality.premium,
+      AppGlassRole.surface ||
+      AppGlassRole.control ||
+      AppGlassRole.input ||
       AppGlassRole.mediaOverlay => GlassQuality.standard,
+      AppGlassRole.popover ||
+      AppGlassRole.toolbarControl ||
+      AppGlassRole.toolbarInput ||
+      AppGlassRole.bar ||
+      AppGlassRole.overlay => GlassQuality.premium,
     };
   }
 
@@ -74,7 +76,6 @@ abstract final class AppGlassStyle {
   static AppGlassRecipe recipeFor(BuildContext context, AppGlassRole role) {
     final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
     final colors = context.appColors;
-    final noShadow = const <BoxShadow>[];
     final floatingShadow = context.appShadows.panel;
     final whiteTint = colors.highlight;
 
@@ -91,8 +92,6 @@ abstract final class AppGlassStyle {
         rimLight: 0.85,
         bodyShade: dark ? 0.08 : 0,
         whitenStrength: dark ? 0 : 0.08,
-        shadow: noShadow,
-        quality: GlassQuality.standard,
       ),
       AppGlassRole.popover => AppGlassRecipe(
         tint: colors.surfaceElevated.withValues(alpha: dark ? 0.76 : 0.88),
@@ -109,7 +108,6 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.22 : 0,
         whitenStrength: dark ? 0 : 0.10,
         shadow: floatingShadow,
-        quality: GlassQuality.premium,
       ),
       AppGlassRole.control => AppGlassRecipe(
         tint: dark
@@ -123,8 +121,6 @@ abstract final class AppGlassStyle {
         rimLight: 0.95,
         bodyShade: dark ? 0.06 : 0,
         whitenStrength: dark ? 0 : 0.10,
-        shadow: noShadow,
-        quality: GlassQuality.standard,
       ),
       AppGlassRole.toolbarControl => AppGlassRecipe(
         tint: dark
@@ -142,8 +138,6 @@ abstract final class AppGlassStyle {
         rimLight: 0.9,
         bodyShade: dark ? 0.05 : 0,
         whitenStrength: dark ? 0 : 0.10,
-        shadow: noShadow,
-        quality: GlassQuality.premium,
       ),
       AppGlassRole.input => AppGlassRecipe(
         // 输入框不染色：体色直接取背后的玻璃面，只靠 1px 边光和边缘吸收
@@ -153,16 +147,10 @@ abstract final class AppGlassStyle {
         blur: 8,
         saturation: 1.45,
         lightIntensity: 0.40,
-        frost: 0,
         frostOpacity: 0,
-        frostClamp: 0,
-        frostWeight: 1,
         rimShade: 0.9,
         rimLight: 0.9,
         bodyShade: dark ? 0.10 : 0,
-        whitenStrength: 0,
-        shadow: noShadow,
-        quality: GlassQuality.standard,
       ),
       AppGlassRole.toolbarInput => AppGlassRecipe(
         tint: dark
@@ -180,8 +168,6 @@ abstract final class AppGlassStyle {
         rimLight: 0.95,
         bodyShade: dark ? 0.14 : 0,
         whitenStrength: dark ? 0 : 0.10,
-        shadow: noShadow,
-        quality: GlassQuality.premium,
       ),
       AppGlassRole.bar => AppGlassRecipe(
         tint: dark
@@ -200,7 +186,6 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.12 : 0,
         whitenStrength: dark ? 0 : 0.08,
         shadow: floatingShadow,
-        quality: GlassQuality.premium,
       ),
       AppGlassRole.overlay => AppGlassRecipe(
         tint: dark
@@ -219,7 +204,6 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.16 : 0,
         whitenStrength: dark ? 0 : 0.05,
         shadow: floatingShadow,
-        quality: GlassQuality.premium,
       ),
       AppGlassRole.mediaOverlay => AppGlassRecipe(
         tint: colors.mediaOverlayStrong.withValues(alpha: 0),
@@ -233,9 +217,6 @@ abstract final class AppGlassStyle {
         rimShade: 0.4,
         rimLight: 0.9,
         bodyShade: 0.20,
-        whitenStrength: 0,
-        shadow: noShadow,
-        quality: GlassQuality.standard,
         clearBody: true,
       ),
     };
@@ -364,14 +345,12 @@ class AppGlassRecipe {
     required this.rimShade,
     required this.rimLight,
     required this.bodyShade,
-    required this.shadow,
-    required this.quality,
+    this.shadow = const <BoxShadow>[],
     this.frost = 0,
     this.frostOpacity = 1,
     this.frostClamp = 0,
     this.frostWeight = 1,
     this.whitenStrength = 0,
-    this.edgeAbsorption = 0.035,
     this.clearBody = false,
     this.backerColor,
   });
@@ -390,10 +369,8 @@ class AppGlassRecipe {
   final double rimShade;
   final double rimLight;
   final double bodyShade;
-  final double edgeAbsorption;
   final bool clearBody;
-  final List<BoxShadow>? shadow;
-  final GlassQuality quality;
+  final List<BoxShadow> shadow;
 }
 
 /// shader 不可用、关闭模糊或无法映射圆角时使用的本地光感配方。

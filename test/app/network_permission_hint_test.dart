@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/network_permission_hint.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

@@ -11,7 +11,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/form_submit_state.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_desktop_form_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 Future<IndexerEntryDto?> showIndexerEntryEditor(
@@ -165,7 +164,7 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
 
   Widget _buildDesktop(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppDesktopFormDialog(
+    return AppBottomFormSheet.desktop(
       formKey: formKey,
       title: _isEditing ? l10n.indexerEditTitle : l10n.indexerAdd,
       body: _buildFields(context),

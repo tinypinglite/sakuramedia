@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:sakuramedia/app/app_window_fullscreen.dart';
+import 'package:sakuramedia/core/platform/app_window_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 
 /// 带右侧缩略图面板的播放页共用的「应用内全屏」状态。

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/first_login_performance_hint.dart';
 import 'package:sakuramedia/app/onboarding_store.dart';
 import 'package:sakuramedia/core/session/session_store.dart';

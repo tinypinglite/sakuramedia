@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart';
 import 'package:sakuramedia/features/recent_views/presentation/widgets/recent_view_card.dart';
 import 'package:sakuramedia/theme.dart';

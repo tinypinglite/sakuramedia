@@ -67,4 +67,44 @@ void main() {
       }
     },
   );
+
+  testWidgets('renders trailingActions slot only when hideActions is false', (
+    tester,
+  ) async {
+    Future<void> pumpTopBar({required bool hideActions}) {
+      return tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: sakuraDesktopThemeData,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: AppTopBar(
+                currentPath: '/desktop/library/movies',
+                config: const DesktopTopBarConfig(
+                  title: 'Movies',
+                  fallbackPath: null,
+                  isBackEnabled: false,
+                ),
+                hideActions: hideActions,
+                trailingActions: const SizedBox(
+                  key: Key('custom-topbar-actions'),
+                  width: 120,
+                  height: 32,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpTopBar(hideActions: false);
+    expect(find.byKey(const Key('custom-topbar-actions')), findsOneWidget);
+
+    await pumpTopBar(hideActions: true);
+    expect(find.byKey(const Key('custom-topbar-actions')), findsNothing);
+  });
 }

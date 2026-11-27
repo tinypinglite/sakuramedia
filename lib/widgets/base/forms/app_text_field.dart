@@ -1,16 +1,20 @@
+import 'dart:math' as math;
+
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
+import 'package:sakuramedia/widgets/base/layout/glass/app_glass_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
 /// 统一的液态玻璃文本输入基座。
 ///
 /// 用 [FormField] 保留 Material 表单的校验和 autovalidate 语义，输入面本身
-/// 由本项目自己的玻璃输入体绘制：保留液态玻璃表面、边光和 Cupertino 文本
-/// 输入行为，但不绘制额外焦点环。label / helper / error 留在玻璃面外侧，
-/// 避免错误和长说明把玻璃输入撑成内容卡片。
+/// 复用了统一表面原语 [AppGlassSurface]（自动区分液态玻璃与扁平模式）和
+/// Cupertino 文本输入行为，不绘制额外焦点环。label / helper / error 留在
+/// 表面外侧，避免错误和长说明把输入框撑成内容卡片。
 /// 正常输入走 `input` role；顶栏等已有玻璃容器上的输入传
 /// [AppGlassTone.toolbar] 走 `toolbarInput`。
 class AppTextField extends StatefulWidget {
@@ -162,9 +166,9 @@ class _AppTextFieldState extends State<AppTextField> {
   Widget build(BuildContext context) {
     final formTokens = context.appFormTokens;
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+    final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
     final inheritedFontFamily = context.appText.fontFamily;
-    final resolvedRadius =
-        (widget.borderRadius ?? context.appRadius.smBorder).topLeft.x;
+    final borderRadius = widget.borderRadius ?? context.appRadius.smBorder;
     final textStyle = (widget.style ?? context.appText.body).copyWith(
       fontFamily: widget.style?.fontFamily ?? inheritedFontFamily,
     );
@@ -179,8 +183,14 @@ class _AppTextFieldState extends State<AppTextField> {
               formTokens.fieldVerticalPadding +
               (widget.isDense ? 0 : context.appSpacing.xs),
         );
+    final iconSpacing = widget.tightSuffix
+        ? context.appSpacing.xs
+        : context.appSpacing.sm;
     final maxLines = widget.obscureText ? 1 : (widget.maxLines ?? 1);
     final minLines = widget.obscureText ? null : widget.minLines;
+    final role = widget.glassTone == AppGlassTone.toolbar
+        ? AppGlassRole.toolbarInput
+        : AppGlassRole.input;
 
     return FormField<String>(
       key: _formFieldKey,
@@ -189,38 +199,92 @@ class _AppTextFieldState extends State<AppTextField> {
       validator: widget.validator,
       autovalidateMode: widget.autovalidateMode ?? AutovalidateMode.disabled,
       builder: (field) {
-        Widget glassField = AppGlassTextFieldBackend(
-          key: widget.fieldKey,
-          controller: _effectiveController,
-          focusNode: widget.focusNode,
-          placeholder: widget.hintText,
-          prefixIcon: widget.prefix,
-          suffixIcon: widget.suffix,
-          obscureText: widget.obscureText,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          maxLines: maxLines,
-          minLines: minLines,
-          readOnly: !widget.enabled,
-          inputFormatters: widget.inputFormatters,
-          onChanged: (value) {
-            field.didChange(value);
-            widget.onChanged?.call(value);
-          },
-          onSubmitted: widget.onFieldSubmitted,
-          onTapOutside: widget.onTapOutside,
-          textStyle: textStyle,
-          placeholderStyle: placeholderStyle,
-          padding: padding,
-          iconSpacing: widget.tightSuffix
-              ? context.appSpacing.xs
-              : context.appSpacing.sm,
-          height: widget.height,
-          borderRadius: resolvedRadius,
-          highContrast: highContrast,
-          enabled: widget.enabled,
-          tone: widget.glassTone,
+        final inputRow = Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            if (widget.prefix != null) ...<Widget>[
+              widget.prefix!,
+              SizedBox(width: iconSpacing),
+            ],
+            Expanded(
+              child: cupertino.CupertinoTextField(
+                controller: _effectiveController,
+                focusNode: widget.focusNode,
+                placeholder: widget.hintText,
+                placeholderStyle: placeholderStyle,
+                style: textStyle,
+                padding: EdgeInsets.zero,
+                decoration: null,
+                cursorColor: Theme.of(context).colorScheme.primary,
+                obscureText: widget.obscureText,
+                keyboardType: widget.keyboardType,
+                textInputAction: widget.textInputAction,
+                maxLines: maxLines,
+                minLines: minLines,
+                enabled: widget.enabled,
+                readOnly: !widget.enabled,
+                inputFormatters: widget.inputFormatters,
+                onChanged: (value) {
+                  field.didChange(value);
+                  widget.onChanged?.call(value);
+                },
+                onSubmitted: widget.onFieldSubmitted,
+                onTapOutside:
+                    widget.onTapOutside ??
+                    (event) => FocusManager.instance.primaryFocus?.unfocus(),
+              ),
+            ),
+            if (widget.suffix != null) ...<Widget>[
+              SizedBox(width: iconSpacing),
+              widget.suffix!,
+            ],
+          ],
         );
+
+        final Widget body;
+        if (widget.height != null) {
+          final resolvedPadding = padding.resolve(Directionality.of(context));
+          body = SizedBox(
+            height: widget.height,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: resolvedPadding.left,
+                right: resolvedPadding.right,
+              ),
+              child: Align(alignment: Alignment.center, child: inputRow),
+            ),
+          );
+        } else {
+          body = Padding(padding: padding, child: inputRow);
+        }
+
+        Widget glassField = AppGlassSurface(
+          key: widget.fieldKey,
+          role: role,
+          height: widget.height,
+          borderRadius: borderRadius,
+          child: body,
+        );
+        if (!flat && !highContrast) {
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          glassField = CustomPaint(
+            foregroundPainter: _AppGlassInputRimPainter(
+              radius: borderRadius,
+              topColor: context.appColors.highlight.withValues(
+                alpha: dark ? 0.22 : 0.55,
+              ),
+              sideColor: dark
+                  ? context.appColors.highlight.withValues(alpha: 0.08)
+                  : context.appColors.mediaOverlayStrong.withValues(
+                      alpha: 0.035,
+                    ),
+              bottomColor: context.appColors.mediaOverlayStrong.withValues(
+                alpha: dark ? 0.40 : 0.06,
+              ),
+            ),
+            child: glassField,
+          );
+        }
         if (!widget.enabled) {
           glassField = Semantics(
             container: true,
@@ -242,7 +306,7 @@ class _AppTextFieldState extends State<AppTextField> {
           glassField = DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(resolvedRadius),
+              borderRadius: borderRadius,
               border: Border.all(color: Theme.of(context).colorScheme.outline),
             ),
             child: glassField,
@@ -286,5 +350,53 @@ class _AppTextFieldState extends State<AppTextField> {
         );
       },
     );
+  }
+}
+
+class _AppGlassInputRimPainter extends CustomPainter {
+  const _AppGlassInputRimPainter({
+    required this.radius,
+    required this.topColor,
+    required this.sideColor,
+    required this.bottomColor,
+  });
+
+  final BorderRadius radius;
+  final Color topColor;
+  final Color sideColor;
+  final Color bottomColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = radius.toRRect(rect).deflate(0.5);
+    final shader = SweepGradient(
+      center: Alignment.topCenter,
+      startAngle: -math.pi / 2,
+      endAngle: 3 * math.pi / 2,
+      colors: <Color>[
+        topColor,
+        sideColor,
+        sideColor,
+        bottomColor,
+        sideColor,
+        sideColor,
+        topColor,
+      ],
+      stops: const <double>[0, 0.18, 0.42, 0.5, 0.58, 0.82, 1],
+    ).createShader(rect);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..shader = shader;
+    canvas.drawRRect(rrect, paint);
+  }
+
+  @override
+  bool shouldRepaint(_AppGlassInputRimPainter oldDelegate) {
+    return oldDelegate.radius != radius ||
+        oldDelegate.topColor != topColor ||
+        oldDelegate.sideColor != sideColor ||
+        oldDelegate.bottomColor != bottomColor;
   }
 }

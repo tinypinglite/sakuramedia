@@ -1,19 +1,18 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, SemanticsRole;
+import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/services.dart'
     show KeyDownEvent, KeyRepeatEvent, LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_entrance.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
-import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 
 /// 弹出菜单的一项。
 ///
@@ -57,10 +56,6 @@ enum AppMenuPresentation { popup, bottomDrawer }
 ///
 /// 负责：过滤 [AppMenuItem.visible]、定位、统一表面样式与项渲染、底部操作表
 /// （可选标题 + 动作项）、全屏图片下的抽屉宿主。
-///
-/// 锚定弹层使用 `AppGlassSurface` 的统一玻璃材质，并按桌面 / 移动
-/// 分别采用紧凑密度；不显示源内容预览、抬升动画或全屏压暗。
-/// 调用方保留自己的 action 枚举、items 组装与派发 `switch`。
 Future<T?> showAppActionMenu<T>({
   required BuildContext context,
   required List<AppMenuItem<T>> items,
@@ -91,6 +86,12 @@ Future<T?> showAppActionMenu<T>({
   );
 }
 
+const double _menuMaxWidth = 260;
+const double _menuOuterPadding = 6;
+const double _menuRowWithSubtitleHeight = 50;
+const double _menuDividerHorizontalInset = 6;
+const double _menuDividerVerticalInset = 5;
+
 const double _drawerItemMinHeight = 52;
 const double _drawerItemWithSubtitleHeight = 68;
 const double _drawerTopSpacing = 20;
@@ -99,47 +100,32 @@ const double _drawerTitleHeight = 48;
 class _AppContextMenuMetrics {
   const _AppContextMenuMetrics({
     required this.minWidth,
-    required this.maxWidth,
-    required this.outerPadding,
     required this.itemHorizontalPadding,
     required this.itemVerticalPadding,
     required this.rowHeight,
-    required this.rowWithSubtitleHeight,
     required this.anchorGap,
     required this.radius,
     required this.itemRadius,
-    required this.dividerHorizontalInset,
-    required this.dividerVerticalInset,
   });
 
   static const desktop = _AppContextMenuMetrics(
     minWidth: 176,
-    maxWidth: 260,
-    outerPadding: 6,
     itemHorizontalPadding: 10,
     itemVerticalPadding: 7,
     rowHeight: 34,
-    rowWithSubtitleHeight: 50,
     anchorGap: 6,
     radius: 16,
     itemRadius: 6,
-    dividerHorizontalInset: 6,
-    dividerVerticalInset: 5,
   );
 
   static const mobile = _AppContextMenuMetrics(
     minWidth: 180,
-    maxWidth: 260,
-    outerPadding: 6,
     itemHorizontalPadding: 12,
     itemVerticalPadding: 6,
     rowHeight: 38,
-    rowWithSubtitleHeight: 50,
     anchorGap: 8,
     radius: 24,
     itemRadius: 14,
-    dividerHorizontalInset: 6,
-    dividerVerticalInset: 5,
   );
 
   factory _AppContextMenuMetrics.of(BuildContext context) {
@@ -149,17 +135,12 @@ class _AppContextMenuMetrics {
   }
 
   final double minWidth;
-  final double maxWidth;
-  final double outerPadding;
   final double itemHorizontalPadding;
   final double itemVerticalPadding;
   final double rowHeight;
-  final double rowWithSubtitleHeight;
   final double anchorGap;
   final double radius;
   final double itemRadius;
-  final double dividerHorizontalInset;
-  final double dividerVerticalInset;
 }
 
 Future<T?> _showPopupMenu<T>({
@@ -190,55 +171,35 @@ double _resolveContextMenuWidth<T>(
   List<AppMenuItem<T>> items,
   _AppContextMenuMetrics metrics,
 ) {
-  final fontFamily = context.appText.fontFamily;
-  final titleStyle = context.appText.body.copyWith(fontFamily: fontFamily);
-  final subtitleStyle = context.appText.captionMuted.copyWith(
-    fontFamily: fontFamily,
-  );
   final textScaler = MediaQuery.textScalerOf(context);
   final textDirection = Directionality.of(context);
+  double measure(String text, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      maxLines: 1,
+      textScaler: textScaler,
+      textDirection: textDirection,
+    )..layout();
+    final width = painter.width.ceilToDouble();
+    painter.dispose();
+    return width;
+  }
+
   var widestRow = 0.0;
   for (final item in items) {
-    final titleWidth = _measureContextMenuText(
-      item.label,
-      titleStyle,
-      textScaler,
-      textDirection,
-    );
+    final titleWidth = measure(item.label, context.appText.body);
     final subtitleWidth = item.subtitle == null
         ? 0.0
-        : _measureContextMenuText(
-            item.subtitle!,
-            subtitleStyle,
-            textScaler,
-            textDirection,
-          );
+        : measure(item.subtitle!, context.appText.captionMuted);
     final rowWidth =
         math.max(titleWidth, subtitleWidth) +
         metrics.itemHorizontalPadding * 2 +
         8;
     widestRow = math.max(widestRow, rowWidth);
   }
-  return (widestRow + metrics.outerPadding * 2)
-      .clamp(metrics.minWidth, metrics.maxWidth)
+  return (widestRow + _menuOuterPadding * 2)
+      .clamp(metrics.minWidth, _menuMaxWidth)
       .toDouble();
-}
-
-double _measureContextMenuText(
-  String text,
-  TextStyle style,
-  TextScaler textScaler,
-  TextDirection textDirection,
-) {
-  final painter = TextPainter(
-    text: TextSpan(text: text, style: style),
-    maxLines: 1,
-    textScaler: textScaler,
-    textDirection: textDirection,
-  )..layout();
-  final width = painter.width.ceilToDouble();
-  painter.dispose();
-  return width;
 }
 
 class _AppContextMenuRoute<T> extends PopupRoute<T> {
@@ -276,59 +237,6 @@ class _AppContextMenuRoute<T> extends PopupRoute<T> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) {
-    return _AppContextMenuPage<T>(
-      anchor: anchor,
-      items: items,
-      metrics: metrics,
-      width: width,
-    );
-  }
-
-  @override
-  Widget buildTransitions(
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
-    // 玻璃面板不能靠祖先 Opacity 淡入：那会把 backdrop pass 和真实背景隔离，
-    // 面板框架会等到淡入结束才出现。Impeller 下改为把进度传给表面自己。
-    // 扁平样式、高对比度和非 Impeller 后端没有可用的 backdrop pass，保持整树淡入。
-    final fadeWithEntrance =
-        AppSurfaceStyleScope.of(context) != AppSurfaceStyle.flat &&
-        !(MediaQuery.maybeHighContrastOf(context) ?? false) &&
-        ImageFilter.isShaderFilterSupported;
-
-    return AnimatedBuilder(
-      animation: curved,
-      child: child,
-      builder: (context, child) {
-        final t = curved.value;
-        final scaled = Transform.scale(scale: 0.96 + 0.04 * t, child: child!);
-        return fadeWithEntrance
-            ? AppGlassEntrance(progress: t, child: scaled)
-            : Opacity(opacity: t, child: scaled);
-      },
-    );
-  }
-}
-
-class _AppContextMenuPage<T> extends StatelessWidget {
-  const _AppContextMenuPage({
-    required this.anchor,
-    required this.items,
-    required this.metrics,
-    required this.width,
-  });
-
-  final Offset anchor;
-  final List<AppMenuItem<T>> items;
-  final _AppContextMenuMetrics metrics;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -354,6 +262,29 @@ class _AppContextMenuPage<T> extends StatelessWidget {
       },
     );
   }
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    final fadeWithEntrance = shouldUseGlassEntrance(context);
+
+    return AnimatedBuilder(
+      animation: curved,
+      child: child,
+      builder: (context, child) {
+        final t = curved.value;
+        final scaled = Transform.scale(scale: 0.96 + 0.04 * t, child: child!);
+        return fadeWithEntrance
+            ? AppGlassEntrance(progress: t, child: scaled)
+            : Opacity(opacity: t, child: scaled);
+      },
+    );
+  }
 }
 
 class _AppContextMenuPanel<T> extends StatefulWidget {
@@ -374,13 +305,12 @@ class _AppContextMenuPanel<T> extends StatefulWidget {
 
 class _AppContextMenuPanelState<T> extends State<_AppContextMenuPanel<T>> {
   final FocusNode _menuFocusNode = FocusNode(debugLabel: 'AppActionMenu');
-  late List<FocusNode?> _itemFocusNodes;
   int? _activeIndex;
+  int? _pressedIndex;
 
   @override
   void initState() {
     super.initState();
-    _createItemFocusNodes();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _menuFocusNode.requestFocus();
@@ -389,68 +319,35 @@ class _AppContextMenuPanelState<T> extends State<_AppContextMenuPanel<T>> {
   }
 
   @override
-  void didUpdateWidget(covariant _AppContextMenuPanel<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.items, widget.items)) {
-      _disposeItemFocusNodes();
-      _createItemFocusNodes();
-      _activeIndex = null;
-    }
-  }
-
-  @override
   void dispose() {
     _menuFocusNode.dispose();
-    _disposeItemFocusNodes();
     super.dispose();
   }
 
-  void _createItemFocusNodes() {
-    _itemFocusNodes = <FocusNode?>[
-      for (final item in widget.items)
-        item.enabled
-            ? FocusNode(debugLabel: 'AppActionMenu:${item.label}')
-            : null,
-    ];
-  }
-
-  void _disposeItemFocusNodes() {
-    for (final node in _itemFocusNodes) {
-      node?.dispose();
-    }
-  }
-
-  void _setActive(int index, {bool requestFocus = false}) {
-    if (!mounted || !widget.items[index].enabled) {
+  void _setActive(int index) {
+    if (!widget.items[index].enabled || _activeIndex == index) {
       return;
     }
-    if (_activeIndex != index) {
-      setState(() => _activeIndex = index);
-    }
-    if (requestFocus) {
-      _itemFocusNodes[index]?.requestFocus();
-    }
+    setState(() => _activeIndex = index);
   }
 
-  int? _findEnabledIndex(int start, int direction) {
-    var index = start;
-    while (index >= 0 && index < widget.items.length) {
-      if (widget.items[index].enabled) {
-        return index;
-      }
-      index += direction;
+  void _setPressed(int? index) {
+    if (_pressedIndex == index) {
+      return;
     }
-    return null;
+    setState(() => _pressedIndex = index);
   }
 
   void _moveActive(int direction) {
-    final active = _activeIndex;
-    final start = active == null
+    var index = _activeIndex == null
         ? (direction > 0 ? 0 : widget.items.length - 1)
-        : active + direction;
-    final target = _findEnabledIndex(start, direction);
-    if (target != null) {
-      _setActive(target, requestFocus: true);
+        : _activeIndex! + direction;
+    while (index >= 0 && index < widget.items.length) {
+      if (widget.items[index].enabled) {
+        _setActive(index);
+        return;
+      }
+      index += direction;
     }
   }
 
@@ -466,6 +363,15 @@ class _AppContextMenuPanelState<T> extends State<_AppContextMenuPanel<T>> {
       _moveActive(-1);
       return KeyEventResult.handled;
     }
+    if (event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.space) {
+      final index = _activeIndex;
+      if (index != null && widget.items[index].enabled) {
+        Navigator.of(context).pop<T>(widget.items[index].value);
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.ignored;
+    }
     if (event.logicalKey == LogicalKeyboardKey.escape) {
       Navigator.of(context).maybePop();
       return KeyEventResult.handled;
@@ -475,57 +381,52 @@ class _AppContextMenuPanelState<T> extends State<_AppContextMenuPanel<T>> {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = context.appColors.borderStrong;
-
+    final radius = BorderRadius.circular(widget.metrics.radius);
     return Semantics(
       role: SemanticsRole.menu,
       container: true,
       explicitChildNodes: true,
-      child: AppGlassSurface(
+      child: AppSurface(
         width: widget.width,
-        borderRadius: BorderRadius.circular(widget.metrics.radius),
+        borderRadius: radius,
         padding: EdgeInsets.zero,
-        role: AppGlassRole.popover,
+        role: AppSurfaceRole.popover,
         child: DecoratedBox(
           position: DecorationPosition.foreground,
           decoration: ShapeDecoration(
             shape: RoundedSuperellipseBorder(
-              borderRadius: BorderRadius.circular(widget.metrics.radius),
-              side: BorderSide(color: borderColor, width: 0.5),
+              borderRadius: radius,
+              side: BorderSide(
+                color: context.appColors.borderStrong,
+                width: 0.5,
+              ),
             ),
           ),
           child: SingleChildScrollView(
-            padding: EdgeInsets.all(widget.metrics.outerPadding),
+            padding: const EdgeInsets.all(_menuOuterPadding),
             child: Focus(
               focusNode: _menuFocusNode,
               onKeyEvent: _handleMenuKeyEvent,
-              child: FocusTraversalGroup(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    for (
-                      var index = 0;
-                      index < widget.items.length;
-                      index++
-                    ) ...[
-                      if (index > 0 && widget.items[index].showDividerBefore)
-                        _AppContextMenuDivider(metrics: widget.metrics),
-                      _AppContextMenuActionRow<T>(
-                        key: widget.items[index].key,
-                        item: widget.items[index],
-                        metrics: widget.metrics,
-                        active: index == _activeIndex,
-                        focusNode: _itemFocusNodes[index],
-                        onHovered: () => _setActive(index, requestFocus: true),
-                        onFocused: () => _setActive(index),
-                        onSelected: () => Navigator.of(
-                          context,
-                        ).pop<T>(widget.items[index].value),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  for (var index = 0; index < widget.items.length; index++) ...[
+                    if (index > 0 && widget.items[index].showDividerBefore)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: _menuDividerHorizontalInset,
+                          vertical: _menuDividerVerticalInset,
+                        ),
+                        child: Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: context.appColors.divider,
+                        ),
                       ),
-                    ],
+                    _buildRow(context, index),
                   ],
-                ),
+                ],
               ),
             ),
           ),
@@ -533,144 +434,63 @@ class _AppContextMenuPanelState<T> extends State<_AppContextMenuPanel<T>> {
       ),
     );
   }
-}
 
-class _AppContextMenuDivider extends StatelessWidget {
-  const _AppContextMenuDivider({required this.metrics});
-
-  final _AppContextMenuMetrics metrics;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: metrics.dividerHorizontalInset,
-        vertical: metrics.dividerVerticalInset,
-      ),
-      child: Divider(height: 1, thickness: 1, color: context.appColors.divider),
-    );
-  }
-}
-
-class _AppContextMenuActionRow<T> extends StatefulWidget {
-  const _AppContextMenuActionRow({
-    super.key,
-    required this.item,
-    required this.metrics,
-    required this.active,
-    required this.focusNode,
-    required this.onHovered,
-    required this.onFocused,
-    required this.onSelected,
-  });
-
-  final AppMenuItem<T> item;
-  final _AppContextMenuMetrics metrics;
-  final bool active;
-  final FocusNode? focusNode;
-  final VoidCallback onHovered;
-  final VoidCallback onFocused;
-  final VoidCallback onSelected;
-
-  @override
-  State<_AppContextMenuActionRow<T>> createState() =>
-      _AppContextMenuActionRowState<T>();
-}
-
-class _AppContextMenuActionRowState<T>
-    extends State<_AppContextMenuActionRow<T>> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (!mounted || _pressed == value) {
-      return;
-    }
-    setState(() => _pressed = value);
-  }
-
-  void _activate() {
-    if (widget.item.enabled) {
-      widget.onSelected();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final item = widget.item;
+  Widget _buildRow(BuildContext context, int index) {
+    final item = widget.items[index];
     final metrics = widget.metrics;
     final enabled = item.enabled;
-    final titleTone = enabled ? item.tone : AppTextTone.muted;
-    final fontFamily = context.appText.fontFamily;
-    final activeBackground = Color.alphaBlend(
-      context.appTextPalette.primary.withValues(alpha: 0.10),
-      context.appColors.surfaceMuted,
-    );
-    final pressedBackground = Color.alphaBlend(
-      context.appTextPalette.primary.withValues(alpha: 0.16),
-      context.appColors.surfaceMuted,
-    );
-    final background = !enabled
-        ? Colors.transparent
-        : _pressed
-        ? pressedBackground
-        : widget.active
-        ? activeBackground
-        : Colors.transparent;
+    final active = index == _activeIndex;
+    final pressed = index == _pressedIndex;
     final subtitle = item.subtitle;
+    final highlightAlpha = !enabled
+        ? 0.0
+        : pressed
+        ? 0.16
+        : active
+        ? 0.10
+        : 0.0;
+    final background = highlightAlpha == 0.0
+        ? Colors.transparent
+        : Color.alphaBlend(
+            context.appTextPalette.primary.withValues(alpha: highlightAlpha),
+            context.appColors.surfaceMuted,
+          );
     final animationDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : context.appMotion.fast;
+    void select() => Navigator.of(context).pop<T>(item.value);
 
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: enabled,
-      label: item.label,
-      value: subtitle,
-      onTap: enabled ? _activate : null,
-      child: ExcludeSemantics(
-        child: AbsorbPointer(
-          absorbing: !enabled,
-          child: MouseRegion(
-            onEnter: enabled ? (_) => widget.onHovered() : null,
-            child: FocusableActionDetector(
-              enabled: enabled,
-              focusNode: widget.focusNode,
-              includeFocusSemantics: false,
-              mouseCursor: enabled
+    return KeyedSubtree(
+      key: item.key,
+      child: Semantics(
+        container: true,
+        button: true,
+        enabled: enabled,
+        label: item.label,
+        value: subtitle,
+        onTap: enabled ? select : null,
+        child: ExcludeSemantics(
+          child: AbsorbPointer(
+            absorbing: !enabled,
+            child: MouseRegion(
+              cursor: enabled
                   ? SystemMouseCursors.click
                   : SystemMouseCursors.basic,
-              shortcuts: const <ShortcutActivator, Intent>{
-                SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-                SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-              },
-              actions: <Type, Action<Intent>>{
-                ActivateIntent: CallbackAction<ActivateIntent>(
-                  onInvoke: (_) {
-                    _activate();
-                    return null;
-                  },
-                ),
-              },
-              onShowFocusHighlight: (value) {
-                if (enabled && value) {
-                  widget.onFocused();
-                }
-              },
+              onEnter: enabled ? (_) => _setActive(index) : null,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 excludeFromSemantics: true,
-                onTapDown: enabled ? (_) => _setPressed(true) : null,
-                onTapUp: enabled ? (_) => _setPressed(false) : null,
-                onTapCancel: enabled ? () => _setPressed(false) : null,
-                onTap: enabled ? _activate : null,
+                onTapDown: enabled ? (_) => _setPressed(index) : null,
+                onTapUp: enabled ? (_) => _setPressed(null) : null,
+                onTapCancel: enabled ? () => _setPressed(null) : null,
+                onTap: enabled ? select : null,
                 child: AnimatedContainer(
                   duration: animationDuration,
                   curve: Curves.easeOutCubic,
                   constraints: BoxConstraints(
                     minHeight: subtitle == null
                         ? metrics.rowHeight
-                        : metrics.rowWithSubtitleHeight,
+                        : _menuRowWithSubtitleHeight,
                   ),
                   padding: EdgeInsets.symmetric(
                     horizontal: metrics.itemHorizontalPadding,
@@ -689,11 +509,12 @@ class _AppContextMenuActionRowState<T>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.appText.body.copyWith(
-                          fontWeight: widget.active
+                          fontWeight: active
                               ? FontWeight.w500
                               : FontWeight.w400,
-                          color: context.appTextPalette.colorFor(titleTone),
-                          fontFamily: fontFamily,
+                          color: context.appTextPalette.colorFor(
+                            enabled ? item.tone : AppTextTone.muted,
+                          ),
                         ),
                       ),
                       if (subtitle != null) ...[
@@ -702,9 +523,7 @@ class _AppContextMenuActionRowState<T>
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: context.appText.captionMuted.copyWith(
-                            fontFamily: fontFamily,
-                          ),
+                          style: context.appText.captionMuted,
                         ),
                       ],
                     ],
@@ -748,14 +567,11 @@ class _AppContextMenuLayout extends SingleChildLayoutDelegate {
     final maxTop = math.max(safeTop, safeBottom - childSize.height);
     final below = anchor.dy + gap;
     final above = anchor.dy - gap - childSize.height;
-    final double y;
-    if (below + childSize.height <= safeBottom) {
-      y = below;
-    } else if (above >= safeTop) {
-      y = above;
-    } else {
-      y = (anchor.dy - childSize.height / 2).clamp(safeTop, maxTop).toDouble();
-    }
+    final y = below + childSize.height <= safeBottom
+        ? below
+        : above >= safeTop
+        ? above
+        : (anchor.dy - childSize.height / 2).clamp(safeTop, maxTop).toDouble();
     return Offset(x, y);
   }
 
@@ -775,20 +591,32 @@ Future<T?> _showDrawerMenu<T>({
   required String? titleSubtitle,
 }) {
   final screenHeight = MediaQuery.sizeOf(context).height;
-  final itemsHeight = items.fold<double>(0, (total, item) {
-    return total +
+  final itemsHeight = items.fold<double>(
+    0,
+    (total, item) =>
+        total +
         (item.subtitle == null
             ? _drawerItemMinHeight
-            : _drawerItemWithSubtitleHeight);
-  });
+            : _drawerItemWithSubtitleHeight),
+  );
   final hasHeader = title != null || titleSubtitle != null;
   final headerHeight = hasHeader
       ? _drawerTitleHeight + (titleSubtitle == null ? 0 : 18)
       : 0;
   final drawerChrome =
       _drawerTopSpacing + 22 + MediaQuery.paddingOf(context).bottom;
-  final estimatedHeight = drawerChrome + headerHeight + itemsHeight;
-  final heightFactor = (estimatedHeight / screenHeight).clamp(0.24, 0.96);
+  final heightFactor =
+      ((drawerChrome + headerHeight + itemsHeight) / screenHeight).clamp(
+        0.24,
+        0.96,
+      );
+
+  Widget buildDrawer(ValueChanged<T?> onSelected) => _AppActionMenuDrawer<T>(
+    items: items,
+    title: title,
+    titleSubtitle: titleSubtitle,
+    onSelected: onSelected,
+  );
 
   final inlineFullscreenDrawer = AppImageFullscreenHost.showBottomDrawer<T>(
     context: context,
@@ -796,12 +624,7 @@ Future<T?> _showDrawerMenu<T>({
     heightFactor: heightFactor,
     ignoreTopSafeArea: true,
     contentPadding: EdgeInsets.zero,
-    builder: (drawerContext, close) => _AppActionMenuDrawer<T>(
-      items: items,
-      title: title,
-      titleSubtitle: titleSubtitle,
-      onSelected: close,
-    ),
+    builder: (drawerContext, close) => buildDrawer(close),
   );
   if (inlineFullscreenDrawer != null) {
     return inlineFullscreenDrawer;
@@ -813,12 +636,8 @@ Future<T?> _showDrawerMenu<T>({
     maxHeightFactor: heightFactor,
     ignoreTopSafeArea: true,
     contentPadding: EdgeInsets.zero,
-    builder: (drawerContext) => _AppActionMenuDrawer<T>(
-      items: items,
-      title: title,
-      titleSubtitle: titleSubtitle,
-      onSelected: (value) => Navigator.of(drawerContext).pop(value),
-    ),
+    builder: (drawerContext) =>
+        buildDrawer((value) => Navigator.of(drawerContext).pop(value)),
   );
 }
 
@@ -838,9 +657,7 @@ class _AppActionMenuDrawer<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    final componentTokens = Theme.of(context).appComponentTokens;
-    final title = this.title;
-    final titleSubtitle = this.titleSubtitle;
+    final iconSize = Theme.of(context).appComponentTokens.iconSizeSm;
 
     // 高度估算偏低或系统放大字体时，靠滚动兜底而不是溢出。
     return AppBottomDrawerScrollRegion(
@@ -864,11 +681,11 @@ class _AppActionMenuDrawer<T> extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (title != null)
-                    Text(title, style: context.appText.subtitle),
+                    Text(title!, style: context.appText.subtitle),
                   if (titleSubtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
-                      titleSubtitle,
+                      titleSubtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.appText.captionMuted,
@@ -877,114 +694,47 @@ class _AppActionMenuDrawer<T> extends StatelessWidget {
                 ],
               ),
             ),
-            for (final item in items)
-              _AppDrawerRow<T>(
-                item: item,
-                iconSize: componentTokens.iconSizeSm,
-                onSelected: onSelected,
-              ),
+            for (final item in items) _buildRow(context, item, iconSize),
           ],
         ),
       ),
     );
   }
-}
 
-class _AppDrawerRow<T> extends StatelessWidget {
-  const _AppDrawerRow({
-    required this.item,
-    required this.iconSize,
-    required this.onSelected,
-  });
-
-  final AppMenuItem<T> item;
-  final double iconSize;
-  final ValueChanged<T?> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-
-    return AppInteractiveSurface(
-      key: item.key,
-      enabled: item.enabled,
-      onTap: item.enabled ? () => onSelected(item.value) : null,
-      focusRing: false,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _drawerItemMinHeight),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: spacing.lg,
-            vertical: spacing.md,
-          ),
-          child: _AppMenuRow<T>(
-            item: item,
-            iconSize: iconSize,
-            labelStyle: context.appText.caption,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AppMenuRow<T> extends StatelessWidget {
-  const _AppMenuRow({
-    required this.item,
-    required this.iconSize,
-    required this.labelStyle,
-  });
-
-  final AppMenuItem<T> item;
-  final double iconSize;
-  final TextStyle labelStyle;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildRow(BuildContext context, AppMenuItem<T> item, double iconSize) {
     final spacing = context.appSpacing;
     final resolvedTone = item.enabled ? item.tone : AppTextTone.muted;
-    final icon = item.icon;
     final isDanger = item.enabled && item.tone == AppTextTone.error;
-    final iconColor = icon == null
-        ? null
-        : context.appTextPalette.colorFor(
-            isDanger
-                ? AppTextTone.error
-                : (item.enabled ? AppTextTone.secondary : AppTextTone.muted),
-          );
-
-    return Row(
-      children: [
-        if (icon != null) ...[
-          Icon(icon, size: iconSize, color: iconColor),
-          SizedBox(width: spacing.sm),
-        ],
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labelStyle.copyWith(
-                  color: context.appTextPalette.colorFor(resolvedTone),
-                ),
+    final icon = item.icon;
+    return AppGlassMenuRow(
+      key: item.key,
+      leading: icon == null
+          ? null
+          : Icon(
+              icon,
+              size: iconSize,
+              color: context.appTextPalette.colorFor(
+                isDanger
+                    ? AppTextTone.error
+                    : (item.enabled
+                          ? AppTextTone.secondary
+                          : AppTextTone.muted),
               ),
-              if (item.subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  item.subtitle!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.captionMuted,
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
+            ),
+      title: Text(item.label),
+      subtitle: item.subtitle == null ? null : Text(item.subtitle!),
+      titleStyle: context.appText.caption.copyWith(
+        color: context.appTextPalette.colorFor(resolvedTone),
+      ),
+      subtitleMaxLines: 2,
+      enabled: item.enabled,
+      focusRing: false,
+      minHeight: _drawerItemMinHeight,
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.lg,
+        vertical: spacing.md,
+      ),
+      onTap: () => onSelected(item.value),
     );
   }
 }

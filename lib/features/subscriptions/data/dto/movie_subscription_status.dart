@@ -6,7 +6,7 @@
 /// 状态（例如「有 media 就算已入库」），一律以后端下发的 `status` 为准。
 library;
 
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 七个互斥状态；[unknown] 只用于兜底后端将来新增的取值。

@@ -5,9 +5,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
-import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_focus_ring.dart';
@@ -49,11 +46,10 @@ void main() {
   testWidgets('compact sidebar does not build the account card', (
     tester,
   ) async {
+    var footerBuildCount = 0;
     final container = ProviderContainer(
       overrides: <Override>[
         appShellSidebarCollapsedProvider.overrideWith(_CollapsedSidebar.new),
-        pluginsProvider.overrideWith(_EmptyPlugins.new),
-        appUpdateCheckProvider.overrideWith(_NoUpdates.new),
       ],
     );
     addTearDown(container.dispose);
@@ -68,14 +64,20 @@ void main() {
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(
+            home: Scaffold(
               body: Row(
                 children: <Widget>[
                   AppSidebar(
                     currentPath: '/desktop/library/movies',
                     navItems: _navItems,
+                    versionFooter: Builder(
+                      builder: (_) {
+                        footerBuildCount += 1;
+                        return const SizedBox.shrink();
+                      },
+                    ),
                   ),
-                  Expanded(child: SizedBox.shrink()),
+                  const Expanded(child: SizedBox.shrink()),
                 ],
               ),
             ),
@@ -88,7 +90,7 @@ void main() {
         find.byKey(const Key('sidebar-account-card'), skipOffstage: false),
         findsNothing,
       );
-      expect(container.exists(pluginsProvider), isFalse);
+      expect(footerBuildCount, 0);
       // 导航区仍在 Offstage 内构建，展开时才能恢复滚动状态。
       expect(
         find.byKey(const Key('nav-group-movies'), skipOffstage: false),
@@ -133,12 +135,7 @@ void main() {
   testWidgets('compact sidebar keeps the navigation scroll offset', (
     tester,
   ) async {
-    final container = ProviderContainer(
-      overrides: <Override>[
-        pluginsProvider.overrideWith(_EmptyPlugins.new),
-        appUpdateCheckProvider.overrideWith(_NoUpdates.new),
-      ],
-    );
+    final container = ProviderContainer();
     addTearDown(container.dispose);
     debugDefaultTargetPlatformOverride = TargetPlatform.linux;
     try {
@@ -225,6 +222,58 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  testWidgets('renders notification badge, version slot, and logout callback', (
+    tester,
+  ) async {
+    var logoutCount = 0;
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await pumpWithProviders(
+        tester,
+        home: Scaffold(
+          body: Row(
+            children: <Widget>[
+              AppSidebar(
+                currentPath: '/desktop/library/movies',
+                navItems: const <AppNavItem>[
+                  ..._navItems,
+                  AppNavItem(
+                    name: 'notifications',
+                    label: 'Notifications',
+                    path: '/desktop/activity/notifications',
+                    icon: Icons.notifications_none_outlined,
+                    sectionLabel: 'Manage',
+                    badge: AppDrawerBadge.notifications,
+                  ),
+                ],
+                unreadNotificationCount: 7,
+                onLogout: () => logoutCount += 1,
+                versionFooter: const Text(
+                  'v1.0.0',
+                  key: Key('sidebar-footer-slot'),
+                ),
+              ),
+              const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
+        ),
+        physicalSize: const Size(900, 700),
+        theme: sakuraDesktopThemeData,
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('sidebar-item-badge')), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      expect(find.byKey(const Key('sidebar-footer-slot')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('sidebar-logout-button')));
+      await tester.pump();
+      expect(logoutCount, 1);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 }
 
 Future<void> _pumpSidebar(
@@ -245,10 +294,6 @@ Future<void> _pumpSidebar(
     ),
     physicalSize: const Size(900, 700),
     theme: sakuraDesktopThemeData,
-    overrides: <Override>[
-      pluginsProvider.overrideWith(_EmptyPlugins.new),
-      appUpdateCheckProvider.overrideWith(_NoUpdates.new),
-    ],
   );
   await tester.pump();
 }
@@ -290,14 +335,4 @@ final List<AppNavItem> _manyNavItems = List<AppNavItem>.generate(
 class _CollapsedSidebar extends AppShellSidebarCollapsed {
   @override
   bool build() => true;
-}
-
-class _EmptyPlugins extends Plugins {
-  @override
-  Future<PluginsState> build() async => const PluginsState(plugins: []);
-}
-
-class _NoUpdates extends AppUpdateCheck {
-  @override
-  AppUpdateCheckState build() => AppUpdateCheckState.initial;
 }

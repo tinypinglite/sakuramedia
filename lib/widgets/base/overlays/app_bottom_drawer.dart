@@ -1,7 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_modal_glass_surface.dart';
 
 Future<T?> showAppBottomDrawer<T>({
   required BuildContext context,
@@ -9,8 +11,6 @@ Future<T?> showAppBottomDrawer<T>({
   Key? drawerKey,
   double heightFactor = 0.9,
   double? maxHeightFactor,
-  bool isScrollControlled = true,
-  bool useSafeArea = true,
   bool ignoreTopSafeArea = false,
   bool enableDrag = true,
   bool isDismissible = true,
@@ -18,13 +18,11 @@ Future<T?> showAppBottomDrawer<T>({
   EdgeInsetsGeometry? contentPadding,
   AppModalDismissController? dismissController,
 }) {
-  final shouldUseRouteSafeArea = useSafeArea && !ignoreTopSafeArea;
-
   return showModalBottomSheet<T>(
     context: context,
-    isScrollControlled: isScrollControlled,
+    isScrollControlled: true,
     useRootNavigator: true,
-    useSafeArea: shouldUseRouteSafeArea,
+    useSafeArea: !ignoreTopSafeArea,
     showDragHandle: false,
     // 带 dismiss controller 的抽屉使用下方受控拖拽层；原生拖拽会绕过 PopScope。
     enableDrag: enableDrag && dismissController == null,
@@ -179,10 +177,11 @@ class AppBottomDrawerSurface extends StatelessWidget {
       );
     }
 
-    final content = AppModalGlassSurface(
+    final content = AppSurface(
       borderRadius: BorderRadius.vertical(
         top: Radius.circular(context.appRadius.xl),
       ),
+      role: AppSurfaceRole.popover,
       child: Stack(
         fit: StackFit.passthrough,
         children: [
@@ -210,22 +209,20 @@ class AppBottomDrawerSurface extends StatelessWidget {
       ),
     );
 
-    final Widget sized;
-    if (maxHeightFactor != null) {
-      final target = screenHeight * maxHeightFactor!;
-      sized = ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: target < availableHeight ? target : availableHeight,
-        ),
-        child: content,
-      );
-    } else {
-      final target = screenHeight * heightFactor;
-      sized = SizedBox(
-        height: target < availableHeight ? target : availableHeight,
-        child: content,
-      );
-    }
+    final sized = maxHeightFactor != null
+        ? ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: math.min(
+                screenHeight * maxHeightFactor!,
+                availableHeight,
+              ),
+            ),
+            child: content,
+          )
+        : SizedBox(
+            height: math.min(screenHeight * heightFactor, availableHeight),
+            child: content,
+          );
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 180),

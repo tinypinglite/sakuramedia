@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:sakuramedia/features/playlists/data/playlist_resolution_filter.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 export 'package:sakuramedia/features/playlists/data/playlist_resolution_filter.dart';
@@ -11,7 +11,7 @@ export 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 
 // SortDirection 已抬到 lib/features/shared/data/sort_direction.dart，
 // 这里 re-export 保持 movies 域现有 import 路径不变。
-export 'package:sakuramedia/features/shared/data/sort_direction.dart'
+export 'package:sakuramedia/core/format/sort_direction.dart'
     show SortDirection, SortDirectionX;
 
 enum MovieStatusFilter { all, subscribed, unsubscribed, playable }

@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/network_proxy_store.dart';
 import 'package:sakuramedia/app/providers/network_proxy_providers.dart';
 import 'package:sakuramedia/core/network/network_proxy.dart';

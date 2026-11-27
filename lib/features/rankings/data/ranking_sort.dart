@@ -1,6 +1,6 @@
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-export 'package:sakuramedia/features/shared/data/sort_direction.dart'
+export 'package:sakuramedia/core/format/sort_direction.dart'
     show SortDirection, SortDirectionX;
 
 enum RankingSortField { rank, heat }

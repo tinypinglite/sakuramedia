@@ -5,7 +5,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 
 export 'package:sakuramedia/features/playlists/data/playlist_resolution_filter.dart'
     show PlaylistResolutionFilter, PlaylistResolutionFilterX;
-export 'package:sakuramedia/features/shared/data/sort_direction.dart'
+export 'package:sakuramedia/core/format/sort_direction.dart'
     show SortDirection, SortDirectionX;
 export 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart'
     show

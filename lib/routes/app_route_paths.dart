@@ -1,4 +1,4 @@
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 
 const String desktopOverviewPath = '/desktop/overview';
 const String desktopDiscoverPath = '/desktop/library/discover';

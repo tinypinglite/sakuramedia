@@ -2,8 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_backend.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
 /// 分段控件的一项。
 class AppSegmentedItem<T> {
@@ -70,6 +69,20 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
     }
   }
 
+  void _selectSegment(int index) {
+    if (!widget.enabled || index < 0 || index >= widget.items.length) {
+      return;
+    }
+    final value = widget.items[index].value;
+    if (value == widget.selected ||
+        (_hasEmittedSelection && value == _lastEmittedValue)) {
+      return;
+    }
+    _hasEmittedSelection = true;
+    _lastEmittedValue = value;
+    widget.onChanged(value);
+  }
+
   @override
   Widget build(BuildContext context) {
     assert(
@@ -89,6 +102,8 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
     final resolvedSelectedIndex = selectedIndex < 0 ? 0 : selectedIndex;
 
     final spec = _AppSegmentedSizeSpec.resolve(context, widget.size);
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+    final colors = context.appColors;
     final isFixed = switch (widget.layout) {
       AppSegmentedLayout.scrollable => false,
       AppSegmentedLayout.fixed || AppSegmentedLayout.auto =>
@@ -104,50 +119,114 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
       color: context.appTextPalette.primary,
       fontFamily: inheritedFontFamily,
     );
-    final segments = <AppGlassSegmentData>[
-      for (final item in widget.items)
-        AppGlassSegmentData(
-          id: item.key ?? (item.value ?? item.label),
-          label: item.label,
-          icon: item.icon,
-          enabled: widget.enabled,
-        ),
-    ];
-
-    final textScale = MediaQuery.textScalerOf(context);
-    final scaledTextHeight = textScale.scale(spec.textStyle.fontSize!);
+    final scaledTextHeight = MediaQuery.textScalerOf(
+      context,
+    ).scale(spec.textStyle.fontSize!);
     final controlHeight = math.max(spec.height, scaledTextHeight + 14.0);
-    void selectSegment(int index) {
-      if (!widget.enabled || index < 0 || index >= widget.items.length) {
-        return;
+    final indicatorRadius = BorderRadius.circular(controlHeight / 2);
+    final labelPadding = EdgeInsets.symmetric(
+      horizontal: spec.horizontalPadding,
+    );
+    final selectionFill = highContrast
+        ? colors.selectionSurface
+        : colors.surfaceCard;
+    final selectionBorderColor = highContrast
+        ? colors.borderStrong
+        : colors.borderSubtle;
+
+    Widget buildSegment(int index) {
+      final item = widget.items[index];
+      final selected = index == resolvedSelectedIndex;
+      final style = selected ? selectedTextStyle : unselectedTextStyle;
+      Widget segmentChild = Semantics(
+        button: true,
+        selected: selected,
+        enabled: widget.enabled,
+        label: item.label,
+        child: AppInteractiveSurface(
+          enabled: widget.enabled,
+          onTap: widget.enabled ? () => _selectSegment(index) : null,
+          focusRingRadius: indicatorRadius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: controlHeight,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? selectionFill : Colors.transparent,
+              borderRadius: indicatorRadius,
+              border: selected ? Border.all(color: selectionBorderColor) : null,
+            ),
+            child: Padding(
+              padding: labelPadding,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (item.icon != null) ...<Widget>[
+                    IconTheme(
+                      data: IconThemeData(
+                        size: spec.iconSize,
+                        color: style.color,
+                      ),
+                      child: item.icon!,
+                    ),
+                    SizedBox(width: spec.iconSize * 0.3),
+                  ],
+                  Flexible(
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: style,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (!widget.enabled) {
+        segmentChild = Opacity(opacity: 0.5, child: segmentChild);
       }
-      final value = widget.items[index].value;
-      if (value == widget.selected) {
-        return;
-      }
-      if (_hasEmittedSelection && value == _lastEmittedValue) {
-        return;
-      }
-      _hasEmittedSelection = true;
-      _lastEmittedValue = value;
-      widget.onChanged(value);
+      final segmentId = item.key ?? (item.value ?? item.label);
+      final segmentKey = segmentId is Key
+          ? segmentId
+          : ValueKey<Object>(segmentId);
+      return KeyedSubtree(key: segmentKey, child: segmentChild);
     }
 
-    return AppGlassFlatSegmentedControlBackend(
-      segments: segments,
-      selectedIndex: resolvedSelectedIndex,
-      onSegmentSelected: selectSegment,
-      height: controlHeight,
-      borderRadius: context.appRadius.pill,
-      indicatorBorderRadius: controlHeight / 2,
-      padding: EdgeInsets.all(context.appSpacing.xs / 2),
-      selectedTextStyle: selectedTextStyle,
-      unselectedTextStyle: unselectedTextStyle,
-      indicatorColor: context.appColors.surfaceCard,
-      labelPadding: EdgeInsets.symmetric(horizontal: spec.horizontalPadding),
-      iconSize: spec.iconSize,
-      backgroundColor: context.appColors.surfaceMuted,
-      scrollable: !isFixed,
+    final row = isFixed
+        ? Row(
+            children: <Widget>[
+              for (var index = 0; index < widget.items.length; index++)
+                Expanded(child: buildSegment(index)),
+            ],
+          )
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            primary: false,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (var index = 0; index < widget.items.length; index++)
+                  buildSegment(index),
+              ],
+            ),
+          );
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: highContrast ? colors.surfaceElevated : colors.surfaceMuted,
+        borderRadius: context.appRadius.pillBorder,
+        border: Border.all(
+          color: highContrast ? colors.borderStrong : colors.borderSubtle,
+        ),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(context.appSpacing.xs / 2),
+        child: SizedBox(height: controlHeight, child: row),
+      ),
     );
   }
 }

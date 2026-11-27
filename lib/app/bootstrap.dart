@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:marionette_flutter/marionette_flutter.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/config/app_image_config.dart';
 import 'package:sakuramedia/core/network/debug_capture_proxy.dart';
 import 'package:sakuramedia/app/window_bootstrap_desktop.dart'

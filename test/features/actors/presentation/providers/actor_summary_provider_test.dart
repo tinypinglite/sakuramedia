@@ -11,7 +11,7 @@ import 'package:sakuramedia/features/actors/presentation/providers/actor_subscri
 import 'package:sakuramedia/features/actors/presentation/providers/actor_summary_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_summary_scope.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

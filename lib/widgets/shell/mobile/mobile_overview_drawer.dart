@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
@@ -12,16 +10,17 @@ import 'package:sakuramedia/widgets/shell/shell_models.dart';
 
 /// 概览分支的侧滑抽屉：菜单分组 + 未读消息徽标 + 桌面同款账户卡。
 ///
-/// 只负责展示与收起；菜单数据由路由层注入，点选后把条目交给 [onSelected]，
-/// 避免壳层反向依赖具体路由。
-class MobileOverviewDrawer extends ConsumerWidget {
+/// 只负责展示与收起；菜单数据、未读数与版本区块由路由层注入，点选后把条目交给
+/// [onSelected]，避免壳层反向依赖具体业务域和路由。
+class MobileOverviewDrawer extends StatelessWidget {
   const MobileOverviewDrawer({
     super.key,
     required this.hostContext,
     required this.sections,
     required this.onSelected,
     required this.onLogout,
-    required this.onOpenPluginUpdates,
+    this.unreadNotificationCount = 0,
+    this.versionFooter,
   });
 
   /// 壳的宿主 context：抽屉关闭动画先于路由跳转，postFrame 里的跳转、
@@ -30,25 +29,18 @@ class MobileOverviewDrawer extends ConsumerWidget {
   final List<AppDrawerSection> sections;
   final void Function(AppDrawerEntry entry) onSelected;
   final VoidCallback onLogout;
-  final VoidCallback onOpenPluginUpdates;
+  final int unreadNotificationCount;
+  final Widget? versionFooter;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unreadCount = ref.watch(
-      notificationCenterProvider.select((value) => value.unreadCount),
-    );
-    return _buildDrawer(context, unreadCount: unreadCount);
-  }
-
-  Widget _buildDrawer(BuildContext context, {required int unreadCount}) {
+  Widget build(BuildContext context) {
     final spacing = hostContext.appSpacing;
     final drawerWidth = math.min(
       MediaQuery.sizeOf(context).width * 0.88,
       380.0,
     );
     final sectionWidgets = <Widget>[];
-    for (var index = 0; index < sections.length; index += 1) {
-      final section = sections[index];
+    for (final section in sections) {
       final entries = section.entries
           .where((entry) => entry.visible?.call() ?? true)
           .toList(growable: false);
@@ -63,13 +55,7 @@ class MobileOverviewDrawer extends ConsumerWidget {
           key: Key('mobile-overview-drawer-${section.id}-section'),
           header: section.header,
           items: entries
-              .map(
-                (entry) => _buildMenuEntry(
-                  context: context,
-                  entry: entry,
-                  unreadCount: unreadCount,
-                ),
-              )
+              .map((entry) => _buildMenuEntry(context: context, entry: entry))
               .toList(growable: false),
         ),
       );
@@ -109,9 +95,8 @@ class MobileOverviewDrawer extends ConsumerWidget {
                 AppSidebarAccountCard(
                   key: const Key('mobile-overview-drawer-account-card'),
                   logoutKey: const Key('mobile-overview-drawer-logout'),
-                  onLogout: () => _selectAction(context, onLogout),
-                  onOpenPluginUpdates: () =>
-                      _selectAction(context, onOpenPluginUpdates),
+                  onLogout: () => _closeThen(context, onLogout),
+                  versionFooter: versionFooter,
                 ),
               ],
             ),
@@ -124,10 +109,10 @@ class MobileOverviewDrawer extends ConsumerWidget {
   Widget _buildMenuEntry({
     required BuildContext context,
     required AppDrawerEntry entry,
-    required int unreadCount,
   }) {
     final showBadge =
-        entry.badge == AppDrawerBadge.notifications && unreadCount > 0;
+        entry.badge == AppDrawerBadge.notifications &&
+        unreadNotificationCount > 0;
     return _MobileOverviewDrawerItem(
       key: Key('mobile-overview-drawer-${entry.key}'),
       icon: entry.icon,
@@ -135,7 +120,9 @@ class MobileOverviewDrawer extends ConsumerWidget {
       trailing: showBadge
           ? AppBadge(
               key: const Key('mobile-overview-drawer-notifications-badge'),
-              label: unreadCount > 99 ? '99+' : '$unreadCount',
+              label: unreadNotificationCount > 99
+                  ? '99+'
+                  : '$unreadNotificationCount',
               tone: AppBadgeTone.error,
               size: AppBadgeSize.compact,
             )
@@ -151,10 +138,6 @@ class MobileOverviewDrawer extends ConsumerWidget {
       return;
     }
     _closeThen(context, () => onSelected(entry));
-  }
-
-  void _selectAction(BuildContext context, VoidCallback action) {
-    _closeThen(context, action);
   }
 
   void _closeThen(BuildContext context, VoidCallback action) {
@@ -194,30 +177,27 @@ class _MobileOverviewDrawerSection extends StatelessWidget {
           ),
         ],
         Column(
-          children: items
-              .expand((item) {
-                final itemIndex = items.indexOf(item);
-                return <Widget>[
-                  item,
-                  if (itemIndex < items.length - 1)
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start:
-                            spacing.md +
-                            componentTokens.iconSizeXl +
-                            spacing.sm +
-                            spacing.md,
-                        end: spacing.md,
-                      ),
-                      child: Divider(
-                        height: spacing.xs,
-                        thickness: 1,
-                        color: colors.borderSubtle.fadedBy(0.42),
-                      ),
-                    ),
-                ];
-              })
-              .toList(growable: false),
+          children: [
+            for (var index = 0; index < items.length; index++) ...[
+              items[index],
+              if (index < items.length - 1)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start:
+                        spacing.md +
+                        componentTokens.iconSizeXl +
+                        spacing.sm +
+                        spacing.md,
+                    end: spacing.md,
+                  ),
+                  child: Divider(
+                    height: spacing.xs,
+                    thickness: 1,
+                    color: colors.borderSubtle.fadedBy(0.42),
+                  ),
+                ),
+            ],
+          ],
         ),
       ],
     );

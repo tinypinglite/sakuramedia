@@ -125,7 +125,7 @@ class _AppBottomDrawerScrollRegionState
       child: Stack(
         children: [
           widget.builder(context, _controller),
-          if (_showCue)
+          if (_showCue) ...[
             Positioned(
               left: 0,
               right: 0,
@@ -148,7 +148,6 @@ class _AppBottomDrawerScrollRegionState
                 ),
               ),
             ),
-          if (_showCue)
             Positioned(
               left: 0,
               right: 0,
@@ -184,6 +183,7 @@ class _AppBottomDrawerScrollRegionState
                 ),
               ),
             ),
+          ],
         ],
       ),
     );

@@ -1,13 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/activity_page.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/notifications_page.dart';
+import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_content.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_page.dart';
 import 'package:sakuramedia/features/agent_connect/presentation/widgets/agent_connect_card.dart';
+import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
 import 'package:sakuramedia/features/auth/presentation/login_page.dart';
 import 'package:sakuramedia/features/cast/presentation/pages/cast_remote_page.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_content.dart';
@@ -43,6 +45,7 @@ import 'package:sakuramedia/features/playlists/presentation/pages/shared/system_
 import 'package:sakuramedia/features/rankings/presentation/pages/shared/rankings_page.dart';
 import 'package:sakuramedia/features/recent_views/presentation/pages/shared/recent_views_page.dart';
 import 'package:sakuramedia/features/search/presentation/catalog_search_page.dart';
+import 'package:sakuramedia/features/search/presentation/widgets/top_bar_search_actions.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/follow_page.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/system_diagnostics/presentation/pages/desktop/system_diagnostics_page.dart';
@@ -58,7 +61,9 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_route_target.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/routes/desktop_branch_cache.dart';
+import 'package:sakuramedia/widgets/domain/updates/sidebar_version_info.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_desktop_shell.dart';
+import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
 import 'package:sakuramedia/widgets/shell/shell_models.dart';
 
 final GlobalKey<NavigatorState> desktopRootNavigatorKey =
@@ -874,21 +879,37 @@ class _DesktopShellScope extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = ref.watch(appLocalizationsProvider);
+    final unreadNotificationCount = ref.watch(
+      notificationCenterProvider.select((value) => value.unreadCount),
+    );
     final chrome =
         state.topRoute?.metadata?[_desktopChromeKey] as _DesktopRouteChrome?;
+    final layout = chrome?.layout ?? AppShellLayout.standard;
+    final currentPath = state.uri.path;
+    final topBarGlass =
+        DesktopChromePolicy.of(context).usesGlassSidebar &&
+        layout != AppShellLayout.immersive;
     return AppDesktopShell(
-      currentPath: state.uri.path,
-      layout: chrome?.layout ?? AppShellLayout.standard,
+      currentPath: currentPath,
+      layout: layout,
       topBarConfig: resolveDesktopTopBarConfig(state: state, l10n: l10n),
       shellNavigatorKey: desktopShellNavigatorKey,
       navItems: desktopNavItems(l10n),
       showTopBar: chrome?.showTopBar ?? true,
-      onOpenPluginUpdates: () {
-        ref
-            .read(configurationTabRequestProvider.notifier)
-            .request('configuration-tab-plugins');
-        DesktopRoutes.configuration().go(context);
-      },
+      topBarActions: TopBarSearchActions(
+        currentPath: currentPath,
+        glass: topBarGlass,
+      ),
+      unreadNotificationCount: unreadNotificationCount,
+      onLogout: () => context.logOut(),
+      versionFooter: SidebarVersionInfo(
+        onOpenPluginUpdates: () {
+          ref
+              .read(configurationTabRequestProvider.notifier)
+              .request('configuration-tab-plugins');
+          DesktopRoutes.configuration().go(context);
+        },
+      ),
       child: child,
     );
   }

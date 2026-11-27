@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/core/network/providers/api_client_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/agent_connect/data/agent_skill_dto.dart';
 import 'package:sakuramedia/features/agent_connect/data/agent_skills_api.dart';
 

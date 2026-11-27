@@ -59,22 +59,14 @@ class AppModalActionRow extends StatelessWidget {
       ?extraAction,
     ];
 
-    if (!equalWidth) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          for (var i = 0; i < buttons.length; i++) ...[
-            if (i > 0) SizedBox(width: spacing.md),
-            buttons[i],
-          ],
-        ],
-      );
-    }
     return Row(
+      mainAxisAlignment: equalWidth
+          ? MainAxisAlignment.start
+          : MainAxisAlignment.end,
       children: [
         for (var i = 0; i < buttons.length; i++) ...[
           if (i > 0) SizedBox(width: spacing.md),
-          Expanded(child: buttons[i]),
+          equalWidth ? Expanded(child: buttons[i]) : buttons[i],
         ],
       ],
     );

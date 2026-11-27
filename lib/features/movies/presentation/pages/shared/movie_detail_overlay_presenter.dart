@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/network/providers/api_client_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/image_search/presentation/image_search_file_picker.dart';
 import 'package:sakuramedia/features/image_search/presentation/actions/image_search_launcher.dart';
 import 'package:sakuramedia/features/image_search/presentation/image_search_draft_store.dart';
@@ -23,10 +23,11 @@ import 'package:sakuramedia/features/playlists/presentation/widgets/movie_playli
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_mobile_confirm_actions.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
 
 const Key _movieMediaDeleteDialogKey = Key('movie-media-delete-confirm-dialog');
@@ -114,13 +115,13 @@ class MovieDetailOverlayPresenter {
             style: drawerContext.appText.captionMuted,
           ),
           SizedBox(height: drawerContext.appSpacing.xl),
-          AppMobileConfirmActions(
+          AppModalActionRow(
             cancelKey: const Key('movie-media-delete-cancel'),
-            confirmKey: const Key('movie-media-delete-confirm'),
-            confirmLabel: l10n.commonDelete,
-            isDangerous: true,
+            submitKey: const Key('movie-media-delete-confirm'),
+            submitLabel: l10n.commonDelete,
+            submitVariant: AppButtonVariant.danger,
             onCancel: () => Navigator.of(drawerContext).pop(false),
-            onConfirm: () => Navigator.of(drawerContext).pop(true),
+            onSubmit: () => Navigator.of(drawerContext).pop(true),
           ),
         ],
       ),

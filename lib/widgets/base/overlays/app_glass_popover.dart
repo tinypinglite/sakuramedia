@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
@@ -110,7 +110,6 @@ class AppGlassSortSection<F> extends StatelessWidget {
     this.defaultOptionKey,
     this.fieldControlKey,
     this.directionControlKey,
-    this.segmentedSize = AppSegmentedSize.regular,
   });
 
   final List<F> fields;
@@ -127,7 +126,6 @@ class AppGlassSortSection<F> extends StatelessWidget {
   final Key? defaultOptionKey;
   final Key? fieldControlKey;
   final Key? directionControlKey;
-  final AppSegmentedSize segmentedSize;
 
   bool get _showDirection => directionVisibleWhen?.call(selectedField) ?? true;
 
@@ -158,7 +156,6 @@ class AppGlassSortSection<F> extends StatelessWidget {
           ],
           selected: selectedField,
           onChanged: onFieldChanged,
-          size: segmentedSize,
         ),
         if (_showDirection) ...[
           SizedBox(height: spacing.lg),
@@ -175,7 +172,6 @@ class AppGlassSortSection<F> extends StatelessWidget {
             ],
             selected: selectedDirection,
             onChanged: onDirectionChanged,
-            size: segmentedSize,
           ),
         ],
       ],

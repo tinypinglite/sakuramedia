@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/app/app_platform.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
 import 'package:sakuramedia/features/image_search/data/image_search_result_item_dto.dart';
@@ -52,7 +52,6 @@ import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_pl
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
 
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/core/network/providers/api_client_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 Future<ImageSearchPickedFile?> _defaultImageSearchFilePicker(

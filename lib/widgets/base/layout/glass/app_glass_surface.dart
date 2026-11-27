@@ -54,7 +54,6 @@ class AppGlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = borderRadius ?? context.appRadius.mdBorder;
-    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     // 弹层转场进度：玻璃只能靠 visibility 淡入，不能靠祖先 Opacity。
     final entrance = AppGlassEntrance.progressOf(context);
 
@@ -69,24 +68,18 @@ class AppGlassSurface extends StatelessWidget {
       );
     }
 
-    if (highContrast) {
+    if (MediaQuery.maybeHighContrastOf(context) ?? false) {
       return _buildSolid(context, radius);
     }
 
-    if (blur && !highContrast) {
+    if (blur) {
       final packageSurface = _buildPackageSurface(context, radius, entrance);
       if (packageSurface != null) {
         return packageSurface;
       }
     }
 
-    return _buildFallback(
-      context,
-      radius,
-      highContrast: highContrast,
-      useFilter: blur && !highContrast,
-      entrance: entrance,
-    );
+    return _buildFallback(context, radius, useFilter: blur, entrance: entrance);
   }
 
   Widget? _buildPackageSurface(
@@ -110,8 +103,9 @@ class AppGlassSurface extends StatelessWidget {
         ? baseSettings
         : baseSettings.copyWith(visibility: baseSettings.visibility * entrance);
     final quality = AppGlassStyle.qualityFor(role);
+    final clipAlignment = shape.clipAlignment;
 
-    if (!shape.isLeftOnly && !shape.isRightOnly) {
+    if (clipAlignment == null) {
       return GlassContainer(
         width: width,
         height: height,
@@ -134,22 +128,7 @@ class AppGlassSurface extends StatelessWidget {
       Directionality.of(context),
     );
     final contentWidth = math.max(0.0, panelWidth - resolvedPadding.horizontal);
-    final edgeRadius = shape.isRightOnly ? shape.rightRadius : shape.leftRadius;
-    final expandedWidth = panelWidth + edgeRadius;
-    final glass = GlassContainer(
-      width: expandedWidth,
-      height: height,
-      padding: padding,
-      alignment: shape.isRightOnly
-          ? Alignment.centerRight
-          : Alignment.centerLeft,
-      shape: shape.shape,
-      settings: settings,
-      quality: quality,
-      useOwnLayer: true,
-      clipBehavior: Clip.antiAlias,
-      child: SizedBox(width: contentWidth, child: child),
-    );
+    final expandedWidth = panelWidth + shape.edgeRadius;
 
     return SizedBox(
       width: panelWidth,
@@ -157,12 +136,21 @@ class AppGlassSurface extends StatelessWidget {
       child: ClipRect(
         clipBehavior: Clip.hardEdge,
         child: OverflowBox(
-          alignment: shape.isRightOnly
-              ? Alignment.centerRight
-              : Alignment.centerLeft,
+          alignment: clipAlignment,
           minWidth: expandedWidth,
           maxWidth: expandedWidth,
-          child: glass,
+          child: GlassContainer(
+            width: expandedWidth,
+            height: height,
+            padding: padding,
+            alignment: clipAlignment,
+            shape: shape.shape,
+            settings: settings,
+            quality: quality,
+            useOwnLayer: true,
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(width: contentWidth, child: child),
+          ),
         ),
       ),
     );
@@ -173,24 +161,18 @@ class AppGlassSurface extends StatelessWidget {
     final topRight = radius.topRight;
     final bottomRight = radius.bottomRight;
     final bottomLeft = radius.bottomLeft;
-    final uniform =
-        topLeft == topRight &&
+    if (topLeft == topRight &&
         topLeft == bottomRight &&
         topLeft == bottomLeft &&
-        topLeft.x == topLeft.y;
-    if (uniform) {
-      final borderRadius = topLeft.x;
+        topLeft.x == topLeft.y) {
       return _PackageShape(
-        shape: LiquidRoundedSuperellipse(borderRadius: borderRadius),
+        shape: LiquidRoundedSuperellipse(borderRadius: topLeft.x),
       );
     }
-
-    final topOnly =
-        topLeft == topRight &&
+    if (topLeft == topRight &&
         topLeft.x == topLeft.y &&
         bottomLeft == Radius.zero &&
-        bottomRight == Radius.zero;
-    if (topOnly) {
+        bottomRight == Radius.zero) {
       return _PackageShape(
         shape: LiquidVerticalRoundedSuperellipse(
           topRadius: topLeft.x,
@@ -198,58 +180,46 @@ class AppGlassSurface extends StatelessWidget {
         ),
       );
     }
-
-    final leftOnly =
-        topLeft == bottomLeft &&
+    if (topLeft == bottomLeft &&
         topLeft.x == topLeft.y &&
         topRight == Radius.zero &&
-        bottomRight == Radius.zero;
-    if (leftOnly) {
+        bottomRight == Radius.zero) {
       return _PackageShape(
         shape: LiquidRoundedRectangle(borderRadius: topLeft.x),
-        leftRadius: topLeft.x,
-        isLeftOnly: true,
+        edgeRadius: topLeft.x,
+        clipAlignment: Alignment.centerLeft,
       );
     }
-
-    final rightOnly =
-        topRight == bottomRight &&
+    if (topRight == bottomRight &&
         topRight.x == topRight.y &&
         topLeft == Radius.zero &&
-        bottomLeft == Radius.zero;
-    if (rightOnly) {
+        bottomLeft == Radius.zero) {
       return _PackageShape(
         shape: LiquidRoundedRectangle(borderRadius: topRight.x),
-        rightRadius: topRight.x,
-        isRightOnly: true,
+        edgeRadius: topRight.x,
+        clipAlignment: Alignment.centerRight,
       );
     }
-
     return null;
   }
 
   Widget _buildFallback(
     BuildContext context,
     BorderRadius radius, {
-    required bool highContrast,
     required bool useFilter,
     required double entrance,
   }) {
     final recipe = AppGlassStyle.fallbackRecipe(context, role);
     final highlight = context.appTextPalette.onMedia;
     final tint = tintOverride ?? recipe.tint;
-    final tintAlpha =
-        (highContrast
-            ? math.min(1.0, recipe.tintAlpha + 0.40)
-            : recipe.tintAlpha) *
-        entrance;
+    final tintAlpha = recipe.tintAlpha * entrance;
 
     final surface = Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
+          colors: <Color>[
             tint.withValues(alpha: math.min(1.0, tintAlpha * 1.04)),
             tint.withValues(alpha: tintAlpha * 0.96),
           ],
@@ -334,59 +304,54 @@ class AppGlassSurface extends StatelessWidget {
       ),
     );
 
-    final fallback = KeyedSubtree(
-      key: const Key('app-glass-fallback'),
-      child: glass,
+    return _wrapSize(
+      KeyedSubtree(key: const Key('app-glass-fallback'), child: glass),
     );
-    if (width == null && height == null) {
-      return fallback;
-    }
-    return SizedBox(width: width, height: height, child: fallback);
   }
 
   Widget _buildSolid(BuildContext context, BorderRadius radius) {
     final media = role == AppGlassRole.mediaOverlay;
-    final surface = DecoratedBox(
-      decoration: BoxDecoration(
-        color:
-            tintOverride ??
-            (media
-                ? context.appColors.mediaOverlayStrong
-                : context.appColors.surfaceElevated),
-        borderRadius: radius,
-        border: Border.all(
-          color: media
-              ? context.appColors.highlight.withValues(alpha: 0.38)
-              : context.appColors.borderStrong,
+    return _wrapSize(
+      KeyedSubtree(
+        key: const Key('app-glass-solid-surface'),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color:
+                tintOverride ??
+                (media
+                    ? context.appColors.mediaOverlayStrong
+                    : context.appColors.surfaceElevated),
+            borderRadius: radius,
+            border: Border.all(
+              color: media
+                  ? context.appColors.highlight.withValues(alpha: 0.38)
+                  : context.appColors.borderStrong,
+            ),
+          ),
+          child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
         ),
       ),
-      child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
     );
-    final solid = KeyedSubtree(
-      key: const Key('app-glass-solid-surface'),
-      child: surface,
-    );
+  }
+
+  Widget _wrapSize(Widget content) {
     if (width == null && height == null) {
-      return solid;
+      return content;
     }
-    return SizedBox(width: width, height: height, child: solid);
+    return SizedBox(width: width, height: height, child: content);
   }
 }
 
 class _PackageShape {
   const _PackageShape({
     required this.shape,
-    this.leftRadius = 0,
-    this.rightRadius = 0,
-    this.isLeftOnly = false,
-    this.isRightOnly = false,
+    this.edgeRadius = 0,
+    this.clipAlignment,
   });
 
   final LiquidShape shape;
-  final double leftRadius;
-  final double rightRadius;
-  final bool isLeftOnly;
-  final bool isRightOnly;
+  final double edgeRadius;
+  final Alignment? clipAlignment;
 }
 
 /// 顶部中央主光 + 左右对称衰减 + 底部微反射。

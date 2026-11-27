@@ -19,7 +19,7 @@ class AppFlatGlassRecipe {
     required this.fill,
     required this.border,
     required this.highlight,
-    required this.highContrast,
+    this.highContrast = false,
   });
 
   final Color fill;
@@ -60,61 +60,51 @@ abstract final class AppGlassFlatStyle {
         fill: colors.surfaceElevated.withValues(alpha: 0.94),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.04),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.overlay => AppFlatGlassRecipe(
         fill: colors.surfaceElevated.withValues(alpha: 0.97),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.04),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.popover => AppFlatGlassRecipe(
         fill: colors.surfaceElevated.withValues(alpha: 0.96),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.05),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.input => AppFlatGlassRecipe(
         fill: colors.surfaceElevated.withValues(alpha: 0.94),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.03),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.toolbarInput => AppFlatGlassRecipe(
         fill: colors.surfaceMuted.withValues(alpha: 0.88),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.03),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.bar => AppFlatGlassRecipe(
         fill: colors.surfaceElevated.withValues(alpha: 0.94),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.05),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.mediaOverlay => AppFlatGlassRecipe(
         fill: colors.mediaOverlayStrong.withValues(alpha: 0.82),
         border: colors.highlight.withValues(alpha: 0.18),
         highlight: colors.highlight.withValues(alpha: 0.06),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.buttonFilled => AppFlatGlassRecipe(
         fill: colors.surfaceElevated.withValues(alpha: 0.90),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.03),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.toolbarControl => AppFlatGlassRecipe(
         fill: colors.surfaceElevated.withValues(alpha: 0.86),
         border: colors.borderSubtle,
         highlight: highlight.withValues(alpha: 0.04),
-        highContrast: false,
       ),
       AppFlatSurfaceRole.buttonProminent => AppFlatGlassRecipe(
         fill: primary.withValues(alpha: 0.16),
         border: primary.withValues(alpha: 0.28),
         highlight: highlight.withValues(alpha: 0.06),
-        highContrast: false,
       ),
     };
   }

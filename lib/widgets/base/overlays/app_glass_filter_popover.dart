@@ -58,42 +58,30 @@ class AppGlassFilterPopover extends StatelessWidget {
       scrollable: scrollable,
       scrollViewKey: scrollViewKey,
       onOpened: onOpened,
-      triggerBuilder: (context, toggle) {
-        final customTrigger = triggerBuilder;
-        if (customTrigger != null) {
-          return customTrigger(context, toggle);
-        }
-        return AppGlassFilterGroup(
-          buttonKey: triggerKey,
-          label: label!,
-          tooltip: tooltip,
-          onTap: enabled
-              ? () {
-                  onBeforeOpen?.call();
-                  toggle();
-                }
-              : () {},
-          info: info,
-        );
-      },
-      footerBuilder: _resolveFooterBuilder(),
+      triggerBuilder:
+          triggerBuilder ??
+          (context, toggle) => AppGlassFilterGroup(
+            buttonKey: triggerKey,
+            label: label!,
+            tooltip: tooltip,
+            onTap: enabled
+                ? () {
+                    onBeforeOpen?.call();
+                    toggle();
+                  }
+                : () {},
+            info: info,
+          ),
+      footerBuilder:
+          footerBuilder ??
+          (showResetFooter
+              ? (context, close) => AppGlassFilterFooter(
+                  isDefault: isDefault,
+                  onReset: onReset,
+                  resetKey: resetKey,
+                )
+              : null),
       contentBuilder: (context, close) => panelBuilder(context),
-    );
-  }
-
-  Widget Function(BuildContext context, VoidCallback close)?
-  _resolveFooterBuilder() {
-    final customFooterBuilder = footerBuilder;
-    if (customFooterBuilder != null) {
-      return customFooterBuilder;
-    }
-    if (!showResetFooter) {
-      return null;
-    }
-    return (context, close) => AppGlassFilterFooter(
-      isDefault: isDefault,
-      onReset: onReset,
-      resetKey: resetKey,
     );
   }
 }

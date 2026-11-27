@@ -3,19 +3,16 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_binding.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
-/// 装进 [showAppBottomDrawer] 的表单外壳。
+/// 装进底部抽屉或桌面弹窗的表单外壳。
 ///
-/// 承担多个 mobile 编辑抽屉共有的外壳结构：可滚动的标题/副标题/[body]，以及
-/// 常驻的通栏提交按钮。关闭由抽屉下拉、遮罩或系统返回承担，不再重复提供
-/// Cancel。键盘 inset 由抽屉外壳层统一兜底。
-///
-/// [body] 由调用方组装 —— 通常是 FormFields，也可以在其后追加页面所需的
-/// 校验提示或其他局部控件。
-class AppBottomFormSheet extends StatefulWidget {
+/// 默认构造承担抽屉/自适应表单的共用骨架：可滚动的标题/副标题/[body] 与
+/// 常驻通栏提交按钮；[AppBottomFormSheet.desktop] 用于桌面表单弹窗（固定标题、
+/// 可滚动 [body]、右对齐提交按钮与可选 [extraAction]）。提交期间通过
+/// [AppModalDismissLock] 锁定弹层关闭，避免误关。
+class AppBottomFormSheet extends StatelessWidget {
   const AppBottomFormSheet({
     super.key,
     required this.formKey,
@@ -28,96 +25,115 @@ class AppBottomFormSheet extends StatefulWidget {
     this.submitLabel,
     this.submitDisabled = false,
     this.dismissController,
-  });
+  }) : _desktopDialog = false,
+       extraAction = null;
+
+  const AppBottomFormSheet.desktop({
+    super.key,
+    required this.formKey,
+    required this.title,
+    required this.body,
+    required this.onSubmit,
+    this.submitKey,
+    this.isSubmitting = false,
+    this.submitDisabled = false,
+    this.submitLabel,
+    this.extraAction,
+    this.dismissController,
+  }) : _desktopDialog = true,
+       subtitle = null;
 
   final GlobalKey<FormState> formKey;
   final String title;
   final String? subtitle;
-
-  /// 表单主体：一般是 FormFields；可在其内部自行追加探针 chips 等附加控件。
   final Widget body;
-
-  /// 提交按钮 Key —— 必填，测试用。
-  final Key submitKey;
-
+  final Key? submitKey;
   final String? submitLabel;
 
   /// 驱动提交按钮的 spinner，并在提交期间锁定弹层，避免误关。
   final bool isSubmitting;
 
-  /// 独立门控：即使 `!isSubmitting` 也可让提交禁用（如探针检测进行中）。
+  /// 独立门控：即使 `!isSubmitting` 也可让提交禁用（如配置测试进行中）。
   final bool submitDisabled;
 
-  final VoidCallback onSubmit;
+  final VoidCallback? onSubmit;
 
-  /// 与承载抽屉共享的 dismiss controller；传入后提交状态会同步锁定弹层。
+  /// 桌面弹窗中追加在 Save 后的操作，例如下载器配置测试。
+  final Widget? extraAction;
+
+  /// 与承载弹层共享的 dismiss controller；传入后提交状态会同步锁定弹层。
   final AppModalDismissController? dismissController;
 
-  @override
-  State<AppBottomFormSheet> createState() => _AppBottomFormSheetState();
-}
-
-class _AppBottomFormSheetState extends State<AppBottomFormSheet>
-    with AppModalDismissBinding<AppBottomFormSheet> {
-  @override
-  AppModalDismissController? dismissControllerFor(AppBottomFormSheet widget) =>
-      widget.dismissController;
-
-  @override
-  bool isDismissLockedFor(AppBottomFormSheet widget) => widget.isSubmitting;
+  final bool _desktopDialog;
 
   @override
   Widget build(BuildContext context) {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
-    final busy = widget.isSubmitting || widget.submitDisabled;
-    final resolvedSubtitle = widget.subtitle;
+    final actionRow = AppModalActionRow(
+      submitLabel: submitLabel ?? l10n.commonSave,
+      submitKey: submitKey,
+      isSubmitting: isSubmitting,
+      submitDisabled: isSubmitting || submitDisabled,
+      extraAction: extraAction,
+      showCancel: false,
+      equalWidth: !_desktopDialog,
+      onSubmit: onSubmit,
+    );
 
-    return AppModalDismissScope(
-      controller: boundDismissController,
+    return AppModalDismissLock(
+      controller: dismissController,
+      locked: isSubmitting,
       child: Form(
-        key: widget.formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(
-              fit: FlexFit.loose,
-              child: AppBottomDrawerScrollRegion(
-                enabled:
-                    AppAdaptiveModalShellScope.maybeOf(context)?.isDrawer !=
-                    false,
-                builder: (context, controller) => SingleChildScrollView(
-                  controller: controller,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(widget.title, style: context.appText.subtitle),
-                      if (resolvedSubtitle != null) ...[
-                        SizedBox(height: spacing.xs),
-                        Text(resolvedSubtitle, style: context.appText.caption),
-                      ],
-                      SizedBox(height: spacing.lg),
-                      widget.body,
-                      SizedBox(height: spacing.lg),
-                    ],
+        key: formKey,
+        child: _desktopDialog
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.appText.title),
+                  SizedBox(height: spacing.xl),
+                  Flexible(child: SingleChildScrollView(child: body)),
+                  SizedBox(height: spacing.xl),
+                  actionRow,
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: AppBottomDrawerScrollRegion(
+                      enabled:
+                          AppAdaptiveModalShellScope.maybeOf(
+                            context,
+                          )?.isDrawer !=
+                          false,
+                      builder: (context, controller) => SingleChildScrollView(
+                        controller: controller,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(title, style: context.appText.subtitle),
+                            if (subtitle != null) ...[
+                              SizedBox(height: spacing.xs),
+                              Text(subtitle!, style: context.appText.caption),
+                            ],
+                            SizedBox(height: spacing.lg),
+                            body,
+                            SizedBox(height: spacing.lg),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  Padding(
+                    padding: EdgeInsets.only(top: spacing.md),
+                    child: actionRow,
+                  ),
+                ],
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.only(top: spacing.md),
-              child: AppModalActionRow(
-                submitLabel: widget.submitLabel ?? l10n.commonSave,
-                submitKey: widget.submitKey,
-                isSubmitting: widget.isSubmitting,
-                submitDisabled: busy,
-                showCancel: false,
-                onSubmit: widget.onSubmit,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,5 +1,5 @@
 import 'package:sakuramedia/features/activity/data/activity_api.dart';
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 class ActivityNotificationFilterState {

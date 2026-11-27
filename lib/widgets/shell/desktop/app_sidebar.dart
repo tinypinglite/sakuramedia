@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
-import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
-import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/shell/app_sidebar_account_card.dart';
@@ -20,12 +18,16 @@ class AppSidebar extends ConsumerWidget {
     super.key,
     required this.currentPath,
     required this.navItems,
-    this.onOpenPluginUpdates,
+    this.unreadNotificationCount = 0,
+    this.onLogout,
+    this.versionFooter,
   });
 
   final String currentPath;
   final List<AppNavItem> navItems;
-  final VoidCallback? onOpenPluginUpdates;
+  final int unreadNotificationCount;
+  final VoidCallback? onLogout;
+  final Widget? versionFooter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -62,7 +64,6 @@ class AppSidebar extends ConsumerWidget {
                 padding: EdgeInsets.zero,
                 child: _buildSidebarColumn(
                   context,
-                  ref,
                   fadeColor: glassTint,
                   isCompact: isCompact,
                   usesGlassSidebar: useDesktopSidebarGlass,
@@ -101,7 +102,6 @@ class AppSidebar extends ConsumerWidget {
           maxWidth: sidebarTokens.expandedWidth,
           child: _buildSidebarColumn(
             context,
-            ref,
             fadeColor: appColors.sidebarBackground,
             isCompact: isCompact,
             usesGlassSidebar: useDesktopSidebarGlass,
@@ -112,8 +112,7 @@ class AppSidebar extends ConsumerWidget {
   }
 
   Widget _buildSidebarColumn(
-    BuildContext context,
-    WidgetRef ref, {
+    BuildContext context, {
     required Color fadeColor,
     required bool isCompact,
     required bool usesGlassSidebar,
@@ -149,10 +148,8 @@ class AppSidebar extends ConsumerWidget {
             Padding(
               padding: EdgeInsets.all(context.appSpacing.sm),
               child: AppSidebarAccountCard(
-                onLogout: () {
-                  context.logOut();
-                },
-                onOpenPluginUpdates: onOpenPluginUpdates ?? () {},
+                onLogout: onLogout ?? () {},
+                versionFooter: versionFooter,
               ),
             ),
         ],
@@ -172,7 +169,23 @@ class AppSidebar extends ConsumerWidget {
       children.add(
         Padding(
           padding: EdgeInsets.only(bottom: context.appSpacing.xs),
-          child: _AppSidebarDestination(item: item, currentPath: currentPath),
+          child: AppSidebarItem(
+            key: Key('nav-group-${item.name}'),
+            icon: item.icon,
+            label: item.label,
+            selected: _isPrimaryPathSelected(currentPath, item.path),
+            badgeCount: item.badge == AppDrawerBadge.notifications
+                ? unreadNotificationCount
+                : null,
+            onTap: () {
+              GoRouter.optionURLReflectsImperativeAPIs = true;
+              if (item.pushMode) {
+                context.push(item.path);
+              } else {
+                context.go(item.path);
+              }
+            },
+          ),
         ),
       );
     }
@@ -200,43 +213,6 @@ class _SidebarSectionHeader extends StatelessWidget {
         style: context.appText.micro.copyWith(letterSpacing: 1.2),
       ),
     );
-  }
-}
-
-class _AppSidebarDestination extends ConsumerWidget {
-  const _AppSidebarDestination({required this.item, required this.currentPath});
-
-  final AppNavItem item;
-  final String currentPath;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    AppSidebarItem buildItem(int? badgeCount) {
-      return AppSidebarItem(
-        key: Key('nav-group-${item.name}'),
-        icon: item.icon,
-        label: item.label,
-        selected: _isPrimaryPathSelected(currentPath, item.path),
-        badgeCount: badgeCount,
-        onTap: () {
-          GoRouter.optionURLReflectsImperativeAPIs = true;
-          if (item.pushMode) {
-            context.push(item.path);
-          } else {
-            context.go(item.path);
-          }
-        },
-      );
-    }
-
-    // 仅「通知」目的地订阅全局未读数，其它目的地不监听、避免无谓重建。
-    if (item.badge != AppDrawerBadge.notifications) {
-      return buildItem(null);
-    }
-    final unreadCount = ref.watch(
-      notificationCenterProvider.select((value) => value.unreadCount),
-    );
-    return buildItem(unreadCount);
   }
 }
 

@@ -1,5 +1,5 @@
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
-import 'package:sakuramedia/features/shared/data/sort_direction.dart';
+import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 「媒体管理」可选的排序字段。`null` 表示不显式指定排序——由后端隐式使用

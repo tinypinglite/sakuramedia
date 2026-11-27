@@ -43,6 +43,14 @@ Future<T?> showAppDialog<T>({
   );
 }
 
+/// 只有 Impeller（premium glass shader）能通过 [AppGlassEntrance] 的 visibility
+/// 通道淡入；扁平样式、高对比度和非 Impeller 后端保持整树淡入。
+bool shouldUseGlassEntrance(BuildContext context) {
+  return AppSurfaceStyleScope.of(context) != AppSurfaceStyle.flat &&
+      !(MediaQuery.maybeHighContrastOf(context) ?? false) &&
+      ui.ImageFilter.isShaderFilterSupported;
+}
+
 class _AppDialogRoute<T> extends DialogRoute<T> {
   _AppDialogRoute({
     required super.context,
@@ -70,15 +78,7 @@ class _AppDialogRoute<T> extends DialogRoute<T> {
     Widget child,
   ) {
     final curved = animation.drive(CurveTween(curve: Curves.easeOut));
-    // 只有 Impeller（premium glass shader）才能用 visibility 通道。扁平样式、
-    // 高对比度和非 Impeller 后端没有可用的 backdrop pass：前者是纯绘制，后者由
-    // 包内的轻量实现按 visibility 自己包一层 Opacity，并在到达 1.0 时把这层去掉
-    // ——那会在入场结束的一帧重建整棵弹窗、丢掉内容状态。
-    final fadeWithEntrance =
-        AppSurfaceStyleScope.of(context) != AppSurfaceStyle.flat &&
-        !(MediaQuery.maybeHighContrastOf(context) ?? false) &&
-        ui.ImageFilter.isShaderFilterSupported;
-    if (!fadeWithEntrance) {
+    if (!shouldUseGlassEntrance(context)) {
       return FadeTransition(opacity: curved, child: child);
     }
     return AnimatedBuilder(

@@ -1,9 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_style.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 enum AppToastTone { neutral, success, warning, error, info }
 
@@ -20,9 +17,6 @@ class AppGlassToast extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.appToastTokens;
-    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
-    final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
-    final content = _buildContent(context);
     final padding = EdgeInsets.symmetric(
       horizontal: tokens.horizontalPadding,
       vertical: tokens.verticalPadding,
@@ -36,38 +30,13 @@ class AppGlassToast extends StatelessWidget {
           minWidth: tokens.minWidth,
           minHeight: tokens.minHeight,
         ),
-        child: flat
-            ? _buildFlatSurface(
-                padding: padding,
-                borderRadius: tokens.borderRadius,
-                child: content,
-              )
-            : highContrast
-            ? _buildSolidSurface(
-                context,
-                padding: padding,
-                borderRadius: tokens.borderRadiusValue,
-                child: content,
-              )
-            : _buildGlassSurface(
-                padding: padding,
-                borderRadius: tokens.borderRadius,
-                child: content,
-              ),
+        child: AppSurface(
+          borderRadius: tokens.borderRadiusValue,
+          padding: padding,
+          role: AppSurfaceRole.overlay,
+          child: _buildContent(context),
+        ),
       ),
-    );
-  }
-
-  Widget _buildFlatSurface({
-    required EdgeInsets padding,
-    required double borderRadius,
-    required Widget child,
-  }) {
-    return AppGlassFlatSurface(
-      borderRadius: BorderRadius.circular(borderRadius),
-      padding: padding,
-      role: AppFlatSurfaceRole.overlay,
-      child: child,
     );
   }
 
@@ -106,41 +75,6 @@ class AppGlassToast extends StatelessWidget {
         SizedBox(width: context.appSpacing.sm),
         Flexible(child: text),
       ],
-    );
-  }
-
-  Widget _buildGlassSurface({
-    required EdgeInsets padding,
-    required double borderRadius,
-    required Widget child,
-  }) {
-    return AppGlassContainerBackend(
-      borderRadius: borderRadius,
-      role: AppGlassRole.overlay,
-      child: Padding(padding: padding, child: child),
-    );
-  }
-
-  Widget _buildSolidSurface(
-    BuildContext context, {
-    required EdgeInsets padding,
-    required BorderRadius borderRadius,
-    required Widget child,
-  }) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.appColors.surfaceElevated,
-        borderRadius: borderRadius,
-        border: Border.all(color: context.appColors.borderStrong),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: context.appShadows.color.withValues(alpha: 0.16),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(padding: padding, child: child),
     );
   }
 

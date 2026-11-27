@@ -2,8 +2,9 @@ import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
@@ -70,13 +71,17 @@ class AppPickerIosSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fontFamily = context.appText.fontFamily;
+    final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+    final colors = context.appColors;
+    final spacing = context.appSpacing;
     final childrenWithDividers = <Widget>[];
     for (var index = 0; index < children.length; index++) {
       final child = children[index];
       childrenWithDividers.add(child);
       if (index == children.length - 1 ||
-          child is AppGlassDividerBackend ||
-          children[index + 1] is AppGlassDividerBackend) {
+          child is Divider ||
+          children[index + 1] is Divider) {
         continue;
       }
       final nextChild = children[index + 1];
@@ -86,20 +91,59 @@ class AppPickerIosSection extends StatelessWidget {
           (nextChild is AppPickerIosRow && nextChild.leading != null) ||
           nextChild is AppPickerIosActionRow;
       childrenWithDividers.add(
-        AppGlassDividerBackend(
-          indent: hasLeading ? (dividerIndent ?? 56) : 16,
-          endIndent: 16,
+        ExcludeSemantics(
+          child: Divider(
+            height: 1,
+            thickness: 0.5,
+            indent: hasLeading ? (dividerIndent ?? 56) : 16,
+            endIndent: 16,
+            color: colors.borderSubtle,
+          ),
         ),
       );
     }
-    return AppGlassGroupedSectionBackend(
-      header: header == null
-          ? null
-          : DefaultTextStyle.merge(
-              style: TextStyle(fontFamily: fontFamily),
-              child: header!,
+
+    final borderColor = highContrast
+        ? colors.borderStrong
+        : flat
+        ? colors.borderSubtle
+        : null;
+    final section = Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.surfaceElevated,
+        borderRadius: flat
+            ? context.appRadius.xlBorder
+            : BorderRadius.circular(surfaceRadius),
+        border: borderColor == null ? null : Border.all(color: borderColor),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: childrenWithDividers,
+      ),
+    );
+    if (header == null) {
+      return section;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: spacing.lg,
+            vertical: spacing.sm,
+          ),
+          child: DefaultTextStyle.merge(
+            style: context.appText.captionMuted.copyWith(
+              fontFamily: fontFamily,
             ),
-      children: childrenWithDividers,
+            child: header!,
+          ),
+        ),
+        section,
+      ],
     );
   }
 }
@@ -198,31 +242,72 @@ class AppPickerIosRow extends StatelessWidget {
         (subtitle != null && subtitle!.trim().isNotEmpty
             ? Text(subtitle!)
             : null);
+    final spacing = context.appSpacing;
+    final canTap = enabled && !busy && onTap != null;
+    final titleStyle = context.appText.subtitle.copyWith(
+      fontWeight: FontWeight.w400,
+      fontFamily: fontFamily,
+      color: enabled
+          ? (titleColor ?? context.appTextPalette.primary)
+          : context.appTextPalette.muted,
+    );
+    final subtitleStyle = context.appText.caption.copyWith(
+      fontFamily: fontFamily,
+    );
     return Semantics(
       selected: showCheckmark ? selected : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
-        child: AppGlassListTileBackend(
+        child: AppInteractiveSurface(
           key: optionKey,
-          leading: leading,
-          title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: resolvedSubtitle,
-          trailing: trailingWidget,
-          onTap: enabled && !busy
+          enabled: canTap,
+          onTap: canTap
               ? () {
                   HapticFeedback.selectionClick();
-                  onTap?.call();
+                  onTap!();
                 }
               : null,
-          titleStyle: context.appText.subtitle.copyWith(
-            fontWeight: FontWeight.w400,
-            fontFamily: fontFamily,
-            color: enabled
-                ? (titleColor ?? context.appTextPalette.primary)
-                : context.appTextPalette.muted,
-          ),
-          subtitleStyle: context.appText.caption.copyWith(
-            fontFamily: fontFamily,
+          focusRing: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.lg,
+              vertical: spacing.sm + spacing.xs / 2,
+            ),
+            child: Row(
+              children: <Widget>[
+                if (leading != null) ...<Widget>[
+                  leading!,
+                  SizedBox(width: spacing.md),
+                ],
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: titleStyle,
+                      ),
+                      if (resolvedSubtitle != null) ...<Widget>[
+                        const SizedBox(height: 2),
+                        DefaultTextStyle.merge(
+                          style: subtitleStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          child: resolvedSubtitle,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailingWidget != null) ...<Widget>[
+                  SizedBox(width: spacing.md),
+                  trailingWidget,
+                ],
+              ],
+            ),
           ),
         ),
       ),

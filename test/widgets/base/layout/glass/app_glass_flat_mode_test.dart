@@ -6,10 +6,12 @@ import 'package:sakuramedia/features/movies/data/dto/listing/movie_interaction_f
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_interaction_filter_options_provider.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_tab_bar.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
@@ -300,6 +302,73 @@ void main() {
 
     expect(find.byKey(const Key('flat-movie-filter-panel')), findsOneWidget);
     expect(find.byKey(const Key('movie-filter-year-all')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('扁平模式下玻璃图标按钮标准态与顶栏态响应点击并尊重禁用', (tester) async {
+    var standardTaps = 0;
+    var toolbarTaps = 0;
+    await _pump(
+      tester,
+      Row(
+        children: <Widget>[
+          AppGlassIconButton(
+            key: const Key('flat-icon-standard'),
+            icon: Icons.refresh_rounded,
+            tooltip: '刷新',
+            onPressed: () => standardTaps++,
+          ),
+          AppGlassIconButton(
+            key: const Key('flat-icon-toolbar'),
+            icon: Icons.search_rounded,
+            tone: AppGlassTone.toolbar,
+            tooltip: '搜索',
+            onPressed: () => toolbarTaps++,
+          ),
+          const AppGlassIconButton(
+            key: Key('flat-icon-disabled'),
+            icon: Icons.close_rounded,
+            onPressed: null,
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('flat-icon-standard')));
+    await tester.tap(find.byKey(const Key('flat-icon-toolbar')));
+    await tester.tap(
+      find.byKey(const Key('flat-icon-disabled')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+
+    expect(standardTaps, 1);
+    expect(toolbarTaps, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('扁平模式下玻璃控制条按钮组与自定义按钮响应点击', (tester) async {
+    var taps = 0;
+    await _pump(
+      tester,
+      AppGlassHeaderGroup(
+        children: <Widget>[
+          AppGlassHeaderButton(
+            key: const Key('flat-header-btn'),
+            icon: Icons.tune_rounded,
+            label: '筛选',
+            onTap: () => taps++,
+          ),
+          const AppGlassHeaderText(label: '12 项'),
+        ],
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('flat-header-btn')));
+    await tester.pumpAndSettle();
+
+    expect(taps, 1);
+    expect(find.text('12 项'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
