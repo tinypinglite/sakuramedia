@@ -1,17 +1,16 @@
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_style.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
 /// 液态玻璃的唯一材质入口。
 ///
-/// 业务组件只选 [AppGlassRole]；这里负责把角色的 tint、厚度、模糊、
+/// 业务组件只选 [AppSurfaceRole]；这里负责把角色的 tint、厚度、模糊、
 /// 饱和度、边缘光、内阴影和 quality 映射成 `liquid_glass_widgets` 参数。
 abstract final class AppGlassStyle {
   static LiquidGlassSettings settingsFor(
     BuildContext context,
-    AppGlassRole role, {
+    AppSurfaceRole role, {
     Color? tintOverride,
   }) {
     final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
@@ -45,42 +44,29 @@ abstract final class AppGlassStyle {
     );
   }
 
-  static GlassQuality qualityFor(AppGlassRole role) {
+  static GlassQuality qualityFor(AppSurfaceRole role) {
     return switch (role) {
-      AppGlassRole.surface ||
-      AppGlassRole.control ||
-      AppGlassRole.input ||
-      AppGlassRole.mediaOverlay => GlassQuality.standard,
-      AppGlassRole.popover ||
-      AppGlassRole.toolbarControl ||
-      AppGlassRole.toolbarInput ||
-      AppGlassRole.bar ||
-      AppGlassRole.overlay => GlassQuality.premium,
+      AppSurfaceRole.surface ||
+      AppSurfaceRole.control ||
+      AppSurfaceRole.prominentControl ||
+      AppSurfaceRole.input ||
+      AppSurfaceRole.mediaOverlay => GlassQuality.standard,
+      AppSurfaceRole.popover ||
+      AppSurfaceRole.toolbarControl ||
+      AppSurfaceRole.toolbarInput ||
+      AppSurfaceRole.bar ||
+      AppSurfaceRole.overlay => GlassQuality.premium,
     };
   }
 
-  static AppFlatSurfaceRole flatRoleFor(AppGlassRole role) {
-    return switch (role) {
-      AppGlassRole.surface => AppFlatSurfaceRole.surface,
-      AppGlassRole.popover => AppFlatSurfaceRole.popover,
-      AppGlassRole.control => AppFlatSurfaceRole.buttonFilled,
-      AppGlassRole.toolbarControl => AppFlatSurfaceRole.toolbarControl,
-      AppGlassRole.input => AppFlatSurfaceRole.input,
-      AppGlassRole.toolbarInput => AppFlatSurfaceRole.toolbarInput,
-      AppGlassRole.bar => AppFlatSurfaceRole.bar,
-      AppGlassRole.overlay => AppFlatSurfaceRole.overlay,
-      AppGlassRole.mediaOverlay => AppFlatSurfaceRole.mediaOverlay,
-    };
-  }
-
-  static AppGlassRecipe recipeFor(BuildContext context, AppGlassRole role) {
+  static AppGlassRecipe recipeFor(BuildContext context, AppSurfaceRole role) {
     final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
     final colors = context.appColors;
     final floatingShadow = context.appShadows.panel;
     final whiteTint = colors.highlight;
 
     return switch (role) {
-      AppGlassRole.surface => AppGlassRecipe(
+      AppSurfaceRole.surface => AppGlassRecipe(
         tint: dark
             ? whiteTint.withValues(alpha: 0.10)
             : colors.surfaceElevated.withValues(alpha: 0.48),
@@ -93,7 +79,7 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.08 : 0,
         whitenStrength: dark ? 0 : 0.08,
       ),
-      AppGlassRole.popover => AppGlassRecipe(
+      AppSurfaceRole.popover => AppGlassRecipe(
         tint: colors.surfaceElevated.withValues(alpha: dark ? 0.76 : 0.88),
         thickness: 24,
         blur: 2.5,
@@ -109,7 +95,8 @@ abstract final class AppGlassStyle {
         whitenStrength: dark ? 0 : 0.10,
         shadow: floatingShadow,
       ),
-      AppGlassRole.control => AppGlassRecipe(
+      AppSurfaceRole.control ||
+      AppSurfaceRole.prominentControl => AppGlassRecipe(
         tint: dark
             ? whiteTint.withValues(alpha: 0.09)
             : colors.surfaceElevated.withValues(alpha: 0.56),
@@ -122,7 +109,7 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.06 : 0,
         whitenStrength: dark ? 0 : 0.10,
       ),
-      AppGlassRole.toolbarControl => AppGlassRecipe(
+      AppSurfaceRole.toolbarControl => AppGlassRecipe(
         tint: dark
             ? whiteTint.withValues(alpha: 0.08)
             : colors.surfaceElevated.withValues(alpha: 0.52),
@@ -139,7 +126,7 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.05 : 0,
         whitenStrength: dark ? 0 : 0.10,
       ),
-      AppGlassRole.input => AppGlassRecipe(
+      AppSurfaceRole.input => AppGlassRecipe(
         // 输入框不染色：体色直接取背后的玻璃面，只靠 1px 边光和边缘吸收
         // 区分，避免在浅色卡片上再叠出一块更白的底。
         tint: Colors.transparent,
@@ -152,7 +139,7 @@ abstract final class AppGlassStyle {
         rimLight: 0.9,
         bodyShade: dark ? 0.10 : 0,
       ),
-      AppGlassRole.toolbarInput => AppGlassRecipe(
+      AppSurfaceRole.toolbarInput => AppGlassRecipe(
         tint: dark
             ? whiteTint.withValues(alpha: 0.08)
             : colors.surfaceElevated.withValues(alpha: 0.50),
@@ -169,7 +156,7 @@ abstract final class AppGlassStyle {
         bodyShade: dark ? 0.14 : 0,
         whitenStrength: dark ? 0 : 0.10,
       ),
-      AppGlassRole.bar => AppGlassRecipe(
+      AppSurfaceRole.bar => AppGlassRecipe(
         tint: dark
             ? whiteTint.withValues(alpha: 0.12)
             : colors.surfaceElevated.withValues(alpha: 0.58),
@@ -187,7 +174,7 @@ abstract final class AppGlassStyle {
         whitenStrength: dark ? 0 : 0.08,
         shadow: floatingShadow,
       ),
-      AppGlassRole.overlay => AppGlassRecipe(
+      AppSurfaceRole.overlay => AppGlassRecipe(
         tint: dark
             ? whiteTint.withValues(alpha: 0.16)
             : colors.surfaceElevated.withValues(alpha: 0.72),
@@ -205,7 +192,7 @@ abstract final class AppGlassStyle {
         whitenStrength: dark ? 0 : 0.05,
         shadow: floatingShadow,
       ),
-      AppGlassRole.mediaOverlay => AppGlassRecipe(
+      AppSurfaceRole.mediaOverlay => AppGlassRecipe(
         tint: colors.mediaOverlayStrong.withValues(alpha: 0),
         backerColor: colors.mediaOverlayStrong.withValues(
           alpha: dark ? 0.55 : 0.48,
@@ -224,7 +211,7 @@ abstract final class AppGlassStyle {
 
   static AppGlassFallbackRecipe fallbackRecipe(
     BuildContext context,
-    AppGlassRole role,
+    AppSurfaceRole role,
   ) {
     final dark = GlassTheme.brightnessOf(context) == Brightness.dark;
     final scheme = Theme.of(context).colorScheme;
@@ -239,7 +226,7 @@ abstract final class AppGlassStyle {
       sideRim,
       bottomRim,
     ) = switch (role) {
-      AppGlassRole.surface => (
+      AppSurfaceRole.surface => (
         lightTint,
         dark ? 0.38 : 0.30,
         dark ? 4.0 : 5.0,
@@ -247,7 +234,7 @@ abstract final class AppGlassStyle {
         0.12,
         0.06,
       ),
-      AppGlassRole.popover => (
+      AppSurfaceRole.popover => (
         lightTint,
         dark ? 0.72 : 0.78,
         dark ? 6.0 : 8.0,
@@ -255,7 +242,7 @@ abstract final class AppGlassStyle {
         0.16,
         0.10,
       ),
-      AppGlassRole.control => (
+      AppSurfaceRole.control || AppSurfaceRole.prominentControl => (
         lightTint,
         dark ? 0.34 : 0.28,
         dark ? 4.0 : 5.0,
@@ -263,7 +250,7 @@ abstract final class AppGlassStyle {
         0.14,
         0.07,
       ),
-      AppGlassRole.toolbarControl => (
+      AppSurfaceRole.toolbarControl => (
         lightTint,
         dark ? 0.28 : 0.22,
         dark ? 4.0 : 5.0,
@@ -271,7 +258,7 @@ abstract final class AppGlassStyle {
         0.12,
         0.06,
       ),
-      AppGlassRole.input => (
+      AppSurfaceRole.input => (
         // 与玻璃路径一致：输入框降级时也不染色，只留边光和高光。
         Colors.transparent,
         0.0,
@@ -280,7 +267,7 @@ abstract final class AppGlassStyle {
         0.14,
         0.08,
       ),
-      AppGlassRole.toolbarInput => (
+      AppSurfaceRole.toolbarInput => (
         lightTint,
         dark ? 0.28 : 0.22,
         dark ? 4.0 : 6.0,
@@ -288,7 +275,7 @@ abstract final class AppGlassStyle {
         0.12,
         0.07,
       ),
-      AppGlassRole.bar => (
+      AppSurfaceRole.bar => (
         lightTint,
         dark ? 0.44 : 0.38,
         dark ? 6.0 : 8.0,
@@ -296,7 +283,7 @@ abstract final class AppGlassStyle {
         0.16,
         0.10,
       ),
-      AppGlassRole.overlay => (
+      AppSurfaceRole.overlay => (
         lightTint,
         dark ? 0.50 : 0.44,
         dark ? 6.0 : 8.0,
@@ -304,7 +291,7 @@ abstract final class AppGlassStyle {
         0.18,
         0.10,
       ),
-      AppGlassRole.mediaOverlay => (
+      AppSurfaceRole.mediaOverlay => (
         context.appColors.mediaOverlayStrong,
         dark ? 0.55 : 0.48,
         8.0,
@@ -314,21 +301,21 @@ abstract final class AppGlassStyle {
       ),
     };
     final floating =
-        role == AppGlassRole.popover ||
-        role == AppGlassRole.bar ||
-        role == AppGlassRole.overlay;
+        role == AppSurfaceRole.popover ||
+        role == AppSurfaceRole.bar ||
+        role == AppSurfaceRole.overlay;
     return AppGlassFallbackRecipe(
       tint: tint,
       tintAlpha: tintAlpha,
       blurSigma: blurSigma,
-      saturation: role == AppGlassRole.mediaOverlay ? 1.1 : 1.2,
+      saturation: role == AppSurfaceRole.mediaOverlay ? 1.1 : 1.2,
       topRimAlpha: topRim,
       sideRimAlpha: sideRim,
       lowRimAlpha: topRim * 0.12,
       bottomRimAlpha: bottomRim,
-      topSheenAlpha: role == AppGlassRole.mediaOverlay ? 0.10 : 0.08,
+      topSheenAlpha: role == AppSurfaceRole.mediaOverlay ? 0.10 : 0.08,
       topSheenHeight: floating ? 16 : 14,
-      innerBottomShadowAlpha: role == AppGlassRole.mediaOverlay ? 0.20 : 0.10,
+      innerBottomShadowAlpha: role == AppSurfaceRole.mediaOverlay ? 0.20 : 0.10,
       shadow: floating ? context.appShadows.panel : null,
     );
   }

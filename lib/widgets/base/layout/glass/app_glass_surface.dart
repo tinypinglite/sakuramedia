@@ -4,16 +4,14 @@ import 'dart:ui' as ui;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_entrance.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_style.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_glass_entrance.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
-/// 统一玻璃表面。
+/// 液态玻璃表面。
 ///
-/// 正常路径按 [AppGlassRole] 从 [AppGlassStyle] 取统一的 iOS 27 regular
-/// 配方和 quality；业务页面只选角色、尺寸、圆角与内边距。
+/// 正常路径按 [AppSurfaceRole] 从 [AppGlassStyle] 取统一的 iOS 27 regular
+/// 配方和 quality；业务页面通过 [AppSurface] 选择角色。
 ///
 /// 高对比、关闭模糊或无法映射圆角时走本地 fallback：
 /// - 光源固定在顶部中央：顶部最亮，向两侧对称衰减，底部保留一圈很淡的
@@ -31,7 +29,7 @@ class AppGlassSurface extends StatelessWidget {
     this.width,
     this.height,
     this.tintOverride,
-    this.role = AppGlassRole.surface,
+    this.role = AppSurfaceRole.surface,
   });
 
   final Widget child;
@@ -47,7 +45,7 @@ class AppGlassSurface extends StatelessWidget {
 
   /// 覆盖当前角色的玻璃染色；为空时使用 [AppGlassStyle] 的角色配方。
   final Color? tintOverride;
-  final AppGlassRole role;
+  final AppSurfaceRole role;
 
   static const double _borderWidth = 1;
 
@@ -56,17 +54,6 @@ class AppGlassSurface extends StatelessWidget {
     final radius = borderRadius ?? context.appRadius.mdBorder;
     // 弹层转场进度：玻璃只能靠 visibility 淡入，不能靠祖先 Opacity。
     final entrance = AppGlassEntrance.progressOf(context);
-
-    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
-      return AppGlassFlatSurface(
-        borderRadius: radius,
-        padding: padding,
-        width: width,
-        height: height,
-        role: AppGlassStyle.flatRoleFor(role),
-        child: child,
-      );
-    }
 
     if (MediaQuery.maybeHighContrastOf(context) ?? false) {
       return _buildSolid(context, radius);
@@ -310,7 +297,7 @@ class AppGlassSurface extends StatelessWidget {
   }
 
   Widget _buildSolid(BuildContext context, BorderRadius radius) {
-    final media = role == AppGlassRole.mediaOverlay;
+    final media = role == AppSurfaceRole.mediaOverlay;
     return _wrapSize(
       KeyedSubtree(
         key: const Key('app-glass-solid-surface'),

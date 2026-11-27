@@ -4,7 +4,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_update_bar.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 桌面列表的玻璃控制条骨架。
 ///
@@ -72,11 +72,7 @@ class AppGlassHeaderGroup extends StatelessWidget {
     if (children.isEmpty) {
       return const SizedBox.shrink();
     }
-    return AppGlassButtonGroupBackend(
-      borderRadius: radius,
-      showDividers: false,
-      children: children,
-    );
+    return AppSurfaceButtonGroup(borderRadius: radius, children: children);
   }
 }
 
@@ -110,7 +106,7 @@ class AppGlassHeaderButton extends StatelessWidget {
     final bodyStyle = context.appText.captionMid.copyWith(
       color: foregroundColor ?? context.appTextPalette.primary,
     );
-    final button = AppGlassCustomButtonBackend(
+    final button = AppSurfaceButton(
       onTap: () {
         if (isLoading) return;
         onTap();
@@ -118,7 +114,7 @@ class AppGlassHeaderButton extends StatelessWidget {
       enabled: enabled && !isLoading,
       height: AppGlassHeaderGroup.height,
       borderRadius: AppGlassHeaderGroup.radius,
-      style: AppGlassButtonStyle.transparent,
+      filled: false,
       stretch: 0.15,
       label: label,
       child: AppGlassGroupContent(

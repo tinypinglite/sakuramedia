@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 移动端多选态的**底部**批量操作条：贴底常驻，动作按钮等宽平分整行。
 ///
@@ -24,12 +23,12 @@ class AppSelectionBottomBar extends StatelessWidget {
     final spacing = context.appSpacing;
     final leadingWidget = leading;
 
-    return AppGlassSurface(
+    return AppSurface(
       borderRadius: BorderRadius.vertical(
         top: context.appRadius.lgBorder.topLeft,
       ),
       padding: EdgeInsets.all(spacing.md),
-      role: AppGlassRole.bar,
+      role: AppSurfaceRole.bar,
       child: SafeArea(
         top: false,
         child: Row(

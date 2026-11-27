@@ -6,7 +6,6 @@ import 'package:flutter/services.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_entrance.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
@@ -458,82 +457,43 @@ class _AppContextMenuPanelState<T> extends State<_AppContextMenuPanel<T>> {
     final animationDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : context.appMotion.fast;
-    void select() => Navigator.of(context).pop<T>(item.value);
 
-    return KeyedSubtree(
+    return AppGlassMenuRow(
       key: item.key,
-      child: Semantics(
-        container: true,
-        button: true,
-        enabled: enabled,
-        label: item.label,
-        value: subtitle,
-        onTap: enabled ? select : null,
-        child: ExcludeSemantics(
-          child: AbsorbPointer(
-            absorbing: !enabled,
-            child: MouseRegion(
-              cursor: enabled
-                  ? SystemMouseCursors.click
-                  : SystemMouseCursors.basic,
-              onEnter: enabled ? (_) => _setActive(index) : null,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                excludeFromSemantics: true,
-                onTapDown: enabled ? (_) => _setPressed(index) : null,
-                onTapUp: enabled ? (_) => _setPressed(null) : null,
-                onTapCancel: enabled ? () => _setPressed(null) : null,
-                onTap: enabled ? select : null,
-                child: AnimatedContainer(
-                  duration: animationDuration,
-                  curve: Curves.easeOutCubic,
-                  constraints: BoxConstraints(
-                    minHeight: subtitle == null
-                        ? metrics.rowHeight
-                        : _menuRowWithSubtitleHeight,
-                  ),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: metrics.itemHorizontalPadding,
-                    vertical: metrics.itemVerticalPadding,
-                  ),
-                  decoration: BoxDecoration(
-                    color: background,
-                    borderRadius: BorderRadius.circular(metrics.itemRadius),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.appText.body.copyWith(
-                          fontWeight: active
-                              ? FontWeight.w500
-                              : FontWeight.w400,
-                          color: context.appTextPalette.colorFor(
-                            enabled ? item.tone : AppTextTone.muted,
-                          ),
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.appText.captionMuted,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+      title: Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      titleStyle: context.appText.body.copyWith(
+        fontWeight: active ? FontWeight.w500 : FontWeight.w400,
+        color: context.appTextPalette.colorFor(
+          enabled ? item.tone : AppTextTone.muted,
         ),
       ),
+      minHeight: subtitle == null
+          ? metrics.rowHeight
+          : _menuRowWithSubtitleHeight,
+      padding: EdgeInsets.symmetric(
+        horizontal: metrics.itemHorizontalPadding,
+        vertical: metrics.itemVerticalPadding,
+      ),
+      enabled: enabled,
+      focusRing: false,
+      pressedOpacity: 1,
+      backgroundColor: background,
+      borderRadius: BorderRadius.circular(metrics.itemRadius),
+      backgroundAnimationDuration: animationDuration,
+      onHoverChanged: enabled
+          ? (hover) {
+              if (hover) {
+                _setActive(index);
+              }
+            }
+          : null,
+      onPressedChanged: enabled
+          ? (isPressed) => _setPressed(isPressed ? index : null)
+          : null,
+      onTap: () => Navigator.of(context).pop<T>(item.value),
     );
   }
 }

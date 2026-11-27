@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
@@ -42,6 +43,7 @@ class AppGlassAnchoredMenu extends StatefulWidget {
     this.borderRadius,
     this.surfaceStyle,
     this.gap = 4,
+    this.wrapInScrollView = true,
     this.openOnHover = false,
     this.onOpen,
     this.onClose,
@@ -60,6 +62,7 @@ class AppGlassAnchoredMenu extends StatefulWidget {
   final BorderRadius? borderRadius;
   final AppSurfaceStyle? surfaceStyle;
   final double gap;
+  final bool wrapInScrollView;
 
   /// 鼠标进入触发器时直接打开，移出触发器和面板后延迟关闭。
   ///
@@ -80,11 +83,11 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
   final LayerLink _layerLink = LayerLink();
   final GlobalKey _triggerKey = GlobalKey();
   final GlobalKey _panelKey = GlobalKey();
-  final FocusNode _menuFocusNode = FocusNode(
+  final OverlayPortalController _overlayController = OverlayPortalController();
+  final FocusScopeNode _menuFocusScopeNode = FocusScopeNode(
     debugLabel: 'AppGlassAnchoredMenu',
   );
 
-  OverlayEntry? _overlayEntry;
   Timer? _hoverCloseTimer;
   Offset? _lastHoverPosition;
   bool _isOpen = false;
@@ -118,13 +121,13 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
     if (widget.controller?._state == this) {
       widget.controller?._state = null;
     }
-    _removeOverlay(notify: false, callOnClose: false);
-    _menuFocusNode.dispose();
+    _isOpen = false;
+    _menuFocusScopeNode.dispose();
     super.dispose();
   }
 
   void _toggle() {
-    if (_overlayEntry != null) {
+    if (_overlayController.isShowing) {
       _removeOverlay();
       return;
     }
@@ -132,7 +135,7 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
   }
 
   void _showOverlay({bool requestFocus = true}) {
-    if (_overlayEntry != null) {
+    if (!mounted || _overlayController.isShowing) {
       return;
     }
     final triggerRect = _globalRectOf(_triggerKey);
@@ -155,10 +158,10 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
         triggerRect.left.clamp(_screenInset, maxLeft).toDouble() -
         triggerRect.left;
 
-    final desiredHeight = math.min(
-      widget.estimatedHeight,
-      widget.maxHeight ?? viewport.height * 0.65,
-    );
+    final maxAllowedHeight =
+        widget.maxHeight ??
+        (widget.wrapInScrollView ? viewport.height * 0.65 : viewport.height);
+    final desiredHeight = math.min(widget.estimatedHeight, maxAllowedHeight);
     final spaceBelow = viewport.height - triggerRect.bottom - _screenInset;
     final spaceAbove = triggerRect.top - _screenInset;
     _opensUpward =
@@ -167,15 +170,14 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
       80.0,
       (_opensUpward ? spaceAbove : spaceBelow) - widget.gap,
     );
-    _menuMaxHeight = math.min(desiredHeight, availableHeight);
+    _menuMaxHeight = math.min(maxAllowedHeight, availableHeight);
 
-    _overlayEntry = OverlayEntry(builder: _buildOverlay);
-    Overlay.of(context).insert(_overlayEntry!);
+    _overlayController.show();
     setState(() => _isOpen = true);
     if (requestFocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _overlayEntry != null) {
-          _menuFocusNode.requestFocus();
+        if (mounted && _overlayController.isShowing) {
+          _menuFocusScopeNode.requestFocus();
         }
       });
     }
@@ -202,13 +204,15 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
   }
 
   void _scheduleHoverClose() {
-    if (!widget.openOnHover || _overlayEntry == null) {
+    if (!widget.openOnHover || !_overlayController.isShowing) {
       return;
     }
     _hoverCloseTimer?.cancel();
     _hoverCloseTimer = Timer(_hoverCloseDelay, () {
       _hoverCloseTimer = null;
-      if (!mounted || _overlayEntry == null || _isHoverPositionInsideMenu()) {
+      if (!mounted ||
+          !_overlayController.isShowing ||
+          _isHoverPositionInsideMenu()) {
         return;
       }
       _removeOverlay();
@@ -240,8 +244,9 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
   }
 
   Widget _buildOverlay(BuildContext context) {
-    final panel = Focus(
-      focusNode: _menuFocusNode,
+    final body = widget.contentBuilder(context, _removeOverlay);
+    final panel = FocusScope(
+      node: _menuFocusScopeNode,
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             event.logicalKey == LogicalKeyboardKey.escape) {
@@ -259,11 +264,13 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
           role: AppSurfaceRole.popover,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: _menuMaxHeight),
-            child: SingleChildScrollView(
-              key: widget.scrollViewKey,
-              primary: false,
-              child: widget.contentBuilder(context, _removeOverlay),
-            ),
+            child: widget.wrapInScrollView
+                ? SingleChildScrollView(
+                    key: widget.scrollViewKey,
+                    primary: false,
+                    child: body,
+                  )
+                : body,
           ),
         ),
       ),
@@ -275,14 +282,17 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
     return Stack(
       children: <Widget>[
         Positioned.fill(
-          child: MouseRegion(
-            opaque: false,
-            onHover: widget.openOnHover ? _handleOverlayHover : null,
-            onExit: widget.openOnHover ? _handleHoverExit : null,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _removeOverlay,
-              child: const SizedBox.expand(),
+          child: _BarrierExcludeRect(
+            excludeRectResolver: () => _globalRectOf(_triggerKey),
+            child: MouseRegion(
+              opaque: false,
+              onHover: widget.openOnHover ? _handleOverlayHover : null,
+              onExit: widget.openOnHover ? _handleHoverExit : null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: _removeOverlay,
+                child: const SizedBox.expand(),
+              ),
             ),
           ),
         ),
@@ -309,17 +319,14 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
   }
 
   void _removeOverlay({bool notify = true, bool callOnClose = true}) {
-    final entry = _overlayEntry;
-    if (entry == null) {
+    if (!mounted || !_overlayController.isShowing) {
       return;
     }
-    _overlayEntry = null;
+    _overlayController.hide();
     _hoverCloseTimer?.cancel();
     _lastHoverPosition = null;
-    entry.remove();
-    entry.dispose();
-    _menuFocusNode.unfocus();
-    if (notify && mounted) {
+    _menuFocusScopeNode.unfocus();
+    if (notify) {
       setState(() => _isOpen = false);
     } else {
       _isOpen = false;
@@ -331,23 +338,65 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
 
   @override
   Widget build(BuildContext context) {
-    return CompositedTransformTarget(
-      link: _layerLink,
-      child: MouseRegion(
-        onEnter: widget.openOnHover
-            ? (event) {
-                _keepHoverOpen(event);
-                _showOverlay(requestFocus: false);
-              }
-            : null,
-        onExit: widget.openOnHover ? _handleHoverExit : null,
-        onHover: widget.openOnHover ? _keepHoverOpen : null,
-        child: KeyedSubtree(
-          key: _triggerKey,
-          child: widget.triggerBuilder(context, _isOpen, _toggle),
+    return OverlayPortal(
+      controller: _overlayController,
+      overlayChildBuilder: _buildOverlay,
+      child: CompositedTransformTarget(
+        link: _layerLink,
+        child: MouseRegion(
+          onEnter: widget.openOnHover
+              ? (event) {
+                  _keepHoverOpen(event);
+                  _showOverlay(requestFocus: false);
+                }
+              : null,
+          onExit: widget.openOnHover ? _handleHoverExit : null,
+          onHover: widget.openOnHover ? _keepHoverOpen : null,
+          child: KeyedSubtree(
+            key: _triggerKey,
+            child: widget.triggerBuilder(context, _isOpen, _toggle),
+          ),
         ),
       ),
     );
+  }
+}
+
+/// 遮罩层排除触发器区域，让二次点击触发器直接透传并走 toggle 收起。
+class _BarrierExcludeRect extends SingleChildRenderObjectWidget {
+  const _BarrierExcludeRect({
+    required this.excludeRectResolver,
+    required super.child,
+  });
+
+  final Rect? Function() excludeRectResolver;
+
+  @override
+  _RenderBarrierExcludeRect createRenderObject(BuildContext context) {
+    return _RenderBarrierExcludeRect(excludeRectResolver);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderBarrierExcludeRect renderObject,
+  ) {
+    renderObject.excludeRectResolver = excludeRectResolver;
+  }
+}
+
+class _RenderBarrierExcludeRect extends RenderProxyBox {
+  _RenderBarrierExcludeRect(this.excludeRectResolver);
+
+  Rect? Function() excludeRectResolver;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final excludeRect = excludeRectResolver();
+    if (excludeRect != null && excludeRect.contains(localToGlobal(position))) {
+      return false;
+    }
+    return super.hitTest(result, position: position);
   }
 }
 
@@ -370,6 +419,12 @@ class AppGlassMenuRow extends StatelessWidget {
     this.titleStyle,
     this.subtitleMaxLines = 1,
     this.focusRing = true,
+    this.backgroundColor,
+    this.borderRadius,
+    this.backgroundAnimationDuration,
+    this.onHoverChanged,
+    this.onPressedChanged,
+    this.pressedOpacity = 0.7,
   });
 
   final Widget title;
@@ -385,6 +440,12 @@ class AppGlassMenuRow extends StatelessWidget {
   final TextStyle? titleStyle;
   final int subtitleMaxLines;
   final bool focusRing;
+  final Color? backgroundColor;
+  final BorderRadius? borderRadius;
+  final Duration? backgroundAnimationDuration;
+  final ValueChanged<bool>? onHoverChanged;
+  final ValueChanged<bool>? onPressedChanged;
+  final double pressedOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -457,12 +518,19 @@ class AppGlassMenuRow extends StatelessWidget {
       child: AppInteractiveSurface(
         enabled: enabled,
         onTap: enabled ? onTap : null,
+        onHoverChanged: onHoverChanged,
+        onPressedChanged: onPressedChanged,
+        pressedOpacity: pressedOpacity,
         focusRing: focusRing,
-        focusRingRadius: context.appRadius.smBorder,
-        child: DecoratedBox(
+        focusRingRadius: borderRadius ?? context.appRadius.smBorder,
+        child: AnimatedContainer(
+          duration: backgroundAnimationDuration ?? Duration.zero,
+          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
-            color: selected ? colors.surfaceMuted : Colors.transparent,
-            borderRadius: context.appRadius.smBorder,
+            color:
+                backgroundColor ??
+                (selected ? colors.surfaceMuted : Colors.transparent),
+            borderRadius: borderRadius ?? context.appRadius.smBorder,
           ),
           child: row,
         ),

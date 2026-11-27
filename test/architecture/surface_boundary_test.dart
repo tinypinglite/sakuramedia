@@ -29,7 +29,8 @@ void main() {
 
     for (final file in _dartFiles()) {
       final path = _normalize(file.path);
-      if (path.startsWith('lib/widgets/base/')) {
+      if (path.startsWith('lib/widgets/base/layout/glass/') ||
+          path.startsWith('lib/widgets/base/layout/surface/')) {
         continue;
       }
 
@@ -74,9 +75,8 @@ void main() {
 
   test('flat glass implementation stays package-free and blur-free', () {
     const paths = <String>[
-      'lib/widgets/base/layout/glass/app_glass_flat_backend.dart',
-      'lib/widgets/base/layout/glass/app_glass_flat_surface.dart',
-      'lib/widgets/base/layout/glass/app_glass_flat_style.dart',
+      'lib/widgets/base/layout/surface/app_flat_surface.dart',
+      'lib/widgets/base/layout/surface/app_glass_entrance.dart',
     ];
     final violations = <String>[];
 

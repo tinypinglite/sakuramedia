@@ -5,14 +5,12 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_types.dart';
-import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 统一的液态玻璃文本输入基座。
 ///
 /// 用 [FormField] 保留 Material 表单的校验和 autovalidate 语义，输入面本身
-/// 复用了统一表面原语 [AppGlassSurface]（自动区分液态玻璃与扁平模式）和
+/// 复用了统一表面原语 [AppSurface]（自动区分液态玻璃与扁平模式）和
 /// Cupertino 文本输入行为，不绘制额外焦点环。label / helper / error 留在
 /// 表面外侧，避免错误和长说明把输入框撑成内容卡片。
 /// 正常输入走 `input` role；顶栏等已有玻璃容器上的输入传
@@ -189,8 +187,8 @@ class _AppTextFieldState extends State<AppTextField> {
     final maxLines = widget.obscureText ? 1 : (widget.maxLines ?? 1);
     final minLines = widget.obscureText ? null : widget.minLines;
     final role = widget.glassTone == AppGlassTone.toolbar
-        ? AppGlassRole.toolbarInput
-        : AppGlassRole.input;
+        ? AppSurfaceRole.toolbarInput
+        : AppSurfaceRole.input;
 
     return FormField<String>(
       key: _formFieldKey,
@@ -258,7 +256,7 @@ class _AppTextFieldState extends State<AppTextField> {
           body = Padding(padding: padding, child: inputRow);
         }
 
-        Widget glassField = AppGlassSurface(
+        Widget glassField = AppSurface(
           key: widget.fieldKey,
           role: role,
           height: widget.height,

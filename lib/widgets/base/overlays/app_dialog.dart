@@ -2,8 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_entrance.dart';
-import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 桌面弹窗统一入口。
 ///

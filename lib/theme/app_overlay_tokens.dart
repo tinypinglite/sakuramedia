@@ -8,6 +8,7 @@ class AppOverlayTokens {
   const AppOverlayTokens.defaults();
 
   final double surfaceRadius = 18;
+  final double popoverRadius = 24;
   final double surfaceShadowAlpha = 0.22;
 
   /// hover 叠色透明度，目前由主题给 Material 内置控件兜底，以及登录页、
@@ -47,6 +48,7 @@ class AppOverlayTokens {
   final double playerBackOverlayLeft = 12;
 
   BorderRadius get surfaceBorderRadius => BorderRadius.circular(surfaceRadius);
+  BorderRadius get popoverBorderRadius => BorderRadius.circular(popoverRadius);
 }
 
 extension AppOverlayTokensThemeDataX on ThemeData {

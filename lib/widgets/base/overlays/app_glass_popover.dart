@@ -4,7 +4,8 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 
 typedef AppGlassPopoverTriggerBuilder =
     Widget Function(BuildContext context, VoidCallback toggle);
@@ -44,40 +45,43 @@ class AppGlassPopover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassPopoverBackend(
-      popoverWidth: 468,
-      popoverBorderRadius: 24,
-      autoAdjustToScreen: true,
-      screenPadding: const EdgeInsets.all(16),
-      triggerBuilder: triggerBuilder,
+    return AppGlassAnchoredMenu(
+      width: 468,
+      minWidth: 468,
+      maxWidth: 468,
+      estimatedHeight: 360,
+      borderRadius: context.appOverlayTokens.popoverBorderRadius,
+      wrapInScrollView: false,
+      panelKey: panelKey,
       onOpen: onOpened,
-      contentBuilder: (context, close) => _buildPanel(context, close),
+      triggerBuilder: (context, _, toggle) => triggerBuilder(context, toggle),
+      contentBuilder: _buildPanel,
     );
   }
 
   Widget _buildPanel(BuildContext context, VoidCallback close) {
     final spacing = context.appSpacing;
     final footerWidget = footerBuilder?.call(context, close) ?? footer;
-    final body = contentBuilder(context, close);
-    final scrollableBody = scrollable
-        ? ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.65,
-            ),
-            child: SingleChildScrollView(
-              key: scrollViewKey,
-              primary: false,
-              child: body,
-            ),
-          )
-        : body;
-    final content = Padding(
+    Widget body = SingleChildScrollView(
+      key: scrollable ? scrollViewKey : null,
+      primary: false,
+      child: contentBuilder(context, close),
+    );
+    if (scrollable) {
+      body = ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+        ),
+        child: body,
+      );
+    }
+    return Padding(
       padding: EdgeInsets.all(spacing.lg),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          scrollableBody,
+          Flexible(child: body),
           if (footerWidget != null) ...[
             SizedBox(height: spacing.lg),
             footerWidget,
@@ -85,7 +89,6 @@ class AppGlassPopover extends StatelessWidget {
         ],
       ),
     );
-    return KeyedSubtree(key: panelKey, child: content);
   }
 }
 
@@ -227,13 +230,13 @@ class AppGlassResetButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    return AppGlassCustomButtonBackend(
+    return AppSurfaceButton(
       key: buttonKey,
       onTap: onPressed ?? () {},
       enabled: enabled && onPressed != null,
       height: 34,
       borderRadius: 17,
-      style: AppGlassButtonStyle.filled,
+      filled: true,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: spacing.md),
         child: Row(

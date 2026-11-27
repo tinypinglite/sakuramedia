@@ -1,9 +1,11 @@
 import 'package:flutter/widgets.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_runtime.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_flat_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
+export 'package:sakuramedia/widgets/base/layout/surface/app_glass_entrance.dart';
 export 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
 class AppSurface extends StatelessWidget {
@@ -26,20 +28,135 @@ class AppSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+      return AppFlatSurface(
+        borderRadius: borderRadius,
+        padding: padding,
+        width: width,
+        height: height,
+        role: role,
+        child: child,
+      );
+    }
     return AppGlassSurface(
       borderRadius: borderRadius,
       padding: padding,
       width: width,
       height: height,
-      role: switch (role) {
-        AppSurfaceRole.surface => AppGlassRole.surface,
-        AppSurfaceRole.popover => AppGlassRole.popover,
-        AppSurfaceRole.control => AppGlassRole.control,
-        AppSurfaceRole.bar => AppGlassRole.bar,
-        AppSurfaceRole.overlay => AppGlassRole.overlay,
-        AppSurfaceRole.mediaOverlay => AppGlassRole.mediaOverlay,
-      },
+      role: role,
       child: child,
+    );
+  }
+}
+
+class AppSurfaceButton extends StatelessWidget {
+  const AppSurfaceButton({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.label = '',
+    this.enabled = true,
+    this.width,
+    this.height,
+    this.borderRadius = 16,
+    this.filled = true,
+    this.stretch = 0.5,
+    this.role = AppSurfaceRole.control,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+  final String label;
+  final bool enabled;
+  final double? width;
+  final double? height;
+  final double borderRadius;
+  final bool filled;
+  final double stretch;
+  final AppSurfaceRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+      Widget body = AppInteractiveSurface(
+        enabled: enabled,
+        onTap: enabled ? onTap : null,
+        focusRing: false,
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Center(child: child),
+        ),
+      );
+      if (filled) {
+        body = AppFlatSurface(
+          width: width,
+          height: height,
+          borderRadius: BorderRadius.circular(borderRadius),
+          role: role,
+          child: body,
+        );
+      }
+      if (!enabled) {
+        body = Opacity(opacity: 0.5, child: body);
+      }
+      return Semantics(
+        button: true,
+        enabled: enabled,
+        label: label,
+        child: body,
+      );
+    }
+
+    return buildLiquidGlassCustomButton(
+      context,
+      onTap: onTap,
+      label: label,
+      enabled: enabled,
+      width: width,
+      height: height,
+      borderRadius: borderRadius,
+      filled: filled,
+      stretch: stretch,
+      role: role,
+      child: child,
+    );
+  }
+}
+
+class AppSurfaceButtonGroup extends StatelessWidget {
+  const AppSurfaceButtonGroup({
+    super.key,
+    required this.children,
+    required this.borderRadius,
+    this.role = AppSurfaceRole.control,
+  });
+
+  final List<Widget> children;
+  final double borderRadius;
+  final AppSurfaceRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+      return AppFlatSurface(
+        borderRadius: BorderRadius.circular(borderRadius),
+        role: role,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: children,
+        ),
+      );
+    }
+    return buildLiquidGlassButtonGroup(
+      context,
+      borderRadius: borderRadius,
+      role: role,
+      children: children,
     );
   }
 }
@@ -51,7 +168,10 @@ class AppSurfaceGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppGlassBackdropGroupBackend(child: child);
+    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+      return child;
+    }
+    return buildLiquidGlassBackdropGroup(child: child);
   }
 }
 
@@ -66,16 +186,85 @@ abstract final class AppSurfaceRuntime {
     if (style == AppSurfaceStyle.flat) {
       return Future<void>.value();
     }
-    return _initialization ??= AppGlassRuntime.initialize();
+    return _initialization ??= initializeLiquidGlassRuntime();
   }
 
   static Widget wrap({
     required Widget child,
     Brightness? Function(BuildContext)? brightnessResolver,
   }) {
-    return AppGlassRuntime.wrap(
+    return wrapLiquidGlassRuntime(
       child: child,
       brightnessResolver: brightnessResolver,
     );
   }
+}
+
+Widget buildAppGlassIconButton(
+  BuildContext context, {
+  required Widget icon,
+  required VoidCallback onTap,
+  required String label,
+  required bool enabled,
+  required double size,
+  required double iconSize,
+  required Color iconColor,
+  required bool prominent,
+  required Color glowColor,
+}) {
+  return buildLiquidGlassIconButton(
+    context,
+    icon: icon,
+    onTap: onTap,
+    label: label,
+    enabled: enabled,
+    size: size,
+    iconSize: iconSize,
+    iconColor: iconColor,
+    prominent: prominent,
+    glowColor: glowColor,
+  );
+}
+
+Widget buildAppGlassToolbarCircle(
+  BuildContext context, {
+  required double size,
+}) {
+  return buildLiquidGlassToolbarCircle(context, size: size);
+}
+
+Widget buildAppGlassTabBar(
+  BuildContext context, {
+  required List<({Widget icon, Widget? activeIcon, String label})> tabs,
+  required int selectedIndex,
+  required ValueChanged<int> onTabSelected,
+  required double barHeight,
+  required double verticalPadding,
+  required double horizontalPadding,
+  required double barBorderRadius,
+  required double iconSize,
+  required Color selectedIconColor,
+  required Color unselectedIconColor,
+  required Color selectedLabelColor,
+  required Color unselectedLabelColor,
+  required TextStyle selectedLabelStyle,
+  required TextStyle unselectedLabelStyle,
+}) {
+  return buildLiquidGlassTabBar(
+    context,
+    tabs: tabs,
+    selectedIndex: selectedIndex,
+    onTabSelected: onTabSelected,
+    barHeight: barHeight,
+    verticalPadding: verticalPadding,
+    horizontalPadding: horizontalPadding,
+    barBorderRadius: barBorderRadius,
+    iconSize: iconSize,
+    selectedIconColor: selectedIconColor,
+    unselectedIconColor: unselectedIconColor,
+    selectedLabelColor: selectedLabelColor,
+    unselectedLabelColor: unselectedLabelColor,
+    selectedLabelStyle: selectedLabelStyle,
+    unselectedLabelStyle: unselectedLabelStyle,
+  );
 }

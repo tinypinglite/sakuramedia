@@ -2,10 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_style.dart';
-import 'package:sakuramedia/widgets/base/layout/glass/app_glass_flat_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 导航栏和浮层里的圆形液态玻璃图标按钮。
 ///
@@ -76,13 +73,13 @@ class AppGlassIconButton extends StatelessWidget {
           iconColor: resolvedForeground,
         );
       } else if (flat) {
-        final surface = AppGlassFlatSurface(
+        final surface = AppSurface(
           width: size,
           height: size,
           borderRadius: BorderRadius.circular(size / 2),
           role: prominent
-              ? AppFlatSurfaceRole.buttonProminent
-              : AppFlatSurfaceRole.buttonFilled,
+              ? AppSurfaceRole.prominentControl
+              : AppSurfaceRole.control,
           child: AppInteractiveSurface(
             enabled: enabled,
             onTap: onPressed,
@@ -98,7 +95,7 @@ class AppGlassIconButton extends StatelessWidget {
         );
         control = enabled ? surface : Opacity(opacity: 0.5, child: surface);
       } else {
-        control = buildLiquidGlassIconButton(
+        control = buildAppGlassIconButton(
           context,
           icon: resolvedIcon,
           onTap: onPressed ?? () {},
@@ -164,14 +161,14 @@ class _AppGlassToolbarIconButtonState
     final radius = BorderRadius.circular(widget.size / 2);
 
     final background = flat
-        ? AppGlassFlatSurface(
+        ? AppSurface(
             width: widget.size,
             height: widget.size,
             borderRadius: radius,
-            role: AppFlatSurfaceRole.toolbarControl,
+            role: AppSurfaceRole.toolbarControl,
             child: const SizedBox.expand(),
           )
-        : buildLiquidGlassToolbarCircle(context, size: widget.size);
+        : buildAppGlassToolbarCircle(context, size: widget.size);
 
     return Opacity(
       opacity: widget.enabled ? 1 : 0.45,

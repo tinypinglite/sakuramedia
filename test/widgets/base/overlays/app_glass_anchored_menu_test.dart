@@ -2,9 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_desktop_dialog.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 import '../../../support/pump_with_providers.dart';
 
@@ -159,6 +163,206 @@ void main() {
     expect(tapped, isTrue);
     expect(find.byKey(const Key('menu-panel')), findsNothing);
   });
+
+  testWidgets(
+    'tapping trigger toggles closed and parent rebuilds refresh panel',
+    (tester) async {
+      var count = 0;
+      await pumpWithProviders(
+        tester,
+        physicalSize: const Size(800, 600),
+        theme: sakuraDesktopThemeData,
+        home: StatefulBuilder(
+          builder: (context, setState) => Scaffold(
+            body: Center(
+              child: AppGlassAnchoredMenu(
+                panelKey: const Key('toggle-menu-panel'),
+                triggerBuilder: (context, isOpen, toggle) => TextButton(
+                  key: const Key('toggle-menu-trigger'),
+                  onPressed: toggle,
+                  child: Text(isOpen ? '关闭' : '打开'),
+                ),
+                contentBuilder: (context, close) => AppGlassMenuRow(
+                  title: Text('计数 $count'),
+                  onTap: () => setState(() => count++),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('toggle-menu-trigger')));
+      await tester.pumpAndSettle();
+      expect(find.text('计数 0'), findsOneWidget);
+
+      await tester.tap(find.text('计数 0'));
+      await tester.pumpAndSettle();
+      expect(find.text('计数 1'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('toggle-menu-trigger')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('toggle-menu-panel')), findsNothing);
+    },
+  );
+
+  for (final style in <AppSurfaceStyle>[
+    AppSurfaceStyle.liquid,
+    AppSurfaceStyle.flat,
+  ]) {
+    testWidgets(
+      'popover escape still dismisses after inner AppTextField unfocuses ($style)',
+      (tester) async {
+        await pumpWithProviders(
+          tester,
+          physicalSize: const Size(800, 600),
+          theme: sakuraDesktopThemeData,
+          wrap: (child) => AppSurfaceStyleScope(style: style, child: child),
+          home: Scaffold(
+            body: Center(
+              child: AppGlassPopover(
+                panelKey: const Key('popover-escape-panel'),
+                triggerBuilder: (context, toggle) => TextButton(
+                  key: const Key('popover-escape-trigger'),
+                  onPressed: toggle,
+                  child: const Text('打开弹层'),
+                ),
+                contentBuilder: (context, close) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const <Widget>[
+                    AppTextField(
+                      fieldKey: Key('popover-inner-field'),
+                      hintText: '搜索标签',
+                    ),
+                    SizedBox(height: 12),
+                    Text('非焦点区域', key: Key('popover-non-focusable')),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const Key('popover-escape-trigger')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('popover-escape-panel')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('popover-inner-field')));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('popover-non-focusable')));
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('popover-escape-panel')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'dialog pushed from popover handles first escape and popover handles second ($style)',
+      (tester) async {
+        await pumpWithProviders(
+          tester,
+          physicalSize: const Size(800, 600),
+          theme: sakuraDesktopThemeData,
+          wrap: (child) => AppSurfaceStyleScope(style: style, child: child),
+          home: Scaffold(
+            body: Center(
+              child: AppGlassPopover(
+                panelKey: const Key('popover-dialog-panel'),
+                triggerBuilder: (context, toggle) => TextButton(
+                  key: const Key('popover-dialog-trigger'),
+                  onPressed: toggle,
+                  child: const Text('打开弹层'),
+                ),
+                contentBuilder: (context, close) => TextButton(
+                  key: const Key('popover-open-dialog'),
+                  onPressed: () => showAppDialog<void>(
+                    context: context,
+                    builder: (_) => const AppDesktopDialog(
+                      dialogKey: Key('popover-pushed-dialog'),
+                      width: 280,
+                      child: SizedBox(height: 80, child: Text('对话框内容')),
+                    ),
+                  ),
+                  child: const Text('打开弹窗'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const Key('popover-dialog-trigger')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('popover-dialog-panel')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('popover-open-dialog')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('popover-pushed-dialog')), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('popover-pushed-dialog')), findsNothing);
+        expect(find.byKey(const Key('popover-dialog-panel')), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('popover-dialog-panel')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'non-scrollable popover scrolls instead of overflowing in short viewport ($style)',
+      (tester) async {
+        await pumpWithProviders(
+          tester,
+          physicalSize: const Size(800, 260),
+          theme: sakuraDesktopThemeData,
+          wrap: (child) => AppSurfaceStyleScope(style: style, child: child),
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: AppGlassPopover(
+                  panelKey: const Key('short-viewport-panel'),
+                  scrollable: false,
+                  triggerBuilder: (context, toggle) => TextButton(
+                    key: const Key('short-viewport-trigger'),
+                    onPressed: toggle,
+                    child: const Text('打开弹层'),
+                  ),
+                  contentBuilder: (context, close) => const SizedBox(
+                    key: Key('short-viewport-tall-body'),
+                    height: 300,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: Text('底部内容'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const Key('short-viewport-trigger')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('short-viewport-panel')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        final scrollable = tester.state<ScrollableState>(
+          find.descendant(
+            of: find.byKey(const Key('short-viewport-panel')),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        expect(scrollable.position.maxScrollExtent, greaterThan(0));
+      },
+    );
+  }
 }
 
 Future<void> _pumpMenu(
