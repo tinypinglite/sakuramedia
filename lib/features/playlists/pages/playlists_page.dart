@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -45,9 +43,7 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
   }
 
   void _setHoveredPlaylistId(int? playlistId) {
-    if (_hoveredPlaylistId == playlistId) {
-      return;
-    }
+    if (_hoveredPlaylistId == playlistId) return;
     setState(() => _hoveredPlaylistId = playlistId);
   }
 
@@ -56,12 +52,13 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
     final overview = ref.watch(
       playlistsOverviewProvider(_scope).select(selectPlaylistsOverview),
     );
-    final notifier = ref.read(playlistsOverviewProvider(_scope).notifier);
     final l10n = AppLocalizations.of(context);
+    Future<void> refresh() =>
+        ref.read(playlistsOverviewProvider(_scope).notifier).refresh();
 
     final Widget body;
     if (overview.isLoading) {
-      body = const _DesktopPlaylistsLoadingState();
+      body = _buildLoadingState(context);
     } else if (overview.error case final error?) {
       body = AppErrorState(
         title: l10n.playlistLoadFailed,
@@ -71,11 +68,12 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
           l10n: l10n,
         ),
         retryKey: const Key('playlists-error-retry'),
-        onRetry: notifier.refresh,
+        onRetry: refresh,
       );
     } else {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: context.appSpacing.sm,
         children: [
           AppGlassListHeader(
             leading: AppGlassHeaderText(
@@ -92,32 +90,30 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
               ],
             ),
           ),
-          SizedBox(height: context.appSpacing.sm),
-          Expanded(
-            child: _buildPlaylistsList(context, overview.playlists, notifier),
-          ),
+          Expanded(child: _buildPlaylistsList(context, overview.playlists)),
         ],
       );
     }
 
-    return AppPageRefreshScope(onRefresh: notifier.refresh, child: body);
+    return AppPageRefreshScope(onRefresh: refresh, child: body);
   }
 
   Widget _buildPlaylistsList(
     BuildContext context,
     List<PlaylistDto> playlists,
-    PlaylistsOverview notifier,
   ) {
     final l10n = AppLocalizations.of(context);
     if (playlists.isEmpty) {
       return AppEmptyState(message: l10n.playlistEmpty);
     }
-    final systemPlaylists = playlists
-        .where((playlist) => playlist.isSystem)
-        .toList(growable: false);
-    final customPlaylists = playlists
-        .where((playlist) => !playlist.isSystem)
-        .toList(growable: false);
+    final systemPlaylists = [
+      for (final playlist in playlists)
+        if (playlist.isSystem) playlist,
+    ];
+    final customPlaylists = [
+      for (final playlist in playlists)
+        if (!playlist.isSystem) playlist,
+    ];
     final spacing = context.appSpacing;
 
     return CustomScrollView(
@@ -156,7 +152,9 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
           SliverReorderableList(
             key: const Key('desktop-playlists-reorderable-list'),
             itemCount: customPlaylists.length,
-            onReorderItem: notifier.reorderCustomPlaylists,
+            onReorderItem: (oldIndex, newIndex) => ref
+                .read(playlistsOverviewProvider(_scope).notifier)
+                .reorderCustomPlaylists(oldIndex, newIndex),
             itemBuilder: (context, index) =>
                 _buildCustomItem(context, customPlaylists, index),
           ),
@@ -203,48 +201,38 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
       child: MouseRegion(
         onEnter: (_) => _setHoveredPlaylistId(playlist.id),
         onExit: (_) {
-          if (_hoveredPlaylistId == playlist.id) {
-            _setHoveredPlaylistId(null);
-          }
+          if (_hoveredPlaylistId == playlist.id) _setHoveredPlaylistId(null);
         },
         child: Stack(
           children: [
             _buildBanner(context, playlist),
-            if (customPlaylists.length > 1)
+            if (customPlaylists.length > 1 && isHovered)
               Positioned(
                 right: context.appSpacing.sm,
                 top: 0,
                 bottom: 0,
                 child: Center(
-                  child: IgnorePointer(
-                    ignoring: !isHovered,
-                    child: Visibility(
-                      visible: isHovered,
-                      child: ReorderableDragStartListener(
-                        index: index,
-                        child: MouseRegion(
-                          cursor: SystemMouseCursors.grab,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: context.appColors.surfaceCard.withValues(
-                                alpha: 0.92,
-                              ),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: context.appColors.borderSubtle,
-                              ),
-                            ),
-                            child: Padding(
-                              padding: EdgeInsets.all(context.appSpacing.xs),
-                              child: Icon(
-                                Icons.unfold_more_rounded,
-                                key: Key(
-                                  'playlist-reorder-handle-${playlist.id}',
-                                ),
-                                size: context.appComponentTokens.iconSizeMd,
-                                color: context.appTextPalette.primary,
-                              ),
-                            ),
+                  child: ReorderableDragStartListener(
+                    index: index,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: context.appColors.surfaceCard.withValues(
+                            alpha: 0.92,
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: context.appColors.borderSubtle,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(context.appSpacing.xs),
+                          child: Icon(
+                            Icons.unfold_more_rounded,
+                            key: Key('playlist-reorder-handle-${playlist.id}'),
+                            size: context.appComponentTokens.iconSizeMd,
+                            color: context.appTextPalette.primary,
                           ),
                         ),
                       ),
@@ -258,40 +246,13 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
     );
   }
 
-  Future<void> _openCreateDialog() async {
-    final kind = await showPlaylistTypeChooser(context);
-    if (!mounted || kind == null) {
-      return;
-    }
-    final playlist = kind == PlaylistKind.smart
-        ? await showSmartPlaylistEditor(context)
-        : await showPlaylistEditor(context);
-    if (!mounted || playlist == null) {
-      return;
-    }
-    ref
-        .read(playlistsOverviewProvider(_scope).notifier)
-        .insertPlaylist(playlist);
-    final l10n = AppLocalizations.of(context);
-    showToast(
-      kind == PlaylistKind.smart
-          ? l10n.smartPlaylistCreatedToast
-          : l10n.playlistCreatedToast,
-      tone: AppToastTone.success,
-    );
-  }
-}
-
-class _DesktopPlaylistsLoadingState extends StatelessWidget {
-  const _DesktopPlaylistsLoadingState();
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildLoadingState(BuildContext context) {
     final spacing = context.appSpacing;
     return AppSkeletonizer(
       enabled: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: spacing.sm,
         children: [
           Align(
             alignment: Alignment.centerRight,
@@ -301,7 +262,6 @@ class _DesktopPlaylistsLoadingState extends StatelessWidget {
               radius: context.appRadius.smBorder,
             ),
           ),
-          SizedBox(height: spacing.sm),
           Expanded(
             child: ListView.separated(
               key: const Key('playlists-page-loading'),
@@ -315,6 +275,25 @@ class _DesktopPlaylistsLoadingState extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _openCreateDialog() async {
+    final kind = await showPlaylistTypeChooser(context);
+    if (!mounted || kind == null) return;
+    final playlist = kind == PlaylistKind.smart
+        ? await showSmartPlaylistEditor(context)
+        : await showPlaylistEditor(context);
+    if (!mounted || playlist == null) return;
+    ref
+        .read(playlistsOverviewProvider(_scope).notifier)
+        .insertPlaylist(playlist);
+    final l10n = AppLocalizations.of(context);
+    showToast(
+      kind == PlaylistKind.smart
+          ? l10n.smartPlaylistCreatedToast
+          : l10n.playlistCreatedToast,
+      tone: AppToastTone.success,
     );
   }
 }

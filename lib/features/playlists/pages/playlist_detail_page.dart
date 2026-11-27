@@ -1,15 +1,18 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
+import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
-import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_detail_provider.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
@@ -21,9 +24,8 @@ import 'package:sakuramedia/features/playlists/widgets/smart_playlist_editor.dar
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
-import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
-import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -48,10 +50,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
-import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class PlaylistDetailContent extends ConsumerStatefulWidget {
@@ -77,9 +75,9 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     with
         MultiSelectStateMixin<PlaylistDetailContent, String>,
         MovieBatchSelectionMixin<PlaylistDetailContent> {
-  late final ScrollController _scrollController;
+  final _scrollController = ScrollController();
   final _listHeaderKey = GlobalKey();
-  final ValueNotifier<bool> _tagSelectionActive = ValueNotifier<bool>(false);
+  final _tagSelectionActive = ValueNotifier<bool>(false);
 
   MovieSummaryScope? _scopeState;
   TagSelectionScope? _tagSelectionScopeState;
@@ -109,21 +107,12 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       ref.read(movieSummaryProvider(_scope).notifier).batchToggleSubscription;
 
   @override
-  List<String> get batchSelectableNumbers =>
-      ref
-          .read(movieSummaryProvider(_scope))
-          .value
-          ?.paged
-          .items
-          .map((movie) => movie.movieNumber)
-          .toList(growable: false) ??
-      const <String>[];
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
+  List<String> get batchSelectableNumbers => [
+    for (final movie
+        in ref.read(movieSummaryProvider(_scope)).value?.paged.items ??
+            const <MovieListItemDto>[])
+      movie.movieNumber,
+  ];
 
   @override
   void dispose() {
@@ -139,9 +128,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
   }
 
   void _ensureScopes(PlaylistDto playlist) {
-    if (_scopeState != null) {
-      return;
-    }
+    if (_scopeState != null) return;
     final smartFilter = playlist.smartFilter;
     _syncSavedFilter(smartFilter);
     _scopeState = MovieSummaryScope.playlist(
@@ -161,9 +148,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
   @override
   Widget build(BuildContext context) {
     final body = _buildBody(context);
-    if (!widget.mobile) {
-      return body;
-    }
+    if (!widget.mobile) return body;
     return ColoredBox(
       key: const Key('mobile-playlist-detail-page'),
       color: Colors.transparent,
@@ -186,9 +171,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         onRetry: _retryInitialLoad,
       );
     }
-    if (playlist == null) {
-      return const SizedBox.shrink();
-    }
+    if (playlist == null) return const SizedBox.shrink();
     _ensureScopes(playlist);
 
     final view = ref.watch(
@@ -205,9 +188,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     );
     final tagSelection = ref.watch(tagSelectionProvider(_tagSelectionScope));
     ref.listen(tagSelectionProvider(_tagSelectionScope), (previous, next) {
-      if (previous == null) {
-        return;
-      }
+      if (previous == null) return;
       if (listEquals(previous.selectedTagIds, next.selectedTagIds) &&
           previous.matchMode == next.matchMode) {
         return;
@@ -218,54 +199,10 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
 
     final l10n = AppLocalizations.of(context);
     final hoverActions = movieCardHoverFeatureActions(context);
-    final canManage = playlist.isMutable || playlist.isDeletable;
-    final slivers = <Widget>[
+    final slivers = [
       AppPinnedSliverSection(
         headerKey: _listHeaderKey,
-        before: <Widget>[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: context.appSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Stack(
-                    children: [
-                      PlaylistBannerCard(
-                        key: Key('playlist-banner-card-${playlist.id}'),
-                        title: playlist.name,
-                        coverImageUrl:
-                            view.items.firstOrNull?.coverImage?.origin,
-                        badgeLabel: playlist.isSmart
-                            ? l10n.playlistSmartBadge
-                            : null,
-                      ),
-                      if (canManage)
-                        Positioned(
-                          top: context.appSpacing.sm,
-                          right: context.appSpacing.sm,
-                          child: _PlaylistDetailMoreButton(
-                            onTap: (position) =>
-                                unawaited(_openActionMenu(playlist, position)),
-                          ),
-                        ),
-                    ],
-                  ),
-                  if (playlist.isSmart && playlist.smartFilter != null) ...[
-                    SizedBox(height: context.appSpacing.sm),
-                    _PlaylistSavedConditions(
-                      summary: smartPlaylistFilterSummary(
-                        playlist.smartFilter!,
-                        l10n,
-                      ),
-                      onEdit: () => unawaited(_editPlaylist(playlist)),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
+        before: [_buildBannerSliver(context, playlist, view, l10n)],
         header: selectionMode
             ? (_isMobile
                   ? buildMobileBatchSelectionHeader()
@@ -274,7 +211,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         headerBottomSpacing: _isMobile
             ? context.appSpacing.md
             : context.appSpacing.lg,
-        after: <Widget>[
+        after: [
           if (!view.filterUpdate.hasFailed || view.items.isNotEmpty)
             AppSkeletonizer.sliver(
               enabled: view.isInitialLoading,
@@ -319,9 +256,8 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                 _scope,
               ).select((s) => pagedLoadMoreFooterSnapshot(s.value?.paged)),
             ),
-            onLoadMore: (ref) => unawaited(
-              ref.read(movieSummaryProvider(_scope).notifier).loadMore(),
-            ),
+            onLoadMore: (ref) =>
+                ref.read(movieSummaryProvider(_scope).notifier).loadMore(),
           ),
         ],
       ),
@@ -362,12 +298,92 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       onRefresh: _handleRefresh,
       child: _isMobile
           ? Column(
-              children: <Widget>[
+              children: [
                 Expanded(child: overlay),
                 if (selectionMode) buildMobileBatchSelectionBottomBar(),
               ],
             )
           : overlay,
+    );
+  }
+
+  Widget _buildBannerSliver(
+    BuildContext context,
+    PlaylistDto playlist,
+    PagedViewSnapshot<MovieListItemDto> view,
+    AppLocalizations l10n,
+  ) {
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: spacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: spacing.sm,
+          children: [
+            Stack(
+              children: [
+                PlaylistBannerCard(
+                  key: Key('playlist-banner-card-${playlist.id}'),
+                  title: playlist.name,
+                  coverImageUrl: view.items.firstOrNull?.coverImage?.origin,
+                  badgeLabel: playlist.isSmart ? l10n.playlistSmartBadge : null,
+                ),
+                if (playlist.isMutable || playlist.isDeletable)
+                  Positioned(
+                    top: spacing.sm,
+                    right: spacing.sm,
+                    child: Builder(
+                      builder: (buttonContext) => AppIconButton(
+                        key: const Key('playlist-detail-more-actions-button'),
+                        size: AppIconButtonSize.mini,
+                        tooltip: l10n.playlistActionsTooltip,
+                        semanticLabel: l10n.playlistActionsTooltip,
+                        borderRadius: context.appRadius.pillBorder,
+                        backgroundColor: colors.mediaOverlayStrong,
+                        borderColor: colors.mediaOverlayBorder,
+                        iconColor: context.appTextPalette.onMedia,
+                        icon: const Icon(Icons.more_horiz_rounded),
+                        onPressed: () {
+                          final box =
+                              buttonContext.findRenderObject()! as RenderBox;
+                          _openActionMenu(
+                            playlist,
+                            box.localToGlobal(
+                              Offset(box.size.width, box.size.height),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (playlist.isSmart && playlist.smartFilter != null)
+              Row(
+                key: const Key('playlist-detail-saved-conditions'),
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${l10n.playlistSavedConditions} · '
+                      '${smartPlaylistFilterSummary(playlist.smartFilter!, l10n)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.captionMuted,
+                    ),
+                  ),
+                  AppTextButton(
+                    key: const Key('playlist-detail-edit-smart-conditions'),
+                    label: l10n.playlistEditSmartConditions,
+                    size: AppTextButtonSize.xSmall,
+                    onPressed: () => _editPlaylist(playlist),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -387,9 +403,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
 
   void _retryInitialLoad() {
     ref.invalidate(playlistDetailProvider(widget.playlistId));
-    if (_scopeState != null) {
-      ref.invalidate(movieSummaryProvider(_scope));
-    }
+    if (_scopeState != null) ref.invalidate(movieSummaryProvider(_scope));
   }
 
   void _openMovieDetail(BuildContext context, MovieListItemDto movie) {
@@ -414,9 +428,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
           : AppMenuPresentation.popup,
       position: position,
     );
-    if (!mounted || action == null) {
-      return;
-    }
+    if (!mounted || action == null) return;
     switch (action) {
       case PlaylistDetailActionType.edit:
         await _editPlaylist(playlist);
@@ -435,28 +447,14 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                 ? CollectionEditorPresentation.drawer
                 : CollectionEditorPresentation.dialog,
           );
-    if (!mounted || updated == null) {
-      return;
-    }
+    if (!mounted || updated == null) return;
     ref
         .read(playlistDetailProvider(widget.playlistId).notifier)
         .applyUpdated(updated);
     ref.read(playlistMutationEventsProvider.notifier).reportUpdated(updated);
     if (playlist.isSmart) {
       _syncSavedFilter(updated.smartFilter);
-      _tagSelectionActive.value = false;
-      final future = ref
-          .read(movieSummaryProvider(_scope).notifier)
-          .applyPlaylistViewFilter(
-            _savedFilterState,
-            tagIds: _savedTagIds,
-            tagMatch: _savedTagMatch,
-            refreshIfUnchanged: true,
-          );
-      ref
-          .read(tagSelectionProvider(_tagSelectionScope).notifier)
-          .replaceSelection(_savedTagIds, matchMode: _savedTagMatch);
-      unawaited(future);
+      _syncViewToSavedFilter(_savedFilterState, refreshIfUnchanged: true);
     }
   }
 
@@ -474,9 +472,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       onConfirm: () =>
           ref.read(playlistsApiProvider).deletePlaylist(playlist.id),
     );
-    if (!confirmed || !mounted) {
-      return;
-    }
+    if (!confirmed || !mounted) return;
     ref
         .read(playlistMutationEventsProvider.notifier)
         .reportDeleted(playlist.id);
@@ -508,9 +504,8 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     final defaultSortLabel = playlist.isSmart && savedSortLabel != null
         ? l10n.playlistSortSaved(savedSortLabel)
         : l10n.playlistSortDefault;
-    void retryFilter() => unawaited(
-      ref.read(movieSummaryProvider(_scope).notifier).retryFilter(),
-    );
+    void retryFilter() =>
+        ref.read(movieSummaryProvider(_scope).notifier).retryFilter();
 
     if (_isMobile) {
       return AppMobileListHeader(
@@ -518,12 +513,12 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
           key: const Key('playlist-detail-total'),
           countLabel: countLabel,
         ),
-        actions: <Widget>[
+        actions: [
           AppGlassFilterIconButton(
             key: const Key('playlist-detail-filter-trigger'),
             summary: filterLabel,
             isActive: hasTempChanges,
-            onPressed: () => unawaited(_openFilterDrawer()),
+            onPressed: _openFilterDrawer,
           ),
           _buildSortMenuButton(
             context,
@@ -553,7 +548,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         triggerKey: const Key('playlist-detail-filter-trigger'),
         label: filterLabel,
         tooltip: l10n.baseFilterTooltip,
-        info: <Widget>[
+        info: [
           AppGlassHeaderText(
             key: const Key('playlist-detail-total'),
             label: countLabel,
@@ -566,7 +561,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         ),
       ),
       trailing: AppGlassHeaderGroup(
-        children: <Widget>[
+        children: [
           _buildSortMenuButton(
             context,
             filterState: filter,
@@ -630,51 +625,56 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     );
   }
 
-  void _applyFilter(PlaylistFilterState nextState) {
-    if (nextState.matches(_filterState)) {
-      return;
-    }
-    if (selectionMode) {
-      exitSelection();
-    }
+  void _prepareFilterChange() {
+    if (selectionMode) exitSelection();
     AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
-    unawaited(
-      ref
-          .read(movieSummaryProvider(_scope).notifier)
-          .applyPlaylistFilter(nextState),
-    );
   }
 
-  void _resetFilters() {
-    final current = _filterState;
-    final restored = _savedFilterState.copyWith(
-      sortField: current.sortField,
-      sortDirection: current.sortDirection,
-    );
+  void _syncViewToSavedFilter(
+    PlaylistFilterState filterState, {
+    bool refreshIfUnchanged = false,
+  }) {
     _tagSelectionActive.value = false;
-    final future = ref
+    ref
         .read(movieSummaryProvider(_scope).notifier)
         .applyPlaylistViewFilter(
-          restored,
+          filterState,
           tagIds: _savedTagIds,
           tagMatch: _savedTagMatch,
+          refreshIfUnchanged: refreshIfUnchanged,
         );
     ref
         .read(tagSelectionProvider(_tagSelectionScope).notifier)
         .replaceSelection(_savedTagIds, matchMode: _savedTagMatch);
-    unawaited(future);
+  }
+
+  void _applyFilter(PlaylistFilterState nextState) {
+    if (nextState.matches(_filterState)) return;
+    _prepareFilterChange();
+    ref
+        .read(movieSummaryProvider(_scope).notifier)
+        .applyPlaylistFilter(nextState);
+  }
+
+  void _resetFilters() {
+    final current = _filterState;
+    _syncViewToSavedFilter(
+      _savedFilterState.copyWith(
+        sortField: current.sortField,
+        sortDirection: current.sortDirection,
+      ),
+    );
   }
 
   Future<void> _openFilterDrawer() {
     final current = _filterState;
-    final restored = _savedFilterState.copyWith(
-      sortField: current.sortField,
-      sortDirection: current.sortDirection,
-    );
     return showMobilePlaylistFilterDrawer(
       context,
       current: current,
-      initial: restored,
+      initial: _savedFilterState.copyWith(
+        sortField: current.sortField,
+        sortDirection: current.sortDirection,
+      ),
       onChanged: _applyFilter,
       tagSection: TagFilterSection(scope: _tagSelectionScope),
       extraActive: _tagSelectionActive,
@@ -702,16 +702,11 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     AppLocalizations l10n,
   ) {
     final filterLabel = filter.triggerLabel(l10n);
-    if (tagSelection.selectedTagIds.isEmpty) {
-      return filterLabel;
-    }
+    if (tagSelection.selectedTagIds.isEmpty) return filterLabel;
     final tagLabel = l10n.moviePageTagFilterCount(
       tagSelection.selectedTagIds.length,
     );
-    if (!filter.hasActiveFilters) {
-      return tagLabel;
-    }
-    return '$filterLabel · $tagLabel';
+    return filter.hasActiveFilters ? '$filterLabel · $tagLabel' : tagLabel;
   }
 
   void _applyTagSelection(TagSelectionState selection) {
@@ -721,20 +716,15 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         current.tagMatch == selection.matchMode) {
       return;
     }
-    if (selectionMode) {
-      exitSelection();
-    }
-    AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
+    _prepareFilterChange();
     final notifier = ref.read(movieSummaryProvider(_scope).notifier);
     if (selection.hasSelection) {
-      unawaited(
-        notifier.applyTagFilter(
-          tagIds: selection.selectedTagIds,
-          tagMatch: selection.matchMode,
-        ),
+      notifier.applyTagFilter(
+        tagIds: selection.selectedTagIds,
+        tagMatch: selection.matchMode,
       );
     } else {
-      unawaited(notifier.clearTagFilter());
+      notifier.clearTagFilter();
     }
   }
 
@@ -742,41 +732,8 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     final result = await ref
         .read(movieSummaryProvider(_scope).notifier)
         .toggleSubscription(movieNumber);
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     showMovieSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
-  }
-}
-
-class _PlaylistSavedConditions extends StatelessWidget {
-  const _PlaylistSavedConditions({required this.summary, required this.onEdit});
-
-  final String summary;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Row(
-      key: const Key('playlist-detail-saved-conditions'),
-      children: [
-        Expanded(
-          child: Text(
-            '${l10n.playlistSavedConditions} · $summary',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.appText.captionMuted,
-          ),
-        ),
-        AppTextButton(
-          key: const Key('playlist-detail-edit-smart-conditions'),
-          label: l10n.playlistEditSmartConditions,
-          size: AppTextButtonSize.xSmall,
-          onPressed: onEdit,
-        ),
-      ],
-    );
   }
 }
 
@@ -785,7 +742,6 @@ class PlaylistDetailLoadingContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
     return AppSkeletonizer(
       enabled: true,
       child: CustomScrollView(
@@ -799,7 +755,7 @@ class PlaylistDetailLoadingContent extends StatelessWidget {
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.only(bottom: spacing.sm),
+              padding: EdgeInsets.only(bottom: context.appSpacing.sm),
               child: Row(
                 children: [
                   const AppSkeletonBlock(width: 96, height: 14),
@@ -819,35 +775,6 @@ class PlaylistDetailLoadingContent extends StatelessWidget {
           ),
           ...bottomSafeAreaSliver(context),
         ],
-      ),
-    );
-  }
-}
-
-class _PlaylistDetailMoreButton extends StatelessWidget {
-  const _PlaylistDetailMoreButton({required this.onTap});
-
-  final ValueChanged<Offset> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final tooltip = AppLocalizations.of(context).playlistActionsTooltip;
-    return Builder(
-      builder: (buttonContext) => AppIconButton(
-        key: const Key('playlist-detail-more-actions-button'),
-        size: AppIconButtonSize.mini,
-        tooltip: tooltip,
-        semanticLabel: tooltip,
-        borderRadius: context.appRadius.pillBorder,
-        backgroundColor: colors.mediaOverlayStrong,
-        borderColor: colors.mediaOverlayBorder,
-        iconColor: context.appTextPalette.onMedia,
-        icon: const Icon(Icons.more_horiz_rounded),
-        onPressed: () {
-          final box = buttonContext.findRenderObject()! as RenderBox;
-          onTap(box.localToGlobal(Offset(box.size.width, box.size.height)));
-        },
       ),
     );
   }

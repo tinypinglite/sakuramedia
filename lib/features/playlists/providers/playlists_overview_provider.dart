@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -18,13 +16,12 @@ final playlistTargetsProvider = FutureProvider.autoDispose<List<PlaylistDto>>((
   ref,
 ) async {
   final playlists = await ref.watch(playlistsApiProvider).getPlaylists();
-  return playlists
-      .where(
-        (playlist) =>
-            playlist.kind == PlaylistKind.custom ||
-            playlist.kind == PlaylistKind.favorites,
-      )
-      .toList(growable: false);
+  return [
+    for (final playlist in playlists)
+      if (playlist.kind == PlaylistKind.custom ||
+          playlist.kind == PlaylistKind.favorites)
+        playlist,
+  ];
 });
 
 /// [playlistsOverviewProvider] 的 family 参数：定位「哪一份播放列表概览」。
@@ -78,12 +75,10 @@ class PlaylistsOverviewState {
   PlaylistsOverviewState copyWith({
     List<PlaylistDto>? playlists,
     Map<int, String?>? coverUrls,
-  }) {
-    return PlaylistsOverviewState(
-      playlists: playlists ?? this.playlists,
-      coverUrls: coverUrls ?? this.coverUrls,
-    );
-  }
+  }) => PlaylistsOverviewState(
+    playlists: playlists ?? this.playlists,
+    coverUrls: coverUrls ?? this.coverUrls,
+  );
 }
 
 /// 播放列表概览：加载全量列表 + 后台逐个填首图，支持拖排序与跨页变更同步。
@@ -120,8 +115,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
     final playlists = _mergePendingCreatedPlaylists(
       await _loadAndApplyPlaylists(),
     );
-    final coverFetchGeneration = ++_coverFetchGeneration;
-    unawaited(_startCoverUrlFetches(playlists, coverFetchGeneration));
+    _startCoverUrlFetches(playlists, ++_coverFetchGeneration);
     return PlaylistsOverviewState(
       playlists: playlists,
       coverUrls: _coverUrlsForPlaylists(playlists, const <int, String?>{}),
@@ -134,66 +128,43 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
       await _loadAndApplyPlaylists(),
     );
     if (!ref.mounted) return;
-    final current = state.value;
-    final coverFetchGeneration = ++_coverFetchGeneration;
+    final generation = ++_coverFetchGeneration;
     state = AsyncData(
       PlaylistsOverviewState(
         playlists: playlists,
         coverUrls: _coverUrlsForPlaylists(
           playlists,
-          current?.coverUrls ?? const <int, String?>{},
+          state.value?.coverUrls ?? const <int, String?>{},
         ),
       ),
     );
-    unawaited(_startCoverUrlFetches(playlists, coverFetchGeneration));
+    _startCoverUrlFetches(playlists, generation);
   }
 
-  /// 拖排序：本地立即改 + fire-and-forget 保存新顺序。
+  /// 拖排序：本地立即改 + 异步保存新顺序。
   void reorderPlaylists(int oldIndex, int newIndex) {
     final current = state.value;
-    if (current == null ||
-        oldIndex < 0 ||
-        oldIndex >= current.playlists.length ||
-        newIndex < 0 ||
-        newIndex >= current.playlists.length ||
-        newIndex == oldIndex) {
-      return;
-    }
-
-    final updated = List<PlaylistDto>.from(current.playlists);
-    final moved = updated.removeAt(oldIndex);
-    updated.insert(newIndex, moved);
-    state = AsyncData(current.copyWith(playlists: updated));
-    unawaited(_savePlaylistOrder(updated));
+    if (current == null) return;
+    final updated = _moveItem(current.playlists, oldIndex, newIndex);
+    if (updated != null) _updatePlaylists(updated);
   }
 
   /// 只重排用户列表，系统列表保持原槽位。
   void reorderCustomPlaylists(int oldIndex, int newIndex) {
     final current = state.value;
     if (current == null) return;
-    final custom = current.playlists
-        .where((playlist) => !playlist.isSystem)
-        .toList(growable: false);
-    if (oldIndex < 0 ||
-        oldIndex >= custom.length ||
-        newIndex < 0 ||
-        newIndex >= custom.length ||
-        newIndex == oldIndex) {
-      return;
-    }
-
-    final reordered = List<PlaylistDto>.from(custom);
-    final moved = reordered.removeAt(oldIndex);
-    reordered.insert(newIndex, moved);
+    final custom = [
+      for (final playlist in current.playlists)
+        if (!playlist.isSystem) playlist,
+    ];
+    final reordered = _moveItem(custom, oldIndex, newIndex);
+    if (reordered == null) return;
 
     var customIndex = 0;
-    final updated = current.playlists
-        .map(
-          (playlist) => playlist.isSystem ? playlist : reordered[customIndex++],
-        )
-        .toList(growable: false);
-    state = AsyncData(current.copyWith(playlists: updated));
-    unawaited(_savePlaylistOrder(updated));
+    _updatePlaylists([
+      for (final playlist in current.playlists)
+        playlist.isSystem ? playlist : reordered[customIndex++],
+    ]);
   }
 
   /// 通过 API 创建新播放列表并前置插入到本地列表。
@@ -204,80 +175,78 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
     final playlist = await ref
         .read(playlistsApiProvider)
         .createPlaylist(name: name, description: description);
-    if (ref.mounted) {
-      insertPlaylist(playlist);
-    }
+    if (ref.mounted) insertPlaylist(playlist);
     return playlist;
   }
 
-  /// 已由外部创建：前置插入本地列表 + fire-and-forget 保存新顺序。
+  /// 已由外部创建：前置插入本地列表 + 异步保存新顺序。
   void insertPlaylist(PlaylistDto playlist) {
     final current = state.value;
     if (current == null) {
-      _pendingCreatedPlaylists.removeWhere((item) => item.id == playlist.id);
-      _pendingCreatedPlaylists.add(playlist);
+      _pendingCreatedPlaylists
+        ..removeWhere((item) => item.id == playlist.id)
+        ..add(playlist);
       return;
     }
-    final playlists = <PlaylistDto>[playlist, ...current.playlists];
-    final coverUrls = <int, String?>{...current.coverUrls, playlist.id: null};
-    state = AsyncData(
-      current.copyWith(playlists: playlists, coverUrls: coverUrls),
+    _updatePlaylists(
+      [playlist, ...current.playlists],
+      coverUrls: {...current.coverUrls, playlist.id: null},
     );
-    unawaited(_savePlaylistOrder(playlists));
-  }
-
-  List<PlaylistDto> _mergePendingCreatedPlaylists(List<PlaylistDto> playlists) {
-    if (_pendingCreatedPlaylists.isEmpty) {
-      return playlists;
-    }
-    final existingIds = playlists.map((item) => item.id).toSet();
-    final pending = _pendingCreatedPlaylists
-        .where((item) => !existingIds.contains(item.id))
-        .toList(growable: false);
-    _pendingCreatedPlaylists.clear();
-    final merged = <PlaylistDto>[...pending, ...playlists];
-    if (pending.isNotEmpty) {
-      unawaited(_savePlaylistOrder(merged));
-    }
-    return merged;
   }
 
   void replacePlaylist(PlaylistDto playlist) {
     final pendingIndex = _pendingCreatedPlaylists.indexWhere(
       (item) => item.id == playlist.id,
     );
-    if (pendingIndex >= 0) {
-      _pendingCreatedPlaylists[pendingIndex] = playlist;
-    }
+    if (pendingIndex >= 0) _pendingCreatedPlaylists[pendingIndex] = playlist;
     final current = state.value;
     if (current == null) return;
-    final updated = List<PlaylistDto>.from(current.playlists);
+    final updated = List.of(current.playlists);
     final index = updated.indexWhere((item) => item.id == playlist.id);
     if (index >= 0) {
       updated[index] = playlist;
     } else {
       updated.insert(0, playlist);
     }
-    final coverUrls = _coverUrlsForPlaylists(updated, current.coverUrls);
-    state = AsyncData(
-      current.copyWith(playlists: updated, coverUrls: coverUrls),
+    _updatePlaylists(
+      updated,
+      coverUrls: _coverUrlsForPlaylists(updated, current.coverUrls),
     );
-    unawaited(_savePlaylistOrder(updated));
   }
 
   void removePlaylist(int playlistId) {
     _pendingCreatedPlaylists.removeWhere((item) => item.id == playlistId);
     final current = state.value;
     if (current == null) return;
-    final playlists = current.playlists
-        .where((playlist) => playlist.id != playlistId)
-        .toList(growable: false);
-    final coverUrls = Map<int, String?>.from(current.coverUrls)
-      ..remove(playlistId);
+    _updatePlaylists([
+      for (final playlist in current.playlists)
+        if (playlist.id != playlistId) playlist,
+    ], coverUrls: Map.of(current.coverUrls)..remove(playlistId));
+  }
+
+  void _updatePlaylists(
+    List<PlaylistDto> playlists, {
+    Map<int, String?>? coverUrls,
+  }) {
+    final current = state.value;
+    if (current == null) return;
     state = AsyncData(
       current.copyWith(playlists: playlists, coverUrls: coverUrls),
     );
-    unawaited(_savePlaylistOrder(playlists));
+    _savePlaylistOrder(playlists);
+  }
+
+  List<PlaylistDto> _mergePendingCreatedPlaylists(List<PlaylistDto> playlists) {
+    if (_pendingCreatedPlaylists.isEmpty) return playlists;
+    final existingIds = {for (final item in playlists) item.id};
+    final pending = [
+      for (final item in _pendingCreatedPlaylists)
+        if (!existingIds.contains(item.id)) item,
+    ];
+    _pendingCreatedPlaylists.clear();
+    final merged = [...pending, ...playlists];
+    if (pending.isNotEmpty) _savePlaylistOrder(merged);
+    return merged;
   }
 
   Future<List<PlaylistDto>> _loadAndApplyPlaylists() async {
@@ -289,36 +258,24 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
     List<PlaylistDto> playlists,
   ) async {
     final scopeKey = _normalizedScopeKey;
-    if (scopeKey == null) {
-      return playlists;
-    }
+    if (scopeKey == null) return playlists;
     final store = ref.read(playlistOrderStoreProvider);
     try {
       final storedOrder = await store.readPlaylistOrder(scopeKey: scopeKey);
-      if (storedOrder.isEmpty) {
-        return playlists;
-      }
-      final byId = <int, PlaylistDto>{
-        for (final playlist in playlists) playlist.id: playlist,
-      };
+      if (storedOrder.isEmpty) return playlists;
+      final byId = {for (final playlist in playlists) playlist.id: playlist};
       final ordered = <PlaylistDto>[];
       final seen = <int>{};
 
       for (final id in storedOrder) {
         final playlist = byId[id];
-        if (playlist != null && seen.add(id)) {
-          ordered.add(playlist);
-        }
+        if (playlist != null && seen.add(id)) ordered.add(playlist);
       }
       for (final playlist in playlists) {
-        if (seen.add(playlist.id)) {
-          ordered.add(playlist);
-        }
+        if (seen.add(playlist.id)) ordered.add(playlist);
       }
 
-      final normalizedOrder = ordered
-          .map((playlist) => playlist.id)
-          .toList(growable: false);
+      final normalizedOrder = [for (final p in ordered) p.id];
       if (!listEquals(storedOrder, normalizedOrder)) {
         await store.savePlaylistOrder(
           scopeKey: scopeKey,
@@ -327,6 +284,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
       }
       return ordered;
     } catch (_) {
+      // 顺序读取失败时退回服务端默认顺序，不阻塞列表展示。
       return playlists;
     }
   }
@@ -339,7 +297,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
           .read(playlistOrderStoreProvider)
           .savePlaylistOrder(
             scopeKey: scopeKey,
-            playlistIds: playlists.map((playlist) => playlist.id).toList(),
+            playlistIds: [for (final playlist in playlists) playlist.id],
           );
     } catch (_) {
       // 忽略持久化失败，本地交互保持可用。
@@ -354,7 +312,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
   Map<int, String?> _coverUrlsForPlaylists(
     List<PlaylistDto> playlists,
     Map<int, String?> previousCoverUrls,
-  ) => <int, String?>{
+  ) => {
     for (final playlist in playlists)
       playlist.id: playlist.movieCount > 0
           ? previousCoverUrls[playlist.id]
@@ -377,21 +335,33 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
         );
         url = page.items.firstOrNull?.coverImage?.origin;
       } catch (_) {
+        // 单条封面拉取失败保留旧图，不阻断其余列表。
         continue;
       }
       if (!ref.mounted || generation != _coverFetchGeneration) return;
       final current = state.value;
       if (current == null) return;
       final isStillNonEmpty = current.playlists.any(
-        (currentPlaylist) =>
-            currentPlaylist.id == playlist.id && currentPlaylist.movieCount > 0,
+        (p) => p.id == playlist.id && p.movieCount > 0,
       );
       if (!isStillNonEmpty) continue;
       state = AsyncData(
-        current.copyWith(
-          coverUrls: <int, String?>{...current.coverUrls, playlist.id: url},
-        ),
+        current.copyWith(coverUrls: {...current.coverUrls, playlist.id: url}),
       );
     }
   }
+}
+
+List<T>? _moveItem<T>(List<T> items, int oldIndex, int newIndex) {
+  if (oldIndex < 0 ||
+      oldIndex >= items.length ||
+      newIndex < 0 ||
+      newIndex >= items.length ||
+      newIndex == oldIndex) {
+    return null;
+  }
+  final updated = List.of(items);
+  final moved = updated.removeAt(oldIndex);
+  updated.insert(newIndex, moved);
+  return updated;
 }

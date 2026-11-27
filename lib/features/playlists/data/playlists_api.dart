@@ -13,7 +13,7 @@ class PlaylistsApi {
       '/playlists',
       queryParameters: <String, dynamic>{'include_system': includeSystem},
     );
-    return response.map(PlaylistDto.fromJson).toList(growable: false);
+    return response.map(PlaylistDto.fromJson).toList();
   }
 
   Future<PlaylistDto> createPlaylist({

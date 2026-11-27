@@ -63,10 +63,5 @@ final systemPlaylistProvider = FutureProvider.autoDispose
       final playlists = await ref
           .watch(playlistsApiProvider)
           .getPlaylists(includeSystem: true);
-      for (final playlist in playlists) {
-        if (playlist.kind == kind) {
-          return playlist;
-        }
-      }
-      return null;
+      return playlists.where((playlist) => playlist.kind == kind).firstOrNull;
     });

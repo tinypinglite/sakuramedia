@@ -1,17 +1,19 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
+import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_actor_picker_sheet.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 import 'package:sakuramedia/features/playlists/widgets/smart_playlist_draft.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
@@ -22,10 +24,6 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
-import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
-import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
-import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 
 export 'package:sakuramedia/features/playlists/widgets/smart_playlist_draft.dart';
 
@@ -60,7 +58,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   late final TagSelectionScope _tagSelectionScope;
 
   late SmartPlaylistDraft _draft;
-  final Map<int, ActorListItemDto> _actorById = <int, ActorListItemDto>{};
+  final Map<int, ActorListItemDto> _actorById = {};
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -83,7 +81,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       initialMatchMode: TagMatchModeX.fromApiValue(smart?.tagMatch ?? 'or'),
     );
     if (_draft.actorIds.isNotEmpty) {
-      unawaited(_loadActors(_draft.actorIds));
+      _loadActors(_draft.actorIds);
     }
   }
 
@@ -94,15 +92,15 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     super.dispose();
   }
 
+  void _updateDraft(SmartPlaylistDraft next) => setState(() => _draft = next);
+
   Future<void> _loadActors(List<int> actorIds) async {
     try {
       final api = ref.read(actorsApiProvider);
       final details = await Future.wait(
         actorIds.map((actorId) => api.getActorDetail(actorId: actorId)),
       );
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() {
         for (final detail in details) {
           _actorById[detail.summary.id] = detail.summary;
@@ -119,15 +117,11 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       actorsApi: ref.read(actorsApiProvider),
       existingActorIds: _draft.actorIds.toSet(),
     );
-    if (!mounted || picked == null || picked.isEmpty) {
-      return;
-    }
-    final nextIds = <int>[..._draft.actorIds];
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final nextIds = [..._draft.actorIds];
     setState(() {
       for (final actor in picked) {
-        if (!nextIds.contains(actor.id)) {
-          nextIds.add(actor.id);
-        }
+        if (!nextIds.contains(actor.id)) nextIds.add(actor.id);
         _actorById[actor.id] = actor;
       }
       _draft = _draft.copyWith(actorIds: nextIds);
@@ -138,35 +132,35 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     setState(() {
       _actorById.remove(actorId);
       _draft = _draft.copyWith(
-        actorIds: _draft.actorIds
-            .where((value) => value != actorId)
-            .toList(growable: false),
+        actorIds: [
+          for (final id in _draft.actorIds)
+            if (id != actorId) id,
+        ],
       );
     });
   }
 
   Set<T> _toggledSet<T>(Set<T> source, T value) {
     final next = Set<T>.of(source);
-    if (!next.remove(value)) {
-      next.add(value);
-    }
+    if (!next.remove(value)) next.add(value);
     return next;
   }
 
   void _toggleStatus(MovieStatusFilter status) {
     final next = _toggledSet(_draft.statuses, status);
-    var draft = _draft.copyWith(statuses: next);
-    if (!next.contains(MovieStatusFilter.playable)) {
-      // 分辨率只在「可播放」下生效，取消可播放时同步清空，避免留下隐形条件。
-      draft = draft.copyWith(resolutions: const <PlaylistResolutionFilter>{});
-    }
-    setState(() => _draft = draft);
+    // 分辨率只在「可播放」下生效，取消可播放时同步清空，避免留下隐形条件。
+    _updateDraft(
+      _draft.copyWith(
+        statuses: next,
+        resolutions: next.contains(MovieStatusFilter.playable)
+            ? null
+            : const <PlaylistResolutionFilter>{},
+      ),
+    );
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
+    if (_isSubmitting || !(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _isSubmitting = true;
       _errorMessage = null;
@@ -204,14 +198,10 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               kind: PlaylistKind.smart,
               smartFilter: filter,
             );
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       Navigator.of(context).pop(result);
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       setState(() {
         _isSubmitting = false;
@@ -246,27 +236,97 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: spacing.lg,
       children: [
-        if (_errorMessage != null) ...[
+        if (_errorMessage != null)
           Text(
             _errorMessage!,
             key: const Key('smart-playlist-editor-error'),
             style: context.appText.captionError,
           ),
-          SizedBox(height: spacing.md),
-        ],
         _buildBasicsCard(context, l10n),
-        SizedBox(height: spacing.lg),
         _buildActorsCard(context, l10n),
-        SizedBox(height: spacing.lg),
-        _buildStatusCard(context, l10n),
-        SizedBox(height: spacing.lg),
-        _buildWatchStatusCard(context, l10n),
-        SizedBox(height: spacing.lg),
-        _buildYearsCard(context, l10n),
-        SizedBox(height: spacing.lg),
-        _buildResolutionsCard(context, l10n),
-        SizedBox(height: spacing.lg),
+        _buildMultiChoiceCard<MovieStatusFilter>(
+          context,
+          cardKey: const Key('smart-playlist-status-card'),
+          title: l10n.widgetMovieFilterStatusTitle,
+          keyPrefix: 'smart-playlist-status',
+          options: const [
+            MovieStatusFilter.subscribed,
+            MovieStatusFilter.unsubscribed,
+            MovieStatusFilter.playable,
+          ],
+          selected: _draft.statuses,
+          labelBuilder: (v) => v.labelWith(l10n),
+          optionKeyBuilder: (v) => v.name,
+          onToggle: _toggleStatus,
+          onClear: () => _updateDraft(
+            _draft.copyWith(
+              statuses: const {},
+              resolutions: const <PlaylistResolutionFilter>{},
+            ),
+          ),
+          matchMode: _draft.statusMatch,
+          matchKeyPrefix: 'smart-playlist-status-match',
+          onMatchChanged: (v) => _updateDraft(_draft.copyWith(statusMatch: v)),
+        ),
+        _buildMultiChoiceCard<MovieWatchStatusFilter>(
+          context,
+          cardKey: const Key('smart-playlist-watch-status-card'),
+          title: l10n.movieFilterWatchStatusTitle,
+          keyPrefix: 'smart-playlist-watch-status',
+          options: const [
+            MovieWatchStatusFilter.unwatched,
+            MovieWatchStatusFilter.watching,
+            MovieWatchStatusFilter.watched,
+          ],
+          selected: _draft.watchStatuses,
+          labelBuilder: (v) => v.labelWith(l10n),
+          optionKeyBuilder: (v) => v.name,
+          onToggle: (v) => _updateDraft(
+            _draft.copyWith(
+              watchStatuses: _toggledSet(_draft.watchStatuses, v),
+            ),
+          ),
+          onClear: () => _updateDraft(_draft.copyWith(watchStatuses: const {})),
+          matchMode: _draft.watchMatch,
+          matchKeyPrefix: 'smart-playlist-watch-match',
+          onMatchChanged: (v) => _updateDraft(_draft.copyWith(watchMatch: v)),
+        ),
+        _buildMultiChoiceCard<int>(
+          context,
+          cardKey: const Key('smart-playlist-years-card'),
+          title: l10n.widgetMovieFilterYearTitle,
+          keyPrefix: 'smart-playlist-year',
+          options: [
+            for (final option in buildDefaultMovieFilterYearOptions())
+              option.year,
+          ],
+          selected: _draft.years,
+          labelBuilder: (v) => '$v',
+          onToggle: (v) => _updateDraft(
+            _draft.copyWith(years: _toggledSet(_draft.years, v)),
+          ),
+          onClear: () => _updateDraft(_draft.copyWith(years: const {})),
+        ),
+        _buildMultiChoiceCard<PlaylistResolutionFilter>(
+          context,
+          cardKey: const Key('smart-playlist-resolutions-card'),
+          title: l10n.widgetMovieFilterResolutionTitle,
+          keyPrefix: 'smart-playlist-resolution',
+          options: PlaylistResolutionFilter.values,
+          selected: _draft.resolutions,
+          labelBuilder: (v) => v.label,
+          optionKeyBuilder: (v) => v.name,
+          enabled: _draft.isResolutionEnabled,
+          disabledHint: l10n.smartPlaylistResolutionRequiresPlayable,
+          onToggle: (v) => _updateDraft(
+            _draft.copyWith(resolutions: _toggledSet(_draft.resolutions, v)),
+          ),
+          onClear: () => _updateDraft(
+            _draft.copyWith(resolutions: const <PlaylistResolutionFilter>{}),
+          ),
+        ),
         AppContentCard(
           key: const Key('smart-playlist-tags-card'),
           child: TagFilterSection(
@@ -274,26 +334,19 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             selectionStyle: AppFilterChipSelectionStyle.accent,
           ),
         ),
-        SizedBox(height: spacing.lg),
         AppContentCard(
           key: const Key('smart-playlist-media-tags-card'),
           child: MediaTagFilterSection(
             selectionStyle: AppFilterChipSelectionStyle.accent,
             mediaTagIds: _draft.mediaTagIds,
             mediaTagMatch: _draft.mediaTagMatch,
-            onChanged: (ids, matchMode) => setState(
-              () => _draft = _draft.copyWith(
-                mediaTagIds: ids,
-                mediaTagMatch: matchMode,
-              ),
+            onChanged: (ids, matchMode) => _updateDraft(
+              _draft.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
             ),
           ),
         ),
-        SizedBox(height: spacing.lg),
         _buildRangesCard(context, statsEnabled: statsEnabled),
-        SizedBox(height: spacing.lg),
         _buildTypeCard(context, l10n),
-        SizedBox(height: spacing.lg),
         _buildSortCard(context, l10n, statsEnabled: statsEnabled),
       ],
     );
@@ -307,6 +360,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       headerBottomSpacing: spacing.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: spacing.sm,
         children: [
           AppTextField(
             fieldKey: const Key('smart-playlist-name-field'),
@@ -319,7 +373,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
                 ? l10n.playlistNameRequired
                 : null,
           ),
-          SizedBox(height: spacing.sm),
           AppTextField(
             fieldKey: const Key('smart-playlist-description-field'),
             controller: _descriptionController,
@@ -343,18 +396,18 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         mode: _draft.actorMatch,
         selectedCount: _draft.actorIds.length,
         buttonKeyPrefix: 'smart-playlist-actor-match',
-        onChanged: (value) =>
-            setState(() => _draft = _draft.copyWith(actorMatch: value)),
+        onChanged: (v) => _updateDraft(_draft.copyWith(actorMatch: v)),
       ),
       headerBottomSpacing: spacing.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: spacing.sm,
         children: [
-          if (_draft.actorIds.isNotEmpty) ...[
+          if (_draft.actorIds.isNotEmpty)
             Wrap(
               spacing: spacing.xs,
               runSpacing: spacing.xs,
-              children: <Widget>[
+              children: [
                 for (final actorId in _draft.actorIds)
                   if (_actorById[actorId] case final actor?)
                     AppInteractiveSurface(
@@ -375,8 +428,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
                     ),
               ],
             ),
-            SizedBox(height: spacing.sm),
-          ],
           AppTextButton(
             key: const Key('smart-playlist-add-actors'),
             label: l10n.smartPlaylistAddActorsAction,
@@ -390,155 +441,93 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     );
   }
 
-  Widget _buildStatusCard(BuildContext context, AppLocalizations l10n) {
-    return AppContentCard(
-      key: const Key('smart-playlist-status-card'),
-      title: l10n.widgetMovieFilterStatusTitle,
-      headerTrailing: _buildMatchToggle(
-        mode: _draft.statusMatch,
-        selectedCount: _draft.statuses.length,
-        buttonKeyPrefix: 'smart-playlist-status-match',
-        onChanged: (value) =>
-            setState(() => _draft = _draft.copyWith(statusMatch: value)),
-      ),
-      headerBottomSpacing: context.appSpacing.md,
-      child: _FilterChipGroup<MovieStatusFilter>(
-        keyPrefix: 'smart-playlist-status',
-        options: const <MovieStatusFilter>[
-          MovieStatusFilter.subscribed,
-          MovieStatusFilter.unsubscribed,
-          MovieStatusFilter.playable,
-        ],
-        selected: _draft.statuses,
-        labelBuilder: (value) => value.labelWith(l10n),
-        optionKeyBuilder: (value) => value.name,
-        onToggle: _toggleStatus,
-        onClear: () =>
-            setState(() => _draft = _draft.copyWith(statuses: const {})),
-      ),
-    );
-  }
-
-  Widget _buildWatchStatusCard(BuildContext context, AppLocalizations l10n) {
-    return AppContentCard(
-      key: const Key('smart-playlist-watch-status-card'),
-      title: l10n.movieFilterWatchStatusTitle,
-      headerTrailing: _buildMatchToggle(
-        mode: _draft.watchMatch,
-        selectedCount: _draft.watchStatuses.length,
-        buttonKeyPrefix: 'smart-playlist-watch-match',
-        onChanged: (value) =>
-            setState(() => _draft = _draft.copyWith(watchMatch: value)),
-      ),
-      headerBottomSpacing: context.appSpacing.md,
-      child: _FilterChipGroup<MovieWatchStatusFilter>(
-        keyPrefix: 'smart-playlist-watch-status',
-        options: const <MovieWatchStatusFilter>[
-          MovieWatchStatusFilter.unwatched,
-          MovieWatchStatusFilter.watching,
-          MovieWatchStatusFilter.watched,
-        ],
-        selected: _draft.watchStatuses,
-        labelBuilder: (value) => value.labelWith(l10n),
-        optionKeyBuilder: (value) => value.name,
-        onToggle: (status) => setState(
-          () => _draft = _draft.copyWith(
-            watchStatuses: _toggledSet(_draft.watchStatuses, status),
-          ),
-        ),
-        onClear: () =>
-            setState(() => _draft = _draft.copyWith(watchStatuses: const {})),
-      ),
-    );
-  }
-
-  Widget _buildYearsCard(BuildContext context, AppLocalizations l10n) {
-    return AppContentCard(
-      key: const Key('smart-playlist-years-card'),
-      title: l10n.widgetMovieFilterYearTitle,
-      headerBottomSpacing: context.appSpacing.md,
-      child: _FilterChipGroup<int>(
-        keyPrefix: 'smart-playlist-year',
-        options: <int>[
-          for (final option in buildDefaultMovieFilterYearOptions())
-            option.year,
-        ],
-        selected: _draft.years,
-        labelBuilder: (value) => '$value',
-        onToggle: (year) => setState(
-          () =>
-              _draft = _draft.copyWith(years: _toggledSet(_draft.years, year)),
-        ),
-        onClear: () =>
-            setState(() => _draft = _draft.copyWith(years: const {})),
-      ),
-    );
-  }
-
-  Widget _buildResolutionsCard(BuildContext context, AppLocalizations l10n) {
+  Widget _buildMultiChoiceCard<T>(
+    BuildContext context, {
+    required Key cardKey,
+    required String title,
+    required String keyPrefix,
+    required List<T> options,
+    required Set<T> selected,
+    required String Function(T value) labelBuilder,
+    required ValueChanged<T> onToggle,
+    required VoidCallback onClear,
+    String Function(T value)? optionKeyBuilder,
+    bool enabled = true,
+    String? disabledHint,
+    TagMatchMode? matchMode,
+    String? matchKeyPrefix,
+    ValueChanged<TagMatchMode>? onMatchChanged,
+  }) {
     final spacing = context.appSpacing;
-    final enabled = _draft.isResolutionEnabled;
-    return AppContentCard(
-      key: const Key('smart-playlist-resolutions-card'),
-      title: l10n.widgetMovieFilterResolutionTitle,
-      headerBottomSpacing: spacing.md,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _FilterChipGroup<PlaylistResolutionFilter>(
-            keyPrefix: 'smart-playlist-resolution',
-            options: PlaylistResolutionFilter.values,
-            selected: _draft.resolutions,
-            labelBuilder: (value) => value.label,
-            optionKeyBuilder: (value) => value.name,
+    final l10n = AppLocalizations.of(context);
+    final chips = Wrap(
+      spacing: spacing.xs,
+      runSpacing: spacing.xs,
+      children: [
+        AppFilterChip(
+          key: Key('$keyPrefix-all'),
+          label: l10n.sharedInteractionUnlimited,
+          selected: selected.isEmpty,
+          selectionStyle: AppFilterChipSelectionStyle.accent,
+          enabled: enabled,
+          onPressed: enabled ? onClear : null,
+        ),
+        for (final option in options)
+          AppFilterChip(
+            key: Key('$keyPrefix-${optionKeyBuilder?.call(option) ?? option}'),
+            label: labelBuilder(option),
+            selected: selected.contains(option),
+            selectionStyle: AppFilterChipSelectionStyle.accent,
             enabled: enabled,
-            onToggle: (resolution) => setState(
-              () => _draft = _draft.copyWith(
-                resolutions: _toggledSet(_draft.resolutions, resolution),
-              ),
-            ),
-            onClear: () => setState(
-              () => _draft = _draft.copyWith(
-                resolutions: const <PlaylistResolutionFilter>{},
-              ),
-            ),
+            onPressed: enabled ? () => onToggle(option) : null,
           ),
-          if (!enabled) ...[
-            SizedBox(height: spacing.xs),
-            Text(
-              l10n.smartPlaylistResolutionRequiresPlayable,
-              style: context.appText.captionMuted,
-            ),
-          ],
-        ],
-      ),
+      ],
+    );
+
+    return AppContentCard(
+      key: cardKey,
+      title: title,
+      headerTrailing:
+          matchMode != null && matchKeyPrefix != null && onMatchChanged != null
+          ? _buildMatchToggle(
+              mode: matchMode,
+              selectedCount: selected.length,
+              buttonKeyPrefix: matchKeyPrefix,
+              onChanged: onMatchChanged,
+            )
+          : null,
+      headerBottomSpacing: spacing.md,
+      child: disabledHint != null && !enabled
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: spacing.xs,
+              children: [
+                chips,
+                Text(disabledHint, style: context.appText.captionMuted),
+              ],
+            )
+          : chips,
     );
   }
 
   Widget _buildRangesCard(BuildContext context, {required bool statsEnabled}) {
-    final spacing = context.appSpacing;
     return AppContentCard(
       key: const Key('smart-playlist-ranges-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: context.appSpacing.lg,
         children: [
-          if (statsEnabled) ...[
+          if (statsEnabled)
             MovieInteractionRangeFilterSectionGroup(
               filter: _draft.interaction,
               showHeader: false,
-              onChanged: (value) =>
-                  setState(() => _draft = _draft.copyWith(interaction: value)),
+              onChanged: (v) => _updateDraft(_draft.copyWith(interaction: v)),
             ),
-            SizedBox(height: spacing.lg),
-          ],
           MovieActorAgeRangeFilterSection(
             actorAgeMin: _draft.actorAgeMin,
             actorAgeMax: _draft.actorAgeMax,
-            onChanged: (range) => setState(
-              () => _draft = _draft.copyWith(
-                actorAgeMin: range.$1,
-                actorAgeMax: range.$2,
-              ),
+            onChanged: (range) => _updateDraft(
+              _draft.copyWith(actorAgeMin: range.$1, actorAgeMax: range.$2),
             ),
           ),
         ],
@@ -554,34 +543,32 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       headerBottomSpacing: spacing.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: spacing.md,
         children: [
           _SingleChoiceChipRow<MovieCollectionTypeFilter>(
             label: l10n.widgetMovieFilterCollectionTypeTitle,
             keyPrefix: 'smart-playlist-collection',
-            options: const <MovieCollectionTypeFilter>[
+            options: const [
               MovieCollectionTypeFilter.all,
               MovieCollectionTypeFilter.single,
             ],
             selected: _draft.collectionType,
-            labelBuilder: (value) => value == MovieCollectionTypeFilter.all
+            labelBuilder: (v) => v == MovieCollectionTypeFilter.all
                 ? l10n.sharedInteractionUnlimited
-                : value.labelWith(l10n),
-            keySuffixBuilder: (value) => value.name,
-            onSelected: (value) =>
-                setState(() => _draft = _draft.copyWith(collectionType: value)),
+                : v.labelWith(l10n),
+            keySuffixBuilder: (v) => v.name,
+            onSelected: (v) => _updateDraft(_draft.copyWith(collectionType: v)),
           ),
-          SizedBox(height: spacing.md),
           _SingleChoiceChipRow<MovieNumberSourceFilter>(
             label: l10n.widgetMovieFilterNumberSourceTitle,
             keyPrefix: 'smart-playlist-number-source',
             options: MovieNumberSourceFilter.values,
             selected: _draft.numberSource,
-            labelBuilder: (value) => value == MovieNumberSourceFilter.all
+            labelBuilder: (v) => v == MovieNumberSourceFilter.all
                 ? l10n.sharedInteractionUnlimited
-                : value.labelWith(l10n),
-            keySuffixBuilder: (value) => value.name,
-            onSelected: (value) =>
-                setState(() => _draft = _draft.copyWith(numberSource: value)),
+                : v.labelWith(l10n),
+            keySuffixBuilder: (v) => v.name,
+            onSelected: (v) => _updateDraft(_draft.copyWith(numberSource: v)),
           ),
         ],
       ),
@@ -600,6 +587,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       headerBottomSpacing: spacing.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: spacing.md,
         children: [
           _SingleChoiceChipRow<PlaylistSortField>(
             label: l10n.smartPlaylistSortFieldTitle,
@@ -609,9 +597,8 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             labelBuilder: (field) => field.label(l10n),
             keySuffixBuilder: (field) => field.name,
             onSelected: (field) =>
-                setState(() => _draft = _draft.copyWith(sortField: field)),
+                _updateDraft(_draft.copyWith(sortField: field)),
           ),
-          SizedBox(height: spacing.md),
           _SingleChoiceChipRow<SortDirection>(
             label: l10n.smartPlaylistSortDirectionTitle,
             keyPrefix: 'smart-playlist-sort-direction',
@@ -619,9 +606,8 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             selected: _draft.sortDirection,
             labelBuilder: (direction) => direction.label(l10n),
             keySuffixBuilder: (direction) => direction.name,
-            onSelected: (direction) => setState(
-              () => _draft = _draft.copyWith(sortDirection: direction),
-            ),
+            onSelected: (direction) =>
+                _updateDraft(_draft.copyWith(sortDirection: direction)),
           ),
         ],
       ),
@@ -634,9 +620,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     required String buttonKeyPrefix,
     required ValueChanged<TagMatchMode> onChanged,
   }) {
-    if (selectedCount < 2) {
-      return null;
-    }
+    if (selectedCount < 2) return null;
     return AppTagMatchModeToggle(
       matchMode: mode,
       onChanged: onChanged,
@@ -669,9 +653,9 @@ class _SingleChoiceChipRow<T> extends StatelessWidget {
     final spacing = context.appSpacing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: spacing.xs,
       children: [
         Text(label, style: context.appText.captionMid),
-        SizedBox(height: spacing.xs),
         Wrap(
           spacing: spacing.xs,
           runSpacing: spacing.xs,
@@ -686,57 +670,6 @@ class _SingleChoiceChipRow<T> extends StatelessWidget {
               ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-class _FilterChipGroup<T> extends StatelessWidget {
-  const _FilterChipGroup({
-    required this.keyPrefix,
-    required this.options,
-    required this.selected,
-    required this.labelBuilder,
-    required this.onToggle,
-    required this.onClear,
-    this.optionKeyBuilder,
-    this.enabled = true,
-  });
-
-  final String keyPrefix;
-  final List<T> options;
-  final Set<T> selected;
-  final String Function(T value) labelBuilder;
-  final String Function(T value)? optionKeyBuilder;
-  final ValueChanged<T> onToggle;
-  final VoidCallback onClear;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: spacing.xs,
-      runSpacing: spacing.xs,
-      children: [
-        AppFilterChip(
-          key: Key('$keyPrefix-all'),
-          label: l10n.sharedInteractionUnlimited,
-          selected: selected.isEmpty,
-          selectionStyle: AppFilterChipSelectionStyle.accent,
-          enabled: enabled,
-          onPressed: enabled ? onClear : null,
-        ),
-        for (final option in options)
-          AppFilterChip(
-            key: Key('$keyPrefix-${optionKeyBuilder?.call(option) ?? option}'),
-            label: labelBuilder(option),
-            selected: selected.contains(option),
-            selectionStyle: AppFilterChipSelectionStyle.accent,
-            enabled: enabled,
-            onPressed: enabled ? () => onToggle(option) : null,
-          ),
       ],
     );
   }

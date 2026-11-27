@@ -1,15 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
-import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
-import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 
 /// 弹出移动端播放列表影片筛选底部抽屉，内容与桌面浮层共用 [PlaylistFilterSectionGroup]。
 Future<void> showMobilePlaylistFilterDrawer(
@@ -61,17 +61,17 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
-    final yearOptions = buildDefaultMovieFilterYearOptions();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: context.appSpacing.lg,
       children: [
         _PlaylistMultiChoiceSection<MovieStatusFilter>(
           title: l10n.widgetMovieFilterStatusTitle,
-          values: MovieStatusFilter.values
-              .where((value) => value != MovieStatusFilter.all)
-              .toList(growable: false),
+          values: [
+            for (final value in MovieStatusFilter.values)
+              if (value != MovieStatusFilter.all) value,
+          ],
           selected: filterState.statuses,
           matchMode: filterState.statusMatch,
           labelBuilder: (value) => value.labelWith(l10n),
@@ -83,12 +83,12 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           onMatchModeChanged: (value) =>
               onChanged(filterState.copyWith(statusMatch: value)),
         ),
-        SizedBox(height: spacing.lg),
         _PlaylistMultiChoiceSection<MovieWatchStatusFilter>(
           title: l10n.movieFilterWatchStatusTitle,
-          values: MovieWatchStatusFilter.values
-              .where((value) => value != MovieWatchStatusFilter.all)
-              .toList(growable: false),
+          values: [
+            for (final value in MovieWatchStatusFilter.values)
+              if (value != MovieWatchStatusFilter.all) value,
+          ],
           selected: filterState.watchStatuses,
           matchMode: filterState.watchMatch,
           labelBuilder: (value) => value.labelWith(l10n),
@@ -101,7 +101,6 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           onMatchModeChanged: (value) =>
               onChanged(filterState.copyWith(watchMatch: value)),
         ),
-        SizedBox(height: spacing.lg),
         _PlaylistMultiChoiceSection<PlaylistResolutionFilter>(
           title: l10n.playlistFilterResolution,
           values: PlaylistResolutionFilter.values,
@@ -113,17 +112,15 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           onChanged: (values) =>
               onChanged(filterState.copyWith(resolutions: values)),
         ),
-        SizedBox(height: spacing.lg),
         MovieYearFilterSection(
-          options: yearOptions,
+          options: buildDefaultMovieFilterYearOptions(),
           selectedYears: filterState.years,
           isLoading: false,
           errorMessage: null,
           onRetry: null,
           onChanged: (value) => onChanged(filterState.copyWith(years: value)),
         ),
-        if (tagSection != null) ...[SizedBox(height: spacing.lg), tagSection!],
-        SizedBox(height: spacing.lg),
+        ?tagSection,
         MediaTagFilterSection(
           mediaTagIds: filterState.mediaTagIds,
           mediaTagMatch: filterState.mediaTagMatch,
@@ -163,9 +160,7 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
 
   void _toggle(T value) {
     final next = Set<T>.of(selected);
-    if (!next.remove(value)) {
-      next.add(value);
-    }
+    if (!next.remove(value)) next.add(value);
     onChanged(next);
   }
 
@@ -181,6 +176,7 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: spacing.sm,
       children: [
         Row(
           children: [
@@ -193,7 +189,6 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
               ),
           ],
         ),
-        SizedBox(height: spacing.sm),
         Wrap(
           spacing: spacing.sm,
           runSpacing: spacing.sm,

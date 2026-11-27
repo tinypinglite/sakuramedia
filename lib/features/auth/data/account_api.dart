@@ -42,7 +42,7 @@ class AccountApi {
 
   Future<List<ApiKeyDto>> listApiKeys() async {
     final response = await _apiClient.getList('/account/api-keys');
-    return response.map(ApiKeyDto.fromJson).toList(growable: false);
+    return response.map(ApiKeyDto.fromJson).toList();
   }
 
   Future<ApiKeyCreatedDto> createApiKey({String name = ''}) async {

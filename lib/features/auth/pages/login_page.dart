@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -46,16 +45,18 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final GlobalKey _compactFormContentKey = GlobalKey(
+  final _formKey = GlobalKey<FormState>();
+
+  /// 键盘弹出触发 scrollFallback 切换树形态时保留输入焦点与软键盘连接。
+  final _compactFormContentKey = GlobalKey(
     debugLabel: 'login-compact-form-content',
   );
-  final TextEditingController _baseUrlController = TextEditingController();
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final FocusNode _baseUrlFocusNode = FocusNode();
-  final FocusNode _usernameFocusNode = FocusNode();
-  final FocusNode _passwordFocusNode = FocusNode();
+  final _baseUrlController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _baseUrlFocusNode = FocusNode();
+  final _usernameFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
 
   bool _isSubmitting = false;
   bool _isPasswordObscured = true;
@@ -78,13 +79,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _baseUrlController.text = savedBaseUrl;
     }
     _showFirstRunNotice = savedBaseUrl.isEmpty;
-    unawaited(_loadSavedCredentials());
+    _loadSavedCredentials();
   }
 
   Future<void> _loadSavedCredentials() async {
-    final credentialStore = ref.read(credentialStoreProvider);
-    final username = await credentialStore.readUsername();
-    final password = await credentialStore.readPassword();
+    final store = ref.read(credentialStoreProvider);
+    final username = await store.readUsername();
+    final password = await store.readPassword();
     if (!mounted) return;
     if (username != null && username.isNotEmpty) {
       _usernameController.text = username;
@@ -107,9 +108,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   Future<void> _submitLogin() async {
     if (_isSubmitting) return;
-    if (!_hasAttemptedSubmit) {
-      setState(() => _hasAttemptedSubmit = true);
-    }
+    if (!_hasAttemptedSubmit) setState(() => _hasAttemptedSubmit = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final l10n = AppLocalizations.of(context);
@@ -120,24 +119,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _showDeployHelp = false;
     });
 
-    final sessionStore = ref.read(sessionStoreProvider);
-    final authApi = ref.read(authApiProvider);
-    final accountApi = ref.read(accountApiProvider);
     final selectedLanguage = ref.read(appLanguageControllerProvider);
-
     try {
-      await sessionStore.saveBaseUrl(
-        '$_protocol://${_baseUrlController.text.trim()}',
-      );
-      final tokens = await authApi.login(
-        username: _usernameController.text.trim(),
-        password: _passwordController.text,
-      );
+      await ref
+          .read(sessionStoreProvider)
+          .saveBaseUrl('$_protocol://${_baseUrlController.text.trim()}');
+      final tokens = await ref
+          .read(authApiProvider)
+          .login(
+            username: _usernameController.text.trim(),
+            password: _passwordController.text,
+          );
 
       if (_languageTouched) {
         // 登录页的显式选择优先；保存失败不阻塞进入应用，设置页可重试。
         try {
-          await accountApi.updateLanguage(selectedLanguage.apiTag);
+          await ref
+              .read(accountApiProvider)
+              .updateLanguage(selectedLanguage.apiTag);
         } catch (_) {}
       } else {
         await ref
@@ -164,9 +163,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         _showDeployHelp = true;
       });
     } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -182,10 +179,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         tone: AppToastTone.error,
       );
     }
-  }
-
-  void _dismissFirstRunNotice() {
-    setState(() => _showFirstRunNotice = false);
   }
 
   Future<void> _showFirstRunDetails() async {
@@ -204,12 +197,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            AppNoticeCard(
-              leadingIcon: Icons.dns_outlined,
-              title: l10n.loginFirstRunTitle,
-              description: l10n.loginFirstRunDescription,
-            ),
+          children: [
+            _firstRunNoticeCard(l10n),
             SizedBox(height: spacing.lg),
             SizedBox(
               width: double.infinity,
@@ -227,7 +216,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               label: l10n.loginHaveServer,
               onPressed: () {
                 Navigator.of(modalContext).pop();
-                if (mounted) _dismissFirstRunNotice();
+                if (mounted) setState(() => _showFirstRunNotice = false);
               },
             ),
           ],
@@ -241,8 +230,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (host.isEmpty) return l10n.loginServerRequired;
     if (host.contains(RegExp(r'\s'))) return l10n.loginServerInvalid;
     final uri = Uri.tryParse('$_protocol://$host');
-    if (uri == null || uri.host.isEmpty) return l10n.loginServerInvalid;
-    return null;
+    return uri == null || uri.host.isEmpty ? l10n.loginServerInvalid : null;
   }
 
   /// 用户粘贴/输入含协议前缀的完整 URL 时，自动剥离前缀并切换下拉。
@@ -257,30 +245,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  void _handleProtocolChanged(String protocol) {
-    if (protocol != _protocol) setState(() => _protocol = protocol);
-  }
-
   void _handleLanguageSelected(AppLanguage language) {
     setState(() => _languageTouched = true);
-    unawaited(
-      ref.read(appLanguageControllerProvider.notifier).setLanguage(language),
-    );
-  }
-
-  String? _validateRequired(
-    AppLocalizations l10n,
-    String label,
-    String? value,
-  ) {
-    return (value ?? '').trim().isEmpty ? l10n.loginFieldRequired(label) : null;
+    ref.read(appLanguageControllerProvider.notifier).setLanguage(language);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final currentLanguage = ref.watch(appLanguageControllerProvider);
-    final colors = context.appColors;
     final spacing = context.appSpacing;
     final viewInsets = MediaQuery.viewInsetsOf(context);
     final largeText =
@@ -297,10 +269,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               child: const AppWindowsCaption(standalone: true),
             )
           : null,
-      backgroundColor: colors.surfacePage,
+      backgroundColor: context.appColors.surfacePage,
       body: Stack(
         fit: StackFit.expand,
-        children: <Widget>[
+        children: [
           const LoginAtmosphere(),
           SafeArea(
             child: LayoutBuilder(
@@ -315,16 +287,19 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     largeText ||
                     constraints.maxHeight < _scrollFallbackMinHeight ||
                     _submitError != null;
-                final horizontalPadding = wideLayout
-                    ? spacing.xxxl + spacing.xl
-                    : spacing.lg;
-                final topPadding = wideLayout
-                    ? spacing.xxl + spacing.md
-                    : spacing.lg;
-                final bottomPadding = wideLayout ? spacing.xxl : spacing.lg;
+                final padding = EdgeInsets.fromLTRB(
+                  wideLayout ? spacing.xxxl + spacing.xl : spacing.lg,
+                  wideLayout ? spacing.xxl + spacing.md : spacing.lg,
+                  wideLayout ? spacing.xxxl + spacing.xl : spacing.lg,
+                  wideLayout ? spacing.xxl : spacing.lg,
+                );
                 final availableHeight = math.max(
                   0.0,
-                  constraints.maxHeight - topPadding - bottomPadding,
+                  constraints.maxHeight - padding.vertical,
+                );
+                final topBar = LoginTopBar(
+                  enabled: !_isSubmitting,
+                  onLanguageSelected: _handleLanguageSelected,
                 );
 
                 final content = ConstrainedBox(
@@ -338,7 +313,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         ? _buildWideLayout(
                             context,
                             l10n,
-                            currentLanguage: currentLanguage,
+                            topBar: topBar,
                             heroWidth: math.min(
                               540.0,
                               constraints.maxWidth * 0.46,
@@ -348,19 +323,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         : _buildCompactLayout(
                             context,
                             l10n,
-                            currentLanguage: currentLanguage,
+                            topBar: topBar,
                             centerVertically:
                                 !scrollFallback &&
                                 constraints.maxHeight > constraints.maxWidth,
                             fieldHeight: fieldHeight,
                           ),
                   ),
-                );
-                final padding = EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  topPadding,
-                  horizontalPadding,
-                  bottomPadding,
                 );
 
                 if (!scrollFallback) {
@@ -382,18 +351,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  Widget _buildTopBar(AppLanguage currentLanguage) {
-    return LoginTopBar(
-      currentLanguage: currentLanguage,
-      enabled: !_isSubmitting,
-      onLanguageSelected: _handleLanguageSelected,
-    );
-  }
-
   Widget _buildCompactLayout(
     BuildContext context,
     AppLocalizations l10n, {
-    required AppLanguage currentLanguage,
+    required Widget topBar,
     required bool centerVertically,
     required double fieldHeight,
   }) {
@@ -404,8 +365,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (_showFirstRunNotice) ...<Widget>[
+        children: [
+          if (_showFirstRunNotice) ...[
             _buildCompactFirstRunEntry(context, l10n),
             SizedBox(height: spacing.md),
           ],
@@ -415,7 +376,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
+              children: [
                 Text(
                   l10n.loginWelcomeTitle,
                   style: context.appText.display.copyWith(height: 1.12),
@@ -431,7 +392,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 _buildUsernameField(context, l10n, height: fieldHeight),
                 SizedBox(height: spacing.md),
                 _buildPasswordField(context, l10n, height: fieldHeight),
-                if (_submitError != null) ...<Widget>[
+                if (_submitError != null) ...[
                   SizedBox(height: spacing.md),
                   _buildErrorBlock(context, l10n),
                 ],
@@ -448,8 +409,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _buildTopBar(currentLanguage),
+      children: [
+        topBar,
         if (centerVertically)
           Expanded(
             child: Padding(
@@ -457,7 +418,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               child: Center(child: formContent),
             ),
           )
-        else ...<Widget>[
+        else ...[
           SizedBox(height: spacing.lg),
           Center(child: formContent),
         ],
@@ -468,7 +429,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Widget _buildWideLayout(
     BuildContext context,
     AppLocalizations l10n, {
-    required AppLanguage currentLanguage,
+    required Widget topBar,
     required double heroWidth,
     required double fieldHeight,
   }) {
@@ -477,20 +438,42 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
+      children: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            _buildTopBar(currentLanguage),
+          children: [
+            topBar,
             SizedBox(height: spacing.xxl + spacing.md),
             Align(
               alignment: Alignment.centerLeft,
               child: SizedBox(
                 width: heroWidth,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _buildHero(context, l10n),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.loginHeroEyebrow,
+                      style: context.appText.micro.copyWith(
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 2.2,
+                      ),
+                    ),
+                    SizedBox(height: spacing.lg),
+                    Text(
+                      l10n.loginHeroTitle,
+                      style: context.appText.displayHuge.copyWith(
+                        height: 1.16,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                    SizedBox(height: spacing.lg),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 430),
+                      child: Text(
+                        l10n.loginHeroDescription,
+                        style: context.appText.bodySoft.copyWith(height: 1.7),
+                      ),
+                    ),
                     if (_showFirstRunNotice) ...[
                       SizedBox(height: spacing.xl),
                       _buildFirstRunNotice(context, l10n),
@@ -508,12 +491,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             padding: spacing.xl,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
+              children: [
                 Row(
-                  children: <Widget>[
+                  children: [
                     Expanded(
                       child: Row(
-                        children: <Widget>[
+                        children: [
                           Flexible(
                             child: Text(
                               l10n.loginDockTitle,
@@ -536,14 +519,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     _buildTrustLine(context, l10n),
                   ],
                 ),
-                if (_submitError != null) ...<Widget>[
+                if (_submitError != null) ...[
                   SizedBox(height: spacing.md),
                   _buildErrorBlock(context, l10n),
                 ],
                 SizedBox(height: spacing.lg),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
+                  children: [
                     Expanded(
                       flex: 4,
                       child: _buildServerField(
@@ -594,54 +577,31 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     required double padding,
     required Widget child,
   }) {
-    final radius = context.appRadius;
+    final radius = context.appRadius.xlBorder;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: context.appColors.surfaceElevated.withValues(
           alpha: dark ? 0.08 : 0.44,
         ),
-        borderRadius: radius.xlBorder,
+        borderRadius: radius,
         boxShadow: context.appShadows.panel,
       ),
       child: AppSurface(
         key: const Key('login-main-card'),
-        borderRadius: radius.xlBorder,
+        borderRadius: radius,
         padding: EdgeInsets.all(padding),
         child: child,
       ),
     );
   }
 
-  Widget _buildHero(BuildContext context, AppLocalizations l10n) {
-    final spacing = context.appSpacing;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          l10n.loginHeroEyebrow,
-          style: context.appText.micro.copyWith(
-            fontWeight: FontWeight.w500,
-            letterSpacing: 2.2,
-          ),
-        ),
-        SizedBox(height: spacing.lg),
-        Text(
-          l10n.loginHeroTitle,
-          style: context.appText.displayHuge.copyWith(
-            height: 1.16,
-            letterSpacing: -1,
-          ),
-        ),
-        SizedBox(height: spacing.lg),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: Text(
-            l10n.loginHeroDescription,
-            style: context.appText.bodySoft.copyWith(height: 1.7),
-          ),
-        ),
-      ],
+  AppNoticeCard _firstRunNoticeCard(AppLocalizations l10n, {Key? key}) {
+    return AppNoticeCard(
+      key: key,
+      leadingIcon: Icons.dns_outlined,
+      title: l10n.loginFirstRunTitle,
+      description: l10n.loginFirstRunDescription,
     );
   }
 
@@ -649,18 +609,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final spacing = context.appSpacing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        AppNoticeCard(
-          key: const Key('login-first-run-notice'),
-          leadingIcon: Icons.dns_outlined,
-          title: l10n.loginFirstRunTitle,
-          description: l10n.loginFirstRunDescription,
-        ),
+      children: [
+        _firstRunNoticeCard(l10n, key: const Key('login-first-run-notice')),
         SizedBox(height: spacing.sm),
         Wrap(
           spacing: spacing.sm,
           runSpacing: spacing.xs,
-          children: <Widget>[
+          children: [
             AppTextButton(
               key: const Key('login-open-deploy-guide'),
               label: l10n.loginViewDeployGuide,
@@ -675,7 +630,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               key: const Key('login-dismiss-first-run'),
               label: l10n.loginHaveServer,
               size: AppTextButtonSize.small,
-              onPressed: _isSubmitting ? null : _dismissFirstRunNotice,
+              onPressed: _isSubmitting
+                  ? null
+                  : () => setState(() => _showFirstRunNotice = false),
             ),
           ],
         ),
@@ -687,11 +644,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     BuildContext context,
     AppLocalizations l10n,
   ) {
-    final spacing = context.appSpacing;
     final iconSize = context.appComponentTokens.iconSizeSm;
     return Row(
       key: const Key('login-first-run-notice'),
-      children: <Widget>[
+      children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
@@ -706,12 +662,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             ),
           ),
         ),
-        SizedBox(width: spacing.xs),
+        SizedBox(width: context.appSpacing.xs),
         AppIconButton(
           key: const Key('login-dismiss-first-run'),
           tooltip: l10n.commonClose,
           icon: Icon(Icons.close_rounded, size: iconSize),
-          onPressed: _isSubmitting ? null : _dismissFirstRunNotice,
+          onPressed: _isSubmitting
+              ? null
+              : () => setState(() => _showFirstRunNotice = false),
         ),
       ],
     );
@@ -741,7 +699,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       prefix: LoginProtocolPrefix(
         protocol: _protocol,
         enabled: !_isSubmitting,
-        onChanged: _handleProtocolChanged,
+        onChanged: (protocol) {
+          if (protocol != _protocol) setState(() => _protocol = protocol);
+        },
       ),
       suffix: AppIconButton(
         key: const Key('login-base-url-help'),
@@ -768,11 +728,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       controller: _usernameController,
       focusNode: _usernameFocusNode,
       label: l10n.loginUsername,
+      hintText: l10n.loginUsername,
       textInputAction: TextInputAction.next,
       enabled: !_isSubmitting,
-      validator: (value) => _validateRequired(l10n, l10n.loginUsername, value),
+      validator: (value) => (value ?? '').trim().isEmpty
+          ? l10n.loginFieldRequired(l10n.loginUsername)
+          : null,
       onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
-      hintText: l10n.loginUsername,
       prefix: Icon(
         Icons.person_outline_rounded,
         size: context.appComponentTokens.iconSizeSm,
@@ -793,12 +755,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       controller: _passwordController,
       focusNode: _passwordFocusNode,
       label: l10n.loginPassword,
+      hintText: l10n.loginPassword,
       obscureText: _isPasswordObscured,
       textInputAction: TextInputAction.done,
       enabled: !_isSubmitting,
-      validator: (value) => _validateRequired(l10n, l10n.loginPassword, value),
+      validator: (value) => (value ?? '').trim().isEmpty
+          ? l10n.loginFieldRequired(l10n.loginPassword)
+          : null,
       onFieldSubmitted: (_) => _submitLogin(),
-      hintText: l10n.loginPassword,
       prefix: Icon(
         Icons.lock_outline_rounded,
         size: context.appComponentTokens.iconSizeSm,
@@ -833,18 +797,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             defaultTargetPlatform == TargetPlatform.iOS);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
+      spacing: spacing.sm,
+      children: [
         AppInlineErrorBanner(
           key: const Key('login-error-message'),
           message: _submitError!,
           tone: AppInlineErrorTone.error,
         ),
-        if (showAppleLocalNetworkHint) ...[
-          SizedBox(height: spacing.sm),
+        if (showAppleLocalNetworkHint)
           Row(
             key: const Key('login-local-network-permission-hint'),
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
+            children: [
               Icon(
                 Icons.wifi_tethering_rounded,
                 size: context.appComponentTokens.iconSizeXs,
@@ -861,9 +825,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
             ],
           ),
-        ],
-        if (_showDeployHelp) ...<Widget>[
-          SizedBox(height: spacing.sm),
+        if (_showDeployHelp)
           AppTextButton(
             key: const Key('login-error-deploy-guide'),
             label: l10n.loginDeployGuideInError,
@@ -874,19 +836,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             size: AppTextButtonSize.small,
             onPressed: _isSubmitting ? null : _openDeployGuide,
           ),
-        ],
       ],
     );
   }
 
   Widget _buildSubmitButton(BuildContext context, AppLocalizations l10n) {
-    final radius = context.appRadius;
+    final radius = context.appRadius.pillBorder;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: radius.pillBorder,
+        borderRadius: radius,
         boxShadow: _isSubmitting
-            ? const <BoxShadow>[]
-            : <BoxShadow>[
+            ? const []
+            : [
                 BoxShadow(
                   color: Theme.of(context).colorScheme.primary.withValues(
                     alpha: context.appOverlayTokens.surfaceShadowAlpha,
@@ -903,7 +864,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           label: _isSubmitting ? l10n.loginSubmitting : l10n.loginEnterLibrary,
           variant: AppButtonVariant.primary,
           size: AppButtonSize.large,
-          borderRadius: radius.pillBorder,
+          borderRadius: radius,
           isLoading: _isSubmitting,
           trailingIcon: _isSubmitting
               ? null
@@ -919,19 +880,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     AppLocalizations l10n, {
     bool centered = false,
   }) {
-    final spacing = context.appSpacing;
     return Row(
       mainAxisAlignment: centered
           ? MainAxisAlignment.center
           : MainAxisAlignment.end,
       mainAxisSize: centered ? MainAxisSize.max : MainAxisSize.min,
-      children: <Widget>[
+      children: [
         Icon(
           Icons.shield_outlined,
           size: context.appComponentTokens.iconSize3xs,
           color: context.appTextPalette.muted,
         ),
-        SizedBox(width: spacing.xs),
+        SizedBox(width: context.appSpacing.xs),
         Flexible(
           child: Text(
             l10n.loginTrustLine,

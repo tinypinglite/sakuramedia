@@ -1,3 +1,4 @@
+import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/core/session/session_token_payload.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
@@ -12,13 +13,6 @@ class AuthUserDto {
       username: json['username'] as String? ?? '',
       language: json['language'] as String?,
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'username': username,
-      if (language != null) 'language': language,
-    };
   }
 }
 
@@ -53,33 +47,9 @@ class AuthTokensDto {
       expiresIn: json['expires_in'] as int? ?? 0,
       expiresAt: tokenPayload.expiresAt,
       refreshExpiresAt:
-          DateTime.tryParse(json['refresh_expires_at'] as String? ?? '') ??
+          asDateTime(json['refresh_expires_at']) ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      user: AuthUserDto.fromJson(_asJsonMap(json['user'])),
+      user: asObject(json['user'], AuthUserDto.fromJson),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'access_token': accessToken,
-      'refresh_token': refreshToken,
-      'token_type': tokenType,
-      'expires_in': expiresIn,
-      'expires_at': expiresAt.toUtc().toIso8601String(),
-      'refresh_expires_at': refreshExpiresAt.toUtc().toIso8601String(),
-      'user': user.toJson(),
-    };
-  }
-
-  static Map<String, dynamic> _asJsonMap(dynamic value) {
-    if (value is Map<String, dynamic>) {
-      return value;
-    }
-    if (value is Map) {
-      return value.map(
-        (dynamic key, dynamic data) => MapEntry(key.toString(), data),
-      );
-    }
-    return const <String, dynamic>{};
   }
 }

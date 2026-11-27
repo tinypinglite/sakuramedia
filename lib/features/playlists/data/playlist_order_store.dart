@@ -52,7 +52,7 @@ class SharedPreferencesPlaylistOrderStore implements PlaylistOrderStore {
       final preferences = await SharedPreferences.getInstance();
       await preferences.setStringList(
         storageKeyForScope(scopeKey),
-        playlistIds.map((id) => id.toString()).toList(growable: false),
+        playlistIds.map((id) => id.toString()).toList(),
       );
     } catch (_) {
       // Ignore persistence failures so UI interactions stay responsive.

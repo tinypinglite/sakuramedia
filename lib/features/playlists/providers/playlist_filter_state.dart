@@ -28,21 +28,17 @@ enum PlaylistSortField {
 
 List<PlaylistSortField> visiblePlaylistSortFields({
   required bool statsEnabled,
-}) {
-  return <PlaylistSortField>[
-    for (final field in PlaylistSortField.values)
-      if (statsEnabled || field != PlaylistSortField.heat) field,
-  ];
-}
+}) => [
+  for (final field in PlaylistSortField.values)
+    if (statsEnabled || field != PlaylistSortField.heat) field,
+];
 
 PlaylistSortField visiblePlaylistSortField(
   PlaylistSortField field, {
   required bool statsEnabled,
-}) {
-  return !statsEnabled && field == PlaylistSortField.heat
-      ? PlaylistSortField.releaseDate
-      : field;
-}
+}) => !statsEnabled && field == PlaylistSortField.heat
+    ? PlaylistSortField.releaseDate
+    : field;
 
 extension PlaylistSortFieldX on PlaylistSortField {
   String get apiValue => switch (this) {
@@ -68,16 +64,12 @@ extension PlaylistSortFieldX on PlaylistSortField {
   String? sort,
 ) {
   final normalized = sort?.trim() ?? '';
-  if (normalized.isEmpty) {
-    return null;
-  }
+  if (normalized.isEmpty) return null;
   final parts = normalized.split(':');
   final field = PlaylistSortField.values
       .where((value) => value.apiValue == parts.first.trim())
       .firstOrNull;
-  if (field == null) {
-    return null;
-  }
+  if (field == null) return null;
   final direction = parts.length > 1 && parts[1].trim().toLowerCase() == 'asc'
       ? SortDirection.asc
       : SortDirection.desc;
@@ -86,9 +78,7 @@ extension PlaylistSortFieldX on PlaylistSortField {
 
 String? playlistSortLabel(String? sort, AppLocalizations l10n) {
   final parsed = playlistSortFromApi(sort);
-  if (parsed == null) {
-    return null;
-  }
+  if (parsed == null) return null;
   return '${parsed.field.label(l10n)} ${parsed.direction.symbol}';
 }
 
@@ -97,66 +87,54 @@ String smartPlaylistFilterSummary(
   SmartPlaylistFilterDto filter,
   AppLocalizations l10n,
 ) {
-  final parts = <String>[];
-  final statusLabels = filter.statuses
-      .map(MovieStatusFilterX.fromApiValue)
-      .where((value) => value != MovieStatusFilter.all)
-      .map((value) => value.labelWith(l10n))
-      .toList(growable: false);
-  if (statusLabels.isNotEmpty) {
-    parts.add(_multiLabel(statusLabels, l10n));
-  }
-  final watchLabels = filter.watchStatuses
-      .map(MovieWatchStatusFilterX.fromApiValue)
-      .where((value) => value != MovieWatchStatusFilter.all)
-      .map((value) => value.labelWith(l10n))
-      .toList(growable: false);
-  if (watchLabels.isNotEmpty) {
-    parts.add(_multiLabel(watchLabels, l10n));
-  }
-  if (filter.years.isNotEmpty) {
-    parts.add(movieFilterYearsLabel(filter.years.toSet(), l10n));
-  }
-  final resolutionLabels = filter.resolutions
-      .map(PlaylistResolutionFilterX.fromApiValue)
-      .whereType<PlaylistResolutionFilter>()
-      .map((value) => value.label)
-      .toList(growable: false);
-  if (resolutionLabels.isNotEmpty) {
-    parts.add(_multiLabel(resolutionLabels, l10n));
-  }
-  if (filter.tagIds.isNotEmpty) {
-    parts.add(l10n.moviePageTagFilterCount(filter.tagIds.length));
-  }
-  if (filter.mediaTagIds.isNotEmpty) {
-    parts.add(l10n.moviePageMediaTagCount(filter.mediaTagIds.length));
-  }
-  if (filter.actorIds.isNotEmpty) {
-    parts.add(l10n.playlistSavedActorCount(filter.actorIds.length));
-  }
-  if (filter.actorAgeMin != null || filter.actorAgeMax != null) {
-    parts.add(
-      movieActorAgeRangeLabel(filter.actorAgeMin, filter.actorAgeMax, l10n),
-    );
-  }
-  if (filter.heatMin != null || filter.heatMax != null) {
-    parts.add(
-      '${l10n.sharedInteractionHeat} '
-      '${movieInteractionRangeLabel(MovieInteractionMetric.heat, filter.heatMin, filter.heatMax, l10n)}',
-    );
-  }
+  final statusLabels = [
+    for (final raw in filter.statuses)
+      if (MovieStatusFilterX.fromApiValue(raw) case final v
+          when v != MovieStatusFilter.all)
+        v.labelWith(l10n),
+  ];
+  final watchLabels = [
+    for (final raw in filter.watchStatuses)
+      if (MovieWatchStatusFilterX.fromApiValue(raw) case final v
+          when v != MovieWatchStatusFilter.all)
+        v.labelWith(l10n),
+  ];
+  final resolutionLabels = [
+    for (final raw in filter.resolutions)
+      if (PlaylistResolutionFilterX.fromApiValue(raw) case final v?) v.label,
+  ];
   final collectionType = MovieCollectionTypeFilterX.fromApiValue(
     filter.collectionType,
   );
-  if (collectionType != MovieCollectionTypeFilter.all) {
-    parts.add(collectionType.labelWith(l10n));
-  }
   final numberSource = MovieNumberSourceFilterX.fromApiValue(
     filter.numberSource,
   );
-  if (numberSource != MovieNumberSourceFilter.all) {
-    parts.add(numberSource.labelWith(l10n));
-  }
+
+  final parts = [
+    if (statusLabels.isNotEmpty)
+      _summarizeLabels(statusLabels, l10n, maxVisible: 1),
+    if (watchLabels.isNotEmpty)
+      _summarizeLabels(watchLabels, l10n, maxVisible: 1),
+    if (filter.years.isNotEmpty)
+      movieFilterYearsLabel(filter.years.toSet(), l10n),
+    if (resolutionLabels.isNotEmpty)
+      _summarizeLabels(resolutionLabels, l10n, maxVisible: 1),
+    if (filter.tagIds.isNotEmpty)
+      l10n.moviePageTagFilterCount(filter.tagIds.length),
+    if (filter.mediaTagIds.isNotEmpty)
+      l10n.moviePageMediaTagCount(filter.mediaTagIds.length),
+    if (filter.actorIds.isNotEmpty)
+      l10n.playlistSavedActorCount(filter.actorIds.length),
+    if (filter.actorAgeMin != null || filter.actorAgeMax != null)
+      movieActorAgeRangeLabel(filter.actorAgeMin, filter.actorAgeMax, l10n),
+    if (filter.heatMin != null || filter.heatMax != null)
+      '${l10n.sharedInteractionHeat} '
+          '${movieInteractionRangeLabel(MovieInteractionMetric.heat, filter.heatMin, filter.heatMax, l10n)}',
+    if (collectionType != MovieCollectionTypeFilter.all)
+      collectionType.labelWith(l10n),
+    if (numberSource != MovieNumberSourceFilter.all)
+      numberSource.labelWith(l10n),
+  ];
   return parts.isEmpty ? l10n.playlistFilterAll : parts.join(' · ');
 }
 
@@ -179,29 +157,28 @@ class PlaylistFilterState {
   });
 
   factory PlaylistFilterState.fromSmartFilter(SmartPlaylistFilterDto? filter) {
-    if (filter == null) {
-      return PlaylistFilterState.initial;
-    }
+    if (filter == null) return PlaylistFilterState.initial;
     return PlaylistFilterState(
-      statuses: Set<MovieStatusFilter>.unmodifiable(
-        filter.statuses
-            .map(MovieStatusFilterX.fromApiValue)
-            .where((value) => value != MovieStatusFilter.all),
-      ),
+      statuses: {
+        for (final raw in filter.statuses)
+          if (MovieStatusFilterX.fromApiValue(raw) case final v
+              when v != MovieStatusFilter.all)
+            v,
+      },
       statusMatch: TagMatchModeX.fromApiValue(filter.statusMatch),
-      watchStatuses: Set<MovieWatchStatusFilter>.unmodifiable(
-        filter.watchStatuses
-            .map(MovieWatchStatusFilterX.fromApiValue)
-            .where((value) => value != MovieWatchStatusFilter.all),
-      ),
+      watchStatuses: {
+        for (final raw in filter.watchStatuses)
+          if (MovieWatchStatusFilterX.fromApiValue(raw) case final v
+              when v != MovieWatchStatusFilter.all)
+            v,
+      },
       watchMatch: TagMatchModeX.fromApiValue(filter.watchMatch),
-      years: Set<int>.unmodifiable(filter.years),
-      resolutions: Set<PlaylistResolutionFilter>.unmodifiable(
-        filter.resolutions
-            .map(PlaylistResolutionFilterX.fromApiValue)
-            .whereType<PlaylistResolutionFilter>(),
-      ),
-      mediaTagIds: List<int>.unmodifiable(filter.mediaTagIds),
+      years: filter.years.toSet(),
+      resolutions: {
+        for (final raw in filter.resolutions)
+          ?PlaylistResolutionFilterX.fromApiValue(raw),
+      },
+      mediaTagIds: List.of(filter.mediaTagIds),
       mediaTagMatch: TagMatchModeX.fromApiValue(filter.mediaTagMatch),
     );
   }
@@ -235,27 +212,21 @@ class PlaylistFilterState {
       sortField == PlaylistSortField.heat ? copyWith(sortField: null) : this;
 
   String triggerLabel(AppLocalizations l10n) {
-    if (!hasActiveFilters) {
-      return l10n.playlistFilterAll;
-    }
-    final parts = <String>[
+    if (!hasActiveFilters) return l10n.playlistFilterAll;
+    final parts = [
       if (watchStatuses.isNotEmpty)
-        _summary(
-          watchStatuses.map((v) => v.labelWith(l10n)).toList(growable: false),
-          l10n,
-        ),
+        _summarizeLabels([
+          for (final v in watchStatuses) v.labelWith(l10n),
+        ], l10n),
       if (statuses.isNotEmpty)
-        _summary(
-          statuses.map((v) => v.labelWith(l10n)).toList(growable: false),
-          l10n,
-        ),
+        _summarizeLabels([for (final v in statuses) v.labelWith(l10n)], l10n),
       if (years.isNotEmpty) movieFilterYearsLabel(years, l10n),
       if (resolutions.isNotEmpty)
-        _summary(resolutions.map((v) => v.label).toList(growable: false), l10n),
+        _summarizeLabels([for (final v in resolutions) v.label], l10n),
       if (mediaTagIds.isNotEmpty)
         l10n.moviePageMediaTagCount(mediaTagIds.length),
     ];
-    return _summary(parts, l10n);
+    return _summarizeLabels(parts, l10n);
   }
 
   /// 重置筛选条件但保留当前排序。
@@ -296,17 +267,13 @@ class PlaylistFilterState {
           ? this.sortField
           : sortField as PlaylistSortField?,
       sortDirection: sortDirection ?? this.sortDirection,
-      statuses: Set<MovieStatusFilter>.unmodifiable(statuses ?? this.statuses),
+      statuses: statuses ?? this.statuses,
       statusMatch: statusMatch ?? this.statusMatch,
-      watchStatuses: Set<MovieWatchStatusFilter>.unmodifiable(
-        watchStatuses ?? this.watchStatuses,
-      ),
+      watchStatuses: watchStatuses ?? this.watchStatuses,
       watchMatch: watchMatch ?? this.watchMatch,
-      years: Set<int>.unmodifiable(years ?? this.years),
-      resolutions: Set<PlaylistResolutionFilter>.unmodifiable(
-        resolutions ?? this.resolutions,
-      ),
-      mediaTagIds: List<int>.unmodifiable(mediaTagIds ?? this.mediaTagIds),
+      years: years ?? this.years,
+      resolutions: resolutions ?? this.resolutions,
+      mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
     );
   }
@@ -330,25 +297,15 @@ class PlaylistFilterState {
   );
 }
 
-String _multiLabel(List<String> labels, AppLocalizations l10n) {
-  if (labels.length == 1) {
-    return labels.single;
-  }
-  return l10n.playlistFilterSummary(labels.first, labels.length - 1);
-}
-
-String _summary(List<String> parts, AppLocalizations l10n) {
-  if (parts.isEmpty) {
-    return l10n.playlistFilterAll;
-  }
-  if (parts.length == 1) {
-    return parts.single;
-  }
-  if (parts.length == 2) {
-    return parts.join(' · ');
-  }
+String _summarizeLabels(
+  List<String> labels,
+  AppLocalizations l10n, {
+  int maxVisible = 2,
+}) {
+  if (labels.isEmpty) return l10n.playlistFilterAll;
+  if (labels.length <= maxVisible) return labels.join(' · ');
   return l10n.playlistFilterSummary(
-    parts.take(2).join(' · '),
-    parts.length - 2,
+    labels.take(maxVisible).join(' · '),
+    labels.length - maxVisible,
   );
 }

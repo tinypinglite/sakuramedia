@@ -41,19 +41,20 @@ class AccountSecurityContent extends ConsumerStatefulWidget {
 
 class _AccountSecurityContentState
     extends ConsumerState<AccountSecurityContent> {
-  final GlobalKey<FormState> _usernameFormKey = GlobalKey<FormState>();
-  final GlobalKey<FormState> _passwordFormKey = GlobalKey<FormState>();
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _currentPasswordController =
-      TextEditingController();
-  final TextEditingController _newPasswordController = TextEditingController();
-  final TextEditingController _confirmPasswordController =
-      TextEditingController();
+  final _usernameFormKey = GlobalKey<FormState>();
+  final _passwordFormKey = GlobalKey<FormState>();
+  final _usernameController = TextEditingController();
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   bool _hasAttemptedUsernameSubmit = false;
   bool _hasAttemptedPasswordSubmit = false;
   bool _hasSyncedInitialUsername = false;
   bool _isSubmittingPassword = false;
+
+  CrossAxisAlignment get _sectionAlignment =>
+      widget.mobile ? CrossAxisAlignment.stretch : CrossAxisAlignment.start;
 
   AutovalidateMode? _autovalidateMode(bool attempted) => widget.mobile
       ? (attempted
@@ -70,67 +71,42 @@ class _AccountSecurityContentState
     super.dispose();
   }
 
-  void _syncInitialUsername(AccountProfileState state) {
-    if (_hasSyncedInitialUsername || state.account == null) return;
-    _hasSyncedInitialUsername = true;
-    _usernameController.text = state.account!.username;
-  }
-
   @override
   Widget build(BuildContext context) {
     final profileState = ref.watch(accountProfileProvider);
-    _syncInitialUsername(profileState);
+    if (!_hasSyncedInitialUsername && profileState.account != null) {
+      _hasSyncedInitialUsername = true;
+      _usernameController.text = profileState.account!.username;
+    }
     final spacing = context.appSpacing;
-    final cards = <Widget>[
+    final cards = [
       _buildAccountCard(context, profileState),
-      SizedBox(height: spacing.xl),
       _buildPasswordCard(context),
-      SizedBox(height: spacing.xl),
-      _buildApiKeysCard(context),
+      _ApiKeysCard(mobile: widget.mobile),
     ];
 
     if (widget.mobile) {
-      return ListView(
+      return ListView.separated(
         key: const Key('mobile-settings-account-security'),
         padding: EdgeInsets.only(
           top: spacing.md,
           bottom: spacing.lg + MediaQuery.paddingOf(context).bottom,
         ),
-        children: cards,
+        itemCount: cards.length,
+        separatorBuilder: (_, _) => SizedBox(height: spacing.xl),
+        itemBuilder: (_, index) => cards[index],
       );
     }
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: spacing.xl,
       children: cards,
     );
     return widget.active
         ? AppPageRefreshScope(onRefresh: _refresh, child: content)
         : content;
   }
-
-  Widget _buildSectionCard(
-    BuildContext context, {
-    required Key mobileKey,
-    required String title,
-    required Widget child,
-  }) {
-    final spacing = context.appSpacing;
-    return AppContentCard(
-      key: widget.mobile ? mobileKey : null,
-      title: title,
-      padding: EdgeInsets.all(widget.mobile ? spacing.md : spacing.lg),
-      headerBottomSpacing: widget.mobile ? null : spacing.md,
-      child: child,
-    );
-  }
-
-  CrossAxisAlignment get _sectionAlignment =>
-      widget.mobile ? CrossAxisAlignment.stretch : CrossAxisAlignment.start;
-
-  Widget _buildSectionAction(Widget button) => widget.mobile
-      ? button
-      : Align(alignment: Alignment.centerRight, child: button);
 
   Widget _buildAccountCard(
     BuildContext context,
@@ -151,8 +127,9 @@ class _AccountSecurityContentState
         !profileState.isLoading && !profileState.isSaving && account != null;
     final autovalidate = _autovalidateMode(_hasAttemptedUsernameSubmit);
 
-    return _buildSectionCard(
+    return _sectionCard(
       context,
+      mobile: widget.mobile,
       mobileKey: const Key('mobile-account-card'),
       title: widget.mobile ? l10n.accountTitle : l10n.accountProfileTitle,
       child: AppSkeletonizer(
@@ -177,8 +154,8 @@ class _AccountSecurityContentState
                   style: context.appText.captionMuted,
                 ),
               if (displayAccount != null) ...[
-                SizedBox(height: widget.mobile ? 0 : spacing.lg),
-                _AccountSummary(account: displayAccount, mobile: widget.mobile),
+                if (!widget.mobile) SizedBox(height: spacing.lg),
+                _buildAccountSummary(context, displayAccount),
               ],
               SizedBox(height: spacing.lg),
               Form(
@@ -217,7 +194,8 @@ class _AccountSecurityContentState
                       ),
                     ],
                     SizedBox(height: spacing.lg),
-                    _buildSectionAction(
+                    _sectionAction(
+                      widget.mobile,
                       AppButton(
                         key: widget.mobile
                             ? const Key('mobile-account-username-submit-button')
@@ -238,15 +216,94 @@ class _AccountSecurityContentState
     );
   }
 
+  Widget _buildAccountSummary(BuildContext context, AccountDto account) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    final entries = [
+      (
+        widget.mobile ? l10n.accountUsername : l10n.accountCurrentUsername,
+        account.username,
+      ),
+      (
+        l10n.accountCreatedAt,
+        formatUpdatedAtLabel(account.createdAt) ?? l10n.commonUnknown,
+      ),
+      (
+        l10n.accountLastLogin,
+        formatUpdatedAtLabel(account.lastLoginAt) ?? l10n.commonUnknown,
+      ),
+    ];
+
+    if (widget.mobile) {
+      return Column(
+        spacing: spacing.sm,
+        children: [
+          for (final (label, value) in entries)
+            Row(
+              spacing: spacing.md,
+              children: [
+                Text(label, style: context.appText.captionMuted),
+                Expanded(
+                  child: Text(
+                    value,
+                    key: Key('mobile-account-summary-$label'),
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.appText.caption.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: context.appTextPalette.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          Padding(
+            padding: EdgeInsets.only(top: spacing.xs),
+            child: Divider(height: 1, color: context.appColors.divider),
+          ),
+        ],
+      );
+    }
+
+    return Wrap(
+      spacing: spacing.md,
+      runSpacing: spacing.sm,
+      children: [
+        for (final (label, value) in entries)
+          Container(
+            key: Key('configuration-account-profile-$label'),
+            padding: EdgeInsets.symmetric(
+              horizontal: spacing.md,
+              vertical: spacing.sm,
+            ),
+            decoration: BoxDecoration(
+              color: context.appColors.surfaceMuted,
+              borderRadius: context.appRadius.smBorder,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: spacing.xs,
+              children: [
+                Text(label, style: context.appText.captionMuted),
+                Text(value, style: context.appText.bodyMid),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Future<void> _submitUsername() async {
-    final notifier = ref.read(accountProfileProvider.notifier);
     if (ref.read(accountProfileProvider).isSaving) return;
     if (widget.mobile) FocusScope.of(context).unfocus();
     if (!_hasAttemptedUsernameSubmit) {
       setState(() => _hasAttemptedUsernameSubmit = true);
     }
     if (!(_usernameFormKey.currentState?.validate() ?? false)) return;
-    final saved = await notifier.saveUsername(_usernameController.text);
+    final saved = await ref
+        .read(accountProfileProvider.notifier)
+        .saveUsername(_usernameController.text);
     if (!mounted) return;
     final state = ref.read(accountProfileProvider);
     if (saved) {
@@ -265,10 +322,14 @@ class _AccountSecurityContentState
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final gap = widget.mobile ? spacing.md : spacing.lg;
+    final keyPrefix = widget.mobile
+        ? 'mobile-account-password'
+        : 'configuration-password';
     final autovalidate = _autovalidateMode(_hasAttemptedPasswordSubmit);
 
-    return _buildSectionCard(
+    return _sectionCard(
       context,
+      mobile: widget.mobile,
       mobileKey: const Key('mobile-account-password-card'),
       title: l10n.accountChangePasswordTitle,
       child: Form(
@@ -276,16 +337,14 @@ class _AccountSecurityContentState
         autovalidateMode: autovalidate ?? AutovalidateMode.disabled,
         child: Column(
           crossAxisAlignment: _sectionAlignment,
+          spacing: gap,
           children: [
             Text(
               l10n.accountChangePasswordNotice,
               style: context.appText.captionMuted,
             ),
-            SizedBox(height: gap),
             AppPasswordField(
-              fieldKey: widget.mobile
-                  ? const Key('mobile-account-password-current-field')
-                  : const Key('configuration-password-current-field'),
+              fieldKey: Key('$keyPrefix-current-field'),
               controller: _currentPasswordController,
               label: l10n.accountCurrentPassword,
               enabled: !_isSubmittingPassword,
@@ -295,11 +354,8 @@ class _AccountSecurityContentState
                   : null,
               textInputAction: TextInputAction.next,
             ),
-            SizedBox(height: gap),
             AppPasswordField(
-              fieldKey: widget.mobile
-                  ? const Key('mobile-account-password-new-field')
-                  : const Key('configuration-password-new-field'),
+              fieldKey: Key('$keyPrefix-new-field'),
               controller: _newPasswordController,
               label: l10n.accountNewPassword,
               enabled: !_isSubmittingPassword,
@@ -314,18 +370,17 @@ class _AccountSecurityContentState
               },
               textInputAction: TextInputAction.next,
             ),
-            SizedBox(height: gap),
             AppPasswordField(
-              fieldKey: widget.mobile
-                  ? const Key('mobile-account-password-confirm-field')
-                  : const Key('configuration-password-confirm-field'),
+              fieldKey: Key('$keyPrefix-confirm-field'),
               controller: _confirmPasswordController,
               label: l10n.accountConfirmNewPassword,
               enabled: !_isSubmittingPassword,
               autovalidateMode: autovalidate,
               validator: (value) {
                 final confirm = value?.trim() ?? '';
-                if (confirm.isEmpty) return l10n.accountConfirmPasswordRequired;
+                if (confirm.isEmpty) {
+                  return l10n.accountConfirmPasswordRequired;
+                }
                 if (confirm != _newPasswordController.text.trim()) {
                   return l10n.accountPasswordMismatch;
                 }
@@ -334,34 +389,39 @@ class _AccountSecurityContentState
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _submitPassword(),
             ),
-            SizedBox(height: spacing.lg),
-            if (widget.mobile)
-              AppButton(
-                key: const Key('mobile-account-password-submit-button'),
-                label: l10n.accountConfirmChange,
-                variant: AppButtonVariant.primary,
-                isLoading: _isSubmittingPassword,
-                onPressed: _isSubmittingPassword ? null : _submitPassword,
-              )
-            else
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppButton(
-                    key: const Key('configuration-password-reset-button'),
-                    onPressed: _isSubmittingPassword ? null : _resetPassword,
-                    label: l10n.accountReset,
-                  ),
-                  SizedBox(width: spacing.md),
-                  AppButton(
-                    key: const Key('configuration-password-submit-button'),
-                    onPressed: _submitPassword,
-                    label: l10n.accountChangePasswordTitle,
-                    variant: AppButtonVariant.primary,
-                    isLoading: _isSubmittingPassword,
-                  ),
-                ],
-              ),
+            Padding(
+              padding: EdgeInsets.only(top: widget.mobile ? spacing.xs : 0),
+              child: widget.mobile
+                  ? AppButton(
+                      key: const Key('mobile-account-password-submit-button'),
+                      label: l10n.accountConfirmChange,
+                      variant: AppButtonVariant.primary,
+                      isLoading: _isSubmittingPassword,
+                      onPressed: _isSubmittingPassword ? null : _submitPassword,
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      spacing: spacing.md,
+                      children: [
+                        AppButton(
+                          key: const Key('configuration-password-reset-button'),
+                          onPressed: _isSubmittingPassword
+                              ? null
+                              : _resetPassword,
+                          label: l10n.accountReset,
+                        ),
+                        AppButton(
+                          key: const Key(
+                            'configuration-password-submit-button',
+                          ),
+                          onPressed: _submitPassword,
+                          label: l10n.accountChangePasswordTitle,
+                          variant: AppButtonVariant.primary,
+                          isLoading: _isSubmittingPassword,
+                        ),
+                      ],
+                    ),
+            ),
           ],
         ),
       ),
@@ -378,7 +438,6 @@ class _AccountSecurityContentState
     setState(() => _isSubmittingPassword = true);
     try {
       final accountApi = ref.read(accountApiProvider);
-      final authApi = ref.read(authApiProvider);
       final cachedName = ref
           .read(accountProfileProvider)
           .account
@@ -393,7 +452,9 @@ class _AccountSecurityContentState
         newPassword: nextPassword,
       );
       try {
-        await authApi.login(username: username, password: nextPassword);
+        await ref
+            .read(authApiProvider)
+            .login(username: username, password: nextPassword);
       } catch (_) {
         if (!mounted) return;
         showToast(
@@ -438,27 +499,57 @@ class _AccountSecurityContentState
     }
     await ref.read(accountProfileProvider.notifier).load();
   }
+}
 
-  Widget _buildApiKeysCard(BuildContext context) {
+Widget _sectionCard(
+  BuildContext context, {
+  required bool mobile,
+  required Key mobileKey,
+  required String title,
+  required Widget child,
+}) {
+  final spacing = context.appSpacing;
+  return AppContentCard(
+    key: mobile ? mobileKey : null,
+    title: title,
+    padding: EdgeInsets.all(mobile ? spacing.md : spacing.lg),
+    headerBottomSpacing: mobile ? null : spacing.md,
+    child: child,
+  );
+}
+
+Widget _sectionAction(bool mobile, Widget button) =>
+    mobile ? button : Align(alignment: Alignment.centerRight, child: button);
+
+class _ApiKeysCard extends ConsumerWidget {
+  const _ApiKeysCard({required this.mobile});
+
+  final bool mobile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final asyncKeys = ref.watch(apiKeysProvider);
     final keys = asyncKeys.value ?? const <ApiKeyDto>[];
 
-    return _buildSectionCard(
+    return _sectionCard(
       context,
+      mobile: mobile,
       mobileKey: const Key('mobile-account-apikeys-card'),
       title: l10n.apiKeysTitle,
       child: Column(
-        crossAxisAlignment: _sectionAlignment,
+        crossAxisAlignment: mobile
+            ? CrossAxisAlignment.stretch
+            : CrossAxisAlignment.start,
         children: [
           Text(l10n.apiKeysDescription, style: context.appText.captionMuted),
-          SizedBox(height: widget.mobile ? spacing.md : spacing.lg),
+          SizedBox(height: mobile ? spacing.md : spacing.lg),
           if (asyncKeys.isLoading && !asyncKeys.hasValue)
             Center(
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  vertical: widget.mobile ? spacing.lg : 0,
+                  vertical: mobile ? spacing.lg : 0,
                 ),
                 child: const AppInlineSpinner(),
               ),
@@ -472,7 +563,7 @@ class _AccountSecurityContentState
                 l10n: l10n,
               ),
               variant: AppStatePanelVariant.section,
-              retryKey: widget.mobile
+              retryKey: mobile
                   ? const Key('mobile-account-apikeys-retry-button')
                   : const Key('configuration-api-keys-retry-button'),
               onRetry: () => ref.invalidate(apiKeysProvider),
@@ -485,23 +576,24 @@ class _AccountSecurityContentState
           else
             Column(
               children: [
-                for (var index = 0; index < keys.length; index++) ...[
-                  if (index > 0)
+                for (var i = 0; i < keys.length; i++) ...[
+                  if (i > 0)
                     Divider(height: 1, color: context.appColors.divider),
-                  _buildApiKeyRow(context, keys[index]),
+                  _buildApiKeyRow(context, ref, keys[i]),
                 ],
               ],
             ),
           SizedBox(height: spacing.lg),
-          _buildSectionAction(
+          _sectionAction(
+            mobile,
             AppButton(
-              key: widget.mobile
+              key: mobile
                   ? const Key('mobile-account-apikeys-create-button')
                   : const Key('configuration-api-keys-create-button'),
               label: l10n.apiKeysGenerate,
               variant: AppButtonVariant.secondary,
               icon: const Icon(Icons.add_rounded),
-              onPressed: _openGeneratePanel,
+              onPressed: () => _openGeneratePanel(context),
             ),
           ),
         ],
@@ -509,29 +601,29 @@ class _AccountSecurityContentState
     );
   }
 
-  Widget _buildApiKeyRow(BuildContext context, ApiKeyDto key) {
+  Widget _buildApiKeyRow(BuildContext context, WidgetRef ref, ApiKeyDto key) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final createdAt = formatUpdatedAtLabel(key.createdAt);
     final lastUsedAt = formatUpdatedAtLabel(key.lastUsedAt);
-    final subtitle = <String>[
+    final subtitle = [
       key.keyHint,
-      if (!widget.mobile && createdAt != null) l10n.apiKeyCreatedAt(createdAt),
+      if (!mobile && createdAt != null) l10n.apiKeyCreatedAt(createdAt),
       lastUsedAt == null
           ? l10n.apiKeyNeverUsed
           : l10n.apiKeyLastUsed(lastUsedAt),
     ].join(' · ');
 
     return Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: widget.mobile ? spacing.sm : spacing.md,
-      ),
+      padding: EdgeInsets.symmetric(vertical: mobile ? spacing.sm : spacing.md),
       child: Row(
+        spacing: spacing.sm,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
+              spacing: spacing.xs,
               children: [
                 Text(
                   key.name.isEmpty ? l10n.apiKeyUnnamed : key.name,
@@ -539,7 +631,6 @@ class _AccountSecurityContentState
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.bodyMid,
                 ),
-                SizedBox(height: spacing.xs),
                 Text(
                   subtitle,
                   maxLines: 1,
@@ -549,50 +640,53 @@ class _AccountSecurityContentState
               ],
             ),
           ),
-          SizedBox(width: spacing.sm),
           AppIconButton(
-            key: widget.mobile
+            key: mobile
                 ? Key('mobile-account-apikey-delete-${key.id}')
                 : Key('configuration-api-key-delete-${key.id}'),
             icon: const Icon(Icons.delete_outline_rounded),
             tooltip: l10n.commonDelete,
-            onPressed: () => _deleteApiKey(key),
+            onPressed: () => _deleteApiKey(context, ref, key),
           ),
         ],
       ),
     );
   }
 
-  Future<void> _openGeneratePanel() async {
+  Future<void> _openGeneratePanel(BuildContext context) async {
     await showAppAdaptiveModal<void>(
       context: context,
-      variant: widget.mobile
+      variant: mobile
           ? AppAdaptiveModalVariant.drawer
           : AppAdaptiveModalVariant.dialog,
       drawerKey: const Key('mobile-api-key-generate-drawer'),
       desktopWidth: context.appComponentTokens.playlistDialogWidth,
       mobileMaxHeightFactor: 0.6,
-      builder: (_) => ApiKeyGeneratePanel(
-        keyPrefix: widget.mobile ? 'mobile' : 'configuration',
-      ),
+      builder: (_) =>
+          ApiKeyGeneratePanel(keyPrefix: mobile ? 'mobile' : 'configuration'),
     );
   }
 
-  Future<void> _deleteApiKey(ApiKeyDto key) async {
+  Future<void> _deleteApiKey(
+    BuildContext context,
+    WidgetRef ref,
+    ApiKeyDto key,
+  ) async {
     final l10n = AppLocalizations.of(context);
-    final label = key.name.isEmpty ? key.keyHint : key.name;
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.apiKeyDeleteTitle,
-      message: l10n.apiKeyDeleteMessage(label),
+      message: l10n.apiKeyDeleteMessage(
+        key.name.isEmpty ? key.keyHint : key.name,
+      ),
       confirmLabel: l10n.commonDelete,
       danger: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
     try {
       await ref.read(apiKeysProvider.notifier).delete(key.id);
     } catch (error) {
-      if (mounted) {
+      if (context.mounted) {
         showToast(
           apiErrorMessage(
             error,
@@ -603,90 +697,5 @@ class _AccountSecurityContentState
         );
       }
     }
-  }
-}
-
-class _AccountSummary extends StatelessWidget {
-  const _AccountSummary({required this.account, required this.mobile});
-
-  final AccountDto account;
-  final bool mobile;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final entries = <(String, String)>[
-      (
-        mobile ? l10n.accountUsername : l10n.accountCurrentUsername,
-        account.username,
-      ),
-      (
-        l10n.accountCreatedAt,
-        formatUpdatedAtLabel(account.createdAt) ?? l10n.commonUnknown,
-      ),
-      (
-        l10n.accountLastLogin,
-        formatUpdatedAtLabel(account.lastLoginAt) ?? l10n.commonUnknown,
-      ),
-    ];
-
-    if (mobile) {
-      return Column(
-        children: [
-          for (var i = 0; i < entries.length; i++) ...[
-            if (i > 0) SizedBox(height: spacing.sm),
-            Row(
-              children: [
-                Text(entries[i].$1, style: context.appText.captionMuted),
-                SizedBox(width: spacing.md),
-                Expanded(
-                  child: Text(
-                    entries[i].$2,
-                    key: Key('mobile-account-summary-${entries[i].$1}'),
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.appText.caption.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: context.appTextPalette.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-          SizedBox(height: spacing.md),
-          Divider(height: 1, color: context.appColors.divider),
-        ],
-      );
-    }
-
-    return Wrap(
-      spacing: spacing.md,
-      runSpacing: spacing.sm,
-      children: [
-        for (final (label, value) in entries)
-          Container(
-            key: Key('configuration-account-profile-$label'),
-            padding: EdgeInsets.symmetric(
-              horizontal: spacing.md,
-              vertical: spacing.sm,
-            ),
-            decoration: BoxDecoration(
-              color: context.appColors.surfaceMuted,
-              borderRadius: context.appRadius.smBorder,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(label, style: context.appText.captionMuted),
-                SizedBox(height: spacing.xs),
-                Text(value, style: context.appText.bodyMid),
-              ],
-            ),
-          ),
-      ],
-    );
   }
 }

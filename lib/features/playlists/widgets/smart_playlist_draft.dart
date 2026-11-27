@@ -29,9 +29,7 @@ class SmartPlaylistDraft {
   });
 
   factory SmartPlaylistDraft.fromFilter(SmartPlaylistFilterDto? filter) {
-    if (filter == null) {
-      return const SmartPlaylistDraft();
-    }
+    if (filter == null) return const SmartPlaylistDraft();
     final sort = playlistSortFromApi(filter.sort);
     return SmartPlaylistDraft(
       statuses: filter.statuses.map(MovieStatusFilterX.fromApiValue).toSet(),
@@ -96,12 +94,12 @@ class SmartPlaylistDraft {
     required TagMatchMode tagMatch,
   }) {
     final filterJson = <String, dynamic>{
-      'statuses': <String>[
+      'statuses': [
         for (final value in MovieStatusFilter.values)
           if (statuses.contains(value)) value.apiValue,
       ],
       'status_match': statusMatch.apiValue,
-      'watch_statuses': <String>[
+      'watch_statuses': [
         for (final value in MovieWatchStatusFilter.values)
           if (watchStatuses.contains(value)) value.apiValue,
       ],
@@ -110,7 +108,7 @@ class SmartPlaylistDraft {
       'number_source': numberSource.apiValue,
       'sort': sortExpression,
       'years': years.toList()..sort(),
-      'resolutions': <String>[
+      'resolutions': [
         for (final value in PlaylistResolutionFilter.values)
           if (isResolutionEnabled && resolutions.contains(value))
             value.apiValue,
@@ -148,20 +146,16 @@ class SmartPlaylistDraft {
     TagMatchMode? actorMatch,
   }) {
     return SmartPlaylistDraft(
-      statuses: Set<MovieStatusFilter>.unmodifiable(statuses ?? this.statuses),
+      statuses: statuses ?? this.statuses,
       statusMatch: statusMatch ?? this.statusMatch,
-      watchStatuses: Set<MovieWatchStatusFilter>.unmodifiable(
-        watchStatuses ?? this.watchStatuses,
-      ),
+      watchStatuses: watchStatuses ?? this.watchStatuses,
       watchMatch: watchMatch ?? this.watchMatch,
       collectionType: collectionType ?? this.collectionType,
       numberSource: numberSource ?? this.numberSource,
       sortField: sortField ?? this.sortField,
       sortDirection: sortDirection ?? this.sortDirection,
-      years: Set<int>.unmodifiable(years ?? this.years),
-      resolutions: Set<PlaylistResolutionFilter>.unmodifiable(
-        resolutions ?? this.resolutions,
-      ),
+      years: years ?? this.years,
+      resolutions: resolutions ?? this.resolutions,
       interaction: interaction ?? this.interaction,
       actorAgeMin: identical(actorAgeMin, _smartPlaylistDraftUnset)
           ? this.actorAgeMin
@@ -169,9 +163,9 @@ class SmartPlaylistDraft {
       actorAgeMax: identical(actorAgeMax, _smartPlaylistDraftUnset)
           ? this.actorAgeMax
           : actorAgeMax as int?,
-      mediaTagIds: List<int>.unmodifiable(mediaTagIds ?? this.mediaTagIds),
+      mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
-      actorIds: List<int>.unmodifiable(actorIds ?? this.actorIds),
+      actorIds: actorIds ?? this.actorIds,
       actorMatch: actorMatch ?? this.actorMatch,
     );
   }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -58,14 +56,14 @@ class AccountProfile extends Notifier<AccountProfileState> {
   }
 
   Future<void> load() async {
-    if (state.isLoading && state.account != null) {
-      return;
-    }
+    if (state.isLoading && state.account != null) return;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final account = await ref.read(accountApiProvider).getAccount();
+      if (!ref.mounted) return;
       state = state.copyWith(account: account, isLoading: false);
     } catch (error) {
+      if (!ref.mounted) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: ref.apiErrorMessage(
@@ -80,9 +78,7 @@ class AccountProfile extends Notifier<AccountProfileState> {
 
   /// 修改用户名；空值或未变化直接写错误消息并返回 false，不发请求。
   Future<bool> saveUsername(String username) async {
-    if (state.isSaving) {
-      return false;
-    }
+    if (state.isSaving) return false;
 
     final normalized = username.trim();
     final l10n = ref.read(appLocalizationsProvider);
@@ -100,9 +96,11 @@ class AccountProfile extends Notifier<AccountProfileState> {
       final updated = await ref
           .read(accountApiProvider)
           .updateUsername(normalized);
+      if (!ref.mounted) return false;
       state = state.copyWith(account: updated, isSaving: false);
       return true;
     } catch (error) {
+      if (!ref.mounted) return false;
       state = state.copyWith(
         isSaving: false,
         errorMessage: accountProfileErrorMessage(
@@ -141,6 +139,7 @@ class ApiKeys extends AsyncNotifier<List<ApiKeyDto>> {
   /// 生成密钥并返回明文（仅此一次）；失败抛出给调用方展示。
   Future<ApiKeyCreatedDto> create({String name = ''}) async {
     final created = await ref.read(accountApiProvider).createApiKey(name: name);
+    if (!ref.mounted) return created;
     final current = state.value ?? const <ApiKeyDto>[];
     state = AsyncData(<ApiKeyDto>[created, ...current]);
     return created;
@@ -149,6 +148,7 @@ class ApiKeys extends AsyncNotifier<List<ApiKeyDto>> {
   /// 删除（吊销）密钥；失败抛出给调用方展示。
   Future<void> delete(int keyId) async {
     await ref.read(accountApiProvider).deleteApiKey(keyId);
+    if (!ref.mounted) return;
     final current = state.value ?? const <ApiKeyDto>[];
     state = AsyncData(<ApiKeyDto>[
       for (final item in current)

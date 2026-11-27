@@ -30,14 +30,10 @@ extension PlaylistResolutionFilterX on PlaylistResolutionFilter {
 
   String get label => apiValue;
 
-  static PlaylistResolutionFilter? fromApiValue(String value) {
-    for (final filter in PlaylistResolutionFilter.values) {
-      if (filter.apiValue == value) {
-        return filter;
-      }
-    }
-    return null;
-  }
+  static PlaylistResolutionFilter? fromApiValue(String value) =>
+      PlaylistResolutionFilter.values
+          .where((filter) => filter.apiValue == value)
+          .firstOrNull;
 }
 
 class PlaylistDto {
@@ -233,10 +229,8 @@ class PlaylistMovieBatchAddResultDto {
 }
 
 List<int> _intListFromJson(dynamic value) {
-  if (value is! List) {
-    return const <int>[];
-  }
-  return value.map(asIntOrNull).whereType<int>().toList(growable: false);
+  if (value is! List) return const <int>[];
+  return [for (final item in value) ?asIntOrNull(item)];
 }
 
 /// 优先读新列表字段；旧快照只有单值时回退成单元素列表。
