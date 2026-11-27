@@ -55,7 +55,7 @@ Future<T?> showCollectionTargetPicker<T extends Object>({
   );
 }
 
-class _CollectionTargetPicker<T extends Object> extends ConsumerStatefulWidget {
+class _CollectionTargetPicker<T extends Object> extends ConsumerWidget {
   const _CollectionTargetPicker({
     required this.watchCollections,
     required this.idOf,
@@ -74,56 +74,41 @@ class _CollectionTargetPicker<T extends Object> extends ConsumerStatefulWidget {
   final int Function(T value) idOf;
   final String Function(T value) nameOf;
   final String Function(T value) countTextOf;
-
-  /// 行测试锚点前缀，最终 Key 为 `<前缀><合集 id>`。
   final String optionKeyPrefix;
-
-  /// 「新建合集并加入」入口，返回新建的合集；[isDrawer] 为当前弹层壳形态。
   final Future<T?> Function(BuildContext context, bool isDrawer) onCreate;
-
-  /// 不在列表中显示的合集 id（从合集详情页发起「加入其它合集」时排除自身）。
   final int? excludedCollectionId;
   final String searchHint;
   final String emptyMessage;
   final String noMatchMessage;
   final String createAndAddLabel;
 
-  @override
-  ConsumerState<_CollectionTargetPicker<T>> createState() =>
-      _CollectionTargetPickerState<T>();
-}
-
-class _CollectionTargetPickerState<T extends Object>
-    extends ConsumerState<_CollectionTargetPicker<T>> {
-  Future<void> _createAndPick() async {
+  Future<void> _createAndPick(BuildContext context) async {
     final isDrawer = AppAdaptiveModalShellScope.maybeIsDrawer(context);
-    final created = await widget.onCreate(context, isDrawer);
-    if (created != null && mounted) {
+    final created = await onCreate(context, isDrawer);
+    if (created != null && context.mounted) {
       Navigator.of(context).pop(created);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accent = Theme.of(context).colorScheme.primary;
     return CollectionPickerResults<T>(
-      collections: widget.watchCollections(ref),
+      collections: watchCollections(ref),
       chrome: (
         keyPrefix: 'collection-target-picker',
-        emptyMessage: widget.emptyMessage,
+        emptyMessage: emptyMessage,
       ),
-      nameOf: widget.nameOf,
-      searchHint: widget.searchHint,
-      noMatchMessage: widget.noMatchMessage,
-      where: (collection) =>
-          widget.idOf(collection) != widget.excludedCollectionId,
+      nameOf: nameOf,
+      searchHint: searchHint,
+      noMatchMessage: noMatchMessage,
+      where: (collection) => idOf(collection) != excludedCollectionId,
       rowsBuilder: (context, visible) => [
         for (final collection in visible)
           AppPickerIosRow(
-            optionKey: Key(
-              '${widget.optionKeyPrefix}${widget.idOf(collection)}',
-            ),
-            title: widget.nameOf(collection),
-            trailingText: widget.countTextOf(collection),
+            optionKey: Key('$optionKeyPrefix${idOf(collection)}'),
+            title: nameOf(collection),
+            trailingText: countTextOf(collection),
             trailingIcon: Icon(
               Icons.chevron_right_rounded,
               size: 18,
@@ -131,19 +116,14 @@ class _CollectionTargetPickerState<T extends Object>
             ),
             onTap: () => Navigator.of(context).pop(collection),
           ),
-        _buildCreateRow(context),
+        AppPickerIosRow(
+          leading: Icon(Icons.add_circle_outline_rounded, color: accent),
+          title: createAndAddLabel,
+          titleColor: accent,
+          onTap: () => _createAndPick(context),
+          optionKey: const Key('collection-target-picker-create-button'),
+        ),
       ],
-    );
-  }
-
-  Widget _buildCreateRow(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    return AppPickerIosRow(
-      leading: Icon(Icons.add_circle_outline_rounded, color: accent),
-      title: widget.createAndAddLabel,
-      titleColor: accent,
-      onTap: _createAndPick,
-      optionKey: const Key('collection-target-picker-create-button'),
     );
   }
 }
@@ -202,7 +182,7 @@ class _CollectionPickerResultsState<T extends Object>
               (keyword.isEmpty ||
                   widget.nameOf(value).toLowerCase().contains(keyword)),
         )
-        .toList(growable: false);
+        .toList();
   }
 
   @override
@@ -217,7 +197,8 @@ class _CollectionPickerResultsState<T extends Object>
       error: (error, _) => _body(
         context,
         <T>[],
-        AppPickerIosState(
+        isDrawer: isDrawer,
+        state: AppPickerIosState(
           message: apiErrorMessage(
             error,
             fallback: l10n.widgetCollectionPickerLoadFailed,
@@ -230,7 +211,8 @@ class _CollectionPickerResultsState<T extends Object>
         return _body(
           context,
           visible,
-          visible.isEmpty
+          isDrawer: isDrawer,
+          state: visible.isEmpty
               ? AppPickerIosState(
                   message: all.isEmpty
                       ? widget.chrome.emptyMessage
@@ -261,30 +243,32 @@ class _CollectionPickerResultsState<T extends Object>
     );
   }
 
-  Widget _body(BuildContext context, List<T> visible, Widget? state) {
+  Widget _body(
+    BuildContext context,
+    List<T> visible, {
+    required bool isDrawer,
+    required Widget? state,
+  }) {
     final rows = widget.rowsBuilder(context, visible);
     if (rows.isEmpty) {
       return state ?? const SizedBox.shrink();
     }
     final section = AppPickerIosSection(children: rows);
-    Widget buildList(ScrollController? scrollController) {
-      return SingleChildScrollView(
-        key: Key('${widget.chrome.keyPrefix}-list'),
-        controller: scrollController,
-        child: state == null
-            ? section
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [state, section],
-              ),
-      );
-    }
-
-    if (!AppAdaptiveModalShellScope.maybeIsDrawer(context)) {
-      return buildList(null);
-    }
-    return AppBottomDrawerScrollRegion(
-      builder: (context, controller) => buildList(controller),
+    final content = state == null
+        ? section
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [state, section],
+          );
+    Widget scrollView(ScrollController? controller) => SingleChildScrollView(
+      key: Key('${widget.chrome.keyPrefix}-list'),
+      controller: controller,
+      child: content,
     );
+    return isDrawer
+        ? AppBottomDrawerScrollRegion(
+            builder: (_, controller) => scrollView(controller),
+          )
+        : scrollView(null);
   }
 }

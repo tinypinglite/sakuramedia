@@ -43,11 +43,10 @@ class AppRouteTarget {
   Object? get extra =>
       fallbackPath == null ? null : AppRouteExtra(fallbackPath: fallbackPath);
 
-  void go(BuildContext context) {
-    GoRouter.optionURLReflectsImperativeAPIs = true;
-    context.go(location, extra: extra);
-  }
+  void go(BuildContext context) => context.go(location, extra: extra);
 
+  // Tests constructing bare GoRouter() instances rely on imperative pushes
+  // reflecting into routeInformationProvider.
   Future<T?> push<T>(BuildContext context) {
     GoRouter.optionURLReflectsImperativeAPIs = true;
     return context.push<T>(location, extra: extra);
@@ -68,28 +67,21 @@ String buildRouteLocation(
   String path, [
   Map<String, String?> queryParameters = const <String, String?>{},
 ]) {
-  final effective = <String, String>{};
-  for (final MapEntry(:key, :value) in queryParameters.entries) {
-    if (value != null && value.isNotEmpty) {
-      effective[key] = value;
-    }
-  }
-  if (effective.isEmpty) {
-    return path;
-  }
-  return '$path?${Uri(queryParameters: effective).query}';
+  final effective = <String, String>{
+    for (final MapEntry(:key, :value) in queryParameters.entries)
+      if (value != null && value.isNotEmpty) key: value,
+  };
+  return effective.isEmpty
+      ? path
+      : '$path?${Uri(queryParameters: effective).query}';
 }
 
 String? routeQueryString(GoRouterState state, String name, {String? alias}) {
-  final canonical = state.uri.queryParameters[name];
-  if (canonical != null && canonical.isNotEmpty) {
-    return canonical;
-  }
-  if (alias == null) {
-    return null;
-  }
-  final legacy = state.uri.queryParameters[alias];
-  return legacy == null || legacy.isEmpty ? null : legacy;
+  final params = state.uri.queryParameters;
+  final canonical = params[name];
+  if (canonical != null && canonical.isNotEmpty) return canonical;
+  final legacy = alias == null ? null : params[alias];
+  return legacy != null && legacy.isNotEmpty ? legacy : null;
 }
 
 int? routeQueryInt(
@@ -99,10 +91,7 @@ int? routeQueryInt(
   int? defaultValue,
 }) {
   final raw = routeQueryString(state, name, alias: alias);
-  if (raw == null) {
-    return defaultValue;
-  }
-  return int.tryParse(raw) ?? defaultValue;
+  return (raw == null ? null : int.tryParse(raw)) ?? defaultValue;
 }
 
 bool routeQueryBool(
@@ -110,16 +99,11 @@ bool routeQueryBool(
   String name, {
   String? alias,
   bool defaultValue = false,
-}) {
-  final raw = routeQueryString(state, name, alias: alias);
-  if (raw == 'true') {
-    return true;
-  }
-  if (raw == 'false') {
-    return false;
-  }
-  return defaultValue;
-}
+}) => switch (routeQueryString(state, name, alias: alias)) {
+  'true' => true,
+  'false' => false,
+  _ => defaultValue,
+};
 
 List<int>? parseMergedMediaIds(String? raw) {
   if (raw == null || raw.trim().isEmpty) {

@@ -50,15 +50,10 @@ String batchOperationSubmissionKey({
 bool isBatchOperationSubmitting(
   Set<String> keys,
   Iterable<BatchOperationType> operations,
-) {
-  for (final operation in operations) {
-    final prefix = '${operation.wireValue}|';
-    if (keys.any((key) => key.startsWith(prefix))) {
-      return true;
-    }
-  }
-  return false;
-}
+) => operations.any((operation) {
+  final prefix = '${operation.wireValue}|';
+  return keys.any((key) => key.startsWith(prefix));
+});
 
 /// 页面侧便捷入口：watch 给定操作类型是否有在途提交，用于禁用批量按钮。
 bool watchBatchOperationSubmitting(

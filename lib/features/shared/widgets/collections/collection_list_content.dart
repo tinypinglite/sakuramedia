@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -30,7 +28,7 @@ typedef CollectionListCardBuilder<T> =
 /// 合集列表的共享页面壳：搜索、桌面/移动顶栏、加载/错误/空态、懒加载网格。
 ///
 /// 数据来源和新建/编辑/删除仍由各业务域提供；本组件只统一视觉和交互骨架。
-class CollectionListContent<T> extends ConsumerStatefulWidget {
+class CollectionListContent<T> extends StatefulWidget {
   const CollectionListContent({
     super.key,
     required this.mobile,
@@ -73,12 +71,11 @@ class CollectionListContent<T> extends ConsumerStatefulWidget {
   final Future<void> Function(BuildContext context, T collection) onDelete;
 
   @override
-  ConsumerState<CollectionListContent<T>> createState() =>
+  State<CollectionListContent<T>> createState() =>
       _CollectionListContentState<T>();
 }
 
-class _CollectionListContentState<T>
-    extends ConsumerState<CollectionListContent<T>> {
+class _CollectionListContentState<T> extends State<CollectionListContent<T>> {
   final _searchController = TextEditingController();
   String _keyword = '';
 
@@ -91,33 +88,42 @@ class _CollectionListContentState<T>
   bool get _isLoading =>
       widget.collections.isLoading && widget.collections.value == null;
 
-  List<T> _allCollections() {
-    if (_isLoading) {
-      return widget.placeholders(widget.mobile);
-    }
-    return widget.collections.value ?? <T>[];
-  }
-
-  List<T> _visibleCollections(List<T> allCollections) {
-    if (_keyword.isEmpty) {
-      return allCollections;
-    }
-    return allCollections
-        .where(
-          (collection) =>
-              widget.nameOf(collection).toLowerCase().contains(_keyword),
-        )
-        .toList(growable: false);
-  }
-
-  void _onSearchChanged(String value) {
-    setState(() => _keyword = value.trim().toLowerCase());
-  }
+  Widget _buildSearchField() => AppGlassSearchField(
+    controller: _searchController,
+    hintText: widget.searchHint,
+    fieldKey: Key('${widget.keyPrefix}-search-field'),
+    clearKey: Key('${widget.keyPrefix}-search-clear'),
+    onChanged: (value) => setState(() => _keyword = value.trim().toLowerCase()),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final allCollections = _allCollections();
-    final visibleCollections = _visibleCollections(allCollections);
+    final allCollections = _isLoading
+        ? widget.placeholders(widget.mobile)
+        : (widget.collections.value ?? <T>[]);
+    final visibleCollections = _keyword.isEmpty
+        ? allCollections
+        : allCollections
+              .where(
+                (collection) =>
+                    widget.nameOf(collection).toLowerCase().contains(_keyword),
+              )
+              .toList();
+    final slivers = _buildSlivers(
+      context,
+      allCollections: allCollections,
+      visibleCollections: visibleCollections,
+    );
+    final scrollView = widget.mobile
+        ? AppAdaptiveRefreshScrollView(
+            key: Key('${widget.keyPrefix}-scroll'),
+            onRefresh: widget.onRefresh,
+            slivers: slivers,
+          )
+        : CustomScrollView(
+            key: Key('${widget.keyPrefix}-scroll'),
+            slivers: slivers,
+          );
     final page = Column(
       key: Key('${widget.keyPrefix}-page'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,18 +133,13 @@ class _CollectionListContentState<T>
         else
           _buildDesktopHeader(context),
         Expanded(
-          child: _buildBody(
-            context,
-            allCollections: allCollections,
-            visibleCollections: visibleCollections,
-          ),
+          child: AppSkeletonizer(enabled: _isLoading, child: scrollView),
         ),
       ],
     );
-    if (widget.mobile) {
-      return page;
-    }
-    return AppPageRefreshScope(onRefresh: widget.onRefresh, child: page);
+    return widget.mobile
+        ? page
+        : AppPageRefreshScope(onRefresh: widget.onRefresh, child: page);
   }
 
   Widget _buildDesktopHeader(BuildContext context) {
@@ -149,23 +150,14 @@ class _CollectionListContentState<T>
         Text(widget.title, style: context.appText.title),
         SizedBox(height: spacing.sm),
         AppGlassListHeader(
-          leading: SizedBox(
-            width: 320,
-            child: AppGlassSearchField(
-              controller: _searchController,
-              hintText: widget.searchHint,
-              fieldKey: Key('${widget.keyPrefix}-search-field'),
-              clearKey: Key('${widget.keyPrefix}-search-clear'),
-              onChanged: _onSearchChanged,
-            ),
-          ),
+          leading: SizedBox(width: 320, child: _buildSearchField()),
           trailing: AppGlassHeaderGroup(
             children: [
               AppGlassHeaderButton(
                 key: Key('${widget.keyPrefix}-create-button'),
                 icon: Icons.add_rounded,
                 label: widget.createLabel,
-                onTap: () => unawaited(widget.onCreate(context)),
+                onTap: () => widget.onCreate(context),
               ),
             ],
           ),
@@ -176,62 +168,19 @@ class _CollectionListContentState<T>
   }
 
   Widget _buildMobileHeader(BuildContext context) {
-    final spacing = context.appSpacing;
     return Padding(
-      padding: EdgeInsets.only(top: spacing.sm),
+      padding: EdgeInsets.only(top: context.appSpacing.sm),
       child: AppMobileListHeader(
-        leading: AppGlassSearchField(
-          controller: _searchController,
-          hintText: widget.searchHint,
-          fieldKey: Key('${widget.keyPrefix}-search-field'),
-          clearKey: Key('${widget.keyPrefix}-search-clear'),
-          onChanged: _onSearchChanged,
-        ),
+        leading: _buildSearchField(),
         actions: [
           AppGlassIconButton(
             key: Key('${widget.keyPrefix}-create-button'),
             tooltip: widget.createLabel,
             icon: Icons.add_rounded,
-            onPressed: () => unawaited(widget.onCreate(context)),
+            onPressed: () => widget.onCreate(context),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildBody(
-    BuildContext context, {
-    required List<T> allCollections,
-    required List<T> visibleCollections,
-  }) {
-    final scroll = _buildScrollView(
-      context,
-      allCollections: allCollections,
-      visibleCollections: visibleCollections,
-    );
-    return AppSkeletonizer(enabled: _isLoading, child: scroll);
-  }
-
-  Widget _buildScrollView(
-    BuildContext context, {
-    required List<T> allCollections,
-    required List<T> visibleCollections,
-  }) {
-    final slivers = _buildSlivers(
-      context,
-      allCollections: allCollections,
-      visibleCollections: visibleCollections,
-    );
-    if (widget.mobile) {
-      return AppAdaptiveRefreshScrollView(
-        key: Key('${widget.keyPrefix}-scroll'),
-        onRefresh: widget.onRefresh,
-        slivers: slivers,
-      );
-    }
-    return CustomScrollView(
-      key: Key('${widget.keyPrefix}-scroll'),
-      slivers: slivers,
     );
   }
 
@@ -293,9 +242,9 @@ class _CollectionListContentState<T>
           itemBuilder: (context, collection, _) => widget.cardBuilder(
             context,
             collection,
-            onTap: () => unawaited(widget.onOpen(context, collection)),
-            onEdit: () => unawaited(widget.onEdit(context, collection)),
-            onDelete: () => unawaited(widget.onDelete(context, collection)),
+            onTap: () => widget.onOpen(context, collection),
+            onEdit: () => widget.onEdit(context, collection),
+            onDelete: () => widget.onDelete(context, collection),
           ),
         ),
       ),

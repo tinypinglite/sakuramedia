@@ -140,7 +140,7 @@ class _CollectionMembershipDialogState<T>
           (collection) =>
               _config.nameOf(collection).toLowerCase().contains(_keyword),
         )
-        .toList(growable: false);
+        .toList();
   }
 
   @override
@@ -273,11 +273,9 @@ class _CollectionMembershipDialogState<T>
   Widget _buildList(BuildContext context) {
     final List<Widget> children;
     if (_isLoading) {
-      children = <Widget>[
-        AppPickerIosState(key: _config.loadingKey, loading: true),
-      ];
+      children = [AppPickerIosState(key: _config.loadingKey, loading: true)];
     } else if (_errorMessage != null) {
-      children = <Widget>[
+      children = [
         AppPickerIosState(
           message: _errorMessage!,
           onRetry: () => _load(showLoading: true),
@@ -285,44 +283,44 @@ class _CollectionMembershipDialogState<T>
         ),
       ];
     } else if (_collections.isEmpty) {
-      children = <Widget>[AppPickerIosState(message: _config.emptyMessage)];
+      children = [AppPickerIosState(message: _config.emptyMessage)];
     } else {
       final visibleCollections = _visibleCollections;
       children = visibleCollections.isEmpty
-          ? <Widget>[AppPickerIosState(message: _config.noMatchMessage)]
-          : <Widget>[
+          ? [AppPickerIosState(message: _config.noMatchMessage)]
+          : [
               for (final collection in visibleCollections)
-                AppPickerIosRow(
-                  selected: _selectedIds.contains(_config.idOf(collection)),
-                  showCheckmark: true,
-                  enabled: _config.blockWhileUpdating
-                      ? !_blocksInput
-                      : !_updatingIds.contains(_config.idOf(collection)),
-                  busy: _updatingIds.contains(_config.idOf(collection)),
-                  busyKey: _config.updatingKey(_config.idOf(collection)),
-                  onTap: () => _toggle(collection),
-                  title: _config.nameOf(collection),
-                  trailingText: _trailingText(collection),
-                  optionKey: _config.optionKey(_config.idOf(collection)),
-                ),
+                _buildOptionRow(collection),
             ];
     }
-    Widget buildList(ScrollController? scrollController) {
-      return CustomScrollView(
-        key: _config.listKey,
-        controller: scrollController,
-        shrinkWrap: true,
-        slivers: [
-          SliverToBoxAdapter(child: AppPickerIosSection(children: children)),
-        ],
-      );
-    }
+    Widget buildList(ScrollController? scrollController) => CustomScrollView(
+      key: _config.listKey,
+      controller: scrollController,
+      shrinkWrap: true,
+      slivers: [
+        SliverToBoxAdapter(child: AppPickerIosSection(children: children)),
+      ],
+    );
+    return _isDrawer
+        ? AppBottomDrawerScrollRegion(
+            builder: (_, controller) => buildList(controller),
+          )
+        : buildList(null);
+  }
 
-    if (!_isDrawer) {
-      return buildList(null);
-    }
-    return AppBottomDrawerScrollRegion(
-      builder: (context, controller) => buildList(controller),
+  Widget _buildOptionRow(T collection) {
+    final id = _config.idOf(collection);
+    final isUpdating = _updatingIds.contains(id);
+    return AppPickerIosRow(
+      selected: _selectedIds.contains(id),
+      showCheckmark: true,
+      enabled: _config.blockWhileUpdating ? !_blocksInput : !isUpdating,
+      busy: isUpdating,
+      busyKey: _config.updatingKey(id),
+      onTap: () => _toggle(collection),
+      title: _config.nameOf(collection),
+      trailingText: _trailingText(collection),
+      optionKey: _config.optionKey(id),
     );
   }
 

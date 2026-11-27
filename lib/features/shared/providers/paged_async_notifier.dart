@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +11,7 @@ export 'package:sakuramedia/core/network/filter_update_state.dart';
 
 /// 尾随防抖 + latest-wins 的异步请求协调器。
 ///
-/// 已经发出的请求不会被强制取消，但新的 [schedule] / [runNow] 会立即使旧请求
-/// 的 request id 失效；调用方在写 State 前用 [isCurrent] 判定即可。
+/// 新请求会使旧请求的 request id 失效；调用方在写 State 前用 [isCurrent] 判定。
 class DebouncedLatestRequest {
   DebouncedLatestRequest({this.delay = const Duration(milliseconds: 250)});
 
@@ -24,30 +24,31 @@ class DebouncedLatestRequest {
 
   bool isCurrent(int requestId) => !_disposed && requestId == _generation;
 
-  Future<void> schedule(Future<void> Function(int requestId) action) {
-    final requestId = _beginRequest();
-    final completer = Completer<void>();
-    _pendingCompleter = completer;
-    _timer = Timer(delay, () {
-      _timer = null;
-      unawaited(_runAction(requestId, action, completer));
-    });
-    return completer.future;
-  }
+  Future<void> schedule(Future<void> Function(int requestId) action) =>
+      _enqueue(action, immediate: false);
 
-  Future<void> runNow(Future<void> Function(int requestId) action) {
-    final requestId = _beginRequest();
-    final completer = Completer<void>();
-    _pendingCompleter = completer;
-    unawaited(_runAction(requestId, action, completer));
-    return completer.future;
-  }
+  Future<void> runNow(Future<void> Function(int requestId) action) =>
+      _enqueue(action, immediate: true);
 
-  int _beginRequest() {
+  Future<void> _enqueue(
+    Future<void> Function(int requestId) action, {
+    required bool immediate,
+  }) {
     _timer?.cancel();
     _timer = null;
     _completePending();
-    return ++_generation;
+    final requestId = ++_generation;
+    final completer = Completer<void>();
+    _pendingCompleter = completer;
+    if (immediate) {
+      _runAction(requestId, action, completer);
+    } else {
+      _timer = Timer(delay, () {
+        _timer = null;
+        _runAction(requestId, action, completer);
+      });
+    }
+    return completer.future;
   }
 
   Future<void> _runAction(
@@ -137,7 +138,7 @@ class PagedListState<T> {
   /// 首页响应直接组装为初始 State。
   factory PagedListState.fromFirstPage(PaginatedResponseDto<T> response) {
     return PagedListState<T>(
-      items: List<T>.unmodifiable(response.items),
+      items: List<T>.of(response.items),
       currentPage: response.page,
       total: response.total,
       hasMore: response.items.length < response.total,
@@ -200,31 +201,24 @@ class PagedListState<T> {
 
 const Object _kSentinel = Object();
 
-/// [PagedListState] 的局部补丁原语：事件/乐观更新后对已加载列表做**就地**
-/// 修正，避免整页 invalidate 重拉。
-///
-/// 三个操作都保持不可变契约（新列表一律 `List.unmodifiable`）与其余分页字段
-/// 不变（currentPage / syncedAt / isLoadingMore / loadMoreErrorMessage 原样
-/// 透传）；只动 items / total / hasMore 三者中受影响的。
+/// [PagedListState] 的局部补丁原语：事件/乐观更新后就地修正 items / total /
+/// hasMore，保持其余分页字段不变。
 extension PagedListStatePatch<T> on PagedListState<T> {
-  /// 移除所有匹配项：同步扣减 [PagedListState.total]（下限 0）并重算
-  /// [PagedListState.hasMore]。无匹配时原样返回自身。
+  /// 移除所有匹配项并扣减 [PagedListState.total]（下限 0），无匹配时原样返回。
   PagedListState<T> removeWhere(bool Function(T) predicate) {
     final nextItems = items.where((item) => !predicate(item)).toList();
     if (nextItems.length == items.length) {
       return this;
     }
-    final removed = items.length - nextItems.length;
-    final nextTotal = (total - removed).clamp(0, 1 << 30).toInt();
+    final nextTotal = math.max(0, total - (items.length - nextItems.length));
     return copyWith(
-      items: List<T>.unmodifiable(nextItems),
+      items: nextItems,
       total: nextTotal,
       hasMore: nextItems.length < nextTotal,
     );
   }
 
-  /// 把**第一个**匹配项替换成 `update(item)` 的结果；不改 [PagedListState.total]
-  /// / [PagedListState.hasMore]（条数未变）。无匹配时原样返回自身。
+  /// 替换第一个匹配项，不改 [PagedListState.total] / [PagedListState.hasMore]。
   PagedListState<T> patchWhere(bool Function(T) matches, T Function(T) update) {
     final index = items.indexWhere(matches);
     if (index < 0) {
@@ -232,19 +226,18 @@ extension PagedListStatePatch<T> on PagedListState<T> {
     }
     final nextItems = List<T>.of(items);
     nextItems[index] = update(items[index]);
-    return copyWith(items: List<T>.unmodifiable(nextItems));
+    return copyWith(items: nextItems);
   }
 
-  /// 前置 upsert：命中则替换第一个匹配项（条数不变，total/hasMore 不动）；
-  /// 未命中则在**列表头部**插入 [item]，`total + 1` 并重算 [PagedListState.hasMore]。
+  /// 命中则替换第一个匹配项；未命中则头部插入并 `total + 1`。
   PagedListState<T> upsertFront(T item, {required bool Function(T) matches}) {
     final index = items.indexWhere(matches);
     if (index >= 0) {
       final nextItems = List<T>.of(items);
       nextItems[index] = item;
-      return copyWith(items: List<T>.unmodifiable(nextItems));
+      return copyWith(items: nextItems);
     }
-    final nextItems = List<T>.unmodifiable(<T>[item, ...items]);
+    final nextItems = <T>[item, ...items];
     final nextTotal = total + 1;
     return copyWith(
       items: nextItems,
@@ -254,43 +247,9 @@ extension PagedListStatePatch<T> on PagedListState<T> {
   }
 }
 
-/// `$AsyncNotifier<S>` 的分页 mixin，把 `PagedLoadController` 的语义
-/// 迁移到 Riverpod 侧。首例见 `features/media/presentation/providers/`。
-///
-/// 使用范式（S 中携带 [PagedListState<T>] 段 + 额外字段，如 filter/selection）：
-///
-/// ```dart
-/// @Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-/// class MediaBrowse extends _$MediaBrowse
-///     with PagedAsyncNotifierMixin<MediaBrowseState, MediaListItemDto> {
-///   @override int get pageSize => 30;
-///   @override String get initialLoadErrorText => '媒体列表加载失败，请稍后重试';
-///   @override String get loadMoreErrorText => '加载更多媒体失败，请点击重试';
-///
-///   @override
-///   PagedListState<MediaListItemDto> pagedOf(MediaBrowseState s) => s.paged;
-///   @override
-///   MediaBrowseState applyPaged(MediaBrowseState s, PagedListState<MediaListItemDto> p) =>
-///       s.copyWith(paged: p);
-///
-///   @override
-///   Future<PaginatedResponseDto<MediaListItemDto>> fetchPage(int page, int pageSize) =>
-///       ref.read(mediaApiProvider).getMediaList(page: page, pageSize: pageSize, ...);
-///
-///   @override
-///   Future<MediaBrowseState> build() async {
-///     final paged = await loadInitialPage();
-///     return MediaBrowseState.initial.copyWith(paged: paged);
-///   }
-/// }
-/// ```
-///
-/// 若 S 本身就是 `PagedListState<T>`（无额外字段），`pagedOf` / `applyPaged` 是恒等。
-///
-/// 生命周期与 `AsyncNotifier` 一致：首次加载态由外层 [AsyncLoading] 表达；成功后
-/// State 内的 [PagedListState.items] 累加；loadMore 失败保留原列表 + 挂 error text；
-/// 关闭 provider 自动重试（`AsyncNotifierProvider` 传 `retry: (_, __) => null`
-/// 或 `@Riverpod(..., retry: kNoAsyncNotifierRetry)`）避免失败态里 `build()` 打爆后端。
+/// 分页 `AsyncNotifier` mixin：首屏加载/失败由外层 [AsyncValue] 表达，
+/// 累加翻页与局部刷新由 [PagedListState] 承载；注册 provider 时应传
+/// `retry: kNoAsyncNotifierRetry` 避免失败态自动重试。
 mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
   /// 「首页重置」代次：每次 [loadInitialPage] / [reload] / [refresh] 开始时 +1。
   /// 正在飞的 [loadMore] 在 await 返回后若发现代次已变，即视为结果作废。
@@ -449,32 +408,8 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
   }
 }
 
-/// 筛选驱动分页 mixin：统一「UI 先写筛选 → 保留旧列表 → 防抖请求 →
-/// latest-wins 写回」语义。
-///
-/// 约定：`F` 是不可变值对象（`==` 即"筛选未变"）；`fetchPage` 从 [activeFilter]
-/// 读参数；UI 改筛选后调 [applyFilterState]。State 里的 filter 字段由
-/// [applyFilterToState] 负责写入（连带清多选等副作用）。
-///
-/// ```dart
-/// @Riverpod(keepAlive: true, retry: kNoAsyncNotifierRetry)
-/// class MediaBrowse extends _$MediaBrowse
-///     with PagedAsyncNotifierMixin<MediaBrowseState, MediaListItemDto>,
-///          FilterablePagedAsyncNotifierMixin<MediaBrowseState, MediaListItemDto, MediaBrowseFilterState> {
-///   @override
-///   MediaBrowseFilterState get initialFilter => MediaBrowseFilterState.initial;
-///
-///   @override
-///   MediaBrowseState applyFilterToState(MediaBrowseState s, MediaBrowseFilterState filter) =>
-///       s.copyWith(filter: filter, selectedIds: const <int>{});
-///
-///   @override
-///   Future<MediaBrowseState> build() async {
-///     final paged = await loadInitialPage();
-///     return MediaBrowseState(paged: paged, filter: activeFilter);
-///   }
-/// }
-/// ```
+/// 筛选驱动分页 mixin：UI 先同步写筛选并保留旧列表 → 尾随防抖请求第一页 →
+/// latest-wins 写回。`F` 须具值相等语义；`fetchPage` 从 [activeFilter] 读参数。
 mixin FilterablePagedAsyncNotifierMixin<S, T, F>
     on PagedAsyncNotifierMixin<S, T> {
   /// 首次 build 的默认筛选。

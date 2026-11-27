@@ -164,10 +164,10 @@ abstract final class DesktopRoutes {
   static AppRouteTarget clipCollectionPlay({
     required int collectionId,
     int startIndex = 0,
-  }) => AppRouteTarget(
-    buildRouteLocation('$desktopClipCollectionsPath/$collectionId/play', {
-      'startIndex': startIndex == 0 ? null : '$startIndex',
-    }),
+  }) => _collectionPlayTarget(
+    desktopClipCollectionsPath,
+    collectionId,
+    startIndex,
   );
 
   static AppRouteTarget momentCollections() =>
@@ -192,11 +192,11 @@ abstract final class DesktopRoutes {
     required int collectionId,
     int startIndex = 0,
     String? sort,
-  }) => AppRouteTarget(
-    buildRouteLocation('$desktopVideoCollectionsPath/$collectionId/play', {
-      'startIndex': startIndex == 0 ? null : '$startIndex',
-      'sort': sort,
-    }),
+  }) => _collectionPlayTarget(
+    desktopVideoCollectionsPath,
+    collectionId,
+    startIndex,
+    sort,
   );
 
   static AppRouteTarget videoThumbnail({required int videoId}) =>
@@ -380,10 +380,10 @@ abstract final class MobileRoutes {
   static AppRouteTarget clipCollectionPlay({
     required int collectionId,
     int startIndex = 0,
-  }) => AppRouteTarget(
-    buildRouteLocation('$mobileClipCollectionsPath/$collectionId/play', {
-      'startIndex': startIndex == 0 ? null : '$startIndex',
-    }),
+  }) => _collectionPlayTarget(
+    mobileClipCollectionsPath,
+    collectionId,
+    startIndex,
   );
 
   static AppRouteTarget momentCollections() =>
@@ -402,11 +402,11 @@ abstract final class MobileRoutes {
     required int collectionId,
     int startIndex = 0,
     String? sort,
-  }) => AppRouteTarget(
-    buildRouteLocation('$mobileVideoCollectionsPath/$collectionId/play', {
-      'startIndex': startIndex == 0 ? null : '$startIndex',
-      'sort': sort,
-    }),
+  }) => _collectionPlayTarget(
+    mobileVideoCollectionsPath,
+    collectionId,
+    startIndex,
+    sort,
   );
 
   static AppRouteTarget follow() => const AppRouteTarget(mobileFollowPath);
@@ -474,36 +474,25 @@ AppRouteTarget _imageSearchTarget(
   required String currentMovieScope,
   required String mode,
   String? fallbackPath,
-}) {
-  return AppRouteTarget(
-    buildRouteLocation(basePath, {
-      'draftId': draftId,
-      'currentMovieNumber': currentMovieNumber,
-      'currentMovieScope': currentMovieScope == 'all'
-          ? null
-          : currentMovieScope,
-      'mode': mode == 'image' ? null : mode,
-    }),
-    fallbackPath: fallbackPath,
-  );
-}
+}) => AppRouteTarget(
+  buildRouteLocation(basePath, {
+    'draftId': draftId,
+    'currentMovieNumber': currentMovieNumber,
+    'currentMovieScope': currentMovieScope == 'all' ? null : currentMovieScope,
+    'mode': mode == 'image' ? null : mode,
+  }),
+  fallbackPath: fallbackPath,
+);
 
 AppRouteTarget _movieSeriesTarget(
   String basePath, {
   required int seriesId,
   String? seriesName,
   String? fallbackPath,
-}) {
-  final trimmedName = seriesName?.trim();
-  return AppRouteTarget(
-    buildRouteLocation('$basePath/$seriesId', {
-      'seriesName': trimmedName != null && trimmedName.isNotEmpty
-          ? trimmedName
-          : null,
-    }),
-    fallbackPath: fallbackPath,
-  );
-}
+}) => AppRouteTarget(
+  buildRouteLocation('$basePath/$seriesId', {'seriesName': seriesName?.trim()}),
+  fallbackPath: fallbackPath,
+);
 
 AppRouteTarget _moviePlayerTarget(
   String moviesBasePath, {
@@ -513,17 +502,27 @@ AppRouteTarget _moviePlayerTarget(
   List<int>? mergedMediaIds,
   int? positionSeconds,
   String? fallbackPath,
-}) {
-  return AppRouteTarget(
-    buildRouteLocation(
-      '$moviesBasePath/${Uri.encodeComponent(movieNumber)}/player',
-      {
-        'mediaId': mediaId?.toString(),
-        'mergedLibraryId': mergedLibraryId?.toString(),
-        'mergedMediaIds': mergedMediaIds?.join(','),
-        'positionSeconds': positionSeconds?.toString(),
-      },
-    ),
-    fallbackPath: fallbackPath,
-  );
-}
+}) => AppRouteTarget(
+  buildRouteLocation(
+    '$moviesBasePath/${Uri.encodeComponent(movieNumber)}/player',
+    {
+      'mediaId': mediaId?.toString(),
+      'mergedLibraryId': mergedLibraryId?.toString(),
+      'mergedMediaIds': mergedMediaIds?.join(','),
+      'positionSeconds': positionSeconds?.toString(),
+    },
+  ),
+  fallbackPath: fallbackPath,
+);
+
+AppRouteTarget _collectionPlayTarget(
+  String basePath,
+  int collectionId,
+  int startIndex, [
+  String? sort,
+]) => AppRouteTarget(
+  buildRouteLocation('$basePath/$collectionId/play', {
+    'startIndex': startIndex == 0 ? null : '$startIndex',
+    'sort': sort,
+  }),
+);

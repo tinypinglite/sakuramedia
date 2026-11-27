@@ -11,7 +11,6 @@ import 'package:sakuramedia/features/actors/pages/actors_page.dart';
 import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/auth/providers/account_profile_provider.dart';
 import 'package:sakuramedia/features/auth/pages/login_page.dart';
-import 'package:sakuramedia/features/player/pages/cast_remote_page.dart';
 import 'package:sakuramedia/features/clips/pages/clip_collection_detail_page.dart';
 import 'package:sakuramedia/features/clips/pages/clip_collections_page.dart';
 import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
@@ -19,9 +18,6 @@ import 'package:sakuramedia/features/settings/pages/configuration_page.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/discovery_recommendation_page.dart';
-import 'package:sakuramedia/features/downloads/pages/download_tasks_page.dart';
-import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
-import 'package:sakuramedia/features/search/pages/image_search_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/moments/pages/moment_collection_detail_page.dart';
@@ -30,21 +26,14 @@ import 'package:sakuramedia/features/moments/pages/moments_page.dart';
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
 import 'package:sakuramedia/features/movies/pages/movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/rated_movies_page.dart';
-import 'package:sakuramedia/features/movies/pages/series_movies_page.dart';
 import 'package:sakuramedia/features/home/pages/overview_page.dart';
 import 'package:sakuramedia/features/home/pages/latest_movies_page.dart';
-import 'package:sakuramedia/features/player/pages/clip_collection_play_page.dart';
-import 'package:sakuramedia/features/player/pages/movie_merged_play_page.dart';
-import 'package:sakuramedia/features/player/pages/movie_player_page.dart';
-import 'package:sakuramedia/features/player/pages/video_collection_play_page.dart';
-import 'package:sakuramedia/features/player/pages/video_player_page.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/pages/playlists_page.dart';
 import 'package:sakuramedia/features/playlists/pages/playlist_detail_page.dart';
 import 'package:sakuramedia/features/playlists/pages/system_playlist_page.dart';
 import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
 import 'package:sakuramedia/features/movies/pages/recent_views_page.dart';
-import 'package:sakuramedia/features/search/pages/catalog_search_page.dart';
 import 'package:sakuramedia/features/search/widgets/top_bar_search_actions.dart';
 import 'package:sakuramedia/features/downloads/pages/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/settings/pages/system_diagnostics_page.dart';
@@ -58,6 +47,7 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_route_target.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/routes/desktop_branch_cache.dart';
+import 'package:sakuramedia/routes/route_builders.dart';
 import 'package:sakuramedia/features/activity/widgets/sidebar_version_info.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_desktop_shell.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
@@ -274,104 +264,11 @@ List<RouteBase> buildDesktopRouteTree() {
       name: 'login',
       builder: (_, _) => const LoginPage(platform: AppPlatform.desktop),
     ),
-    _desktopRoute(
-      path: '$desktopMoviesPath/:movieNumber/player',
-      name: 'desktop-movie-player',
-      builder: (_, state) {
-        final movieNumber = state.pathParameters['movieNumber']!;
-        final fallbackPath =
-            AppRouteExtra.fallbackPathOf(
-              state.extra,
-              platform: AppPlatform.desktop,
-            ) ??
-            DesktopRoutes.movieDetail(movieNumber: movieNumber).path;
-        final mergedLibraryId = routeQueryInt(
-          state,
-          'mergedLibraryId',
-          alias: 'merged-library-id',
-        );
-        if (mergedLibraryId != null) {
-          return MovieMergedPlayPage(
-            movieNumber: movieNumber,
-            libraryId: mergedLibraryId,
-            mediaIds: parseMergedMediaIds(
-              routeQueryString(
-                state,
-                'mergedMediaIds',
-                alias: 'merged-media-ids',
-              ),
-            ),
-            fallbackPath: fallbackPath,
-          );
-        }
-        return MoviePlayerPage(
-          movieNumber: movieNumber,
-          initialMediaId: routeQueryInt(state, 'mediaId', alias: 'media-id'),
-          initialPositionSeconds: routeQueryInt(
-            state,
-            'positionSeconds',
-            alias: 'position-seconds',
-          ),
-          fallbackPath: fallbackPath,
-        );
-      },
-    ),
-    _desktopRoute(
-      path: desktopCastRemotePath,
-      name: 'desktop-cast-remote',
-      builder: (_, _) => const CastRemotePage(),
-    ),
-    _desktopRoute(
-      path: '$desktopVideosPath/:videoId/player',
-      name: 'desktop-video-player',
-      builder: (_, state) => VideoPlayerPage(
-        videoId: int.parse(state.pathParameters['videoId']!),
-        initialPositionSeconds: routeQueryInt(
-          state,
-          'positionSeconds',
-          alias: 'position-seconds',
-        ),
-        fallbackPath:
-            AppRouteExtra.fallbackPathOf(
-              state.extra,
-              platform: AppPlatform.desktop,
-            ) ??
-            desktopVideosPath,
-      ),
-    ),
-    _desktopRoute(
-      path: '$desktopClipCollectionsPath/:collectionId/play',
-      name: 'desktop-clip-collection-play',
-      builder: (_, state) => ClipCollectionPlayPage(
-        collectionId: int.parse(state.pathParameters['collectionId']!),
-        startIndex: routeQueryInt(
-          state,
-          'startIndex',
-          alias: 'start-index',
-          defaultValue: 0,
-        )!,
-      ),
-    ),
-    _desktopRoute(
-      path: '$desktopVideoCollectionsPath/:collectionId/play',
-      name: 'desktop-video-collection-play',
-      builder: (_, state) => VideoCollectionPlayPage(
-        collectionId: int.parse(state.pathParameters['collectionId']!),
-        startIndex: routeQueryInt(
-          state,
-          'startIndex',
-          alias: 'start-index',
-          defaultValue: 0,
-        )!,
-        sort: routeQueryString(state, 'sort'),
-      ),
-    ),
+    ...buildFullscreenPlayerRoutes(mobile: false, buildRoute: _desktopRoute),
 
     // 桌面主壳：19 个常驻保活分支 + 25 个壳内详情/子页
     ShellRoute(
       navigatorKey: desktopShellNavigatorKey,
-      builder: (context, state, navigator) =>
-          _DesktopShellScope(state: state, child: navigator),
       pageBuilder: (context, state, navigator) => NoTransitionPage<void>(
         key: state.pageKey,
         name: state.name ?? state.path,
@@ -460,13 +357,7 @@ List<RouteBase> buildDesktopRouteTree() {
               path: desktopDownloadTasksPath,
               name: 'desktop-download-tasks',
               title: (l10n, _) => l10n.routeDownloadTasksTitle,
-              builder: (_, state) => DesktopDownloadTasksPage(
-                initialDownloadMovieNumber: routeQueryString(
-                  state,
-                  'downloadMovieNumber',
-                  alias: 'download-movie-number',
-                ),
-              ),
+              builder: (_, state) => buildDownloadTasksPage(state),
             ),
             _desktopBranch(
               path: desktopMediaPath,
@@ -513,7 +404,6 @@ List<RouteBase> buildDesktopRouteTree() {
                 currentIndex: navigationShell.currentIndex,
                 children: children,
               ),
-          builder: (context, state, navigationShell) => navigationShell,
           pageBuilder: (context, state, navigationShell) =>
               NoTransitionPage<void>(
                 key: state.pageKey,
@@ -613,15 +503,7 @@ List<RouteBase> buildDesktopRouteTree() {
           name: 'desktop-search-empty',
           title: (l10n, _) => l10n.routeSearchTitle,
           backTarget: desktopOverviewPath,
-          builder: (_, state) => CatalogSearchPage(
-            initialQuery: '',
-            mobile: false,
-            initialUseOnlineSearch: routeQueryBool(
-              state,
-              'useOnlineSearch',
-              alias: 'use-online-search',
-            ),
-          ),
+          builder: (_, state) => buildCatalogSearchPage(state, mobile: false),
         ),
         // 静态路径 /image 必须排在 /:query 之前
         _desktopShellRoute(
@@ -629,33 +511,8 @@ List<RouteBase> buildDesktopRouteTree() {
           name: 'desktop-image-search',
           title: (l10n, _) => l10n.routeImageSearchTitle,
           backTarget: desktopOverviewPath,
-          builder: (_, state) => ImageSearchDraftPage(
-            platform: AppPlatform.desktop,
-            draftId: routeQueryString(state, 'draftId', alias: 'draft-id'),
-            fallbackPath: AppRouteExtra.fallbackPathOf(
-              state.extra,
-              platform: AppPlatform.desktop,
-            ),
-            currentMovieNumber: routeQueryString(
-              state,
-              'currentMovieNumber',
-              alias: 'current-movie-number',
-            ),
-            initialCurrentMovieScope:
-                ImageSearchCurrentMovieScope.values
-                    .asNameMap()[routeQueryString(
-                  state,
-                  'currentMovieScope',
-                  alias: 'current-movie-scope',
-                )] ??
-                ImageSearchCurrentMovieScope.all,
-            initialInputKind:
-                ImageSearchInputKind.values.asNameMap()[routeQueryString(
-                  state,
-                  'mode',
-                )] ??
-                ImageSearchInputKind.image,
-          ),
+          builder: (_, state) =>
+              buildImageSearchPage(state, platform: AppPlatform.desktop),
         ),
         _desktopShellRoute(
           path: '$desktopSearchPath/:query',
@@ -672,15 +529,7 @@ List<RouteBase> buildDesktopRouteTree() {
             }
           },
           backTarget: desktopOverviewPath,
-          builder: (_, state) => CatalogSearchPage(
-            initialQuery: state.pathParameters['query']!,
-            mobile: false,
-            initialUseOnlineSearch: routeQueryBool(
-              state,
-              'useOnlineSearch',
-              alias: 'use-online-search',
-            ),
-          ),
+          builder: (_, state) => buildCatalogSearchPage(state, mobile: false),
         ),
         // /series/:seriesId 必须排在 /:movieNumber 之前
         _desktopShellRoute(
@@ -688,15 +537,7 @@ List<RouteBase> buildDesktopRouteTree() {
           name: 'desktop-movie-series',
           title: (l10n, _) => l10n.routeSeriesMoviesTitle,
           backTarget: desktopMoviesPath,
-          builder: (_, state) => SeriesMoviesContent(
-            seriesId: int.parse(state.pathParameters['seriesId']!),
-            initialSeriesName: routeQueryString(
-              state,
-              'seriesName',
-              alias: 'series-name',
-            ),
-            mobile: false,
-          ),
+          builder: (_, state) => buildSeriesMoviesPage(state, mobile: false),
         ),
         _desktopShellRoute(
           path: '$desktopMoviesPath/:movieNumber',

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +14,6 @@ import 'package:sakuramedia/features/actors/pages/actors_page.dart';
 import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/auth/providers/account_profile_provider.dart';
 import 'package:sakuramedia/features/auth/pages/login_page.dart';
-import 'package:sakuramedia/features/player/pages/cast_remote_page.dart';
 import 'package:sakuramedia/features/clips/pages/clip_collection_detail_page.dart';
 import 'package:sakuramedia/features/clips/pages/clip_collections_page.dart';
 import 'package:sakuramedia/features/downloads/pages/download_selection_policy_page.dart';
@@ -28,10 +25,7 @@ import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
 import 'package:sakuramedia/features/settings/widgets/appearance_settings_content.dart';
 import 'package:sakuramedia/features/settings/widgets/system_maintenance_content.dart';
 import 'package:sakuramedia/features/home/pages/discovery_recommendation_page.dart';
-import 'package:sakuramedia/features/downloads/pages/download_tasks_page.dart';
 import 'package:sakuramedia/features/player/widgets/external_player_settings_content.dart';
-import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
-import 'package:sakuramedia/features/search/pages/image_search_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/moments/pages/moment_collection_detail_page.dart';
@@ -39,16 +33,10 @@ import 'package:sakuramedia/features/moments/pages/moment_collections_page.dart'
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
 import 'package:sakuramedia/features/movies/pages/movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/rated_movies_page.dart';
-import 'package:sakuramedia/features/movies/pages/series_movies_page.dart';
 import 'package:sakuramedia/features/home/pages/mobile_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/latest_movies_page.dart';
 import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_provider.dart';
-import 'package:sakuramedia/features/player/pages/clip_collection_play_page.dart';
-import 'package:sakuramedia/features/player/pages/movie_merged_play_page.dart';
-import 'package:sakuramedia/features/player/pages/movie_player_page.dart';
-import 'package:sakuramedia/features/player/pages/video_collection_play_page.dart';
-import 'package:sakuramedia/features/player/pages/video_player_page.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/pages/playlist_detail_page.dart';
 import 'package:sakuramedia/features/playlists/pages/system_playlist_page.dart';
@@ -56,7 +44,6 @@ import 'package:sakuramedia/features/settings/pages/plugins_page.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_market_content.dart';
 import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
 import 'package:sakuramedia/features/movies/pages/recent_views_page.dart';
-import 'package:sakuramedia/features/search/pages/catalog_search_page.dart';
 import 'package:sakuramedia/features/downloads/pages/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/movies/pages/tags_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_collection_detail_page.dart';
@@ -67,6 +54,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_route_target.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/routes/route_builders.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 import 'package:sakuramedia/features/activity/widgets/sidebar_version_info.dart';
@@ -333,97 +321,9 @@ List<RouteBase> buildMobileRouteTree() {
         child: const LoginPage(platform: AppPlatform.mobile),
       ),
     ),
-    _mobileCupertinoRoute(
-      path: '$mobileMoviesPath/:movieNumber/player',
-      name: 'mobile-movie-player',
-      builder: (_, state) {
-        final movieNumber = state.pathParameters['movieNumber']!;
-        final fallbackPath = MobileRoutes.movieDetail(
-          movieNumber: movieNumber,
-        ).path;
-        final mergedLibraryId = routeQueryInt(
-          state,
-          'mergedLibraryId',
-          alias: 'merged-library-id',
-        );
-        final mergedMediaIds = parseMergedMediaIds(
-          routeQueryString(state, 'mergedMediaIds', alias: 'merged-media-ids'),
-        );
-        final initialMediaId = routeQueryInt(
-          state,
-          'mediaId',
-          alias: 'media-id',
-        );
-        final initialPositionSeconds = routeQueryInt(
-          state,
-          'positionSeconds',
-          alias: 'position-seconds',
-        );
-        if (mergedLibraryId != null) {
-          return MovieMergedPlayPage(
-            movieNumber: movieNumber,
-            libraryId: mergedLibraryId,
-            mediaIds: mergedMediaIds,
-            fallbackPath: fallbackPath,
-            mobile: true,
-          );
-        }
-        return MoviePlayerPage(
-          movieNumber: movieNumber,
-          initialMediaId: initialMediaId,
-          initialPositionSeconds: initialPositionSeconds,
-          fallbackPath: fallbackPath,
-          mobile: true,
-        );
-      },
-    ),
-    _mobileCupertinoRoute(
-      path: mobileCastRemotePath,
-      name: 'mobile-cast-remote',
-      builder: (_, _) => const CastRemotePage(),
-    ),
-    _mobileCupertinoRoute(
-      path: '$mobileVideosPath/:videoId/player',
-      name: 'mobile-video-player',
-      builder: (_, state) => VideoPlayerPage(
-        videoId: int.parse(state.pathParameters['videoId']!),
-        fallbackPath: mobilePornboxPath,
-        initialPositionSeconds: routeQueryInt(
-          state,
-          'positionSeconds',
-          alias: 'position-seconds',
-        ),
-        mobile: true,
-      ),
-    ),
-    _mobileCupertinoRoute(
-      path: '$mobileClipCollectionsPath/:collectionId/play',
-      name: 'mobile-clip-collection-play',
-      builder: (_, state) => ClipCollectionPlayPage(
-        collectionId: int.parse(state.pathParameters['collectionId']!),
-        startIndex: routeQueryInt(
-          state,
-          'startIndex',
-          alias: 'start-index',
-          defaultValue: 0,
-        )!,
-        mobile: true,
-      ),
-    ),
-    _mobileCupertinoRoute(
-      path: '$mobileVideoCollectionsPath/:collectionId/play',
-      name: 'mobile-video-collection-play',
-      builder: (_, state) => VideoCollectionPlayPage(
-        collectionId: int.parse(state.pathParameters['collectionId']!),
-        startIndex: routeQueryInt(
-          state,
-          'startIndex',
-          alias: 'start-index',
-          defaultValue: 0,
-        )!,
-        sort: routeQueryString(state, 'sort'),
-        mobile: true,
-      ),
+    ...buildFullscreenPlayerRoutes(
+      mobile: true,
+      buildRoute: _mobileCupertinoRoute,
     ),
 
     // 壳外搜索、抽屉入口与设置子页
@@ -431,57 +331,21 @@ List<RouteBase> buildMobileRouteTree() {
       path: mobileSearchPath,
       name: 'mobile-search-empty',
       title: (l10n) => l10n.routeSearchTitle,
-      builder: (_, state) => CatalogSearchPage(
-        initialQuery: '',
-        mobile: true,
-        initialUseOnlineSearch: routeQueryBool(
-          state,
-          'useOnlineSearch',
-          alias: 'use-online-search',
-        ),
-      ),
+      builder: (_, state) => buildCatalogSearchPage(state, mobile: true),
     ),
     // 静态路径 /image 必须排在 /:query 之前
     _mobileSubpage(
       path: mobileImageSearchPath,
       name: 'mobile-image-search',
       title: (l10n) => l10n.routeImageSearchTitle,
-      builder: (_, state) => ImageSearchDraftPage(
-        platform: AppPlatform.mobile,
-        draftId: routeQueryString(state, 'draftId', alias: 'draft-id'),
-        currentMovieNumber: routeQueryString(
-          state,
-          'currentMovieNumber',
-          alias: 'current-movie-number',
-        ),
-        initialCurrentMovieScope:
-            ImageSearchCurrentMovieScope.values.asNameMap()[routeQueryString(
-              state,
-              'currentMovieScope',
-              alias: 'current-movie-scope',
-            )] ??
-            ImageSearchCurrentMovieScope.all,
-        initialInputKind:
-            ImageSearchInputKind.values.asNameMap()[routeQueryString(
-              state,
-              'mode',
-            )] ??
-            ImageSearchInputKind.image,
-      ),
+      builder: (_, state) =>
+          buildImageSearchPage(state, platform: AppPlatform.mobile),
     ),
     _mobileSubpage(
       path: '$mobileSearchPath/:query',
       name: 'mobile-search',
       title: (l10n) => l10n.routeSearchTitle,
-      builder: (_, state) => CatalogSearchPage(
-        initialQuery: state.pathParameters['query']!,
-        mobile: true,
-        initialUseOnlineSearch: routeQueryBool(
-          state,
-          'useOnlineSearch',
-          alias: 'use-online-search',
-        ),
-      ),
+      builder: (_, state) => buildCatalogSearchPage(state, mobile: true),
     ),
     _mobileSubpage(
       path: mobileSettingsMediaLibrariesPath,
@@ -583,13 +447,7 @@ List<RouteBase> buildMobileRouteTree() {
       name: 'mobile-download-tasks',
       title: (l10n) => l10n.routeDownloadTasksTitle,
       glassChrome: true,
-      builder: (_, state) => DesktopDownloadTasksPage(
-        initialDownloadMovieNumber: routeQueryString(
-          state,
-          'downloadMovieNumber',
-          alias: 'download-movie-number',
-        ),
-      ),
+      builder: (_, state) => buildDownloadTasksPage(state),
     ),
     _mobileSubpage(
       path: mobileNotificationsPath,
@@ -826,15 +684,7 @@ List<RouteBase> buildMobileRouteTree() {
               title: (l10n) => l10n.routeSeriesMoviesTitle,
               backTarget: mobileMoviesPath,
               glassChrome: true,
-              builder: (_, state) => SeriesMoviesContent(
-                seriesId: int.parse(state.pathParameters['seriesId']!),
-                initialSeriesName: routeQueryString(
-                  state,
-                  'seriesName',
-                  alias: 'series-name',
-                ),
-                mobile: true,
-              ),
+              builder: (_, state) => buildSeriesMoviesPage(state, mobile: true),
             ),
             _mobileSubpage(
               path: ':movieNumber',
@@ -949,25 +799,27 @@ GoRoute _mobileSubpage({
     pageBuilder: (context, state) => CupertinoPage<void>(
       key: state.pageKey,
       name: name,
-      child: _LocalizedMobileSubpageShell(
-        title: title,
-        defaultLocation: backTarget,
-        fallbackPath: AppRouteExtra.fallbackPathOf(
-          state.extra,
-          platform: AppPlatform.mobile,
+      child: Builder(
+        builder: (context) => AppMobileSubpageShell(
+          title: title(AppLocalizations.of(context)),
+          defaultLocation: backTarget,
+          fallbackPath: AppRouteExtra.fallbackPathOf(
+            state.extra,
+            platform: AppPlatform.mobile,
+          ),
+          currentPath: state.uri.path,
+          bodyPadding: bodyPadding,
+          immersive: immersive,
+          glassChrome: glassChrome,
+          autoHideAppBar: autoHideAppBar,
+          child: builder(context, state),
         ),
-        currentPath: state.uri.path,
-        bodyPadding: bodyPadding,
-        immersive: immersive,
-        glassChrome: glassChrome,
-        autoHideAppBar: autoHideAppBar,
-        child: builder(context, state),
       ),
     ),
   );
 }
 
-class _MobileRootShellScope extends ConsumerStatefulWidget {
+class _MobileRootShellScope extends ConsumerWidget {
   const _MobileRootShellScope({
     required this.state,
     required this.navigationShell,
@@ -977,15 +829,8 @@ class _MobileRootShellScope extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   @override
-  ConsumerState<_MobileRootShellScope> createState() =>
-      _MobileRootShellScopeState();
-}
-
-class _MobileRootShellScopeState extends ConsumerState<_MobileRootShellScope> {
-  @override
-  Widget build(BuildContext context) {
-    final navigationShell = widget.navigationShell;
-    final currentPath = widget.state.uri.path;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentPath = state.uri.path;
     final enableOverviewDrawer =
         navigationShell.currentIndex == mobileOverviewBranchIndex;
     final enableOverviewDrawerDrag =
@@ -1003,8 +848,7 @@ class _MobileRootShellScopeState extends ConsumerState<_MobileRootShellScope> {
                 hostContext: context,
                 sections: mobileDrawerSections(
                   l10n,
-                  onClientProxyTap: () =>
-                      unawaited(showNetworkProxyDialog(context)),
+                  onClientProxyTap: () => showNetworkProxyDialog(context),
                 ),
                 unreadNotificationCount: drawerRef.watch(
                   notificationCenterProvider.select(
@@ -1037,45 +881,6 @@ class _MobileRootShellScopeState extends ConsumerState<_MobileRootShellScope> {
         );
       },
       child: navigationShell,
-    );
-  }
-}
-
-class _LocalizedMobileSubpageShell extends StatelessWidget {
-  const _LocalizedMobileSubpageShell({
-    required this.title,
-    required this.defaultLocation,
-    required this.fallbackPath,
-    required this.currentPath,
-    required this.bodyPadding,
-    required this.immersive,
-    required this.glassChrome,
-    required this.autoHideAppBar,
-    required this.child,
-  });
-
-  final String Function(AppLocalizations l10n) title;
-  final String defaultLocation;
-  final String? fallbackPath;
-  final String currentPath;
-  final EdgeInsetsGeometry bodyPadding;
-  final bool immersive;
-  final bool glassChrome;
-  final bool autoHideAppBar;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppMobileSubpageShell(
-      title: title(AppLocalizations.of(context)),
-      defaultLocation: defaultLocation,
-      fallbackPath: fallbackPath,
-      currentPath: currentPath,
-      bodyPadding: bodyPadding,
-      immersive: immersive,
-      autoHideAppBar: autoHideAppBar,
-      glassChrome: glassChrome,
-      child: child,
     );
   }
 }

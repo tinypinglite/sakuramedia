@@ -156,7 +156,7 @@ class PagedLoadMoreFooterSliver extends ConsumerWidget {
     super.key,
     required this.watchFooter,
     required this.onLoadMore,
-    this.topSpacing,
+    this.topSpacing = PagedFooterSpacing.md,
     this.bottomSpacing = PagedFooterSpacing.none,
     this.hiddenSpacing = PagedFooterSpacing.none,
     this.padWhenIdle = false,
@@ -164,7 +164,7 @@ class PagedLoadMoreFooterSliver extends ConsumerWidget {
 
   final PagedLoadMoreFooterSnapshot? Function(WidgetRef ref) watchFooter;
   final void Function(WidgetRef ref) onLoadMore;
-  final PagedFooterSpacing? topSpacing;
+  final PagedFooterSpacing topSpacing;
   final PagedFooterSpacing bottomSpacing;
   final PagedFooterSpacing hiddenSpacing;
   final bool padWhenIdle;
@@ -175,17 +175,15 @@ class PagedLoadMoreFooterSliver extends ConsumerWidget {
     final active =
         footer != null && (footer.isLoading || footer.errorMessage != null);
     if (!active && !(footer != null && padWhenIdle)) {
-      return _hiddenSliver(context);
+      final hidden = _resolveSpacing(context, hiddenSpacing);
+      return SliverToBoxAdapter(
+        child: hidden <= 0 ? const SizedBox.shrink() : SizedBox(height: hidden),
+      );
     }
     return SliverToBoxAdapter(
       child: Column(
         children: [
-          SizedBox(
-            height: _resolveSpacing(
-              context,
-              topSpacing ?? PagedFooterSpacing.md,
-            ),
-          ),
+          SizedBox(height: _resolveSpacing(context, topSpacing)),
           if (active)
             AppPagedLoadMoreFooter(
               isLoading: footer.isLoading,
@@ -196,13 +194,5 @@ class PagedLoadMoreFooterSliver extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Widget _hiddenSliver(BuildContext context) {
-    final spacing = _resolveSpacing(context, hiddenSpacing);
-    if (spacing <= 0) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    return SliverToBoxAdapter(child: SizedBox(height: spacing));
   }
 }

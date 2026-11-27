@@ -36,8 +36,7 @@ class BatchOperationAcceptedDto {
 
 /// 批量操作任务提交入口：一次 POST 把整批操作交给后端任务队列执行。
 class BatchOperationsApi {
-  const BatchOperationsApi({required ApiClient apiClient})
-    : _apiClient = apiClient;
+  const BatchOperationsApi({required this._apiClient});
 
   final ApiClient _apiClient;
 
@@ -52,8 +51,7 @@ class BatchOperationsApi {
       data: <String, dynamic>{
         'operation': operation.wireValue,
         'ids': ids,
-        if (targetCollectionId != null)
-          'target_collection_id': targetCollectionId,
+        'target_collection_id': ?targetCollectionId,
         'delete_files': deleteFiles,
       },
     );

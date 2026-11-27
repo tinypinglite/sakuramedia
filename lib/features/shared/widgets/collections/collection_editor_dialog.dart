@@ -81,49 +81,41 @@ Future<T?> showCollectionEditor<T>(
   BuildContext context, {
   required CollectionEditorConfig<T> config,
 }) {
-  switch (config.presentation) {
-    case CollectionEditorPresentation.dialog:
-      return showAppDialog<T>(
-        context: context,
-        builder: (_) => CollectionEditorDialog<T>(config: config),
-      );
-    case CollectionEditorPresentation.drawer:
-      return showAppBottomDrawer<T>(
-        context: context,
-        drawerKey: config.drawerKey,
-        maxHeightFactor: config.drawerMaxHeightFactor,
-        builder: (_) => AppBottomDrawerScrollRegion(
-          builder: (context, controller) => SingleChildScrollView(
-            controller: controller,
-            child: CollectionEditorDialog<T>(config: config),
-          ),
-        ),
-      );
-    case CollectionEditorPresentation.bottomFormSheet:
-      return showAppBottomDrawer<T>(
-        context: context,
-        drawerKey: config.drawerKey,
-        maxHeightFactor: config.drawerMaxHeightFactor,
-        builder: (_) => CollectionEditorDialog<T>(config: config),
-      );
-    case CollectionEditorPresentation.adaptive:
-      return showAppAdaptiveModal<T>(
-        context: context,
-        drawerKey: config.drawerKey,
-        desktopWidth: config.dialogWidth,
-        mobileMaxHeightFactor: config.drawerMaxHeightFactor,
-        builder: (modalContext) {
-          final child = CollectionEditorDialog<T>(config: config);
-          if (!AppAdaptiveModalShellScope.maybeIsDrawer(modalContext)) {
-            return SingleChildScrollView(child: child);
-          }
-          return AppBottomDrawerScrollRegion(
-            builder: (context, controller) =>
-                SingleChildScrollView(controller: controller, child: child),
-          );
-        },
-      );
-  }
+  Widget scrollInDrawer(Widget child) => AppBottomDrawerScrollRegion(
+    builder: (_, controller) =>
+        SingleChildScrollView(controller: controller, child: child),
+  );
+
+  return switch (config.presentation) {
+    CollectionEditorPresentation.dialog => showAppDialog<T>(
+      context: context,
+      builder: (_) => CollectionEditorDialog<T>(config: config),
+    ),
+    CollectionEditorPresentation.drawer => showAppBottomDrawer<T>(
+      context: context,
+      drawerKey: config.drawerKey,
+      maxHeightFactor: config.drawerMaxHeightFactor,
+      builder: (_) => scrollInDrawer(CollectionEditorDialog<T>(config: config)),
+    ),
+    CollectionEditorPresentation.bottomFormSheet => showAppBottomDrawer<T>(
+      context: context,
+      drawerKey: config.drawerKey,
+      maxHeightFactor: config.drawerMaxHeightFactor,
+      builder: (_) => CollectionEditorDialog<T>(config: config),
+    ),
+    CollectionEditorPresentation.adaptive => showAppAdaptiveModal<T>(
+      context: context,
+      drawerKey: config.drawerKey,
+      desktopWidth: config.dialogWidth,
+      mobileMaxHeightFactor: config.drawerMaxHeightFactor,
+      builder: (modalContext) {
+        final child = CollectionEditorDialog<T>(config: config);
+        return AppAdaptiveModalShellScope.maybeIsDrawer(modalContext)
+            ? scrollInDrawer(child)
+            : SingleChildScrollView(child: child);
+      },
+    ),
+  };
 }
 
 class CollectionEditorDialog<T> extends ConsumerStatefulWidget {
@@ -209,11 +201,9 @@ class _CollectionEditorDialogState<T>
 
   Widget _buildForm(BuildContext context) {
     final spacing = context.appSpacing;
-    final isDrawer =
-        AppAdaptiveModalShellScope.maybeIsDrawer(context) ||
-        _config.presentation == CollectionEditorPresentation.drawer;
-    final isEditHeader =
-        _config.headerStyle == CollectionEditorHeaderStyle.edit;
+    final sectionGap = _config.headerStyle == CollectionEditorHeaderStyle.edit
+        ? spacing.lg
+        : spacing.md;
     return AppModalDismissScope(
       controller: _dismissController,
       child: Form(
@@ -223,15 +213,15 @@ class _CollectionEditorDialogState<T>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(context),
-            SizedBox(height: isEditHeader ? spacing.lg : spacing.md),
+            SizedBox(height: sectionGap),
             _buildFields(context),
-            SizedBox(height: isEditHeader ? spacing.lg : spacing.md),
+            SizedBox(height: sectionGap),
             AppModalActionRow(
               submitLabel: _config.copy.submitLabel,
               submitKey: _config.submitKey,
               isSubmitting: _isSubmitting,
               showCancel: false,
-              equalWidth: isDrawer,
+              equalWidth: _isDrawer,
               onSubmit: _submit,
             ),
           ],
@@ -240,20 +230,15 @@ class _CollectionEditorDialogState<T>
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    final copy = _config.copy;
-    switch (_config.headerStyle) {
-      case CollectionEditorHeaderStyle.plain:
-        return Text(copy.title, style: context.appText.bodySoft);
-      case CollectionEditorHeaderStyle.strong:
-        return Text(copy.title, style: context.appText.subtitle);
-      case CollectionEditorHeaderStyle.edit:
-        return Text(
-          copy.title,
-          style: _isDrawer ? context.appText.subtitle : context.appText.title,
-        );
-    }
-  }
+  Widget _buildHeader(BuildContext context) => Text(
+    _config.copy.title,
+    style: switch (_config.headerStyle) {
+      CollectionEditorHeaderStyle.plain => context.appText.bodySoft,
+      CollectionEditorHeaderStyle.strong => context.appText.subtitle,
+      CollectionEditorHeaderStyle.edit =>
+        _isDrawer ? context.appText.subtitle : context.appText.title,
+    },
+  );
 
   Widget _buildFields(BuildContext context) {
     final spacing = context.appSpacing;

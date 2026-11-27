@@ -137,20 +137,17 @@ void main() {
   });
 
   group('不可变契约', () {
-    test('三个原语产出的 items 都是 unmodifiable', () {
-      final s = PagedListState<int>(items: const [1, 2, 3], total: 5);
-      expect(
-        () => s.removeWhere((item) => item == 1).items.add(9),
-        throwsUnsupportedError,
-      );
-      expect(
-        () => s.patchWhere((item) => item == 1, (_) => 0).items.add(9),
-        throwsUnsupportedError,
-      );
-      expect(
-        () => s.upsertFront(0, matches: (item) => false).items.add(9),
-        throwsUnsupportedError,
-      );
+    test('三个原语产出新列表而不原地修改原状态', () {
+      final original = <int>[1, 2, 3];
+      final s = PagedListState<int>(items: original, total: 5);
+      final removed = s.removeWhere((item) => item == 1);
+      final patched = s.patchWhere((item) => item == 1, (_) => 0);
+      final upserted = s.upsertFront(0, matches: (item) => false);
+
+      expect(s.items, [1, 2, 3]);
+      expect(identical(removed.items, original), isFalse);
+      expect(identical(patched.items, original), isFalse);
+      expect(identical(upserted.items, original), isFalse);
     });
   });
 }

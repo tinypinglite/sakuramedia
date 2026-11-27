@@ -7,15 +7,11 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/routes_desktop.dart';
 import 'package:sakuramedia/routes/routes_mobile.dart';
 
-GoRouter buildAppRouter(AppPlatform platform, SessionStore sessionStore) {
-  GoRouter.optionURLReflectsImperativeAPIs = true;
-  switch (platform) {
-    case AppPlatform.desktop:
-      return buildDesktopRouter(sessionStore: sessionStore);
-    case AppPlatform.mobile:
-      return buildMobileRouter(sessionStore: sessionStore);
-  }
-}
+GoRouter buildAppRouter(AppPlatform platform, SessionStore sessionStore) =>
+    switch (platform) {
+      AppPlatform.desktop => buildDesktopRouter(sessionStore: sessionStore),
+      AppPlatform.mobile => buildMobileRouter(sessionStore: sessionStore),
+    };
 
 GoRouter buildDesktopRouter({required SessionStore sessionStore}) {
   return _buildRouter(

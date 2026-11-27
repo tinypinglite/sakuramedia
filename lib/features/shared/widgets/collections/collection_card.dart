@@ -10,13 +10,7 @@ import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
 /// 合集封面卡：16:9 封面 + 封面内信息条（名称 + 计数），「编辑 / 删除」走右键 /
-/// 长按菜单。
-///
-/// 由切片 / 视频 / 时刻各业务域传入各自的文案、计数、图标与封面填充方式，
-/// 保持 `features/shared/` 不依赖具体业务域 DTO。
-///
-/// 用于合集主页横滑区（仅 [onTap]）与合集列表网格（带 [onEdit] / [onDelete]）。
-/// 卡片宽度由调用方通过外层约束（如 `SizedBox(width: ...)`）控制。
+/// 长按菜单；[onEdit] 与 [onDelete] 均为 `null` 时不接上下文菜单。
 class CollectionCard extends StatelessWidget {
   const CollectionCard({
     super.key,
@@ -34,37 +28,16 @@ class CollectionCard extends StatelessWidget {
     this.coverBackdrop = false,
   });
 
-  /// 整卡点击层（InkWell）的 key，供测试 / 自动化定位。
   final Key tapKey;
-
-  /// 包裹整卡、接右键 / 长按手势的外层节点 key，供测试 / 自动化触发上下文菜单。
   final Key menuKey;
-
-  /// 合集名称。
   final String title;
-
-  /// 封面信息条右侧的计数（切片数 / 视频数 / 时刻数）。
   final int count;
-
-  /// 信息条内的计数图标，按合集类型区分。
   final IconData countIcon;
-
-  /// 封面图地址；为空时显示占位图标。
   final String? coverUrl;
-
-  /// 封面填充方式。横图缩略图用 [BoxFit.cover] 铺满；可能为竖图的封面用
-  /// [BoxFit.contain] 完整展示、不裁切。
   final BoxFit coverFit;
-
-  /// 无封面时的占位图标。
   final IconData placeholderIcon;
-
   final VoidCallback onTap;
-
-  /// 右键 / 长按菜单的「编辑」动作；与 [onDelete] 同为 `null` 时整卡不再接右键 / 长按。
   final VoidCallback? onEdit;
-
-  /// 右键 / 长按菜单的「删除」动作。
   final VoidCallback? onDelete;
 
   /// contain 封面两侧是否铺一层同图暗底，避免竖图在 16:9 框里露出两块空色。
@@ -84,7 +57,6 @@ class CollectionCard extends StatelessWidget {
         cover: Stack(
           fit: StackFit.expand,
           children: [
-            // muted 底色：cover 时被封面盖满，contain 时填充留白。
             ColoredBox(color: colors.surfaceMuted),
             if (cover != null && cover.isNotEmpty) ...[
               if (coverBackdrop && coverFit != BoxFit.cover) ...[
@@ -112,11 +84,7 @@ class CollectionCard extends StatelessWidget {
             left: spacing.xs,
             right: spacing.xs,
             bottom: spacing.xs,
-            child: _GlassCollectionInfoBar(
-              title: title,
-              count: count,
-              countIcon: countIcon,
-            ),
+            child: _buildInfoBar(context),
           ),
         ],
       ),
@@ -132,57 +100,13 @@ class CollectionCard extends StatelessWidget {
     );
   }
 
-  Future<void> _showContextMenu(
-    BuildContext context,
-    Offset globalPosition,
-  ) async {
-    final edit = onEdit;
-    final delete = onDelete;
-    final action = await showAppActionMenu<_CollectionMenuAction>(
-      context: context,
-      globalPosition: globalPosition,
-      items: [
-        if (edit != null)
-          AppMenuItem(
-            value: _CollectionMenuAction.edit,
-            label: AppLocalizations.of(context).commonEdit,
-          ),
-        if (delete != null)
-          AppMenuItem(
-            value: _CollectionMenuAction.delete,
-            label: AppLocalizations.of(context).commonDelete,
-            tone: AppTextTone.error,
-            showDividerBefore: true,
-          ),
-      ],
-    );
-    if (action == null) {
-      return;
-    }
-    switch (action) {
-      case _CollectionMenuAction.edit:
-        edit?.call();
-      case _CollectionMenuAction.delete:
-        delete?.call();
-    }
-  }
-}
-
-class _GlassCollectionInfoBar extends StatelessWidget {
-  const _GlassCollectionInfoBar({
-    required this.title,
-    required this.count,
-    required this.countIcon,
-  });
-
-  final String title;
-  final int count;
-  final IconData countIcon;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildInfoBar(BuildContext context) {
     final spacing = context.appSpacing;
-    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+    final onMedia = context.appTextPalette.onMedia;
+    final padding = EdgeInsets.symmetric(
+      horizontal: spacing.sm,
+      vertical: spacing.xs,
+    );
     final content = Row(
       children: <Widget>[
         Expanded(
@@ -192,14 +116,14 @@ class _GlassCollectionInfoBar extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: context.appText.caption.copyWith(
               fontWeight: FontWeight.w600,
-              color: context.appTextPalette.onMedia,
+              color: onMedia,
             ),
           ),
         ),
         SizedBox(width: spacing.sm),
         Icon(
           countIcon,
-          color: context.appTextPalette.onMedia,
+          color: onMedia,
           size: context.appComponentTokens.iconSize3xs,
         ),
         SizedBox(width: spacing.xs),
@@ -207,16 +131,12 @@ class _GlassCollectionInfoBar extends StatelessWidget {
           formatAppCount(count),
           style: context.appText.caption.copyWith(
             fontWeight: FontWeight.w500,
-            color: context.appTextPalette.onMedia,
+            color: onMedia,
           ),
         ),
       ],
     );
-    final padding = EdgeInsets.symmetric(
-      horizontal: spacing.sm,
-      vertical: spacing.xs,
-    );
-    if (highContrast) {
+    if (MediaQuery.maybeHighContrastOf(context) ?? false) {
       return DecoratedBox(
         decoration: BoxDecoration(
           color: context.appColors.mediaOverlayStrong.withValues(alpha: 0.86),
@@ -231,6 +151,39 @@ class _GlassCollectionInfoBar extends StatelessWidget {
       role: AppSurfaceRole.mediaOverlay,
       child: content,
     );
+  }
+
+  Future<void> _showContextMenu(
+    BuildContext context,
+    Offset globalPosition,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showAppActionMenu<_CollectionMenuAction>(
+      context: context,
+      globalPosition: globalPosition,
+      items: [
+        if (onEdit != null)
+          AppMenuItem(
+            value: _CollectionMenuAction.edit,
+            label: l10n.commonEdit,
+          ),
+        if (onDelete != null)
+          AppMenuItem(
+            value: _CollectionMenuAction.delete,
+            label: l10n.commonDelete,
+            tone: AppTextTone.error,
+            showDividerBefore: true,
+          ),
+      ],
+    );
+    switch (action) {
+      case _CollectionMenuAction.edit:
+        onEdit?.call();
+      case _CollectionMenuAction.delete:
+        onDelete?.call();
+      case null:
+        break;
+    }
   }
 }
 

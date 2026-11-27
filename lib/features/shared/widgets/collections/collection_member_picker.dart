@@ -24,22 +24,22 @@ const Duration _pickerSearchDebounce = Duration(milliseconds: 300);
 /// 只看未加入、乐观回滚和弹窗/抽屉布局由这里统一。
 mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
     on ConsumerState<W> {
-  final ScrollController pickerScrollController = ScrollController();
-  final TextEditingController pickerSearchController = TextEditingController();
-  final List<T> pickerItems = <T>[];
-  late final Set<int> pickerMemberIds;
-  final Set<int> pickerUpdatingIds = <int>{};
+  final ScrollController _scrollController = ScrollController();
+  final TextEditingController _searchController = TextEditingController();
+  final List<T> _items = <T>[];
+  late final Set<int> _memberIds;
+  final Set<int> _updatingIds = <int>{};
 
-  Timer? _pickerSearchTimer;
-  bool pickerIsLoading = true;
-  bool pickerIsLoadingMore = false;
+  Timer? _searchTimer;
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
   bool pickerOnlyUnadded = true;
   String pickerKeyword = '';
-  int _pickerNextOffset = 0;
-  int _pickerTotal = 0;
-  String? pickerErrorMessage;
-  String? _pickerLoadMoreErrorMessage;
-  int _pickerRequestSeq = 0;
+  int _nextOffset = 0;
+  int _total = 0;
+  String? _errorMessage;
+  String? _loadMoreErrorMessage;
+  int _requestSeq = 0;
 
   String get pickerKeyPrefix;
   String get pickerSearchHint;
@@ -59,135 +59,119 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
 
   Key pickerKey(String suffix) => Key('$pickerKeyPrefix-$suffix');
 
-  Key pickerOptionKey(T item) =>
-      Key('$pickerKeyPrefix-option-${pickerIdOf(item)}');
+  bool get _hasMore => _nextOffset < _total;
 
-  Key pickerUpdatingKey(T item) =>
-      Key('$pickerKeyPrefix-updating-${pickerIdOf(item)}');
-
-  bool isPickerMember(T item) => pickerMemberIds.contains(pickerIdOf(item));
-
-  bool isPickerUpdating(T item) => pickerUpdatingIds.contains(pickerIdOf(item));
-
-  bool get isPickerUpdatingAny => pickerUpdatingIds.isNotEmpty;
-
-  bool get _pickerHasMore => _pickerNextOffset < _pickerTotal;
-
-  bool get _pickerIsDrawer => AppAdaptiveModalShellScope.maybeIsDrawer(context);
+  bool get _isDrawer => AppAdaptiveModalShellScope.maybeIsDrawer(context);
 
   @override
   void initState() {
     super.initState();
-    pickerMemberIds = <int>{...pickerInitialMemberIds};
+    _memberIds = <int>{...pickerInitialMemberIds};
     reloadPickerItems();
   }
 
   @override
   void dispose() {
-    _pickerSearchTimer?.cancel();
-    pickerSearchController.dispose();
-    pickerScrollController.dispose();
+    _searchTimer?.cancel();
+    _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
+  String _loadErrorText(Object error) => apiErrorMessage(
+    error,
+    fallback: pickerLoadErrorFallback,
+    l10n: AppLocalizations.of(context),
+  );
+
+  void _setMember(int id, bool isMember) {
+    if (isMember) {
+      _memberIds.add(id);
+    } else {
+      _memberIds.remove(id);
+    }
+  }
+
   Future<void> reloadPickerItems() async {
-    final seq = ++_pickerRequestSeq;
+    final seq = ++_requestSeq;
     setState(() {
-      pickerIsLoading = true;
-      pickerIsLoadingMore = false;
-      pickerErrorMessage = null;
-      _pickerLoadMoreErrorMessage = null;
+      _isLoading = true;
+      _isLoadingMore = false;
+      _errorMessage = null;
+      _loadMoreErrorMessage = null;
     });
     try {
       final result = await fetchPickerPage(1);
-      if (!mounted || seq != _pickerRequestSeq) {
-        return;
-      }
+      if (!mounted || seq != _requestSeq) return;
       setState(() {
-        pickerItems
+        _items
           ..clear()
           ..addAll(result.items);
-        _pickerNextOffset = result.items.length;
-        _pickerTotal = result.total;
-        pickerIsLoading = false;
+        _nextOffset = result.items.length;
+        _total = result.total;
+        _isLoading = false;
       });
     } catch (error) {
-      if (!mounted || seq != _pickerRequestSeq) {
-        return;
-      }
-      final l10n = AppLocalizations.of(context);
+      if (!mounted || seq != _requestSeq) return;
       setState(() {
-        pickerErrorMessage = apiErrorMessage(
-          error,
-          fallback: pickerLoadErrorFallback,
-          l10n: l10n,
-        );
-        pickerIsLoading = false;
+        _errorMessage = _loadErrorText(error);
+        _isLoading = false;
       });
     }
   }
 
-  Future<void> loadPickerMore() async {
-    if (pickerIsLoading ||
-        pickerIsLoadingMore ||
-        !_pickerHasMore ||
-        _pickerLoadMoreErrorMessage != null) {
+  Future<void> _loadMore() async {
+    if (_isLoading ||
+        _isLoadingMore ||
+        !_hasMore ||
+        _loadMoreErrorMessage != null) {
       return;
     }
-    final seq = _pickerRequestSeq;
-    setState(() => pickerIsLoadingMore = true);
+    final seq = _requestSeq;
+    setState(() => _isLoadingMore = true);
     try {
       // 本地可能已把“刚加入”的行移出列表，按已消费偏移取下一页并跳过页内已消费段，
       // 避免整页错位漏项；服务端继续用 exclude 过滤保证不重复返回已加入项。
-      final page = (_pickerNextOffset ~/ collectionMemberPickerPageSize) + 1;
-      final skip = _pickerNextOffset % collectionMemberPickerPageSize;
+      final page = (_nextOffset ~/ collectionMemberPickerPageSize) + 1;
+      final skip = _nextOffset % collectionMemberPickerPageSize;
       final result = await fetchPickerPage(page);
-      if (!mounted || seq != _pickerRequestSeq) {
-        return;
-      }
+      if (!mounted || seq != _requestSeq) return;
       setState(() {
-        final loadedIds = pickerItems.map(pickerIdOf).toSet();
+        final loadedIds = _items.map(pickerIdOf).toSet();
         final incoming = result.items
             .skip(skip)
             .where((item) => !loadedIds.contains(pickerIdOf(item)));
         final consumed = math.max(0, result.items.length - skip);
-        pickerItems.addAll(incoming);
-        _pickerNextOffset += consumed;
-        _pickerTotal = consumed == 0 ? _pickerNextOffset : result.total;
-        _pickerLoadMoreErrorMessage = null;
+        _items.addAll(incoming);
+        _nextOffset += consumed;
+        _total = consumed == 0 ? _nextOffset : result.total;
+        _loadMoreErrorMessage = null;
       });
     } catch (error) {
-      if (mounted && seq == _pickerRequestSeq) {
-        final l10n = AppLocalizations.of(context);
+      if (mounted && seq == _requestSeq) {
         setState(() {
-          final message = apiErrorMessage(
-            error,
-            fallback: pickerLoadErrorFallback,
-            l10n: l10n,
-          );
-          if (pickerItems.isEmpty) {
-            pickerErrorMessage = message;
+          final message = _loadErrorText(error);
+          if (_items.isEmpty) {
+            _errorMessage = message;
           } else {
-            _pickerLoadMoreErrorMessage = message;
+            _loadMoreErrorMessage = message;
           }
         });
       }
     } finally {
-      if (mounted && seq == _pickerRequestSeq) {
-        setState(() => pickerIsLoadingMore = false);
+      if (mounted && seq == _requestSeq) {
+        setState(() => _isLoadingMore = false);
       }
     }
   }
 
-  void retryPickerLoadMore() {
-    setState(() => _pickerLoadMoreErrorMessage = null);
-    unawaited(loadPickerMore());
+  void _retryLoadMore() {
+    setState(() => _loadMoreErrorMessage = null);
+    _loadMore();
   }
 
   void setPickerOnlyUnadded(bool value) {
-    if (value == pickerOnlyUnadded) {
-      return;
-    }
+    if (value == pickerOnlyUnadded) return;
     setState(() => pickerOnlyUnadded = value);
     reloadPickerItems();
   }
@@ -201,9 +185,9 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
     );
   }
 
-  List<Widget> buildPickerFilterChips(BuildContext context) {
-    return <Widget>[buildPickerOnlyUnaddedChip(context)];
-  }
+  List<Widget> buildPickerFilterChips(BuildContext context) => <Widget>[
+    buildPickerOnlyUnaddedChip(context),
+  ];
 
   Widget buildPickerRow({
     required T item,
@@ -211,46 +195,38 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
     required String title,
     required String subtitle,
   }) {
+    final id = pickerIdOf(item);
     return AppPickerIosRow(
-      optionKey: pickerOptionKey(item),
+      optionKey: pickerKey('option-$id'),
       leading: leading,
-      selected: isPickerMember(item),
+      selected: _memberIds.contains(id),
       showCheckmark: true,
-      enabled: !isPickerUpdatingAny,
-      busy: isPickerUpdating(item),
-      busyKey: pickerUpdatingKey(item),
-      onTap: () => togglePickerItem(item),
+      enabled: _updatingIds.isEmpty,
+      busy: _updatingIds.contains(id),
+      busyKey: pickerKey('updating-$id'),
+      onTap: () => _toggleItem(item),
       title: title,
       subtitle: subtitle,
     );
   }
 
-  Future<void> togglePickerItem(T item) async {
-    if (pickerUpdatingIds.isNotEmpty) {
-      return;
-    }
+  Future<void> _toggleItem(T item) async {
+    if (_updatingIds.isNotEmpty) return;
     final id = pickerIdOf(item);
-    final isMember = pickerMemberIds.contains(id);
+    final isMember = _memberIds.contains(id);
     setState(() {
-      pickerUpdatingIds.add(id);
-      if (isMember) {
-        pickerMemberIds.remove(id);
-      } else {
-        pickerMemberIds.add(id);
-      }
+      _updatingIds.add(id);
+      _setMember(id, !isMember);
     });
     try {
       await persistPickerMembership(item, isMember);
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       setState(() {
-        // 仅未加入视图里“加入即出池”：本地移出的这一条同时从服务端过滤集消失，
-        // 已消费游标和总数都要回退，否则下一页会从错位处开始、漏掉边界项。
+        // 仅未加入视图里“加入即出池”：本地移出同时回退游标和总数，避免下一页错位漏项。
         if (!isMember && pickerOnlyUnadded) {
-          pickerItems.removeWhere((candidate) => pickerIdOf(candidate) == id);
-          _pickerTotal = math.max(0, _pickerTotal - 1);
-          _pickerNextOffset = math.max(0, _pickerNextOffset - 1);
+          _items.removeWhere((candidate) => pickerIdOf(candidate) == id);
+          _total = math.max(0, _total - 1);
+          _nextOffset = math.max(0, _nextOffset - 1);
         }
       });
       showToast(
@@ -258,16 +234,8 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
         tone: AppToastTone.success,
       );
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        if (isMember) {
-          pickerMemberIds.add(id);
-        } else {
-          pickerMemberIds.remove(id);
-        }
-      });
+      if (!mounted) return;
+      setState(() => _setMember(id, isMember));
       showToast(
         apiErrorMessage(
           error,
@@ -278,7 +246,7 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
       );
     } finally {
       if (mounted) {
-        setState(() => pickerUpdatingIds.remove(id));
+        setState(() => _updatingIds.remove(id));
       }
     }
   }
@@ -287,72 +255,67 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
     final spacing = context.appSpacing;
     final body = _buildPickerBody(context);
     return Column(
-      mainAxisSize: _pickerIsDrawer ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: _isDrawer ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!_pickerIsDrawer) SizedBox(height: spacing.lg),
+        if (!_isDrawer) SizedBox(height: spacing.lg),
         AppPickerHeader(
-          searchController: pickerSearchController,
+          searchController: _searchController,
           searchFieldKey: pickerKey('search-field'),
           searchHintText: pickerSearchHint,
           clearSearchKey: pickerKey('search-clear'),
-          onSearchChanged: _onPickerSearchChanged,
+          onSearchChanged: _onSearchChanged,
           chips: buildPickerFilterChips(context),
         ),
         SizedBox(height: spacing.lg),
         // 抽屉高度固定，列表占满剩余空间；弹窗按内容收缩。
-        _pickerIsDrawer ? Expanded(child: body) : body,
+        _isDrawer ? Expanded(child: body) : body,
       ],
     );
   }
 
-  void _onPickerSearchChanged(String raw) {
+  void _onSearchChanged(String raw) {
     final next = raw.trim();
-    _pickerSearchTimer?.cancel();
-    _pickerSearchTimer = Timer(_pickerSearchDebounce, () {
-      if (!mounted || next == pickerKeyword) {
-        return;
-      }
+    _searchTimer?.cancel();
+    _searchTimer = Timer(_pickerSearchDebounce, () {
+      if (!mounted || next == pickerKeyword) return;
       setState(() => pickerKeyword = next);
       reloadPickerItems();
     });
   }
 
   Widget _buildPickerBody(BuildContext context) {
-    if (pickerIsLoading && pickerItems.isEmpty) {
+    if (_isLoading && _items.isEmpty) {
       return _buildPickerLoading(context, key: pickerKey('loading'));
     }
-    if (pickerErrorMessage != null) {
+    if (_errorMessage != null) {
       return AppPickerIosState(
         key: pickerKey('error'),
-        message: pickerErrorMessage!,
+        message: _errorMessage!,
         onRetry: reloadPickerItems,
       );
     }
-    if (pickerItems.isEmpty) {
-      if (_pickerHasMore) {
+    if (_items.isEmpty) {
+      if (_hasMore) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            loadPickerMore();
-          }
+          if (mounted) _loadMore();
         });
         return _buildPickerLoading(context);
       }
       return buildPickerEmptyState(context);
     }
 
-    final countLabel = pickerCountLabel(pickerMemberIds.length, _pickerTotal);
     final list = AppPagedLoadMoreScope(
       canLoadMore: () =>
-          !pickerIsLoading &&
-          !pickerIsLoadingMore &&
-          _pickerHasMore &&
-          pickerErrorMessage == null &&
-          _pickerLoadMoreErrorMessage == null,
-      onLoadMore: loadPickerMore,
+          !_isLoading &&
+          !_isLoadingMore &&
+          _hasMore &&
+          _errorMessage == null &&
+          _loadMoreErrorMessage == null,
+      onLoadMore: _loadMore,
       child: SingleChildScrollView(
         key: pickerKey('list'),
-        controller: pickerScrollController,
+        controller: _scrollController,
         padding: EdgeInsets.only(bottom: context.appSpacing.xs),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,32 +323,30 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
             AppPickerIosSection(
               dividerIndent: 84,
               header: Text(
-                countLabel,
+                pickerCountLabel(_memberIds.length, _total),
                 key: pickerKey('count'),
                 style: context.appText.captionMuted,
               ),
               children: [
-                for (final item in pickerItems)
-                  buildPickerOption(context, item),
+                for (final item in _items) buildPickerOption(context, item),
               ],
             ),
-            if (_pickerHasMore || _pickerLoadMoreErrorMessage != null)
+            if (_hasMore || _loadMoreErrorMessage != null)
               AppPagedLoadMoreFooter(
-                isLoading: _pickerLoadMoreErrorMessage == null,
-                errorMessage: _pickerLoadMoreErrorMessage,
-                onRetry: retryPickerLoadMore,
+                isLoading: _loadMoreErrorMessage == null,
+                errorMessage: _loadMoreErrorMessage,
+                onRetry: _retryLoadMore,
               ),
           ],
         ),
       ),
     );
-    if (_pickerIsDrawer) {
-      return list;
-    }
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 420),
-      child: list,
-    );
+    return _isDrawer
+        ? list
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 420),
+            child: list,
+          );
   }
 
   Widget _buildPickerLoading(BuildContext context, {Key? key}) {

@@ -5,28 +5,20 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 enum MovieInteractionMetric {
   heat('heat');
 
-  const MovieInteractionMetric(this.apiValue, {this.isDecimal = false});
+  const MovieInteractionMetric(this.apiValue);
 
   final String apiValue;
 
-  final bool isDecimal;
+  bool get isDecimal => false;
 
-  /// 互动数字段的展示文案，按当前语言渲染。
   String localizedLabel(AppLocalizations l10n) => switch (this) {
     MovieInteractionMetric.heat => l10n.sharedInteractionHeat,
   };
 
-  String format(num value) => isDecimal
-      ? value.toDouble().toStringAsFixed(1)
-      : value.round().toString();
+  String format(num value) => value.round().toString();
 
   /// 滑块两端刻度：万级用 `w`，其余直接显示整数。
   String sliderMaxLabel(double maxValue) {
-    if (isDecimal) {
-      return maxValue == maxValue.roundToDouble()
-          ? maxValue.toStringAsFixed(0)
-          : maxValue.toStringAsFixed(1);
-    }
     if (maxValue >= 10000) {
       final text = (maxValue / 10000).toStringAsFixed(1);
       return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}w';
@@ -34,8 +26,7 @@ enum MovieInteractionMetric {
     return maxValue.round().toString();
   }
 
-  num normalize(double value) =>
-      isDecimal ? (value * 10).round() / 10 : value.round();
+  num normalize(double value) => value.round();
 
   num? minFromSlider(double value) => value <= 0 ? null : normalize(value);
 
@@ -92,7 +83,7 @@ class MovieInteractionFilter {
     } else {
       next[metric] = MovieInteractionRange(min: min, max: max);
     }
-    return MovieInteractionFilter(ranges: Map.unmodifiable(next));
+    return MovieInteractionFilter(ranges: next);
   }
 
   MovieInteractionFilter clear() => initial;
@@ -100,9 +91,7 @@ class MovieInteractionFilter {
   bool matches(MovieInteractionFilter other) => mapEquals(ranges, other.ranges);
 
   void addQueryParameters(Map<String, dynamic> parameters) {
-    for (final entry in ranges.entries) {
-      final metric = entry.key;
-      final range = entry.value;
+    for (final MapEntry(key: metric, value: range) in ranges.entries) {
       if (range.min != null) {
         parameters['${metric.apiValue}_min'] = range.min;
       }
@@ -114,15 +103,11 @@ class MovieInteractionFilter {
 
   /// 互动数筛选摘要，按当前语言渲染。
   String localizedSummaryLabel(AppLocalizations l10n) {
-    if (ranges.isEmpty) {
-      return '';
-    }
+    if (ranges.isEmpty) return '';
     if (ranges.length == 1) {
-      final metric = MovieInteractionMetric.values.firstWhere(
-        ranges.containsKey,
-      );
+      final MapEntry(key: metric, value: range) = ranges.entries.first;
       return '${metric.localizedLabel(l10n)} '
-          '${movieInteractionRangeLabel(metric, ranges[metric]!.min, ranges[metric]!.max, l10n)}';
+          '${movieInteractionRangeLabel(metric, range.min, range.max, l10n)}';
     }
     return l10n.sharedInteractionSummary(activeMetricCount);
   }
