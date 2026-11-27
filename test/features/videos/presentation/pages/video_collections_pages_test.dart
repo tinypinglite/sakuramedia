@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_collections_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collections_page.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collections_content.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -94,7 +93,7 @@ void main() {
 
     _enqueueCollections(bundle, ids: <int>[10]);
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(DesktopVideoCollectionsPage)),
+      tester.element(find.byType(VideoCollectionsContent)),
     );
     container
         .read(videoMutationEventsProvider.notifier)
@@ -109,7 +108,7 @@ void main() {
 Future<void> _pumpDesktop(WidgetTester tester, TestApiBundle bundle) {
   return pumpPreviewApp(
     tester,
-    home: const DesktopVideoCollectionsPage(),
+    home: const VideoCollectionsContent(mobile: false),
     size: const Size(1100, 760),
     theme: buildSakuraDesktopThemeData(),
     platform: TargetPlatform.macOS,
@@ -122,7 +121,7 @@ Future<void> _pumpDesktop(WidgetTester tester, TestApiBundle bundle) {
 Future<void> _pumpMobile(WidgetTester tester, TestApiBundle bundle) {
   return pumpPreviewApp(
     tester,
-    home: const MobileVideoCollectionsPage(),
+    home: const VideoCollectionsContent(mobile: true),
     size: const Size(390, 844),
     theme: buildSakuraMobileThemeData(),
     platform: TargetPlatform.android,

@@ -1,11 +1,11 @@
 import 'dart:async';
-import 'package:sakuramedia/features/downloads/presentation/providers/downloads_api_provider.dart';
+import 'package:sakuramedia/features/downloads/presentation/providers/movie_download_tasks_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_subscription_batch_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movies_api_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
@@ -15,7 +15,6 @@ import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_s
 import 'package:sakuramedia/features/subscriptions/presentation/movie_subscription_filter_state.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_subscription_manager_state.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_subscription_status_counts_provider.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_subscriptions_api_provider.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 
 part 'movie_subscription_manager_provider.g.dart';

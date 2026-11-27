@@ -1,17 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_collection_play_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_collection_detail_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_collections_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_list_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_player_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/desktop/video_thumbnail_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/mobile/pornbox_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collection_play_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collection_detail_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collections_page.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_player_page.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_thumbnail_page.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_detail_content.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_play_content.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collections_content.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_player_content.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_thumbnail_content.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/definitions/query_params.dart';
@@ -42,7 +39,7 @@ final AppRouteDefinition desktopVideoPlayerRoute = AppRouteDefinition(
   queryParameters: videoPlaybackQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(videoPlaybackQueryParameters, state);
-    return DesktopVideoPlayerPage(
+    return VideoPlayerContent(
       videoId: int.parse(state.pathParameters['videoId']!),
       initialPositionSeconds: query.integer('positionSeconds'),
       fallbackPath:
@@ -62,7 +59,7 @@ final AppRouteDefinition desktopVideoCollectionsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopVideoCollectionsPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopVideoCollectionsPage(),
+  pageBuilder: (context, state) => const VideoCollectionsContent(mobile: false),
   title: (l10n, [_]) => l10n.routeVideoCollectionsTitle,
   backTarget: (state) => desktopVideosPath,
 );
@@ -73,8 +70,9 @@ final AppRouteDefinition desktopVideoCollectionDetailRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: '$desktopVideoCollectionsPath/:collectionId',
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => DesktopVideoCollectionDetailPage(
+  pageBuilder: (context, state) => VideoCollectionDetailContent(
     collectionId: int.parse(state.pathParameters['collectionId']!),
+    mobile: false,
   ),
   title: (l10n, [_]) => l10n.routeCollectionDetailsTitle,
   backTarget: (state) => desktopVideoCollectionsPath,
@@ -89,7 +87,7 @@ final AppRouteDefinition desktopVideoCollectionPlayRoute = AppRouteDefinition(
   queryParameters: collectionPlayQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(collectionPlayQueryParameters, state);
-    return DesktopVideoCollectionPlayPage(
+    return VideoCollectionPlayContent(
       collectionId: int.parse(state.pathParameters['collectionId']!),
       startIndex: query.integer('startIndex') ?? 0,
       sort: query.string('sort'),
@@ -104,8 +102,9 @@ final AppRouteDefinition desktopVideoThumbnailRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: '$desktopVideosPath/:videoId/thumbnails',
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => DesktopVideoThumbnailPage(
+  pageBuilder: (context, state) => VideoThumbnailContent(
     videoId: int.parse(state.pathParameters['videoId']!),
+    mobile: false,
   ),
   title: (l10n, [_]) => l10n.routeThumbnailsTitle,
   backTarget: (state) => desktopVideosPath,
@@ -154,8 +153,9 @@ final AppRouteDefinition mobileVideoThumbnailRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => MobileVideoThumbnailPage(
+  pageBuilder: (context, state) => VideoThumbnailContent(
     videoId: int.parse(state.pathParameters['videoId']!),
+    mobile: true,
   ),
   title: (l10n, [_]) => l10n.routeThumbnailsTitle,
   backTarget: (state) => mobilePornboxPath,
@@ -169,7 +169,7 @@ final AppRouteDefinition mobileVideoCollectionsRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileVideoCollectionsPage(),
+  pageBuilder: (context, state) => const VideoCollectionsContent(mobile: true),
   title: (l10n, [_]) => l10n.routeVideoCollectionsTitle,
   backTarget: (state) => mobilePornboxPath,
 );
@@ -182,8 +182,9 @@ final AppRouteDefinition mobileVideoCollectionDetailRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => MobileVideoCollectionDetailPage(
+  pageBuilder: (context, state) => VideoCollectionDetailContent(
     collectionId: int.parse(state.pathParameters['collectionId']!),
+    mobile: true,
   ),
   title: (l10n, [_]) => l10n.routeCollectionsTitle,
   backTarget: (state) => mobileVideoCollectionsPath,

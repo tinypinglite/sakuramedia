@@ -6,10 +6,11 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/moment_collections/data/dto/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/moment_collection_placeholders.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/providers/moment_collection_mutation_events_provider.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/providers/moment_collections_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/providers/moment_collections_overview_provider.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/widgets/moment_collection_editor.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/domain/collections/collection_card.dart';
@@ -20,11 +21,11 @@ class MomentCollectionsContent extends ConsumerStatefulWidget {
   const MomentCollectionsContent({
     super.key,
     required this.isMobile,
-    required this.onOpenDetail,
+    this.onOpenDetail,
   });
 
   final bool isMobile;
-  final ValueChanged<int> onOpenDetail;
+  final ValueChanged<int>? onOpenDetail;
 
   @override
   ConsumerState<MomentCollectionsContent> createState() =>
@@ -41,7 +42,15 @@ class _MomentCollectionsContentState
     BuildContext context,
     MomentCollectionDto collection,
   ) async {
-    widget.onOpenDetail(collection.id);
+    final override = widget.onOpenDetail;
+    if (override != null) {
+      override(collection.id);
+      return;
+    }
+    (widget.isMobile
+            ? MobileRoutes.momentCollectionDetail(collectionId: collection.id)
+            : DesktopRoutes.momentCollectionDetail(collectionId: collection.id))
+        .push(context);
   }
 
   Future<void> _edit(

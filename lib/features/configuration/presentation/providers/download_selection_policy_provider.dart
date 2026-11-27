@@ -3,7 +3,7 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/configuration/data/dto/download_selection_policy_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/download_selection_policy_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/download_selection_policy_state.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';

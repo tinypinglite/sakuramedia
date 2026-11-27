@@ -3,7 +3,8 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
-import 'package:sakuramedia/widgets/domain/movies/player/movie_player_hover_menu.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 import 'package:sakuramedia/widgets/domain/movies/player/movie_player_menu_widgets.dart';
 
 const List<double> kMoviePlayerPlaybackRates = <double>[
@@ -32,23 +33,17 @@ class MoviePlayerSpeedButton extends StatefulWidget {
   State<MoviePlayerSpeedButton> createState() => _MoviePlayerSpeedButtonState();
 }
 
-class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
-    with MoviePlayerHoverMenuStateMixin<MoviePlayerSpeedButton> {
+class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton> {
+  final AppGlassAnchoredMenuController _menuController =
+      AppGlassAnchoredMenuController();
+
+  SakuraDesktopVideoControlsOverlayLockScope? _overlayLockScope;
+  bool _holdsOverlayLock = false;
   bool _isSelectingRate = false;
   late double _displayRate;
   late bool _displayHasExplicitSelection;
 
-  @override
-  double get hoverMenuWidth => context.appOverlayTokens.menuWidthSm;
-
-  @override
-  double get hoverMenuHeight =>
-      (kMoviePlayerPlaybackRates.length *
-          context.appOverlayTokens.menuItemHeight) +
-      (context.appOverlayTokens.menuVerticalPadding * 2);
-
-  @override
-  bool get canOpenHoverMenu => !_isSelectingRate;
+  bool get _canOpenMenu => !_isSelectingRate;
 
   @override
   void initState() {
@@ -58,14 +53,44 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _overlayLockScope = SakuraDesktopVideoControlsOverlayLockScope.maybeOf(
+      context,
+    );
+  }
+
+  @override
   void didUpdateWidget(covariant MoviePlayerSpeedButton oldWidget) {
     super.didUpdateWidget(oldWidget);
     _displayRate = widget.currentRate;
     _displayHasExplicitSelection = widget.hasExplicitSelection;
-    if ((oldWidget.currentRate - widget.currentRate).abs() >= 0.001 ||
-        oldWidget.hasExplicitSelection != widget.hasExplicitSelection) {
-      rebuildHoverMenuOverlay();
+  }
+
+  @override
+  void dispose() {
+    _releaseOverlayLock();
+    super.dispose();
+  }
+
+  void _handleMenuOpen() {
+    if (_holdsOverlayLock) {
+      return;
     }
+    _overlayLockScope?.acquire();
+    _holdsOverlayLock = _overlayLockScope != null;
+  }
+
+  void _handleMenuClose() {
+    _releaseOverlayLock();
+  }
+
+  void _releaseOverlayLock() {
+    if (!_holdsOverlayLock) {
+      return;
+    }
+    _holdsOverlayLock = false;
+    _overlayLockScope?.release();
   }
 
   Future<void> _handleRateSelected(double rate) async {
@@ -80,79 +105,83 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
     try {
       await widget.onRateSelected(rate);
     } finally {
+      _menuController.close();
       if (mounted) {
-        removeHoverMenu(notify: false);
         setState(() {
           _isSelectingRate = false;
         });
-      } else {
-        removeHoverMenu(notify: false);
       }
     }
   }
 
   @override
-  Widget buildHoverMenu(BuildContext context) {
-    return _MoviePlayerSpeedMenu(
-      currentRate: _displayRate,
-      onRateSelected: _handleRateSelected,
-    );
-  }
-
-  @override
-  Widget buildHoverMenuButtonContent(BuildContext context) {
-    final label = _displayHasExplicitSelection
-        ? formatMoviePlayerPlaybackRateLabel(_displayRate)
-        : AppLocalizations.of(context).widgetMoviePlayerSpeed;
-    return Text(
-      label,
-      key: const Key('movie-player-speed-button'),
-      style: context.appText.body.copyWith(
-        color: context.appTextPalette.onMedia,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => buildHoverMenuButton(context);
-}
-
-class _MoviePlayerSpeedMenu extends StatelessWidget {
-  const _MoviePlayerSpeedMenu({
-    required this.currentRate,
-    required this.onRateSelected,
-  });
-
-  final double currentRate;
-  final ValueChanged<double> onRateSelected;
-
-  @override
   Widget build(BuildContext context) {
     final overlayTokens = context.appOverlayTokens;
-
-    return AppSurface(
-      key: const Key('movie-player-speed-menu'),
+    final estimatedHeight =
+        (kMoviePlayerPlaybackRates.length * overlayTokens.menuItemHeight) +
+        (overlayTokens.menuVerticalPadding * 2);
+    return AppGlassAnchoredMenu(
+      controller: _menuController,
+      panelKey: const Key('movie-player-speed-menu'),
       width: overlayTokens.menuWidthSm,
-      role: AppSurfaceRole.popover,
-      padding: EdgeInsets.symmetric(
-        vertical: overlayTokens.menuVerticalPadding,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: kMoviePlayerPlaybackRates
-            .map(
-              (rate) => _MoviePlayerSpeedMenuItem(
-                rate: rate,
-                selected: _matchesRate(currentRate, rate),
-                onTap: () => onRateSelected(rate),
+      minWidth: overlayTokens.menuWidthSm,
+      maxWidth: overlayTokens.menuWidthSm,
+      surfaceStyle: AppSurfaceStyle.flat,
+      estimatedHeight: estimatedHeight,
+      gap: overlayTokens.menuGap,
+      openOnHover: _canOpenMenu,
+      onOpen: _handleMenuOpen,
+      onClose: _handleMenuClose,
+      triggerBuilder: (context, isOpen, toggle) {
+        final label = _displayHasExplicitSelection
+            ? formatMoviePlayerPlaybackRateLabel(_displayRate)
+            : AppLocalizations.of(context).widgetMoviePlayerSpeed;
+        return AppInteractiveSurface(
+          enabled: _canOpenMenu,
+          onTap: _canOpenMenu ? toggle : null,
+          child: Container(
+            constraints: BoxConstraints(
+              minWidth: overlayTokens.controlMinWidth,
+              minHeight: overlayTokens.controlMinHeight,
+            ),
+            padding: EdgeInsets.symmetric(
+              horizontal: overlayTokens.controlHorizontalPadding,
+              vertical: overlayTokens.controlVerticalPadding,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              key: const Key('movie-player-speed-button'),
+              style: context.appText.body.copyWith(
+                color: isOpen
+                    ? context.appTextPalette.accent
+                    : context.appTextPalette.onMedia,
               ),
-            )
-            .toList(growable: false),
-      ),
+            ),
+          ),
+        );
+      },
+      contentBuilder: (context, close) {
+        return Padding(
+          padding: EdgeInsets.symmetric(
+            vertical: overlayTokens.menuVerticalPadding,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: kMoviePlayerPlaybackRates
+                .map(
+                  (rate) => _MoviePlayerSpeedMenuItem(
+                    rate: rate,
+                    selected: (_displayRate - rate).abs() < 0.001,
+                    onTap: () => _handleRateSelected(rate),
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        );
+      },
     );
   }
-
-  bool _matchesRate(double left, double right) => (left - right).abs() < 0.001;
 }
 
 class _MoviePlayerSpeedMenuItem extends StatelessWidget {

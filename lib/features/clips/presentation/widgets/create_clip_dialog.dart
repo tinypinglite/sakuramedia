@@ -12,7 +12,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_desktop_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
-import 'package:sakuramedia/features/clips/presentation/providers/clips_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 /// 弹出切片标题输入对话框并执行同步切片创建。
 ///

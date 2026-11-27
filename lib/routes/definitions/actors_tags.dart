@@ -1,11 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/desktop/actor_detail_page.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/desktop/actors_page.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/mobile/actor_detail_page.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/mobile/actors_page.dart';
-import 'package:sakuramedia/features/tags/presentation/pages/desktop/tags_page.dart';
-import 'package:sakuramedia/features/tags/presentation/pages/mobile/tags_page.dart';
+import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_content.dart';
+import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 
@@ -33,7 +31,7 @@ final AppRouteDefinition desktopTagsRoute = AppRouteDefinition(
   path: desktopTagsPath,
   scope: AppRouteScope.branchRoot,
   showTopBar: false,
-  pageBuilder: (context, state) => const DesktopTagsPage(),
+  pageBuilder: (context, state) => const TagsPage(mobile: false),
   title: (l10n, [_]) => l10n.routeTagsTitle,
   nav: AppNavDestination(
     groupId: 'tags',
@@ -50,8 +48,9 @@ final AppRouteDefinition desktopActorDetailRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: '$desktopActorsPath/:actorId',
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => DesktopActorDetailPage(
+  pageBuilder: (context, state) => ActorDetailContent(
     actorId: int.parse(state.pathParameters['actorId']!),
+    mobile: false,
   ),
   title: (l10n, [_]) => l10n.routeActorDetailsTitle,
   backTarget: (state) => desktopActorsPath,
@@ -63,8 +62,10 @@ final AppRouteDefinition desktopTagMoviesRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: '$desktopTagsPath/:tagId',
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) =>
-      DesktopTagsPage(initialTagId: int.parse(state.pathParameters['tagId']!)),
+  pageBuilder: (context, state) => TagsPage(
+    mobile: false,
+    initialTagId: int.parse(state.pathParameters['tagId']!),
+  ),
   title: (l10n, [_]) => l10n.routeTagsTitle,
   backTarget: (state) => desktopTagsPath,
 );
@@ -96,8 +97,9 @@ final AppRouteDefinition mobileActorDetailRoute = AppRouteDefinition(
   useRootNavigator: true,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => MobileActorDetailPage(
+  pageBuilder: (context, state) => ActorDetailContent(
     actorId: int.parse(state.pathParameters['actorId']!),
+    mobile: true,
   ),
   title: (l10n, [_]) => l10n.routeActorDetailsTitle,
   backTarget: (state) => mobileActorsPath,
@@ -111,7 +113,7 @@ final AppRouteDefinition mobileTagsRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileTagsPage(),
+  pageBuilder: (context, state) => const TagsPage(mobile: true),
   title: (l10n, [_]) => l10n.routeTagsTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -124,8 +126,10 @@ final AppRouteDefinition mobileTagMoviesRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) =>
-      MobileTagsPage(initialTagId: int.parse(state.pathParameters['tagId']!)),
+  pageBuilder: (context, state) => TagsPage(
+    mobile: true,
+    initialTagId: int.parse(state.pathParameters['tagId']!),
+  ),
   title: (l10n, [_]) => l10n.routeTagsTitle,
   backTarget: (state) => mobileTagsPath,
 );

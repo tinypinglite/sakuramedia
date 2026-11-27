@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/downloads/presentation/pages/mobile/download_tasks_page.dart';
+import 'package:sakuramedia/features/downloads/presentation/pages/desktop/download_tasks_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_registry.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -292,9 +292,9 @@ void main() {
     final page = appRoutes
         .byId(AppRouteId.mobileDownloadTasks)
         .pageBuilder(routeContext, routeState);
-    expect(page, isA<MobileDownloadTasksPage>());
+    expect(page, isA<DesktopDownloadTasksPage>());
     expect(
-      (page as MobileDownloadTasksPage).initialDownloadMovieNumber,
+      (page as DesktopDownloadTasksPage).initialDownloadMovieNumber,
       'SSIS-801',
     );
   });

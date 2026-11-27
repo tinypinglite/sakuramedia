@@ -22,7 +22,6 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/announcements/presentation/announcement_state_store.dart';
 import 'package:sakuramedia/features/announcements/presentation/critical_announcement_host.dart';
 import 'package:sakuramedia/features/announcements/presentation/providers/announcement_feed_provider.dart';
-import 'package:sakuramedia/features/announcements/presentation/providers/announcement_state_store_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_router.dart';

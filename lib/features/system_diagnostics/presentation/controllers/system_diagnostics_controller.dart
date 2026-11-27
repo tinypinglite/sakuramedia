@@ -14,13 +14,9 @@ import 'package:sakuramedia/features/configuration/data/dto/metadata_source_dto.
 import 'package:sakuramedia/features/configuration/presentation/providers/metadata_sources_api_provider.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/status/data/status_api.dart';
 import 'package:sakuramedia/features/status/data/status_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/indexer_settings_api_provider.dart';
-import 'package:sakuramedia/features/downloads/presentation/providers/downloads_api_provider.dart';
-import 'package:sakuramedia/features/media/presentation/providers/media_api_provider.dart';
-import 'package:sakuramedia/features/status/presentation/providers/status_api_provider.dart';
 import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_category_state.dart';
 import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_kind.dart';
 import 'package:sakuramedia/features/system_diagnostics/data/diagnostic_item_state.dart';

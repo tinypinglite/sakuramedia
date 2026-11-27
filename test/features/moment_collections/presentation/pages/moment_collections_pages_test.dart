@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/pages/desktop/moment_collections_page.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/pages/mobile/moment_collections_page.dart';
+import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collections_content.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/providers/moment_collection_mutation_events_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -79,7 +78,7 @@ void main() {
 
     _enqueueCollections(bundle, ids: <int>[10]);
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(DesktopMomentCollectionsPage)),
+      tester.element(find.byType(MomentCollectionsContent)),
     );
     container
         .read(momentCollectionMutationEventsProvider.notifier)
@@ -94,7 +93,7 @@ void main() {
 Future<void> _pumpDesktop(WidgetTester tester, TestApiBundle bundle) {
   return pumpPreviewApp(
     tester,
-    home: const DesktopMomentCollectionsPage(),
+    home: const MomentCollectionsContent(isMobile: false),
     size: const Size(1100, 760),
     theme: buildSakuraDesktopThemeData(),
     platform: TargetPlatform.macOS,
@@ -107,7 +106,7 @@ Future<void> _pumpDesktop(WidgetTester tester, TestApiBundle bundle) {
 Future<void> _pumpMobile(WidgetTester tester, TestApiBundle bundle) {
   return pumpPreviewApp(
     tester,
-    home: const MobileMomentCollectionsPage(),
+    home: const MomentCollectionsContent(isMobile: true),
     size: const Size(390, 844),
     theme: buildSakuraMobileThemeData(),
     platform: TargetPlatform.android,

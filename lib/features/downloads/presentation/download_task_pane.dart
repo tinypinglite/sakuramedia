@@ -4,8 +4,9 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/downloads/presentation/download_placeholders.dart';
+import 'package:sakuramedia/features/downloads/data/download_request_dto.dart';
 import 'package:sakuramedia/features/downloads/presentation/download_task_filter_state.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:sakuramedia/features/downloads/presentation/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/features/downloads/presentation/providers/download_task_center_state.dart';
 import 'package:sakuramedia/features/downloads/presentation/widgets/download_task_card.dart';
@@ -29,6 +30,32 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/domain/downloads/download_task_delete_dialog.dart';
+
+List<DownloadTaskRowState> _downloadTaskPlaceholders({
+  int count = 3,
+  required AppLocalizations l10n,
+}) {
+  return List<DownloadTaskRowState>.generate(
+    count,
+    (index) => DownloadTaskRowState(
+      task: DownloadTaskDto(
+        id: -1 - index,
+        clientId: 1,
+        movieNumber: 'ABC-${(index + 1).toString().padLeft(3, '0')}',
+        name: BoneMock.words(3),
+        remoteId: 'download-placeholder-${index + 1}',
+        state: 'downloading',
+        progress: 0.4,
+        importStatus: 'pending',
+        importStatusLabel: l10n.downloadImportStatusPending,
+        createdAt: DateTime(2026, 1, 1),
+        updatedAt: DateTime(2026, 1, 1),
+        movieTitle: BoneMock.words(3),
+      ),
+    ),
+    growable: false,
+  );
+}
 
 /// 构建「下载任务」页的头部。
 ///
@@ -401,7 +428,7 @@ class _DownloadTasksBodySliver extends ConsumerWidget {
           .ceil()
           .clamp(3, 8)
           .toInt();
-      final placeholders = downloadTaskPlaceholders(
+      final placeholders = _downloadTaskPlaceholders(
         count: placeholderCount,
         l10n: AppLocalizations.of(context),
       );

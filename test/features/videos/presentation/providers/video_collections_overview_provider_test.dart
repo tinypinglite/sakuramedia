@@ -4,7 +4,7 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/videos/data/api/video_collections_api.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_collections_overview_provider.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/videos_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 
@@ -80,9 +80,7 @@ void main() {
 
     keepAlive();
     await container.read(videoCollectionsOverviewProvider.future);
-    await container
-        .read(videoCollectionsOverviewProvider.notifier)
-        .refresh();
+    await container.read(videoCollectionsOverviewProvider.notifier).refresh();
 
     final state = container.read(videoCollectionsOverviewProvider);
     expect(state.hasValue, isTrue);
@@ -104,9 +102,7 @@ void main() {
 
     keepAlive();
     await container.read(videoCollectionsOverviewProvider.future);
-    await container
-        .read(videoCollectionsOverviewProvider.notifier)
-        .refresh();
+    await container.read(videoCollectionsOverviewProvider.notifier).refresh();
 
     expect(container.read(videoCollectionsOverviewProvider).hasError, isTrue);
   });

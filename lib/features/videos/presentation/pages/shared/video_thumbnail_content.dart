@@ -8,13 +8,16 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/clips/presentation/widgets/create_clip_dialog.dart';
+import 'package:sakuramedia/features/image_search/presentation/actions/image_search_launcher.dart';
 import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_thumbnail_provider.dart';
 import 'package:sakuramedia/features/videos/data/dto/video_item_detail_dto.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/videos_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/videos/presentation/video_display_title.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
@@ -28,23 +31,11 @@ class VideoThumbnailContent extends ConsumerStatefulWidget {
   const VideoThumbnailContent({
     super.key,
     required this.videoId,
-    required this.thumbnailPreviewPresentation,
-    required this.onSearchSimilar,
-    required this.onPlay,
-    this.mobileLayout = false,
-    this.useGlassChrome = false,
+    required this.mobile,
   });
 
   final int videoId;
-  final AppAdaptiveModalVariant thumbnailPreviewPresentation;
-  final Future<void> Function(String imageUrl, String fileName) onSearchSimilar;
-  final Future<void> Function(int offsetSeconds) onPlay;
-
-  /// 移动端把视频标题提升为页面主标题，并补一行时长 / 媒体数元信息。
-  final bool mobileLayout;
-
-  /// 移动端缩略图控制条使用液态玻璃分组。
-  final bool useGlassChrome;
+  final bool mobile;
 
   @override
   ConsumerState<VideoThumbnailContent> createState() =>
@@ -168,11 +159,36 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
       point: point,
       fileName:
           'video_thumbnail_${widget.videoId}_${thumbnail.thumbnailId}.webp',
-      onSearchSimilar: () => widget.onSearchSimilar(
-        thumbnail.image.origin,
-        'video_thumbnail_${widget.videoId}_${thumbnail.thumbnailId}.webp',
-      ),
-      onPlay: () => widget.onPlay(thumbnail.offsetSeconds),
+      onSearchSimilar: () => widget.mobile
+          ? launchImageSearchFromUrl(
+              context,
+              imageUrl: thumbnail.image.origin,
+              routePath: mobileImageSearchPath,
+              fallbackPath: mobilePornboxPath,
+              fileName:
+                  'video_thumbnail_${widget.videoId}_${thumbnail.thumbnailId}.webp',
+            )
+          : launchDesktopImageSearchFromUrl(
+              context,
+              imageUrl: thumbnail.image.origin,
+              fallbackPath: desktopVideosPath,
+              fileName:
+                  'video_thumbnail_${widget.videoId}_${thumbnail.thumbnailId}.webp',
+            ),
+      onPlay: () async {
+        if (widget.mobile) {
+          await MobileRoutes.videoPlayer(
+            videoId: widget.videoId,
+            positionSeconds: thumbnail.offsetSeconds,
+          ).push<void>(context);
+          return;
+        }
+        DesktopRoutes.videoPlayer(
+          videoId: widget.videoId,
+          fallbackPath: desktopVideosPath,
+          positionSeconds: thumbnail.offsetSeconds,
+        ).push(context);
+      },
       onSetCover: () => _setCover(thumbnail),
     );
   }
@@ -238,6 +254,19 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
 
   @override
   Widget build(BuildContext context) {
+    final body = _buildBody(context);
+    return ColoredBox(
+      key: Key(
+        widget.mobile
+            ? 'mobile-video-thumbnail-page-surface'
+            : 'desktop-video-thumbnail-page-surface',
+      ),
+      color: Colors.transparent,
+      child: body,
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     if (_isLoading) {
       return const Center(child: AppInlineSpinner());
     }
@@ -275,15 +304,11 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
                 key: const Key('video-thumbnail-title'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: widget.mobileLayout
-                    ? context.appText.display.copyWith(
-                        height: widget.mobileLayout ? 1.12 : null,
-                      )
-                    : context.appText.title.copyWith(
-                        height: widget.mobileLayout ? 1.12 : null,
-                      ),
+                style: widget.mobile
+                    ? context.appText.display.copyWith(height: 1.12)
+                    : context.appText.title,
               ),
-              if (widget.mobileLayout && metadata.isNotEmpty) ...[
+              if (widget.mobile && metadata.isNotEmpty) ...[
                 SizedBox(height: context.appSpacing.xs),
                 Text(
                   metadata,
@@ -298,8 +323,10 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
           child: MediaThumbnailTab(
             keyPrefix: 'video-thumbnail',
             mediaId: _mediaId,
-            glassChrome: widget.useGlassChrome,
-            thumbnailPreviewPresentation: widget.thumbnailPreviewPresentation,
+            glassChrome: widget.mobile,
+            thumbnailPreviewPresentation: widget.mobile
+                ? AppAdaptiveModalVariant.drawer
+                : AppAdaptiveModalVariant.dialog,
             onThumbnailMenuRequested: _showThumbnailActions,
             onCreateClip: _createClip,
           ),

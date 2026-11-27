@@ -10,7 +10,7 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/configuration/data/api/download_selection_policy_api.dart';
 import 'package:sakuramedia/features/configuration/data/dto/download_selection_policy_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/download_selection_policy_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/download_selection_policy_provider.dart';
 import 'package:sakuramedia/features/downloads/data/download_candidate_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';

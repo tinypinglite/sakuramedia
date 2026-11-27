@@ -8,7 +8,7 @@ import 'package:sakuramedia/features/videos/data/api/video_collections_api.dart'
 import 'package:sakuramedia/features/videos/data/api/videos_api.dart';
 import 'package:sakuramedia/features/videos/presentation/controllers/listing/video_filter_state.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_collection_detail_provider.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/videos_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 
@@ -192,9 +192,7 @@ void main() {
     await container.read(videoCollectionDetailProvider(3).future);
 
     await expectLater(
-      container
-          .read(videoCollectionDetailProvider(3).notifier)
-          .deleteVideo(1),
+      container.read(videoCollectionDetailProvider(3).notifier).deleteVideo(1),
       throwsA(isA<ApiException>()),
     );
     final state = container.read(videoCollectionDetailProvider(3)).requireValue;

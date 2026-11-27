@@ -3,8 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/clips/presentation/pages/desktop/clips_page.dart';
-import 'package:sakuramedia/features/clips/presentation/pages/mobile/overview_clips_tab.dart';
+import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
 import 'package:sakuramedia/features/clips/presentation/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/features/clips/presentation/providers/clips_overview_provider.dart';
 import 'package:sakuramedia/theme.dart';
@@ -114,7 +113,7 @@ void main() {
 
     expect(bundle.adapter.hitCount('DELETE', '/media-clips/1'), 1);
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(DesktopClipsPage)),
+      tester.element(find.byType(ClipsOverviewContent)),
     );
     expect(
       container
@@ -151,7 +150,7 @@ void main() {
 
     expect(bundle.adapter.hitCount('DELETE', '/media-clips/1'), 1);
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(MobileOverviewClipsTab)),
+      tester.element(find.byType(ClipsOverviewContent)),
     );
     expect(
       container
@@ -181,7 +180,7 @@ void main() {
       body: _collectionsBody(ids: <int>[10]),
     );
     final container = ProviderScope.containerOf(
-      tester.element(find.byType(DesktopClipsPage)),
+      tester.element(find.byType(ClipsOverviewContent)),
     );
     container.read(clipMutationEventsProvider.notifier).reportDeleted(1);
     await _pumpFrames(tester);
@@ -203,7 +202,7 @@ void main() {
 Future<void> _pumpDesktop(WidgetTester tester, TestApiBundle bundle) {
   return pumpPreviewApp(
     tester,
-    home: const DesktopClipsPage(),
+    home: const ClipsOverviewContent(mobile: false),
     size: const Size(1100, 760),
     theme: buildSakuraDesktopThemeData(),
     platform: TargetPlatform.macOS,
@@ -216,7 +215,7 @@ Future<void> _pumpDesktop(WidgetTester tester, TestApiBundle bundle) {
 Future<void> _pumpMobile(WidgetTester tester, TestApiBundle bundle) {
   return pumpPreviewApp(
     tester,
-    home: const MobileOverviewClipsTab(),
+    home: const ClipsOverviewContent(mobile: true),
     size: const Size(390, 844),
     theme: buildSakuraMobileThemeData(),
     platform: TargetPlatform.android,

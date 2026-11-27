@@ -9,7 +9,7 @@ import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/presentation/media_browse_filter_state.dart';
 import 'package:sakuramedia/features/media/presentation/providers/duplicate_media_provider.dart';
 import 'package:sakuramedia/features/media/presentation/providers/invalid_media_provider.dart';
-import 'package:sakuramedia/features/media/presentation/providers/media_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/media/presentation/providers/media_browse_provider.dart';
 import 'package:sakuramedia/features/media/presentation/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/media/presentation/providers/multi_version_movies_provider.dart';
@@ -25,6 +25,7 @@ import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
@@ -83,20 +84,51 @@ class _TabLoadMoreScope extends StatelessWidget {
 class MediaManagementContent extends HookConsumerWidget {
   const MediaManagementContent({
     super.key,
-    required this.keyPrefix,
-    required this.rootKey,
-    required this.onOpenMovieDetail,
-    required this.onOpenVideoCollectionDetail,
+    String? keyPrefix,
+    Key? rootKey,
+    this.onOpenMovieDetail,
+    this.onOpenVideoCollectionDetail,
     this.mobile = false,
-  });
+  }) : keyPrefix =
+           keyPrefix ??
+           (mobile ? 'mobile-media-management' : 'media-management'),
+       rootKey =
+           rootKey ??
+           (mobile
+               ? const Key('mobile-media-management-page')
+               : const Key('desktop-media-management-page'));
 
   final String keyPrefix;
   final Key rootKey;
-  final void Function(BuildContext context, String movieNumber)
+  final void Function(BuildContext context, String movieNumber)?
   onOpenMovieDetail;
-  final void Function(BuildContext context, int collectionId)
+  final void Function(BuildContext context, int collectionId)?
   onOpenVideoCollectionDetail;
   final bool mobile;
+
+  void _openMovieDetail(BuildContext context, String movieNumber) {
+    final override = onOpenMovieDetail;
+    if (override != null) {
+      override(context, movieNumber);
+      return;
+    }
+    (mobile
+            ? MobileRoutes.movieDetail(movieNumber: movieNumber)
+            : DesktopRoutes.movieDetail(movieNumber: movieNumber))
+        .push(context);
+  }
+
+  void _openVideoCollectionDetail(BuildContext context, int collectionId) {
+    final override = onOpenVideoCollectionDetail;
+    if (override != null) {
+      override(context, collectionId);
+      return;
+    }
+    (mobile
+            ? MobileRoutes.videoCollectionDetail(collectionId: collectionId)
+            : DesktopRoutes.videoCollectionDetail(collectionId: collectionId))
+        .push(context);
+  }
 
   static const int _duplicateTabIndex = 1;
   static const int _versionsTabIndex = 2;
@@ -241,7 +273,7 @@ class MediaManagementContent extends HookConsumerWidget {
                         versionsProvider: versionsProvider,
                         refreshError: refreshError,
                       ),
-                      onOpenMovieDetail: onOpenMovieDetail,
+                      onOpenMovieDetail: _openMovieDetail,
                       keyPrefix: keyPrefix,
                       mobile: mobile,
                       selection: selection,
@@ -326,8 +358,8 @@ class MediaManagementContent extends HookConsumerWidget {
                         refreshError: refreshError,
                       ),
                       refreshError: refreshError.value,
-                      onOpenMovieDetail: onOpenMovieDetail,
-                      onOpenVideoCollectionDetail: onOpenVideoCollectionDetail,
+                      onOpenMovieDetail: _openMovieDetail,
+                      onOpenVideoCollectionDetail: _openVideoCollectionDetail,
                     ),
                   ),
                 ),
@@ -347,7 +379,7 @@ class MediaManagementContent extends HookConsumerWidget {
                       scrollController: versionsScrollController,
                       keyPrefix: keyPrefix,
                       mobile: mobile,
-                      onOpenMovieDetail: onOpenMovieDetail,
+                      onOpenMovieDetail: _openMovieDetail,
                       refreshError: refreshError.value,
                       onRefresh: () => _refreshAll(
                         context,
@@ -376,7 +408,7 @@ class MediaManagementContent extends HookConsumerWidget {
                     child: InvalidMediaSection(
                       key: Key('$keyPrefix-invalid-media-section'),
                       scrollController: invalidScrollController,
-                      onOpenMovieDetail: onOpenMovieDetail,
+                      onOpenMovieDetail: _openMovieDetail,
                       mobile: mobile,
                       refreshError: refreshError.value,
                       onRefresh: () => _refreshAll(

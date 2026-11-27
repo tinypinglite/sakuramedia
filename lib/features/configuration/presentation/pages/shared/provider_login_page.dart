@@ -13,7 +13,7 @@ import 'package:sakuramedia/features/configuration/data/dto/provider_catalog_dto
 import 'package:sakuramedia/features/configuration/data/dto/provider_login_dto.dart';
 import 'package:sakuramedia/features/configuration/presentation/forms/provider_login_capture.dart';
 import 'package:sakuramedia/features/configuration/presentation/forms/provider_login_session_reset.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/provider_login_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/provider_login_validating_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';

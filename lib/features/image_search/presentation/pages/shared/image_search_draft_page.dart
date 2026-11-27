@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/features/image_search/presentation/image_search_filter_state.dart';
-import 'package:sakuramedia/features/image_search/presentation/pages/desktop/image_search_page.dart';
 import 'package:sakuramedia/features/image_search/presentation/pages/mobile/image_search_page.dart';
-import 'package:sakuramedia/features/image_search/presentation/providers/image_search_draft_store_provider.dart';
+import 'package:sakuramedia/features/image_search/presentation/pages/shared/image_search_content.dart';
+import 'package:sakuramedia/features/image_search/presentation/image_search_draft_store.dart';
 import 'package:sakuramedia/features/image_search/presentation/providers/image_search_state.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ImageSearchDraftPage extends ConsumerWidget {
@@ -29,7 +30,8 @@ class ImageSearchDraftPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final draft = ref.read(imageSearchDraftStoreProvider).get(draftId);
     if (platform == AppPlatform.desktop) {
-      return DesktopImageSearchPage(
+      return ImageSearchContent(
+        surfaceColor: context.appColors.surfaceElevated,
         fallbackPath: fallbackPath,
         initialFileName: draft?.fileName,
         initialFileBytes: draft?.bytes,

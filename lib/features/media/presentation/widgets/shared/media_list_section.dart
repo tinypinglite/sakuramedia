@@ -15,6 +15,7 @@ import 'package:sakuramedia/features/media/presentation/providers/media_browse_p
 import 'package:sakuramedia/features/media/presentation/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/media/presentation/widgets/media_browse_filter_toolbar.dart';
 import 'package:sakuramedia/features/media/presentation/widgets/shared/media_list_item_card.dart';
+import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_async_section.dart';
@@ -31,10 +32,10 @@ import 'package:sakuramedia/widgets/base/interaction/selection/selection_control
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
-import 'package:sakuramedia/widgets/domain/media/media_sort_menu_button.dart';
 
 /// 「媒体管理」列表 tab 的主体：筛选头 + 白底 media card 列表（桌面 / 移动共用）。
 ///
@@ -52,6 +53,49 @@ import 'package:sakuramedia/widgets/domain/media/media_sort_menu_button.dart';
 /// 视觉参考「下载任务」卡片（`DownloadTaskCard`）：页面灰底 + 每张 media card 直接浮起
 /// 为独立白卡（不再套 `AppContentCard`）。桌面顶栏统一走 [AppGlassListHeader]，
 /// 筛选、总数、排序、刷新和选择收在同一条玻璃控制条里。
+Widget _buildMediaSortMenuButton(
+  BuildContext context,
+  WidgetRef ref, {
+  required MediaBrowseFilterState filterState,
+  required ValueChanged<MediaBrowseFilterState> onChanged,
+  bool useDrawer = false,
+  bool glassGrouped = false,
+  bool iconOnly = false,
+  String keyPrefix = 'media',
+  Key? triggerKey,
+  Key? panelKey,
+  Key? drawerKey,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
+  final effectiveState = statsEnabled
+      ? filterState
+      : filterState.withoutStatsFeatures();
+  return AppSortMenuButton<MediaBrowseSortField>(
+    fields: visibleMediaBrowseSortFields(statsEnabled: statsEnabled),
+    selectedField: effectiveState.sortField,
+    fieldLabelBuilder: (value) => value.labelWith(l10n: l10n),
+    onFieldChanged: (value) =>
+        onChanged(effectiveState.copyWith(sortField: value)),
+    selectedDirection: effectiveState.sortDirection,
+    onDirectionChanged: (value) =>
+        onChanged(effectiveState.copyWith(sortDirection: value)),
+    allowDefaultOption: true,
+    defaultOptionLabel: l10n.widgetMediaSortDefault,
+    directionVisibleWhen: (field) => field != null,
+    useDrawer: useDrawer,
+    glassGrouped: glassGrouped,
+    iconOnly: iconOnly,
+    triggerKey: triggerKey,
+    panelKey: panelKey,
+    drawerKey: drawerKey,
+    fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
+    directionKeyBuilder: (value) =>
+        Key('$keyPrefix-sort-direction-${value.name}'),
+    defaultOptionKey: Key('$keyPrefix-sort-default'),
+  );
+}
+
 class MediaListSection extends HookConsumerWidget {
   const MediaListSection({
     super.key,
@@ -461,7 +505,9 @@ class _MediaListHeader extends ConsumerWidget {
               ref: ref,
             ),
           ),
-          MediaSortMenuButton(
+          _buildMediaSortMenuButton(
+            context,
+            ref,
             triggerKey: Key('$keyPrefix-sort-trigger'),
             drawerKey: Key('$keyPrefix-sort-drawer'),
             keyPrefix: keyPrefix,
@@ -513,7 +559,9 @@ class _MediaListHeader extends ConsumerWidget {
     );
     final desktopSortGroup = AppGlassHeaderGroup(
       children: <Widget>[
-        MediaSortMenuButton(
+        _buildMediaSortMenuButton(
+          context,
+          ref,
           triggerKey: const Key('media-management-sort-trigger'),
           panelKey: const Key('media-management-sort-panel'),
           keyPrefix: keyPrefix,

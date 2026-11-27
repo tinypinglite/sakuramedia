@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
 import 'package:sakuramedia/features/subscriptions/data/dto/movie_subscription_status_counts_dto.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/providers/movie_subscriptions_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 part 'movie_subscription_status_counts_provider.g.dart';
 
@@ -29,8 +29,9 @@ class MovieSubscriptionStatusCounts extends _$MovieSubscriptionStatusCounts
   /// 反馈由调用方自己给。
   Future<void> refresh() async {
     try {
-      final counts =
-          await ref.read(movieSubscriptionsApiProvider).getStatusCounts();
+      final counts = await ref
+          .read(movieSubscriptionsApiProvider)
+          .getStatusCounts();
       if (isDisposed) return;
       state = AsyncData(counts);
     } catch (_) {

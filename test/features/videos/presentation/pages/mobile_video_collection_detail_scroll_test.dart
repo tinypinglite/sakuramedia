@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/mobile/video_collection_detail_page.dart';
+import 'package:sakuramedia/features/videos/presentation/pages/shared/video_collection_detail_content.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
@@ -76,7 +76,7 @@ void main() {
         currentPath: '/videos/collections/3',
         glassChrome: true,
         autoHideAppBar: false,
-        child: MobileVideoCollectionDetailPage(collectionId: 3),
+        child: VideoCollectionDetailContent(collectionId: 3, mobile: true),
       ),
       wrap: (child) => child,
       size: const Size(390, 844),

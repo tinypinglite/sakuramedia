@@ -12,7 +12,7 @@ import 'package:sakuramedia/features/configuration/presentation/forms/media_libr
 import 'package:sakuramedia/features/configuration/presentation/forms/provider_config_form.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/provider_login_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_libraries_provider.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/provider_login_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/media_provider_login_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';

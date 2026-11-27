@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart';
-import 'package:sakuramedia/features/recent_views/presentation/providers/recent_views_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/recent_views/presentation/providers/recent_views_provider.dart';
 
 /// 详情页浏览上报：fire-and-forget，失败静默。

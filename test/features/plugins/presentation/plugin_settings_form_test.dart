@@ -9,7 +9,7 @@ import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugin_settings_dialog.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/shared/plugin_settings_content.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_settings_schema.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';

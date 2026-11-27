@@ -1,24 +1,13 @@
-import 'dart:async';
-
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
-
-part 'actor_mutation_events_provider.g.dart';
+import 'package:sakuramedia/features/shared/presentation/providers/broadcast_event_notifier.dart';
 
 /// 演员资料跨页变更广播。
-@Riverpod(keepAlive: true)
-class ActorMutationEvents extends _$ActorMutationEvents {
-  final StreamController<ActorListItemDto> _controller =
-      StreamController<ActorListItemDto>.broadcast(sync: true);
+final actorMutationEventsProvider =
+    StreamNotifierProvider<ActorMutationEvents, ActorListItemDto>(
+      ActorMutationEvents.new,
+    );
 
-  @override
-  Stream<ActorListItemDto> build() {
-    ref.onDispose(_controller.close);
-    return _controller.stream;
-  }
-
-  void reportUpdated(ActorListItemDto actor) {
-    if (_controller.isClosed) return;
-    _controller.add(actor);
-  }
+class ActorMutationEvents extends BroadcastEventNotifier<ActorListItemDto> {
+  void reportUpdated(ActorListItemDto actor) => emit(actor);
 }

@@ -8,11 +8,10 @@ import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/player/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
-import 'package:sakuramedia/features/media/presentation/providers/media_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/player/movie_player_subtitle_state.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_player_scope.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_player_state.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movies_api_provider.dart';
 
 part 'movie_player_provider.g.dart';
 

@@ -5,9 +5,8 @@ import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/plugins/data/plugin_market_source.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugin_market_section.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/mobile/mobile_plugin_market_page.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_api_provider.dart';
+import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_market_content.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -71,7 +70,7 @@ void main() {
 
     await pumpPreviewApp(
       tester,
-      home: const DesktopPluginMarketSection(),
+      home: const PluginMarketContent(mobile: false),
       size: const Size(1100, 800),
       theme: buildSakuraDesktopThemeData(),
       platform: TargetPlatform.macOS,
@@ -119,7 +118,7 @@ void main() {
 
     await pumpPreviewApp(
       tester,
-      home: const MobilePluginMarketPage(),
+      home: const PluginMarketContent(mobile: true),
       size: const Size(390, 844),
       theme: buildSakuraMobileThemeData(),
       platform: TargetPlatform.android,

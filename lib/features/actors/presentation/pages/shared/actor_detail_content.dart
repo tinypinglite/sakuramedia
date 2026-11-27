@@ -12,7 +12,7 @@ import 'package:sakuramedia/features/actors/presentation/providers/actor_mutatio
 import 'package:sakuramedia/features/actors/presentation/providers/actor_removal_events_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_tag_filter_provider.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actors_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_chrome.dart';
 import 'package:sakuramedia/features/actors/presentation/widgets/actor_merge_dialog.dart';
 import 'package:sakuramedia/features/actors/presentation/widgets/actor_profile_editor.dart';
@@ -25,6 +25,7 @@ import 'package:sakuramedia/features/movies/presentation/providers/movie_summary
 import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
@@ -40,13 +41,13 @@ class ActorDetailContent extends ConsumerStatefulWidget {
     super.key,
     required this.actorId,
     required this.mobile,
-    required this.onMovieTap,
+    this.onMovieTap,
     this.onRefreshFailure,
   });
 
   final int actorId;
   final bool mobile;
-  final void Function(BuildContext context, String movieNumber) onMovieTap;
+  final void Function(BuildContext context, String movieNumber)? onMovieTap;
   final void Function(BuildContext context)? onRefreshFailure;
 
   @override
@@ -448,7 +449,17 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         sectionSpacing: sectionSpacing,
         batchKeyPrefix: 'actor-detail',
         emptyMessage: AppLocalizations.of(context).actorMoviesEmpty,
-        onMovieTap: widget.onMovieTap,
+        onMovieTap:
+            widget.onMovieTap ??
+            (context, movieNumber) =>
+                (mobile
+                        ? MobileRoutes.movieDetail(movieNumber: movieNumber)
+                        : DesktopRoutes.movieDetail(
+                            movieNumber: movieNumber,
+                            fallbackPath:
+                                '/desktop/library/actors/${widget.actorId}',
+                          ))
+                    .push(context),
         bodyBuilder: (context, scrollController, child, onRefresh) =>
             ActorDetailPageBody(
               mobile: mobile,

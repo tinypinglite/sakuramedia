@@ -1,31 +1,27 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/account/presentation/pages/mobile/account_security_page.dart';
+import 'package:sakuramedia/features/account/presentation/widgets/account_security_content.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/activity_page.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/notifications_page.dart';
-import 'package:sakuramedia/features/activity/presentation/pages/mobile/activity_page.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/mobile/notifications_page.dart';
 import 'package:sakuramedia/features/agent_connect/presentation/pages/shared/agent_connect_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/desktop/configuration_page.dart';
-import 'package:sakuramedia/features/configuration/presentation/pages/mobile/appearance_settings_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/mobile/mobile_download_selection_policy_page.dart';
-import 'package:sakuramedia/features/configuration/presentation/pages/mobile/mobile_system_maintenance_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/downloaders_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/indexers_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/media_libraries_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/media_tags_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/metadata_sources_page.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/shared/appearance_settings_content.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/shared/system_maintenance_content.dart';
 import 'package:sakuramedia/features/downloads/presentation/pages/desktop/download_tasks_page.dart';
-import 'package:sakuramedia/features/downloads/presentation/pages/mobile/download_tasks_page.dart';
-import 'package:sakuramedia/features/external_player/presentation/pages/mobile/external_player_settings_page.dart';
-import 'package:sakuramedia/features/media/presentation/pages/desktop/media_management_page.dart';
-import 'package:sakuramedia/features/media/presentation/pages/mobile/media_management_page.dart';
+import 'package:sakuramedia/features/external_player/presentation/widgets/external_player_settings_content.dart';
+import 'package:sakuramedia/features/media/presentation/pages/shared/media_management_content.dart';
 import 'package:sakuramedia/features/media_import/presentation/pages/shared/media_import_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/system_overview_page.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/mobile/mobile_plugin_market_page.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/mobile/mobile_plugins_page.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/pages/desktop/movie_subscriptions_page.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/pages/mobile/movie_subscriptions_page.dart';
+import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_market_content.dart';
+import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/system_diagnostics/presentation/pages/desktop/system_diagnostics_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -77,7 +73,7 @@ final AppRouteDefinition desktopMediaRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopMediaPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopMediaManagementPage(),
+  pageBuilder: (context, state) => const MediaManagementContent(mobile: false),
   title: (l10n, [_]) => l10n.routeMediaManagementTitle,
   nav: AppNavDestination(
     groupId: 'media',
@@ -162,7 +158,7 @@ final AppRouteDefinition desktopMovieSubscriptionsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopMovieSubscriptionsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopMovieSubscriptionsPage(),
+  pageBuilder: (context, state) => const MovieSubscriptionsPage(mobile: false),
   title: (l10n, [_]) => l10n.routeSubscriptionManagementTitle,
   nav: AppNavDestination(
     groupId: 'movie-subscriptions',
@@ -218,7 +214,7 @@ final AppRouteDefinition mobileActivityRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileActivityPage(),
+  pageBuilder: (context, state) => const DesktopActivityPage(),
   title: (l10n, [_]) => l10n.routeTaskCenterTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -234,7 +230,7 @@ final AppRouteDefinition mobileDownloadTasksRoute = AppRouteDefinition(
   queryParameters: downloadTasksQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(downloadTasksQueryParameters, state);
-    return MobileDownloadTasksPage(
+    return DesktopDownloadTasksPage(
       initialDownloadMovieNumber: query.string('downloadMovieNumber'),
     );
   },
@@ -263,7 +259,7 @@ final AppRouteDefinition mobileMediaManagementRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileMediaManagementPage(),
+  pageBuilder: (context, state) => const MediaManagementContent(mobile: true),
   title: (l10n, [_]) => l10n.routeMediaManagementTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -276,7 +272,7 @@ final AppRouteDefinition mobileMovieSubscriptionsRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileMovieSubscriptionsPage(),
+  pageBuilder: (context, state) => const MovieSubscriptionsPage(mobile: true),
   title: (l10n, [_]) => l10n.routeSubscriptionManagementTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -343,7 +339,7 @@ final AppRouteDefinition mobileSettingsPluginMarketRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(),
-  pageBuilder: (context, state) => const MobilePluginMarketPage(),
+  pageBuilder: (context, state) => const PluginMarketContent(mobile: true),
   title: (l10n, [_]) => l10n.pluginMarketTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -411,7 +407,10 @@ final AppRouteDefinition mobileSettingsSystemMaintenanceRoute =
       scope: AppRouteScope.outsideShell,
       transition: AppRouteTransition.cupertino,
       subpageChrome: const AppSubpageChrome(),
-      pageBuilder: (context, state) => const MobileSystemMaintenancePage(),
+      pageBuilder: (context, state) => const SystemMaintenanceContent(
+        active: true,
+        variant: SystemMaintenanceContentVariant.mobile,
+      ),
       title: (l10n, [_]) => l10n.configTabSystemMaintenance,
       backTarget: (state) => mobileOverviewPath,
     );
@@ -424,7 +423,10 @@ final AppRouteDefinition mobileSettingsExternalPlayerRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(),
-  pageBuilder: (context, state) => const MobileExternalPlayerSettingsPage(),
+  pageBuilder: (context, state) => ListView(
+    key: const Key('mobile-external-player-settings'),
+    children: const [ExternalPlayerSettingsContent()],
+  ),
   title: (l10n, [_]) => l10n.configTabExternalPlayer,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -437,7 +439,10 @@ final AppRouteDefinition mobileSettingsAppearanceRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(),
-  pageBuilder: (context, state) => const MobileAppearanceSettingsPage(),
+  pageBuilder: (context, state) => ListView(
+    key: const Key('mobile-appearance-settings'),
+    children: const [AppearanceSettingsContent()],
+  ),
   title: (l10n, [_]) => l10n.configTabAppearance,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -451,7 +456,8 @@ final AppRouteDefinition mobileSettingsAccountSecurityRoute =
       scope: AppRouteScope.outsideShell,
       transition: AppRouteTransition.cupertino,
       subpageChrome: const AppSubpageChrome(),
-      pageBuilder: (context, state) => const MobileAccountSecurityPage(),
+      pageBuilder: (context, state) =>
+          const AccountSecurityContent(mobile: true),
       title: (l10n, [_]) => l10n.configTabAccountSecurity,
       backTarget: (state) => mobileOverviewPath,
     );

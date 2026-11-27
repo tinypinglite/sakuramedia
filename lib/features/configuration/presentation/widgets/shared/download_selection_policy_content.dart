@@ -13,7 +13,7 @@ import 'package:sakuramedia/features/configuration/presentation/providers/indexe
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/download_selection_indexer_picker.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/download_selection_keyword_group_editor.dart';
 import 'package:sakuramedia/features/downloads/data/download_candidate_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movies_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

@@ -11,7 +11,7 @@ import 'package:sakuramedia/features/cast/data/cast_transport.dart';
 import 'package:sakuramedia/features/cast/presentation/providers/cast_remote_thumbnails_provider.dart';
 import 'package:sakuramedia/features/cast/presentation/providers/cast_session_provider.dart';
 import 'package:sakuramedia/features/cast/presentation/widgets/cast_remote_progress_bar.dart';
-import 'package:sakuramedia/features/media/presentation/providers/media_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -105,7 +105,7 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
       return Scaffold(body: SafeArea(child: _buildEndedState(context)));
     }
     final thumbnailsAsync = ref.watch(
-      castRemoteThumbnailsProvider(mediaId: session.mediaId),
+      castRemoteThumbnailsProvider(session.mediaId),
     );
     final thumbnails =
         thumbnailsAsync.value ?? const <MovieMediaThumbnailDto>[];
@@ -193,9 +193,7 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
                                 );
                               },
                               onRetry: () => ref.invalidate(
-                                castRemoteThumbnailsProvider(
-                                  mediaId: session.mediaId,
-                                ),
+                                castRemoteThumbnailsProvider(session.mediaId),
                               ),
                               controlsAlignment: Alignment.center,
                             ),

@@ -6,7 +6,7 @@ import 'package:sakuramedia/features/movies/presentation/controllers/listing/mov
 import 'package:sakuramedia/features/tags/data/tags_api.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tags_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

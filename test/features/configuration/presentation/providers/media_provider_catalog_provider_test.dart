@@ -7,7 +7,7 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/configuration/data/api/media_provider_catalog_api.dart';
 import 'package:sakuramedia/features/configuration/data/dto/provider_catalog_dto.dart';
-import 'package:sakuramedia/features/configuration/presentation/providers/media_provider_catalog_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/media_provider_catalog_provider.dart';
 
 void main() {

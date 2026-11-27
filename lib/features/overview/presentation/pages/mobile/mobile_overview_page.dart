@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/clips/presentation/pages/mobile/overview_clips_tab.dart';
+import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
 import 'package:sakuramedia/features/discovery/presentation/mobile_overview_discover_tab.dart';
 import 'package:sakuramedia/features/moments/presentation/pages/mobile/overview_moments_tab.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_my_tab.dart';
@@ -74,7 +74,7 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
                   children:
                       const <Widget>[
                             MobileOverviewMyTab(),
-                            MobileOverviewClipsTab(),
+                            ClipsOverviewContent(mobile: true),
                             MobileOverviewDiscoverTab(),
                             MobileOverviewMomentsTab(),
                           ]

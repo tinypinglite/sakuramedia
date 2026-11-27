@@ -6,7 +6,7 @@ import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/account/data/account_dto.dart';
-import 'package:sakuramedia/features/account/presentation/providers/account_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/account/presentation/providers/api_keys_provider.dart';
 import 'package:sakuramedia/features/agent_connect/data/agent_connection_text.dart';
 import 'package:sakuramedia/features/agent_connect/data/agent_skill_dto.dart';

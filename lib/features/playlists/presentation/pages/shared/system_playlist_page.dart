@@ -2,8 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
-import 'package:sakuramedia/features/playlists/presentation/pages/desktop/playlist_detail_page.dart';
-import 'package:sakuramedia/features/playlists/presentation/pages/mobile/playlist_detail_page.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/shared/playlist_detail_content.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/system_playlist_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -58,12 +56,11 @@ class SystemPlaylistPage extends ConsumerWidget {
       );
     }
 
-    return mobile
-        ? MobilePlaylistDetailPage(playlistId: playlist.id)
-        : DesktopPlaylistDetailPage(
-            playlistId: playlist.id,
-            movieFallbackPath: fallbackPath,
-          );
+    return PlaylistDetailContent(
+      playlistId: playlist.id,
+      mobile: mobile,
+      movieFallbackPath: mobile ? null : fallbackPath,
+    );
   }
 
   IconData get _emptyIcon => kind == PlaylistKind.favorites

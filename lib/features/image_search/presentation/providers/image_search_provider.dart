@@ -7,11 +7,10 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_list_item_dto.dart';
 import 'package:sakuramedia/features/actors/presentation/controllers/listing/actor_filter_state.dart';
-import 'package:sakuramedia/features/actors/presentation/providers/actors_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/image_search/data/image_search_result_item_dto.dart';
 import 'package:sakuramedia/features/image_search/data/image_search_session_dto.dart';
 import 'package:sakuramedia/features/image_search/presentation/image_search_filter_state.dart';
-import 'package:sakuramedia/features/image_search/presentation/providers/image_search_api_provider.dart';
 import 'package:sakuramedia/features/image_search/presentation/providers/image_search_scope.dart';
 import 'package:sakuramedia/features/image_search/presentation/providers/image_search_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

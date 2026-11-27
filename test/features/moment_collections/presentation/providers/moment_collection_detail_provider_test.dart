@@ -3,10 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
-import 'package:sakuramedia/features/media/presentation/providers/media_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/moment_collections/data/api/moment_collections_api.dart';
 import 'package:sakuramedia/features/moment_collections/presentation/providers/moment_collection_detail_provider.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/providers/moment_collections_api_provider.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

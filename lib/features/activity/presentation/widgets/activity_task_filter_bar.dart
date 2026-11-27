@@ -12,9 +12,9 @@ import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
-import 'package:sakuramedia/widgets/domain/activity/activity_task_sort_menu_button.dart';
 
 /// 「任务历史」的筛选条：状态、任务、触发来源与排序。
 ///
@@ -125,7 +125,8 @@ class ActivityTaskFilterBar extends StatelessWidget {
           ],
         ),
       ),
-      trailing: ActivityTaskSortMenuButton(
+      trailing: _buildActivityTaskSortMenuButton(
+        context,
         triggerKey: const Key('activity-task-sort-trigger'),
         panelKey: const Key('activity-task-sort-panel'),
         filterState: filter,
@@ -165,7 +166,8 @@ class _MobileTaskFilterEntry extends StatelessWidget {
             ),
           ),
         ),
-        ActivityTaskSortMenuButton(
+        _buildActivityTaskSortMenuButton(
+          context,
           triggerKey: const Key('mobile-activity-task-sort-trigger'),
           drawerKey: const Key('mobile-activity-task-sort-drawer'),
           keyPrefix: 'mobile-activity-task',
@@ -177,6 +179,36 @@ class _MobileTaskFilterEntry extends StatelessWidget {
       ],
     );
   }
+}
+
+Widget _buildActivityTaskSortMenuButton(
+  BuildContext context, {
+  required ActivityTaskFilterState filterState,
+  required ValueChanged<ActivityTaskFilterState> onChanged,
+  bool useDrawer = false,
+  bool iconOnly = false,
+  String keyPrefix = 'activity-task',
+  Key? triggerKey,
+  Key? panelKey,
+  Key? drawerKey,
+}) {
+  return AppSortMenuButton<ActivityTaskSortField>(
+    fields: ActivityTaskSortField.values,
+    selectedField: filterState.sortField,
+    fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
+    onFieldChanged: (value) => onChanged(filterState.withSortField(value!)),
+    selectedDirection: filterState.sortDirection,
+    onDirectionChanged: (value) =>
+        onChanged(filterState.withSortDirection(value)),
+    useDrawer: useDrawer,
+    iconOnly: iconOnly,
+    triggerKey: triggerKey,
+    panelKey: panelKey,
+    drawerKey: drawerKey,
+    fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
+    directionKeyBuilder: (value) =>
+        Key('$keyPrefix-sort-direction-${value.name}'),
+  );
 }
 
 Future<void> _showMobileActivityTaskFilterDrawer(

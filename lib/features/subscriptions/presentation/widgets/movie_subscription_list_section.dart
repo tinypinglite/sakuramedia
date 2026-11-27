@@ -1,7 +1,8 @@
 import 'package:sakuramedia/widgets/base/operations/batch/batch_progress_dialog.dart';
 import 'package:sakuramedia/features/downloads/data/download_request_dto.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/downloads/presentation/providers/downloads_api_provider.dart';
+import 'package:sakuramedia/features/downloads/presentation/providers/movie_download_tasks_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/downloads/presentation/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
@@ -9,7 +10,6 @@ import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/domain/downloads/download_task_delete_dialog.dart';
 import 'package:sakuramedia/widgets/domain/downloads/download_task_files_dialog.dart';
-import 'package:sakuramedia/widgets/domain/subscriptions/movie_subscription_sort_menu_button.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +29,6 @@ import 'package:sakuramedia/features/subscriptions/presentation/subscription_fee
 import 'package:sakuramedia/features/subscriptions/presentation/widgets/movie_subscription_filter_sections.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/widgets/movie_subscription_row.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/widgets/movie_subscription_row_actions.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/subscription_placeholders.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_async_section.dart';
 import 'package:sakuramedia/theme.dart';
@@ -46,10 +45,12 @@ import 'package:sakuramedia/widgets/base/interaction/selection/use_selection_con
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_magnet_search_launcher.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 /// 订阅管理页的列表主体：顶栏（筛选 / 计数 / 操作）+ 行卡片列表。
 ///
@@ -58,6 +59,57 @@ import 'package:sakuramedia/features/movies/presentation/actions/movie_magnet_se
 /// （顶）+ [AppSelectionBottomBar]（底）。列表体、行卡片、空态完全共用。
 ///
 /// 状态分段签不在这里——它归页面，固定在滚动区之上。
+Widget _buildMovieSubscriptionSortMenuButton(
+  BuildContext context, {
+  required MovieSubscriptionFilterState filterState,
+  required ValueChanged<MovieSubscriptionFilterState> onChanged,
+  bool useDrawer = false,
+  bool glassGrouped = false,
+  bool iconOnly = false,
+  String keyPrefix = 'movie-subscriptions',
+  Key? triggerKey,
+  Key? panelKey,
+  Key? drawerKey,
+}) {
+  return AppSortMenuButton<MovieSubscriptionSortField>(
+    fields: MovieSubscriptionSortField.values,
+    selectedField: filterState.sortField,
+    fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
+    onFieldChanged: (value) => onChanged(filterState.withSortField(value!)),
+    selectedDirection: filterState.sortDirection,
+    onDirectionChanged: (value) =>
+        onChanged(filterState.withSortDirection(value)),
+    directionVisibleWhen: (field) => field?.supportsDirection ?? false,
+    useDrawer: useDrawer,
+    glassGrouped: glassGrouped,
+    iconOnly: iconOnly,
+    triggerKey: triggerKey,
+    panelKey: panelKey,
+    drawerKey: drawerKey,
+    fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
+    directionKeyBuilder: (value) =>
+        Key('$keyPrefix-sort-direction-${value.name}'),
+  );
+}
+
+List<MovieSubscriptionListItemDto> _movieSubscriptionListItemPlaceholders({
+  int count = 6,
+}) {
+  return List<MovieSubscriptionListItemDto>.generate(
+    count,
+    (index) => MovieSubscriptionListItemDto(
+      movieId: -1 - index,
+      movieNumber: 'ABC-${(index + 1).toString().padLeft(3, '0')}',
+      title: BoneMock.words(3),
+      status: MovieSubscriptionStatus.pending,
+      coverImage: null,
+      attemptCount: 0,
+      attemptLimit: 3,
+    ),
+    growable: false,
+  );
+}
+
 class MovieSubscriptionListSection extends HookConsumerWidget {
   const MovieSubscriptionListSection({
     super.key,
@@ -264,7 +316,8 @@ class _ListHeader extends ConsumerWidget {
         ),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
-            MovieSubscriptionSortMenuButton(
+            _buildMovieSubscriptionSortMenuButton(
+              context,
               triggerKey: const Key('movie-subscriptions-sort-trigger'),
               panelKey: const Key('movie-subscriptions-sort-panel'),
               keyPrefix: 'movie-subscriptions',
@@ -311,7 +364,8 @@ class _ListHeader extends ConsumerWidget {
           isActive: !filter.isPanelDefault,
           onPressed: () => _openMobileFilterDrawer(context, ref, filter),
         ),
-        MovieSubscriptionSortMenuButton(
+        _buildMovieSubscriptionSortMenuButton(
+          context,
           triggerKey: const Key('movie-subscriptions-sort-trigger'),
           panelKey: const Key('movie-subscriptions-sort-panel'),
           drawerKey: const Key('mobile-movie-subscriptions-sort-drawer'),
@@ -849,7 +903,7 @@ class _ListBodySliver extends ConsumerWidget {
       emptyBuilder: (context) => const _EmptyState(),
       // loading 用占位订阅渲染真实行，由 [AppSkeletonizer] 灰化。
       skeletonBuilder: (context) {
-        final placeholders = movieSubscriptionListItemPlaceholders();
+        final placeholders = _movieSubscriptionListItemPlaceholders();
         return AppSkeletonizer(
           enabled: true,
           child: Column(

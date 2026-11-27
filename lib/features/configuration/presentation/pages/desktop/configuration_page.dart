@@ -2,9 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/configuration/presentation/pages/desktop/account_security_section.dart';
+import 'package:sakuramedia/features/account/presentation/widgets/account_security_content.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/desktop/advanced_settings_section.dart';
-import 'package:sakuramedia/features/configuration/presentation/pages/desktop/download_selection_policy_section.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/media_libraries_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/downloaders_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/indexers_page.dart';
@@ -12,9 +11,10 @@ import 'package:sakuramedia/features/configuration/presentation/pages/shared/med
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/metadata_sources_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/configuration_tab_request_provider.dart';
 import 'package:sakuramedia/features/configuration/presentation/providers/download_selection_policy_provider.dart';
-import 'package:sakuramedia/features/configuration/presentation/pages/desktop/system_maintenance_section.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/appearance_settings_content.dart';
 import 'package:sakuramedia/features/configuration/presentation/widgets/shared/client_proxy_settings_content.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/shared/download_selection_policy_content.dart';
+import 'package:sakuramedia/features/configuration/presentation/widgets/shared/system_maintenance_content.dart';
 import 'package:sakuramedia/features/external_player/data/external_player_channel.dart';
 import 'package:sakuramedia/features/external_player/presentation/widgets/external_player_settings_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/desktop/blacklisted_movies_section.dart';
@@ -59,7 +59,8 @@ class _DesktopConfigurationPageState
           label: l10n.configTabAccountSecurity,
           icon: Icons.shield_outlined,
         ),
-        builder: (active) => AccountSecuritySection(active: active),
+        builder: (active) =>
+            AccountSecurityContent(mobile: false, active: active),
       ),
       _ConfigurationTab(
         category: _ConfigurationCategory(
@@ -127,11 +128,15 @@ class _DesktopConfigurationPageState
         ),
         selfScrolling: true,
         rendersOwnHeader: true,
-        builder: (active) => DownloadSelectionPolicySection(
-          active: active,
-          onDirtyChanged: (dirty) =>
-              _handleTabDirtyChanged(_downloadSelectionCategoryKey, dirty),
-        ),
+        builder: (active) => active
+            ? DownloadSelectionPolicyContent(
+                mobile: false,
+                onDirtyChanged: (dirty) => _handleTabDirtyChanged(
+                  _downloadSelectionCategoryKey,
+                  dirty,
+                ),
+              )
+            : const SizedBox.shrink(),
       ),
       if (const ExternalPlayerChannel().isSupported)
         _ConfigurationTab(
@@ -180,7 +185,10 @@ class _DesktopConfigurationPageState
           label: l10n.configTabSystemMaintenance,
           icon: Icons.build_outlined,
         ),
-        builder: (active) => SystemMaintenanceSection(active: active),
+        builder: (active) => SystemMaintenanceContent(
+          active: active,
+          variant: SystemMaintenanceContentVariant.desktop,
+        ),
       ),
       _ConfigurationTab(
         category: _ConfigurationCategory(

@@ -11,20 +11,6 @@ import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_regio
 /// 合集选择器的 key 前缀和空态文案。
 typedef CollectionPickerChrome = ({String keyPrefix, String emptyMessage});
 
-/// 合集选择器共享的搜索输入与关键字。
-mixin CollectionPickerSearchState<T extends StatefulWidget> on State<T> {
-  final searchController = TextEditingController();
-  String searchKeyword = '';
-
-  void updateSearch(String value) => searchKeyword = value.trim().toLowerCase();
-
-  @override
-  void dispose() {
-    searchController.dispose();
-    super.dispose();
-  }
-}
-
 /// 合集选择器共享的搜索框、列表壳和 loading / error / empty 状态。
 ///
 /// 行内容和空态附加行由调用方通过 [rowsBuilder] 提供，返回类型仍由弹层负责。
@@ -57,10 +43,18 @@ class CollectionPickerResults<T extends Object> extends StatefulWidget {
 }
 
 class _CollectionPickerResultsState<T extends Object>
-    extends State<CollectionPickerResults<T>>
-    with CollectionPickerSearchState<CollectionPickerResults<T>> {
+    extends State<CollectionPickerResults<T>> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchKeyword = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   List<T> _visible(List<T> all) {
-    final keyword = searchKeyword;
+    final keyword = _searchKeyword;
     return all
         .where(
           (value) =>
@@ -113,11 +107,12 @@ class _CollectionPickerResultsState<T extends Object>
       children: [
         if (!isDrawer) SizedBox(height: spacing.lg),
         AppPickerHeader(
-          searchController: searchController,
+          searchController: _searchController,
           searchFieldKey: Key('${widget.chrome.keyPrefix}-search-field'),
           searchHintText:
               widget.searchHint ?? l10n.widgetCollectionPickerSearchHint,
-          onSearchChanged: (value) => setState(() => updateSearch(value)),
+          onSearchChanged: (value) =>
+              setState(() => _searchKeyword = value.trim().toLowerCase()),
           clearSearchKey: Key('${widget.chrome.keyPrefix}-search-clear'),
         ),
         SizedBox(height: spacing.lg),

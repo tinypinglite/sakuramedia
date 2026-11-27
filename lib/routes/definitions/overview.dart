@@ -6,8 +6,7 @@ import 'package:sakuramedia/features/overview/presentation/pages/desktop/recentl
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/latest_movies_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/recently_subscribed_movies_page.dart';
-import 'package:sakuramedia/features/recent_views/presentation/pages/desktop/recent_views_page.dart';
-import 'package:sakuramedia/features/recent_views/presentation/pages/mobile/recent_views_page.dart';
+import 'package:sakuramedia/features/recent_views/presentation/pages/shared/recent_views_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 
@@ -57,7 +56,7 @@ final AppRouteDefinition desktopRecentViewsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopRecentViewsPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopRecentViewsPage(),
+  pageBuilder: (context, state) => const RecentViewsPage(mobile: false),
   title: (l10n, [_]) => l10n.routeRecentViewsTitle,
   backTarget: (state) => desktopOverviewPath,
   nav: AppNavDestination(
@@ -124,7 +123,7 @@ final AppRouteDefinition mobileRecentViewsRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileRecentViewsPage(),
+  pageBuilder: (context, state) => const RecentViewsPage(mobile: true),
   title: (l10n, [_]) => l10n.routeRecentViewsTitle,
   backTarget: (state) => mobileOverviewPath,
 );

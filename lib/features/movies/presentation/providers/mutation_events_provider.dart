@@ -1,44 +1,23 @@
-import 'dart:async';
-
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_collection_type_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_collection_type_change.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_subscription_change.dart';
+import 'package:sakuramedia/features/shared/presentation/providers/broadcast_event_notifier.dart';
 
 export 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_collection_type_change.dart';
 export 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_subscription_change.dart';
 
-part 'mutation_events_provider.g.dart';
+/// 跨页影片订阅变更广播：单条 / 批量均统一为列表广播一次，消费方就地补丁。
+final movieSubscriptionEventsProvider =
+    StreamNotifierProvider<
+      MovieSubscriptionEvents,
+      List<MovieSubscriptionChange>
+    >(MovieSubscriptionEvents.new);
 
-/// 跨页订阅变更广播 —— 单一 provider 兼「事件流 + 发布 API」。
-///
-/// **消费方**：`ref.listen(movieSubscriptionEventsProvider, (prev, next) {
-/// final changes = next.value; if (changes != null) applyChanges(changes); })`
-/// 收到后做**就地补丁**（移除 / 改字段），不 invalidate 整页重拉。
-///
-/// **发起方**：`ref.read(movieSubscriptionEventsProvider.notifier).reportChange(...)`
-/// 或 `reportBatch(...)`。单条 / 批量都统一成列表广播一次。
-///
-/// 迁移前形态：`MovieSubscriptionChangeNotifier extends ChangeNotifier` +
-/// broadcaster 桥 provider + Stream 派生 provider 三件套；
-/// 现在合成单一 `@Riverpod` class Notifier，`StreamController.broadcast(sync: true)`
-/// 承载事件流，`reportXxx` 直接推入。**离屏挂起**：没有监听者时 riverpod 会挂起
-/// 派生 Stream，事件缓冲、恢复监听时补投（写测试须挂监听者）。
-@Riverpod(keepAlive: true)
-class MovieSubscriptionEvents extends _$MovieSubscriptionEvents {
-  final StreamController<List<MovieSubscriptionChange>> _controller =
-      StreamController<List<MovieSubscriptionChange>>.broadcast(sync: true);
-
-  @override
-  Stream<List<MovieSubscriptionChange>> build() {
-    ref.onDispose(_controller.close);
-    return _controller.stream;
-  }
-
-  /// 单条变更：等价原 `reportChange` + `notifyListeners`。
+class MovieSubscriptionEvents
+    extends BroadcastEventNotifier<List<MovieSubscriptionChange>> {
   void reportChange({required String movieNumber, required bool isSubscribed}) {
-    if (_controller.isClosed) return;
-    _controller.add(<MovieSubscriptionChange>[
+    emit(<MovieSubscriptionChange>[
       MovieSubscriptionChange(
         movieNumber: movieNumber,
         isSubscribed: isSubscribed,
@@ -48,30 +27,25 @@ class MovieSubscriptionEvents extends _$MovieSubscriptionEvents {
 
   /// 批量变更一次广播；空列表 no-op。
   void reportBatch(List<MovieSubscriptionChange> changes) {
-    if (_controller.isClosed || changes.isEmpty) return;
-    _controller.add(List<MovieSubscriptionChange>.unmodifiable(changes));
+    if (changes.isEmpty) return;
+    emit(List<MovieSubscriptionChange>.unmodifiable(changes));
   }
 }
 
-/// 跨页合集类型（单体/合集）变更广播 —— 与 [MovieSubscriptionEvents] 同范式，
-/// 每次广播携带单个 [MovieCollectionTypeChange]。
-@Riverpod(keepAlive: true)
-class MovieCollectionTypeEvents extends _$MovieCollectionTypeEvents {
-  final StreamController<MovieCollectionTypeChange> _controller =
-      StreamController<MovieCollectionTypeChange>.broadcast(sync: true);
+/// 跨页合集类型（单体/合集）变更广播。
+final movieCollectionTypeEventsProvider =
+    StreamNotifierProvider<
+      MovieCollectionTypeEvents,
+      MovieCollectionTypeChange
+    >(MovieCollectionTypeEvents.new);
 
-  @override
-  Stream<MovieCollectionTypeChange> build() {
-    ref.onDispose(_controller.close);
-    return _controller.stream;
-  }
-
+class MovieCollectionTypeEvents
+    extends BroadcastEventNotifier<MovieCollectionTypeChange> {
   void reportChange({
     required String movieNumber,
     required MovieCollectionType targetType,
   }) {
-    if (_controller.isClosed) return;
-    _controller.add(
+    emit(
       MovieCollectionTypeChange(
         movieNumber: movieNumber,
         targetType: targetType,
@@ -93,19 +67,11 @@ class MovieMediaChange {
   final bool isSubscribed;
 }
 
-@Riverpod(keepAlive: true)
-class MovieMediaEvents extends _$MovieMediaEvents {
-  final StreamController<MovieMediaChange> _controller =
-      StreamController<MovieMediaChange>.broadcast(sync: true);
+final movieMediaEventsProvider =
+    StreamNotifierProvider<MovieMediaEvents, MovieMediaChange>(
+      MovieMediaEvents.new,
+    );
 
-  @override
-  Stream<MovieMediaChange> build() {
-    ref.onDispose(_controller.close);
-    return _controller.stream;
-  }
-
-  void reportChange(MovieMediaChange change) {
-    if (_controller.isClosed) return;
-    _controller.add(change);
-  }
+class MovieMediaEvents extends BroadcastEventNotifier<MovieMediaChange> {
+  void reportChange(MovieMediaChange change) => emit(change);
 }

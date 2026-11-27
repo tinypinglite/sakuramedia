@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/actors/presentation/pages/mobile/actor_detail_page.dart';
+import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_content.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,7 +36,7 @@ void main() {
   ) async {
     await pumpPreviewApp(
       tester,
-      home: const MobileActorDetailPage(actorId: 1),
+      home: const ActorDetailContent(actorId: 1, mobile: true),
       size: const Size(390, 844),
       theme: buildSakuraMobileThemeData(),
       platform: TargetPlatform.iOS,

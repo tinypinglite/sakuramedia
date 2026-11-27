@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/features/account/data/account_dto.dart';
-import 'package:sakuramedia/features/account/presentation/providers/account_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 part 'api_keys_provider.g.dart';
 

@@ -3,7 +3,7 @@ import 'package:sakuramedia/features/status/presentation/providers/server_capabi
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/features/overview/presentation/providers/overview_system_info_state.dart';
 import 'package:sakuramedia/features/status/data/status_dto.dart';
-import 'package:sakuramedia/features/status/presentation/providers/status_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 part 'overview_system_info_provider.g.dart';
 

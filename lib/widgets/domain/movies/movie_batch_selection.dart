@@ -6,7 +6,7 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_detail_provider.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_mutation_events_provider.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/movie_playlist_target_picker.dart';
 import 'package:sakuramedia/features/shared/data/batch_limits.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';

@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/account/data/account_dto.dart';
-import 'package:sakuramedia/features/account/presentation/account_placeholders.dart';
-import 'package:sakuramedia/features/account/presentation/providers/account_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:sakuramedia/features/account/presentation/providers/account_profile_provider.dart';
 import 'package:sakuramedia/features/account/presentation/providers/account_profile_state.dart';
 import 'package:sakuramedia/features/account/presentation/providers/api_keys_provider.dart';
-import 'package:sakuramedia/features/auth/presentation/providers/auth_api_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/features/auth/presentation/actions/auth_actions.dart';
 import 'package:sakuramedia/theme.dart';
@@ -149,7 +148,13 @@ class _AccountSecurityContentState
     final l10n = AppLocalizations.of(context);
     final account = profileState.account;
     final showSkeleton = profileState.isLoading && account == null;
-    final displayAccount = showSkeleton ? accountPlaceholder() : account;
+    final displayAccount = showSkeleton
+        ? AccountDto(
+            username: BoneMock.words(1),
+            createdAt: null,
+            lastLoginAt: null,
+          )
+        : account;
     final canSubmitUsername =
         !profileState.isLoading && !profileState.isSaving && account != null;
     return AppContentCard(

@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugin_market_section.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugin_settings_dialog.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/shared/plugin_test_dialog.dart';
+import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_market_content.dart';
 import 'package:sakuramedia/features/plugins/presentation/plugin_management_actions.dart';
 import 'package:sakuramedia/features/plugins/presentation/plugin_placeholders.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
@@ -106,7 +106,7 @@ class _DesktopPluginsSectionState extends ConsumerState<DesktopPluginsSection>
           if (_tabController.index == 0)
             _buildInstalled(context, asyncPlugins)
           else
-            const DesktopPluginMarketSection(),
+            const PluginMarketContent(mobile: false),
         ],
       ),
     );

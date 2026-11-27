@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
-import 'package:sakuramedia/features/playlists/presentation/pages/desktop/playlist_detail_page.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/desktop/playlists_page.dart';
-import 'package:sakuramedia/features/playlists/presentation/pages/mobile/playlist_detail_page.dart';
+import 'package:sakuramedia/features/playlists/presentation/pages/shared/playlist_detail_content.dart';
 import 'package:sakuramedia/features/playlists/presentation/pages/shared/system_playlist_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -31,8 +30,9 @@ final AppRouteDefinition desktopPlaylistDetailRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: '$desktopPlaylistsPath/:playlistId',
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => DesktopPlaylistDetailPage(
+  pageBuilder: (context, state) => PlaylistDetailContent(
     playlistId: int.parse(state.pathParameters['playlistId']!),
+    mobile: false,
   ),
   title: (l10n, [_]) => l10n.routePlaylistDetailsTitle,
   backTarget: (state) => desktopPlaylistsPath,
@@ -95,8 +95,9 @@ final AppRouteDefinition mobilePlaylistDetailRoute = AppRouteDefinition(
   useRootNavigator: true,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => MobilePlaylistDetailPage(
+  pageBuilder: (context, state) => PlaylistDetailContent(
     playlistId: int.parse(state.pathParameters['playlistId']!),
+    mobile: true,
   ),
   title: (l10n, [_]) => l10n.routePlaylistDetailsTitle,
   backTarget: (state) => mobileOverviewPath,

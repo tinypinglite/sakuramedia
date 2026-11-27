@@ -19,6 +19,7 @@ import 'package:sakuramedia/features/moments/presentation/moment_listing_models.
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
@@ -30,40 +31,23 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/domain/moments/moment_grid.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_summary_grid.dart';
 
-/// 推荐影片列表共享实现（桌面 / 移动双端壳收敛的 content 层）。
-///
-/// 平台差异全部收在壳参数里：`pageSize`（移动 18 / 桌面 24）、`keyPrefix`、
-/// 顶栏下间距（`headerGap`）、骨架数、`basePath`（消掉旧的
-/// `_movieDetailPath(isMobile:)`）与下拉刷新开关；`basePath` 之下影片详情路径
-/// 与本列表自身的分页/刷新/错误态逻辑全部在本层。
+/// 推荐影片列表共享实现：桌面 / 移动布局差异由 [mobile] 驱动。
 class DiscoveryMoviesContent extends StatelessWidget {
-  const DiscoveryMoviesContent({
-    super.key,
-    required this.pageSize,
-    required this.keyPrefix,
-    required this.headerGap,
-    required this.placeholderCount,
-    required this.basePath,
-    this.enablePullToRefresh = false,
-  });
+  const DiscoveryMoviesContent({super.key, required this.mobile});
 
-  final int pageSize;
-  final String keyPrefix;
-  final double headerGap;
-  final int placeholderCount;
-  final String basePath;
-  final bool enablePullToRefresh;
+  final bool mobile;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final pageSize = mobile ? 18 : 24;
     final provider = dailyRecommendationFeedProvider(pageSize);
     return _DiscoveryMovieListContent<DailyRecommendationMovieDto>(
-      keyPrefix: keyPrefix,
-      headerGap: headerGap,
-      placeholderCount: placeholderCount,
-      basePath: basePath,
-      enablePullToRefresh: enablePullToRefresh,
+      keyPrefix: mobile ? 'mobile-discover-movies' : 'desktop-discover-movies',
+      headerGap: mobile ? context.appSpacing.md : context.appSpacing.lg,
+      placeholderCount: mobile ? 6 : 12,
+      basePath: mobile ? mobileMoviesPath : desktopMoviesPath,
+      enablePullToRefresh: mobile,
       initialLoadErrorText: l10n.errorRecommendedMovieLoadFailed,
       loadMoreErrorText: l10n.errorLoadMoreRecommendedMoviesFailed,
       emptyMessage: l10n.discoveryRecommendedEmpty,
@@ -97,33 +81,23 @@ class DiscoveryMoviesContent extends StatelessWidget {
 
 /// 热门新片列表，复用与每日推荐一致的分页和卡片交互。
 class HotActressReleasesContent extends StatelessWidget {
-  const HotActressReleasesContent({
-    super.key,
-    required this.pageSize,
-    required this.keyPrefix,
-    required this.headerGap,
-    required this.placeholderCount,
-    required this.basePath,
-    this.enablePullToRefresh = false,
-  });
+  const HotActressReleasesContent({super.key, required this.mobile});
 
-  final int pageSize;
-  final String keyPrefix;
-  final double headerGap;
-  final int placeholderCount;
-  final String basePath;
-  final bool enablePullToRefresh;
+  final bool mobile;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final pageSize = mobile ? 18 : 24;
     final provider = hotActressReleaseFeedProvider(pageSize);
     return _DiscoveryMovieListContent<HotActressReleaseMovieDto>(
-      keyPrefix: keyPrefix,
-      headerGap: headerGap,
-      placeholderCount: placeholderCount,
-      basePath: basePath,
-      enablePullToRefresh: enablePullToRefresh,
+      keyPrefix: mobile
+          ? 'mobile-hot-actress-releases'
+          : 'desktop-hot-actress-releases',
+      headerGap: mobile ? context.appSpacing.md : context.appSpacing.lg,
+      placeholderCount: mobile ? 6 : 12,
+      basePath: mobile ? mobileMoviesPath : desktopMoviesPath,
+      enablePullToRefresh: mobile,
       initialLoadErrorText: l10n.errorHotNewMovieLoadFailed,
       loadMoreErrorText: l10n.errorLoadMoreHotNewMoviesFailed,
       emptyMessage: l10n.discoveryHotNewEmpty,
@@ -337,35 +311,23 @@ class _DiscoveryMovieListContent<T> extends HookConsumerWidget {
   }
 }
 
-/// 推荐时刻列表共享实现（桌面 / 移动双端壳收敛的 content 层）。
-///
-/// 平台差异收在壳参数里：`pageSize` / `keyPrefix` / `headerGap` /
-/// `fallbackPath` / `previewDrawerKey` / 下拉刷新开关。预览与悬停动作统一走
-/// [showMomentPreviewFlow] 的推荐模式（推荐 ID 不当真实时刻 ID 用）。
+/// 推荐时刻列表共享实现：桌面 / 移动布局与预览差异由 [mobile] 驱动。
 class DiscoveryMomentsContent extends HookConsumerWidget {
-  const DiscoveryMomentsContent({
-    super.key,
-    required this.pageSize,
-    required this.keyPrefix,
-    required this.headerGap,
-    required this.fallbackPath,
-    this.previewDrawerKey,
-    this.enablePullToRefresh = false,
-  });
+  const DiscoveryMomentsContent({super.key, required this.mobile});
 
-  final int pageSize;
-  final String keyPrefix;
-  final double headerGap;
+  final bool mobile;
 
-  /// 预览关闭后的图搜 / 播放 / 影片详情 / 演员详情兜底路径。
-  final String fallbackPath;
-
-  final Key? previewDrawerKey;
-  final bool enablePullToRefresh;
+  int get _pageSize => mobile ? 18 : 24;
+  String get _keyPrefix =>
+      mobile ? 'mobile-discover-moments' : 'desktop-discover-moments';
+  String get _fallbackPath =>
+      mobile ? mobileOverviewPath : desktopDiscoverMomentsPath;
+  Key? get _previewDrawerKey =>
+      mobile ? const Key('mobile-discover-moments-preview-bottom-sheet') : null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final provider = momentRecommendationFeedProvider(pageSize);
+    final provider = momentRecommendationFeedProvider(_pageSize);
     // 中立化 loadMore 状态：翻页 loading/失败只重建独立页脚，不重建网格。
     final async = ref.watch(
       provider.select(
@@ -378,7 +340,7 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
     final refreshError = useState<String?>(null);
 
     Future<void> handleRefresh() async {
-      final provider = momentRecommendationFeedProvider(pageSize);
+      final provider = momentRecommendationFeedProvider(_pageSize);
       final errorMessage = await ref.read(provider.notifier).refresh();
       if (context.mounted) {
         refreshError.value = errorMessage;
@@ -386,7 +348,7 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
     }
 
     final sliver = SliverMainAxisGroup(
-      key: Key('$keyPrefix-page'),
+      key: Key('$_keyPrefix-page'),
       slivers: [
         _buildBody(context, ref, async, paged),
         // loadMore 页脚独立订阅：翻页状态翻转只重建它，不重建上面网格。
@@ -413,14 +375,16 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: headerGap),
+          SizedBox(
+            height: mobile ? context.appSpacing.md : context.appSpacing.lg,
+          ),
           if (refreshError.value case final message?)
             Padding(
               padding: EdgeInsets.only(bottom: context.appSpacing.sm),
               child: AppInlineErrorBanner(
-                key: Key('$keyPrefix-refresh-error'),
+                key: Key('$_keyPrefix-refresh-error'),
                 message: message,
-                retryKey: Key('$keyPrefix-refresh-retry'),
+                retryKey: Key('$_keyPrefix-refresh-retry'),
                 onRetry: handleRefresh,
               ),
             ),
@@ -431,7 +395,7 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
         child: AppPagedLoadMoreScope(
           canLoadMore: () => ref.read(provider).value?.canAutoLoadMore ?? false,
           onLoadMore: () => ref.read(provider.notifier).loadMore(),
-          child: enablePullToRefresh
+          child: mobile
               ? AppAdaptiveRefreshScrollView(
                   controller: scrollController,
                   onRefresh: handleRefresh,
@@ -458,13 +422,13 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
       return AppSkeletonizer.sliver(
         enabled: true,
         child: MomentSliver(
-          items: momentListPlaceholders(count: pageSize),
+          items: momentListPlaceholders(count: _pageSize),
           onItemTap: _ignoreMomentTap,
         ),
       );
     }
     if (async.hasError) {
-      final provider = momentRecommendationFeedProvider(pageSize);
+      final provider = momentRecommendationFeedProvider(_pageSize);
       return SliverToBoxAdapter(
         child: DiscoveryRetryEmptyState(
           message: AppLocalizations.of(
@@ -490,13 +454,13 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
         playMomentItem(
           context: context,
           item: item,
-          fallbackPath: fallbackPath,
+          fallbackPath: _fallbackPath,
         ),
       ),
       onItemOpenMovie: (item) => openMomentSourceMovie(
         context: context,
         item: item,
-        fallbackPath: fallbackPath,
+        fallbackPath: _fallbackPath,
       ),
       onItemAddToCollection: (item) => unawaited(
         addMomentItemToCollection(context, item: item, isRecommendation: true),
@@ -508,8 +472,8 @@ class DiscoveryMomentsContent extends HookConsumerWidget {
     return showMomentPreviewFlow(
       context: context,
       item: item,
-      fallbackPath: fallbackPath,
-      drawerKey: previewDrawerKey,
+      fallbackPath: _fallbackPath,
+      drawerKey: _previewDrawerKey,
       isRecommendation: true,
     );
   }

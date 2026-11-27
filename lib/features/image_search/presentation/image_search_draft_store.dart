@@ -2,6 +2,12 @@ import 'dart:collection';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// 图搜草稿仓 [ImageSearchDraftStore] 的 Riverpod 入口；测试用 `overrideWithValue` 替换。
+final imageSearchDraftStoreProvider = Provider<ImageSearchDraftStore>(
+  (ref) => ImageSearchDraftStore(),
+);
 
 @immutable
 class ImageSearchDraft {

@@ -6,7 +6,7 @@ import 'package:sakuramedia/core/metadata/metadata_source_error_dto.dart';
 import 'package:sakuramedia/features/media_import/data/import_failed_item_dto.dart';
 import 'package:sakuramedia/features/media_import/data/import_metadata_search_dto.dart';
 import 'package:sakuramedia/features/media_import/presentation/providers/import_metadata_match_provider.dart';
-import 'package:sakuramedia/features/media_import/presentation/providers/media_import_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

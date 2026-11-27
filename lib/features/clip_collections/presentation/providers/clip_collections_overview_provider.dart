@@ -1,6 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/features/clip_collections/data/dto/clip_collection_dto.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/providers/clip_collections_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 
 part 'clip_collections_overview_provider.g.dart';
@@ -24,8 +24,7 @@ class ClipCollectionsOverview extends _$ClipCollectionsOverview
   /// 保留态刷新：不切 loading；失败返回中文错误消息由页面 toast。
   Future<void> refresh() async {
     try {
-      final next =
-          await ref.read(clipCollectionsApiProvider).getCollections();
+      final next = await ref.read(clipCollectionsApiProvider).getCollections();
       if (isDisposed) return;
       state = AsyncData(next);
     } catch (error, stack) {

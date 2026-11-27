@@ -6,8 +6,8 @@ import 'package:sakuramedia/app/app_version_info_state.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/announcements/data/announcement_dto.dart';
-import 'package:sakuramedia/features/announcements/presentation/providers/announcement_state_store_provider.dart';
-import 'package:sakuramedia/features/announcements/presentation/providers/announcements_api_provider.dart';
+import 'package:sakuramedia/features/announcements/presentation/announcement_state_store.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 part 'announcement_feed_provider.g.dart';
 

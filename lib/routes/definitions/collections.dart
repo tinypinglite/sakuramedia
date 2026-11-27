@@ -1,15 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_page.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/desktop/clip_collection_play_page.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/desktop/clip_collections_page.dart';
 import 'package:sakuramedia/features/clip_collections/presentation/pages/mobile/clip_collection_play_page.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/pages/mobile/clip_collections_page.dart';
-import 'package:sakuramedia/features/clips/presentation/pages/desktop/clips_page.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/pages/desktop/moment_collection_detail_page.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/pages/desktop/moment_collections_page.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/pages/mobile/moment_collection_detail_page.dart';
-import 'package:sakuramedia/features/moment_collections/presentation/pages/mobile/moment_collections_page.dart';
+import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_detail_page.dart';
+import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collection_play_content.dart';
+import 'package:sakuramedia/features/clip_collections/presentation/pages/shared/clip_collections_content.dart';
+import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
+import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collection_detail_content.dart';
+import 'package:sakuramedia/features/moment_collections/presentation/pages/shared/moment_collections_content.dart';
 import 'package:sakuramedia/features/moments/presentation/pages/desktop/moments_page.dart';
 import 'package:sakuramedia/routes/app_route.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -21,7 +18,7 @@ final AppRouteDefinition desktopClipsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopClipsPath,
   scope: AppRouteScope.branchRoot,
-  pageBuilder: (context, state) => const DesktopClipsPage(),
+  pageBuilder: (context, state) => const ClipsOverviewContent(mobile: false),
   title: (l10n, [_]) => l10n.routeClipsTitle,
   nav: AppNavDestination(
     groupId: 'clips',
@@ -55,7 +52,7 @@ final AppRouteDefinition desktopClipCollectionsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopClipCollectionsPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopClipCollectionsPage(),
+  pageBuilder: (context, state) => const ClipCollectionsContent(mobile: false),
   title: (l10n, [_]) => l10n.routeClipCollectionsTitle,
   backTarget: (state) => desktopClipsPath,
 );
@@ -83,7 +80,7 @@ final AppRouteDefinition desktopClipCollectionPlayRoute = AppRouteDefinition(
   queryParameters: startIndexQueryParameters,
   pageBuilder: (context, state) {
     final query = AppQueryValues(startIndexQueryParameters, state);
-    return DesktopClipCollectionPlayPage(
+    return ClipCollectionPlayContent(
       collectionId: int.parse(state.pathParameters['collectionId']!),
       startIndex: query.integer('startIndex') ?? 0,
     );
@@ -97,7 +94,8 @@ final AppRouteDefinition desktopMomentCollectionsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopMomentCollectionsPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopMomentCollectionsPage(),
+  pageBuilder: (context, state) =>
+      const MomentCollectionsContent(isMobile: false),
   title: (l10n, [_]) => l10n.routeMomentCollectionsTitle,
   backTarget: (state) => desktopMomentsPath,
 );
@@ -109,8 +107,9 @@ final AppRouteDefinition desktopMomentCollectionDetailRoute =
       platform: AppPlatform.desktop,
       path: '$desktopMomentCollectionsPath/:collectionId',
       scope: AppRouteScope.shellLevel,
-      pageBuilder: (context, state) => DesktopMomentCollectionDetailPage(
+      pageBuilder: (context, state) => MomentCollectionDetailContent(
         collectionId: int.parse(state.pathParameters['collectionId']!),
+        isMobile: false,
       ),
       title: (l10n, [_]) => l10n.routeCollectionDetailsTitle,
       backTarget: (state) => desktopMomentCollectionsPath,
@@ -124,7 +123,7 @@ final AppRouteDefinition mobileClipCollectionsRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileClipCollectionsPage(),
+  pageBuilder: (context, state) => const ClipCollectionsContent(mobile: true),
   title: (l10n, [_]) => l10n.routeClipCollectionsTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -171,7 +170,8 @@ final AppRouteDefinition mobileMomentCollectionsRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileMomentCollectionsPage(),
+  pageBuilder: (context, state) =>
+      const MomentCollectionsContent(isMobile: true),
   title: (l10n, [_]) => l10n.routeMomentCollectionsTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -184,8 +184,9 @@ final AppRouteDefinition mobileMomentCollectionDetailRoute = AppRouteDefinition(
   scope: AppRouteScope.outsideShell,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => MobileMomentCollectionDetailPage(
+  pageBuilder: (context, state) => MomentCollectionDetailContent(
     collectionId: int.parse(state.pathParameters['collectionId']!),
+    isMobile: true,
   ),
   title: (l10n, [_]) => l10n.routeCollectionsTitle,
   backTarget: (state) => mobileMomentCollectionsPath,

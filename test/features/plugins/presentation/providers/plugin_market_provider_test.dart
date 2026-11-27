@@ -12,7 +12,7 @@ import 'package:sakuramedia/features/plugins/data/dto/plugin_market_dto.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_market_provider.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_market_state.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugins_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
 
 import '../../support/plugin_market_test_data.dart';

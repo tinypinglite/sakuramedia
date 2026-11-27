@@ -1,12 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_platform.dart';
 import 'package:sakuramedia/features/discovery/presentation/desktop_discover_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/pages/desktop/discover_moments_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/pages/desktop/discover_movies_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/pages/desktop/hot_actress_releases_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/pages/mobile/discover_moments_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/pages/mobile/discover_movies_page.dart';
-import 'package:sakuramedia/features/discovery/presentation/pages/mobile/hot_actress_releases_page.dart';
+import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_recommendation_content.dart';
 import 'package:sakuramedia/features/rankings/presentation/pages/desktop/rankings_page.dart';
 import 'package:sakuramedia/features/rankings/presentation/pages/mobile/rankings_page.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/desktop/follow_page.dart';
@@ -37,7 +32,7 @@ final AppRouteDefinition desktopDiscoverMoviesRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopDiscoverMoviesPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopDiscoverMoviesPage(),
+  pageBuilder: (context, state) => const DiscoveryMoviesContent(mobile: false),
   title: (l10n, [_]) => l10n.routeRecommendedMoviesTitle,
   backTarget: (state) => desktopDiscoverPath,
 );
@@ -48,7 +43,7 @@ final AppRouteDefinition desktopDiscoverMomentsRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopDiscoverMomentsPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopDiscoverMomentsPage(),
+  pageBuilder: (context, state) => const DiscoveryMomentsContent(mobile: false),
   title: (l10n, [_]) => l10n.routeRecommendedMomentsTitle,
   backTarget: (state) => desktopDiscoverPath,
 );
@@ -59,7 +54,8 @@ final AppRouteDefinition desktopHotActressReleasesRoute = AppRouteDefinition(
   platform: AppPlatform.desktop,
   path: desktopHotActressReleasesPath,
   scope: AppRouteScope.shellLevel,
-  pageBuilder: (context, state) => const DesktopHotActressReleasesPage(),
+  pageBuilder: (context, state) =>
+      const HotActressReleasesContent(mobile: false),
   title: (l10n, [_]) => l10n.routePopularNewReleasesTitle,
   backTarget: (state) => desktopDiscoverPath,
 );
@@ -134,7 +130,7 @@ final AppRouteDefinition mobileDiscoverMoviesRoute = AppRouteDefinition(
   useRootNavigator: true,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileDiscoverMoviesPage(),
+  pageBuilder: (context, state) => const DiscoveryMoviesContent(mobile: true),
   title: (l10n, [_]) => l10n.routeRecommendedMoviesTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -149,7 +145,7 @@ final AppRouteDefinition mobileDiscoverMomentsRoute = AppRouteDefinition(
   useRootNavigator: true,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileDiscoverMomentsPage(),
+  pageBuilder: (context, state) => const DiscoveryMomentsContent(mobile: true),
   title: (l10n, [_]) => l10n.routeRecommendedMomentsTitle,
   backTarget: (state) => mobileOverviewPath,
 );
@@ -164,7 +160,8 @@ final AppRouteDefinition mobileHotActressReleasesRoute = AppRouteDefinition(
   useRootNavigator: true,
   transition: AppRouteTransition.cupertino,
   subpageChrome: const AppSubpageChrome(glassChrome: true),
-  pageBuilder: (context, state) => const MobileHotActressReleasesPage(),
+  pageBuilder: (context, state) =>
+      const HotActressReleasesContent(mobile: true),
   title: (l10n, [_]) => l10n.routePopularNewReleasesTitle,
   backTarget: (state) => mobileOverviewPath,
 );

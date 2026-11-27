@@ -1,18 +1,14 @@
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
-import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
-
-part 'api_client_provider.g.dart';
+import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 
 /// 全局 [ApiClient] 的 Riverpod 入口。
 ///
-/// 原生装配：依赖（[SessionStore]）经 `ref.watch` 拉取，组合根不再 override。
 /// 语言头用回调在每次请求时读取，避免切语言重建 client、中断 SSE/在飞请求。
 /// 测试需要替身时用 `overrideWithValue(...)`。
-@Riverpod(keepAlive: true)
-ApiClient apiClient(Ref ref) {
+final apiClientProvider = Provider<ApiClient>((ref) {
   final client = ApiClient(
     sessionStore: ref.watch(sessionStoreProvider),
     languageProvider: () => ref.read(appLanguageControllerProvider).apiTag,
@@ -20,4 +16,4 @@ ApiClient apiClient(Ref ref) {
   );
   ref.onDispose(client.dispose);
   return client;
-}
+});

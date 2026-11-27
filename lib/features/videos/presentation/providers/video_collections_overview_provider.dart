@@ -1,7 +1,7 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/videos/data/dto/video_collection_dto.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/videos_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 part 'video_collections_overview_provider.g.dart';
 
@@ -25,8 +25,7 @@ class VideoCollectionsOverview extends _$VideoCollectionsOverview
   /// 保留态刷新：不切 loading；失败置 [AsyncError] 由 UI 兜底展示。
   Future<void> refresh() async {
     try {
-      final next =
-          await ref.read(videoCollectionsApiProvider).getCollections();
+      final next = await ref.read(videoCollectionsApiProvider).getCollections();
       if (isDisposed) return;
       state = AsyncData(next);
     } catch (error, stack) {

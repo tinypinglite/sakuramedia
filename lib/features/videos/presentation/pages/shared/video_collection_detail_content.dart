@@ -9,15 +9,16 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/presentation/batch_operation_submit.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/batch_operation_submission_provider.dart';
-import 'package:sakuramedia/features/shared/presentation/providers/collection_playback_handoff_provider.dart';
+import 'package:sakuramedia/features/shared/presentation/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/videos/data/dto/video_collection_dto.dart';
 import 'package:sakuramedia/features/videos/presentation/actions/video_playback_launcher.dart';
 import 'package:sakuramedia/features/videos/presentation/controllers/listing/video_filter_state.dart';
 import 'package:sakuramedia/features/videos/presentation/pages/shared/video_actions_modal.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_collection_detail_provider.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_collection_detail_state.dart';
+import 'package:sakuramedia/features/videos/presentation/providers/video_collection_sort.dart';
 import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/videos_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/videos/presentation/video_placeholders.dart';
 import 'package:sakuramedia/features/videos/presentation/video_display_title.dart';
 import 'package:sakuramedia/features/videos/presentation/widgets/collections/pick_video_collection_dialog.dart';
@@ -42,8 +43,8 @@ import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bot
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/domain/collections/collection_member_views.dart';
-import 'package:sakuramedia/widgets/domain/videos/video_collection_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 /// 视频合集详情共享实现（桌面 / 移动双端壳收敛的 content 层）。
@@ -53,13 +54,15 @@ class VideoCollectionDetailContent extends ConsumerStatefulWidget {
   const VideoCollectionDetailContent({
     super.key,
     required this.collectionId,
-    required this.surfaceColor,
-    required this.keyPrefix,
     required this.mobile,
-  });
+    this.surfaceColor,
+    String? keyPrefix,
+  }) : keyPrefix =
+           keyPrefix ??
+           (mobile ? 'mobile-video-collection' : 'video-collection');
 
   final int collectionId;
-  final Color surfaceColor;
+  final Color? surfaceColor;
   final String keyPrefix;
   final bool mobile;
 
@@ -177,7 +180,11 @@ class _VideoCollectionDetailContentState
         SizedBox(height: context.appSpacing.lg),
         Expanded(
           child: AppFilterResultLoadingOverlay(
-            surfaceColor: widget.surfaceColor,
+            surfaceColor:
+                widget.surfaceColor ??
+                (_isMobile
+                    ? context.appColors.surfaceCard
+                    : context.appColors.surfaceElevated),
             isLoading: state.filterUpdate.isLoading,
             hasPreviousItems: state.items.isNotEmpty,
             child: _buildBody(context, state),
@@ -198,7 +205,11 @@ class _VideoCollectionDetailContentState
       children: [
         Expanded(
           child: AppFilterResultLoadingOverlay(
-            surfaceColor: widget.surfaceColor,
+            surfaceColor:
+                widget.surfaceColor ??
+                (_isMobile
+                    ? context.appColors.surfaceCard
+                    : context.appColors.surfaceElevated),
             isLoading: state.filterUpdate.isLoading,
             hasPreviousItems: state.items.isNotEmpty,
             child: CustomScrollView(
@@ -445,13 +456,12 @@ class _VideoCollectionDetailContentState
         countLabel: l10n.videoCollectionVideoCount(count),
       ),
       actions: <Widget>[
-        VideoCollectionSortMenuButton(
+        _buildSortMenuButton(
+          context,
           triggerKey: Key('${widget.keyPrefix}-sort-trigger'),
           panelKey: Key('${widget.keyPrefix}-sort-panel'),
           drawerKey: const Key('mobile-video-collection-sort-drawer'),
-          keyPrefix: widget.keyPrefix,
           sort: state.sort,
-          onChanged: _applySort,
           useDrawer: _isMobile,
           iconOnly: true,
         ),
@@ -508,12 +518,11 @@ class _VideoCollectionDetailContentState
           SizedBox(width: context.appSpacing.md),
           AppGlassHeaderGroup(
             children: <Widget>[
-              VideoCollectionSortMenuButton(
+              _buildSortMenuButton(
+                context,
                 triggerKey: Key('${widget.keyPrefix}-sort-trigger'),
                 panelKey: Key('${widget.keyPrefix}-sort-panel'),
-                keyPrefix: widget.keyPrefix,
                 sort: state.sort,
-                onChanged: _applySort,
                 glassGrouped: true,
                 fieldControlKey: Key('${widget.keyPrefix}-sort-field'),
                 directionControlKey: Key('${widget.keyPrefix}-sort-direction'),
@@ -548,6 +557,46 @@ class _VideoCollectionDetailContentState
       hasPreviousFilterItems: state.items.isNotEmpty,
       onRetryFilter: () =>
           unawaited(ref.read(_providerRef.notifier).retrySort()),
+    );
+  }
+
+  Widget _buildSortMenuButton(
+    BuildContext context, {
+    required VideoCollectionSort sort,
+    bool useDrawer = false,
+    bool glassGrouped = false,
+    bool iconOnly = false,
+    Key? triggerKey,
+    Key? panelKey,
+    Key? drawerKey,
+    Key? fieldControlKey,
+    Key? directionControlKey,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final keyPrefix = widget.keyPrefix;
+    return AppSortMenuButton<VideoSortField>(
+      fields: VideoSortField.values,
+      selectedField: sort.field,
+      fieldLabelBuilder: (value) => value.labelWith(l10n),
+      onFieldChanged: (value) => _applySort(field: value),
+      selectedDirection: sort.direction,
+      onDirectionChanged: (value) =>
+          _applySort(field: sort.field, direction: value),
+      allowDefaultOption: true,
+      defaultOptionLabel: l10n.widgetVideoSortManual,
+      directionVisibleWhen: (field) => field != null,
+      useDrawer: useDrawer,
+      glassGrouped: glassGrouped,
+      iconOnly: iconOnly,
+      triggerKey: triggerKey,
+      panelKey: panelKey,
+      drawerKey: drawerKey,
+      fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
+      directionKeyBuilder: (value) =>
+          Key('$keyPrefix-sort-direction-${value.name}'),
+      defaultOptionKey: Key('$keyPrefix-sort-default'),
+      fieldControlKey: fieldControlKey,
+      directionControlKey: directionControlKey,
     );
   }
 

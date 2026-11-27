@@ -1,4 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// 公告已读/已确认状态。生产在应用组合根注入 SharedPreferences 实现。
+final announcementStateStoreProvider = Provider<AnnouncementStateStore>(
+  (ref) => InMemoryAnnouncementStateStore(),
+);
 
 abstract class AnnouncementStateStore {
   DateTime? get lastSeenAt;

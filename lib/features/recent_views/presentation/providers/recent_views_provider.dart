@@ -2,7 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_subscription_events_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart';
-import 'package:sakuramedia/features/recent_views/presentation/providers/recent_views_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 
 part 'recent_views_provider.g.dart';
 

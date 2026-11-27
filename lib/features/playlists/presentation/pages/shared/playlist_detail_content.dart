@@ -22,18 +22,21 @@ import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/presentation/controllers/playlist_filter_state.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_detail_provider.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_mutation_events_provider.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_editor_dialog.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/smart_playlist_editor.dart';
 import 'package:sakuramedia/widgets/domain/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_detail_action_menu.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_filter_drawer.dart';
 import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_filter_sections.dart';
+import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
 import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
@@ -50,10 +53,10 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_s
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pull_to_refresh.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_batch_selection.dart';
-import 'package:sakuramedia/widgets/domain/playlists/playlist_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_summary_grid.dart';
 import 'package:sakuramedia/widgets/domain/playlists/playlist_banner_card.dart';
 import 'package:sakuramedia/widgets/domain/tags/tag_filter_section.dart';
@@ -62,19 +65,15 @@ class PlaylistDetailContent extends ConsumerStatefulWidget {
   const PlaylistDetailContent({
     super.key,
     required this.playlistId,
-    required this.surfaceColor,
-    required this.onMovieTap,
-    required this.fallbackPath,
-    this.enablePullToRefresh = false,
+    required this.mobile,
+    this.movieFallbackPath,
   });
 
   final int playlistId;
-  final Color surfaceColor;
-  final ValueChanged<MovieListItemDto> onMovieTap;
+  final bool mobile;
 
-  /// 深链进入时没有可 pop 的上一页，删除成功后回到该列表页。
-  final String fallbackPath;
-  final bool enablePullToRefresh;
+  /// 桌面端从影片详情返回时的落点；默认回到当前播放列表详情。
+  final String? movieFallbackPath;
 
   @override
   ConsumerState<PlaylistDetailContent> createState() =>
@@ -164,6 +163,18 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
 
   @override
   Widget build(BuildContext context) {
+    final body = _buildBody(context);
+    if (!widget.mobile) {
+      return body;
+    }
+    return ColoredBox(
+      key: const Key('mobile-playlist-detail-page'),
+      color: Colors.transparent,
+      child: body,
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     final detailAsync = ref.watch(playlistDetailProvider(widget.playlistId));
     if (detailAsync.isLoading && detailAsync.value == null) {
       return const PlaylistDetailLoadingContent();
@@ -287,7 +298,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                           : null,
                       onMovieTap: (movie) => selectionAwareTap(
                         movie.movieNumber,
-                        () => widget.onMovieTap(movie),
+                        () => _openMovieDetail(context, movie),
                       )(),
                       onMovieMenuRequest: (movie, globalPosition) =>
                           requestMovieCollectionMenu(
@@ -333,7 +344,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             ),
           ];
           final scrollView = CustomScrollView(
-            physics: widget.enablePullToRefresh
+            physics: widget.mobile
                 ? const AlwaysScrollableScrollPhysics()
                 : null,
             controller: _scrollController,
@@ -341,7 +352,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
           );
 
           final Widget listContent;
-          if (!widget.enablePullToRefresh) {
+          if (!widget.mobile) {
             listContent = scrollView;
           } else if (defaultTargetPlatform == TargetPlatform.iOS) {
             // iOS 的刷新容器自带底部安全区留白（[AppAdaptiveRefreshScrollView]）。
@@ -364,7 +375,9 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
           }
 
           final content = AppFilterResultLoadingOverlay(
-            surfaceColor: widget.surfaceColor,
+            surfaceColor: widget.mobile
+                ? context.appColors.surfaceCard.withValues(alpha: 0.9)
+                : context.appColors.surfacePage,
             protectedHeaderKey: _listHeaderKey,
             scrollController: _scrollController,
             isLoading: view.filterUpdate.isLoading,
@@ -417,7 +430,21 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     }
   }
 
-  bool get _isMobile => AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+  bool get _isMobile =>
+      widget.mobile || AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+
+  void _openMovieDetail(BuildContext context, MovieListItemDto movie) {
+    if (widget.mobile) {
+      MobileRoutes.movieDetail(movieNumber: movie.movieNumber).push(context);
+      return;
+    }
+    DesktopRoutes.movieDetail(
+      movieNumber: movie.movieNumber,
+      fallbackPath:
+          widget.movieFallbackPath ??
+          DesktopRoutes.playlistDetail(playlistId: widget.playlistId).location,
+    ).push(context);
+  }
 
   Future<void> _openActionMenu(PlaylistDto playlist, Offset position) async {
     final action = await showPlaylistDetailActionMenu(
@@ -504,7 +531,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       context.pop();
       return;
     }
-    context.go(widget.fallbackPath);
+    context.go(widget.mobile ? mobileOverviewPath : desktopPlaylistsPath);
   }
 
   /// 列表顶栏：桌面使用 `AppGlassListHeader`，移动使用紧凑玻璃控制行。
@@ -549,13 +576,13 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             isActive: hasTempChanges,
             onPressed: () => unawaited(_openFilterDrawer()),
           ),
-          PlaylistSortMenuButton(
+          _buildSortMenuButton(
+            context,
             triggerKey: const Key('playlist-detail-sort-trigger'),
             panelKey: const Key('playlist-detail-sort-panel'),
             drawerKey: const Key('mobile-playlist-detail-sort-drawer'),
             keyPrefix: 'mobile-playlist',
             filterState: filter,
-            onChanged: _applyFilter,
             defaultOptionLabel: defaultSortLabel,
             useDrawer: true,
             iconOnly: true,
@@ -598,11 +625,11 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          PlaylistSortMenuButton(
+          _buildSortMenuButton(
+            context,
             triggerKey: const Key('playlist-detail-sort-trigger'),
             panelKey: const Key('playlist-detail-sort-panel'),
             filterState: filter,
-            onChanged: _applyFilter,
             defaultOptionLabel: defaultSortLabel,
             glassGrouped: true,
             fieldControlKey: const Key('playlist-detail-sort-field'),
@@ -616,6 +643,51 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       onRetryFilter: () => unawaited(
         ref.read(movieSummaryProvider(_scope).notifier).retryFilter(),
       ),
+    );
+  }
+
+  Widget _buildSortMenuButton(
+    BuildContext context, {
+    required PlaylistFilterState filterState,
+    required String defaultOptionLabel,
+    bool useDrawer = false,
+    bool glassGrouped = false,
+    bool iconOnly = false,
+    String keyPrefix = 'playlist',
+    Key? triggerKey,
+    Key? panelKey,
+    Key? drawerKey,
+    Key? fieldControlKey,
+    Key? directionControlKey,
+  }) {
+    final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
+    final effectiveState = statsEnabled
+        ? filterState
+        : filterState.withoutStatsFeatures();
+    return AppSortMenuButton<PlaylistSortField>(
+      fields: visiblePlaylistSortFields(statsEnabled: statsEnabled),
+      selectedField: effectiveState.sortField,
+      fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
+      onFieldChanged: (value) =>
+          _applyFilter(effectiveState.copyWith(sortField: value)),
+      selectedDirection: effectiveState.sortDirection,
+      onDirectionChanged: (value) =>
+          _applyFilter(effectiveState.copyWith(sortDirection: value)),
+      allowDefaultOption: true,
+      defaultOptionLabel: defaultOptionLabel,
+      directionVisibleWhen: (field) => field != null,
+      useDrawer: useDrawer,
+      glassGrouped: glassGrouped,
+      iconOnly: iconOnly,
+      triggerKey: triggerKey,
+      panelKey: panelKey,
+      drawerKey: drawerKey,
+      fieldKeyBuilder: (value) => Key('$keyPrefix-sort-field-${value.name}'),
+      directionKeyBuilder: (value) =>
+          Key('$keyPrefix-sort-direction-${value.name}'),
+      defaultOptionKey: Key('$keyPrefix-sort-default'),
+      fieldControlKey: fieldControlKey,
+      directionControlKey: directionControlKey,
     );
   }
 

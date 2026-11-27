@@ -4,7 +4,7 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/playlists/data/api/playlists_api.dart';
 import 'package:sakuramedia/features/playlists/presentation/providers/playlist_detail_provider.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_api_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
@@ -56,16 +56,16 @@ void main() {
     String name = '播放列表',
     int movieCount = 42,
   }) => <String, dynamic>{
-        'id': id,
-        'name': name,
-        'description': '',
-        'movie_count': movieCount,
-        'is_system': false,
-        'is_mutable': true,
-        'is_deletable': true,
-        'created_at': '2026-01-01T00:00:00Z',
-        'updated_at': '2026-01-01T00:00:00Z',
-      };
+    'id': id,
+    'name': name,
+    'description': '',
+    'movie_count': movieCount,
+    'is_system': false,
+    'is_mutable': true,
+    'is_deletable': true,
+    'created_at': '2026-01-01T00:00:00Z',
+    'updated_at': '2026-01-01T00:00:00Z',
+  };
 
   test('build fetches playlist detail', () async {
     adapter.enqueueJson(
