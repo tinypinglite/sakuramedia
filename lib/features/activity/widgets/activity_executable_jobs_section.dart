@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
@@ -31,40 +29,60 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final view = ref.watch(
-      activityCenterProvider.select((asyncValue) {
-        final state = asyncValue.value;
+      activityCenterProvider.select((async) {
+        final s = async.value;
         return (
-          jobs: state?.jobs ?? const <JobMetadataDto>[],
-          isLoading: state?.isLoadingJobs ?? false,
-          errorMessage: state?.jobErrorMessage,
-          triggeringTaskKeys: state?.triggeringTaskKeys ?? const <String>{},
+          jobs: s?.jobs ?? const <JobMetadataDto>[],
+          isLoading: s?.isLoadingJobs ?? false,
+          errorMessage: s?.jobErrorMessage,
+          triggeringTaskKeys: s?.triggeringTaskKeys ?? const <String>{},
         );
       }),
     );
-    final controller = ref.read(activityCenterProvider.notifier);
+    final notifier = ref.read(activityCenterProvider.notifier);
     final isLoading = isInitialLoading || view.isLoading;
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
     final jobs = visibleActivityJobs(view.jobs, statsEnabled: statsEnabled);
-    final pluginNames = jobs.any(_isPluginJob)
+    final hasPluginJob = jobs.any((j) => (j.pluginId ?? '').trim().isNotEmpty);
+    final pluginNames = hasPluginJob
         ? activityPluginDisplayNames(
             ref.watch(pluginsProvider).value?.plugins ?? const [],
           )
         : const <String, String>{};
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+
+    final countLabel = isLoading && jobs.isEmpty
+        ? l10n.activityJobsLoading
+        : view.errorMessage != null && jobs.isEmpty
+        ? l10n.activityJobsLoadFailed
+        : jobs.isEmpty
+        ? l10n.activityJobsEmpty
+        : l10n.activityJobsCount(jobs.length);
 
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: _ExecutableJobsHeader(
-            countLabel: _jobsCountLabel(
-              l10n,
-              jobs: jobs,
-              isLoading: isLoading,
-              errorMessage: view.errorMessage,
-            ),
+          child: Wrap(
+            key: const Key('activity-executable-jobs-toolbar'),
+            spacing: spacing.sm,
+            runSpacing: spacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                l10n.activityExecutableJobsTitle,
+                style: context.appText.subtitle,
+              ),
+              AppBadge(
+                key: const Key('activity-executable-jobs-count'),
+                label: countLabel,
+                size: AppBadgeSize.compact,
+                tone: AppBadgeTone.neutral,
+              ),
+            ],
           ),
         ),
-        SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.lg)),
+        SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
         ..._buildBody(
           context,
           l10n: l10n,
@@ -73,8 +91,7 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
           triggeringTaskKeys: view.triggeringTaskKeys,
           isLoading: isLoading,
           pluginNames: pluginNames,
-          onTriggerJob: onTriggerJob,
-          controller: controller,
+          onRefresh: notifier.refreshJobs,
         ),
       ],
     );
@@ -88,28 +105,46 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
     required Set<String> triggeringTaskKeys,
     required bool isLoading,
     required Map<String, String> pluginNames,
-    required Future<void> Function(JobMetadataDto job) onTriggerJob,
-    required ActivityCenter controller,
+    required Future<void> Function() onRefresh,
   }) {
     final spacing = context.appSpacing;
     if (isLoading && jobs.isEmpty) {
-      return _buildLoadingSlivers(context, l10n);
+      final placeholders = jobMetadataPlaceholders(count: 4);
+      return [
+        ..._buildSkeletonGroup(
+          context,
+          title: l10n.activityCommonTasks,
+          countLabel: l10n.activityJobsLoading,
+          items: placeholders.sublist(0, 2),
+          icon: Icons.bolt_rounded,
+          emphasizeIcon: true,
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+        ..._buildSkeletonGroup(
+          context,
+          title: l10n.activityFilterSystemTasks,
+          countLabel: l10n.activityJobsLoading,
+          items: placeholders.sublist(2),
+          icon: Icons.tune_rounded,
+          emphasizeIcon: false,
+        ),
+      ];
     }
     if (errorMessage != null && jobs.isEmpty) {
-      return <Widget>[
+      return [
         SliverToBoxAdapter(
           child: AppErrorState(
             key: const Key('activity-jobs-overview-error'),
             title: l10n.baseActionFailed,
             message: errorMessage,
-            onRetry: controller.refreshJobs,
+            onRetry: onRefresh,
             retryKey: const Key('activity-jobs-overview-retry'),
           ),
         ),
       ];
     }
     if (jobs.isEmpty) {
-      return <Widget>[
+      return [
         SliverToBoxAdapter(
           child: AppEmptyState(
             key: const Key('activity-jobs-overview-empty'),
@@ -120,124 +155,87 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
     }
 
     final sections = buildActivityJobSections(jobs);
-    final sectionSlivers = <Widget>[];
-    for (var index = 0; index < sections.length; index++) {
-      sectionSlivers.addAll(
-        _buildSectionSlivers(
-          context,
-          section: sections[index],
-          pluginNames: pluginNames,
-          triggeringTaskKeys: triggeringTaskKeys,
-          onTriggerJob: onTriggerJob,
-        ),
-      );
-      if (index != sections.length - 1) {
-        sectionSlivers.add(
-          SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
-        );
-      }
-    }
-    return <Widget>[
+    return [
       if (errorMessage != null) ...[
         SliverToBoxAdapter(
           child: AppInlineErrorBanner(
             message: errorMessage,
-            onRetry: controller.refreshJobs,
+            onRetry: onRefresh,
             retryKey: const Key('activity-jobs-overview-retry'),
           ),
         ),
         SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
       ],
-      ...sectionSlivers,
+      for (var i = 0; i < sections.length; i++) ...[
+        ..._buildSectionSlivers(
+          context,
+          section: sections[i],
+          pluginNames: pluginNames,
+          triggeringTaskKeys: triggeringTaskKeys,
+        ),
+        if (i < sections.length - 1)
+          SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+      ],
     ];
   }
 
-  List<Widget> _buildLoadingSlivers(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    final spacing = context.appSpacing;
-    final placeholders = jobMetadataPlaceholders(count: 4);
-    return <Widget>[
-      SliverToBoxAdapter(
-        child: _JobSectionHeader(
-          title: l10n.activityCommonTasks,
-          countLabel: l10n.activityJobsLoading,
+  List<Widget> _buildSkeletonGroup(
+    BuildContext context, {
+    required String title,
+    required String countLabel,
+    required List<JobMetadataDto> items,
+    required IconData icon,
+    required bool emphasizeIcon,
+  }) => [
+    SliverToBoxAdapter(
+      child: _JobSectionHeader(title: title, countLabel: countLabel),
+    ),
+    SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.sm)),
+    AppSkeletonizer.sliver(
+      enabled: true,
+      child: AppAdaptiveCardWrapSliver<JobMetadataDto>(
+        items: items,
+        orientation: AppCardGridOrientation.mixed,
+        minColumns: 1,
+        maxColumns: 2,
+        stretchRows: true,
+        itemBuilder: (context, job, _) => ActivityJobOverviewCard(
+          job: job,
+          icon: icon,
+          emphasizeIcon: emphasizeIcon,
+          isTriggering: false,
+          onTrigger: () {},
         ),
       ),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
-      AppSkeletonizer.sliver(
-        enabled: true,
-        child: AppAdaptiveCardWrapSliver<JobMetadataDto>(
-          items: placeholders.take(2).toList(growable: false),
-          orientation: AppCardGridOrientation.mixed,
-          minColumns: 1,
-          maxColumns: 2,
-          stretchRows: true,
-          itemBuilder: (context, job, index) => ActivityJobOverviewCard(
-            job: job,
-            icon: Icons.bolt_rounded,
-            emphasizeIcon: true,
-            isTriggering: false,
-            onTrigger: () {},
-          ),
-        ),
-      ),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
-      SliverToBoxAdapter(
-        child: _JobSectionHeader(
-          title: l10n.activityFilterSystemTasks,
-          countLabel: l10n.activityJobsLoading,
-        ),
-      ),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
-      AppSkeletonizer.sliver(
-        enabled: true,
-        child: AppAdaptiveCardWrapSliver<JobMetadataDto>(
-          items: placeholders.skip(2).toList(growable: false),
-          orientation: AppCardGridOrientation.mixed,
-          minColumns: 1,
-          maxColumns: 2,
-          stretchRows: true,
-          itemBuilder: (context, job, index) => ActivityJobOverviewCard(
-            job: job,
-            icon: Icons.tune_rounded,
-            emphasizeIcon: false,
-            isTriggering: false,
-            onTrigger: () {},
-          ),
-        ),
-      ),
-    ];
-  }
+    ),
+  ];
 
   List<Widget> _buildSectionSlivers(
     BuildContext context, {
     required ActivityJobSection section,
     required Map<String, String> pluginNames,
     required Set<String> triggeringTaskKeys,
-    required Future<void> Function(JobMetadataDto job) onTriggerJob,
   }) {
     final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
-    final title = switch (section.kind) {
-      ActivityJobSectionKind.common => l10n.activityCommonTasks,
-      ActivityJobSectionKind.system => l10n.activityFilterSystemTasks,
-      ActivityJobSectionKind.plugin => activityPluginDisplayName(
-        section.pluginId ?? '',
-        pluginNames,
+    final (title, icon) = switch (section.kind) {
+      ActivityJobSectionKind.common => (
+        l10n.activityCommonTasks,
+        Icons.bolt_rounded,
       ),
-    };
-    final icon = switch (section.kind) {
-      ActivityJobSectionKind.common => Icons.bolt_rounded,
-      ActivityJobSectionKind.system => Icons.tune_rounded,
-      ActivityJobSectionKind.plugin => Icons.extension_rounded,
+      ActivityJobSectionKind.system => (
+        l10n.activityFilterSystemTasks,
+        Icons.tune_rounded,
+      ),
+      ActivityJobSectionKind.plugin => (
+        activityPluginDisplayName(section.pluginId ?? '', pluginNames),
+        Icons.extension_rounded,
+      ),
     };
     final sectionKey = section.kind == ActivityJobSectionKind.plugin
         ? 'activity-job-section-plugin-${section.pluginId}'
         : 'activity-job-section-${section.kind.name}';
 
-    return <Widget>[
+    return [
       SliverToBoxAdapter(
         child: _JobSectionHeader(
           key: Key(sectionKey),
@@ -245,7 +243,7 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
           countLabel: l10n.activityJobsCount(section.jobs.length),
         ),
       ),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
+      SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.sm)),
       AppAdaptiveCardWrapSliver<JobMetadataDto>(
         key: Key('$sectionKey-grid'),
         items: section.jobs,
@@ -253,59 +251,15 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
         minColumns: 1,
         maxColumns: 2,
         stretchRows: true,
-        itemBuilder: (context, job, index) => ActivityJobOverviewCard(
+        itemBuilder: (context, job, _) => ActivityJobOverviewCard(
           job: job,
           icon: icon,
           emphasizeIcon: section.kind == ActivityJobSectionKind.common,
           isTriggering: triggeringTaskKeys.contains(job.taskKey),
-          onTrigger: () => unawaited(onTriggerJob(job)),
+          onTrigger: () => onTriggerJob(job),
         ),
       ),
     ];
-  }
-
-  static bool _isPluginJob(JobMetadataDto job) =>
-      (job.pluginId ?? '').trim().isNotEmpty;
-
-  static String _jobsCountLabel(
-    AppLocalizations l10n, {
-    required List<JobMetadataDto> jobs,
-    required bool isLoading,
-    required String? errorMessage,
-  }) {
-    if (isLoading && jobs.isEmpty) return l10n.activityJobsLoading;
-    if (errorMessage != null && jobs.isEmpty) {
-      return l10n.activityJobsLoadFailed;
-    }
-    if (jobs.isEmpty) return l10n.activityJobsEmpty;
-    return l10n.activityJobsCount(jobs.length);
-  }
-}
-
-class _ExecutableJobsHeader extends StatelessWidget {
-  const _ExecutableJobsHeader({required this.countLabel});
-
-  final String countLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
-    return Wrap(
-      key: const Key('activity-executable-jobs-toolbar'),
-      spacing: spacing.sm,
-      runSpacing: spacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(l10n.activityExecutableJobsTitle, style: context.appText.subtitle),
-        AppBadge(
-          key: const Key('activity-executable-jobs-count'),
-          label: countLabel,
-          size: AppBadgeSize.compact,
-          tone: AppBadgeTone.neutral,
-        ),
-      ],
-    );
   }
 }
 
@@ -321,7 +275,6 @@ class _JobSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
     return Row(
       children: [
         Expanded(
@@ -335,7 +288,7 @@ class _JobSectionHeader extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(width: spacing.md),
+        SizedBox(width: context.appSpacing.md),
         Text(countLabel, style: context.appText.caption),
       ],
     );

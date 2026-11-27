@@ -4,17 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
-import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/activity/data/activity_api.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
-import 'package:sakuramedia/features/activity/providers/activity_center_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
 
-const Object _sentinel = Object();
-
-enum NotificationConnectionState { connecting, polling }
+const Object _unset = Object();
 
 @immutable
 class NotificationCenterState {
@@ -23,47 +19,34 @@ class NotificationCenterState {
     this.isInitialLoading = false,
     this.initialErrorMessage,
     this.unreadCount = 0,
-    this.connectionState = NotificationConnectionState.connecting,
-    this.connectionMessage,
-    this.filter = ActivityNotificationFilterState.initial,
+    this.category,
     this.filterUpdate = const FilterUpdateState.idle(),
     this.hasMore = true,
     this.isLoadingMore = false,
-    this.isRefreshing = false,
     this.loadMoreErrorMessage,
-    this.refreshErrorMessage,
     this.isMarkingAllRead = false,
-    this.notifications = const <ActivityNotificationDto>[],
+    this.notifications = const [],
   });
 
-  static const NotificationCenterState initial = NotificationCenterState();
+  static const initial = NotificationCenterState();
 
   final bool initialized;
   final bool isInitialLoading;
   final String? initialErrorMessage;
   final int unreadCount;
-  final NotificationConnectionState connectionState;
-  final String? connectionMessage;
-  final ActivityNotificationFilterState filter;
+  final String? category;
   final FilterUpdateState filterUpdate;
   final bool hasMore;
   final bool isLoadingMore;
-  final bool isRefreshing;
   final String? loadMoreErrorMessage;
-  final String? refreshErrorMessage;
   final bool isMarkingAllRead;
   final List<ActivityNotificationDto> notifications;
 
-  bool get isPollingFallback =>
-      connectionState == NotificationConnectionState.polling;
-
-  /// 当前是否允许自动请求下一页；失败后只保留页脚的显式重试。
   bool get canAutoLoadMore =>
       initialized &&
       !isInitialLoading &&
       initialErrorMessage == null &&
       filterUpdate.isIdle &&
-      !isRefreshing &&
       hasMore &&
       !isLoadingMore &&
       loadMoreErrorMessage == null;
@@ -71,72 +54,53 @@ class NotificationCenterState {
   NotificationCenterState copyWith({
     bool? initialized,
     bool? isInitialLoading,
-    Object? initialErrorMessage = _sentinel,
+    Object? initialErrorMessage = _unset,
     int? unreadCount,
-    NotificationConnectionState? connectionState,
-    Object? connectionMessage = _sentinel,
-    ActivityNotificationFilterState? filter,
+    Object? category = _unset,
     FilterUpdateState? filterUpdate,
     bool? hasMore,
     bool? isLoadingMore,
-    bool? isRefreshing,
-    Object? loadMoreErrorMessage = _sentinel,
-    Object? refreshErrorMessage = _sentinel,
+    Object? loadMoreErrorMessage = _unset,
     bool? isMarkingAllRead,
     List<ActivityNotificationDto>? notifications,
   }) {
     return NotificationCenterState(
       initialized: initialized ?? this.initialized,
       isInitialLoading: isInitialLoading ?? this.isInitialLoading,
-      initialErrorMessage: identical(initialErrorMessage, _sentinel)
+      initialErrorMessage: identical(initialErrorMessage, _unset)
           ? this.initialErrorMessage
           : initialErrorMessage as String?,
       unreadCount: unreadCount ?? this.unreadCount,
-      connectionState: connectionState ?? this.connectionState,
-      connectionMessage: identical(connectionMessage, _sentinel)
-          ? this.connectionMessage
-          : connectionMessage as String?,
-      filter: filter ?? this.filter,
+      category: identical(category, _unset)
+          ? this.category
+          : category as String?,
       filterUpdate: filterUpdate ?? this.filterUpdate,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      isRefreshing: isRefreshing ?? this.isRefreshing,
-      loadMoreErrorMessage: identical(loadMoreErrorMessage, _sentinel)
+      loadMoreErrorMessage: identical(loadMoreErrorMessage, _unset)
           ? this.loadMoreErrorMessage
           : loadMoreErrorMessage as String?,
-      refreshErrorMessage: identical(refreshErrorMessage, _sentinel)
-          ? this.refreshErrorMessage
-          : refreshErrorMessage as String?,
       isMarkingAllRead: isMarkingAllRead ?? this.isMarkingAllRead,
-      notifications: List<ActivityNotificationDto>.unmodifiable(
-        notifications ?? this.notifications,
-      ),
+      notifications: notifications ?? this.notifications,
     );
   }
 
-  /// 内容相等：Riverpod 默认按 `==` 决定要不要通知订阅者（`updateShouldNotify`），
-  /// 全等时跳过通知，30 秒轮询 tick / 已读回执无实质变化就不会凭空重建。
-  /// 必须覆盖全部字段：漏比的字段会静默丢掉该字段的更新。
+  /// 30 秒轮询快照内容相等时跳过通知，避免无变化重建。
   @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is NotificationCenterState &&
-        other.initialized == initialized &&
-        other.isInitialLoading == isInitialLoading &&
-        other.initialErrorMessage == initialErrorMessage &&
-        other.unreadCount == unreadCount &&
-        other.connectionState == connectionState &&
-        other.connectionMessage == connectionMessage &&
-        other.filter == filter &&
-        other.filterUpdate == filterUpdate &&
-        other.hasMore == hasMore &&
-        other.isLoadingMore == isLoadingMore &&
-        other.isRefreshing == isRefreshing &&
-        other.loadMoreErrorMessage == loadMoreErrorMessage &&
-        other.refreshErrorMessage == refreshErrorMessage &&
-        other.isMarkingAllRead == isMarkingAllRead &&
-        listEquals(other.notifications, notifications);
-  }
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NotificationCenterState &&
+          other.initialized == initialized &&
+          other.isInitialLoading == isInitialLoading &&
+          other.initialErrorMessage == initialErrorMessage &&
+          other.unreadCount == unreadCount &&
+          other.category == category &&
+          other.filterUpdate == filterUpdate &&
+          other.hasMore == hasMore &&
+          other.isLoadingMore == isLoadingMore &&
+          other.loadMoreErrorMessage == loadMoreErrorMessage &&
+          other.isMarkingAllRead == isMarkingAllRead &&
+          listEquals(other.notifications, notifications);
 
   @override
   int get hashCode => Object.hash(
@@ -144,73 +108,68 @@ class NotificationCenterState {
     isInitialLoading,
     initialErrorMessage,
     unreadCount,
-    connectionState,
-    connectionMessage,
-    filter,
+    category,
     filterUpdate,
     hasMore,
     isLoadingMore,
-    isRefreshing,
     loadMoreErrorMessage,
-    refreshErrorMessage,
     isMarkingAllRead,
     Object.hashAll(notifications),
   );
 }
 
-/// 全局常驻通知中心，登录后通过通知列表快照轮询。
+/// 全局常驻通知中心，登录后通过快照轮询同步未读数与通知列表。
 final notificationCenterProvider =
     NotifierProvider<NotificationCenter, NotificationCenterState>(
       NotificationCenter.new,
     );
 
 class NotificationCenter extends Notifier<NotificationCenterState> {
-  static const int _pageSize = 20;
-  static const Duration _pollingInterval = Duration(seconds: 30);
-  static const Duration _readDebounceDelay = Duration(milliseconds: 400);
+  static const _pageSize = 20;
+  static const _pollingInterval = Duration(seconds: 30);
+  static const _readDebounceDelay = Duration(milliseconds: 400);
 
-  SessionStore? _sessionStore;
-  bool _lastHasSession = false;
   Timer? _pollTimer;
   Timer? _readDebounce;
   int _nextPage = 1;
-  late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();
+  final _filterRequests = DebouncedLatestRequest();
   int _lifecycleGeneration = 0;
-  int _notificationFilterGeneration = 0;
-  final Set<int> _pendingReadIds = <int>{};
-  final Set<int> _inFlightReadIds = <int>{};
+  int _filterGeneration = 0;
+  final _pendingReadIds = <int>{};
+  final _inFlightReadIds = <int>{};
 
-  /// 已读回执失败过的通知：失败回滚为未读后，行重建会再次触发
-  /// [onNotificationDisplayed]，无抑制会形成无退避的重试风暴。
-  /// 只在用户主动刷新（下拉 / 切筛选 / 全部已读）时清空给一次新机会。
-  final Set<int> _failedReadIds = <int>{};
+  /// 已读回执失败过的条目不再自动重试，等用户主动刷新或全部已读后恢复。
+  final _failedReadIds = <int>{};
+
+  ActivityApi get _api => ref.read(activityApiProvider);
+  AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
 
   @override
   NotificationCenterState build() {
     final sessionStore = ref.watch(sessionStoreProvider);
-    _sessionStore = sessionStore;
-    _lastHasSession = sessionStore.hasSession;
-    sessionStore.addListener(_handleSessionChanged);
+    var lastHasSession = sessionStore.hasSession;
+
+    void handleSessionChanged() {
+      if (!ref.mounted) return;
+      final hasSession = sessionStore.hasSession;
+      if (hasSession == lastHasSession) return;
+      lastHasSession = hasSession;
+      if (hasSession) {
+        initialize();
+      } else {
+        _teardown();
+      }
+    }
+
+    sessionStore.addListener(handleSessionChanged);
     ref.onDispose(() {
-      sessionStore.removeListener(_handleSessionChanged);
+      sessionStore.removeListener(handleSessionChanged);
       _pollTimer?.cancel();
       _readDebounce?.cancel();
       _filterRequests.dispose();
     });
-    if (_lastHasSession) scheduleMicrotask(initialize);
+    if (lastHasSession) scheduleMicrotask(initialize);
     return NotificationCenterState.initial;
-  }
-
-  void _handleSessionChanged() {
-    if (!ref.mounted) return;
-    final hasSession = _sessionStore?.hasSession ?? false;
-    if (hasSession == _lastHasSession) return;
-    _lastHasSession = hasSession;
-    if (hasSession) {
-      unawaited(initialize());
-    } else {
-      _teardown();
-    }
   }
 
   Future<void> initialize() async {
@@ -222,81 +181,69 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     final generation = ++_lifecycleGeneration;
     _pollTimer?.cancel();
     _filterRequests.cancel();
-    _notificationFilterGeneration++;
+    _filterGeneration++;
     _failedReadIds.clear();
     state = state.copyWith(
       isInitialLoading: true,
       initialErrorMessage: null,
-      refreshErrorMessage: null,
       filterUpdate: const FilterUpdateState.idle(),
-      connectionState: NotificationConnectionState.connecting,
-      connectionMessage: ref
-          .read(appLocalizationsProvider)
-          .activityConnectionConnectingNotifications,
     );
     try {
-      final bootstrap = await _loadBootstrapState();
+      final bootstrap = await _api.getBootstrap(
+        notificationCategory: state.category,
+        taskScope: ActivityTaskRunScope.operations,
+      );
       if (!ref.mounted || generation != _lifecycleGeneration) return;
-      _applyBootstrapState(bootstrap);
+      final items = _preparePage(bootstrap.notifications.items);
+      _nextPage = bootstrap.notifications.page + 1;
       state = state.copyWith(
         initialized: true,
         isInitialLoading: false,
         initialErrorMessage: null,
-        connectionState: NotificationConnectionState.polling,
-        connectionMessage: ref
-            .read(appLocalizationsProvider)
-            .activityConnectionPollingNotifications,
+        notifications: items,
+        unreadCount: bootstrap.unreadCount,
+        hasMore: items.length < bootstrap.notifications.total,
+        loadMoreErrorMessage: null,
       );
-      _startPolling(generation);
     } catch (error) {
       if (!ref.mounted || generation != _lifecycleGeneration) return;
       state = state.copyWith(
         isInitialLoading: false,
         initialErrorMessage: ref.apiErrorMessage(
           error,
-          fallback: ref
-              .read(appLocalizationsProvider)
-              .errorNotificationLoadFailed,
+          fallback: _l10n.errorNotificationLoadFailed,
         ),
-        connectionState: NotificationConnectionState.polling,
-        connectionMessage: ref
-            .read(appLocalizationsProvider)
-            .activityConnectionNotificationSyncFailed,
       );
-      _startPolling(generation);
     }
+    _startPolling(generation);
   }
 
   void _startPolling(int generation) {
     _pollTimer?.cancel();
     _pollTimer = Timer.periodic(_pollingInterval, (_) {
-      if (generation == _lifecycleGeneration) unawaited(_refreshFromPolling());
+      if (generation == _lifecycleGeneration) _refreshFromPolling();
     });
   }
 
-  Future<void> applyNotificationFilter(ActivityNotificationFilterState next) {
-    if (state.filter == next) return Future<void>.value();
-    _notificationFilterGeneration++;
+  Future<void> applyCategory(String? category) {
+    if (state.category == category) return Future.value();
+    _filterGeneration++;
     _failedReadIds.clear();
     state = state.copyWith(
-      filter: next,
+      category: category,
       filterUpdate: const FilterUpdateState.waiting(),
-      isRefreshing: true,
       isLoadingMore: false,
-      refreshErrorMessage: null,
       loadMoreErrorMessage: null,
     );
     return _filterRequests.schedule(_refreshNotifications);
   }
 
   Future<void> refreshNotifications() {
-    _notificationFilterGeneration++;
+    _filterGeneration++;
     _failedReadIds.clear();
     state = state.copyWith(
-      isRefreshing: true,
       isLoadingMore: false,
       filterUpdate: const FilterUpdateState.loading(),
-      refreshErrorMessage: null,
       loadMoreErrorMessage: null,
     );
     return _filterRequests.runNow(_refreshNotifications);
@@ -304,97 +251,72 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
 
   Future<void> _refreshNotifications(int requestId) async {
     if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
-    final filter = state.filter;
+    final category = state.category;
     state = state.copyWith(filterUpdate: const FilterUpdateState.loading());
     try {
-      final response = await ref
-          .read(activityApiProvider)
-          .getNotifications(
-            page: 1,
-            pageSize: _pageSize,
-            category: filter.category,
-          );
-      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
-      final notifications = _withInFlightReadOverrides(
-        _sortNotifications(response.items),
+      final response = await _api.getNotifications(
+        page: 1,
+        pageSize: _pageSize,
+        category: category,
       );
+      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
+      final items = _preparePage(response.items);
       _nextPage = response.page + 1;
       state = state.copyWith(
-        notifications: notifications,
-        hasMore: notifications.length < response.total,
+        notifications: items,
+        hasMore: items.length < response.total,
         loadMoreErrorMessage: null,
-        refreshErrorMessage: null,
         filterUpdate: const FilterUpdateState.idle(),
       );
     } catch (error) {
       if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
       final message = ref.apiErrorMessage(
         error,
-        fallback: ref
-            .read(appLocalizationsProvider)
-            .errorNotificationFilterRefreshFailed,
+        fallback: _l10n.errorNotificationFilterRefreshFailed,
       );
-      state = state.copyWith(
-        refreshErrorMessage: message,
-        filterUpdate: FilterUpdateState.failed(message),
-      );
-    } finally {
-      if (ref.mounted && _filterRequests.isCurrent(requestId)) {
-        state = state.copyWith(isRefreshing: false);
-      }
+      state = state.copyWith(filterUpdate: FilterUpdateState.failed(message));
     }
   }
 
   Future<void> loadMoreNotifications() async {
-    if (state.isLoadingMore ||
-        state.isRefreshing ||
-        !state.filterUpdate.isIdle ||
-        !state.hasMore) {
+    if (state.isLoadingMore || !state.filterUpdate.isIdle || !state.hasMore) {
       return;
     }
     state = state.copyWith(isLoadingMore: true, loadMoreErrorMessage: null);
-    final generation = _notificationFilterGeneration;
+    final generation = _filterGeneration;
     try {
-      final response = await ref
-          .read(activityApiProvider)
-          .getNotifications(
-            page: _nextPage,
-            pageSize: _pageSize,
-            category: state.filter.category,
-          );
-      if (!ref.mounted || generation != _notificationFilterGeneration) return;
-      final ids = state.notifications.map((item) => item.id).toSet();
-      final notifications =
-          _withInFlightReadOverrides(<ActivityNotificationDto>[
-            ...state.notifications,
-            ...response.items.where((item) => ids.add(item.id)),
-          ]);
+      final response = await _api.getNotifications(
+        page: _nextPage,
+        pageSize: _pageSize,
+        category: state.category,
+      );
+      if (!ref.mounted || generation != _filterGeneration) return;
+      final seen = {for (final item in state.notifications) item.id};
+      final items = _withInFlightReads([
+        ...state.notifications,
+        ...response.items.where((item) => seen.add(item.id)),
+      ]);
       _nextPage = response.page + 1;
       state = state.copyWith(
-        notifications: notifications,
-        hasMore: notifications.length < response.total,
+        notifications: items,
+        hasMore: items.length < response.total,
         loadMoreErrorMessage: null,
+        isLoadingMore: false,
       );
     } catch (error) {
-      if (ref.mounted && generation == _notificationFilterGeneration) {
-        state = state.copyWith(
-          loadMoreErrorMessage: ref.apiErrorMessage(
-            error,
-            fallback: ref
-                .read(appLocalizationsProvider)
-                .errorLoadMoreNotificationsFailed,
-          ),
-        );
-      }
-    } finally {
-      if (ref.mounted && generation == _notificationFilterGeneration) {
-        state = state.copyWith(isLoadingMore: false);
-      }
+      if (!ref.mounted || generation != _filterGeneration) return;
+      state = state.copyWith(
+        loadMoreErrorMessage: ref.apiErrorMessage(
+          error,
+          fallback: _l10n.errorLoadMoreNotificationsFailed,
+        ),
+        isLoadingMore: false,
+      );
     }
   }
 
   void onNotificationDisplayed(int id) {
-    final item = _findNotification(state.notifications, id);
+    final item = state.notifications.where((e) => e.id == id).firstOrNull;
     if (item == null ||
         item.isRead ||
         _inFlightReadIds.contains(id) ||
@@ -409,20 +331,16 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
 
   Future<void> _flushPendingReads() async {
     if (!ref.mounted || _pendingReadIds.isEmpty) return;
-    final ids = _pendingReadIds.toList(growable: false);
+    final ids = _pendingReadIds.toList();
     _pendingReadIds.clear();
     _inFlightReadIds.addAll(ids);
     state = state.copyWith(
       notifications: _setLocalRead(state.notifications, ids, isRead: true),
     );
     try {
-      final result = await ref
-          .read(activityApiProvider)
-          .markNotificationsRead(ids);
+      final result = await _api.markNotificationsRead(ids);
       if (ref.mounted) state = state.copyWith(unreadCount: result.unreadCount);
     } catch (_) {
-      // 失败后抑制自动重试（行回滚为未读会再次触发 onNotificationDisplayed），
-      // 等用户主动刷新再给一次机会。
       _failedReadIds.addAll(ids);
       if (ref.mounted) {
         state = state.copyWith(
@@ -440,23 +358,24 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     _pendingReadIds.clear();
     _failedReadIds.clear();
     final previous = state.notifications;
-    final unread = state.unreadCount;
+    final previousUnread = state.unreadCount;
     state = state.copyWith(
       isMarkingAllRead: true,
-      notifications: <ActivityNotificationDto>[
+      notifications: [
         for (final item in state.notifications)
           item.isRead ? item : item.copyWith(isRead: true),
       ],
       unreadCount: 0,
     );
     try {
-      final result = await ref
-          .read(activityApiProvider)
-          .markAllNotificationsRead();
+      final result = await _api.markAllNotificationsRead();
       if (ref.mounted) state = state.copyWith(unreadCount: result.unreadCount);
     } catch (_) {
       if (ref.mounted) {
-        state = state.copyWith(notifications: previous, unreadCount: unread);
+        state = state.copyWith(
+          notifications: previous,
+          unreadCount: previousUnread,
+        );
       }
     } finally {
       if (ref.mounted) state = state.copyWith(isMarkingAllRead: false);
@@ -465,69 +384,43 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
 
   Future<void> _refreshFromPolling() async {
     try {
-      final filter = state.filter;
-      final api = ref.read(activityApiProvider);
-      // 两个请求必须一起 await：只 await 第一个时，第二个失败会变成
-      // 未处理异步异常（测试/真机上都会冒出来）。
-      final results = await Future.wait<Object>([
-        api.getNotifications(
-          page: 1,
-          pageSize: _pageSize,
-          category: filter.category,
-        ),
-        api.getNotifications(page: 1, pageSize: 1, isRead: false),
-      ]);
-      final notifications =
-          results[0] as PaginatedResponseDto<ActivityNotificationDto>;
-      final unread =
-          results[1] as PaginatedResponseDto<ActivityNotificationDto>;
+      final category = state.category;
+      final (notifications, unread) = await (
+        _api.getNotifications(page: 1, pageSize: _pageSize, category: category),
+        _api.getNotifications(page: 1, pageSize: 1, isRead: false),
+      ).wait;
       if (!ref.mounted) return;
-      if (state.filter == filter && state.filterUpdate.isIdle) {
-        final items = _withInFlightReadOverrides(
-          _sortNotifications(notifications.items),
-        );
+      if (state.category == category && state.filterUpdate.isIdle) {
+        final items = _preparePage(notifications.items);
         if (_nextPage > 2) {
-          // 已翻页：只按 id 就地刷新首页命中的条目，保留已加载的后续页。
-          // 整体替换会把列表截回第一页并重置 _nextPage，页面在底部滚动时表现为
-          // 列表塌缩、视口回弹闪屏，并让自动加载更多反复重拉第二页。
-          state = state.copyWith(
-            notifications: _patchLoadedNotifications(
-              state.notifications,
-              items,
-            ),
-          );
+          // 已翻页时只就地更新首页命中的条目，避免截断后续页导致滚动回弹。
+          final freshById = {for (final item in items) item.id: item};
+          if (freshById.isNotEmpty) {
+            state = state.copyWith(
+              notifications: _withInFlightReads([
+                for (final item in state.notifications)
+                  freshById[item.id] ?? item,
+              ]),
+            );
+          }
         } else {
           _nextPage = notifications.page + 1;
           state = state.copyWith(
             notifications: items,
             hasMore: items.length < notifications.total,
             loadMoreErrorMessage: null,
-            refreshErrorMessage: null,
           );
         }
       }
-      state = state.copyWith(
-        unreadCount: unread.total,
-        connectionState: NotificationConnectionState.polling,
-        connectionMessage: ref
-            .read(appLocalizationsProvider)
-            .activityConnectionPollingNotifications,
-      );
+      state = state.copyWith(unreadCount: unread.total);
     } catch (_) {
-      if (ref.mounted) {
-        state = state.copyWith(
-          connectionState: NotificationConnectionState.polling,
-          connectionMessage: ref
-              .read(appLocalizationsProvider)
-              .activityConnectionNotificationSyncFailed,
-        );
-      }
+      // 轮询失败保持上次快照，等待下一周期重试。
     }
   }
 
   void _teardown() {
     _lifecycleGeneration++;
-    _notificationFilterGeneration++;
+    _filterGeneration++;
     _pollTimer?.cancel();
     _filterRequests.cancel();
     _readDebounce?.cancel();
@@ -538,28 +431,23 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     state = NotificationCenterState.initial;
   }
 
-  /// 通知中心不按任务筛选，bootstrap 里的任务快照固定走 `operations` 范围，
-  /// 不把定时成功的例行记录带进通知页的响应。
-  Future<ActivityBootstrapDto> _loadBootstrapState() => ref
-      .read(activityApiProvider)
-      .getBootstrap(
-        notificationCategory: state.filter.category,
-        taskScope: ActivityTaskRunScope.operations,
+  List<ActivityNotificationDto> _preparePage(
+    List<ActivityNotificationDto> items,
+  ) {
+    final sorted = List<ActivityNotificationDto>.of(items)
+      ..sort(
+        (a, b) => (b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
+          a.createdAt?.millisecondsSinceEpoch ?? 0,
+        ),
       );
-
-  void _applyBootstrapState(ActivityBootstrapDto response) {
-    final notifications = _withInFlightReadOverrides(
-      _sortNotifications(response.notifications.items),
-    );
-    _nextPage = response.notifications.page + 1;
-    state = state.copyWith(
-      notifications: notifications,
-      unreadCount: response.unreadCount,
-      hasMore: notifications.length < response.notifications.total,
-      loadMoreErrorMessage: null,
-      refreshErrorMessage: null,
-    );
+    return _withInFlightReads(sorted);
   }
+
+  List<ActivityNotificationDto> _withInFlightReads(
+    List<ActivityNotificationDto> items,
+  ) => _inFlightReadIds.isEmpty
+      ? items
+      : _setLocalRead(items, _inFlightReadIds, isRead: true);
 
   List<ActivityNotificationDto> _setLocalRead(
     List<ActivityNotificationDto> source,
@@ -573,52 +461,5 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
             ? item.copyWith(isRead: isRead)
             : item,
     ];
-  }
-
-  ActivityNotificationDto? _findNotification(
-    List<ActivityNotificationDto> source,
-    int id,
-  ) {
-    for (final item in source) {
-      if (item.id == id) return item;
-    }
-    return null;
-  }
-
-  /// 服务端快照落地前的在途已读保护：本地已置读、请求尚未回执的条目，
-  /// 若快照仍是未读（轮询发起早于已读提交），直接写回会把刚读过的行翻回未读。
-  /// 已读回执只更新 [unreadCount]，不修复列表条目，所以这里统一覆盖。
-  List<ActivityNotificationDto> _withInFlightReadOverrides(
-    List<ActivityNotificationDto> items,
-  ) {
-    if (_inFlightReadIds.isEmpty) return items;
-    return _setLocalRead(items, _inFlightReadIds, isRead: true);
-  }
-
-  /// 已翻页时的轮询合并：按 id 就地更新已加载条目，不增删条目、不重置
-  /// [_nextPage] / [NotificationCenterState.hasMore]。
-  List<ActivityNotificationDto> _patchLoadedNotifications(
-    List<ActivityNotificationDto> currentItems,
-    List<ActivityNotificationDto> freshItems,
-  ) {
-    final freshById = <int, ActivityNotificationDto>{
-      for (final item in freshItems) item.id: item,
-    };
-    if (freshById.isEmpty) return currentItems;
-    return _withInFlightReadOverrides(<ActivityNotificationDto>[
-      for (final item in currentItems) freshById[item.id] ?? item,
-    ]);
-  }
-
-  List<ActivityNotificationDto> _sortNotifications(
-    List<ActivityNotificationDto> items,
-  ) {
-    final sorted = List<ActivityNotificationDto>.from(items);
-    sorted.sort((left, right) {
-      final leftAt = left.createdAt?.millisecondsSinceEpoch ?? 0;
-      final rightAt = right.createdAt?.millisecondsSinceEpoch ?? 0;
-      return rightAt.compareTo(leftAt);
-    });
-    return sorted;
   }
 }

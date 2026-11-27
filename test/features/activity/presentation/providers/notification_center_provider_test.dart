@@ -36,7 +36,6 @@ void main() {
 
     final state = container.read(notificationCenterProvider);
     expect(state.initialized, isTrue);
-    expect(state.connectionState, NotificationConnectionState.polling);
     expect(state.notifications.single.id, 5);
     expect(state.unreadCount, 2);
     expect(

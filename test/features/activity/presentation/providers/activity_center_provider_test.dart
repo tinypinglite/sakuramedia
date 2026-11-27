@@ -41,7 +41,7 @@ void main() {
 
     final state = await container.read(activityCenterProvider.future);
 
-    expect(state.initialized, isTrue);
+    expect(state.initialErrorMessage, isNull);
     expect(state.activeTaskRuns.single.id, 8);
     expect(state.taskRuns.single.id, 9);
     expect(
@@ -318,7 +318,11 @@ void main() {
     );
     final controller = container.read(activityCenterProvider.notifier);
     await controller.applyTaskFilter(
-      controller.taskFilter.copyWith(taskKey: 'media_import'),
+      container
+          .read(activityCenterProvider)
+          .requireValue
+          .taskFilter
+          .copyWith(taskKey: 'media_import'),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
@@ -340,7 +344,13 @@ void main() {
         'total': 1,
       },
     );
-    await controller.applyTaskFilter(controller.taskFilter.resetFilters());
+    await controller.applyTaskFilter(
+      container
+          .read(activityCenterProvider)
+          .requireValue
+          .taskFilter
+          .resetFilters(),
+    );
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     expect(
@@ -373,7 +383,11 @@ void main() {
     );
     final controller = container.read(activityCenterProvider.notifier);
     await controller.applyTaskFilter(
-      controller.taskFilter.copyWith(triggerType: 'scheduled'),
+      container
+          .read(activityCenterProvider)
+          .requireValue
+          .taskFilter
+          .copyWith(triggerType: 'scheduled'),
     );
     await Future<void>.delayed(const Duration(milliseconds: 300));
 

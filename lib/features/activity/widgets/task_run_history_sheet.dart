@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -17,10 +15,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_fo
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
-/// 单个任务的全量运行记录弹层。
-///
-/// 桌面端是居中弹窗，移动端是整屏底部抽屉；记录来自独立的
-/// [taskRunHistoryProvider]，与任务中心默认的「任务历史」列表互不影响。
+/// 单个任务的全量运行记录弹层（桌面弹窗 / 移动整屏抽屉）。
 Future<void> showTaskRunHistorySheet(
   BuildContext context, {
   required String taskKey,
@@ -50,13 +45,13 @@ class TaskRunHistorySheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
     final provider = taskRunHistoryProvider(taskKey);
     final async = ref.watch(provider);
-    final controller = ref.read(provider.notifier);
+    final notifier = ref.read(provider.notifier);
     final isDrawer = AppAdaptiveModalShellScope.maybeIsDrawer(context);
-    final spacing = context.appSpacing;
 
-    final Widget body = async.when(
+    final body = async.when(
       loading: () => AppSkeletonizer(
         enabled: true,
         child: Column(
@@ -82,7 +77,7 @@ class TaskRunHistorySheet extends ConsumerWidget {
         onRetry: () => ref.invalidate(provider),
         retryKey: const Key('activity-history-retry-button'),
       ),
-      data: (data) => _TaskRunHistoryList(state: data, controller: controller),
+      data: (data) => _buildList(context, data, notifier, isDrawer: isDrawer),
     );
 
     return Column(
@@ -90,10 +85,41 @@ class TaskRunHistorySheet extends ConsumerWidget {
       mainAxisSize: isDrawer ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _TaskRunHistoryHeader(
-          taskName: taskName,
-          isLoading: async.isLoading || (async.value?.isRefreshing ?? false),
-          onRefresh: () => unawaited(controller.refresh()),
+        Padding(
+          padding: EdgeInsets.only(right: spacing.xxl),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.activityTaskRunHistoryTitle,
+                      style: context.appText.title,
+                    ),
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      taskName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.captionMuted,
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: spacing.md),
+              AppTextButton(
+                key: const Key('activity-history-refresh'),
+                label: l10n.commonRefresh,
+                icon: const Icon(Icons.refresh_rounded),
+                size: AppTextButtonSize.small,
+                isLoading:
+                    async.isLoading || (async.value?.isRefreshing ?? false),
+                onPressed: notifier.refresh,
+              ),
+            ],
+          ),
         ),
         SizedBox(height: spacing.lg),
         if (async.value?.refreshErrorMessage case final errorMessage?) ...[
@@ -101,101 +127,42 @@ class TaskRunHistorySheet extends ConsumerWidget {
             key: const Key('activity-history-refresh-error'),
             message: errorMessage,
             tone: AppInlineErrorTone.error,
-            onRetry: () async => unawaited(controller.refresh()),
+            onRetry: notifier.refresh,
           ),
           SizedBox(height: spacing.md),
         ],
-        // 抽屉高度固定，列表占满剩余空间；弹窗按内容收缩。
         if (isDrawer) Expanded(child: body) else Flexible(child: body),
       ],
     );
   }
-}
 
-class _TaskRunHistoryHeader extends StatelessWidget {
-  const _TaskRunHistoryHeader({
-    required this.taskName,
-    required this.isLoading,
-    required this.onRefresh,
-  });
-
-  final String taskName;
-  final bool isLoading;
-  final VoidCallback onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
+  Widget _buildList(
+    BuildContext context,
+    TaskRunHistoryState state,
+    TaskRunHistory notifier, {
+    required bool isDrawer,
+  }) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: EdgeInsets.only(right: spacing.xxl),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.activityTaskRunHistoryTitle,
-                  style: context.appText.title,
-                ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  taskName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.captionMuted,
-                ),
-              ],
-            ),
-          ),
-          SizedBox(width: spacing.md),
-          AppTextButton(
-            key: const Key('activity-history-refresh'),
-            label: l10n.commonRefresh,
-            icon: const Icon(Icons.refresh_rounded),
-            size: AppTextButtonSize.small,
-            isLoading: isLoading,
-            onPressed: onRefresh,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TaskRunHistoryList extends StatelessWidget {
-  const _TaskRunHistoryList({required this.state, required this.controller});
-
-  final TaskRunHistoryState state;
-  final TaskRunHistory controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
     if (state.runs.isEmpty) {
       return AppEmptyState(
         key: const Key('activity-history-empty'),
         message: l10n.activityHistoryEmpty,
       );
     }
-    final isDrawer = AppAdaptiveModalShellScope.maybeIsDrawer(context);
     final list = AppPagedLoadMoreScope(
       canLoadMore: () => state.canAutoLoadMore,
-      onLoadMore: controller.loadMore,
+      onLoadMore: notifier.loadMore,
       child: ListView.separated(
         key: const Key('activity-history-list'),
         shrinkWrap: !isDrawer,
         itemCount: state.runs.length + (state.hasMore ? 1 : 0),
-        separatorBuilder: (_, _) => SizedBox(height: spacing.md),
+        separatorBuilder: (_, _) => SizedBox(height: context.appSpacing.md),
         itemBuilder: (context, index) {
           if (index >= state.runs.length) {
             return AppPagedLoadMoreFooter(
               isLoading: state.isLoadingMore,
               errorMessage: state.loadMoreErrorMessage,
-              onRetry: () => unawaited(controller.loadMore()),
+              onRetry: notifier.loadMore,
             );
           }
           return RepaintBoundary(
@@ -204,10 +171,11 @@ class _TaskRunHistoryList extends StatelessWidget {
         },
       ),
     );
-    if (isDrawer) return list;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 420),
-      child: list,
-    );
+    return isDrawer
+        ? list
+        : ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 420),
+            child: list,
+          );
   }
 }

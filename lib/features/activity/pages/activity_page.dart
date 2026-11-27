@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -12,7 +10,6 @@ import 'package:sakuramedia/features/activity/widgets/activity_task_filter_bar.d
 import 'package:sakuramedia/features/activity/widgets/activity_task_run_card.dart';
 import 'package:sakuramedia/features/activity/widgets/job_params_dialog.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
@@ -25,9 +22,11 @@ import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_sc
 import 'package:sakuramedia/widgets/base/layout/keep_alive_page.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_footer.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
 
+/// 任务中心：概览（活动任务 + 可执行任务）与任务历史两个 Tab。
 class DesktopActivityPage extends ConsumerStatefulWidget {
   const DesktopActivityPage({super.key});
 
@@ -36,26 +35,14 @@ class DesktopActivityPage extends ConsumerStatefulWidget {
       _DesktopActivityPageState();
 }
 
-/// 任务中心：概览（活动任务、可执行任务）与任务历史两个 Tab。
-///
-/// 「任务历史」默认只列操作类记录（排除定时触发的例行成功）；按任务或触发
-/// 来源筛选时切到全量运行记录。
 class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
     with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
-  late final ScrollController _overviewScrollController;
-  late final ScrollController _historyScrollController;
+  late final _tabController = TabController(length: 2, vsync: this);
+  final _overviewScrollController = ScrollController();
+  final _historyScrollController = ScrollController();
   bool? _isPageVisible;
 
-  ActivityCenter get _controller => ref.read(activityCenterProvider.notifier);
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _overviewScrollController = ScrollController();
-    _historyScrollController = ScrollController();
-  }
+  ActivityCenter get _notifier => ref.read(activityCenterProvider.notifier);
 
   @override
   void didChangeDependencies() {
@@ -63,15 +50,12 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
     final isVisible = TickerMode.of(context);
     if (_isPageVisible == isVisible) return;
     _isPageVisible = isVisible;
-
-    // didChangeDependencies 属于 widget 构建阶段；延后 provider 写入，避免
-    // TickerMode 切换时同步更新轮询状态而触发 build 期间修改 provider。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _isPageVisible != isVisible) return;
       if (isVisible) {
-        unawaited(_controller.resumePolling());
+        _notifier.resumePolling();
       } else {
-        _controller.pausePolling();
+        _notifier.pausePolling();
       }
     });
   }
@@ -90,18 +74,14 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
       Map<String, dynamic>? params;
       if (job.paramsSchema != null) {
         params = await showJobParamsDialog(context, job: job);
-        if (!mounted || params == null) {
-          return;
-        }
+        if (!mounted || params == null) return;
       }
-      await _controller.triggerJob(job.taskKey, params: params);
+      await _notifier.triggerJob(job.taskKey, params: params);
       if (mounted) {
         showToast(l10n.activityJobSubmitted, tone: AppToastTone.success);
       }
     } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      if (!mounted) return;
       if (error is ApiException &&
           error.statusCode == 409 &&
           error.error?.code == 'task_conflict') {
@@ -119,206 +99,37 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
     }
   }
 
-  Widget _buildOverviewTab(
-    BuildContext context, {
-    required bool isInitialLoading,
-    required String? initialErrorMessage,
-  }) {
-    return AppKeepAlive(
-      child: CustomScrollView(
-        key: const Key('activity-overview-scroll'),
-        controller: _overviewScrollController,
-        slivers: [
-          if (initialErrorMessage != null)
-            SliverToBoxAdapter(
-              child: _InitialErrorState(
-                message: initialErrorMessage,
-                onRetry: _controller.reloadAll,
-              ),
-            )
-          else ...[
-            if (isInitialLoading)
-              AppSkeletonizer.sliver(
-                enabled: true,
-                child: _ActiveRunsSection(
-                  runs: taskRunPlaceholders(
-                    count: 2,
-                    l10n: AppLocalizations.of(context),
-                  ),
-                  highlightedId: null,
-                ),
-              )
-            else
-              const _ActiveRunsSliver(),
-            ActivityExecutableJobsSliver(
-              isInitialLoading: isInitialLoading,
-              onTriggerJob: _triggerJob,
-            ),
-          ],
-          ...bottomSafeAreaSliver(context),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHistoryTab(
-    BuildContext context, {
-    required bool isInitialLoading,
-    required String? initialErrorMessage,
-    required FilterUpdateState filterUpdate,
-    required bool hasTaskItems,
-  }) {
-    return AppKeepAlive(
-      child: AppFixedHeaderLayout(
-        header: _buildHistoryHeader(
-          context,
-          filterUpdate: filterUpdate,
-          hasTaskItems: hasTaskItems,
-        ),
-        child: AppFilterResultLoadingOverlay(
-          isLoading: filterUpdate.isLoading,
-          hasPreviousItems: hasTaskItems,
-          child: AppPagedLoadMoreScope(
-            canLoadMore: () =>
-                ref.read(activityCenterProvider).value?.canAutoLoadMoreTasks ??
-                false,
-            onLoadMore: _controller.loadMoreTasks,
-            child: CustomScrollView(
-              key: const Key('activity-history-scroll'),
-              controller: _historyScrollController,
-              slivers: [
-                ..._buildHistorySlivers(
-                  context,
-                  isInitialLoading: isInitialLoading,
-                  initialErrorMessage: initialErrorMessage,
-                ),
-                ...bottomSafeAreaSliver(context),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryHeader(
-    BuildContext context, {
-    required FilterUpdateState filterUpdate,
-    required bool hasTaskItems,
-  }) {
-    return Padding(
-      key: const Key('activity-history-filter-header'),
-      padding: EdgeInsets.only(bottom: context.appSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ActivityTaskFilterBar(controller: _controller),
-          AppFilterUpdateBar(
-            state: filterUpdate,
-            hasPreviousItems: hasTaskItems,
-            onRetry: _controller.refreshTaskHistory,
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _buildHistorySlivers(
-    BuildContext context, {
-    required bool isInitialLoading,
-    required String? initialErrorMessage,
-  }) {
-    if (isInitialLoading) {
-      return <Widget>[
-        AppSkeletonizer.sliver(
-          enabled: true,
-          child: _HistoryRunsList(
-            runs: taskRunPlaceholders(
-              count: 3,
-              finished: false,
-              l10n: AppLocalizations.of(context),
-            ),
-            highlightedId: null,
-          ),
-        ),
-      ];
-    }
-    if (initialErrorMessage != null) {
-      return <Widget>[
-        SliverToBoxAdapter(
-          child: _InitialErrorState(
-            message: initialErrorMessage,
-            onRetry: _controller.reloadAll,
-          ),
-        ),
-      ];
-    }
-    return <Widget>[
-      const _HistoryRunsSliver(),
-      // 运行记录页脚常驻：loading / 失败时显示行，空闲只留上下间距
-      // （空列表 + 筛选失败时不占位，与原逻辑一致）。
-      PagedLoadMoreFooterSliver(
-        topSpacing: PagedFooterSpacing.lg,
-        bottomSpacing: PagedFooterSpacing.xl,
-        padWhenIdle: true,
-        watchFooter: (ref) => ref.watch(
-          activityCenterProvider.select((v) {
-            final state = v.value;
-            final runs = state?.taskRuns ?? const <TaskRunDto>[];
-            if (runs.isEmpty && (state?.taskFilterUpdate.hasFailed ?? false)) {
-              return null;
-            }
-            return (
-              isLoading: state?.isLoadingMoreTasks ?? false,
-              errorMessage: state?.taskLoadMoreErrorMessage,
-            );
-          }),
-        ),
-        onLoadMore: (ref) => unawaited(
-          ref.read(activityCenterProvider.notifier).loadMoreTasks(),
-        ),
-      ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    // 只订阅页面骨架所需的字段：活动任务、历史条目与翻页状态走各自 Tab 内的
-    // 独立订阅，不重建整页（见 _ActiveRunsSliver / _HistoryRunsSliver /
-    // PagedLoadMoreFooterSliver）。轮询无实质变化时 provider 本就不写回。
     final pageView = ref.watch(
-      activityCenterProvider.select((asyncValue) {
-        final state = asyncValue.value;
+      activityCenterProvider.select((async) {
+        final s = async.value;
         return (
-          taskFilter: state?.taskFilter ?? ActivityTaskFilterState.initial,
-          taskFilterUpdate:
-              state?.taskFilterUpdate ?? const FilterUpdateState.idle(),
-          hasTaskItems: state?.taskRuns.isNotEmpty ?? false,
-          // 首帧是 AsyncLoading：必须让它进入快照，否则 select 前后等值，
-          // 页面不会在加载完成后重建、骨架分支会永久留在树上。
-          isInitialLoading:
-              asyncValue.isLoading || (state?.isInitialLoading ?? false),
-          initialErrorMessage: state?.initialErrorMessage,
+          filterUpdate: s?.taskFilterUpdate ?? const FilterUpdateState.idle(),
+          hasTaskItems: s?.taskRuns.isNotEmpty ?? false,
+          isInitialLoading: async.isLoading || (s?.isInitialLoading ?? false),
+          initialError: s?.initialErrorMessage,
         );
       }),
     );
-    ref.listen(
-      activityCenterProvider.select((value) => value.value?.taskFilter),
-      (previous, next) {
-        if (previous != null &&
-            next != null &&
-            previous != next &&
-            _historyScrollController.hasClients) {
-          // Header 固定在滚动区外，结果区起点就是 minScrollExtent。
-          _historyScrollController.jumpTo(
-            _historyScrollController.position.minScrollExtent,
-          );
-        }
-      },
-    );
+
+    ref.listen(activityCenterProvider.select((v) => v.value?.taskFilter), (
+      previous,
+      next,
+    ) {
+      if (previous != null &&
+          next != null &&
+          previous != next &&
+          _historyScrollController.hasClients) {
+        _historyScrollController.jumpTo(
+          _historyScrollController.position.minScrollExtent,
+        );
+      }
+    });
+
     final l10n = AppLocalizations.of(context);
     return AppPageRefreshScope(
-      onRefresh: _controller.refreshAll,
+      onRefresh: _notifier.refreshAll,
       child: Column(
         key: const Key('desktop-activity-page'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -346,13 +157,13 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
                 _buildOverviewTab(
                   context,
                   isInitialLoading: pageView.isInitialLoading,
-                  initialErrorMessage: pageView.initialErrorMessage,
+                  initialError: pageView.initialError,
                 ),
                 _buildHistoryTab(
                   context,
                   isInitialLoading: pageView.isInitialLoading,
-                  initialErrorMessage: pageView.initialErrorMessage,
-                  filterUpdate: pageView.taskFilterUpdate,
+                  initialError: pageView.initialError,
+                  filterUpdate: pageView.filterUpdate,
                   hasTaskItems: pageView.hasTaskItems,
                 ),
               ],
@@ -362,203 +173,261 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
       ),
     );
   }
-}
 
-/// 带标题的内容段：任务中心各区块（活动任务 / 错误态）共用。
-class ActivitySection extends StatelessWidget {
-  const ActivitySection({
-    super.key,
-    required this.title,
-    required this.child,
-    this.titleStyle,
-    this.trailing,
-  });
-
-  final String title;
-  final Widget child;
-  final TextStyle? titleStyle;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final titleWidget = Text(
-      title,
-      style: titleStyle ?? context.appText.bodyBold,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (trailing == null)
-          titleWidget
-        else
-          Row(
-            children: [
-              Expanded(child: titleWidget),
-              SizedBox(width: context.appSpacing.md),
-              trailing!,
-            ],
-          ),
-        SizedBox(height: context.appSpacing.lg),
-        child,
-      ],
+  Widget _buildOverviewTab(
+    BuildContext context, {
+    required bool isInitialLoading,
+    required String? initialError,
+  }) {
+    return AppKeepAlive(
+      child: CustomScrollView(
+        key: const Key('activity-overview-scroll'),
+        controller: _overviewScrollController,
+        slivers: [
+          if (initialError != null)
+            _buildInitialErrorSliver(context, initialError)
+          else ...[
+            _ActiveRunsSliver(isInitialLoading: isInitialLoading),
+            ActivityExecutableJobsSliver(
+              isInitialLoading: isInitialLoading,
+              onTriggerJob: _triggerJob,
+            ),
+          ],
+          ...bottomSafeAreaSliver(context),
+        ],
+      ),
     );
   }
-}
 
-/// 活动任务区：独立订阅进行中任务与高亮 id。
-///
-/// 进度 tick 只重建本区，历史列表不受牵连。
-class _ActiveRunsSliver extends ConsumerWidget {
-  const _ActiveRunsSliver();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(
-      activityCenterProvider.select(
-        (asyncValue) => (
-          runs: asyncValue.value?.activeTaskRuns ?? const <TaskRunDto>[],
-          highlightedId: asyncValue.value?.highlightedTaskRunId,
+  Widget _buildHistoryTab(
+    BuildContext context, {
+    required bool isInitialLoading,
+    required String? initialError,
+    required FilterUpdateState filterUpdate,
+    required bool hasTaskItems,
+  }) {
+    return AppKeepAlive(
+      child: AppFixedHeaderLayout(
+        header: Padding(
+          key: const Key('activity-history-filter-header'),
+          padding: EdgeInsets.only(bottom: context.appSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const ActivityTaskFilterBar(),
+              AppFilterUpdateBar(
+                state: filterUpdate,
+                hasPreviousItems: hasTaskItems,
+                onRetry: _notifier.refreshTaskHistory,
+              ),
+            ],
+          ),
+        ),
+        child: AppFilterResultLoadingOverlay(
+          isLoading: filterUpdate.isLoading,
+          hasPreviousItems: hasTaskItems,
+          child: AppPagedLoadMoreScope(
+            canLoadMore: () =>
+                ref.read(activityCenterProvider).value?.canAutoLoadMoreTasks ??
+                false,
+            onLoadMore: _notifier.loadMoreTasks,
+            child: CustomScrollView(
+              key: const Key('activity-history-scroll'),
+              controller: _historyScrollController,
+              slivers: [
+                if (initialError != null)
+                  _buildInitialErrorSliver(context, initialError)
+                else ...[
+                  _HistoryRunsSliver(isInitialLoading: isInitialLoading),
+                  if (!isInitialLoading) const _HistoryLoadMoreFooterSliver(),
+                ],
+                ...bottomSafeAreaSliver(context),
+              ],
+            ),
+          ),
         ),
       ),
     );
-    if (view.runs.isEmpty) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    return _ActiveRunsSection(
-      runs: view.runs,
-      highlightedId: view.highlightedId,
-    );
   }
-}
 
-/// 活动任务区（纯展示 sliver）：真实列表与首屏骨架共用同一套行渲染。
-class _ActiveRunsSection extends StatelessWidget {
-  const _ActiveRunsSection({required this.runs, required this.highlightedId});
-
-  final List<TaskRunDto> runs;
-  final int? highlightedId;
-
-  @override
-  Widget build(BuildContext context) {
-    if (runs.isEmpty) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    final spacing = context.appSpacing;
+  Widget _buildInitialErrorSliver(BuildContext context, String message) {
+    final l10n = AppLocalizations.of(context);
     return SliverToBoxAdapter(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ActivitySection(
-            title: AppLocalizations.of(context).activityActiveTasks,
-            child: Column(
-              children: [
-                for (var index = 0; index < runs.length; index++) ...[
-                  RepaintBoundary(
-                    child: ActivityTaskRunCard(
-                      taskRun: runs[index],
-                      highlighted: highlightedId == runs[index].id,
-                    ),
-                  ),
-                  if (index != runs.length - 1) SizedBox(height: spacing.md),
-                ],
-              ],
-            ),
+          Text(l10n.activityCenterTitle, style: context.appText.bodyBold),
+          SizedBox(height: context.appSpacing.lg),
+          AppErrorState(
+            key: const Key('activity-initial-error'),
+            title: l10n.baseActionFailed,
+            message: message,
+            onRetry: _notifier.reloadAll,
+            retryKey: const Key('activity-initial-retry-button'),
           ),
-          SizedBox(height: spacing.xl),
         ],
       ),
     );
   }
 }
 
-/// 运行记录列表：独立订阅历史条目与高亮 id。
-///
-/// 活动进度 tick 与翻页状态翻转不重建本列表（条目追加时正常重建）。
-class _HistoryRunsSliver extends ConsumerWidget {
-  const _HistoryRunsSliver();
+class _ActiveRunsSliver extends ConsumerWidget {
+  const _ActiveRunsSliver({required this.isInitialLoading});
+
+  final bool isInitialLoading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(
-      activityCenterProvider.select((asyncValue) {
-        final state = asyncValue.value;
-        return (
-          runs: state?.taskRuns ?? const <TaskRunDto>[],
-          highlightedId: state?.highlightedTaskRunId,
-          filterFailed: state?.taskFilterUpdate.hasFailed ?? false,
-        );
-      }),
-    );
-    final historyRuns = view.runs;
-    if (historyRuns.isEmpty && view.filterFailed) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    if (historyRuns.isEmpty) {
-      return SliverToBoxAdapter(
-        child: AppEmptyState(
-          message: AppLocalizations.of(context).activityEmptyTasksFiltered,
+    final l10n = AppLocalizations.of(context);
+    final List<TaskRunDto> runs;
+    final int? highlightedId;
+    if (isInitialLoading) {
+      runs = taskRunPlaceholders(count: 2, l10n: l10n);
+      highlightedId = null;
+    } else {
+      final view = ref.watch(
+        activityCenterProvider.select(
+          (v) => (
+            runs: v.value?.activeTaskRuns ?? const <TaskRunDto>[],
+            highlightedId: v.value?.highlightedTaskRunId,
+          ),
         ),
       );
+      runs = view.runs;
+      highlightedId = view.highlightedId;
     }
-    return _HistoryRunsList(
-      runs: historyRuns,
-      highlightedId: view.highlightedId,
+    if (runs.isEmpty) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    final spacing = context.appSpacing;
+    final section = SliverToBoxAdapter(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.activityActiveTasks, style: context.appText.bodyBold),
+          SizedBox(height: spacing.lg),
+          for (var i = 0; i < runs.length; i++) ...[
+            RepaintBoundary(
+              child: ActivityTaskRunCard(
+                taskRun: runs[i],
+                highlighted: highlightedId == runs[i].id,
+              ),
+            ),
+            if (i < runs.length - 1) SizedBox(height: spacing.md),
+          ],
+          SizedBox(height: spacing.xl),
+        ],
+      ),
     );
+    return isInitialLoading
+        ? AppSkeletonizer.sliver(enabled: true, child: section)
+        : section;
   }
 }
 
-/// 运行记录条目列表（纯展示）：真实列表与首屏骨架共用同一套行渲染，
-/// 避免骨架路径另写一份渲染逻辑后与真实列表漂移。
-class _HistoryRunsList extends StatelessWidget {
-  const _HistoryRunsList({required this.runs, required this.highlightedId});
+class _HistoryRunsSliver extends ConsumerWidget {
+  const _HistoryRunsSliver({required this.isInitialLoading});
 
-  final List<TaskRunDto> runs;
-  final int? highlightedId;
+  final bool isInitialLoading;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    if (isInitialLoading) {
+      final placeholders = taskRunPlaceholders(
+        count: 3,
+        finished: false,
+        l10n: l10n,
+      );
+      return AppSkeletonizer.sliver(
+        enabled: true,
+        child: _buildList(context, placeholders, highlightedId: null),
+      );
+    }
+
+    final view = ref.watch(
+      activityCenterProvider.select((v) {
+        final s = v.value;
+        return (
+          runs: s?.taskRuns ?? const <TaskRunDto>[],
+          highlightedId: s?.highlightedTaskRunId,
+          filterFailed: s?.taskFilterUpdate.hasFailed ?? false,
+        );
+      }),
+    );
+    if (view.runs.isEmpty) {
+      return SliverToBoxAdapter(
+        child: view.filterFailed
+            ? const SizedBox.shrink()
+            : AppEmptyState(message: l10n.activityEmptyTasksFiltered),
+      );
+    }
+    return _buildList(context, view.runs, highlightedId: view.highlightedId);
+  }
+
+  Widget _buildList(
+    BuildContext context,
+    List<TaskRunDto> runs, {
+    required int? highlightedId,
+  }) {
+    final spacing = context.appSpacing.md;
     return SliverList(
       delegate: SliverChildBuilderDelegate(
-        (context, index) {
-          final item = runs[index];
-          final isLast = index == runs.length - 1;
-          return Padding(
-            padding: EdgeInsets.only(
-              bottom: isLast ? 0 : context.appSpacing.md,
+        (context, index) => Padding(
+          padding: EdgeInsets.only(
+            bottom: index == runs.length - 1 ? 0 : spacing,
+          ),
+          child: RepaintBoundary(
+            child: ActivityTaskRunCard(
+              taskRun: runs[index],
+              highlighted: highlightedId == runs[index].id,
             ),
-            child: RepaintBoundary(
-              child: ActivityTaskRunCard(
-                taskRun: item,
-                highlighted: highlightedId == item.id,
-              ),
-            ),
-          );
-        },
+          ),
+        ),
         childCount: runs.length,
-        // 行未申请 keep-alive；AutomaticKeepAlive 只增加元素开销。
         addAutomaticKeepAlives: false,
       ),
     );
   }
 }
 
-class _InitialErrorState extends StatelessWidget {
-  const _InitialErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final Future<void> Function() onRetry;
+class _HistoryLoadMoreFooterSliver extends ConsumerWidget {
+  const _HistoryLoadMoreFooterSliver();
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ActivitySection(
-      title: l10n.activityCenterTitle,
-      child: AppErrorState(
-        key: const Key('activity-initial-error'),
-        title: l10n.baseActionFailed,
-        message: message,
-        onRetry: () => onRetry(),
-        retryKey: const Key('activity-initial-retry-button'),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final footer = ref.watch(
+      activityCenterProvider.select((v) {
+        final s = v.value;
+        if ((s?.taskRuns.isEmpty ?? true) &&
+            (s?.taskFilterUpdate.hasFailed ?? false)) {
+          return null;
+        }
+        return (
+          isLoading: s?.isLoadingMoreTasks ?? false,
+          errorMessage: s?.taskLoadMoreErrorMessage,
+        );
+      }),
+    );
+    if (footer == null) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+    final spacing = context.appSpacing;
+    final active = footer.isLoading || footer.errorMessage != null;
+    return SliverToBoxAdapter(
+      child: Column(
+        children: [
+          SizedBox(height: spacing.lg),
+          if (active)
+            AppPagedLoadMoreFooter(
+              isLoading: footer.isLoading,
+              errorMessage: footer.errorMessage,
+              onRetry: () =>
+                  ref.read(activityCenterProvider.notifier).loadMoreTasks(),
+            ),
+          SizedBox(height: spacing.xl),
+        ],
       ),
     );
   }
