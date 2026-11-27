@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugin_settings_dialog.dart';
 import 'package:sakuramedia/features/plugins/presentation/pages/shared/plugin_settings_content.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';

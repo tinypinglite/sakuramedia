@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/actors/presentation/widgets/actor_tag_filter_panel.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
+import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';

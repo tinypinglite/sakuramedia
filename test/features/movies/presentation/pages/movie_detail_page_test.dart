@@ -10,7 +10,6 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page_content.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';

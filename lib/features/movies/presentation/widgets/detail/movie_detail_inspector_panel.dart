@@ -1,53 +1,149 @@
-import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
-import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/platform/clipboard_copy.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/clips/widgets/create_clip_dialog.dart';
-import 'package:sakuramedia/features/downloads/data/download_candidate_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_source_link.dart';
 import 'package:sakuramedia/features/downloads/presentation/manual_download_dialog.dart';
 import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
-import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
-import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_review_dto.dart';
+import 'package:sakuramedia/features/movies/data/dto/thumbnails/movie_media_thumbnail_dto.dart';
+import 'package:sakuramedia/features/movies/presentation/actions/movie_plot_image_actions.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_magnet_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_review_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_thumbnail_provider.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_magnet_search_panel.dart';
+import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
+import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
-import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_selectable_text_scroll_configuration.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_selectable_text_scroll_configuration.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_desktop_dialog.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 import 'package:sakuramedia/widgets/domain/media/media_thumbnail_action_support.dart';
 import 'package:sakuramedia/widgets/domain/media/media_thumbnail_tab.dart';
-import 'package:sakuramedia/widgets/domain/downloads/download_candidate_selection_summary.dart';
 
 /// 检查器承载的功能：评论 / 磁力搜索 / 缩略图。
-///
-/// 每个入口只弹**一个功能**的弹窗，面板内不再放页签——入口键已经决定了要看
-/// 什么，再摆一排 tab 等于同一件事问两遍。
 enum MovieDetailInspectorPane { review, magnetSearch, thumbnail }
+
+/// 打开影片详情功能检查器（桌面居中弹窗 / 移动底部抽屉）。
+Future<void> showMovieDetailInspector({
+  required BuildContext context,
+  required String movieNumber,
+  required MovieMediaItemDto? selectedMedia,
+  required MovieDetailInspectorPane pane,
+  required bool mobile,
+  String? movieTitle,
+  String? movieCoverUrl,
+  Future<void> Function(
+    MovieMediaThumbnailDto thumbnail,
+    String imageUrl,
+    String fileName,
+  )?
+  onSearchSimilar,
+  void Function(MovieMediaThumbnailDto thumbnail)? onPlay,
+}) {
+  Widget buildPanel(BuildContext modalContext) {
+    return MovieDetailInspectorPanel(
+      movieNumber: movieNumber,
+      movieTitle: movieTitle,
+      movieCoverUrl: movieCoverUrl,
+      selectedMedia: selectedMedia,
+      pane: pane,
+      thumbnailPreviewPresentation: mobile
+          ? AppAdaptiveModalVariant.drawer
+          : AppAdaptiveModalVariant.dialog,
+      onSearchSelection: (query) {
+        if (mobile) {
+          MobileRoutes.search(query: query).push(context);
+        } else {
+          DesktopRoutes.search(
+            query: query,
+            fallbackPath: DesktopRoutes.movieDetail(
+              movieNumber: movieNumber,
+            ).location,
+          ).push(modalContext);
+        }
+      },
+      onSearchSimilar: (thumbnail, imageUrl, fileName) async {
+        if (!context.mounted) return;
+        if (onSearchSimilar != null) {
+          await onSearchSimilar(thumbnail, imageUrl, fileName);
+          return;
+        }
+        await launchMovieImageSearch(
+          context,
+          movieNumber: movieNumber,
+          imageUrl: imageUrl,
+          fileName: fileName,
+          mobile: mobile,
+        );
+      },
+      onPlay: (thumbnail) {
+        if (!context.mounted) return;
+        if (onPlay != null) {
+          onPlay(thumbnail);
+          return;
+        }
+        unawaited(
+          launchMoviePlayback(
+            context,
+            movieNumber: movieNumber,
+            mediaId: thumbnail.mediaId > 0
+                ? thumbnail.mediaId
+                : (mobile ? selectedMedia?.mediaId : null),
+            positionSeconds: thumbnail.offsetSeconds,
+          ),
+        );
+      },
+    );
+  }
+
+  if (mobile) {
+    return showAppBottomDrawer<void>(
+      context: context,
+      drawerKey: const Key('movie-detail-inspector-bottom-sheet'),
+      maxHeightFactor: 0.7,
+      ignoreTopSafeArea: true,
+      builder: (drawerContext) => AppAdaptiveModalShellScope(
+        isDrawer: true,
+        child: buildPanel(drawerContext),
+      ),
+    );
+  }
+
+  return showAppDialog<void>(
+    context: context,
+    // 挂在 shell navigator 上，搜索页才能 push 到弹窗之上并保留弹窗状态。
+    useRootNavigator: false,
+    builder: (dialogContext) => AppDesktopDialog(
+      dialogKey: const Key('movie-detail-inspector-dialog'),
+      contentKey: const Key('movie-detail-inspector-dialog-content'),
+      width: dialogContext.appComponentTokens.movieDetailDialogWidth,
+      height: dialogContext.appComponentTokens.movieDetailDialogMinHeight,
+      child: buildPanel(dialogContext),
+    ),
+  );
+}
 
 /// 单个功能的弹窗内容：一行标题 + 对应功能内容。
 class MovieDetailInspectorPanel extends ConsumerStatefulWidget {
@@ -65,13 +161,9 @@ class MovieDetailInspectorPanel extends ConsumerStatefulWidget {
   });
 
   final String movieNumber;
-
-  /// 当前影片标题/封面；评论快捷下载时用于预填下载弹窗。
   final String? movieTitle;
   final String? movieCoverUrl;
   final MovieMediaItemDto? selectedMedia;
-
-  /// 本弹窗承载的功能（由入口键决定，弹窗内不可切换）。
   final MovieDetailInspectorPane pane;
   final AppAdaptiveModalVariant thumbnailPreviewPresentation;
   final Future<void> Function(
@@ -81,8 +173,6 @@ class MovieDetailInspectorPanel extends ConsumerStatefulWidget {
   )?
   onSearchSimilar;
   final void Function(MovieMediaThumbnailDto thumbnail)? onPlay;
-
-  /// 评论内容选中非空文本后点「搜索番号」时回调；null 时不注册该菜单项。
   final ValueChanged<String>? onSearchSelection;
 
   @override
@@ -109,7 +199,6 @@ class _MovieDetailInspectorPanelState
         case MovieDetailInspectorPane.review:
           unawaited(_reviewController.loadInitial());
         case MovieDetailInspectorPane.magnetSearch:
-          // 磁力搜索等用户点「搜索资源」，不预加载。
           break;
         case MovieDetailInspectorPane.thumbnail:
           unawaited(_thumbnailController.loadIfNeeded());
@@ -119,17 +208,13 @@ class _MovieDetailInspectorPanelState
 
   Future<void> _showThumbnailActions(int index, Offset globalPosition) async {
     final thumbnails = _thumbnailState.thumbnails;
-    if (index < 0 || index >= thumbnails.length) {
-      return;
-    }
+    if (index < 0 || index >= thumbnails.length) return;
     final thumbnail = thumbnails[index];
     final point = await findMediaPointForThumbnail(
       ref: ref,
       thumbnail: thumbnail,
     );
-    if (!mounted) {
-      return;
-    }
+    if (!mounted) return;
     final action = await showAppActionMenu<AppImageActionType>(
       context: context,
       globalPosition: globalPosition,
@@ -144,18 +229,14 @@ class _MovieDetailInspectorPanelState
         ),
       ),
     );
-    if (!mounted || action == null) {
-      return;
-    }
+    if (!mounted || action == null) return;
     await _handleThumbnailAction(thumbnail, action, point);
   }
 
   Future<void> _handleCreateClip() async {
     final start = _thumbnailState.clipStartThumbnail;
     final end = _thumbnailState.clipEndThumbnail;
-    if (start == null || end == null || start.mediaId <= 0) {
-      return;
-    }
+    if (start == null || end == null || start.mediaId <= 0) return;
     final created = await showCreateClipDialog(
       context,
       mediaId: start.mediaId,
@@ -165,14 +246,11 @@ class _MovieDetailInspectorPanelState
       startSeconds: start.offsetSeconds,
       endSeconds: end.offsetSeconds,
     );
-    if (!mounted || created == null) {
-      return;
-    }
+    if (!mounted || created == null) return;
     showToast(
       AppLocalizations.of(context).movieWidgetClipCreated,
       tone: AppToastTone.success,
     );
-    // 退出圈选模式并清空已选点。
     _thumbnailController.toggleClipSelectionMode();
   }
 
@@ -180,11 +258,11 @@ class _MovieDetailInspectorPanelState
     MovieMediaThumbnailDto thumbnail,
     AppImageActionType action,
     MediaPointDto? point,
-  ) async {
+  ) {
     final fileName =
         'movie_thumbnail_${widget.movieNumber}_${thumbnail.thumbnailId}.webp';
     final imageUrl = thumbnail.image.origin;
-    await handleMediaThumbnailAction(
+    return handleMediaThumbnailAction(
       context: context,
       ref: ref,
       thumbnail: thumbnail,
@@ -208,21 +286,22 @@ class _MovieDetailInspectorPanelState
     );
   }
 
-  String _title(AppLocalizations l10n) => switch (widget.pane) {
-    MovieDetailInspectorPane.review => l10n.movieWidgetReview,
-    MovieDetailInspectorPane.magnetSearch => l10n.movieWidgetMagnetSearch,
-    MovieDetailInspectorPane.thumbnail => l10n.movieWidgetThumbnail,
-  };
-
-  Widget _buildContent() {
-    return switch (widget.pane) {
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final title = switch (widget.pane) {
+      MovieDetailInspectorPane.review => l10n.movieWidgetReview,
+      MovieDetailInspectorPane.magnetSearch => l10n.movieWidgetMagnetSearch,
+      MovieDetailInspectorPane.thumbnail => l10n.movieWidgetThumbnail,
+    };
+    final content = switch (widget.pane) {
       MovieDetailInspectorPane.review => _MovieDetailReviewTab(
         movieNumber: widget.movieNumber,
         movieTitle: widget.movieTitle,
         movieCoverUrl: widget.movieCoverUrl,
         onSearchSelection: widget.onSearchSelection,
       ),
-      MovieDetailInspectorPane.magnetSearch => _MovieMagnetSearchContent(
+      MovieDetailInspectorPane.magnetSearch => MovieMagnetSearchPanel(
         movieNumber: widget.movieNumber,
       ),
       MovieDetailInspectorPane.thumbnail => MediaThumbnailTab(
@@ -232,27 +311,22 @@ class _MovieDetailInspectorPanelState
         onCreateClip: _handleCreateClip,
       ),
     };
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return Column(
       key: const Key('movie-detail-inspector-panel'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 标题右侧给关闭按钮留位（移动端抽屉没有关闭按钮，留白无害）。
         Padding(
           padding: EdgeInsetsDirectional.only(
             end: context.appComponentTokens.buttonHeightMd,
           ),
           child: Text(
-            _title(AppLocalizations.of(context)),
+            title,
             key: const Key('movie-detail-inspector-title'),
             style: context.appText.subtitle,
           ),
         ),
         SizedBox(height: context.appSpacing.md),
-        Expanded(child: _buildContent()),
+        Expanded(child: content),
       ],
     );
   }
@@ -277,18 +351,12 @@ class _MovieDetailReviewTab extends ConsumerStatefulWidget {
 }
 
 class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
+  final ScrollController _scrollController = ScrollController();
+
   MovieDetailReview get _controller =>
       ref.read(movieDetailReviewProvider(widget.movieNumber).notifier);
   MovieDetailReviewState get _state =>
       ref.read(movieDetailReviewProvider(widget.movieNumber));
-
-  late final ScrollController _scrollController;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController = ScrollController();
-  }
 
   @override
   void dispose() {
@@ -297,13 +365,8 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
   }
 
   void _handleSortChange(MovieReviewSort sort) {
-    if (_state.sort == sort) {
-      return;
-    }
-    // 评论列表自身的局部排序，不是吸顶/固定栏场景；回到评论起点即可。
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(0);
-    }
+    if (_state.sort == sort) return;
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
     unawaited(_controller.setSort(sort));
   }
 
@@ -380,11 +443,9 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
     if (state.filterUpdate.hasFailed && state.items.isEmpty) {
       return const SizedBox.shrink();
     }
-
     if (state.shouldShowInitialSkeleton) {
       return const _MovieDetailReviewLoadingList();
     }
-
     if (state.initialErrorMessage != null && state.items.isEmpty) {
       return AppErrorState(
         title: AppLocalizations.of(context).baseActionFailed,
@@ -394,7 +455,6 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
         variant: AppStatePanelVariant.section,
       );
     }
-
     if (state.items.isEmpty) {
       return Center(
         child: AppEmptyState.section(
@@ -403,39 +463,56 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
       );
     }
 
-    final list = AppSelectableTextScrollConfiguration(
-      child: AppPagedLoadMoreScope(
-        canLoadMore: () => _state.canAutoLoadMore,
-        onLoadMore: _controller.loadMore,
-        child: ListView.separated(
-          controller: _scrollController,
-          key: const Key('movie-detail-review-list'),
-          itemCount: state.items.length + 1,
-          separatorBuilder: (context, index) =>
-              SizedBox(height: context.appSpacing.sm),
-          itemBuilder: (context, index) {
-            if (index < state.items.length) {
-              return _MovieDetailReviewCard(
-                review: state.items[index],
-                onAddDownload: _addDownloadFromReview,
-                onSearchSelection: widget.onSearchSelection,
-              );
-            }
-            return _MovieDetailReviewFooter(
-              state: state,
-              onRetryLoadMore: _controller.loadMore,
-            );
-          },
+    return AppBottomDrawerScrollRegion(
+      controller: _scrollController,
+      enabled: AppAdaptiveModalShellScope.maybeIsDrawer(context),
+      builder: (context, controller) => AppSelectableTextScrollConfiguration(
+        child: AppPagedLoadMoreScope(
+          canLoadMore: () => _state.canAutoLoadMore,
+          onLoadMore: _controller.loadMore,
+          child: ListView.separated(
+            controller: controller,
+            key: const Key('movie-detail-review-list'),
+            itemCount: state.items.length + 1,
+            separatorBuilder: (context, index) =>
+                SizedBox(height: context.appSpacing.sm),
+            itemBuilder: (context, index) {
+              if (index < state.items.length) {
+                return _MovieDetailReviewCard(
+                  review: state.items[index],
+                  onAddDownload: _addDownloadFromReview,
+                  onSearchSelection: widget.onSearchSelection,
+                );
+              }
+              return _buildFooter(context, state);
+            },
+          ),
         ),
       ),
     );
-    if (!AppAdaptiveModalShellScope.maybeIsDrawer(context)) {
-      return list;
+  }
+
+  Widget _buildFooter(BuildContext context, MovieDetailReviewState state) {
+    if (state.isLoadingMore) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: context.appSpacing.sm),
+        child: const Center(
+          child: AppInlineSpinner(
+            key: Key('movie-detail-review-load-more-progress'),
+          ),
+        ),
+      );
     }
-    return AppBottomDrawerScrollRegion(
-      controller: _scrollController,
-      builder: (context, controller) => list,
-    );
+    if (state.loadMoreErrorMessage != null) {
+      return AppErrorState.inline(
+        key: const Key('movie-detail-review-load-more-error'),
+        message: state.loadMoreErrorMessage!,
+        retryLabel: AppLocalizations.of(context).movieWidgetRetryLoadMore,
+        retryKey: const Key('movie-detail-review-load-more-retry-button'),
+        onRetry: _controller.loadMore,
+      );
+    }
+    return const SizedBox.shrink();
   }
 }
 
@@ -447,15 +524,12 @@ class _MovieDetailReviewCard extends StatelessWidget {
   });
 
   final MovieReviewDto review;
-
-  /// 为 null 时不展示快捷下载入口（加载骨架等只读场景）。
   final ValueChanged<DownloadSourceLink>? onAddDownload;
-
-  /// 为 null 时不注册「搜索番号」选择菜单项。
   final ValueChanged<String>? onSearchSelection;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final reviewDate = review.createdAt == null
         ? '--/--/--'
         : formatAppDate(review.createdAt!);
@@ -479,44 +553,29 @@ class _MovieDetailReviewCard extends StatelessWidget {
             children: [
               Text(
                 review.username.trim().isEmpty
-                    ? AppLocalizations.of(context).movieWidgetAnonymousUser
+                    ? l10n.movieWidgetAnonymousUser
                     : review.username,
                 style: context.appText.bodySoft,
               ),
               Text(reviewDate, style: context.appText.caption),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.star_rounded,
-                    size: context.appComponentTokens.iconSizeXs,
-                    color: context.appColors.movieDetailScoreIcon,
-                  ),
-                  SizedBox(width: context.appSpacing.xs),
-                  Text('${review.score}', style: context.appText.captionMuted),
-                ],
+              _iconStat(
+                context,
+                Icons.star_rounded,
+                context.appColors.movieDetailScoreIcon,
+                '${review.score}',
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.thumb_up_alt_rounded,
-                    size: context.appComponentTokens.iconSizeXs,
-                    color: context.appColors.movieCardPlayableBadgeBackground,
-                  ),
-                  SizedBox(width: context.appSpacing.xs),
-                  Text(
-                    formatAppCount(review.likeCount),
-                    style: context.appText.captionMuted,
-                  ),
-                ],
+              _iconStat(
+                context,
+                Icons.thumb_up_alt_rounded,
+                context.appColors.movieCardPlayableBadgeBackground,
+                formatAppCount(review.likeCount),
               ),
             ],
           ),
           SizedBox(height: context.appSpacing.xs),
           SelectableText(
             review.content.trim().isEmpty
-                ? AppLocalizations.of(context).movieWidgetNoReviewContent
+                ? l10n.movieWidgetNoReviewContent
                 : review.content,
             key: const Key('movie-detail-review-content'),
             style: context.appText.bodySoft,
@@ -536,7 +595,6 @@ class _MovieDetailReviewCard extends StatelessWidget {
                       context,
                     ).movieWidgetSearchMovieNumber,
                     onPressed: () {
-                      // 工具栏挂在 Overlay 上，不先收起会浮在目标路由上方。
                       editableTextState.hideToolbar();
                       onSearchSelection!(selectedText);
                     },
@@ -558,14 +616,11 @@ class _MovieDetailReviewCard extends StatelessWidget {
                 for (var linkIndex = 0; linkIndex < links.length; linkIndex++)
                   AppTextButton(
                     key: Key(
-                      'movie-detail-review-add-download-'
-                      '${review.id}-$linkIndex',
+                      'movie-detail-review-add-download-${review.id}-$linkIndex',
                     ),
                     label: links.length == 1
-                        ? AppLocalizations.of(context).movieWidgetAddDownload
-                        : AppLocalizations.of(
-                            context,
-                          ).movieWidgetAddDownloadIndexed(linkIndex + 1),
+                        ? l10n.movieWidgetAddDownload
+                        : l10n.movieWidgetAddDownloadIndexed(linkIndex + 1),
                     icon: const Icon(Icons.download_rounded),
                     size: AppTextButtonSize.xSmall,
                     emphasis: AppTextButtonEmphasis.accent,
@@ -578,41 +633,21 @@ class _MovieDetailReviewCard extends StatelessWidget {
       ),
     );
   }
-}
 
-class _MovieDetailReviewFooter extends StatelessWidget {
-  const _MovieDetailReviewFooter({
-    required this.state,
-    required this.onRetryLoadMore,
-  });
-
-  final MovieDetailReviewState state;
-  final VoidCallback onRetryLoadMore;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.isLoadingMore) {
-      return Padding(
-        padding: EdgeInsets.symmetric(vertical: context.appSpacing.sm),
-        child: const Center(
-          child: AppInlineSpinner(
-            key: Key('movie-detail-review-load-more-progress'),
-          ),
-        ),
-      );
-    }
-
-    if (state.loadMoreErrorMessage != null) {
-      return AppErrorState.inline(
-        key: const Key('movie-detail-review-load-more-error'),
-        message: state.loadMoreErrorMessage!,
-        retryLabel: AppLocalizations.of(context).movieWidgetRetryLoadMore,
-        retryKey: const Key('movie-detail-review-load-more-retry-button'),
-        onRetry: onRetryLoadMore,
-      );
-    }
-
-    return const SizedBox.shrink();
+  Widget _iconStat(
+    BuildContext context,
+    IconData icon,
+    Color color,
+    String text,
+  ) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: context.appComponentTokens.iconSizeXs, color: color),
+        SizedBox(width: context.appSpacing.xs),
+        Text(text, style: context.appText.captionMuted),
+      ],
+    );
   }
 }
 
@@ -626,10 +661,7 @@ class _MovieDetailReviewLoadingList extends StatelessWidget {
 
   int _resolveSkeletonCount(BuildContext context, BoxConstraints constraints) {
     final availableHeight = constraints.maxHeight;
-    if (!availableHeight.isFinite) {
-      return _minimumSkeletonCount;
-    }
-
+    if (!availableHeight.isFinite) return _minimumSkeletonCount;
     final spacing = context.appSpacing;
     final itemHeight =
         (spacing.md * 2) +
@@ -648,7 +680,6 @@ class _MovieDetailReviewLoadingList extends StatelessWidget {
       builder: (context, constraints) {
         final itemCount = _resolveSkeletonCount(context, constraints);
         final placeholders = movieReviewPlaceholders(count: itemCount);
-        // loading 用占位评论渲染真实卡片，由 [AppSkeletonizer] 灰化。
         return AppSkeletonizer(
           enabled: true,
           child: ListView.separated(
@@ -663,476 +694,5 @@ class _MovieDetailReviewLoadingList extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-/// 可嵌入影片详情功能弹窗或独立弹窗的影片磁力搜索内容。
-class _MovieMagnetSearchContent extends ConsumerWidget {
-  static const double _sortToolbarBreakpoint = 320;
-
-  const _MovieMagnetSearchContent({required this.movieNumber});
-
-  final String movieNumber;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(movieDetailMagnetProvider(movieNumber));
-    final controller = ref.read(
-      movieDetailMagnetProvider(movieNumber).notifier,
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompactToolbar = constraints.maxWidth < _sortToolbarBreakpoint;
-        return Padding(
-          padding: EdgeInsets.only(
-            top: context.appSpacing.md,
-            bottom: context.appSpacing.lg,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isCompactToolbar)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: _buildSortActions(
-                        context,
-                        state,
-                        controller,
-                        compact: true,
-                      ),
-                    ),
-                    SizedBox(height: context.appSpacing.sm),
-                    _buildSearchAction(
-                      context,
-                      state,
-                      controller,
-                      alignment: Alignment.centerRight,
-                    ),
-                  ],
-                )
-              else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildSortActions(context, state, controller),
-                    SizedBox(width: context.appSpacing.md),
-                    Expanded(
-                      child: _buildSearchAction(
-                        context,
-                        state,
-                        controller,
-                        alignment: Alignment.centerRight,
-                      ),
-                    ),
-                  ],
-                ),
-              SizedBox(height: context.appSpacing.md),
-              Expanded(child: _buildContent(context, state, controller)),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSearchAction(
-    BuildContext context,
-    MovieDetailMagnetState state,
-    MovieDetailMagnet controller, {
-    Alignment alignment = Alignment.centerLeft,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    return Align(
-      alignment: alignment,
-      child: AppButton(
-        size: AppButtonSize.xSmall,
-        key: const Key('movie-detail-magnet-search-button'),
-        label: state.isLoading
-            ? l10n.widgetMovieMagnetSearching
-            : l10n.widgetMovieMagnetSearchResources,
-        isLoading: state.isLoading,
-        variant: AppButtonVariant.primary,
-        onPressed: state.isLoading ? null : controller.search,
-      ),
-    );
-  }
-
-  Widget _buildSortActions(
-    BuildContext context,
-    MovieDetailMagnetState state,
-    MovieDetailMagnet controller, {
-    bool compact = false,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final nextDirectionLabel =
-        state.selectedSortDirection == MovieDetailMagnetSortDirection.desc
-        ? l10n.widgetMovieMagnetSortDescHint
-        : l10n.widgetMovieMagnetSortAscHint;
-    final selectWidth = compact
-        ? context.appLayoutTokens.filterFieldWidthSm - context.appSpacing.xl
-        : context.appLayoutTokens.filterFieldWidthSm;
-
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: selectWidth,
-          child: AppSelectField<MovieDetailMagnetSortField>(
-            key: const Key('movie-detail-magnet-sort-field'),
-            value: state.selectedSortField,
-            size: AppSelectFieldSize.mini,
-            textStyle: context.appText.micro,
-            items: MovieDetailMagnetSortField.values
-                .map(
-                  (value) => DropdownMenuItem<MovieDetailMagnetSortField>(
-                    value: value,
-                    child: Text(value.labelWith(l10n)),
-                  ),
-                )
-                .toList(growable: false),
-            onChanged: (value) {
-              if (value == null) {
-                return;
-              }
-              controller.setSortField(value);
-            },
-          ),
-        ),
-        if (state.selectedSortField.supportsDirection) ...[
-          SizedBox(width: context.appSpacing.sm),
-          AppIconButton(
-            key: const Key('movie-detail-magnet-sort-direction'),
-            tooltip: nextDirectionLabel,
-            semanticLabel: nextDirectionLabel,
-            isSelected: true,
-            size: AppIconButtonSize.mini,
-            icon: state.selectedSortDirection.isAscending
-                ? const Icon(Icons.arrow_upward_rounded)
-                : const Icon(Icons.arrow_downward_rounded),
-            onPressed: controller.toggleSortDirection,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildContent(
-    BuildContext context,
-    MovieDetailMagnetState state,
-    MovieDetailMagnet controller,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    final items = state.sortedItems;
-
-    if (state.isLoading && items.isEmpty) {
-      return const Center(
-        child: AppInlineSpinner(
-          key: Key('movie-detail-magnet-loading-indicator'),
-        ),
-      );
-    }
-
-    if (state.errorMessage != null) {
-      return AppErrorState(
-        key: const Key('movie-detail-magnet-error'),
-        title: l10n.baseActionFailed,
-        message: state.errorMessage!,
-        retryKey: const Key('movie-detail-magnet-retry-button'),
-        onRetry: controller.search,
-        variant: AppStatePanelVariant.section,
-      );
-    }
-
-    if (!state.hasSearched) {
-      return Center(
-        child: AppEmptyState(message: l10n.widgetMovieMagnetEmptyHint),
-      );
-    }
-
-    if (items.isEmpty) {
-      return Center(child: AppEmptyState(message: l10n.widgetMovieMagnetEmpty));
-    }
-
-    Widget buildCandidateList(ScrollController? scrollController) {
-      return AppSelectableTextScrollConfiguration(
-        child: ListView.separated(
-          controller: scrollController,
-          itemCount: items.length,
-          separatorBuilder: (context, index) =>
-              SizedBox(height: context.appSpacing.md),
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return _MovieMagnetCandidateCard(
-              key: Key('movie-detail-magnet-candidate-$index'),
-              candidate: item,
-              isSubmitting: state.submittingCandidateKey == item.submitKey,
-              copyButtonKey: Key('movie-detail-magnet-copy-$index'),
-              submitButtonKey: Key('movie-detail-magnet-submit-$index'),
-              onSubmit: item.hasDownloadSource
-                  ? (clientId) async {
-                      try {
-                        final response = await controller.submitCandidate(
-                          item,
-                          clientId: clientId,
-                        );
-                        if (!context.mounted) {
-                          return;
-                        }
-                        var selectedClientName = item.resolvedClientName;
-                        for (final client in item.selectableDownloadClients) {
-                          if (client.id == clientId) {
-                            selectedClientName = client.name;
-                            break;
-                          }
-                        }
-                        showToast(
-                          response.created
-                              ? l10n.widgetMovieMagnetSubmittedTo(
-                                  selectedClientName,
-                                )
-                              : l10n.widgetMovieMagnetDownloadExists,
-                          tone: response.created
-                              ? AppToastTone.success
-                              : AppToastTone.info,
-                        );
-                      } catch (error) {
-                        if (!context.mounted) {
-                          return;
-                        }
-                        showToast(
-                          apiErrorMessage(
-                            error,
-                            fallback: l10n.widgetMovieMagnetSubmitFailed,
-                            l10n: l10n,
-                          ),
-                          tone: AppToastTone.error,
-                        );
-                      }
-                    }
-                  : null,
-            );
-          },
-        ),
-      );
-    }
-
-    if (!AppAdaptiveModalShellScope.maybeIsDrawer(context)) {
-      return buildCandidateList(null);
-    }
-    return AppBottomDrawerScrollRegion(
-      builder: (context, controller) => buildCandidateList(controller),
-    );
-  }
-}
-
-class _MovieMagnetCandidateCard extends StatefulWidget {
-  const _MovieMagnetCandidateCard({
-    super.key,
-    required this.candidate,
-    required this.isSubmitting,
-    required this.copyButtonKey,
-    required this.submitButtonKey,
-    required this.onSubmit,
-  });
-
-  final DownloadCandidateDto candidate;
-  final bool isSubmitting;
-  final Key copyButtonKey;
-  final Key submitButtonKey;
-  final ValueChanged<int>? onSubmit;
-
-  @override
-  State<_MovieMagnetCandidateCard> createState() =>
-      _MovieMagnetCandidateCardState();
-}
-
-class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
-  late int _selectedClientId;
-
-  DownloadCandidateDto get candidate => widget.candidate;
-
-  int get _defaultClientId {
-    final clients = candidate.selectableDownloadClients;
-    return clients.any((client) => client.id == candidate.resolvedClientId)
-        ? candidate.resolvedClientId
-        : clients.first.id;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedClientId = _defaultClientId;
-  }
-
-  @override
-  void didUpdateWidget(covariant _MovieMagnetCandidateCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.candidate.submitKey != candidate.submitKey ||
-        !candidate.selectableDownloadClients.any(
-          (client) => client.id == _selectedClientId,
-        )) {
-      _selectedClientId = _defaultClientId;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final sourceUri = candidate.sourceUri.trim();
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(context.appSpacing.lg),
-      decoration: BoxDecoration(
-        color: context.appColors.surfaceCard,
-        borderRadius: context.appRadius.lgBorder,
-        border: Border.all(color: context.appColors.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(candidate.title, style: context.appText.bodySoft),
-          SizedBox(height: context.appSpacing.sm),
-          Wrap(
-            spacing: context.appSpacing.md,
-            runSpacing: context.appSpacing.xs,
-            children: [
-              _MagnetMetaText(
-                label: l10n.widgetMovieMagnetIndexerLabel,
-                value: candidate.indexerName,
-              ),
-              _MagnetMetaText(
-                label: l10n.widgetMovieMagnetTypeLabel,
-                value: candidate.indexerKind.toUpperCase(),
-              ),
-              _MagnetMetaText(
-                label: l10n.widgetMovieMagnetSeedersLabel,
-                value: '${candidate.seeders}',
-              ),
-              _MagnetMetaText(
-                label: l10n.widgetMovieMagnetSizeLabel,
-                value: formatFileSize(candidate.sizeBytes),
-              ),
-            ],
-          ),
-          if (candidate.selectionEvaluation != null) ...[
-            SizedBox(height: context.appSpacing.sm),
-            DownloadCandidateSelectionSummary(
-              evaluation: candidate.selectionEvaluation!,
-            ),
-          ],
-          if (sourceUri.isNotEmpty) ...[
-            SizedBox(height: context.appSpacing.md),
-            Container(
-              key: const Key('movie-detail-magnet-link'),
-              width: double.infinity,
-              padding: EdgeInsets.all(context.appSpacing.sm),
-              decoration: BoxDecoration(
-                color: context.appColors.surfaceMuted,
-                borderRadius: context.appRadius.mdBorder,
-                border: Border.all(color: context.appColors.borderSubtle),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          l10n.widgetMovieMagnetSourceUriLabel,
-                          style: context.appText.captionMid,
-                        ),
-                      ),
-                      AppButton(
-                        key: widget.copyButtonKey,
-                        size: AppButtonSize.xxSmall,
-                        label: l10n.commonCopy,
-                        icon: const Icon(Icons.copy_rounded),
-                        variant: AppButtonVariant.secondary,
-                        onPressed: () async {
-                          final copied = await copyTextToClipboard(sourceUri);
-                          if (context.mounted) {
-                            showToast(
-                              copied
-                                  ? l10n.widgetMovieMagnetUriCopied
-                                  : l10n.widgetMovieMagnetCopyFailed,
-                              tone: copied
-                                  ? AppToastTone.success
-                                  : AppToastTone.error,
-                            );
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: context.appSpacing.xs),
-                  SelectableText(
-                    sourceUri,
-                    key: const Key('movie-detail-magnet-link-text'),
-                    maxLines: 3,
-                    style: context.appText.microSoft,
-                  ),
-                ],
-              ),
-            ),
-          ],
-          SizedBox(height: context.appSpacing.md),
-          Row(
-            children: [
-              Expanded(
-                child: AppSelectField<int>(
-                  key: Key('movie-detail-magnet-client-${candidate.submitKey}'),
-                  value: _selectedClientId,
-                  size: AppSelectFieldSize.compact,
-                  items: candidate.selectableDownloadClients
-                      .map(
-                        (client) => DropdownMenuItem<int>(
-                          value: client.id,
-                          child: Text(client.name),
-                        ),
-                      )
-                      .toList(growable: false),
-                  onChanged: widget.isSubmitting
-                      ? null
-                      : (value) {
-                          if (value != null) {
-                            setState(() => _selectedClientId = value);
-                          }
-                        },
-                ),
-              ),
-              SizedBox(width: context.appSpacing.md),
-              AppButton(
-                key: widget.submitButtonKey,
-                size: AppButtonSize.xSmall,
-                label: candidate.hasDownloadSource
-                    ? l10n.widgetMovieMagnetSubmitDownload
-                    : l10n.widgetMovieMagnetUriMissing,
-                variant: AppButtonVariant.primary,
-                isLoading: widget.isSubmitting,
-                onPressed: widget.onSubmit == null
-                    ? null
-                    : () => widget.onSubmit!(_selectedClientId),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MagnetMetaText extends StatelessWidget {
-  const _MagnetMetaText({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text('$label: $value', style: context.appText.caption);
   }
 }

@@ -1,11 +1,36 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_collection_type_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_collection_type_change.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_subscription_change.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/broadcast_event_notifier.dart';
 
-export 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_collection_type_change.dart';
-export 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_subscription_change.dart';
+/// 一次跨页合集类型变更事件的载荷。
+@immutable
+class MovieCollectionTypeChange {
+  const MovieCollectionTypeChange({
+    required this.movieNumber,
+    required this.targetType,
+  });
+
+  final String movieNumber;
+  final MovieCollectionType targetType;
+}
+
+/// 一次跨页订阅变更事件的载荷。
+@immutable
+class MovieSubscriptionChange {
+  const MovieSubscriptionChange({
+    required this.movieNumber,
+    required this.isSubscribed,
+    this.fromBatch = false,
+  });
+
+  final String movieNumber;
+  final bool isSubscribed;
+
+  /// 是否来自显式批量操作（多选批量 / 强制取消流程）。状态筛选视图据此决定
+  /// 是否即时移出已翻转的行；单条心形切换一律保留行、就地翻态。
+  final bool fromBatch;
+}
 
 /// 跨页影片订阅变更广播：单条 / 批量均统一为列表广播一次，消费方就地补丁。
 final movieSubscriptionEventsProvider =

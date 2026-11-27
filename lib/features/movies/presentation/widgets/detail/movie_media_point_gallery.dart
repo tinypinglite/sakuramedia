@@ -4,7 +4,7 @@ import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dar
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_clickable.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_empty_panel.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_strip.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_plot_thumbnail.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 

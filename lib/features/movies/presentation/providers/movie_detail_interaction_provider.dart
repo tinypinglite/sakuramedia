@@ -1,27 +1,72 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
-import 'package:sakuramedia/core/media/image_save_service.dart';
-import 'package:sakuramedia/core/network/api_exception.dart';
-import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/media/image_save_service.dart';
+import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_collection_type_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_detail_action_menu.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_action_result.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_view_model.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_provider.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_detail_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
 
 const Object _kSentinel = Object();
+
+enum MovieDetailActionResultStatus { success, warning, error, ignored }
+
+@immutable
+class MovieDetailActionResult {
+  const MovieDetailActionResult({required this.status, this.message});
+
+  const MovieDetailActionResult.success([this.message])
+    : status = MovieDetailActionResultStatus.success;
+
+  const MovieDetailActionResult.warning(this.message)
+    : status = MovieDetailActionResultStatus.warning;
+
+  const MovieDetailActionResult.error(this.message)
+    : status = MovieDetailActionResultStatus.error;
+
+  const MovieDetailActionResult.ignored()
+    : status = MovieDetailActionResultStatus.ignored,
+      message = null;
+
+  final MovieDetailActionResultStatus status;
+  final String? message;
+
+  bool get succeeded => status == MovieDetailActionResultStatus.success;
+}
+
+@immutable
+class MovieDetailDerived {
+  const MovieDetailDerived({
+    required this.mediaItems,
+    required this.isSubscribed,
+    required this.isBlacklisted,
+    required this.isCollection,
+    required this.isWatched,
+    required this.isActionControlsLocked,
+    required this.selectedMedia,
+  });
+
+  final List<MovieMediaItemDto> mediaItems;
+  final bool isSubscribed;
+  final bool isBlacklisted;
+  final bool isCollection;
+
+  /// 任一媒体已看完即视为影片已看；标记动作按它切换“已看/未看”。
+  final bool isWatched;
+  final bool isActionControlsLocked;
+  final MovieMediaItemDto? selectedMedia;
+}
 
 @immutable
 class MovieDetailInteractionState {
@@ -32,7 +77,6 @@ class MovieDetailInteractionState {
     this.isBlacklistedOverride,
     this.isCollectionOverride,
     this.isSubscriptionUpdating = false,
-    this.isCollectionUpdating = false,
     this.isLaunchingPlayback = false,
     this.deletingMediaId,
     this.activeMovieAction,
@@ -44,15 +88,12 @@ class MovieDetailInteractionState {
   final bool? isBlacklistedOverride;
   final bool? isCollectionOverride;
   final bool isSubscriptionUpdating;
-  final bool isCollectionUpdating;
   final bool isLaunchingPlayback;
   final int? deletingMediaId;
   final MovieDetailActionType? activeMovieAction;
 
   bool get isActionLocked =>
-      isSubscriptionUpdating ||
-      isCollectionUpdating ||
-      activeMovieAction != null;
+      isSubscriptionUpdating || activeMovieAction != null;
 
   MovieDetailInteractionState copyWith({
     Map<int, List<MovieMediaPointDto>>? pointOverrides,
@@ -61,7 +102,6 @@ class MovieDetailInteractionState {
     Object? isBlacklistedOverride = _kSentinel,
     Object? isCollectionOverride = _kSentinel,
     bool? isSubscriptionUpdating,
-    bool? isCollectionUpdating,
     bool? isLaunchingPlayback,
     Object? deletingMediaId = _kSentinel,
     Object? activeMovieAction = _kSentinel,
@@ -82,7 +122,6 @@ class MovieDetailInteractionState {
           : isCollectionOverride as bool?,
       isSubscriptionUpdating:
           isSubscriptionUpdating ?? this.isSubscriptionUpdating,
-      isCollectionUpdating: isCollectionUpdating ?? this.isCollectionUpdating,
       isLaunchingPlayback: isLaunchingPlayback ?? this.isLaunchingPlayback,
       deletingMediaId: identical(deletingMediaId, _kSentinel)
           ? this.deletingMediaId
@@ -100,10 +139,9 @@ class MovieDetailInteractionState {
     return movie.mediaItems
         .map((item) {
           final pointsOverride = pointOverrides[item.mediaId];
-          if (pointsOverride == null) {
-            return item;
-          }
-          return item.copyWith(points: pointsOverride);
+          return pointsOverride == null
+              ? item
+              : item.copyWith(points: pointsOverride);
         })
         .toList(growable: false);
   }
@@ -114,7 +152,7 @@ class MovieDetailInteractionState {
         mediaItems
             .where((item) => item.mediaId == selectedMediaId)
             .firstOrNull ??
-        (mediaItems.isNotEmpty ? mediaItems.first : null);
+        mediaItems.firstOrNull;
     return MovieDetailDerived(
       mediaItems: mediaItems,
       isSubscribed: isSubscribedOverride ?? movie.isSubscribed,
@@ -137,27 +175,42 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
 
   final String movieNumber;
 
-  bool _disposed = false;
-  late String _movieNumber;
-
   @override
-  MovieDetailInteractionState build() {
-    _movieNumber = movieNumber;
-    ref.onDispose(() => _disposed = true);
-    return const MovieDetailInteractionState();
-  }
+  MovieDetailInteractionState build() => const MovieDetailInteractionState();
 
   AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
+
+  Future<MovieDetailActionResult> _runLockedAction(
+    MovieDetailActionType action, {
+    required String fallbackError,
+    required Future<MovieDetailActionResult> Function() work,
+  }) async {
+    if (state.isActionLocked) {
+      return const MovieDetailActionResult.ignored();
+    }
+    state = state.copyWith(activeMovieAction: action);
+    try {
+      return await work();
+    } catch (error) {
+      return MovieDetailActionResult.error(
+        ref.apiErrorMessage(error, fallback: fallbackError),
+      );
+    } finally {
+      if (ref.mounted) {
+        state = state.copyWith(activeMovieAction: null);
+      }
+    }
+  }
 
   Future<MovieDetailActionResult> reloadPlaylistMembership() async {
     try {
       final movie = await ref
           .read(moviesApiProvider)
-          .getMovieDetail(movieNumber: _movieNumber);
-      if (_disposed) {
+          .getMovieDetail(movieNumber: movieNumber);
+      if (!ref.mounted) {
         return const MovieDetailActionResult.ignored();
       }
-      ref.read(movieDetailProvider(_movieNumber).notifier).applyMovie(movie);
+      ref.read(movieDetailProvider(movieNumber).notifier).applyMovie(movie);
       return const MovieDetailActionResult.success();
     } catch (error) {
       return MovieDetailActionResult.error(
@@ -173,58 +226,47 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
     try {
       final status = await ref
           .read(moviesApiProvider)
-          .getMovieCollectionStatus(movieNumber: _movieNumber);
-      if (_disposed) return;
+          .getMovieCollectionStatus(movieNumber: movieNumber);
+      if (!ref.mounted) return;
       state = state.copyWith(isCollectionOverride: status.isCollection);
     } catch (_) {
-      // Fall back to the detail payload value.
+      // 集合状态接口异常时回退到详情响应自带的 isCollection 字段。
     }
   }
 
   Future<MovieDetailActionResult> toggleCollection({
     required bool isCollection,
-  }) async {
-    if (state.isCollectionUpdating) {
-      return const MovieDetailActionResult.ignored();
-    }
-    state = state.copyWith(isCollectionUpdating: true);
+  }) {
     final targetType = isCollection
         ? MovieCollectionType.single
         : MovieCollectionType.collection;
-    try {
-      final result = await ref
-          .read(moviesApiProvider)
-          .updateMovieCollectionType(
-            movieNumbers: <String>[_movieNumber],
-            collectionType: targetType,
+    return _runLockedAction(
+      MovieDetailActionType.toggleCollectionType,
+      fallbackError: _l10n.moviePageCollectionUpdateFailed,
+      work: () async {
+        final result = await ref
+            .read(moviesApiProvider)
+            .updateMovieCollectionType(
+              movieNumbers: <String>[movieNumber],
+              collectionType: targetType,
+            );
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+        if (result.updatedCount <= 0) {
+          return MovieDetailActionResult.warning(
+            _l10n.moviePageCollectionNotMatched,
           );
-      if (_disposed) return const MovieDetailActionResult.ignored();
-      if (result.updatedCount <= 0) {
-        return MovieDetailActionResult.warning(
-          _l10n.moviePageCollectionNotMatched,
+        }
+        state = state.copyWith(isCollectionOverride: !isCollection);
+        ref
+            .read(movieCollectionTypeEventsProvider.notifier)
+            .reportChange(movieNumber: movieNumber, targetType: targetType);
+        return MovieDetailActionResult.success(
+          targetType == MovieCollectionType.collection
+              ? _l10n.moviePageMarkedAsCollection
+              : _l10n.moviePageMarkedAsSingle,
         );
-      }
-      state = state.copyWith(isCollectionOverride: !isCollection);
-      ref
-          .read(movieCollectionTypeEventsProvider.notifier)
-          .reportChange(movieNumber: _movieNumber, targetType: targetType);
-      return MovieDetailActionResult.success(
-        targetType == MovieCollectionType.collection
-            ? _l10n.moviePageMarkedAsCollection
-            : _l10n.moviePageMarkedAsSingle,
-      );
-    } catch (error) {
-      return MovieDetailActionResult.error(
-        ref.apiErrorMessage(
-          error,
-          fallback: _l10n.moviePageCollectionUpdateFailed,
-        ),
-      );
-    } finally {
-      if (!_disposed) {
-        state = state.copyWith(isCollectionUpdating: false);
-      }
-    }
+      },
+    );
   }
 
   Future<MovieDetailActionResult> deleteMedia(int mediaId) async {
@@ -241,22 +283,22 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
         ref.apiErrorMessage(error, fallback: _l10n.moviePageMediaDeleteFailed),
       );
     } finally {
-      if (!_disposed) {
+      if (ref.mounted) {
         state = state.copyWith(deletingMediaId: null);
       }
     }
   }
 
   Future<void> _refreshAfterMediaDelete({required int deletedMediaId}) async {
-    final detailNotifier = ref.read(movieDetailProvider(_movieNumber).notifier);
+    final detailNotifier = ref.read(movieDetailProvider(movieNumber).notifier);
     try {
       await detailNotifier.refresh();
     } catch (_) {
       return;
     }
-    if (_disposed) return;
+    if (!ref.mounted) return;
     detailNotifier.reportView();
-    final movie = ref.read(movieDetailProvider(_movieNumber)).movie;
+    final movie = ref.read(movieDetailProvider(movieNumber)).movie;
     if (movie != null) {
       ref
           .read(movieMediaEventsProvider.notifier)
@@ -274,7 +316,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
 
   Future<MovieDetailActionResult> refreshAfterTagAssignment() async {
     try {
-      await ref.read(movieDetailProvider(_movieNumber).notifier).refresh();
+      await ref.read(movieDetailProvider(movieNumber).notifier).refresh();
       return MovieDetailActionResult.success(_l10n.mediaTagsAssignmentSaved);
     } catch (_) {
       return MovieDetailActionResult.warning(
@@ -284,25 +326,20 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   }
 
   void resetAfterRefresh({int? deletedMediaId}) {
-    if (_disposed) return;
+    if (!ref.mounted) return;
     final refreshedMediaItems =
-        ref.read(movieDetailProvider(_movieNumber)).movie?.mediaItems ??
+        ref.read(movieDetailProvider(movieNumber)).movie?.mediaItems ??
         const <MovieMediaItemDto>[];
     final currentId = state.selectedMediaId;
-    final retainedSelectedMediaId =
+    final keepCurrent =
         currentId != null &&
-            currentId != deletedMediaId &&
-            refreshedMediaItems.any((item) => item.mediaId == currentId)
-        ? currentId
-        : null;
-    final nextSelectedMediaId =
-        retainedSelectedMediaId ??
-        (refreshedMediaItems.isNotEmpty
-            ? refreshedMediaItems.first.mediaId
-            : null);
+        currentId != deletedMediaId &&
+        refreshedMediaItems.any((item) => item.mediaId == currentId);
     state = state.copyWith(
       pointOverrides: const <int, List<MovieMediaPointDto>>{},
-      selectedMediaId: nextSelectedMediaId,
+      selectedMediaId: keepCurrent
+          ? currentId
+          : refreshedMediaItems.firstOrNull?.mediaId,
       isSubscribedOverride: null,
       isBlacklistedOverride: null,
       isCollectionOverride: null,
@@ -322,7 +359,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
       fetchBytes: ref.read(apiClientProvider).getBytes,
     ).saveImageFromUrl(
       imageUrl: imageUrl,
-      fileName: buildPointFileName(_movieNumber, point),
+      fileName: buildPointFileName(movieNumber, point),
       dialogTitle: _l10n.moviePageSaveToLocal,
       l10n: _l10n,
     );
@@ -341,7 +378,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
               mediaId: mediaItem.mediaId,
               thumbnailId: point.thumbnailId,
             );
-        if (_disposed) return const MovieDetailActionResult.ignored();
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
         applyPointListOverride(mediaItem.mediaId, <MovieMediaPointDto>[
           ...mediaItem.points,
           movieMediaPointFromMediaPoint(createdPoint, fallback: point),
@@ -352,7 +389,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
       await ref
           .read(mediaApiProvider)
           .deleteMediaPoint(pointId: existingPoint.pointId);
-      if (_disposed) return const MovieDetailActionResult.ignored();
+      if (!ref.mounted) return const MovieDetailActionResult.ignored();
       applyPointListOverride(
         mediaItem.mediaId,
         mediaItem.points
@@ -368,24 +405,20 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   }
 
   MovieMediaPointDto? findCurrentPoint(int mediaId, int pointId) {
-    final movie = ref.read(movieDetailProvider(_movieNumber)).movie;
+    final movie = ref.read(movieDetailProvider(movieNumber)).movie;
     if (movie == null) return null;
     final mediaItem = state
         .resolveMediaItems(movie)
-        .firstWhere(
-          (item) => item.mediaId == mediaId,
-          orElse: () => emptyMediaItem(mediaId),
-        );
-    for (final point in mediaItem.points) {
-      if (point.pointId == pointId) {
-        return point;
-      }
-    }
-    return null;
+        .where((item) => item.mediaId == mediaId)
+        .firstOrNull;
+    if (mediaItem == null) return null;
+    return mediaItem.points
+        .where((point) => point.pointId == pointId)
+        .firstOrNull;
   }
 
   void applyPointListOverride(int mediaId, List<MovieMediaPointDto> points) {
-    if (_disposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(
       pointOverrides: <int, List<MovieMediaPointDto>>{
         ...state.pointOverrides,
@@ -403,39 +436,34 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
     state = state.copyWith(isSubscriptionUpdating: true);
     MovieSubscriptionToggleResult result;
     try {
+      final api = ref.read(moviesApiProvider);
       if (isSubscribed) {
-        await ref
-            .read(moviesApiProvider)
-            .unsubscribeMovie(movieNumber: _movieNumber, deleteMedia: false);
+        await api.unsubscribeMovie(
+          movieNumber: movieNumber,
+          deleteMedia: false,
+        );
         result = const MovieSubscriptionToggleResult.unsubscribed();
-        if (!_disposed) {
-          state = state.copyWith(isSubscribedOverride: false);
-        }
       } else {
-        await ref
-            .read(moviesApiProvider)
-            .subscribeMovie(movieNumber: _movieNumber);
+        await api.subscribeMovie(movieNumber: movieNumber);
         result = const MovieSubscriptionToggleResult.subscribed();
-        if (!_disposed) {
-          state = state.copyWith(isSubscribedOverride: true);
-        }
+      }
+      if (ref.mounted) {
+        state = state.copyWith(isSubscribedOverride: !isSubscribed);
       }
     } catch (error) {
-      if (_isBlockedByMedia(error)) {
-        result = const MovieSubscriptionToggleResult.blockedByMedia();
-      } else {
-        result = MovieSubscriptionToggleResult.failed(
-          message: ref.apiErrorMessage(
-            error,
-            fallback: isSubscribed
-                ? _l10n.moviePageUnsubscribeFailed
-                : _l10n.moviePageSubscribeFailed,
-          ),
-        );
-      }
+      result = isMovieSubscriptionBlockedByMedia(error)
+          ? const MovieSubscriptionToggleResult.blockedByMedia()
+          : MovieSubscriptionToggleResult.failed(
+              message: ref.apiErrorMessage(
+                error,
+                fallback: isSubscribed
+                    ? _l10n.moviePageUnsubscribeFailed
+                    : _l10n.moviePageSubscribeFailed,
+              ),
+            );
     }
     _reportSubscriptionChange(result);
-    if (!_disposed) {
+    if (ref.mounted) {
       state = state.copyWith(isSubscriptionUpdating: false);
     }
     return result;
@@ -444,212 +472,156 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   Future<MovieDetailActionResult> toggleFavorite({
     required MovieDetailDto movie,
     required bool isFavorite,
-  }) async {
+  }) {
     if (state.isActionLocked) {
-      return const MovieDetailActionResult.ignored();
+      return Future<MovieDetailActionResult>.value(
+        const MovieDetailActionResult.ignored(),
+      );
     }
     final playlistId = movie.favoritePlaylistId;
     if (playlistId == null) {
-      return MovieDetailActionResult.warning(
-        _l10n.moviePageFavoriteListNotReady,
+      return Future<MovieDetailActionResult>.value(
+        MovieDetailActionResult.warning(_l10n.moviePageFavoriteListNotReady),
       );
     }
-    state = state.copyWith(
-      activeMovieAction: MovieDetailActionType.toggleFavorite,
+    return _runLockedAction(
+      MovieDetailActionType.toggleFavorite,
+      fallbackError: isFavorite
+          ? _l10n.moviePageFavoriteRemoveFailed
+          : _l10n.moviePageFavoriteAddFailed,
+      work: () async {
+        final api = ref.read(playlistsApiProvider);
+        if (isFavorite) {
+          await api.removeMovieFromPlaylist(
+            playlistId: playlistId,
+            movieNumber: movie.movieNumber,
+          );
+        } else {
+          await api.addMovieToPlaylist(
+            playlistId: playlistId,
+            movieNumber: movie.movieNumber,
+          );
+        }
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+        ref.invalidate(
+          movieSummaryProvider(
+            MovieSummaryScope.playlist(playlistId: playlistId),
+          ),
+        );
+        ref.invalidate(playlistDetailProvider(playlistId));
+        ref.invalidate(systemPlaylistProvider(PlaylistKind.favorites));
+        final refreshed = await reloadPlaylistMembership();
+        if (!refreshed.succeeded) return refreshed;
+        return MovieDetailActionResult.success(
+          isFavorite
+              ? _l10n.moviePageFavoriteRemoved
+              : _l10n.moviePageFavoriteAdded,
+        );
+      },
     );
-    try {
-      final api = ref.read(playlistsApiProvider);
-      if (isFavorite) {
-        await api.removeMovieFromPlaylist(
-          playlistId: playlistId,
-          movieNumber: movie.movieNumber,
-        );
-      } else {
-        await api.addMovieToPlaylist(
-          playlistId: playlistId,
-          movieNumber: movie.movieNumber,
-        );
-      }
-      if (_disposed) return const MovieDetailActionResult.ignored();
-      ref.invalidate(
-        movieSummaryProvider(
-          MovieSummaryScope.playlist(playlistId: playlistId),
-        ),
-      );
-      ref.invalidate(playlistDetailProvider(playlistId));
-      ref.invalidate(systemPlaylistProvider(PlaylistKind.favorites));
-      final refreshed = await reloadPlaylistMembership();
-      if (!refreshed.succeeded) {
-        return refreshed;
-      }
-      return MovieDetailActionResult.success(
-        isFavorite
-            ? _l10n.moviePageFavoriteRemoved
-            : _l10n.moviePageFavoriteAdded,
-      );
-    } catch (error) {
-      return MovieDetailActionResult.error(
-        ref.apiErrorMessage(
-          error,
-          fallback: isFavorite
-              ? _l10n.moviePageFavoriteRemoveFailed
-              : _l10n.moviePageFavoriteAddFailed,
-        ),
-      );
-    } finally {
-      if (!_disposed) {
-        state = state.copyWith(activeMovieAction: null);
-      }
-    }
   }
 
   Future<MovieDetailActionResult> setBlacklisted({
     required bool isBlacklisted,
-  }) async {
-    if (state.isActionLocked) {
-      return const MovieDetailActionResult.ignored();
-    }
-    state = state.copyWith(
-      activeMovieAction: MovieDetailActionType.toggleBlacklist,
+  }) {
+    return _runLockedAction(
+      MovieDetailActionType.toggleBlacklist,
+      fallbackError: isBlacklisted
+          ? _l10n.moviePageBlacklistFailed
+          : _l10n.moviePageUnblacklistFailed,
+      work: () async {
+        await ref
+            .read(moviesApiProvider)
+            .setMoviesBlacklisted(
+              movieNumbers: <String>[movieNumber],
+              isBlacklisted: isBlacklisted,
+            );
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+        state = state.copyWith(isBlacklistedOverride: isBlacklisted);
+        return MovieDetailActionResult.success(
+          isBlacklisted
+              ? _l10n.moviePageBlacklisted
+              : _l10n.moviePageUnblacklisted,
+        );
+      },
     );
-    try {
-      await ref
-          .read(moviesApiProvider)
-          .setMoviesBlacklisted(
-            movieNumbers: <String>[_movieNumber],
-            isBlacklisted: isBlacklisted,
-          );
-      if (_disposed) return const MovieDetailActionResult.ignored();
-      state = state.copyWith(isBlacklistedOverride: isBlacklisted);
-      return MovieDetailActionResult.success(
-        isBlacklisted
-            ? _l10n.moviePageBlacklisted
-            : _l10n.moviePageUnblacklisted,
-      );
-    } catch (error) {
-      return MovieDetailActionResult.error(
-        ref.apiErrorMessage(
-          error,
-          fallback: isBlacklisted
-              ? _l10n.moviePageBlacklistFailed
-              : _l10n.moviePageUnblacklistFailed,
-        ),
-      );
-    } finally {
-      if (!_disposed) {
-        state = state.copyWith(activeMovieAction: null);
-      }
-    }
   }
 
   Future<MovieDetailActionResult> setWatchState(
     MovieWatchStatusFilter watchState,
-  ) async {
-    if (state.isActionLocked) {
-      return const MovieDetailActionResult.ignored();
-    }
+  ) {
     final markingWatched = watchState == MovieWatchStatusFilter.watched;
-    state = state.copyWith(
-      activeMovieAction: markingWatched
+    return _runLockedAction(
+      markingWatched
           ? MovieDetailActionType.markWatched
           : MovieDetailActionType.markUnwatched,
+      fallbackError: _l10n.movieWatchStateUpdateFailed,
+      work: () async {
+        final api = ref.read(moviesApiProvider);
+        await api.setMovieWatchState(
+          movieNumber: movieNumber,
+          state: watchState,
+        );
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+        final movie = await api.getMovieDetail(movieNumber: movieNumber);
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+        ref.read(movieDetailProvider(movieNumber).notifier).applyMovie(movie);
+        ref.invalidate(movieSummaryProvider);
+        return MovieDetailActionResult.success(
+          markingWatched
+              ? _l10n.movieWatchStateMarkedWatched
+              : _l10n.movieWatchStateMarkedUnwatched,
+        );
+      },
     );
-    try {
-      await ref
-          .read(moviesApiProvider)
-          .setMovieWatchState(movieNumber: _movieNumber, state: watchState);
-      if (_disposed) return const MovieDetailActionResult.ignored();
-      final movie = await ref
-          .read(moviesApiProvider)
-          .getMovieDetail(movieNumber: _movieNumber);
-      if (_disposed) return const MovieDetailActionResult.ignored();
-      ref.read(movieDetailProvider(_movieNumber).notifier).applyMovie(movie);
-      ref.invalidate(movieSummaryProvider);
-      return MovieDetailActionResult.success(
-        markingWatched
-            ? _l10n.movieWatchStateMarkedWatched
-            : _l10n.movieWatchStateMarkedUnwatched,
-      );
-    } catch (error) {
-      return MovieDetailActionResult.error(
-        ref.apiErrorMessage(error, fallback: _l10n.movieWatchStateUpdateFailed),
-      );
-    } finally {
-      if (!_disposed) {
-        state = state.copyWith(activeMovieAction: null);
-      }
-    }
   }
 
-  Future<MovieDetailActionResult> refreshMetadata() async {
-    if (state.isActionLocked) {
-      return const MovieDetailActionResult.ignored();
-    }
-    state = state.copyWith(
-      activeMovieAction: MovieDetailActionType.refreshMetadata,
+  Future<MovieDetailActionResult> refreshMetadata() {
+    return _runLockedAction(
+      MovieDetailActionType.refreshMetadata,
+      fallbackError: _l10n.movieActionRefreshMovieMetadataFailed,
+      work: () async {
+        final movie = await ref
+            .read(moviesApiProvider)
+            .refreshMovieMetadata(movieNumber: movieNumber);
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+        ref
+            .read(movieDetailProvider(movieNumber).notifier)
+            .applyMovie(movie, resetPreview: true);
+        ref.invalidate(movieSummaryProvider);
+        return MovieDetailActionResult.success(
+          _l10n.movieActionMovieMetadataRefreshed,
+        );
+      },
     );
-    try {
-      final movie = await ref
-          .read(moviesApiProvider)
-          .refreshMovieMetadata(movieNumber: _movieNumber);
-      if (_disposed) return const MovieDetailActionResult.ignored();
-      ref
-          .read(movieDetailProvider(_movieNumber).notifier)
-          .applyMovie(movie, resetPreview: true);
-      ref.invalidate(movieSummaryProvider);
-      return MovieDetailActionResult.success(
-        _l10n.movieActionMovieMetadataRefreshed,
-      );
-    } catch (error) {
-      return MovieDetailActionResult.error(
-        ref.apiErrorMessage(
-          error,
-          fallback: _l10n.movieActionRefreshMovieMetadataFailed,
-        ),
-      );
-    } finally {
-      if (!_disposed) {
-        state = state.copyWith(activeMovieAction: null);
-      }
-    }
   }
 
   void setPlaybackLaunching(bool value) {
-    if (_disposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(isLaunchingPlayback: value);
   }
 
-  Future<void> addMovieActor(int actorId) async {
-    await ref
-        .read(moviesApiProvider)
-        .addMovieActor(movieNumber: _movieNumber, actorId: actorId);
-  }
+  Future<void> addMovieActor(int actorId) => ref
+      .read(moviesApiProvider)
+      .addMovieActor(movieNumber: movieNumber, actorId: actorId);
 
-  Future<void> removeMovieActor(int actorId) async {
-    await ref
-        .read(moviesApiProvider)
-        .removeMovieActor(movieNumber: _movieNumber, actorId: actorId);
-  }
+  Future<void> removeMovieActor(int actorId) => ref
+      .read(moviesApiProvider)
+      .removeMovieActor(movieNumber: movieNumber, actorId: actorId);
 
-  Future<void> refreshActors() async {
-    await ref.read(movieDetailProvider(_movieNumber).notifier).refresh();
-  }
-
-  bool _isBlockedByMedia(Object error) {
-    return error is ApiException &&
-        error.error?.code == 'movie_subscription_has_media';
-  }
+  Future<void> refreshActors() =>
+      ref.read(movieDetailProvider(movieNumber).notifier).refresh();
 
   void _reportSubscriptionChange(MovieSubscriptionToggleResult result) {
     switch (result.status) {
       case MovieSubscriptionToggleStatus.subscribed:
         ref
             .read(movieSubscriptionEventsProvider.notifier)
-            .reportChange(movieNumber: _movieNumber, isSubscribed: true);
+            .reportChange(movieNumber: movieNumber, isSubscribed: true);
       case MovieSubscriptionToggleStatus.unsubscribed:
         ref
             .read(movieSubscriptionEventsProvider.notifier)
-            .reportChange(movieNumber: _movieNumber, isSubscribed: false);
+            .reportChange(movieNumber: movieNumber, isSubscribed: false);
       case MovieSubscriptionToggleStatus.blockedByMedia:
       case MovieSubscriptionToggleStatus.failed:
       case MovieSubscriptionToggleStatus.ignored:
@@ -658,47 +630,12 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   }
 }
 
-String resolvePointImageUrl(MovieMediaPointDto point) {
-  return point.image?.origin.trim() ?? '';
-}
+String resolvePointImageUrl(MovieMediaPointDto point) =>
+    point.image?.origin.trim() ?? '';
 
 String buildPointFileName(String movieNumber, MovieMediaPointDto point) {
   final suffix = point.thumbnailId > 0 ? point.thumbnailId : point.pointId;
   return 'movie_point_${movieNumber}_$suffix.webp';
-}
-
-MovieMediaPointDto? findCurrentPointIn(
-  List<MovieMediaItemDto> mediaItems,
-  int mediaId,
-  int pointId,
-) {
-  final mediaItem = mediaItems.firstWhere(
-    (item) => item.mediaId == mediaId,
-    orElse: () => emptyMediaItem(mediaId),
-  );
-  for (final point in mediaItem.points) {
-    if (point.pointId == pointId) {
-      return point;
-    }
-  }
-  return null;
-}
-
-MovieMediaItemDto emptyMediaItem(int mediaId) {
-  return MovieMediaItemDto(
-    mediaId: mediaId,
-    libraryId: null,
-    providerKey: null,
-    playUrl: '',
-    fileName: '',
-    resolution: '',
-    fileSizeBytes: 0,
-    durationSeconds: 0,
-    valid: false,
-    progress: null,
-    points: const <MovieMediaPointDto>[],
-    videoInfo: null,
-  );
 }
 
 MovieMediaPointDto movieMediaPointFromMediaPoint(

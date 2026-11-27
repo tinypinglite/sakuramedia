@@ -18,7 +18,7 @@ import 'package:sakuramedia/features/configuration/presentation/widgets/shared/s
 import 'package:sakuramedia/features/player/data/external_player_channel.dart';
 import 'package:sakuramedia/features/player/widgets/external_player_settings_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/desktop/blacklisted_movies_section.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugins_section.dart';
+import 'package:sakuramedia/features/plugins/presentation/pages/plugins_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -177,7 +177,7 @@ class _DesktopConfigurationPageState
           icon: Icons.extension_outlined,
         ),
         keepAlive: false,
-        builder: (active) => DesktopPluginsSection(active: active),
+        builder: (active) => PluginsPage(mobile: false, active: active),
       ),
       _ConfigurationTab(
         category: _ConfigurationCategory(

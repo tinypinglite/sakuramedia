@@ -10,6 +10,7 @@ import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_setting
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_restart_notice_dialog.dart';
 import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_settings_form.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -18,12 +19,46 @@ import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 const _jsonEncoder = JsonEncoder.withIndent('  ');
 const _javdbCommentPluginId = 'sakuramedia_javdb_comment';
+
+/// 打开单个插件的配置编辑器（桌面为对话框，移动为底部抽屉），保存成功后弹出重启提示。
+Future<void> showPluginSettingsDialog(
+  BuildContext context, {
+  required PluginSummaryDto plugin,
+  bool mobile = false,
+}) async {
+  final dismissController = AppModalDismissController();
+  final saved = await showAppAdaptiveModal<bool>(
+    context: context,
+    variant: mobile
+        ? AppAdaptiveModalVariant.drawer
+        : AppAdaptiveModalVariant.dialog,
+    dialogKey: const Key('plugin-settings-dialog'),
+    drawerKey: Key('mobile-plugin-settings-drawer-${plugin.pluginId}'),
+    desktopContentKey: const Key('plugin-settings-dialog-content'),
+    desktopWidth: context.appLayoutTokens.dialogWidthMd,
+    mobileHeightFactor: 0.9,
+    dismissController: dismissController,
+    builder: (_) => PluginSettingsContent(
+      plugin: plugin,
+      mobile: mobile,
+      dismissController: dismissController,
+    ),
+  );
+  if (saved == true && context.mounted) {
+    await showPluginRestartNoticeDialog(
+      context,
+      action: PluginRestartNoticeAction.settingsSaved,
+      pluginName: plugin.displayName,
+    );
+  }
+}
 
 /// 插件私有配置的共享内容。
 ///
@@ -298,18 +333,23 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
         },
       };
 
+  Map<String, dynamic>? _effectiveSchema(AppLocalizations l10n) =>
+      _schema ?? (_loading ? _placeholderSchema(l10n) : null);
+
+  Map<String, dynamic> get _effectiveValues =>
+      _loading ? <String, dynamic>{} : _formSettings;
+
   Widget _buildDesktopBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (_errorMessage != null) {
       return AppSectionError(
-        title: AppLocalizations.of(context).pluginSettingsLoadFailed,
+        title: l10n.pluginSettingsLoadFailed,
         message: _errorMessage!,
         onRetry: _load,
       );
     }
     // loading 用占位 Schema / 空表单渲染真实表单结构，由 [AppSkeletonizer] 灰化。
-    final l10n = AppLocalizations.of(context);
-    final schema = _schema ?? (_loading ? _placeholderSchema(l10n) : null);
-    final values = _loading ? <String, dynamic>{} : _formSettings;
+    final schema = _effectiveSchema(l10n);
     return AppSkeletonizer(
       enabled: _loading,
       child: Form(
@@ -323,7 +363,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
                   context,
                   includeSaveButton: schema == null,
                   schema: schema,
-                  values: values,
+                  values: _effectiveValues,
                 ),
               ),
             ),
@@ -347,9 +387,10 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
   }
 
   Widget _buildMobileBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (_errorMessage != null) {
       return AppMobileSectionError(
-        title: AppLocalizations.of(context).pluginSettingsLoadFailed,
+        title: l10n.pluginSettingsLoadFailed,
         message: _errorMessage!,
         onRetry: _load,
         retryButtonKey: const Key('mobile-plugin-settings-retry-button'),
@@ -360,12 +401,8 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
       child: _buildFields(
         context,
         includeSaveButton: false,
-        schema:
-            _schema ??
-            (_loading
-                ? _placeholderSchema(AppLocalizations.of(context))
-                : null),
-        values: _loading ? <String, dynamic>{} : _formSettings,
+        schema: _effectiveSchema(l10n),
+        values: _effectiveValues,
       ),
     );
   }
@@ -373,13 +410,11 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
   Widget _buildFields(
     BuildContext context, {
     required bool includeSaveButton,
-    Map<String, dynamic>? schema,
-    Map<String, dynamic>? values,
+    required Map<String, dynamic>? schema,
+    required Map<String, dynamic> values,
   }) {
     final spacing = context.appSpacing;
-    // 兼容旧调用：不传时仍按已加载的 Schema / 表单值渲染。
-    final effectiveSchema = schema ?? _schema;
-    final effectiveValues = values ?? _formSettings;
+    final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,16 +423,14 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
           AppNoticeCard(
             key: const Key('plugin-settings-javdb-account-risk-notice'),
             leadingIcon: Icons.warning_amber_rounded,
-            description: AppLocalizations.of(
-              context,
-            ).pluginSettingsJavdbAccountRisk,
+            description: l10n.pluginSettingsJavdbAccountRisk,
           ),
           SizedBox(height: spacing.md),
         ],
-        if (effectiveSchema != null)
+        if (schema != null)
           PluginSettingsForm(
-            schema: effectiveSchema,
-            values: effectiveValues,
+            schema: schema,
+            values: values,
             enabled: !_saving,
             fieldErrors: _fieldErrors,
             onEdited: () {
@@ -412,7 +445,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
           AppTextField(
             fieldKey: const Key('plugin-settings-json-field'),
             controller: _controller,
-            label: AppLocalizations.of(context).pluginSettingsJsonLabel,
+            label: l10n.pluginSettingsJsonLabel,
             hintText: '{ "key": "value" }',
             minLines: 14,
             maxLines: 14,
@@ -426,10 +459,10 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            if (effectiveSchema == null)
+            if (schema == null)
               AppButton(
                 key: const Key('plugin-settings-format-button'),
-                label: AppLocalizations.of(context).pluginSettingsFormat,
+                label: l10n.pluginSettingsFormat,
                 size: AppButtonSize.small,
                 icon: const Icon(Icons.format_align_left_rounded),
                 onPressed: _saving ? null : _format,
@@ -438,7 +471,7 @@ class _PluginSettingsContentState extends ConsumerState<PluginSettingsContent> {
               SizedBox(width: spacing.sm),
               AppButton(
                 key: const Key('plugin-settings-save-button'),
-                label: AppLocalizations.of(context).commonSave,
+                label: l10n.commonSave,
                 variant: AppButtonVariant.primary,
                 size: AppButtonSize.small,
                 isLoading: _saving,

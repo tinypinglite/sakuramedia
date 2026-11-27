@@ -92,7 +92,6 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       scope: _scope,
       surfaceColor: context.appColors.surfaceElevated,
       contentKey: _contentKey,
-      totalKey: _totalKey,
       sectionSpacing: widget.mobile
           ? context.appSpacing.md
           : context.appSpacing.lg,
@@ -102,8 +101,6 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       enableRefresh: _enableRefresh,
       registerPageRefresh: true,
       onRefreshFailure: widget.onRefreshFailure,
-      onInitialErrorRetry: () =>
-          ref.read(movieSummaryProvider(_scope).notifier).reload(),
       useMobileSelectionLayout: widget.mobile,
       headerBuilder: (context, args) => _buildHeader(context, items, args),
     );

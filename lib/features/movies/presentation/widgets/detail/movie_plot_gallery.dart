@@ -1,28 +1,65 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
-import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/interaction/app_clickable.dart';
-import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_empty_panel.dart';
+import 'package:sakuramedia/features/movies/presentation/actions/movie_plot_image_actions.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_strip.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_plot_preview_overlay.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_plot_thumbnail.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
 class MoviePlotGallery extends StatelessWidget {
   const MoviePlotGallery({
     super.key,
+    required this.movieNumber,
+    required this.mobile,
     required this.plotImages,
-    this.onOpenPreview,
-    this.onRequestImageMenu,
   });
 
+  final String movieNumber;
+  final bool mobile;
   final List<MovieImageDto> plotImages;
-  final ValueChanged<int>? onOpenPreview;
-  final Future<void> Function(
-    BuildContext context,
+
+  Future<void> _showImageMenu(
+    BuildContext menuContext,
+    BuildContext hostContext,
     int index,
-    Offset globalPosition,
-  )?
-  onRequestImageMenu;
+    Offset globalPosition, {
+    bool closeCurrentRouteOnSearch = false,
+  }) {
+    return showMoviePlotImageActionMenu(
+      context: menuContext,
+      hostContext: hostContext,
+      plotImages: plotImages,
+      movieNumber: movieNumber,
+      index: index,
+      globalPosition: globalPosition,
+      closeCurrentRouteOnSearch: closeCurrentRouteOnSearch,
+      mobile: mobile,
+    );
+  }
+
+  Future<void> _openPreview(BuildContext context, int index) {
+    return showMoviePlotPreviewOverlay(
+      context: context,
+      plotImages: plotImages,
+      initialIndex: index,
+      variant: mobile
+          ? AppAdaptiveModalVariant.drawer
+          : AppAdaptiveModalVariant.dialog,
+      onRequestImageMenu: (menuContext, previewIndex, position) =>
+          _showImageMenu(
+            menuContext,
+            context,
+            previewIndex,
+            position,
+            closeCurrentRouteOnSearch: true,
+          ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,40 +76,25 @@ class MoviePlotGallery extends StatelessWidget {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: List<Widget>.generate(plotImages.length, (index) {
-          final image = plotImages[index];
           final thumbnail = MoviePlotThumbnail(
             maxHeight: tokens.movieDetailPlotThumbnailHeight,
             fallbackAspectRatio:
                 tokens.movieDetailPlotThumbnailWidth /
                 tokens.movieDetailPlotThumbnailHeight,
             borderRadius: context.appRadius.mdBorder,
-            url: image.origin,
+            url: plotImages[index].origin,
           );
-
-          final gestureChild = onRequestImageMenu == null
-              ? AppClickable(
-                  key: Key('movie-plot-thumb-$index'),
-                  enabled: onOpenPreview != null,
-                  onTap: onOpenPreview == null
-                      ? null
-                      : () => onOpenPreview!(index),
-                  child: thumbnail,
-                )
-              : AppImageActionTrigger(
-                  key: Key('movie-plot-thumb-$index'),
-                  onTap: onOpenPreview == null
-                      ? null
-                      : () => onOpenPreview!(index),
-                  onRequestMenu: (globalPosition) =>
-                      onRequestImageMenu!(context, index, globalPosition),
-                  child: thumbnail,
-                );
-
           return Padding(
             padding: EdgeInsets.only(
               right: index == plotImages.length - 1 ? 0 : spacing.sm,
             ),
-            child: gestureChild,
+            child: AppImageActionTrigger(
+              key: Key('movie-plot-thumb-$index'),
+              onTap: () => unawaited(_openPreview(context, index)),
+              onRequestMenu: (globalPosition) =>
+                  _showImageMenu(context, context, index, globalPosition),
+              child: thumbnail,
+            ),
           );
         }),
       ),

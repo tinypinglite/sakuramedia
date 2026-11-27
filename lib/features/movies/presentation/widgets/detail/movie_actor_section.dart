@@ -1,50 +1,68 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_interaction_provider.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_actor_picker_sheet.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_actor_wrap.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_section.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_view_model.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
-/// 影片详情页的演员区块：浏览态只读，进入管理态后可就地移除，并通过弹层添加。
-class MovieActorSection extends StatefulWidget {
+/// 影片详情页的演员区块：浏览态点击跳演员详情，管理态直连详情交互 Provider 增删。
+class MovieActorSection extends ConsumerStatefulWidget {
   const MovieActorSection({
     super.key,
+    required this.movieNumber,
+    required this.mobile,
     required this.actors,
     this.isActorsManuallyManaged = false,
-    this.onActorTap,
-    this.actorActions = const MovieDetailActorActions(),
+    this.canManage = true,
   });
 
+  final String movieNumber;
+  final bool mobile;
   final List<MovieActorDto> actors;
   final bool isActorsManuallyManaged;
-  final ValueChanged<MovieActorDto>? onActorTap;
-
-  final MovieDetailActorActions actorActions;
+  final bool canManage;
 
   @override
-  State<MovieActorSection> createState() => _MovieActorSectionState();
+  ConsumerState<MovieActorSection> createState() => _MovieActorSectionState();
 }
 
-class _MovieActorSectionState extends State<MovieActorSection> {
+class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
   bool _isEditing = false;
   bool _isAdding = false;
   final Set<int> _removingActorIds = <int>{};
 
-  bool get _canManage => widget.actorActions.canManage;
+  MovieDetailInteraction get _interaction =>
+      ref.read(movieDetailInteractionProvider(widget.movieNumber).notifier);
 
-  Future<void> _openPicker() async {
-    if (!_canManage || _isAdding) {
+  void _openActor(MovieActorDto actor) {
+    if (widget.mobile) {
+      MobileRoutes.actorDetail(actorId: actor.id).push(context);
       return;
     }
-    final selected = await widget.actorActions.pickActors!(
+    DesktopRoutes.actorDetail(
+      actorId: actor.id,
+      fallbackPath: DesktopRoutes.movieDetail(
+        movieNumber: widget.movieNumber,
+      ).location,
+    ).push(context);
+  }
+
+  Future<void> _openPicker() async {
+    if (!widget.canManage || _isAdding) return;
+    final selected = await showMovieActorPickerSheet(
       context,
-      widget.actors.map((actor) => actor.id).toSet(),
+      actorsApi: ref.read(actorsApiProvider),
+      existingActorIds: widget.actors.map((actor) => actor.id).toSet(),
     );
     if (!mounted || selected == null || selected.isEmpty) return;
 
@@ -53,14 +71,14 @@ class _MovieActorSectionState extends State<MovieActorSection> {
     var failed = 0;
     for (final actor in selected) {
       try {
-        await widget.actorActions.addActor!(actor.id);
+        await _interaction.addMovieActor(actor.id);
         added++;
       } catch (_) {
         failed++;
       }
     }
 
-    final refreshed = await _notifyActorsChanged();
+    final refreshed = await _refreshActors();
     if (!mounted) return;
     setState(() => _isAdding = false);
     final l10n = AppLocalizations.of(context);
@@ -87,13 +105,11 @@ class _MovieActorSectionState extends State<MovieActorSection> {
   }
 
   Future<void> _removeActor(MovieActorDto actor) async {
-    if (!_canManage) return;
-    if (_removingActorIds.contains(actor.id)) return;
-
+    if (!widget.canManage || _removingActorIds.contains(actor.id)) return;
     setState(() => _removingActorIds.add(actor.id));
     try {
-      await widget.actorActions.removeActor!(actor.id);
-      final refreshed = await _notifyActorsChanged();
+      await _interaction.removeMovieActor(actor.id);
+      final refreshed = await _refreshActors();
       if (!mounted) return;
       final l10n = AppLocalizations.of(context);
       showToast(
@@ -121,11 +137,9 @@ class _MovieActorSectionState extends State<MovieActorSection> {
     }
   }
 
-  Future<bool> _notifyActorsChanged() async {
-    final refreshActors = widget.actorActions.refreshActors;
-    if (refreshActors == null) return false;
+  Future<bool> _refreshActors() async {
     try {
-      await refreshActors();
+      await _interaction.refreshActors();
       return true;
     } catch (_) {
       return false;
@@ -134,22 +148,22 @@ class _MovieActorSectionState extends State<MovieActorSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_canManage && widget.actors.isEmpty) {
+    if (!widget.canManage && widget.actors.isEmpty) {
       return const SizedBox.shrink();
     }
     final spacing = context.appSpacing;
-    final editing = _isEditing && _canManage;
+    final editing = _isEditing && widget.canManage;
     final l10n = AppLocalizations.of(context);
     return MovieDetailSection(
       title: l10n.movieWidgetActorsSectionTitle,
       titleKey: const Key('movie-actors-title'),
-      trailing: _canManage ? _buildHeaderAction(context, editing) : null,
+      trailing: widget.canManage ? _buildHeaderAction(context, editing) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           MovieActorWrap(
             actors: widget.actors,
-            onActorTap: editing ? null : widget.onActorTap,
+            onActorTap: editing ? null : _openActor,
             editing: editing,
             onRemoveTap: _removeActor,
             removingActorIds: _removingActorIds,
@@ -249,57 +263,54 @@ class _AddActorTile extends StatelessWidget {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
-    final tile = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: tokens.movieDetailActorAvatarSize,
-          height: tokens.movieDetailActorAvatarSize,
-          decoration: BoxDecoration(
-            color: context.appColors.surfaceMuted,
-            shape: BoxShape.circle,
-            border: Border.all(color: context.appColors.borderSubtle),
-          ),
-          child: Center(
-            child: isLoading
-                ? AppInlineSpinner(color: context.appTextPalette.secondary)
-                : Icon(
-                    Icons.person_add_alt_1_rounded,
-                    size: tokens.iconSizeSm,
-                    color: context.appTextPalette.secondary,
-                  ),
-          ),
-        ),
-        SizedBox(height: spacing.sm),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: tokens.movieDetailActorCardWidth,
-          ),
-          child: Text(
-            l10n.movieWidgetAddLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: context.appText.caption,
-          ),
-        ),
-      ],
-    );
-
     final content = KeyedSubtree(
       key: const Key('movie-actor-add-tile'),
-      child: tile,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: tokens.movieDetailActorAvatarSize,
+            height: tokens.movieDetailActorAvatarSize,
+            decoration: BoxDecoration(
+              color: context.appColors.surfaceMuted,
+              shape: BoxShape.circle,
+              border: Border.all(color: context.appColors.borderSubtle),
+            ),
+            child: Center(
+              child: isLoading
+                  ? AppInlineSpinner(color: context.appTextPalette.secondary)
+                  : Icon(
+                      Icons.person_add_alt_1_rounded,
+                      size: tokens.iconSizeSm,
+                      color: context.appTextPalette.secondary,
+                    ),
+            ),
+          ),
+          SizedBox(height: spacing.sm),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: tokens.movieDetailActorCardWidth,
+            ),
+            child: Text(
+              l10n.movieWidgetAddLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: context.appText.caption,
+            ),
+          ),
+        ],
+      ),
     );
-    if (onTap == null) {
-      return Tooltip(message: l10n.movieWidgetAddActorTitle, child: content);
-    }
     return Tooltip(
       message: l10n.movieWidgetAddActorTitle,
-      child: AppInteractiveSurface(
-        onTap: onTap,
-        focusRingRadius: context.appRadius.mdBorder,
-        child: content,
-      ),
+      child: onTap == null
+          ? content
+          : AppInteractiveSurface(
+              onTap: onTap,
+              focusRingRadius: context.appRadius.mdBorder,
+              child: content,
+            ),
     );
   }
 }

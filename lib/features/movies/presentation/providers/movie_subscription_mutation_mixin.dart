@@ -87,13 +87,10 @@ mixin MovieSubscriptionMutationMixin<
     required Iterable<String> movieNumbers,
     required bool subscribe,
   }) async {
-    final ordered = <String>[];
-    final seen = <String>{};
-    for (final movieNumber in movieNumbers) {
-      if (movieNumber.isNotEmpty && seen.add(movieNumber)) {
-        ordered.add(movieNumber);
-      }
-    }
+    final ordered = <String>{
+      for (final movieNumber in movieNumbers)
+        if (movieNumber.isNotEmpty) movieNumber,
+    }.toList(growable: false);
     if (ordered.isEmpty) {
       return const MovieSubscriptionBatchToggleResult(
         requestedCount: 0,

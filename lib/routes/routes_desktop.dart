@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/activity_page.dart';
-import 'package:sakuramedia/features/activity/presentation/pages/desktop/notifications_page.dart';
+import 'package:sakuramedia/features/activity/presentation/pages/notifications_page.dart';
 import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_content.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_page.dart';
@@ -44,14 +44,14 @@ import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/pages/playlists_page.dart';
 import 'package:sakuramedia/features/playlists/pages/playlist_detail_page.dart';
 import 'package:sakuramedia/features/playlists/pages/system_playlist_page.dart';
-import 'package:sakuramedia/features/rankings/presentation/pages/shared/rankings_page.dart';
-import 'package:sakuramedia/features/recent_views/presentation/pages/shared/recent_views_page.dart';
+import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
+import 'package:sakuramedia/features/movies/pages/recent_views_page.dart';
 import 'package:sakuramedia/features/search/presentation/catalog_search_page.dart';
 import 'package:sakuramedia/features/search/presentation/widgets/top_bar_search_actions.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/follow_page.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/system_diagnostics/presentation/pages/desktop/system_diagnostics_page.dart';
-import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
+import 'package:sakuramedia/features/movies/pages/tags_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_collection_detail_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_collections_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_list_page.dart';
@@ -481,7 +481,7 @@ List<RouteBase> buildDesktopRouteTree() {
               path: desktopNotificationsPath,
               name: 'desktop-notifications',
               title: (l10n, _) => l10n.routeNotificationsTitle,
-              builder: (_, _) => const DesktopNotificationsPage(),
+              builder: (_, _) => const NotificationsPage(mobile: false),
             ),
             _desktopBranch(
               path: desktopAgentConnectPath,

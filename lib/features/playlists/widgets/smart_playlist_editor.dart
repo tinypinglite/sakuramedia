@@ -11,8 +11,7 @@ import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 import 'package:sakuramedia/features/playlists/widgets/smart_playlist_draft.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
+import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
@@ -25,9 +24,8 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/domain/actors/actor_avatar.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_filter_sections.dart';
-import 'package:sakuramedia/widgets/domain/tags/app_tag_match_mode_toggle.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/widgets/domain/tags/media_tag_filter_section.dart';
-import 'package:sakuramedia/widgets/domain/tags/tag_filter_section.dart';
 
 export 'package:sakuramedia/features/playlists/widgets/smart_playlist_draft.dart';
 

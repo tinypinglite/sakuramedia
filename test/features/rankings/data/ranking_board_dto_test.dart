@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/rankings/data/ranking_board_dto.dart';
+import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
 void main() {

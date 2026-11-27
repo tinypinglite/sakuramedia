@@ -1,28 +1,98 @@
-import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_state.dart';
+import 'package:sakuramedia/features/movies/data/dto/player/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart';
-import 'package:sakuramedia/features/recent_views/presentation/recent_view_reporter.dart';
+import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
+import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
+import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
 
-export 'package:sakuramedia/features/movies/presentation/providers/movie_detail_state.dart';
+/// 影片详情页当前展示的预览图（封面或占位）。
+@immutable
+class MovieDetailPreview {
+  const MovieDetailPreview({required this.key, required this.url});
+
+  const MovieDetailPreview.cover({required String url})
+    : this(key: 'cover', url: url);
+
+  const MovieDetailPreview.placeholder() : this(key: 'placeholder', url: null);
+
+  final String key;
+  final String? url;
+}
+
+/// 影片详情 provider 状态。
+@immutable
+class MovieDetailState {
+  const MovieDetailState({
+    this.movie,
+    this.isLoading = true,
+    this.errorMessage,
+    this.similarMovies = const <MovieListItemDto>[],
+    this.isSimilarMoviesLoading = false,
+    this.similarMoviesErrorMessage,
+    this.selectedPreview = const MovieDetailPreview.placeholder(),
+  });
+
+  static const MovieDetailState initial = MovieDetailState();
+
+  final MovieDetailDto? movie;
+  final bool isLoading;
+  final String? errorMessage;
+  final List<MovieListItemDto> similarMovies;
+  final bool isSimilarMoviesLoading;
+  final String? similarMoviesErrorMessage;
+  final MovieDetailPreview selectedPreview;
+
+  String? get selectedPreviewUrl => selectedPreview.url;
+  String get selectedPreviewKey => selectedPreview.key;
+
+  MovieDetailState copyWith({
+    Object? movie = _sentinel,
+    bool? isLoading,
+    Object? errorMessage = _sentinel,
+    List<MovieListItemDto>? similarMovies,
+    bool? isSimilarMoviesLoading,
+    Object? similarMoviesErrorMessage = _sentinel,
+    MovieDetailPreview? selectedPreview,
+  }) {
+    return MovieDetailState(
+      movie: identical(movie, _sentinel)
+          ? this.movie
+          : movie as MovieDetailDto?,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: identical(errorMessage, _sentinel)
+          ? this.errorMessage
+          : errorMessage as String?,
+      similarMovies: similarMovies ?? this.similarMovies,
+      isSimilarMoviesLoading:
+          isSimilarMoviesLoading ?? this.isSimilarMoviesLoading,
+      similarMoviesErrorMessage: identical(similarMoviesErrorMessage, _sentinel)
+          ? this.similarMoviesErrorMessage
+          : similarMoviesErrorMessage as String?,
+      selectedPreview: selectedPreview ?? this.selectedPreview,
+    );
+  }
+}
+
+const Object _sentinel = Object();
+
+/// 影片字幕列表 provider（autoDispose family，按 movieNumber 隔离）。
+final movieSubtitlesProvider = FutureProvider.autoDispose
+    .family<MovieSubtitleListDto, String>((ref, movieNumber) {
+      return ref
+          .watch(moviesApiProvider)
+          .getMovieSubtitles(movieNumber: movieNumber);
+    });
 
 /// 影片详情 provider（autoDispose family，按 movieNumber 隔离）。
 ///
 /// 页面进入时显式调用 [load]，并行加载影片详情和相似影片；[refresh] 保留当前
 /// 详情内容并重新请求；[applyMovie] 用外部拿到的新 DTO 就地更新影片信息。
-///
-/// - `load()` 冷启动（尚无详情数据）时清空旧的相似影片与错误状态，并行拉取
-///   detail / 相似影片；失败时写入 `errorMessage`。已有详情数据时走静默刷新：
-///   不置 `isLoading`、不清空列表，失败保留旧内容。
-/// - `refresh()` 不置 `isLoading`（统计条不闪骨架），并行重拉后原地写入；
-///   相似影片仍先置 `isSimilarMoviesLoading` 再写。
-/// - `retryLoadSimilarMovies()`：仅重拉相似影片，不清列表。
 final movieDetailProvider = NotifierProvider.autoDispose
     .family<MovieDetail, MovieDetailState, String>(MovieDetail.new);
 
@@ -31,14 +101,10 @@ class MovieDetail extends Notifier<MovieDetailState> {
 
   final String movieNumber;
 
-  bool _isDisposed = false;
   Future<void>? _refreshInFlight;
 
   @override
   MovieDetailState build() {
-    ref.onDispose(() {
-      _isDisposed = true;
-    });
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
       final changes = next.value;
       if (changes != null) {
@@ -53,7 +119,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
   /// 页面进入时调用：冷启动走骨架加载；已有影片数据时走静默刷新——不置
   /// `isLoading`、不清空已展示的相似影片，失败时保留旧内容。
   Future<void> load() async {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     if (state.movie != null) {
       try {
         await refresh();
@@ -79,7 +145,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
       final movie = await ref
           .read(moviesApiProvider)
           .getMovieDetail(movieNumber: movieNumber);
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       reportRecentView(
         ref,
         entityType: RecentViewEntityType.movie,
@@ -91,14 +157,14 @@ class MovieDetail extends Notifier<MovieDetailState> {
         errorMessage: null,
       );
     } catch (error) {
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         movie: null,
         selectedPreview: const MovieDetailPreview.placeholder(),
         errorMessage: _messageForError(error),
       );
     } finally {
-      if (!_isDisposed) {
+      if (ref.mounted) {
         state = state.copyWith(isLoading: false);
       }
     }
@@ -113,12 +179,12 @@ class MovieDetail extends Notifier<MovieDetailState> {
   );
 
   Future<void> _refresh() async {
-    if (_isDisposed || state.isLoading) return;
+    if (!ref.mounted || state.isLoading) return;
     final similarFuture = _loadSimilarMovies();
     final movie = await ref
         .read(moviesApiProvider)
         .getMovieDetail(movieNumber: movieNumber);
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(
       movie: movie,
       selectedPreview: _defaultPreviewFor(movie),
@@ -132,7 +198,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
   /// [refresh] 自身不上报：媒体管理页删版本等后台同步也走它，若在内部上报，
   /// 用户没打开的影片会被顶进「最近浏览」。
   void reportView() {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     final movie = state.movie;
     if (movie == null) return;
     reportRecentView(
@@ -144,7 +210,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
 
   /// 外部拿到新 DTO 后就地写入，避免重新请求详情。
   void applyMovie(MovieDetailDto movie, {bool resetPreview = false}) {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(
       movie: movie,
       selectedPreview: resetPreview
@@ -180,7 +246,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
   }
 
   Future<void> _loadSimilarMovies({bool clearExisting = false}) async {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(
       isSimilarMoviesLoading: true,
       similarMoviesErrorMessage: null,
@@ -191,7 +257,7 @@ class MovieDetail extends Notifier<MovieDetailState> {
 
     try {
       final capabilities = await ref.read(serverCapabilitiesProvider.future);
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       if (!capabilities.movieSimilarity) {
         state = state.copyWith(similarMovies: const <MovieListItemDto>[]);
         return;
@@ -199,20 +265,20 @@ class MovieDetail extends Notifier<MovieDetailState> {
       final movies = await ref
           .read(moviesApiProvider)
           .getSimilarMovies(movieNumber: movieNumber, limit: 15);
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         similarMovies: movies.take(15).toList(growable: false),
         similarMoviesErrorMessage: null,
       );
     } catch (_) {
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         similarMoviesErrorMessage: ref
             .read(appLocalizationsProvider)
             .movieProviderSimilarMoviesLoadFailed,
       );
     } finally {
-      if (!_isDisposed) {
+      if (ref.mounted) {
         state = state.copyWith(isSimilarMoviesLoading: false);
       }
     }
@@ -220,10 +286,9 @@ class MovieDetail extends Notifier<MovieDetailState> {
 
   MovieDetailPreview _defaultPreviewFor(MovieDetailDto movie) {
     final coverUrl = movie.coverImage?.origin ?? '';
-    if (coverUrl.isNotEmpty) {
-      return MovieDetailPreview.cover(url: coverUrl);
-    }
-    return const MovieDetailPreview.placeholder();
+    return coverUrl.isNotEmpty
+        ? MovieDetailPreview.cover(url: coverUrl)
+        : const MovieDetailPreview.placeholder();
   }
 
   MovieDetailPreview _resolveUpdatedPreview(MovieDetailDto movie) {

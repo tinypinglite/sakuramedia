@@ -8,7 +8,7 @@ import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_filter_sections.dart';
-import 'package:sakuramedia/widgets/domain/tags/app_tag_match_mode_toggle.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/widgets/domain/tags/media_tag_filter_section.dart';
 
 /// 弹出移动端播放列表影片筛选底部抽屉，内容与桌面浮层共用 [PlaylistFilterSectionGroup]。

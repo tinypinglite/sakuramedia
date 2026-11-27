@@ -131,9 +131,7 @@ class _MovieDetailHeroCardState extends State<MovieDetailHeroCard> {
         final imageSize = _resolveImageSize(constraints);
         final height = widget.height;
         final fadeStart =
-            (1.0 -
-                    MovieDetailHeroCard.meltBandFactor -
-                    meltFeather / height)
+            (1.0 - MovieDetailHeroCard.meltBandFactor - meltFeather / height)
                 .clamp(0.0, 1.0);
         final paintRect = _resolveHeroImagePaintRect(
           bandWidth: bandWidth,

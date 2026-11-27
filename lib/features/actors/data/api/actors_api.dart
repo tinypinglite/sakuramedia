@@ -9,7 +9,7 @@ import 'package:sakuramedia/features/actors/data/dto/actor_detail_dto.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_filter_options_dto.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_movie_year_dto.dart';
 import 'package:sakuramedia/features/actors/presentation/controllers/listing/actor_filter_state.dart';
-import 'package:sakuramedia/features/tags/data/tag_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/tags_api.dart';
 
 class ActorsApi {
   const ActorsApi({required ApiClient apiClient}) : _apiClient = apiClient;

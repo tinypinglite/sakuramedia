@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/rankings/data/rankings_api.dart';
+import 'package:sakuramedia/features/movies/data/rankings_api.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 
 import '../../../support/fake_http_client_adapter.dart';

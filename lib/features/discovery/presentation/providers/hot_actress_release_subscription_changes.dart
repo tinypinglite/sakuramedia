@@ -1,5 +1,5 @@
 import 'package:sakuramedia/features/discovery/data/hot_actress_release_movie_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/notifiers/movie_subscription_change.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 
 /// 将跨页订阅变更映射回热门女优推荐的嵌套影片 DTO。
 extension HotActressReleaseSubscriptionChanges

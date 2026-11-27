@@ -8,7 +8,7 @@ import 'package:sakuramedia/features/configuration/presentation/pages/shared/ind
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/media_libraries_page.dart';
 import 'package:sakuramedia/features/configuration/presentation/pages/shared/metadata_sources_page.dart';
 import 'package:sakuramedia/features/player/widgets/external_player_settings_content.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/desktop/plugins_section.dart';
+import 'package:sakuramedia/features/plugins/presentation/pages/plugins_page.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -53,7 +53,7 @@ void main() {
         Key('configuration-tab-downloads'): DownloadersPage,
         Key('configuration-tab-indexers'): IndexersPage,
         Key('configuration-tab-external-player'): ExternalPlayerSettingsContent,
-        Key('configuration-tab-plugins'): DesktopPluginsSection,
+        Key('configuration-tab-plugins'): PluginsPage,
       };
 
       for (final target in targets.entries) {

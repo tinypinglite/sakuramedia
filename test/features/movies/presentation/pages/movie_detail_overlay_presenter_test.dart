@@ -4,7 +4,6 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_detail_action_menu.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_overlay_presenter.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_inspector_panel.dart';
 import 'package:sakuramedia/theme.dart';
 
@@ -30,7 +29,7 @@ void main() {
     sessionStore.dispose();
   });
 
-  testWidgets('mobile presenter uses drawers and returns user choices', (
+  testWidgets('mobile overlays use drawers and return user choices', (
     tester,
   ) async {
     await _pumpHost(
@@ -42,18 +41,14 @@ void main() {
       appPlatform: AppPlatform.mobile,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: true);
 
-    final actionFuture = presenter.showActionMenu(
+    final actionFuture = showMovieDetailActionMenu(
       context: context,
+      mobile: true,
       globalPosition: Offset.zero,
-      movie: movie,
       isSubscribed: true,
       isCollection: false,
       isBlacklisted: false,
-      selectedMedia: media,
-      castSessionLabel: null,
-      canCast: false,
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -62,8 +57,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(await actionFuture, MovieDetailActionType.toggleSubscription);
 
-    final refreshCancel = presenter.confirmRefreshMetadata(
-      context: context,
+    final refreshCancel = confirmMovieRefreshMetadata(
+      context,
+      mobile: true,
       isActorsManuallyManaged: false,
     );
     await tester.pumpAndSettle();
@@ -73,9 +69,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(await refreshCancel, isFalse);
 
-    final deleteFuture = presenter.confirmDeleteMedia(
-      context: context,
+    final deleteFuture = confirmDeleteMovieMedia(
+      context,
       mediaItem: media,
+      mobile: true,
     );
     await tester.pumpAndSettle();
     expect(
@@ -86,13 +83,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(await deleteFuture, isFalse);
 
-    final inspectorFuture = presenter.openInspector(
+    final inspectorFuture = showMovieDetailInspector(
       context: context,
-      movie: movie,
+      movieNumber: movie.movieNumber,
+      movieTitle: movie.title,
+      movieCoverUrl: movie.preferredCoverUrl,
       selectedMedia: media,
       pane: MovieDetailInspectorPane.magnetSearch,
-      onSearchSimilar: (_, _, _) async {},
-      onPlay: (_) {},
+      mobile: true,
     );
     await tester.pumpAndSettle();
     final inspector = find.byKey(
@@ -116,19 +114,15 @@ void main() {
       appPlatform: AppPlatform.mobile,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: true);
 
-    final actionFuture = presenter.showActionMenu(
+    final actionFuture = showMovieDetailActionMenu(
       context: context,
+      mobile: true,
       globalPosition: Offset.zero,
-      movie: movie,
       isSubscribed: true,
       isCollection: false,
       isBlacklisted: false,
       canMergePlayback: true,
-      selectedMedia: media,
-      castSessionLabel: null,
-      canCast: false,
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -139,7 +133,7 @@ void main() {
     expect(await actionFuture, MovieDetailActionType.mergePlayback);
   });
 
-  testWidgets('desktop presenter uses dialogs and returns user choices', (
+  testWidgets('desktop overlays use dialogs and return user choices', (
     tester,
   ) async {
     await _pumpHost(
@@ -151,18 +145,14 @@ void main() {
       appPlatform: AppPlatform.desktop,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: false);
 
-    final actionFuture = presenter.showActionMenu(
+    final actionFuture = showMovieDetailActionMenu(
       context: context,
+      mobile: false,
       globalPosition: const Offset(300, 240),
-      movie: movie,
       isSubscribed: true,
       isCollection: false,
       isBlacklisted: false,
-      selectedMedia: media,
-      castSessionLabel: null,
-      canCast: false,
     );
     await tester.pumpAndSettle();
     await tester.tap(
@@ -171,8 +161,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(await actionFuture, MovieDetailActionType.toggleSubscription);
 
-    final refreshConfirm = presenter.confirmRefreshMetadata(
-      context: context,
+    final refreshConfirm = confirmMovieRefreshMetadata(
+      context,
+      mobile: false,
       isActorsManuallyManaged: true,
     );
     await tester.pumpAndSettle();
@@ -182,9 +173,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(await refreshConfirm, isTrue);
 
-    final deleteFuture = presenter.confirmDeleteMedia(
-      context: context,
+    final deleteFuture = confirmDeleteMovieMedia(
+      context,
       mediaItem: media,
+      mobile: false,
     );
     await tester.pumpAndSettle();
     expect(
@@ -195,13 +187,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(await deleteFuture, isFalse);
 
-    final inspectorFuture = presenter.openInspector(
+    final inspectorFuture = showMovieDetailInspector(
       context: context,
-      movie: movie,
+      movieNumber: movie.movieNumber,
+      movieTitle: movie.title,
+      movieCoverUrl: movie.preferredCoverUrl,
       selectedMedia: media,
       pane: MovieDetailInspectorPane.magnetSearch,
-      onSearchSimilar: (_, _, _) async {},
-      onPlay: (_) {},
+      mobile: false,
     );
     await tester.pumpAndSettle();
     final inspector = find.byKey(const Key('movie-detail-inspector-dialog'));
@@ -223,15 +216,15 @@ void main() {
       appPlatform: AppPlatform.desktop,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: false);
 
-    final inspectorFuture = presenter.openInspector(
+    final inspectorFuture = showMovieDetailInspector(
       context: context,
-      movie: movie,
+      movieNumber: movie.movieNumber,
+      movieTitle: movie.title,
+      movieCoverUrl: movie.preferredCoverUrl,
       selectedMedia: media,
       pane: MovieDetailInspectorPane.review,
-      onSearchSimilar: (_, _, _) async {},
-      onPlay: (_) {},
+      mobile: false,
     );
     await tester.pump();
 
@@ -264,15 +257,15 @@ void main() {
       appPlatform: AppPlatform.desktop,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: false);
 
-    final inspectorFuture = presenter.openInspector(
+    final inspectorFuture = showMovieDetailInspector(
       context: context,
-      movie: movie,
+      movieNumber: movie.movieNumber,
+      movieTitle: movie.title,
+      movieCoverUrl: movie.preferredCoverUrl,
       selectedMedia: media,
       pane: MovieDetailInspectorPane.review,
-      onSearchSimilar: (_, _, _) async {},
-      onPlay: (_) {},
+      mobile: false,
     );
     await tester.pump();
     await tester.pumpAndSettle();
@@ -298,15 +291,15 @@ void main() {
       appPlatform: AppPlatform.mobile,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: true);
 
-    final inspectorFuture = presenter.openInspector(
+    final inspectorFuture = showMovieDetailInspector(
       context: context,
-      movie: movie,
+      movieNumber: movie.movieNumber,
+      movieTitle: movie.title,
+      movieCoverUrl: movie.preferredCoverUrl,
       selectedMedia: media,
       pane: MovieDetailInspectorPane.review,
-      onSearchSimilar: (_, _, _) async {},
-      onPlay: (_) {},
+      mobile: true,
     );
     await tester.pump();
 
@@ -341,15 +334,15 @@ void main() {
       appPlatform: AppPlatform.mobile,
     );
     final context = tester.element(find.byType(Scaffold));
-    const presenter = MovieDetailOverlayPresenter(mobile: true);
 
-    final inspectorFuture = presenter.openInspector(
+    final inspectorFuture = showMovieDetailInspector(
       context: context,
-      movie: movie,
+      movieNumber: movie.movieNumber,
+      movieTitle: movie.title,
+      movieCoverUrl: movie.preferredCoverUrl,
       selectedMedia: media,
       pane: MovieDetailInspectorPane.review,
-      onSearchSimilar: (_, _, _) async {},
-      onPlay: (_) {},
+      mobile: true,
     );
     await tester.pump();
     await tester.pumpAndSettle();

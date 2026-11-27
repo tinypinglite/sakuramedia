@@ -119,15 +119,9 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   MovieDetailThumbnail(this.mediaId);
 
   final int? mediaId;
-  bool _isDisposed = false;
 
   @override
-  MovieDetailThumbnailState build() {
-    ref.onDispose(() {
-      _isDisposed = true;
-    });
-    return MovieDetailThumbnailState.initial;
-  }
+  MovieDetailThumbnailState build() => MovieDetailThumbnailState.initial;
 
   Future<void> loadIfNeeded() async {
     if (state.hasLoaded || state.isLoading) return;
@@ -140,7 +134,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   void applyAutoColumns(int columns) {
-    if (_isDisposed ||
+    if (!ref.mounted ||
         state.hasManualColumnOverride ||
         state.columns == columns) {
       return;
@@ -149,13 +143,13 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   void setColumns(int columns) {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     if (state.columns == columns && state.hasManualColumnOverride) return;
     state = state.copyWith(columns: columns, hasManualColumnOverride: true);
   }
 
   void selectIndex(int index) {
-    if (_isDisposed ||
+    if (!ref.mounted ||
         index < 0 ||
         index >= state.thumbnails.length ||
         state.activeIndex == index) {
@@ -165,7 +159,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   void setIntervalSeconds(int seconds) {
-    if (_isDisposed || state.selectedIntervalSeconds == seconds) return;
+    if (!ref.mounted || state.selectedIntervalSeconds == seconds) return;
     final preservedThumbnailId = _selectedThumbnailId(state);
     final nextThumbnails = _filterThumbnails(state.allThumbnails, seconds);
     state = state.copyWith(
@@ -181,7 +175,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   void toggleClipSelectionMode() {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(
       clipSelectionMode: !state.clipSelectionMode,
       clipStartIndex: null,
@@ -190,7 +184,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   void handleClipSelectionTap(int index) {
-    if (_isDisposed || index < 0 || index >= state.thumbnails.length) return;
+    if (!ref.mounted || index < 0 || index >= state.thumbnails.length) return;
     if (state.clipStartIndex == null) {
       state = state.copyWith(clipStartIndex: index, clipEndIndex: null);
     } else if (state.clipEndIndex == null) {
@@ -202,7 +196,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   void clearClipSelection() {
-    if (_isDisposed ||
+    if (!ref.mounted ||
         (state.clipStartIndex == null && state.clipEndIndex == null)) {
       return;
     }
@@ -210,7 +204,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   }
 
   Future<void> _load() async {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     if (mediaId == null) {
       state = state.copyWith(
         allThumbnails: const <MovieMediaThumbnailDto>[],
@@ -228,7 +222,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
       final all = await ref
           .read(mediaApiProvider)
           .getMediaThumbnails(mediaId: mediaId!);
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       final filtered = _filterThumbnails(all, state.selectedIntervalSeconds);
       state = state.copyWith(
         allThumbnails: all,
@@ -237,7 +231,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
         errorMessage: null,
       );
     } catch (_) {
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         allThumbnails: const <MovieMediaThumbnailDto>[],
         thumbnails: const <MovieMediaThumbnailDto>[],
@@ -247,7 +241,7 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
         activeIndex: null,
       );
     } finally {
-      if (!_isDisposed) {
+      if (ref.mounted) {
         state = state.copyWith(isLoading: false, hasLoaded: true);
       }
     }

@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_provider.dart';
-import 'package:sakuramedia/features/tags/presentation/providers/tag_selection_scope.dart';
-import 'package:sakuramedia/widgets/domain/tags/tag_selector_panel.dart';
+import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 
 /// 女优详情的独立标签筛选面板。
 ///

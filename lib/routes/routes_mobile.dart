@@ -9,7 +9,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/features/account/presentation/widgets/account_security_content.dart';
 import 'package:sakuramedia/features/activity/presentation/pages/desktop/activity_page.dart';
-import 'package:sakuramedia/features/activity/presentation/pages/mobile/notifications_page.dart';
+import 'package:sakuramedia/features/activity/presentation/pages/notifications_page.dart';
 import 'package:sakuramedia/features/activity/presentation/providers/notification_center_provider.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actor_detail_content.dart';
 import 'package:sakuramedia/features/actors/presentation/pages/shared/actors_page.dart';
@@ -54,14 +54,14 @@ import 'package:sakuramedia/features/player/pages/video_player_page.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/pages/playlist_detail_page.dart';
 import 'package:sakuramedia/features/playlists/pages/system_playlist_page.dart';
-import 'package:sakuramedia/features/plugins/presentation/pages/mobile/mobile_plugins_page.dart';
+import 'package:sakuramedia/features/plugins/presentation/pages/plugins_page.dart';
 import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_market_content.dart';
-import 'package:sakuramedia/features/rankings/presentation/pages/shared/rankings_page.dart';
-import 'package:sakuramedia/features/recent_views/presentation/pages/shared/recent_views_page.dart';
+import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
+import 'package:sakuramedia/features/movies/pages/recent_views_page.dart';
 import 'package:sakuramedia/features/search/presentation/catalog_search_page.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/follow_page.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/pages/shared/movie_subscriptions_page.dart';
-import 'package:sakuramedia/features/tags/presentation/pages/tags_page.dart';
+import 'package:sakuramedia/features/movies/pages/tags_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_collection_detail_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_collections_page.dart';
 import 'package:sakuramedia/features/videos/pages/video_list_page.dart';
@@ -508,7 +508,7 @@ List<RouteBase> buildMobileRouteTree() {
       path: mobileSettingsPluginsPath,
       name: 'mobile-settings-plugins',
       title: (l10n) => l10n.configTabPlugins,
-      builder: (_, _) => const MobilePluginsPage(),
+      builder: (_, _) => const PluginsPage(mobile: true),
     ),
     _mobileSubpage(
       path: mobileSettingsPluginMarketPath,
@@ -599,7 +599,7 @@ List<RouteBase> buildMobileRouteTree() {
       name: 'mobile-notifications',
       title: (l10n) => l10n.routeMessagesTitle,
       glassChrome: true,
-      builder: (_, _) => const MobileNotificationsPage(),
+      builder: (_, _) => const NotificationsPage(mobile: true),
     ),
     _mobileSubpage(
       path: mobileMediaManagementPath,

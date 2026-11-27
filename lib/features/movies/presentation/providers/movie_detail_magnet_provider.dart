@@ -128,23 +128,16 @@ class MovieDetailMagnet extends Notifier<MovieDetailMagnetState> {
 
   final String movieNumber;
 
-  bool _isDisposed = false;
-
   @override
-  MovieDetailMagnetState build() {
-    ref.onDispose(() {
-      _isDisposed = true;
-    });
-    return MovieDetailMagnetState.initial;
-  }
+  MovieDetailMagnetState build() => MovieDetailMagnetState.initial;
 
   void setSortField(MovieDetailMagnetSortField field) {
-    if (_isDisposed || state.selectedSortField == field) return;
+    if (!ref.mounted || state.selectedSortField == field) return;
     state = state.copyWith(selectedSortField: field);
   }
 
   void toggleSortDirection() {
-    if (_isDisposed || !state.selectedSortField.supportsDirection) return;
+    if (!ref.mounted || !state.selectedSortField.supportsDirection) return;
     state = state.copyWith(
       selectedSortDirection:
           state.selectedSortDirection == MovieDetailMagnetSortDirection.desc
@@ -154,7 +147,7 @@ class MovieDetailMagnet extends Notifier<MovieDetailMagnetState> {
   }
 
   Future<void> search() async {
-    if (_isDisposed || state.isLoading) return;
+    if (!ref.mounted || state.isLoading) return;
     state = state.copyWith(
       isLoading: true,
       hasSearched: true,
@@ -165,10 +158,10 @@ class MovieDetailMagnet extends Notifier<MovieDetailMagnetState> {
       final items = await ref
           .read(downloadsApiProvider)
           .searchCandidates(movieNumber: movieNumber);
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(items: items, errorMessage: null);
     } catch (_) {
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         items: const <DownloadCandidateDto>[],
         errorMessage: ref
@@ -176,7 +169,7 @@ class MovieDetailMagnet extends Notifier<MovieDetailMagnetState> {
             .movieProviderMagnetSearchFailed,
       );
     } finally {
-      if (!_isDisposed) {
+      if (ref.mounted) {
         state = state.copyWith(isLoading: false);
       }
     }
@@ -199,7 +192,7 @@ class MovieDetailMagnet extends Notifier<MovieDetailMagnetState> {
             candidate: candidate,
           );
     } finally {
-      if (!_isDisposed) {
+      if (ref.mounted) {
         state = state.copyWith(submittingCandidateKey: null);
       }
     }

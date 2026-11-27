@@ -5,12 +5,9 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
-import 'package:sakuramedia/features/rankings/data/ranking_sort.dart';
-import 'package:sakuramedia/features/rankings/data/ranking_source_dto.dart';
-import 'package:sakuramedia/features/rankings/data/rankings_api.dart';
-import 'package:sakuramedia/features/rankings/presentation/providers/ranking_summary_provider.dart';
-import 'package:sakuramedia/features/rankings/presentation/providers/ranking_summary_scope.dart';
-import 'package:sakuramedia/features/rankings/presentation/providers/ranking_summary_state.dart';
+import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
+import 'package:sakuramedia/features/movies/data/rankings_api.dart';
+import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 

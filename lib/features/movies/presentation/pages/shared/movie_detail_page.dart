@@ -2,48 +2,39 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/media/image_save_service.dart';
-import 'package:sakuramedia/core/media/playback_resume_policy.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_detail_dto.dart';
-import 'package:sakuramedia/features/movies/data/dto/player/movie_subtitle_dto.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_detail_action_menu.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/presentation/actions/movie_merge_playback_candidates.dart';
-import 'package:sakuramedia/features/player/data/cast_director.dart';
-import 'package:sakuramedia/features/player/data/external_player_channel.dart';
-import 'package:sakuramedia/features/player/data/external_player_models.dart';
-import 'package:sakuramedia/features/player/providers/cast_providers.dart';
-import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
-import 'package:sakuramedia/features/player/widgets/cast_movie_playback.dart';
-import 'package:sakuramedia/features/player/widgets/external_player_picker.dart';
-import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
-import 'package:sakuramedia/features/movies/presentation/controllers/detail/movie_clip_section_mixin.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_action_result.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_overlay_presenter.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_page_content.dart';
-import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_detail_view_model.dart';
+import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/movie_clips_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_interaction_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_detail_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_subtitles_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_clips_provider.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_actor_picker_sheet.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_inspector_panel.dart';
-import 'package:sakuramedia/features/movies/presentation/widgets/rating/movie_rating_inline_panel.dart';
-import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
-import 'package:sakuramedia/features/plugins/presentation/providers/plugin_capabilities_provider.dart';
-import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
-import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_actor_section.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_clip_strip.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_hero_card.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_info_block.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_pill_wrap.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_detail_section.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_media_item_list.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_plot_gallery.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_ranking_list.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_similar_movie_strip.dart';
+import 'package:sakuramedia/features/movies/presentation/widgets/detail/movie_subtitle_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
-import 'package:sakuramedia/widgets/domain/media/preview/media_preview_dialog.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_no_pull_down_scroll_view.dart';
+import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
+
+/// 首屏信息块压在封面下沿的比例（只桌面 / PC）：基数是 Hero 高度。
+const double _desktopHeroInfoOverlapFactor = 0.10;
 
 class MovieDetailPage extends ConsumerStatefulWidget {
+  /// 正文滚动容器（[AppNoPullDownScrollView]，顶部不可下拉）的测试锚点。
+  static const Key scrollViewKey = Key('movie-detail-scroll-view');
+
   const MovieDetailPage({
     super.key,
     required this.movieNumber,
@@ -57,212 +48,89 @@ class MovieDetailPage extends ConsumerStatefulWidget {
   ConsumerState<MovieDetailPage> createState() => _MovieDetailPageState();
 }
 
-class _MovieDetailPageState extends ConsumerState<MovieDetailPage>
-    with MovieClipSectionMixin {
-  bool _isOpeningMergePlayback = false;
-
-  @override
-  String get movieNumber => widget.movieNumber;
-
-  MovieDetailOverlayPresenter get _overlays =>
-      MovieDetailOverlayPresenter(mobile: widget.mobile);
-
-  MovieDetailInteraction get _interaction =>
-      ref.read(movieDetailInteractionProvider(movieNumber).notifier);
-
-  Color get _surfaceColor => widget.mobile
-      ? context.appColors.surfaceCard
-      : context.appColors.surfaceElevated;
-
+class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final movieNumber = widget.movieNumber;
       unawaited(ref.read(movieDetailProvider(movieNumber).notifier).load());
       unawaited(ref.read(movieClipsProvider(movieNumber).notifier).load());
-      unawaited(_interaction.loadMovieCollectionStatus());
+      unawaited(
+        ref
+            .read(movieDetailInteractionProvider(movieNumber).notifier)
+            .loadMovieCollectionStatus(),
+      );
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final detailState = ref.watch(movieDetailProvider(movieNumber));
-    final clipsState = ref.watch(movieClipsProvider(movieNumber));
-    final subtitlesState = ref.watch(movieSubtitlesProvider(movieNumber));
-    final interaction = ref.watch(movieDetailInteractionProvider(movieNumber));
-    final config = MovieDetailViewConfig(
-      surfaceColor: _surfaceColor,
-      showSimilarMovies: ref.watch(movieSimilarityEnabledProvider),
-      ratingPanel: MovieRatingInlinePanel(movieNumber: movieNumber),
-    );
+    final movieNumber = widget.movieNumber;
+    // 保活子区块的 autoDispose Provider，并在进入页面时并行拉取字幕，但不触发整页重建。
+    ref.listen(movieClipsProvider(movieNumber), (_, _) {});
+    ref.listen(movieDetailInteractionProvider(movieNumber), (_, _) {});
+    ref.listen(movieSubtitlesProvider(movieNumber), (_, _) {});
 
-    if (detailState.isLoading && detailState.movie == null) {
-      final placeholderConfig = MovieDetailViewConfig(
-        surfaceColor: _surfaceColor,
-        showSimilarMovies: config.showSimilarMovies,
-      );
-      return _wrapMobile(
-        KeyedSubtree(
-          key: const ValueKey<String>('movie-detail-loading'),
-          child: AppSkeletonizer(
-            enabled: true,
-            child: MovieDetailPageContent(
-              data: MovieDetailViewData.placeholder(),
-              state: const MovieDetailViewState(),
-              actions: MovieDetailViewActions.placeholder(),
-              config: placeholderConfig,
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (detailState.errorMessage != null || detailState.movie == null) {
-      return _wrapMobile(
-        KeyedSubtree(
-          key: const ValueKey<String>('movie-detail-error'),
-          child: MovieDetailErrorState(
-            message:
-                detailState.errorMessage ??
-                AppLocalizations.of(context).moviePageDetailLoadFailed,
-            onRetry: () =>
-                ref.read(movieDetailProvider(movieNumber).notifier).load(),
-          ),
-        ),
-      );
-    }
-
-    final movie = detailState.movie!;
-    final derived = interaction.derive(movie);
-    final selectedMedia = derived.selectedMedia;
-    final externalPreference = ref.watch(externalPlayerPreferenceProvider);
-    final externalPlayerSelection = externalPreference.value;
-    final externalAvailable =
-        externalPreference.hasValue &&
-        externalPlayerSelection != null &&
-        isExternalPlayerAvailable(externalPlayerSelection);
-    final l10n = AppLocalizations.of(context);
-    final canMergePlayback =
-        externalPreference.hasValue &&
-        hasMovieMergePlaybackCandidate(
-          movie,
-          supportedExternalLibraryIds: externalAvailable
-              ? movie.mergePlaybackCandidates
-                    .map((candidate) => candidate.libraryId)
-                    .toSet()
-              : null,
-        );
-
-    final data = MovieDetailViewData(
-      movie: movie,
-      mediaItems: derived.mediaItems,
-      selectedPreviewKey: detailState.selectedPreviewKey,
-      selectedPreviewUrl: detailState.selectedPreviewUrl,
-      selectedMediaId: selectedMedia?.mediaId,
-      similarMovies: detailState.similarMovies,
-      clips: clipsState.clips,
-      subtitleItems:
-          subtitlesState.asData?.value.items ?? const <MovieSubtitleItemDto>[],
-    );
-    final resumePosition = selectedMedia == null
-        ? null
-        : resolvePlaybackResumePosition(
-            storedPositionSeconds:
-                selectedMedia.progress?.lastPositionSeconds ?? 0,
-            durationSeconds: selectedMedia.durationSeconds,
-          );
-    final state = MovieDetailViewState(
-      isSubscribed: derived.isSubscribed,
-      isSubscriptionUpdating: interaction.isSubscriptionUpdating,
-      isFavoriteUpdating:
-          interaction.activeMovieAction == MovieDetailActionType.toggleFavorite,
-      isMoreActionsUpdating:
-          interaction.activeMovieAction != null &&
-          interaction.activeMovieAction != MovieDetailActionType.toggleFavorite,
-      isDeletingSelectedMedia:
-          selectedMedia != null &&
-          interaction.deletingMediaId == selectedMedia.mediaId,
-      isPlayLoading: interaction.isLaunchingPlayback,
-      playLabel: resumePosition == null ? null : l10n.baseResumeContinue,
-      isSimilarMoviesLoading: detailState.isSimilarMoviesLoading,
-      similarMoviesErrorMessage: detailState.similarMoviesErrorMessage,
-      isClipsLoading: clipsState.isLoading,
-      clipsErrorMessage: clipsState.errorMessage,
-      isSubtitlesLoading: subtitlesState.isLoading,
-      subtitleErrorMessage: subtitlesState.hasError
-          ? l10n.errorRetryLater
-          : null,
-    );
-
-    final actions = MovieDetailViewActions(
-      onSubscriptionTap: derived.isActionControlsLocked || derived.isBlacklisted
-          ? null
-          : () => _toggleSubscription(derived.isSubscribed),
-      onFavoriteTap: derived.isActionControlsLocked
-          ? null
-          : () => _toggleFavorite(movie),
-      onMoreActionsTap: derived.isActionControlsLocked
-          ? null
-          : (position) => _showActionMenu(
-              position,
-              movie,
-              derived,
-              canMergePlayback: canMergePlayback,
-            ),
-      onPlayTap: selectedMedia != null && selectedMedia.hasPlayableUrl
-          ? () => _openMoviePlayer(movie: movie, mediaId: selectedMedia.mediaId)
-          : null,
-      onPlaylistTap: () => unawaited(_openPlaylistPicker(movie)),
-      onMediaSelect: _interaction.selectMedia,
-      onDeleteSelectedMedia: selectedMedia == null
-          ? null
-          : (media) => unawaited(_deleteMedia(media)),
-      onEditMediaTags: selectedMedia == null
-          ? null
-          : (media) => unawaited(_editMediaTags(media)),
-      onOpenMediaPointPreview: (media, point) =>
-          unawaited(_openMediaPointPreview(media, point)),
-      onRequestMediaPointMenu: _showMediaPointActions,
-      onActorTap: (actor) => _openActor(actor.id),
-      actorActions: _actorActions(),
-      onSeriesTap: movie.seriesId == null ? null : () => _openSeries(movie),
-      onTagTap: (tag) => _openTag(tag.tagId),
-      onRequestPlotImageMenu: _showPlotImageMenu,
-      onOpenPlotPreview: _openPlotPreview,
-      onRetrySimilarMovies: () => ref
-          .read(movieDetailProvider(movieNumber).notifier)
-          .retryLoadSimilarMovies(),
-      onSimilarMovieTap: (similarMovie) => _openMovie(similarMovie.movieNumber),
-      onRetryClips: () =>
-          ref.read(movieClipsProvider(movieNumber).notifier).retry(),
-      onOpenClipActions: openMovieClipActions,
-      onPlayClip: playMovieClip,
-      onRenameClip: renameMovieClip,
-      onDeleteClip: deleteMovieClip,
-      onAddClipToCollection: addMovieClipToCollection,
-      onRetrySubtitles: () async {
-        ref.invalidate(movieSubtitlesProvider(movieNumber));
-      },
-      onOpenSubtitle: (item) =>
-          _overlays.openSubtitle(context: context, item: item),
-      onInspectorPaneTap: (pane) => _openInspector(movie, selectedMedia, pane),
-    );
-
-    return _wrapMobile(
-      KeyedSubtree(
-        key: const ValueKey<String>('movie-detail-content'),
-        child: MovieDetailPageContent(
-          data: data,
-          state: state,
-          actions: actions,
-          config: config,
+    final detail = ref.watch(
+      movieDetailProvider(movieNumber).select(
+        (state) => (
+          movie: state.movie,
+          isLoading: state.isLoading,
+          errorMessage: state.errorMessage,
+          previewKey: state.selectedPreviewKey,
+          previewUrl: state.selectedPreviewUrl,
         ),
       ),
     );
-  }
+    final surfaceColor = widget.mobile
+        ? context.appColors.surfaceCard
+        : context.appColors.surfaceElevated;
 
-  Widget _wrapMobile(Widget child) {
+    final Widget child;
+    if (detail.isLoading && detail.movie == null) {
+      child = KeyedSubtree(
+        key: const ValueKey<String>('movie-detail-loading'),
+        child: AppSkeletonizer(
+          enabled: true,
+          child: _MovieDetailBody(
+            movieNumber: movieNumber,
+            mobile: widget.mobile,
+            movie: movieDetailPlaceholder(),
+            previewKey: '',
+            previewUrl: null,
+            surfaceColor: surfaceColor,
+            isPlaceholder: true,
+          ),
+        ),
+      );
+    } else if (detail.errorMessage != null || detail.movie == null) {
+      child = KeyedSubtree(
+        key: const ValueKey<String>('movie-detail-error'),
+        child: MovieDetailErrorState(
+          message:
+              detail.errorMessage ??
+              AppLocalizations.of(context).moviePageDetailLoadFailed,
+          onRetry: () =>
+              ref.read(movieDetailProvider(movieNumber).notifier).load(),
+        ),
+      );
+    } else {
+      child = KeyedSubtree(
+        key: const ValueKey<String>('movie-detail-content'),
+        child: _MovieDetailBody(
+          movieNumber: movieNumber,
+          mobile: widget.mobile,
+          movie: detail.movie!,
+          previewKey: detail.previewKey,
+          previewUrl: detail.previewUrl,
+          surfaceColor: surfaceColor,
+          isPlaceholder: false,
+        ),
+      );
+    }
+
     final transition = _MovieDetailStateTransition(child: child);
     if (!widget.mobile) return transition;
     return ColoredBox(
@@ -271,511 +139,431 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage>
       child: transition,
     );
   }
+}
 
-  Future<void> _toggleSubscription(bool isSubscribed) async {
-    final result = await _interaction.toggleSubscription(
-      isSubscribed: isSubscribed,
-    );
-    if (!mounted) return;
-    showMovieSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
-  }
+class _MovieDetailBody extends StatelessWidget {
+  const _MovieDetailBody({
+    required this.movieNumber,
+    required this.mobile,
+    required this.movie,
+    required this.previewKey,
+    required this.previewUrl,
+    required this.surfaceColor,
+    required this.isPlaceholder,
+  });
 
-  Future<void> _openMergePlayback(MovieDetailDto movie) async {
-    if (_isOpeningMergePlayback) return;
-    _isOpeningMergePlayback = true;
-    try {
-      await openMovieMergedPlayback(
-        context: context,
-        movieNumber: movie.movieNumber,
-        movie: movie,
-        mobile: widget.mobile,
-      );
-    } finally {
-      _isOpeningMergePlayback = false;
-    }
-  }
+  final String movieNumber;
+  final bool mobile;
+  final MovieDetailDto movie;
+  final String previewKey;
+  final String? previewUrl;
+  final Color surfaceColor;
+  final bool isPlaceholder;
 
-  Future<void> _toggleFavorite(MovieDetailDto movie) async {
-    final result = await _interaction.toggleFavorite(
-      movie: movie,
-      isFavorite: movie.playlists.any(
-        (playlist) => playlist.kind == PlaylistKind.favorites,
-      ),
-    );
-    _showActionFeedback(result);
-  }
+  bool get _hasCover => previewUrl != null && previewUrl!.isNotEmpty;
 
-  Future<void> _showActionMenu(
-    Offset globalPosition,
-    MovieDetailDto movie,
-    MovieDetailDerived derived, {
-    required bool canMergePlayback,
-  }) async {
-    final selectedMedia = derived.selectedMedia;
-    final action = await _overlays.showActionMenu(
-      context: context,
-      globalPosition: globalPosition,
-      movie: movie,
-      isSubscribed: derived.isSubscribed,
-      isCollection: derived.isCollection,
-      isBlacklisted: derived.isBlacklisted,
-      isWatched: derived.isWatched,
-      canUseExternalPlayer:
-          const ExternalPlayerChannel().isSupported &&
-          selectedMedia != null &&
-          selectedMedia.hasPlayableUrl,
-      canMergePlayback: canMergePlayback,
-      selectedMedia: selectedMedia,
-      castSessionLabel: _activeCastSessionLabel(movie),
-      canCast:
-          isCastPlatformSupported &&
-          selectedMedia != null &&
-          selectedMedia.hasPlayableUrl,
-    );
-    if (!mounted || action == null) return;
-    await _handleActionSelection(action, movie, derived);
-  }
-
-  Future<void> _handleActionSelection(
-    MovieDetailActionType action,
-    MovieDetailDto movie,
-    MovieDetailDerived derived,
-  ) async {
-    switch (action) {
-      case MovieDetailActionType.openExternalPlayer:
-        final player = await showExternalPlayerPicker(context);
-        if (!mounted || player == null) return;
-        _openMoviePlayer(
-          movie: movie,
-          mediaId: derived.selectedMedia?.mediaId,
-          target: MoviePlaybackTarget.external,
-          externalPlayer: player,
-        );
-      case MovieDetailActionType.mergePlayback:
-        await _openMergePlayback(movie);
-      case MovieDetailActionType.castToDevice:
-        final castSession = ref.read(castSessionControllerProvider);
-        if (castSession != null &&
-            castSession.movieNumber == movie.movieNumber) {
-          openCastRemotePage(context);
-        } else {
-          await launchMovieCast(
-            context,
-            movie: movie,
-            selectedMedia: derived.selectedMedia,
-          );
-        }
-      case MovieDetailActionType.openMagnetSearch:
-        await _openInspector(
-          movie,
-          derived.selectedMedia,
-          MovieDetailInspectorPane.magnetSearch,
-        );
-      case MovieDetailActionType.toggleSubscription:
-        await _toggleSubscription(derived.isSubscribed);
-      case MovieDetailActionType.toggleFavorite:
-        await _toggleFavorite(movie);
-      case MovieDetailActionType.toggleBlacklist:
-        final blacklist = !derived.isBlacklisted;
-        if (blacklist && !await _overlays.confirmBlacklist(context)) {
-          return;
-        }
-        _showActionFeedback(
-          await _interaction.setBlacklisted(isBlacklisted: blacklist),
-        );
-      case MovieDetailActionType.refreshMetadata:
-        final confirmed = await _overlays.confirmRefreshMetadata(
-          context: context,
-          isActorsManuallyManaged: movie.isActorsManuallyManaged,
-        );
-        if (!mounted || !confirmed) return;
-        _showActionFeedback(await _interaction.refreshMetadata());
-      case MovieDetailActionType.toggleCollectionType:
-        _showActionFeedback(
-          await _interaction.toggleCollection(
-            isCollection: derived.isCollection,
-          ),
-        );
-      case MovieDetailActionType.markWatched:
-        _showActionFeedback(
-          await _interaction.setWatchState(MovieWatchStatusFilter.watched),
-        );
-      case MovieDetailActionType.markUnwatched:
-        _showActionFeedback(
-          await _interaction.setWatchState(MovieWatchStatusFilter.unwatched),
-        );
-    }
-  }
-
-  String? _activeCastSessionLabel(MovieDetailDto movie) {
-    final session = ref.read(castSessionControllerProvider);
-    if (session == null || session.movieNumber != movie.movieNumber) {
-      return null;
-    }
-    return AppLocalizations.of(
-      context,
-    ).moviePageCastSessionLabel(session.device.name);
-  }
-
-  Future<void> _openPlaylistPicker(MovieDetailDto movie) async {
-    await _overlays.showPlaylistPicker(context: context, movie: movie);
-    if (!mounted) return;
-    _showActionFeedback(await _interaction.reloadPlaylistMembership());
-  }
-
-  Future<void> _deleteMedia(MovieMediaItemDto media) async {
-    final confirmed = await _overlays.confirmDeleteMedia(
-      context: context,
-      mediaItem: media,
-    );
-    if (confirmed != true) return;
-    _showActionFeedback(await _interaction.deleteMedia(media.mediaId));
-  }
-
-  Future<void> _editMediaTags(MovieMediaItemDto media) async {
-    final assignment = await _overlays.editMediaTags(
-      context: context,
-      mediaItem: media,
-    );
-    if (assignment == null) return;
-    _showActionFeedback(await _interaction.refreshAfterTagAssignment());
-  }
-
-  Future<void> _openMediaPointPreview(
-    MovieMediaItemDto media,
-    MovieMediaPointDto point,
-  ) async {
-    final action = await _overlays.openMediaPointPreview(
-      context: context,
-      item: buildMediaPointPreviewItem(
-        movieNumber: movieNumber,
-        mediaItem: media,
-        point: point,
-      ),
-      availableActions: <MediaPreviewAction>{
-        if (resolvePointImageUrl(point).isNotEmpty)
-          MediaPreviewAction.searchSimilar,
-        if (media.hasPlayableUrl) MediaPreviewAction.play,
-      },
-      onPointRemoved: () => _interaction.applyPointListOverride(
-        media.mediaId,
-        media.points
-            .where((candidate) => candidate.pointId != point.pointId)
-            .toList(growable: false),
-      ),
-    );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case MediaPreviewAction.searchSimilar:
-        await _searchSimilarFromPoint(point);
-      case MediaPreviewAction.play:
-        _openMoviePlayer(
-          mediaId: media.mediaId,
-          positionSeconds: point.offsetSeconds,
-        );
-      case MediaPreviewAction.addToCollection:
-      case MediaPreviewAction.openMovieDetail:
-        return;
-    }
-  }
-
-  Future<void> _showMediaPointActions(
-    BuildContext menuContext,
-    MovieMediaItemDto media,
-    MovieMediaPointDto point,
-    Offset globalPosition,
-  ) async {
-    final currentPoint = _interaction.findCurrentPoint(
-      media.mediaId,
-      point.pointId,
-    );
-    final action = await showAppActionMenu<AppImageActionType>(
-      context: menuContext,
-      globalPosition: globalPosition,
-      items: buildImageActionMenuItems(
-        _buildMediaPointActionDescriptors(
-          media,
-          point,
-          currentPoint,
-          resolvePointImageUrl(point).isNotEmpty,
-        ),
-      ),
-    );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case AppImageActionType.searchSimilar:
-        await _searchSimilarFromPoint(point);
-      case AppImageActionType.saveToLocal:
-        _showImageSaveResult(await _interaction.savePointImage(point));
-      case AppImageActionType.toggleMark:
-        _showActionFeedback(
-          await _interaction.toggleMediaPoint(media, point, currentPoint),
-        );
-      case AppImageActionType.play:
-        _openMoviePlayer(
-          mediaId: media.mediaId,
-          positionSeconds: point.offsetSeconds,
-        );
-      case AppImageActionType.addToCollection:
-      case AppImageActionType.setCover:
-      case AppImageActionType.movieDetail:
-        return;
-    }
-  }
-
-  List<AppImageActionDescriptor> _buildMediaPointActionDescriptors(
-    MovieMediaItemDto media,
-    MovieMediaPointDto point,
-    MovieMediaPointDto? currentPoint,
-    bool hasImage,
-  ) {
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return <AppImageActionDescriptor>[
-      if (ref.read(imageSearchEnabledProvider))
-        AppImageActionDescriptor(
-          type: AppImageActionType.searchSimilar,
-          label: l10n.moviePageActionSimilarImage,
-          icon: Icons.image_search_outlined,
-          enabled: hasImage,
+    final orderedActors = <MovieActorDto>[
+      ...movie.actors.where((actor) => actor.isFemale),
+      ...movie.actors.where((actor) => !actor.isFemale),
+    ];
+
+    final sections = <Widget>[
+      if (movie.plotImages.isNotEmpty) ...[
+        SizedBox(height: context.appSpacing.lg),
+        MoviePlotGallery(
+          movieNumber: movieNumber,
+          mobile: mobile,
+          plotImages: movie.plotImages,
         ),
-      AppImageActionDescriptor(
-        type: AppImageActionType.saveToLocal,
-        label: l10n.moviePageSaveToLocal,
-        icon: Icons.download_outlined,
-        enabled: hasImage,
+      ],
+      SizedBox(height: context.appComponentTokens.movieDetailSectionGap),
+      if (movie.preferredDescription.isNotEmpty)
+        Padding(
+          padding: EdgeInsets.only(
+            bottom: context.appComponentTokens.movieDetailSectionGap,
+          ),
+          child: Text(
+            movie.preferredDescription,
+            key: const Key('movie-detail-summary'),
+            style: context.appText.bodySoft,
+          ),
+        ),
+      if (movie.playlists.isNotEmpty)
+        _MoviePlaylistMembership(playlists: movie.playlists),
+      ..._buildInlineMetaItems(
+        context,
+        movie,
+        mobile: mobile,
+        movieNumber: movieNumber,
       ),
-      AppImageActionDescriptor(
-        type: AppImageActionType.toggleMark,
-        label: currentPoint == null
-            ? l10n.moviePageActionAddMark
-            : l10n.moviePageActionRemoveMark,
-        icon: currentPoint == null
-            ? Icons.bookmark_add_outlined
-            : Icons.bookmark_remove_outlined,
-        enabled:
-            media.mediaId > 0 &&
-            (currentPoint != null || point.thumbnailId > 0),
+      if (movie.rankings.isNotEmpty)
+        MovieDetailSection(
+          title: l10n.moviePageSectionRankings,
+          titleKey: const Key('movie-rankings-title'),
+          child: MovieRankingList(rankings: movie.rankings),
+        ),
+      if (movie.tags.isNotEmpty)
+        MovieDetailSection(
+          title: l10n.moviePageSectionTags,
+          child: MovieDetailPillWrap(
+            emptyMessage: l10n.movieWidgetNoTags,
+            items: movie.tags
+                .map(
+                  (tag) => MovieDetailPillItem(
+                    label: tag.name,
+                    onTap: () =>
+                        (mobile
+                                ? MobileRoutes.tagMovies(tagId: tag.tagId)
+                                : DesktopRoutes.tagMovies(tagId: tag.tagId))
+                            .push(context),
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        ),
+      MovieActorSection(
+        movieNumber: movieNumber,
+        mobile: mobile,
+        actors: orderedActors,
+        isActorsManuallyManaged: movie.isActorsManuallyManaged,
+        canManage: !isPlaceholder,
       ),
-      AppImageActionDescriptor(
-        type: AppImageActionType.play,
-        label: l10n.moviePageActionPlay,
-        icon: Icons.play_circle_outline_rounded,
-        enabled: media.mediaId > 0 && media.hasPlayableUrl,
+      if (movie.mediaItems.isNotEmpty)
+        MovieDetailSection(
+          title: l10n.moviePageSectionMediaSources,
+          child: MovieMediaItemList(
+            movieNumber: movieNumber,
+            mobile: mobile,
+            movie: movie,
+          ),
+        ),
+      MovieSubtitleSection(
+        movieNumber: movieNumber,
+        isPlaceholder: isPlaceholder,
+      ),
+      MovieClipStrip(movieNumber: movieNumber, isPlaceholder: isPlaceholder),
+      MovieSimilarMovieStrip(
+        movieNumber: movieNumber,
+        mobile: mobile,
+        isPlaceholder: isPlaceholder,
       ),
     ];
-  }
 
-  Future<void> _searchSimilarFromPoint(MovieMediaPointDto point) async {
-    final imageUrl = resolvePointImageUrl(point);
-    if (imageUrl.isEmpty) return;
-    _showActionFeedback(
-      await _overlays.searchSimilarFromPoint(
-        context: context,
-        ref: ref,
-        movieNumber: movieNumber,
-        imageUrl: imageUrl,
-        fileName: buildPointFileName(movieNumber, point),
-      ),
-    );
-  }
-
-  Future<void> _openInspector(
-    MovieDetailDto movie,
-    MovieMediaItemDto? selectedMedia,
-    MovieDetailInspectorPane pane,
-  ) async {
-    if (pane == MovieDetailInspectorPane.review &&
-        !ref.read(reviewFeaturesEnabledProvider)) {
-      return;
-    }
-    await _overlays.openInspector(
-      context: context,
-      movie: movie,
-      selectedMedia: selectedMedia,
-      pane: pane,
-      onSearchSimilar: (thumbnail, imageUrl, fileName) =>
-          _searchSimilarFromUrl(imageUrl, fileName),
-      onPlay: (thumbnail) => _openMoviePlayer(
-        movie: movie,
-        mediaId: thumbnail.mediaId > 0
-            ? thumbnail.mediaId
-            : widget.mobile
-            ? selectedMedia?.mediaId
-            : null,
-        positionSeconds: thumbnail.offsetSeconds,
-      ),
-    );
-  }
-
-  Future<void> _searchSimilarFromUrl(String imageUrl, String fileName) async {
-    _showActionFeedback(
-      await _overlays.searchSimilarFromPoint(
-        context: context,
-        ref: ref,
-        movieNumber: movieNumber,
-        imageUrl: imageUrl,
-        fileName: fileName,
-      ),
-    );
-  }
-
-  Future<void> _showPlotImageMenu(
-    BuildContext menuContext,
-    int index,
-    Offset globalPosition, {
-    bool closeCurrentRouteOnSearch = false,
-  }) {
-    return _overlays.showPlotImageMenu(
-      context: menuContext,
-      hostContext: context,
-      movie: ref.read(movieDetailProvider(movieNumber)).movie!,
-      index: index,
-      globalPosition: globalPosition,
-      closeCurrentRouteOnSearch: closeCurrentRouteOnSearch,
-      onSearchSimilar: (context, imageUrl, fileName) =>
-          _searchSimilarFromUrl(imageUrl, fileName),
-    );
-  }
-
-  Future<void> _openPlotPreview(int index) {
-    final movie = ref.read(movieDetailProvider(movieNumber)).movie!;
-    return _overlays.showPlotPreview(
-      context: context,
-      movie: movie,
-      initialIndex: index,
-      onRequestImageMenu: (menuContext, previewIndex, position) =>
-          _showPlotImageMenu(
-            menuContext,
-            previewIndex,
-            position,
-            closeCurrentRouteOnSearch: true,
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: _MovieDetailBackground(
+            url: previewUrl,
+            baseColor: surfaceColor,
           ),
+        ),
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final viewportHeight =
+                  constraints.hasBoundedHeight && constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : MediaQuery.sizeOf(context).height;
+              final heroFit = _resolveHeroFit(constraints);
+              final heroHeight = _resolveHeroHeight(
+                constraints,
+                viewportHeight,
+                heroFit,
+                hasCover: _hasCover,
+              );
+              final infoOverlap = heroFit == BoxFit.contain && _hasCover
+                  ? (heroHeight * _desktopHeroInfoOverlapFactor).clamp(
+                      0.0,
+                      heroHeight,
+                    )
+                  : 0.0;
+              final header = Column(
+                key: const Key('movie-detail-page'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    children: [
+                      Positioned(
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        height: heroHeight,
+                        child: MovieDetailHeroCard(
+                          height: heroHeight,
+                          mainImageKey: previewKey,
+                          mainImageUrl: previewUrl,
+                          heroFit: heroFit,
+                          veilColor: surfaceColor,
+                        ),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.only(top: heroHeight - infoOverlap),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: MovieDetailInfoBlock(
+                            movieNumber: movieNumber,
+                            mobile: mobile,
+                            movie: movie,
+                            isPlaceholder: isPlaceholder,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+
+              return AppNoPullDownScrollView(
+                key: MovieDetailPage.scrollViewKey,
+                slivers: <Widget>[
+                  SliverToBoxAdapter(child: header),
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.appSpacing.lg,
+                    ),
+                    sliver: SliverList.builder(
+                      itemCount: sections.length,
+                      itemBuilder: (context, index) => sections[index],
+                    ),
+                  ),
+                  ...bottomSafeAreaSliver(context),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
+}
 
-  void _openMoviePlayer({
-    MovieDetailDto? movie,
-    int? mediaId,
-    int? positionSeconds,
-    MoviePlaybackTarget target = MoviePlaybackTarget.auto,
-    ExternalPlayerApp? externalPlayer,
-  }) {
-    final interaction = ref.read(movieDetailInteractionProvider(movieNumber));
-    if (interaction.isLaunchingPlayback) return;
-    _interaction.setPlaybackLaunching(true);
-    unawaited(
-      launchMoviePlayback(
-        context,
-        movieNumber: movieNumber,
-        mediaId: mediaId,
-        positionSeconds: positionSeconds,
-        movie: widget.mobile
-            ? null
-            : movie ?? ref.read(movieDetailProvider(movieNumber)).movie,
-        target: target,
-        externalPlayer: externalPlayer,
-      ).whenComplete(() => _interaction.setPlaybackLaunching(false)),
-    );
-  }
+class _MoviePlaylistMembership extends StatelessWidget {
+  const _MoviePlaylistMembership({required this.playlists});
 
-  void _openMovie(String movieNumber) {
-    if (widget.mobile) {
-      MobileRoutes.movieDetail(movieNumber: movieNumber).push(context);
-      return;
-    }
-    DesktopRoutes.movieDetail(
-      movieNumber: movieNumber,
-      fallbackPath: DesktopRoutes.movieDetail(
-        movieNumber: this.movieNumber,
-      ).location,
-    ).push(context);
-  }
+  final List<MoviePlaylistSummaryDto> playlists;
 
-  void _openActor(int actorId) {
-    if (widget.mobile) {
-      MobileRoutes.actorDetail(actorId: actorId).push(context);
-      return;
-    }
-    DesktopRoutes.actorDetail(
-      actorId: actorId,
-      fallbackPath: DesktopRoutes.movieDetail(
-        movieNumber: movieNumber,
-      ).location,
-    ).push(context);
-  }
-
-  void _openSeries(MovieDetailDto movie) {
-    final seriesId = movie.seriesId;
-    if (seriesId == null) return;
-    if (widget.mobile) {
-      MobileRoutes.movieSeries(
-        seriesId: seriesId,
-        seriesName: movie.seriesName,
-        fallbackPath: MobileRoutes.movieDetail(
-          movieNumber: movieNumber,
-        ).location,
-      ).push(context);
-    } else {
-      DesktopRoutes.movieSeries(
-        seriesId: seriesId,
-        seriesName: movie.seriesName,
-        fallbackPath: DesktopRoutes.movieDetail(
-          movieNumber: movieNumber,
-        ).location,
-      ).push(context);
-    }
-  }
-
-  void _openTag(int tagId) {
-    if (widget.mobile) {
-      MobileRoutes.tagMovies(tagId: tagId).push(context);
-    } else {
-      DesktopRoutes.tagMovies(tagId: tagId).push(context);
-    }
-  }
-
-  void _showActionFeedback(MovieDetailActionResult result) {
-    if (!mounted || result.status == MovieDetailActionResultStatus.ignored) {
-      return;
-    }
-    final message = result.message;
-    if (message == null || message.isEmpty) return;
-    showToast(
-      message,
-      tone: switch (result.status) {
-        MovieDetailActionResultStatus.success => AppToastTone.success,
-        MovieDetailActionResultStatus.warning => AppToastTone.warning,
-        MovieDetailActionResultStatus.error => AppToastTone.error,
-        MovieDetailActionResultStatus.ignored => AppToastTone.info,
-      },
-    );
-  }
-
-  void _showImageSaveResult(ImageSaveResult result) {
-    if (!mounted) return;
-    if (result.status == ImageSaveStatus.success) {
-      showToast(
-        result.message ?? AppLocalizations.of(context).moviePageImageSaved,
-        tone: AppToastTone.success,
-      );
-    } else if (result.status == ImageSaveStatus.failed) {
-      showToast(
-        result.message ?? AppLocalizations.of(context).moviePageImageSaveFailed,
-        tone: AppToastTone.error,
-      );
-    }
-  }
-
-  MovieDetailActorActions _actorActions() {
-    return MovieDetailActorActions(
-      pickActors: (context, existingActorIds) => showMovieActorPickerSheet(
-        context,
-        actorsApi: ref.read(actorsApiProvider),
-        existingActorIds: existingActorIds,
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = context.appText.captionMuted;
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: EdgeInsets.only(bottom: context.appSpacing.sm),
+        child: Wrap(
+          spacing: context.appSpacing.sm,
+          runSpacing: context.appSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(l10n.moviePagePlaylistAdded, style: style),
+            for (final playlist in playlists.take(2))
+              Tooltip(
+                message: playlist.name,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth / 2,
+                  ),
+                  child: Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: context.appSpacing.sm,
+                      vertical: context.appSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.appColors.surfaceMuted,
+                      borderRadius: context.appRadius.smBorder,
+                    ),
+                    child: Text(
+                      playlist.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.caption,
+                    ),
+                  ),
+                ),
+              ),
+            if (playlists.length > 2)
+              Text(
+                l10n.moviePagePlaylistTotalCount(playlists.length),
+                style: style,
+              ),
+          ],
+        ),
       ),
-      addActor: _interaction.addMovieActor,
-      removeActor: _interaction.removeMovieActor,
-      refreshActors: _interaction.refreshActors,
+    );
+  }
+}
+
+List<Widget> _buildInlineMetaItems(
+  BuildContext context,
+  MovieDetailDto movie, {
+  required bool mobile,
+  required String movieNumber,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final seriesId = movie.seriesId;
+  final items = <({String label, String value, VoidCallback? onTap})>[
+    (
+      label: l10n.moviePageMetaSeries,
+      value: movie.seriesName.trim(),
+      onTap: seriesId == null
+          ? null
+          : () =>
+                (mobile
+                        ? MobileRoutes.movieSeries(
+                            seriesId: seriesId,
+                            seriesName: movie.seriesName,
+                            fallbackPath: MobileRoutes.movieDetail(
+                              movieNumber: movieNumber,
+                            ).location,
+                          )
+                        : DesktopRoutes.movieSeries(
+                            seriesId: seriesId,
+                            seriesName: movie.seriesName,
+                            fallbackPath: DesktopRoutes.movieDetail(
+                              movieNumber: movieNumber,
+                            ).location,
+                          ))
+                    .push(context),
+    ),
+    if (movie.metadataSourceName != null)
+      (
+        label: l10n.moviePageMetaMetadata,
+        value: movie.metadataSourceName!,
+        onTap: null,
+      ),
+  ].where((item) => item.value.isNotEmpty).toList(growable: false);
+
+  if (items.isEmpty) return const <Widget>[];
+  return <Widget>[
+    Padding(
+      padding: EdgeInsets.only(
+        bottom: context.appComponentTokens.movieDetailSectionGap,
+      ),
+      child: Column(
+        key: const Key('movie-detail-inline-meta-group'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var index = 0; index < items.length; index++) ...[
+            if (index > 0) SizedBox(height: context.appSpacing.sm),
+            _buildInlineMetaRow(context, items[index]),
+          ],
+        ],
+      ),
+    ),
+  ];
+}
+
+Widget _buildInlineMetaRow(
+  BuildContext context,
+  ({String label, String value, VoidCallback? onTap}) item,
+) {
+  final textStyle = context.appText.captionMuted;
+  final label = '${item.label} · ${item.value}';
+  final onTap = item.onTap;
+  if (onTap == null) return Text(label, style: textStyle);
+  final primary = Theme.of(context).colorScheme.primary;
+  return Material(
+    color: Colors.transparent,
+    child: AppInteractiveSurface(
+      key: const Key('movie-detail-series-link'),
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: context.appSpacing.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(label, style: textStyle.copyWith(color: primary)),
+            ),
+            SizedBox(width: context.appSpacing.xs),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: context.appComponentTokens.iconSizeSm,
+              color: primary,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+BoxFit _resolveHeroFit(BoxConstraints constraints) {
+  final maxWidth = constraints.maxWidth;
+  final isWide =
+      !maxWidth.isFinite || maxWidth >= MovieDetailInfoBlock.wideBreakpoint;
+  return isWide ? BoxFit.contain : BoxFit.cover;
+}
+
+double _resolveHeroHeight(
+  BoxConstraints constraints,
+  double viewportHeight,
+  BoxFit fit, {
+  required bool hasCover,
+}) {
+  final maxWidth = constraints.maxWidth;
+  if (maxWidth.isFinite && maxWidth > 0) {
+    if (maxWidth >= MovieDetailInfoBlock.wideBreakpoint) {
+      if (fit == BoxFit.contain && hasCover) {
+        return viewportHeight * MovieDetailHeroCard.desktopViewportHeightFactor;
+      }
+      return (maxWidth * 0.36).clamp(300.0, 440.0).toDouble();
+    }
+    return (maxWidth * 0.72).clamp(260.0, 380.0).toDouble();
+  }
+  return (viewportHeight * 0.42).clamp(260.0, 440.0).toDouble();
+}
+
+class _MovieDetailBackground extends StatelessWidget {
+  const _MovieDetailBackground({required this.url, required this.baseColor});
+
+  final String? url;
+  final Color baseColor;
+
+  @override
+  Widget build(BuildContext context) {
+    if (url == null || url!.isEmpty) return ColoredBox(color: baseColor);
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(color: baseColor),
+        MaskedImage(
+          url: url!,
+          fit: BoxFit.cover,
+          alignment: Alignment.center,
+          memCacheWidth: MovieDetailVeil.backgroundDecodeWidth,
+          filterQuality: FilterQuality.high,
+          placeholderColor: baseColor,
+          animateReveal: false,
+        ),
+        ColoredBox(
+          color: baseColor.withValues(
+            alpha: MovieDetailVeil.veilAlphaFor(Theme.of(context).brightness),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class MovieDetailErrorState extends StatelessWidget {
+  const MovieDetailErrorState({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppErrorState(
+      title: AppLocalizations.of(context).baseActionFailed,
+      message: message,
+      onRetry: onRetry,
     );
   }
 }

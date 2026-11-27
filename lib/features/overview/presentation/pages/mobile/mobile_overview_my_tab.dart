@@ -9,15 +9,14 @@ import 'package:sakuramedia/features/movies/presentation/controllers/listing/mov
 import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_scope.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/movie_summary_state.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_playlists_sliver.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
 import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/features/playlists/widgets/playlist_dialogs.dart';
 import 'package:sakuramedia/features/playlists/widgets/smart_playlist_editor.dart';
-import 'package:sakuramedia/features/recent_views/presentation/providers/recent_views_provider.dart';
-import 'package:sakuramedia/features/recent_views/presentation/widgets/recent_views_section.dart';
+import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/features/status/presentation/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/features/image_search/presentation/actions/image_search_launcher.dart';

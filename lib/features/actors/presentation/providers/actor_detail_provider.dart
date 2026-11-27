@@ -4,8 +4,8 @@ import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/actors/data/dto/actor_detail_dto.dart';
 import 'package:sakuramedia/features/actors/presentation/providers/actor_detail_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/recent_views/data/dto/recent_view_dto.dart';
-import 'package:sakuramedia/features/recent_views/presentation/recent_view_reporter.dart';
+import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
+import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 
 /// 女优详情按 id 隔离，离开详情页后自动释放。

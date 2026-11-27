@@ -4,13 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/movie_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/dto/detail/movie_collection_type_dto.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
-import 'package:sakuramedia/features/movies/presentation/movie_subscription_toggle_result.dart';
 import 'package:sakuramedia/features/subscriptions/presentation/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -109,7 +108,6 @@ Future<void> showMovieCollectionFeatureActionMenu({
         context: context,
         movieNumber: movieNumber,
         isSubscribed: isSubscribed,
-        moviesApi: moviesApi,
       );
       return;
     case _MovieCollectionFeatureMenuAction.toggleCollectionType:
@@ -235,54 +233,12 @@ Future<void> _handleToggleSubscriptionAction({
   required BuildContext context,
   required String movieNumber,
   required bool isSubscribed,
-  required MoviesApi moviesApi,
 }) async {
-  MovieSubscriptionToggleResult result;
-  final l10n = AppLocalizations.of(context);
-  try {
-    if (isSubscribed) {
-      await moviesApi.unsubscribeMovie(
-        movieNumber: movieNumber,
-        deleteMedia: false,
-      );
-      result = const MovieSubscriptionToggleResult.unsubscribed();
-    } else {
-      await moviesApi.subscribeMovie(movieNumber: movieNumber);
-      result = const MovieSubscriptionToggleResult.subscribed();
-    }
-  } catch (error) {
-    if (error is ApiException &&
-        error.error?.code == 'movie_subscription_has_media') {
-      result = const MovieSubscriptionToggleResult.blockedByMedia();
-    } else {
-      result = MovieSubscriptionToggleResult.failed(
-        message: apiErrorMessage(
-          error,
-          fallback: isSubscribed
-              ? l10n.errorUnsubscribeMovieFailed
-              : l10n.movieProviderSubscribeMovieFailed,
-          l10n: l10n,
-        ),
-      );
-    }
-  }
-
-  if (!context.mounted) {
-    return;
-  }
-
-  if (result.status == MovieSubscriptionToggleStatus.subscribed ||
-      result.status == MovieSubscriptionToggleStatus.unsubscribed) {
-    ProviderScope.containerOf(context, listen: false)
-        .read(movieSubscriptionEventsProvider.notifier)
-        .reportChange(
-          movieNumber: movieNumber,
-          isSubscribed:
-              result.status == MovieSubscriptionToggleStatus.subscribed,
-        );
-  }
-
-  showMovieSubscriptionFeedback(result, l10n: l10n);
+  final result = await ProviderScope.containerOf(context, listen: false)
+      .read(movieSubscriptionToggleProvider.notifier)
+      .toggle(movieNumber: movieNumber, isSubscribed: isSubscribed);
+  if (!context.mounted) return;
+  showMovieSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
 }
 
 Future<void> _handleCollectionTypeToggleAction({

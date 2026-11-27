@@ -1,14 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
 
-/// 影片详情页「切片」区块状态。迁移前对应
-/// `MovieClipsController extends ChangeNotifier`（挂 clip mutation 广播）。
+/// 影片详情页「切片」区块状态。
 @immutable
 class MovieClipsState {
   const MovieClipsState({
@@ -50,29 +47,21 @@ class MovieClips extends Notifier<MovieClipsState> {
 
   static const int _limit = 30;
 
-  bool _isDisposed = false;
-
   @override
   MovieClipsState build() {
-    ref.onDispose(() {
-      _isDisposed = true;
-    });
-
-    // 监听切片广播：外部删除切片时就地移除。
     ref.listen(clipMutationEventsProvider, (_, next) {
       final change = next.value;
-      if (change == null) return;
-      if (change.kind == ClipMutationKind.deleted && change.clipId != null) {
+      if (change != null &&
+          change.kind == ClipMutationKind.deleted &&
+          change.clipId != null) {
         removeClip(change.clipId!);
       }
     });
-
     return MovieClipsState.initial;
   }
 
   Future<void> load() async {
-    if (_isDisposed) return;
-    // 番号缺失无从过滤，直接落空态。
+    if (!ref.mounted) return;
     if (movieNumber.trim().isEmpty) {
       state = state.copyWith(
         clips: const <MediaClipDto>[],
@@ -87,15 +76,15 @@ class MovieClips extends Notifier<MovieClipsState> {
       final clips = await ref
           .read(clipsApiProvider)
           .getClipsByMovieNumber(movieNumber: movieNumber, limit: _limit);
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(clips: clips, errorMessage: null);
     } catch (_) {
-      if (_isDisposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         errorMessage: ref.read(appLocalizationsProvider).errorClipLoadFailed,
       );
     } finally {
-      if (!_isDisposed) {
+      if (ref.mounted) {
         state = state.copyWith(isLoading: false);
       }
     }
@@ -105,7 +94,7 @@ class MovieClips extends Notifier<MovieClipsState> {
 
   /// 重命名后用更新项就地替换同 id 切片（无该 id 则忽略）。
   void replaceClip(MediaClipDto updated) {
-    if (_isDisposed) return;
+    if (!ref.mounted) return;
     final index = state.clips.indexWhere((c) => c.clipId == updated.clipId);
     if (index < 0) return;
     final next = List<MediaClipDto>.of(state.clips);
@@ -115,12 +104,11 @@ class MovieClips extends Notifier<MovieClipsState> {
 
   /// 从列表精准移除指定切片（删除广播 / 本地删除共用）。
   void removeClip(int clipId) {
-    if (_isDisposed) return;
-    final before = state.clips.length;
+    if (!ref.mounted) return;
     final next = state.clips
         .where((c) => c.clipId != clipId)
         .toList(growable: false);
-    if (next.length != before) {
+    if (next.length != state.clips.length) {
       state = state.copyWith(clips: next);
     }
   }

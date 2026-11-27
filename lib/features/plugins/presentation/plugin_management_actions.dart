@@ -7,10 +7,12 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_dto.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_market_dto.dart';
+import 'package:sakuramedia/features/plugins/presentation/pages/shared/plugin_settings_content.dart';
 import 'package:sakuramedia/features/plugins/presentation/plugin_zip_picker.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_market_provider.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_restart_notice_dialog.dart';
+import 'package:sakuramedia/features/plugins/presentation/widgets/plugin_test_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -31,6 +33,18 @@ class PluginManagementActions {
 
   AppAdaptiveModalVariant get _confirmVariant =>
       _isMobile ? AppAdaptiveModalVariant.drawer : AppAdaptiveModalVariant.auto;
+
+  Future<void> openSettings(PluginSummaryDto plugin, {required bool mobile}) =>
+      showPluginSettingsDialog(context, plugin: plugin, mobile: mobile);
+
+  Future<void> openTest(PluginSummaryDto plugin) => showAppAdaptiveModal<void>(
+    context: context,
+    dialogKey: const Key('plugin-test-dialog'),
+    drawerKey: Key('plugin-test-drawer-${plugin.pluginId}'),
+    desktopWidth: context.appLayoutTokens.dialogWidthMd,
+    mobileHeightFactor: 0.82,
+    builder: (_) => PluginTestContent(plugin: plugin),
+  );
 
   Future<void> install() async {
     PluginZipFile? file;

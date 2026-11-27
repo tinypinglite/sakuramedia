@@ -29,11 +29,11 @@ import 'package:sakuramedia/features/movies/presentation/providers/movie_interac
 import 'package:sakuramedia/features/playlists/data/playlists_api.dart';
 import 'package:sakuramedia/features/plugins/data/dto/plugin_binding_dto.dart';
 import 'package:sakuramedia/features/plugins/presentation/providers/plugin_bindings_provider.dart';
-import 'package:sakuramedia/features/rankings/data/rankings_api.dart';
+import 'package:sakuramedia/features/movies/data/rankings_api.dart';
 import 'package:sakuramedia/features/shared/presentation/collection_playback_handoff.dart';
 import 'package:sakuramedia/features/status/data/status_api.dart';
 import 'package:sakuramedia/features/subscriptions/data/api/movie_subscriptions_api.dart';
-import 'package:sakuramedia/features/tags/data/tags_api.dart';
+import 'package:sakuramedia/features/movies/data/tags_api.dart';
 import 'package:sakuramedia/features/videos/data/video_collections_api.dart';
 import 'package:sakuramedia/features/videos/data/videos_api.dart';
 

@@ -30,12 +30,12 @@ import 'package:sakuramedia/features/moments/data/moment_collections_api.dart';
 import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
 import 'package:sakuramedia/features/playlists/data/playlists_api.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
-import 'package:sakuramedia/features/rankings/data/rankings_api.dart';
-import 'package:sakuramedia/features/recent_views/data/api/recent_views_api.dart';
+import 'package:sakuramedia/features/movies/data/rankings_api.dart';
+import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
 import 'package:sakuramedia/features/shared/data/batch_operations_api.dart';
 import 'package:sakuramedia/features/status/data/status_api.dart';
 import 'package:sakuramedia/features/subscriptions/data/api/movie_subscriptions_api.dart';
-import 'package:sakuramedia/features/tags/data/tags_api.dart';
+import 'package:sakuramedia/features/movies/data/tags_api.dart';
 import 'package:sakuramedia/features/videos/data/video_collections_api.dart';
 import 'package:sakuramedia/features/videos/data/videos_api.dart';
 

@@ -4505,8 +4505,6 @@
     }
   },
   "movieWidgetNoActors": "No actors yet",
-  "movieWidgetNoClips": "No clips yet",
-  "movieWidgetPlaylistTooltip": "Playlist",
   "movieWidgetSubscribed": "Subscribed",
   "movieWidgetSubscribe": "Subscribe",
   "movieWidgetRemoveFavorite": "Remove from favorites",
@@ -4545,7 +4543,6 @@
   "movieWidgetMomentsTitle": "Moments",
   "movieWidgetNoMediaPoints": "No marked moments yet",
   "movieWidgetNoPlotImages": "No plot images yet",
-  "movieWidgetNoSimilarMovies": "No similar movies yet",
   "movieWidgetSubtitleListLoadFailed": "Failed to load subtitles",
   "movieWidgetNoSubtitles": "No subtitles available",
   "movieWidgetSubtitleContentLoadFailed": "Failed to read the subtitle content",

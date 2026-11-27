@@ -4658,8 +4658,6 @@
     }
   },
   "movieWidgetNoActors": "暂无演员",
-  "movieWidgetNoClips": "暂无切片",
-  "movieWidgetPlaylistTooltip": "播放列表",
   "movieWidgetSubscribed": "已订阅",
   "movieWidgetSubscribe": "订阅",
   "movieWidgetRemoveFavorite": "取消收藏",
@@ -4698,7 +4696,6 @@
   "movieWidgetMomentsTitle": "时刻",
   "movieWidgetNoMediaPoints": "暂无标记点",
   "movieWidgetNoPlotImages": "暂无剧情图",
-  "movieWidgetNoSimilarMovies": "暂无相似影片",
   "movieWidgetSubtitleListLoadFailed": "字幕列表加载失败",
   "movieWidgetNoSubtitles": "暂无可用字幕",
   "movieWidgetSubtitleContentLoadFailed": "字幕内容读取失败",

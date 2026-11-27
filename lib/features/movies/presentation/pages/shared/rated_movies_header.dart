@@ -5,7 +5,7 @@ import 'package:sakuramedia/features/movies/data/dto/rating/rating_dimension_dto
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/presentation/pages/shared/rated_movies_filter.dart';
-import 'package:sakuramedia/features/movies/presentation/providers/rating_dimensions_provider.dart';
+import 'package:sakuramedia/features/movies/presentation/providers/movie_rating_provider.dart';
 import 'package:sakuramedia/features/movies/presentation/widgets/rating/rating_dimensions_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
