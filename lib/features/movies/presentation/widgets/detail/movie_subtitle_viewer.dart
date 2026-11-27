@@ -101,12 +101,11 @@ class _MovieSubtitleViewerContentState
                 ? AppLocalizations.of(context).movieWidgetSubtitleContentEmpty
                 : text,
             key: const Key('movie-subtitle-viewer-text'),
-            style: context.appText.caption
-                .copyWith(color: context.appTextPalette.primary)
-                .copyWith(
-                  fontFamilyFallback: kAppMonospaceFontFallback,
-                  height: 1.5,
-                ),
+            style: context.appText.caption.copyWith(
+              color: context.appTextPalette.primary,
+              fontFamilyFallback: kAppMonospaceFontFallback,
+              height: 1.5,
+            ),
           ),
         ),
       ),

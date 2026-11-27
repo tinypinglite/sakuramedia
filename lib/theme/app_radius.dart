@@ -1,32 +1,18 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:material_ui/material_ui.dart';
 
+/// 全局圆角标尺常量。
+///
+/// 不随明暗模式、主题色或平台变化，因此不作为 [ThemeExtension] 注册。
 @immutable
-class AppRadius extends ThemeExtension<AppRadius> {
-  const AppRadius({
-    required this.xs,
-    required this.sm,
-    required this.md,
-    required this.lg,
-    required this.xl,
-    required this.pill,
-  });
+class AppRadius {
+  const AppRadius.defaults();
 
-  const AppRadius.defaults()
-    : xs = 4,
-      sm = 8,
-      md = 12,
-      lg = 16,
-      xl = 28,
-      pill = 999;
-
-  final double xs;
-  final double sm;
-  final double md;
-  final double lg;
-  final double xl;
-  final double pill;
+  final double xs = 4;
+  final double sm = 8;
+  final double md = 12;
+  final double lg = 16;
+  final double xl = 28;
+  final double pill = 999;
 
   BorderRadius get xsBorder => BorderRadius.circular(xs);
   BorderRadius get smBorder => BorderRadius.circular(sm);
@@ -34,47 +20,12 @@ class AppRadius extends ThemeExtension<AppRadius> {
   BorderRadius get lgBorder => BorderRadius.circular(lg);
   BorderRadius get xlBorder => BorderRadius.circular(xl);
   BorderRadius get pillBorder => BorderRadius.circular(pill);
-
-  @override
-  AppRadius copyWith({
-    double? xs,
-    double? sm,
-    double? md,
-    double? lg,
-    double? xl,
-    double? pill,
-  }) {
-    return AppRadius(
-      xs: xs ?? this.xs,
-      sm: sm ?? this.sm,
-      md: md ?? this.md,
-      lg: lg ?? this.lg,
-      xl: xl ?? this.xl,
-      pill: pill ?? this.pill,
-    );
-  }
-
-  @override
-  AppRadius lerp(ThemeExtension<AppRadius>? other, double t) {
-    if (other is! AppRadius) {
-      return this;
-    }
-    return AppRadius(
-      xs: lerpDouble(xs, other.xs, t)!,
-      sm: lerpDouble(sm, other.sm, t)!,
-      md: lerpDouble(md, other.md, t)!,
-      lg: lerpDouble(lg, other.lg, t)!,
-      xl: lerpDouble(xl, other.xl, t)!,
-      pill: lerpDouble(pill, other.pill, t)!,
-    );
-  }
 }
 
 extension AppRadiusThemeDataX on ThemeData {
-  AppRadius get appRadius =>
-      extension<AppRadius>() ?? const AppRadius.defaults();
+  AppRadius get appRadius => const AppRadius.defaults();
 }
 
 extension AppRadiusBuildContextX on BuildContext {
-  AppRadius get appRadius => Theme.of(this).appRadius;
+  AppRadius get appRadius => const AppRadius.defaults();
 }

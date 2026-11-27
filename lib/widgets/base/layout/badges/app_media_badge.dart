@@ -64,15 +64,11 @@ class AppMediaBadge extends StatelessWidget {
             height: 13 / 10,
             letterSpacing: 0.12,
           )
-        : context.appText.caption
-              .copyWith(
-                fontWeight: FontWeight.w600,
-                color: context.appTextPalette.onMedia,
-              )
-              .copyWith(
-                height: 1,
-                leadingDistribution: TextLeadingDistribution.even,
-              );
+        : context.appText.captionStrong.copyWith(
+            color: context.appTextPalette.onMedia,
+            height: 1,
+            leadingDistribution: TextLeadingDistribution.even,
+          );
 
     Widget surface = DecoratedBox(
       decoration: BoxDecoration(

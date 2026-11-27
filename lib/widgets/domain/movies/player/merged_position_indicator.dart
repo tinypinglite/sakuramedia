@@ -157,12 +157,10 @@ class _MergedPositionIndicatorState extends State<MergedPositionIndicator> {
     final current = _displaySeconds;
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final textStyle = context.appText.caption
-        .copyWith(color: context.appTextPalette.primary)
-        .copyWith(
-          color: Colors.white,
-          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-        );
+    final textStyle = context.appText.caption.copyWith(
+      color: Colors.white,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
     return Expanded(
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: context.appSpacing.sm),

@@ -562,9 +562,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       children: <Widget>[
         Text(
           l10n.loginHeroEyebrow,
-          style: context.appText.micro
-              .copyWith(fontWeight: FontWeight.w500)
-              .copyWith(letterSpacing: compact ? 1.6 : 2.2),
+          style: context.appText.micro.copyWith(
+            fontWeight: FontWeight.w500,
+            letterSpacing: compact ? 1.6 : 2.2,
+          ),
         ),
         SizedBox(height: compact ? spacing.sm : spacing.lg),
         Text(
@@ -1076,9 +1077,10 @@ class _AuthBrandLockup extends StatelessWidget {
             ),
             Text(
               l10n.loginBrandTagline,
-              style: context.appText.micro
-                  .copyWith(fontWeight: FontWeight.w500)
-                  .copyWith(letterSpacing: 1.35),
+              style: context.appText.micro.copyWith(
+                fontWeight: FontWeight.w500,
+                letterSpacing: 1.35,
+              ),
             ),
           ],
         ),

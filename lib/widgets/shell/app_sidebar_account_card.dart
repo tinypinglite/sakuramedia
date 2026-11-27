@@ -66,12 +66,9 @@ class AppSidebarAccountCard extends StatelessWidget {
                 ),
                 child: Text(
                   'S',
-                  style: context.appText.caption
-                      .copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: context.appTextPalette.primary,
-                      )
-                      .copyWith(color: Theme.of(context).colorScheme.onPrimary),
+                  style: context.appText.captionMid.copyWith(
+                    color: Theme.of(context).colorScheme.onPrimary,
+                  ),
                 ),
               ),
               SizedBox(width: spacing.sm),

@@ -397,16 +397,11 @@ class _AssetBacklogChip extends StatelessWidget {
           SizedBox(width: context.appSpacing.xs),
           Text(
             formatCount(item.count),
-            style: context.appText.micro
-                .copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.appTextPalette.warning,
-                )
-                .copyWith(
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
+            style: context.appText.micro.copyWith(
+              fontWeight: FontWeight.w600,
+              color: context.appTextPalette.warning,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
         ],
       ),

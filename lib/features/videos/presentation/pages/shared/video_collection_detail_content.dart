@@ -376,15 +376,12 @@ class _VideoCollectionDetailContentState
                             description,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: context.appText.caption
-                                .copyWith(
-                                  color: context.appTextPalette.onMedia,
-                                  height: 1.35,
-                                )
-                                .copyWith(
-                                  color: context.appTextPalette.onMedia
-                                      .withValues(alpha: 0.78),
-                                ),
+                            style: context.appText.caption.copyWith(
+                              color: context.appTextPalette.onMedia.withValues(
+                                alpha: 0.78,
+                              ),
+                              height: 1.35,
+                            ),
                           ),
                         ],
                       ],

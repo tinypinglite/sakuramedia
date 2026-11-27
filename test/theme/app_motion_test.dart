@@ -13,14 +13,6 @@ void main() {
     expect(motion.standard, Curves.easeOutCubic);
   });
 
-  test('copyWith 与 lerp 保持 Duration 插值', () {
-    const motion = AppMotion.defaults();
-    final slower = motion.copyWith(fast: const Duration(milliseconds: 220));
-
-    expect(slower.fast, const Duration(milliseconds: 220));
-    expect(motion.lerp(slower, 0.5).fast, const Duration(milliseconds: 170));
-  });
-
   test('主题默认接入 AppMotion', () {
     final theme = buildSakuraMobileThemeData();
 

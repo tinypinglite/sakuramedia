@@ -11,7 +11,7 @@ import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 /// `Clip.antiAlias` 统一裁出外角圆角——否则会在卡里出现一张「四角都圆」的内嵌小卡。
 ///
 /// - [url]：远程封面地址，空/null → 走 placeholder；
-/// - [width]/[height]：由页面按 `context.appComponentTokens.mobileFollowMovieXxx` 传入；
+/// - [width]/[height]：由页面按 `context.appComponentTokens.listRowCoverWidth` / `listRowCoverHeight` 等尺寸 token 传入；
 /// - [fit]：多为 `usesThinCover ? cover : contain`；
 /// - [placeholderKey]/[imageKey]：给测试锚点，两个 key 二选一命中（有 url 用 imageKey，否则 placeholderKey）；
 /// - [placeholderBackground]：占位背景色，默认 [AppColors.surfaceCard]；维护页历史用 `surfaceMuted`——可覆盖。
@@ -43,18 +43,17 @@ class MediaCoverThumbnail extends StatelessWidget {
     final content = SizedBox(
       width: width,
       height: height,
-      child:
-          _hasUrl
-              ? MaskedImage(key: imageKey, url: url!, fit: fit)
-              : DecoratedBox(
-                key: placeholderKey,
-                decoration: BoxDecoration(color: background),
-                child: Icon(
-                  Icons.movie_creation_outlined,
-                  size: context.appComponentTokens.iconSize2xl,
-                  color: context.appTextPalette.muted,
-                ),
+      child: _hasUrl
+          ? MaskedImage(key: imageKey, url: url!, fit: fit)
+          : DecoratedBox(
+              key: placeholderKey,
+              decoration: BoxDecoration(color: background),
+              child: Icon(
+                Icons.movie_creation_outlined,
+                size: context.appComponentTokens.iconSize2xl,
+                color: context.appTextPalette.muted,
               ),
+            ),
     );
     // 底色兜底：`contain` 时图片不满框，留边用底色填充，不露卡片白底。
     return ColoredBox(color: background, child: content);

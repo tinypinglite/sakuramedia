@@ -85,12 +85,10 @@ class TasteTagPill extends StatelessWidget {
           SizedBox(width: spacing.xs),
           Text(
             '$matchedMovieCount',
-            style: context.appText.micro
-                .copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: context.appTextPalette.primary,
-                )
-                .copyWith(color: countColor),
+            style: context.appText.micro.copyWith(
+              fontWeight: FontWeight.w500,
+              color: countColor,
+            ),
           ),
         ],
       ),

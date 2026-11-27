@@ -51,7 +51,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFFFFB4A9),
       selectionSurface: Color(0xFFF7ECEB),
       selectionBorder: Color(0xFF6B2D2A),
-      selectedPlotBorder: Color(0xFF6B2D2A),
       accent: Color(0xFF6B2D2A),
     ),
     dark: AppBrandColors(
@@ -71,7 +70,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFFA6534D),
       selectionSurface: Color(0xFF3A2422),
       selectionBorder: Color(0xFFE9A29B),
-      selectedPlotBorder: Color(0xFFE9A29B),
       accent: Color(0xFFE9A29B),
     ),
   );
@@ -98,7 +96,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFFFBB7AE),
       selectionSurface: Color(0xFFFEECEA),
       selectionBorder: Color(0xFFA8201F),
-      selectedPlotBorder: Color(0xFFA8201F),
       accent: Color(0xFFA8201F),
     ),
     dark: AppBrandColors(
@@ -118,7 +115,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFF83433B),
       selectionSurface: Color(0xFF371D1A),
       selectionBorder: Color(0xFFDD766A),
-      selectedPlotBorder: Color(0xFFDD766A),
       accent: Color(0xFFDD766A),
     ),
   );
@@ -145,7 +141,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFFB3CAFC),
       selectionSurface: Color(0xFFE9F1FF),
       selectionBorder: Color(0xFF1F42A5),
-      selectedPlotBorder: Color(0xFF1F42A5),
       accent: Color(0xFF1F42A5),
     ),
     dark: AppBrandColors(
@@ -165,7 +160,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFF425785),
       selectionSurface: Color(0xFF1B253B),
       selectionBorder: Color(0xFF83A3EA),
-      selectedPlotBorder: Color(0xFF83A3EA),
       accent: Color(0xFF83A3EA),
     ),
   );
@@ -192,7 +186,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFFD3C8C4),
       selectionSurface: Color(0xFFF3F0EF),
       selectionBorder: Color(0xFF3E322F),
-      selectedPlotBorder: Color(0xFF3E322F),
       accent: Color(0xFF3E322F),
     ),
     dark: AppBrandColors(
@@ -212,7 +205,6 @@ class AppThemeColor {
       inversePrimary: Color(0xFF605552),
       selectionSurface: Color(0xFF2B2321),
       selectionBorder: Color(0xFFC9BAB5),
-      selectedPlotBorder: Color(0xFFC9BAB5),
       accent: Color(0xFFC9BAB5),
     ),
   );
@@ -258,7 +250,6 @@ class AppBrandColors {
     required this.inversePrimary,
     required this.selectionSurface,
     required this.selectionBorder,
-    required this.selectedPlotBorder,
     required this.accent,
   });
 
@@ -278,6 +269,5 @@ class AppBrandColors {
   final Color inversePrimary;
   final Color selectionSurface;
   final Color selectionBorder;
-  final Color selectedPlotBorder;
   final Color accent;
 }

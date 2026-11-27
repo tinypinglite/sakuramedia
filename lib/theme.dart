@@ -3,16 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:sakuramedia/theme/app_component_tokens.dart';
 import 'package:sakuramedia/theme/app_colors.dart';
 import 'package:sakuramedia/theme/app_form_tokens.dart';
-import 'package:sakuramedia/theme/app_layout_tokens.dart';
-import 'package:sakuramedia/theme/app_motion.dart';
 import 'package:sakuramedia/theme/app_navigation_tokens.dart';
 import 'package:sakuramedia/theme/app_overlay_tokens.dart';
-import 'package:sakuramedia/theme/app_radius.dart';
 import 'package:sakuramedia/theme/app_shadows.dart';
-import 'package:sakuramedia/theme/app_sidebar_tokens.dart';
-import 'package:sakuramedia/theme/app_spacing.dart';
 import 'package:sakuramedia/theme/app_theme_color.dart';
-import 'package:sakuramedia/theme/app_toast_tokens.dart';
 import 'package:sakuramedia/theme/app_text.dart';
 
 export 'package:sakuramedia/theme/app_component_tokens.dart';
@@ -50,7 +44,6 @@ ThemeData buildSakuraDesktopThemeData({
     componentTokens: const AppComponentTokens.defaults(),
     formTokens: const AppFormTokens.defaults(),
     navigationTokens: const AppNavigationTokens.defaults(),
-    textPalette: const AppTextPalette.light(),
   );
 }
 
@@ -64,7 +57,6 @@ ThemeData buildSakuraMobileThemeData({
     componentTokens: const AppComponentTokens.mobile(),
     formTokens: const AppFormTokens.mobile(),
     navigationTokens: const AppNavigationTokens.mobile(),
-    textPalette: const AppTextPalette.light(),
   );
 }
 
@@ -74,20 +66,18 @@ ThemeData _buildSakuraThemeData({
   required AppComponentTokens componentTokens,
   required AppFormTokens formTokens,
   required AppNavigationTokens navigationTokens,
-  required AppTextPalette textPalette,
 }) {
   final brand = themeColor.forBrightness(brightness);
   final colors = AppColors.of(themeColor: themeColor, brightness: brightness);
-  final resolvedTextPalette =
-      (brightness == Brightness.dark
-              ? const AppTextPalette.dark()
-              : textPalette)
-          .copyWith(accent: brand.accent);
+  final textPalette = AppTextPalette.of(
+    brightness: brightness,
+    accent: brand.accent,
+  );
   final appText = AppText(
     fontFamily: !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
         ? kAppWindowsFontFamily
         : null,
-    palette: resolvedTextPalette,
+    palette: textPalette,
   );
   final shadows = brightness == Brightness.dark
       ? const AppShadows.dark()
@@ -179,16 +169,7 @@ ThemeData _buildSakuraThemeData({
       colors,
       componentTokens,
       formTokens,
-      const AppLayoutTokens.defaults(),
-      const AppMotion.defaults(),
       navigationTokens,
-      const AppOverlayTokens.defaults(),
-      const AppSpacing.defaults(),
-      const AppRadius.defaults(),
-      brightness == Brightness.dark
-          ? const AppToastTokens.dark()
-          : const AppToastTokens.defaults(),
-      const AppSidebarTokens.defaults(),
       shadows,
       appText,
     ],

@@ -1,115 +1,45 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:material_ui/material_ui.dart';
 
+/// 导航栏与 Tab 尺寸令牌：区分桌面（[defaults]）与移动（[mobile]）两套预设。
 @immutable
 class AppNavigationTokens extends ThemeExtension<AppNavigationTokens> {
-  const AppNavigationTokens({
-    required this.desktopTabHeight,
-    required this.compactTabHeight,
-    required this.mobileTopTabHeight,
-    required this.desktopTabLabelTrailingPadding,
-    required this.compactIndicatorThickness,
-    required this.desktopIndicatorThickness,
-    required this.mobileIndicatorThickness,
+  const AppNavigationTokens._({
+    this.desktopTabHeight = 40,
+    this.compactTabHeight = 32,
+    this.mobileTopTabHeight = 52,
+    this.desktopTabLabelTrailingPadding = 10,
   });
 
-  const AppNavigationTokens.defaults()
-    : desktopTabHeight = 40,
-      compactTabHeight = 32,
-      mobileTopTabHeight = 52,
-      desktopTabLabelTrailingPadding = 10,
-      compactIndicatorThickness = 3,
-      desktopIndicatorThickness = 3,
-      mobileIndicatorThickness = 5;
+  const AppNavigationTokens.defaults() : this._();
 
   const AppNavigationTokens.mobile()
-    : desktopTabHeight = 42,
-      compactTabHeight = 36,
-      mobileTopTabHeight = 36,
-      desktopTabLabelTrailingPadding = 12,
-      compactIndicatorThickness = 3,
-      desktopIndicatorThickness = 3,
-      mobileIndicatorThickness = 5;
+    : this._(
+        desktopTabHeight: 42,
+        compactTabHeight: 36,
+        mobileTopTabHeight: 36,
+        desktopTabLabelTrailingPadding: 12,
+      );
 
   final double desktopTabHeight;
   final double compactTabHeight;
   final double mobileTopTabHeight;
   final double desktopTabLabelTrailingPadding;
-  final double compactIndicatorThickness;
-  final double desktopIndicatorThickness;
-  final double mobileIndicatorThickness;
+  final double compactIndicatorThickness = 3;
+  final double desktopIndicatorThickness = 3;
 
+  /// 由桌面/移动预设构造，不提供逐字段运行期覆写。
   @override
-  AppNavigationTokens copyWith({
-    double? desktopTabHeight,
-    double? compactTabHeight,
-    double? mobileTopTabHeight,
-    double? desktopTabLabelTrailingPadding,
-    double? compactIndicatorThickness,
-    double? desktopIndicatorThickness,
-    double? mobileIndicatorThickness,
-  }) {
-    return AppNavigationTokens(
-      desktopTabHeight: desktopTabHeight ?? this.desktopTabHeight,
-      compactTabHeight: compactTabHeight ?? this.compactTabHeight,
-      mobileTopTabHeight: mobileTopTabHeight ?? this.mobileTopTabHeight,
-      desktopTabLabelTrailingPadding:
-          desktopTabLabelTrailingPadding ?? this.desktopTabLabelTrailingPadding,
-      compactIndicatorThickness:
-          compactIndicatorThickness ?? this.compactIndicatorThickness,
-      desktopIndicatorThickness:
-          desktopIndicatorThickness ?? this.desktopIndicatorThickness,
-      mobileIndicatorThickness:
-          mobileIndicatorThickness ?? this.mobileIndicatorThickness,
-    );
-  }
+  AppNavigationTokens copyWith() => this;
 
   @override
   AppNavigationTokens lerp(
     ThemeExtension<AppNavigationTokens>? other,
     double t,
   ) {
-    if (other is! AppNavigationTokens) {
+    if (other is! AppNavigationTokens || identical(this, other)) {
       return this;
     }
-    return AppNavigationTokens(
-      desktopTabHeight: lerpDouble(
-        desktopTabHeight,
-        other.desktopTabHeight,
-        t,
-      )!,
-      compactTabHeight: lerpDouble(
-        compactTabHeight,
-        other.compactTabHeight,
-        t,
-      )!,
-      mobileTopTabHeight: lerpDouble(
-        mobileTopTabHeight,
-        other.mobileTopTabHeight,
-        t,
-      )!,
-      desktopTabLabelTrailingPadding: lerpDouble(
-        desktopTabLabelTrailingPadding,
-        other.desktopTabLabelTrailingPadding,
-        t,
-      )!,
-      compactIndicatorThickness: lerpDouble(
-        compactIndicatorThickness,
-        other.compactIndicatorThickness,
-        t,
-      )!,
-      desktopIndicatorThickness: lerpDouble(
-        desktopIndicatorThickness,
-        other.desktopIndicatorThickness,
-        t,
-      )!,
-      mobileIndicatorThickness: lerpDouble(
-        mobileIndicatorThickness,
-        other.mobileIndicatorThickness,
-        t,
-      )!,
-    );
+    return t < 0.5 ? this : other;
   }
 }
 

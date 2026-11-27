@@ -36,26 +36,18 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.mediaOverlaySoft,
     required this.mediaOverlayStrong,
     required this.mediaOverlayBorder,
-    required this.mediaMaskOverlay,
-    required this.movieCardSubscribedBadgeBackground,
     required this.movieCardPlayableBadgeBackground,
-    required this.movieDetailPlayableBadgeBackground,
-    required this.movieDetailSelectedPlotBorder,
     required this.movieDetailEmptyBackground,
-    required this.movieDetailInvalidMediaBackground,
-    required this.movieDetailInvalidMediaForeground,
     required this.movieDetailHeroBackgroundStart,
     required this.movieDetailHeroBackgroundEnd,
-    required this.movieDetailReleaseDateIcon,
     required this.movieDetailDurationIcon,
     required this.movieDetailScoreIcon,
-    required this.movieDetailScoreCountIcon,
-    required this.movieDetailCommentCountIcon,
     required this.movieDetailHeatIcon,
-    required this.movieDetailWantWatchCountIcon,
   });
 
-  const AppColors.defaults()
+  const AppColors.defaults() : this._light();
+
+  const AppColors._light({Color? selectionSurface, Color? selectionBorder})
     : surfacePage = const Color(0xFFF5F5F5),
       surfaceCard = const Color(0xFFFFFFFF),
       surfaceElevated = const Color(0xFFFFFFFF),
@@ -75,8 +67,8 @@ class AppColors extends ThemeExtension<AppColors> {
       borderSubtle = const Color(0xFFE5E5E5),
       borderStrong = const Color(0xFFD6D6D6),
       divider = const Color(0xFFE8E8E8),
-      selectionSurface = const Color(0xFFF7ECEB),
-      selectionBorder = const Color(0xFF6B2D2A),
+      selectionSurface = selectionSurface ?? const Color(0xFFF7ECEB),
+      selectionBorder = selectionBorder ?? const Color(0xFF6B2D2A),
       infoSurface = const Color(0xFFEFF6FF),
       warningSurface = const Color(0xFFFFF4E5),
       errorSurface = const Color(0xFFFFF1EF),
@@ -85,86 +77,69 @@ class AppColors extends ThemeExtension<AppColors> {
       mediaOverlaySoft = const Color(0x14000000),
       mediaOverlayStrong = const Color(0x85000000),
       mediaOverlayBorder = const Color(0x6BE5E5E5),
-      mediaMaskOverlay = const Color(0xE6000000),
-      movieCardSubscribedBadgeBackground = const Color(0xFFF97316),
       movieCardPlayableBadgeBackground = const Color(0xFF1677FF),
-      movieDetailPlayableBadgeBackground = const Color(0xFF1677FF),
-      movieDetailSelectedPlotBorder = const Color(0xFF6B2D2A),
       movieDetailEmptyBackground = const Color(0xFFF0ECEA),
-      movieDetailInvalidMediaBackground = const Color(0xFFF8E8E6),
-      movieDetailInvalidMediaForeground = const Color(0xFF9C3D35),
       movieDetailHeroBackgroundStart = const Color(0xFF000000),
       movieDetailHeroBackgroundEnd = const Color(0xFF000000),
-      movieDetailReleaseDateIcon = const Color(0xFF2F7D6B),
       movieDetailDurationIcon = const Color(0xFFB26A1F),
       movieDetailScoreIcon = const Color(0xFFD29B18),
-      movieDetailScoreCountIcon = const Color(0xFF3A6FB0),
-      movieDetailCommentCountIcon = const Color(0xFF7A55B0),
-      movieDetailHeatIcon = const Color(0xFFD84C57),
-      movieDetailWantWatchCountIcon = const Color(0xFFC65A74);
+      movieDetailHeatIcon = const Color(0xFFD84C57);
 
   /// 深色中性规格；品牌槽位先用酒红暗色占位，由 [of] 按主题色覆盖。
-  const AppColors._darkNeutral()
-    : surfacePage = const Color(0xFF121212),
-      surfaceCard = const Color(0xFF1E1E1E),
-      surfaceElevated = const Color(0xFF262626),
-      surfaceMuted = const Color(0xFF2A2A2A),
-      modalBarrier = const Color(0x52000000),
-      noticeSurface = const Color(0xFF232323),
-      highlight = const Color(0xFFFFFFFF),
-      overviewSurfaceHighlight = const Color.fromRGBO(255, 255, 255, 0.035),
-      desktopSidebarGlassTint = const Color(0x4D181315),
-      windowsSidebarGlassTint = const Color(0xEB1E1E1E),
-      desktopSidebarGlassHover = const Color(0x14FFFFFF),
-      desktopSidebarGlassActive = const Color(0x1FFFFFFF),
-      sidebarBackground = const Color(0xFF1A1A1A),
-      sidebarHoverBackground = const Color(0x14FFFFFF),
-      sidebarActiveBackground = const Color(0x1FFFFFFF),
-      subscriptionHeartIcon = const Color(0xFFE06A75),
-      borderSubtle = const Color(0x1FFFFFFF),
-      borderStrong = const Color(0x2EFFFFFF),
-      divider = const Color(0x14FFFFFF),
-      selectionSurface = const Color(0xFF3A2422),
-      selectionBorder = const Color(0xFFE9A29B),
-      infoSurface = const Color(0xFF14263D),
-      warningSurface = const Color(0xFF3A2A15),
-      errorSurface = const Color(0xFF3A1D1B),
-      errorAccentForeground = const Color(0xFFFF6B5E),
-      successSurface = const Color(0xFF122E1F),
-      mediaOverlaySoft = const Color(0x14000000),
-      mediaOverlayStrong = const Color(0x85000000),
-      mediaOverlayBorder = const Color(0x6BFFFFFF),
-      mediaMaskOverlay = const Color(0xE6000000),
-      movieCardSubscribedBadgeBackground = const Color(0xFFF97316),
-      movieCardPlayableBadgeBackground = const Color(0xFF1677FF),
-      movieDetailPlayableBadgeBackground = const Color(0xFF1677FF),
-      movieDetailSelectedPlotBorder = const Color(0xFFE9A29B),
-      movieDetailEmptyBackground = const Color(0xFF2A2725),
-      movieDetailInvalidMediaBackground = const Color(0xFF3A2320),
-      movieDetailInvalidMediaForeground = const Color(0xFFF0A79E),
-      movieDetailHeroBackgroundStart = const Color(0xFF000000),
-      movieDetailHeroBackgroundEnd = const Color(0xFF000000),
-      movieDetailReleaseDateIcon = const Color(0xFF58A895),
-      movieDetailDurationIcon = const Color(0xFFD19045),
-      movieDetailScoreIcon = const Color(0xFFE2B34A),
-      movieDetailScoreCountIcon = const Color(0xFF6E9FD8),
-      movieDetailCommentCountIcon = const Color(0xFFA98BD9),
-      movieDetailHeatIcon = const Color(0xFFE87881),
-      movieDetailWantWatchCountIcon = const Color(0xFFDC8298);
+  const AppColors._darkNeutral({
+    Color? selectionSurface,
+    Color? selectionBorder,
+  }) : surfacePage = const Color(0xFF121212),
+       surfaceCard = const Color(0xFF1E1E1E),
+       surfaceElevated = const Color(0xFF262626),
+       surfaceMuted = const Color(0xFF2A2A2A),
+       modalBarrier = const Color(0x52000000),
+       noticeSurface = const Color(0xFF232323),
+       highlight = const Color(0xFFFFFFFF),
+       overviewSurfaceHighlight = const Color.fromRGBO(255, 255, 255, 0.035),
+       desktopSidebarGlassTint = const Color(0x4D181315),
+       windowsSidebarGlassTint = const Color(0xEB1E1E1E),
+       desktopSidebarGlassHover = const Color(0x14FFFFFF),
+       desktopSidebarGlassActive = const Color(0x1FFFFFFF),
+       sidebarBackground = const Color(0xFF1A1A1A),
+       sidebarHoverBackground = const Color(0x14FFFFFF),
+       sidebarActiveBackground = const Color(0x1FFFFFFF),
+       subscriptionHeartIcon = const Color(0xFFE06A75),
+       borderSubtle = const Color(0x1FFFFFFF),
+       borderStrong = const Color(0x2EFFFFFF),
+       divider = const Color(0x14FFFFFF),
+       selectionSurface = selectionSurface ?? const Color(0xFF3A2422),
+       selectionBorder = selectionBorder ?? const Color(0xFFE9A29B),
+       infoSurface = const Color(0xFF14263D),
+       warningSurface = const Color(0xFF3A2A15),
+       errorSurface = const Color(0xFF3A1D1B),
+       errorAccentForeground = const Color(0xFFFF6B5E),
+       successSurface = const Color(0xFF122E1F),
+       mediaOverlaySoft = const Color(0x14000000),
+       mediaOverlayStrong = const Color(0x85000000),
+       mediaOverlayBorder = const Color(0x6BFFFFFF),
+       movieCardPlayableBadgeBackground = const Color(0xFF1677FF),
+       movieDetailEmptyBackground = const Color(0xFF2A2725),
+       movieDetailHeroBackgroundStart = const Color(0xFF000000),
+       movieDetailHeroBackgroundEnd = const Color(0xFF000000),
+       movieDetailDurationIcon = const Color(0xFFD19045),
+       movieDetailScoreIcon = const Color(0xFFE2B34A),
+       movieDetailHeatIcon = const Color(0xFFE87881);
 
   static AppColors of({
     required AppThemeColor themeColor,
     required Brightness brightness,
   }) {
     final brand = themeColor.forBrightness(brightness);
-    final base = brightness == Brightness.dark
-        ? const AppColors._darkNeutral()
-        : const AppColors.defaults();
-    return base.copyWith(
-      selectionSurface: brand.selectionSurface,
-      selectionBorder: brand.selectionBorder,
-      movieDetailSelectedPlotBorder: brand.selectedPlotBorder,
-    );
+    return brightness == Brightness.dark
+        ? AppColors._darkNeutral(
+            selectionSurface: brand.selectionSurface,
+            selectionBorder: brand.selectionBorder,
+          )
+        : AppColors._light(
+            selectionSurface: brand.selectionSurface,
+            selectionBorder: brand.selectionBorder,
+          );
   }
 
   final Color surfacePage;
@@ -201,154 +176,21 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// 媒体图上的胶囊/圆形角标描边：亮色用灰白、暗色用半透明白，保证在深色叠加层上可见。
   final Color mediaOverlayBorder;
-  final Color mediaMaskOverlay;
-  final Color movieCardSubscribedBadgeBackground;
   final Color movieCardPlayableBadgeBackground;
-  final Color movieDetailPlayableBadgeBackground;
-  final Color movieDetailSelectedPlotBorder;
   final Color movieDetailEmptyBackground;
-  final Color movieDetailInvalidMediaBackground;
-  final Color movieDetailInvalidMediaForeground;
   final Color movieDetailHeroBackgroundStart;
   final Color movieDetailHeroBackgroundEnd;
-  final Color movieDetailReleaseDateIcon;
   final Color movieDetailDurationIcon;
   final Color movieDetailScoreIcon;
-  final Color movieDetailScoreCountIcon;
-  final Color movieDetailCommentCountIcon;
   final Color movieDetailHeatIcon;
-  final Color movieDetailWantWatchCountIcon;
 
+  /// 由 [of] 按明暗与主题色工厂构造，不提供逐字段运行期覆写。
   @override
-  AppColors copyWith({
-    Color? surfacePage,
-    Color? surfaceCard,
-    Color? surfaceElevated,
-    Color? surfaceMuted,
-    Color? modalBarrier,
-    Color? noticeSurface,
-    Color? highlight,
-    Color? overviewSurfaceHighlight,
-    Color? desktopSidebarGlassTint,
-    Color? windowsSidebarGlassTint,
-    Color? desktopSidebarGlassHover,
-    Color? desktopSidebarGlassActive,
-    Color? sidebarBackground,
-    Color? sidebarHoverBackground,
-    Color? sidebarActiveBackground,
-    Color? subscriptionHeartIcon,
-    Color? borderSubtle,
-    Color? borderStrong,
-    Color? divider,
-    Color? selectionSurface,
-    Color? selectionBorder,
-    Color? infoSurface,
-    Color? warningSurface,
-    Color? errorSurface,
-    Color? errorAccentForeground,
-    Color? successSurface,
-    Color? mediaOverlaySoft,
-    Color? mediaOverlayStrong,
-    Color? mediaOverlayBorder,
-    Color? mediaMaskOverlay,
-    Color? movieCardSubscribedBadgeBackground,
-    Color? movieCardPlayableBadgeBackground,
-    Color? movieDetailPlayableBadgeBackground,
-    Color? movieDetailSelectedPlotBorder,
-    Color? movieDetailEmptyBackground,
-    Color? movieDetailInvalidMediaBackground,
-    Color? movieDetailInvalidMediaForeground,
-    Color? movieDetailHeroBackgroundStart,
-    Color? movieDetailHeroBackgroundEnd,
-    Color? movieDetailReleaseDateIcon,
-    Color? movieDetailDurationIcon,
-    Color? movieDetailScoreIcon,
-    Color? movieDetailScoreCountIcon,
-    Color? movieDetailCommentCountIcon,
-    Color? movieDetailHeatIcon,
-    Color? movieDetailWantWatchCountIcon,
-  }) {
-    return AppColors(
-      surfacePage: surfacePage ?? this.surfacePage,
-      surfaceCard: surfaceCard ?? this.surfaceCard,
-      surfaceElevated: surfaceElevated ?? this.surfaceElevated,
-      surfaceMuted: surfaceMuted ?? this.surfaceMuted,
-      modalBarrier: modalBarrier ?? this.modalBarrier,
-      noticeSurface: noticeSurface ?? this.noticeSurface,
-      highlight: highlight ?? this.highlight,
-      overviewSurfaceHighlight:
-          overviewSurfaceHighlight ?? this.overviewSurfaceHighlight,
-      desktopSidebarGlassTint:
-          desktopSidebarGlassTint ?? this.desktopSidebarGlassTint,
-      windowsSidebarGlassTint:
-          windowsSidebarGlassTint ?? this.windowsSidebarGlassTint,
-      desktopSidebarGlassHover:
-          desktopSidebarGlassHover ?? this.desktopSidebarGlassHover,
-      desktopSidebarGlassActive:
-          desktopSidebarGlassActive ?? this.desktopSidebarGlassActive,
-      sidebarBackground: sidebarBackground ?? this.sidebarBackground,
-      sidebarHoverBackground:
-          sidebarHoverBackground ?? this.sidebarHoverBackground,
-      sidebarActiveBackground:
-          sidebarActiveBackground ?? this.sidebarActiveBackground,
-      subscriptionHeartIcon:
-          subscriptionHeartIcon ?? this.subscriptionHeartIcon,
-      borderSubtle: borderSubtle ?? this.borderSubtle,
-      borderStrong: borderStrong ?? this.borderStrong,
-      divider: divider ?? this.divider,
-      selectionSurface: selectionSurface ?? this.selectionSurface,
-      selectionBorder: selectionBorder ?? this.selectionBorder,
-      infoSurface: infoSurface ?? this.infoSurface,
-      warningSurface: warningSurface ?? this.warningSurface,
-      errorSurface: errorSurface ?? this.errorSurface,
-      errorAccentForeground:
-          errorAccentForeground ?? this.errorAccentForeground,
-      successSurface: successSurface ?? this.successSurface,
-      mediaOverlaySoft: mediaOverlaySoft ?? this.mediaOverlaySoft,
-      mediaOverlayStrong: mediaOverlayStrong ?? this.mediaOverlayStrong,
-      mediaOverlayBorder: mediaOverlayBorder ?? this.mediaOverlayBorder,
-      mediaMaskOverlay: mediaMaskOverlay ?? this.mediaMaskOverlay,
-      movieCardSubscribedBadgeBackground:
-          movieCardSubscribedBadgeBackground ??
-          this.movieCardSubscribedBadgeBackground,
-      movieCardPlayableBadgeBackground:
-          movieCardPlayableBadgeBackground ??
-          this.movieCardPlayableBadgeBackground,
-      movieDetailPlayableBadgeBackground:
-          movieDetailPlayableBadgeBackground ??
-          this.movieDetailPlayableBadgeBackground,
-      movieDetailSelectedPlotBorder:
-          movieDetailSelectedPlotBorder ?? this.movieDetailSelectedPlotBorder,
-      movieDetailEmptyBackground:
-          movieDetailEmptyBackground ?? this.movieDetailEmptyBackground,
-      movieDetailInvalidMediaBackground:
-          movieDetailInvalidMediaBackground ??
-          this.movieDetailInvalidMediaBackground,
-      movieDetailInvalidMediaForeground:
-          movieDetailInvalidMediaForeground ??
-          this.movieDetailInvalidMediaForeground,
-      movieDetailHeroBackgroundStart:
-          movieDetailHeroBackgroundStart ?? this.movieDetailHeroBackgroundStart,
-      movieDetailHeroBackgroundEnd:
-          movieDetailHeroBackgroundEnd ?? this.movieDetailHeroBackgroundEnd,
-      movieDetailReleaseDateIcon:
-          movieDetailReleaseDateIcon ?? this.movieDetailReleaseDateIcon,
-      movieDetailDurationIcon:
-          movieDetailDurationIcon ?? this.movieDetailDurationIcon,
-      movieDetailScoreIcon: movieDetailScoreIcon ?? this.movieDetailScoreIcon,
-      movieDetailScoreCountIcon:
-          movieDetailScoreCountIcon ?? this.movieDetailScoreCountIcon,
-      movieDetailCommentCountIcon:
-          movieDetailCommentCountIcon ?? this.movieDetailCommentCountIcon,
-      movieDetailHeatIcon: movieDetailHeatIcon ?? this.movieDetailHeatIcon,
-      movieDetailWantWatchCountIcon:
-          movieDetailWantWatchCountIcon ?? this.movieDetailWantWatchCountIcon,
-    );
-  }
+  AppColors copyWith() => this;
 
   @override
   AppColors lerp(ThemeExtension<AppColors>? other, double t) {
-    if (other is! AppColors) {
+    if (other is! AppColors || identical(this, other)) {
       return this;
     }
     return AppColors(
@@ -437,44 +279,14 @@ class AppColors extends ThemeExtension<AppColors> {
         other.mediaOverlayBorder,
         t,
       )!,
-      mediaMaskOverlay: Color.lerp(
-        mediaMaskOverlay,
-        other.mediaMaskOverlay,
-        t,
-      )!,
-      movieCardSubscribedBadgeBackground: Color.lerp(
-        movieCardSubscribedBadgeBackground,
-        other.movieCardSubscribedBadgeBackground,
-        t,
-      )!,
       movieCardPlayableBadgeBackground: Color.lerp(
         movieCardPlayableBadgeBackground,
         other.movieCardPlayableBadgeBackground,
         t,
       )!,
-      movieDetailPlayableBadgeBackground: Color.lerp(
-        movieDetailPlayableBadgeBackground,
-        other.movieDetailPlayableBadgeBackground,
-        t,
-      )!,
-      movieDetailSelectedPlotBorder: Color.lerp(
-        movieDetailSelectedPlotBorder,
-        other.movieDetailSelectedPlotBorder,
-        t,
-      )!,
       movieDetailEmptyBackground: Color.lerp(
         movieDetailEmptyBackground,
         other.movieDetailEmptyBackground,
-        t,
-      )!,
-      movieDetailInvalidMediaBackground: Color.lerp(
-        movieDetailInvalidMediaBackground,
-        other.movieDetailInvalidMediaBackground,
-        t,
-      )!,
-      movieDetailInvalidMediaForeground: Color.lerp(
-        movieDetailInvalidMediaForeground,
-        other.movieDetailInvalidMediaForeground,
         t,
       )!,
       movieDetailHeroBackgroundStart: Color.lerp(
@@ -487,11 +299,6 @@ class AppColors extends ThemeExtension<AppColors> {
         other.movieDetailHeroBackgroundEnd,
         t,
       )!,
-      movieDetailReleaseDateIcon: Color.lerp(
-        movieDetailReleaseDateIcon,
-        other.movieDetailReleaseDateIcon,
-        t,
-      )!,
       movieDetailDurationIcon: Color.lerp(
         movieDetailDurationIcon,
         other.movieDetailDurationIcon,
@@ -502,24 +309,9 @@ class AppColors extends ThemeExtension<AppColors> {
         other.movieDetailScoreIcon,
         t,
       )!,
-      movieDetailScoreCountIcon: Color.lerp(
-        movieDetailScoreCountIcon,
-        other.movieDetailScoreCountIcon,
-        t,
-      )!,
-      movieDetailCommentCountIcon: Color.lerp(
-        movieDetailCommentCountIcon,
-        other.movieDetailCommentCountIcon,
-        t,
-      )!,
       movieDetailHeatIcon: Color.lerp(
         movieDetailHeatIcon,
         other.movieDetailHeatIcon,
-        t,
-      )!,
-      movieDetailWantWatchCountIcon: Color.lerp(
-        movieDetailWantWatchCountIcon,
-        other.movieDetailWantWatchCountIcon,
         t,
       )!,
     );

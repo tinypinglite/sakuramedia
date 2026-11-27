@@ -1,79 +1,25 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:material_ui/material_ui.dart';
 
+/// 全局间距标尺常量。
+///
+/// 不随明暗模式、主题色或平台变化，因此不作为 [ThemeExtension] 注册。
 @immutable
-class AppSpacing extends ThemeExtension<AppSpacing> {
-  const AppSpacing({
-    required this.xs,
-    required this.sm,
-    required this.md,
-    required this.lg,
-    required this.xl,
-    required this.xxl,
-    required this.xxxl,
-  });
+class AppSpacing {
+  const AppSpacing.defaults();
 
-  const AppSpacing.defaults()
-    : xs = 4,
-      sm = 8,
-      md = 12,
-      lg = 16,
-      xl = 24,
-      xxl = 32,
-      xxxl = 40;
-
-  final double xs;
-  final double sm;
-  final double md;
-  final double lg;
-  final double xl;
-  final double xxl;
-  final double xxxl;
-
-  @override
-  AppSpacing copyWith({
-    double? xs,
-    double? sm,
-    double? md,
-    double? lg,
-    double? xl,
-    double? xxl,
-    double? xxxl,
-  }) {
-    return AppSpacing(
-      xs: xs ?? this.xs,
-      sm: sm ?? this.sm,
-      md: md ?? this.md,
-      lg: lg ?? this.lg,
-      xl: xl ?? this.xl,
-      xxl: xxl ?? this.xxl,
-      xxxl: xxxl ?? this.xxxl,
-    );
-  }
-
-  @override
-  AppSpacing lerp(ThemeExtension<AppSpacing>? other, double t) {
-    if (other is! AppSpacing) {
-      return this;
-    }
-    return AppSpacing(
-      xs: lerpDouble(xs, other.xs, t)!,
-      sm: lerpDouble(sm, other.sm, t)!,
-      md: lerpDouble(md, other.md, t)!,
-      lg: lerpDouble(lg, other.lg, t)!,
-      xl: lerpDouble(xl, other.xl, t)!,
-      xxl: lerpDouble(xxl, other.xxl, t)!,
-      xxxl: lerpDouble(xxxl, other.xxxl, t)!,
-    );
-  }
+  final double xs = 4;
+  final double sm = 8;
+  final double md = 12;
+  final double lg = 16;
+  final double xl = 24;
+  final double xxl = 32;
+  final double xxxl = 40;
 }
 
 extension AppSpacingThemeDataX on ThemeData {
-  AppSpacing get appSpacing =>
-      extension<AppSpacing>() ?? const AppSpacing.defaults();
+  AppSpacing get appSpacing => const AppSpacing.defaults();
 }
 
 extension AppSpacingBuildContextX on BuildContext {
-  AppSpacing get appSpacing => Theme.of(this).appSpacing;
+  AppSpacing get appSpacing => const AppSpacing.defaults();
 }

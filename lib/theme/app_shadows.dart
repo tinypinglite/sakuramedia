@@ -53,28 +53,13 @@ class AppShadows extends ThemeExtension<AppShadows> {
     ),
   ];
 
+  /// 由明暗预设构造，不提供逐字段运行期覆写。
   @override
-  AppShadows copyWith({
-    Color? color,
-    double? panelBlur,
-    double? offsetY,
-    Color? indicatorColor,
-    double? indicatorBlur,
-    double? indicatorOffsetY,
-  }) {
-    return AppShadows(
-      color: color ?? this.color,
-      panelBlur: panelBlur ?? this.panelBlur,
-      offsetY: offsetY ?? this.offsetY,
-      indicatorColor: indicatorColor ?? this.indicatorColor,
-      indicatorBlur: indicatorBlur ?? this.indicatorBlur,
-      indicatorOffsetY: indicatorOffsetY ?? this.indicatorOffsetY,
-    );
-  }
+  AppShadows copyWith() => this;
 
   @override
   AppShadows lerp(ThemeExtension<AppShadows>? other, double t) {
-    if (other is! AppShadows) {
+    if (other is! AppShadows || identical(this, other)) {
       return this;
     }
     return AppShadows(

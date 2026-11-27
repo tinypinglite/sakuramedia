@@ -944,12 +944,9 @@ class _ClipEndpointBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: context.appText.caption
-            .copyWith(
-              fontWeight: FontWeight.w600,
-              color: context.appTextPalette.primary,
-            )
-            .copyWith(color: Theme.of(context).colorScheme.onPrimary),
+        style: context.appText.captionStrong.copyWith(
+          color: Theme.of(context).colorScheme.onPrimary,
+        ),
       ),
     );
   }

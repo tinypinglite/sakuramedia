@@ -1,10 +1,6 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 字号阶梯。**唯一**允许的字号来源：9 级，一一对应 [AppText] 的同名 getter。
-///
-/// 阶梯之外的尺寸不存在，也没有参数化出口——需要新尺寸时先改这里，
-/// 不要在调用点调 `.copyWith(fontSize:)`。
+/// 语义文字色调，供 [AppTextPalette.colorFor] 及菜单/指标等组件按状态取色。
 enum AppTextTone {
   primary,
   secondary,
@@ -29,7 +25,7 @@ const List<String> kAppMonospaceFontFallback = <String>[
   'monospace',
 ];
 
-/// 文字色令牌。只给 [AppText] 与需要独立前景色的图标/边框使用。
+/// 文字色令牌。供 [AppText] 与需要独立前景色的图标/边框使用。
 @immutable
 class AppTextPalette {
   const AppTextPalette({
@@ -45,30 +41,36 @@ class AppTextPalette {
     required this.success,
   });
 
-  const AppTextPalette.light()
+  const AppTextPalette.light({Color? accent})
     : primary = const Color(0xFF1F1A18),
       secondary = const Color(0xFF342D2A),
       tertiary = const Color(0xFF4D4440),
       muted = const Color(0xFF6B625E),
-      accent = const Color(0xFF6B2D2A),
+      accent = accent ?? const Color(0xFF6B2D2A),
       onMedia = const Color(0xFFFFFFFF),
       info = const Color(0xFF175CD3),
       warning = const Color(0xFFB54708),
       error = const Color(0xFFB42318),
       success = const Color(0xFF027A48);
 
-  /// 深色文字规格；`accent` 先用酒红暗色占位，由主题构建按主题色覆盖。
-  const AppTextPalette.dark()
+  /// 深色文字规格；`accent` 默认为酒红暗色占位，构建主题时按品牌色注入。
+  const AppTextPalette.dark({Color? accent})
     : primary = const Color(0xFFECE6E4),
       secondary = const Color(0xA3FFFFFF),
       tertiary = const Color(0x7AFFFFFF),
       muted = const Color(0x5CFFFFFF),
-      accent = const Color(0xFFE9A29B),
+      accent = accent ?? const Color(0xFFE9A29B),
       onMedia = const Color(0xFFFFFFFF),
       info = const Color(0xFF84ADFF),
       warning = const Color(0xFFFDB022),
       error = const Color(0xFFFF7A70),
       success = const Color(0xFF4CD08A);
+
+  static AppTextPalette of({required Brightness brightness, Color? accent}) {
+    return brightness == Brightness.dark
+        ? AppTextPalette.dark(accent: accent)
+        : AppTextPalette.light(accent: accent);
+  }
 
   final Color primary;
   final Color secondary;
@@ -96,34 +98,8 @@ class AppTextPalette {
     };
   }
 
-  AppTextPalette copyWith({
-    Color? primary,
-    Color? secondary,
-    Color? tertiary,
-    Color? muted,
-    Color? accent,
-    Color? onMedia,
-    Color? info,
-    Color? warning,
-    Color? error,
-    Color? success,
-  }) {
-    return AppTextPalette(
-      primary: primary ?? this.primary,
-      secondary: secondary ?? this.secondary,
-      tertiary: tertiary ?? this.tertiary,
-      muted: muted ?? this.muted,
-      accent: accent ?? this.accent,
-      onMedia: onMedia ?? this.onMedia,
-      info: info ?? this.info,
-      warning: warning ?? this.warning,
-      error: error ?? this.error,
-      success: success ?? this.success,
-    );
-  }
-
   AppTextPalette lerp(AppTextPalette? other, double t) {
-    if (other is! AppTextPalette) {
+    if (other is! AppTextPalette || identical(this, other)) {
       return this;
     }
     return AppTextPalette(
@@ -141,19 +117,19 @@ class AppTextPalette {
   }
 }
 
-/// 应用的文字样式。**UI 层取文字样式的唯一入口**：`context.appText.body`。
+/// 应用的文字样式，UI 层取文字样式的统一入口：`context.appText.body`。
 ///
-/// 结构分两层，只有这两层允许存在：
-/// 1. 字号阶梯 —— 9 级，一个尺寸一个名字（micro … displayHuge）。
-/// 2. 字重 / 换色变体 —— 必须由阶梯项 `.copyWith` 派生，禁止重写字号字重。
+/// 由两层组成：
+/// 1. 9 级字号阶梯（`micro` … `displayHuge`），定义全站允许的字号与默认字重/颜色；
+/// 2. 11 个高频字重或换色变体，由阶梯项通过 `.copyWith` 派生（不改字号）。
 ///
-/// 加新 getter 的门槛（写死在 guard 测试里）：**≥10 处使用**，或属于 9 级阶梯。
-/// 达不到就走 `context.appText.<role>.copyWith(...)`，不要加第 18 个名字。
+/// 其余偶发组合在调用处对阶梯或变体调用 `.copyWith(...)`（禁止覆写 `fontSize`，
+/// 由 `test/theme/theme_source_guard_test.dart` 拦截）。
 @immutable
 class AppText extends ThemeExtension<AppText> {
   const AppText({required this.fontFamily, required this.palette});
 
-  /// 主题里没注册 [AppText] 时的兜底（单测里直接用裸 `MaterialApp` 的场景）。
+  /// 主题里未注册 [AppText] 时的兜底（单测中直接使用裸 `MaterialApp` 的场景）。
   const AppText.defaults()
     : fontFamily = null,
       palette = const AppTextPalette.light();
@@ -161,7 +137,7 @@ class AppText extends ThemeExtension<AppText> {
   final String? fontFamily;
   final AppTextPalette palette;
 
-  TextStyle _s(double size, FontWeight weight, Color color) {
+  TextStyle _style(double size, FontWeight weight, Color color) {
     return TextStyle(
       fontFamily: fontFamily,
       fontSize: size,
@@ -170,18 +146,18 @@ class AppText extends ThemeExtension<AppText> {
     );
   }
 
-  // ── 字号阶梯 ────────────────────────────────────────────────────────
-  TextStyle get micro => _s(10, FontWeight.w400, palette.muted);
-  TextStyle get caption => _s(12, FontWeight.w400, palette.secondary);
-  TextStyle get body => _s(14, FontWeight.w400, palette.primary);
-  TextStyle get subtitle => _s(16, FontWeight.w600, palette.primary);
-  TextStyle get title => _s(18, FontWeight.w600, palette.primary);
-  TextStyle get headline => _s(20, FontWeight.w600, palette.primary);
-  TextStyle get display => _s(24, FontWeight.w600, palette.primary);
-  TextStyle get displayLarge => _s(32, FontWeight.w600, palette.primary);
-  TextStyle get displayHuge => _s(48, FontWeight.w600, palette.primary);
+  // 字号阶梯（9 级）
+  TextStyle get micro => _style(10, FontWeight.w400, palette.muted);
+  TextStyle get caption => _style(12, FontWeight.w400, palette.secondary);
+  TextStyle get body => _style(14, FontWeight.w400, palette.primary);
+  TextStyle get subtitle => _style(16, FontWeight.w600, palette.primary);
+  TextStyle get title => _style(18, FontWeight.w600, palette.primary);
+  TextStyle get headline => _style(20, FontWeight.w600, palette.primary);
+  TextStyle get display => _style(24, FontWeight.w600, palette.primary);
+  TextStyle get displayLarge => _style(32, FontWeight.w600, palette.primary);
+  TextStyle get displayHuge => _style(48, FontWeight.w600, palette.primary);
 
-  // ── 字重 / 换色变体 ──────────────────────────────────────────────────
+  // 高频字重 / 换色变体（11 个）
   TextStyle get captionMid => caption.copyWith(fontWeight: FontWeight.w500);
   TextStyle get captionStrong => caption.copyWith(fontWeight: FontWeight.w600);
   TextStyle get captionMuted => caption.copyWith(color: palette.muted);
@@ -194,21 +170,17 @@ class AppText extends ThemeExtension<AppText> {
   TextStyle get subtitleMid => subtitle.copyWith(fontWeight: FontWeight.w500);
   TextStyle get microSoft => micro.copyWith(color: palette.secondary);
 
+  /// 由主题构建器按平台字体与明暗色板构造，不提供逐字段运行期覆写。
   @override
-  AppText copyWith({String? fontFamily, AppTextPalette? palette}) {
-    return AppText(
-      fontFamily: fontFamily ?? this.fontFamily,
-      palette: palette ?? this.palette,
-    );
-  }
+  AppText copyWith() => this;
 
   @override
   AppText lerp(ThemeExtension<AppText>? other, double t) {
-    if (other is! AppText) {
+    if (other is! AppText || identical(this, other)) {
       return this;
     }
     return AppText(
-      fontFamily: fontFamily,
+      fontFamily: t < 0.5 ? fontFamily : other.fontFamily,
       palette: palette.lerp(other.palette, t),
     );
   }

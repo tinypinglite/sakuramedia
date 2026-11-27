@@ -107,12 +107,9 @@ class AppGlassHeaderButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final componentTokens = context.appComponentTokens;
-    final bodyStyle = context.appText.caption
-        .copyWith(
-          fontWeight: FontWeight.w500,
-          color: context.appTextPalette.primary,
-        )
-        .copyWith(color: foregroundColor);
+    final bodyStyle = context.appText.captionMid.copyWith(
+      color: foregroundColor ?? context.appTextPalette.primary,
+    );
     final button = AppGlassCustomButtonBackend(
       onTap: () {
         if (isLoading) return;
