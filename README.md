@@ -181,7 +181,8 @@ The Linux client is currently **Beta**. It is distributed as an x86_64 Flatpak, 
 | Platform | Installer | Notes |
 | --- | --- | --- |
 | Windows | `sakuramedia-windows-*-setup-unsigned.exe` | Unsigned; when SmartScreen appears, choose "More info → Run anyway" |
-| macOS | `sakuramedia-macos-<tag>.dmg` | Fixed self-signed certificate; not notarized. If macOS warns, allow it under "Privacy & Security" |
+| macOS (Apple Silicon) | `sakuramedia-macos-<tag>-arm64.dmg` | For M-series Macs; fixed self-signed certificate, not notarized. If macOS warns, allow it under "Privacy & Security" |
+| macOS (Intel) | `sakuramedia-macos-<tag>-x86_64.dmg` | For Intel Macs; fixed self-signed certificate, not notarized. If macOS warns, allow it under "Privacy & Security" |
 | Linux (Beta) | `sakuramedia-linux-<tag>-x86_64.flatpak` | Requires Flatpak; install with `flatpak install --user <file>` |
 | Android | `sakuramedia-android-<tag>-release-signed.apk` | Install directly; the system may warn about unknown sources |
 | iOS | `sakuramedia-ios-*-sidestore-ready.ipa` | Requires iOS 15.0+ and installs through SideStore or a self-signing tool; if you haven't sideloaded before, start with the desktop client |

@@ -17,7 +17,8 @@ Download the installer from [GitHub Releases](https://github.com/tinypinglite/sa
 | Platform | Installer | Notes |
 |---|---|---|
 | Windows | `sakuramedia-windows-<version>-setup-unsigned.exe` | Unsigned; when SmartScreen appears, choose "More info → Run anyway" |
-| macOS | `sakuramedia-macos-<version>.dmg` | Signed with a fixed self-signed certificate and not notarized by Apple; if macOS reports an unidentified developer, allow it in "Privacy & Security" |
+| macOS (Apple Silicon) | `sakuramedia-macos-<version>-arm64.dmg` | For M-series Macs; signed with a fixed self-signed certificate and not notarized by Apple; if macOS reports an unidentified developer, allow it in "Privacy & Security" |
+| macOS (Intel) | `sakuramedia-macos-<version>-x86_64.dmg` | For Intel Macs; signed with a fixed self-signed certificate and not notarized by Apple; if macOS reports an unidentified developer, allow it in "Privacy & Security" |
 | Linux (Beta) | `sakuramedia-linux-<version>-x86_64.flatpak` | x86_64 only and requires Flatpak; install with `flatpak install --user <file>`. In-app provider web sign-in is unavailable; use the manual login fields when required |
 | Android | `sakuramedia-android-<version>-release-signed.apk` | Install directly; the system may warn about unknown sources |
 | iOS | `sakuramedia-ios-<version>-sidestore-ready.ipa` | Requires iOS 15.0+; install via SideStore or a self-signing tool. If you have no sideloading experience, start with the desktop client |

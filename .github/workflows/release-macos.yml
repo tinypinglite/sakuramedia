@@ -26,7 +26,8 @@ jobs:
     runs-on: macos-15
 
     env:
-      DMG_NAME: sakuramedia-macos-${{ github.ref_name }}.dmg
+      DMG_ARM64_NAME: sakuramedia-macos-${{ github.ref_name }}-arm64.dmg
+      DMG_X86_64_NAME: sakuramedia-macos-${{ github.ref_name }}-x86_64.dmg
       MACOS_CERTIFICATE_P12_BASE64: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
       MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
 
@@ -111,7 +112,7 @@ jobs:
           BUILD_NAME="${VERSION%%-*}"
           flutter build macos --release --build-name="$BUILD_NAME"
 
-      - name: Sign macOS app with self-signed certificate
+      - name: Sign and package macOS dmgs (arm64 Impeller & x86_64 Skia)
         shell: bash
         run: |
           set -euo pipefail
@@ -128,80 +129,98 @@ jobs:
           fi
 
           app_path="${apps[0]}"
-          echo "APP_PATH=$app_path" >> "$GITHUB_ENV"
-          echo "Signing app bundle: ${app_path}"
-
-          xattr -cr "$app_path"
-          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app_path/Contents/Info.plist")"
-          if [ -z "$bundle_id" ]; then
-            echo "::error::Could not read CFBundleIdentifier from ${app_path}/Contents/Info.plist"
-            exit 1
-          fi
-
-          # 由内到外重签 Flutter 产出的 framework/dylib/helper app，最后签主 App。
-          if [ -d "$app_path/Contents/Frameworks" ]; then
-            while IFS= read -r -d '' target; do
-              codesign --force --sign "$MACOS_SIGNING_IDENTITY" --verbose=2 "$target"
-            done < <(
-              find "$app_path/Contents/Frameworks" -depth \
-                \( -name '*.framework' -o -name '*.dylib' -o -name '*.app' -o -name '*.xpc' \) \
-                -print0
-            )
-          fi
-
-          codesign --force \
-            --sign "$MACOS_SIGNING_IDENTITY" \
-            --entitlements macos/Runner/Release.entitlements \
-            --verbose=2 \
-            "$app_path"
-
-          codesign --verify --deep --strict --verbose=2 "$app_path"
-          codesign -d -r- "$app_path" 2>&1 | tee "$RUNNER_TEMP/codesign-requirement.txt"
-          grep -F "identifier \"$bundle_id\"" "$RUNNER_TEMP/codesign-requirement.txt"
-          grep -E 'certificate (leaf|root)' "$RUNNER_TEMP/codesign-requirement.txt"
-
-      - name: Package dmg
-        shell: bash
-        run: |
-          set -euo pipefail
-
+          app_name="$(basename "$app_path")"
           mkdir -p dist
-          app_path="$APP_PATH"
-          if [ ! -d "$app_path" ]; then
-            echo "::error::App bundle not found: $app_path"
-            exit 1
-          fi
-          echo "Packaging app bundle: ${app_path}"
 
-          # hdiutil 是 macOS 自带工具：.app + /Applications 软链，双击 dmg 后可拖拽安装。
-          staging="$(mktemp -d)"
-          ditto "${app_path}" "${staging}/$(basename "${app_path}")"
-          codesign --verify --deep --strict --verbose=2 "${staging}/$(basename "${app_path}")"
-          ln -s /Applications "${staging}/Applications"
+          work_root="$(mktemp -d)"
+          trap 'rm -rf "$work_root"' EXIT
 
-          # hdiutil 在 CI 上偶发 Resource busy（create-dmg / electron-builder 均做重试），这里做有界重试。
-          attempt=1
-          until hdiutil create -volname "SakuraMedia" -srcfolder "${staging}" -ov -format UDZO "dist/${DMG_NAME}"; do
-            if [ "${attempt}" -ge 3 ]; then
-              echo "::error::hdiutil create failed after ${attempt} attempts"
-              rm -rf "${staging}"
+          build_variant() {
+            local variant="$1"
+            local impeller_enabled="$2"
+            local dmg_name="$3"
+
+            local staging="${work_root}/${variant}/staging"
+            local variant_app="${staging}/${app_name}"
+            mkdir -p "$staging"
+
+            ditto "$app_path" "$variant_app"
+            xattr -cr "$variant_app"
+
+            local info_plist="${variant_app}/Contents/Info.plist"
+            # 必须在 codesign 之前改写 FLTEnableImpeller，否则签名哈希校验会失败。
+            /usr/libexec/PlistBuddy -c "Set :FLTEnableImpeller ${impeller_enabled}" "$info_plist" 2>/dev/null \
+              || /usr/libexec/PlistBuddy -c "Add :FLTEnableImpeller bool ${impeller_enabled}" "$info_plist"
+            local actual_impeller
+            actual_impeller="$(/usr/libexec/PlistBuddy -c 'Print :FLTEnableImpeller' "$info_plist")"
+            if [ "$actual_impeller" != "$impeller_enabled" ]; then
+              echo "::error::Expected FLTEnableImpeller=${impeller_enabled} for ${variant}, got '${actual_impeller}'"
               exit 1
             fi
-            attempt=$((attempt + 1))
-            echo "hdiutil create failed, retrying (${attempt}/3)..."
-            sleep 5
-          done
-          rm -rf "${staging}"
 
-          shasum -a 256 "dist/${DMG_NAME}" > "dist/${DMG_NAME}.sha256"
+            local bundle_id
+            bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info_plist")"
+            if [ -z "$bundle_id" ]; then
+              echo "::error::Could not read CFBundleIdentifier from ${info_plist}"
+              exit 1
+            fi
+
+            echo "Signing ${variant} app bundle (FLTEnableImpeller=${actual_impeller}): ${variant_app}"
+
+            # 由内到外重签 Flutter 产出的 framework/dylib/helper app，最后签主 App。
+            if [ -d "$variant_app/Contents/Frameworks" ]; then
+              while IFS= read -r -d '' target; do
+                codesign --force --sign "$MACOS_SIGNING_IDENTITY" --verbose=2 "$target"
+              done < <(
+                find "$variant_app/Contents/Frameworks" -depth \
+                  \( -name '*.framework' -o -name '*.dylib' -o -name '*.app' -o -name '*.xpc' \) \
+                  -print0
+              )
+            fi
+
+            codesign --force \
+              --sign "$MACOS_SIGNING_IDENTITY" \
+              --entitlements macos/Runner/Release.entitlements \
+              --verbose=2 \
+              "$variant_app"
+
+            codesign --verify --deep --strict --verbose=2 "$variant_app"
+            codesign -d -r- "$variant_app" 2>&1 | tee "$RUNNER_TEMP/codesign-requirement-${variant}.txt"
+            grep -F "identifier \"$bundle_id\"" "$RUNNER_TEMP/codesign-requirement-${variant}.txt"
+            grep -E 'certificate (leaf|root)' "$RUNNER_TEMP/codesign-requirement-${variant}.txt"
+
+            echo "Packaging ${variant} dmg: dist/${dmg_name}"
+            # hdiutil 是 macOS 自带工具：.app + /Applications 软链，双击 dmg 后可拖拽安装。
+            ln -s /Applications "${staging}/Applications"
+
+            # hdiutil 在 CI 上偶发 Resource busy（create-dmg / electron-builder 均做重试），这里做有界重试。
+            local attempt=1
+            until hdiutil create -volname "SakuraMedia" -srcfolder "$staging" -ov -format UDZO "dist/${dmg_name}"; do
+              if [ "$attempt" -ge 3 ]; then
+                echo "::error::hdiutil create failed for ${dmg_name} after ${attempt} attempts"
+                exit 1
+              fi
+              attempt=$((attempt + 1))
+              echo "hdiutil create failed for ${dmg_name}, retrying (${attempt}/3)..."
+              sleep 5
+            done
+
+            shasum -a 256 "dist/${dmg_name}" > "dist/${dmg_name}.sha256"
+          }
+
+          # Apple Silicon 启用 Impeller（支持完整液态玻璃）；Intel x86_64 使用 Skia 避免核显掉帧。
+          build_variant "arm64" "true" "$DMG_ARM64_NAME"
+          build_variant "x86_64" "false" "$DMG_X86_64_NAME"
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: macos-release-${{ github.ref_name }}
           path: |
-            dist/${{ env.DMG_NAME }}
-            dist/${{ env.DMG_NAME }}.sha256
+            dist/${{ env.DMG_ARM64_NAME }}
+            dist/${{ env.DMG_ARM64_NAME }}.sha256
+            dist/${{ env.DMG_X86_64_NAME }}
+            dist/${{ env.DMG_X86_64_NAME }}.sha256
           if-no-files-found: error
 
       - name: Publish GitHub release
@@ -213,8 +232,10 @@ jobs:
           # 避免公开 Release 里带出私密仓库的 compare 链接。
           generate_release_notes: false
           files: |
-            dist/${{ env.DMG_NAME }}
-            dist/${{ env.DMG_NAME }}.sha256
+            dist/${{ env.DMG_ARM64_NAME }}
+            dist/${{ env.DMG_ARM64_NAME }}.sha256
+            dist/${{ env.DMG_X86_64_NAME }}
+            dist/${{ env.DMG_X86_64_NAME }}.sha256
 
       - name: Clean up signing keychain
         if: always()

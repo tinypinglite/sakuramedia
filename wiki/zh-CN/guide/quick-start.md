@@ -17,7 +17,8 @@ outline: [2, 3]
 | 平台 | 安装包 | 说明 |
 |---|---|---|
 | Windows | `sakuramedia-windows-<版本>-setup-unsigned.exe` | 安装包未签名；SmartScreen 提示时选择「更多信息 → 仍要运行」 |
-| macOS | `sakuramedia-macos-<版本>.dmg` | 使用固定自签名证书，未经过 Apple 公证；系统提示来源不明时在「隐私与安全性」中允许 |
+| macOS（Apple Silicon） | `sakuramedia-macos-<版本>-arm64.dmg` | 适配M芯片系列的Mac，使用固定自签名证书，未经过 Apple 公证；系统提示来源不明时在「隐私与安全性」中允许 |
+| macOS（Intel） | `sakuramedia-macos-<版本>-x86_64.dmg` | 适配 Intel Mac；固定自签名证书，未经过 Apple 公证；系统提示来源不明时在「隐私与安全性」中允许 |
 | Linux（Beta） | `sakuramedia-linux-<版本>-x86_64.flatpak` | 仅提供 x86_64，需要 Flatpak；使用 `flatpak install --user <文件>` 安装。暂不支持内嵌网页登录，需要登录的媒体库请使用手动登录配置 |
 | Android | `sakuramedia-android-<版本>-release-signed.apk` | 直接安装；系统可能提示未知来源 |
 | iOS | `sakuramedia-ios-<版本>-sidestore-ready.ipa` | 需要 iOS 15.0+，通过 SideStore 或自签工具安装；没有侧载经验建议先用桌面端 |
