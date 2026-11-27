@@ -2,10 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
-import 'package:sakuramedia/features/playlists/presentation/controllers/smart_playlist_draft.dart';
-import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_type_chooser.dart';
-import 'package:sakuramedia/features/playlists/presentation/widgets/smart_playlist_editor.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
+import 'package:sakuramedia/features/playlists/widgets/playlist_dialogs.dart';
+import 'package:sakuramedia/features/playlists/widgets/smart_playlist_editor.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

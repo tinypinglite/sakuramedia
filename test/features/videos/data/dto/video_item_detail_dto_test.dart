@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/videos/data/dto/video_item_detail_dto.dart';
-import 'package:sakuramedia/features/videos/data/dto/video_item_list_item_dto.dart';
+import 'package:sakuramedia/features/videos/data/video_dto.dart';
 
 void main() {
   Map<String, dynamic> baseJson() => <String, dynamic>{
@@ -22,12 +21,11 @@ void main() {
     });
 
     test('多项合集正常解析', () {
-      final json =
-          baseJson()
-            ..['collections'] = <dynamic>[
-              <String, dynamic>{'id': 3, 'name': '收藏'},
-              <String, dynamic>{'id': 8, 'name': '稍后再看'},
-            ];
+      final json = baseJson()
+        ..['collections'] = <dynamic>[
+          <String, dynamic>{'id': 3, 'name': '收藏'},
+          <String, dynamic>{'id': 8, 'name': '稍后再看'},
+        ];
       final refs = VideoItemDetailDto.fromJson(json).collections;
       expect(refs.map((r) => r.id).toList(), <int>[3, 8]);
       expect(refs.map((r) => r.name).toList(), <String>['收藏', '稍后再看']);

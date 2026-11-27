@@ -2594,7 +2594,6 @@
       }
     }
   },
-  "clipCollectionUnnamedClip": "该切片",
   "clipCollectionDeleteClipMessage": "确认删除{name}？切片文件会被一并删除，该操作不可恢复。",
   "@clipCollectionDeleteClipMessage": {
     "placeholders": {

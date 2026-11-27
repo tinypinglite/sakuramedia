@@ -2,11 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/clips/data/api/clips_api.dart';
-import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/clips/presentation/providers/clips_filter.dart';
-import 'package:sakuramedia/features/clips/presentation/providers/clips_overview_provider.dart';
+import 'package:sakuramedia/features/clips/data/clips_api.dart';
+import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/clips/providers/clips_overview_provider.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

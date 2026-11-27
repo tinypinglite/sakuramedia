@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/domain/collections/collection_membership_dialog.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/logged_in_session_store.dart';

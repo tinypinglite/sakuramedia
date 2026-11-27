@@ -1,0 +1,65 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
+import 'package:sakuramedia/features/playlists/pages/playlist_detail_page.dart';
+import 'package:sakuramedia/features/playlists/providers/playlist_detail_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
+
+/// 系统播放列表（收藏 / 最近播放）的双端入口页。
+class SystemPlaylistPage extends ConsumerWidget {
+  const SystemPlaylistPage({
+    super.key,
+    required this.kind,
+    required this.mobile,
+    this.fallbackPath,
+  });
+
+  final String kind;
+  final bool mobile;
+
+  /// 桌面端从影片详情返回时的落点。
+  final String? fallbackPath;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(systemPlaylistProvider(kind));
+    final playlist = async.value;
+
+    if (async.isLoading && playlist == null) {
+      return const PlaylistDetailLoadingContent();
+    }
+
+    if (playlist == null) {
+      final l10n = AppLocalizations.of(context);
+      if (async.hasError) {
+        return AppErrorState(
+          title: l10n.playlistLoadFailed,
+          message: apiErrorMessage(
+            async.error!,
+            fallback: l10n.playlistLoadFailed,
+            l10n: l10n,
+          ),
+          retryKey: const Key('system-playlist-error-retry'),
+          onRetry: () => ref.invalidate(systemPlaylistProvider(kind)),
+        );
+      }
+      return AppEmptyState(
+        icon: kind == PlaylistKind.favorites
+            ? Icons.favorite_border_rounded
+            : Icons.play_circle_outline_rounded,
+        message: kind == PlaylistKind.favorites
+            ? l10n.playlistFavoritesNotReady
+            : l10n.playlistNoWatchHistory,
+      );
+    }
+
+    return PlaylistDetailContent(
+      playlistId: playlist.id,
+      mobile: mobile,
+      movieFallbackPath: mobile ? null : fallbackPath,
+    );
+  }
+}

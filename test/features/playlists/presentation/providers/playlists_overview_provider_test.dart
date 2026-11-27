@@ -6,14 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/playlists/data/api/playlists_api.dart';
-import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
+import 'package:sakuramedia/features/playlists/data/playlists_api.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_order_store.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlist_mutation_events_provider.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlist_order_store_provider.dart';
+import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
+import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_provider.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_scope.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

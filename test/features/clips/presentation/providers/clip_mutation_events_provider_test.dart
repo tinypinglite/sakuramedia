@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/clips/presentation/providers/clip_mutation_events_provider.dart';
+import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
 
 void main() {
   late ProviderContainer container;
@@ -17,9 +17,7 @@ void main() {
       if (change != null) events.add(change);
     });
 
-    container
-        .read(clipMutationEventsProvider.notifier)
-        .reportDeleted(42);
+    container.read(clipMutationEventsProvider.notifier).reportDeleted(42);
     await Future<void>.delayed(Duration.zero);
 
     expect(events, hasLength(1));

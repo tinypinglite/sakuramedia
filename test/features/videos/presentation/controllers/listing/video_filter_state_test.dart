@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/videos/presentation/controllers/listing/video_filter_state.dart';
+import 'package:sakuramedia/features/videos/providers/video_summary_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
 void main() {

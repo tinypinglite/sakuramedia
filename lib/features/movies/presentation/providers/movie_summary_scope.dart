@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:sakuramedia/features/movies/presentation/controllers/listing/movie_filter_state.dart';
-import 'package:sakuramedia/features/playlists/presentation/controllers/playlist_filter_state.dart';
+import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 影片摘要分页列表的来源与实例边界。

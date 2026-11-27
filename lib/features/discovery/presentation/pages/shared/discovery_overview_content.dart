@@ -10,9 +10,10 @@ import 'package:sakuramedia/features/discovery/presentation/pages/shared/discove
 import 'package:sakuramedia/features/discovery/presentation/providers/discovery_recommendation_feeds_provider.dart';
 import 'package:sakuramedia/features/discovery/presentation/providers/taste_profile_provider.dart';
 import 'package:sakuramedia/features/discovery/presentation/widgets/taste_profile_section.dart';
-import 'package:sakuramedia/features/moments/presentation/actions/moment_preview_flow.dart';
-import 'package:sakuramedia/features/moments/presentation/moment_listing_models.dart';
-import 'package:sakuramedia/features/moments/presentation/moment_placeholders.dart';
+import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
+import 'package:sakuramedia/features/moments/widgets/moment_cards.dart';
+import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
+import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart';
@@ -30,7 +31,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
-import 'package:sakuramedia/widgets/domain/moments/moment_rail.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_summary_rail.dart';
 
 /// 发现首页共享内容：移动 tab 与桌面独立页只在壳和路由上不同。

@@ -2594,7 +2594,6 @@
       }
     }
   },
-  "clipCollectionUnnamedClip": "this clip",
   "clipCollectionDeleteClipMessage": "Delete {name}? The clip file will be deleted as well. This cannot be undone.",
   "@clipCollectionDeleteClipMessage": {
     "placeholders": {

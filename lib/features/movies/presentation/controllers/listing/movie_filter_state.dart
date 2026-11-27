@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart' show listEquals, setEquals;
-import 'package:sakuramedia/features/playlists/data/playlist_resolution_filter.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart'
+    show PlaylistResolutionFilter, PlaylistResolutionFilterX;
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-export 'package:sakuramedia/features/playlists/data/playlist_resolution_filter.dart';
+export 'package:sakuramedia/features/playlists/data/playlist_dto.dart'
+    show PlaylistResolutionFilter, PlaylistResolutionFilterX;
 
 // 互动数模型跨 movies / rankings 共用，从既有入口 re-export 保持下游 import 不变。
 export 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';

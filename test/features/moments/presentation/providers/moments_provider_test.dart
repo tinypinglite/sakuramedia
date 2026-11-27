@@ -4,8 +4,8 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/moments/presentation/moment_listing_models.dart';
-import 'package:sakuramedia/features/moments/presentation/providers/moments_provider.dart';
+import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
+import 'package:sakuramedia/features/moments/providers/moments_provider.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

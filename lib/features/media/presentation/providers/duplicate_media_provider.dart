@@ -8,7 +8,7 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/async_notifier_dispose_guard.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/session_scoped_invalidation.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
+import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
 
 /// 重复媒体分组列表：JAV / PornBox 各自缓存一份分页结果。
 final duplicateMediaProvider =

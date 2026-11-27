@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sakuramedia/features/moments/presentation/moment_listing_models.dart';
+import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
 import 'package:sakuramedia/l10n/app_localizations_en.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 

@@ -9,12 +9,13 @@ import 'package:sakuramedia/features/discovery/data/hot_actress_release_movie_dt
 import 'package:sakuramedia/features/discovery/data/moment_recommendation_dto.dart';
 import 'package:sakuramedia/features/discovery/presentation/moment_recommendation_mapping.dart';
 import 'package:sakuramedia/features/discovery/presentation/providers/discovery_recommendation_feeds_provider.dart';
-import 'package:sakuramedia/features/moments/presentation/actions/moment_preview_flow.dart';
-import 'package:sakuramedia/features/moments/presentation/moment_placeholders.dart';
+import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
+import 'package:sakuramedia/features/moments/widgets/moment_cards.dart';
+import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
+import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/movies/presentation/actions/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/presentation/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/data/dto/listing/movie_list_item_dto.dart';
-import 'package:sakuramedia/features/moments/presentation/moment_listing_models.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/presentation/widgets/paged_load_more_footer_sliver.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -27,7 +28,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/domain/moments/moment_grid.dart';
 import 'package:sakuramedia/widgets/domain/movies/movie_summary_grid.dart';
 
 /// 推荐影片列表共享实现：桌面 / 移动布局差异由 [mobile] 驱动。

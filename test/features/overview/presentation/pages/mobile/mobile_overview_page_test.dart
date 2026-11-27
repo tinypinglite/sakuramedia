@@ -9,7 +9,7 @@ import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_o
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_page.dart';
 import 'package:sakuramedia/features/overview/presentation/providers/mobile_overview_tab_index_provider.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_order_store.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlist_order_store_provider.dart';
+import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

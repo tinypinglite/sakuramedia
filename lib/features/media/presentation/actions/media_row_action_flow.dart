@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/presentation/widgets/shared/media_movie_actions_dialog.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
-import 'package:sakuramedia/features/videos/data/dto/video_item_list_item_dto.dart';
-import 'package:sakuramedia/features/videos/presentation/pages/shared/video_actions_modal.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/video_mutation_events_provider.dart';
-import 'package:sakuramedia/features/videos/presentation/widgets/collections/add_to_video_collection_dialog.dart';
+import 'package:sakuramedia/features/videos/data/video_dto.dart';
+import 'package:sakuramedia/features/videos/widgets/video_actions_panel.dart';
+import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
+import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 

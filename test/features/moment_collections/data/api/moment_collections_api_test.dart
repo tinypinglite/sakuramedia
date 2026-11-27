@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/moment_collections/data/api/moment_collections_api.dart';
-import 'package:sakuramedia/features/moment_collections/data/dto/moment_collection_dto.dart';
+import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
+import 'package:sakuramedia/features/moments/data/moment_collections_api.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';
 

@@ -2,17 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/clip_collections/presentation/widgets/add_to_clip_collection_dialog.dart';
-import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
+import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/player/widgets/clip_playback.dart';
-import 'package:sakuramedia/features/clips/presentation/providers/clip_mutation_events_provider.dart';
+import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/features/clips/presentation/widgets/rename_clip_dialog.dart';
+import 'package:sakuramedia/features/clips/widgets/clip_actions_panel.dart';
+import 'package:sakuramedia/features/clips/widgets/clip_collection_dialogs.dart';
+import 'package:sakuramedia/features/clips/widgets/rename_clip_dialog.dart';
 import 'package:sakuramedia/features/movies/presentation/providers/movie_clips_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/domain/clips/clip_actions_panel.dart';
 
 /// 影片详情页「切片」区块的交互动作集合，供桌面 / 移动两端详情页 `with` 复用，
 /// 避免播放 / 改名 / 删除 / 加入合集这套 handler 在两端逐行重复。

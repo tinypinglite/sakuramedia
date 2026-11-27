@@ -21,7 +21,7 @@ import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.da
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
-import 'package:sakuramedia/features/videos/presentation/video_display_title.dart';
+import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';

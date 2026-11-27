@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/clips/presentation/pages/shared/clips_overview_content.dart';
+import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
 import 'package:sakuramedia/features/discovery/presentation/pages/shared/discovery_overview_content.dart';
-import 'package:sakuramedia/features/moments/presentation/pages/shared/moments_content.dart';
+import 'package:sakuramedia/features/moments/pages/moments_page.dart';
 import 'package:sakuramedia/features/overview/presentation/pages/mobile/mobile_overview_my_tab.dart';
 import 'package:sakuramedia/features/overview/presentation/providers/mobile_overview_tab_index_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

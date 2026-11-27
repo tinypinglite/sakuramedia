@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/playlists/presentation/controllers/playlist_filter_state.dart';
-import 'package:sakuramedia/features/playlists/presentation/widgets/playlist_filter_sections.dart';
+import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
+import 'package:sakuramedia/features/playlists/widgets/playlist_filter_sections.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';

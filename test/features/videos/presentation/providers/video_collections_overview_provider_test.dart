@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
-import 'package:sakuramedia/features/videos/data/api/video_collections_api.dart';
-import 'package:sakuramedia/features/videos/presentation/providers/video_collections_overview_provider.dart';
+import 'package:sakuramedia/features/videos/data/video_collections_api.dart';
+import 'package:sakuramedia/features/videos/providers/video_collections_overview_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../../../../support/fake_http_client_adapter.dart';

@@ -9,7 +9,7 @@ import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
-import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
+import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_episode_queue_item.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';

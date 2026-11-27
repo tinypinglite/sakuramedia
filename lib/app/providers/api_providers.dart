@@ -9,8 +9,8 @@ import 'package:sakuramedia/features/activity/data/activity_api.dart';
 import 'package:sakuramedia/features/actors/data/api/actors_api.dart';
 import 'package:sakuramedia/features/announcements/data/announcements_api.dart';
 import 'package:sakuramedia/features/auth/data/auth_api.dart';
-import 'package:sakuramedia/features/clip_collections/data/api/clip_collections_api.dart';
-import 'package:sakuramedia/features/clips/data/api/clips_api.dart';
+import 'package:sakuramedia/features/clips/data/clip_collections_api.dart';
+import 'package:sakuramedia/features/clips/data/clips_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/config_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/download_clients_api.dart';
 import 'package:sakuramedia/features/configuration/data/api/download_selection_policy_api.dart';
@@ -26,9 +26,9 @@ import 'package:sakuramedia/features/image_search/data/image_search_api.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
 import 'package:sakuramedia/features/media/data/media_tags_api.dart';
 import 'package:sakuramedia/features/media_import/data/media_import_api.dart';
-import 'package:sakuramedia/features/moment_collections/data/api/moment_collections_api.dart';
+import 'package:sakuramedia/features/moments/data/moment_collections_api.dart';
 import 'package:sakuramedia/features/movies/data/api/movies_api.dart';
-import 'package:sakuramedia/features/playlists/data/api/playlists_api.dart';
+import 'package:sakuramedia/features/playlists/data/playlists_api.dart';
 import 'package:sakuramedia/features/plugins/data/plugins_api.dart';
 import 'package:sakuramedia/features/rankings/data/rankings_api.dart';
 import 'package:sakuramedia/features/recent_views/data/api/recent_views_api.dart';
@@ -36,8 +36,8 @@ import 'package:sakuramedia/features/shared/data/batch_operations_api.dart';
 import 'package:sakuramedia/features/status/data/status_api.dart';
 import 'package:sakuramedia/features/subscriptions/data/api/movie_subscriptions_api.dart';
 import 'package:sakuramedia/features/tags/data/tags_api.dart';
-import 'package:sakuramedia/features/videos/data/api/video_collections_api.dart';
-import 'package:sakuramedia/features/videos/data/api/videos_api.dart';
+import 'package:sakuramedia/features/videos/data/video_collections_api.dart';
+import 'package:sakuramedia/features/videos/data/videos_api.dart';
 
 /// 全站无状态 API 客户端的统一 Riverpod 依赖入口。
 ///

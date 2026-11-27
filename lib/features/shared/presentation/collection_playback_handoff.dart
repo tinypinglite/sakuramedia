@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
-import 'package:sakuramedia/features/videos/data/dto/video_collection_dto.dart';
+import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/videos/data/video_dto.dart';
 
 /// 合集详情页 → 连播页的一次性成员交接信箱。
 final collectionPlaybackHandoffProvider = Provider<CollectionPlaybackHandoff>(

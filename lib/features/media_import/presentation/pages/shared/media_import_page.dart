@@ -10,7 +10,7 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media_import/presentation/directory_picker_dialog.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/media_import/presentation/widgets/import_task_status_card.dart';
-import 'package:sakuramedia/features/videos/presentation/widgets/imports/video_import_dialog.dart';
+import 'package:sakuramedia/features/videos/widgets/video_import_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';

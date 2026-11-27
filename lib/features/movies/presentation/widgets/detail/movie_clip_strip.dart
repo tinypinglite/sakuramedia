@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/clips/data/dto/media_clip_dto.dart';
-import 'package:sakuramedia/features/clips/presentation/clip_placeholders.dart';
+import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/clips/widgets/clip_grid_card.dart';
+import 'package:sakuramedia/features/clips/widgets/clip_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/domain/clips/clip_grid_card.dart';
 
 import 'movie_detail_strip.dart';
 

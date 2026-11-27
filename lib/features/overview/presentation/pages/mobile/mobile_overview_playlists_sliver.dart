@@ -4,17 +4,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_provider.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_scope.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/playlists_overview_state.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
+import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/domain/playlists/playlist_banner_card.dart';
+import 'package:sakuramedia/features/playlists/widgets/playlist_banner_card.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class MobileOverviewPlaylistsSliver extends ConsumerWidget {

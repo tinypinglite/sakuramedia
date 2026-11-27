@@ -12,8 +12,8 @@ import 'package:sakuramedia/features/overview/presentation/widgets/asset_summary
 import 'package:sakuramedia/features/overview/presentation/widgets/desktop_overview_insights.dart';
 import 'package:sakuramedia/features/overview/presentation/widgets/overview_page_header.dart';
 import 'package:sakuramedia/features/overview/presentation/widgets/overview_work_queue_card.dart';
-import 'package:sakuramedia/features/playlists/data/dto/playlist_dto.dart';
-import 'package:sakuramedia/features/playlists/presentation/providers/system_playlist_provider.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
+import 'package:sakuramedia/features/playlists/providers/playlist_detail_provider.dart';
 import 'package:sakuramedia/features/recent_views/presentation/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/recent_views/presentation/widgets/recent_views_section.dart';
 import 'package:sakuramedia/features/status/data/status_dto.dart';

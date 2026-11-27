@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/shared/presentation/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/videos/presentation/controllers/listing/video_filter_state.dart';
-import 'package:sakuramedia/features/videos/presentation/widgets/listing/video_glass_list_header.dart';
+import 'package:sakuramedia/features/videos/providers/video_summary_provider.dart';
+import 'package:sakuramedia/features/videos/widgets/video_glass_list_header.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../../support/pump_with_providers.dart';
