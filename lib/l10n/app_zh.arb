@@ -921,7 +921,7 @@
   "systemMaintenanceRebuildFailed": "重建图搜索索引失败",
   "systemMaintenanceRebuildStarted": "图搜索索引已开始重建",
   "systemLogsExportTitle": "导出后端日志",
-  "systemLogsExportDescription": "将 api.log 与 aps.log 按所选时间范围打包为 ZIP。可导出的历史取决于服务器日志保留量，不包含其他任务的独立日志。",
+  "systemLogsExportDescription": "将服务端主日志（app.log）按所选时间范围打包为 ZIP。可导出的历史取决于服务器日志保留量，不包含其他任务的独立日志。",
   "systemLogsRangeLabel": "时间范围",
   "systemLogsRangeLastHour": "最近 1 小时",
   "systemLogsRangeLast24Hours": "最近 24 小时",

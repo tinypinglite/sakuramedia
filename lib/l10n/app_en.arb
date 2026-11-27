@@ -921,7 +921,7 @@
   "systemMaintenanceRebuildFailed": "Failed to rebuild image search index",
   "systemMaintenanceRebuildStarted": "Image search index rebuild started",
   "systemLogsExportTitle": "Export backend logs",
-  "systemLogsExportDescription": "Pack api.log and aps.log for the selected time range into a ZIP. Available history depends on server log retention; per-task logs from other jobs are excluded.",
+  "systemLogsExportDescription": "Pack the backend main log (app.log) for the selected time range into a ZIP. Available history depends on server log retention; per-task logs from other jobs are excluded.",
   "systemLogsRangeLabel": "Time range",
   "systemLogsRangeLastHour": "Last hour",
   "systemLogsRangeLast24Hours": "Last 24 hours",
