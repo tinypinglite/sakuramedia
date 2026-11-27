@@ -32,7 +32,11 @@ class TestPlaylistPlayer extends PlatformPlayer {
   @override
   Future<void> open(Playable playable, {bool play = true}) async {
     calls.add('open');
-    final playlist = playable as Playlist;
+    final playlist = switch (playable) {
+      Playlist p => p,
+      Media m => Playlist([m]),
+      _ => throw ArgumentError.value(playable, 'playable'),
+    };
     state = state.copyWith(
       playlist: playlist,
       position: playlist.medias[playlist.index].start ?? Duration.zero,
@@ -92,5 +96,12 @@ class TestPlaylistPlayer extends PlatformPlayer {
     calls.add('seek:${position.inSeconds}');
     state = state.copyWith(position: position);
     positionController.add(position);
+  }
+
+  @override
+  Future<void> setAudioTrack(AudioTrack track) async {
+    calls.add('audio:${track.id}');
+    state = state.copyWith(track: state.track.copyWith(audio: track));
+    trackController.add(state.track);
   }
 }

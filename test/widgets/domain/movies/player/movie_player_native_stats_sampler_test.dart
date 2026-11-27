@@ -122,4 +122,18 @@ void main() {
     expect(sampler.snapshot.value.interleaveStatusLabel, isNull);
     expect(sampler.snapshot.value.interleaveDetailLabel, isNull);
   });
+
+  test('reflects audio-disabled status in playback info snapshot', () {
+    final sampler = MoviePlayerNativeStatsSampler(
+      readNativeProperty: (_) async => null,
+      originalUrl: 'https://backend.example/media/1/play/',
+    );
+    addTearDown(sampler.dispose);
+
+    sampler.updateAudioDisabled(true);
+    expect(sampler.snapshot.value.audioCodecLabel, '已关闭音频');
+
+    sampler.reset();
+    expect(sampler.snapshot.value.audioCodecLabel, '--');
+  });
 }

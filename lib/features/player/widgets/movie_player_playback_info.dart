@@ -131,6 +131,7 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
   double? downloadRateBytesPerSecond,
   String? interleaveStatusLabel,
   String? interleaveDetailLabel,
+  bool audioDisabled = false,
 }) {
   final parsedUri = _parseUrl(originalUrl);
   final decodingMode = _resolveDecodingMode(
@@ -184,7 +185,9 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
       l10n: l10n,
     ),
     videoPixelFormatLabel: _buildPixelFormatLabel(videoParams),
-    audioCodecLabel: _normalizeTechnicalText(track.audio.codec),
+    audioCodecLabel: audioDisabled
+        ? l10n.widgetMoviePlayerInterleaveAudioDisabledTag
+        : _normalizeTechnicalText(track.audio.codec),
     audioChannelsLabel: _buildAudioChannelsLabel(
       audioParams.hrChannels ?? audioParams.channels ?? track.audio.channels,
       track.audio.audiochannels ?? audioParams.channelCount,
