@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
+import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
 import 'package:sakuramedia/features/home/widgets/asset_summary_card.dart';
@@ -7,15 +9,15 @@ import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/features/home/widgets/overview_work_queue_card.dart';
 import 'package:sakuramedia/features/home/widgets/storage_usage_card.dart';
 import 'package:sakuramedia/features/home/widgets/watch_trend_card.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_detail_provider.dart';
-import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/settings/widgets/system_diagnostics_strip.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -25,7 +27,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 
 final _recentlyPlayedPlaylistProvider = systemPlaylistProvider(
   PlaylistKind.recentlyPlayed,
@@ -126,13 +127,11 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
-            child: KeyedSubtree(
+            child: OverviewPageHeader(
               key: const Key('overview-page'),
-              child: OverviewPageHeader(
-                isConnected:
-                    systemInfo.status != null && systemInfo.statusError == null,
-                onImportTap: () => DesktopRoutes.mediaImport().go(context),
-              ),
+              isConnected:
+                  systemInfo.status != null && systemInfo.statusError == null,
+              onImportTap: () => DesktopRoutes.mediaImport().go(context),
             ),
           ),
           if (_refreshFailed)
@@ -153,12 +152,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
           ),
           SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.xl)),
           SliverToBoxAdapter(
-            child: DesktopOverviewInsights(
-              state: systemInfo,
-              onTrendRangeChanged: systemInfoNotifier.setWatchTrendRange,
-              onTrendRetry: systemInfoNotifier.loadWatchTrend,
-              onInsightsRetry: systemInfoNotifier.loadInsights,
-            ),
+            child: _buildInsightsBand(context, systemInfo, systemInfoNotifier),
           ),
           ..._buildMovieSectionSlivers(
             context,
@@ -178,7 +172,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
               trailingText: recentAsync.value == null
                   ? null
                   : l10n.overviewMovieCount(
-                      formatCount(recentAsync.value!.paged.total),
+                      formatAppCount(recentAsync.value!.paged.total),
                     ),
               actionKey: const Key('overview-recent-played-more'),
               onMore: () => DesktopRoutes.playlistDetail(
@@ -355,27 +349,12 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
       },
     );
   }
-}
 
-/// 桌面概览的数据洞察带：观看趋势与存储分布宽窗口按 7:5 分栏，窄窗口上下排列。
-class DesktopOverviewInsights extends StatelessWidget {
-  const DesktopOverviewInsights({
-    super.key,
-    required this.state,
-    required this.onTrendRangeChanged,
-    required this.onTrendRetry,
-    required this.onInsightsRetry,
-  });
-
-  static const double wideMinWidth = 960;
-
-  final OverviewSystemInfoState state;
-  final ValueChanged<WatchTrendRange> onTrendRangeChanged;
-  final VoidCallback onTrendRetry;
-  final VoidCallback onInsightsRetry;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildInsightsBand(
+    BuildContext context,
+    OverviewSystemInfoState state,
+    OverviewSystemInfo notifier,
+  ) {
     final trend = OverviewSurface(
       key: const Key('overview-watch-trend-surface'),
       tone: OverviewSurfaceTone.insight,
@@ -383,10 +362,10 @@ class DesktopOverviewInsights extends StatelessWidget {
       child: WatchTrendCard(
         trend: state.watchTrend,
         range: state.watchTrendRange,
-        onRangeChanged: onTrendRangeChanged,
+        onRangeChanged: notifier.setWatchTrendRange,
         isLoading: state.isLoadingWatchTrend,
         errorMessage: state.watchTrendError,
-        onRetry: onTrendRetry,
+        onRetry: notifier.loadWatchTrend,
         embedded: true,
       ),
     );
@@ -398,38 +377,34 @@ class DesktopOverviewInsights extends StatelessWidget {
         libraries: state.insights?.mediaLibraries,
         isLoading: state.isLoadingInsights,
         errorMessage: state.insightsError,
-        onRetry: onInsightsRetry,
+        onRetry: notifier.loadInsights,
         embedded: true,
       ),
     );
-
-    return KeyedSubtree(
+    return LayoutBuilder(
       key: const Key('overview-insights-band'),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (constraints.maxWidth < wideMinWidth) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                trend,
-                SizedBox(height: context.appSpacing.lg),
-                storage,
-              ],
-            );
-          }
-
-          return IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(flex: 7, child: trend),
-                SizedBox(width: context.appSpacing.lg),
-                Expanded(flex: 5, child: storage),
-              ],
-            ),
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 960) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              trend,
+              SizedBox(height: context.appSpacing.lg),
+              storage,
+            ],
           );
-        },
-      ),
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(flex: 7, child: trend),
+              SizedBox(width: context.appSpacing.lg),
+              Expanded(flex: 5, child: storage),
+            ],
+          ),
+        );
+      },
     );
   }
 }

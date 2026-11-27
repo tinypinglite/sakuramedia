@@ -101,7 +101,7 @@ final actorRemovalEventsProvider =
 class ActorRemovalEvents extends BroadcastEventNotifier<List<int>> {
   void reportRemoved(List<int> actorIds) {
     if (actorIds.isEmpty) return;
-    emit(List<int>.unmodifiable(actorIds));
+    emit(actorIds);
   }
 }
 
@@ -122,7 +122,7 @@ class ActorSubscriptionToggle extends Notifier<Set<int>> {
     if (actorId <= 0 || state.contains(actorId)) {
       return const ActorSubscriptionToggleResult.ignored();
     }
-    state = Set<int>.unmodifiable(<int>{...state, actorId});
+    state = <int>{...state, actorId};
     final result = await toggleActorSubscription(
       actorId: actorId,
       isSubscribed: isSubscribed,
@@ -130,17 +130,18 @@ class ActorSubscriptionToggle extends Notifier<Set<int>> {
       unsubscribeActor: ref.read(actorsApiProvider).unsubscribeActor,
       l10n: ref.read(appLocalizationsProvider),
     );
-    if (result.status == ActorSubscriptionToggleStatus.subscribed ||
-        result.status == ActorSubscriptionToggleStatus.unsubscribed) {
+    if (!ref.mounted) return result;
+    final nextSubscribed = switch (result.status) {
+      ActorSubscriptionToggleStatus.subscribed => true,
+      ActorSubscriptionToggleStatus.unsubscribed => false,
+      _ => null,
+    };
+    if (nextSubscribed != null) {
       ref
           .read(actorSubscriptionEventsProvider.notifier)
-          .reportChange(
-            actorId: actorId,
-            isSubscribed:
-                result.status == ActorSubscriptionToggleStatus.subscribed,
-          );
+          .reportChange(actorId: actorId, isSubscribed: nextSubscribed);
     }
-    state = Set<int>.unmodifiable(state.where((id) => id != actorId));
+    state = state.where((id) => id != actorId).toSet();
     return result;
   }
 }

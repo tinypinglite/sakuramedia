@@ -2,35 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 
-/// 千分位计数：`1286` → `1,286`。
-String formatCount(int value) => formatAppCount(value);
-
-/// 比例格式化：`0.049` → `4.9%`，跟随当前语言的小数符号。
-String formatPercent(double value) => formatAppPercent(value);
-
-/// 订阅率；分母为 0 时显示 `0.0%`。
-String formatSubscriptionRate(int subscribed, int total) {
-  return total <= 0 ? formatPercent(0) : formatPercent(subscribed / total);
-}
-
 /// 单个媒体库的容量拆分：SakuraMedia 占用 / 其他占用 / 空闲。
-class StorageUsageBreakdown {
-  const StorageUsageBreakdown({
-    required this.sakuraBytes,
-    required this.otherBytes,
-    required this.freeBytes,
-  });
-
-  final int sakuraBytes;
-  final int otherBytes;
-  final int freeBytes;
-}
+typedef StorageUsageBreakdown = ({
+  int sakuraBytes,
+  int otherBytes,
+  int freeBytes,
+});
 
 /// provider 容量可用时拆分三段；总量或已用量缺失、总量无效时返回 null。
 StorageUsageBreakdown? storageUsageBreakdown(MediaLibraryUsageDto library) {
@@ -41,7 +23,7 @@ StorageUsageBreakdown? storageUsageBreakdown(MediaLibraryUsageDto library) {
   }
   final used = usedBytes.clamp(0, totalBytes).toInt();
   final sakuraBytes = library.totalSizeBytes.clamp(0, used).toInt();
-  return StorageUsageBreakdown(
+  return (
     sakuraBytes: sakuraBytes,
     otherBytes: used - sakuraBytes,
     freeBytes: totalBytes - used,
@@ -159,13 +141,13 @@ class OverviewSystemInfoState {
     bool? isLoadingInsights,
     bool? isLoadingWatchTrend,
     bool? isResettingImageSearch,
-    Object? status = _kSentinel,
-    Object? imageSearchStatus = _kSentinel,
-    Object? insights = _kSentinel,
-    Object? watchTrend = _kSentinel,
-    Object? statusError = _kSentinel,
-    Object? insightsError = _kSentinel,
-    Object? watchTrendError = _kSentinel,
+    StatusDto? status,
+    Object? imageSearchStatus = _unset,
+    StatusInsightsDto? insights,
+    StatusWatchTrendDto? watchTrend,
+    Object? statusError = _unset,
+    Object? insightsError = _unset,
+    Object? watchTrendError = _unset,
     WatchTrendRange? watchTrendRange,
   }) {
     return OverviewSystemInfoState(
@@ -176,25 +158,19 @@ class OverviewSystemInfoState {
       isLoadingWatchTrend: isLoadingWatchTrend ?? this.isLoadingWatchTrend,
       isResettingImageSearch:
           isResettingImageSearch ?? this.isResettingImageSearch,
-      status: identical(status, _kSentinel)
-          ? this.status
-          : status as StatusDto?,
-      imageSearchStatus: identical(imageSearchStatus, _kSentinel)
+      status: status ?? this.status,
+      imageSearchStatus: identical(imageSearchStatus, _unset)
           ? this.imageSearchStatus
           : imageSearchStatus as StatusImageSearchDto?,
-      insights: identical(insights, _kSentinel)
-          ? this.insights
-          : insights as StatusInsightsDto?,
-      watchTrend: identical(watchTrend, _kSentinel)
-          ? this.watchTrend
-          : watchTrend as StatusWatchTrendDto?,
-      statusError: identical(statusError, _kSentinel)
+      insights: insights ?? this.insights,
+      watchTrend: watchTrend ?? this.watchTrend,
+      statusError: identical(statusError, _unset)
           ? this.statusError
           : statusError as String?,
-      insightsError: identical(insightsError, _kSentinel)
+      insightsError: identical(insightsError, _unset)
           ? this.insightsError
           : insightsError as String?,
-      watchTrendError: identical(watchTrendError, _kSentinel)
+      watchTrendError: identical(watchTrendError, _unset)
           ? this.watchTrendError
           : watchTrendError as String?,
       watchTrendRange: watchTrendRange ?? this.watchTrendRange,
@@ -202,7 +178,7 @@ class OverviewSystemInfoState {
   }
 }
 
-const Object _kSentinel = Object();
+const Object _unset = Object();
 
 /// 系统概览（一次性加载 + 手动刷新与索引重置）。
 final overviewSystemInfoProvider =
@@ -211,17 +187,16 @@ final overviewSystemInfoProvider =
     );
 
 class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
-  bool _disposed = false;
   int _watchTrendRequestVersion = 0;
 
   @override
   OverviewSystemInfoState build() {
-    ref.onDispose(() => _disposed = true);
     Future<void>.microtask(load);
     return const OverviewSystemInfoState();
   }
 
   Future<void> load() async {
+    if (!ref.mounted) return;
     ref.invalidate(serverCapabilitiesProvider);
     await Future.wait<void>([
       loadStatus(),
@@ -232,7 +207,7 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
   }
 
   Future<void> refresh() async {
-    if (_disposed) return;
+    if (!ref.mounted) return;
     state = state.copyWith(
       isLoadingStatus: true,
       isLoadingImageSearchStatus: true,
@@ -248,34 +223,34 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
   Future<void> loadStatus() async {
     try {
       final nextStatus = await ref.read(statusApiProvider).getStatus();
-      if (_disposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(status: nextStatus, statusError: null);
     } catch (_) {
-      if (_disposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         statusError: ref
             .read(appLocalizationsProvider)
             .overviewStatusLoadFailed,
       );
     } finally {
-      if (!_disposed) state = state.copyWith(isLoadingStatus: false);
+      if (ref.mounted) state = state.copyWith(isLoadingStatus: false);
     }
   }
 
   Future<void> loadInsights() async {
     try {
       final next = await ref.read(statusApiProvider).getInsights();
-      if (_disposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(insights: next, insightsError: null);
     } catch (_) {
-      if (_disposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(
         insightsError: ref
             .read(appLocalizationsProvider)
             .overviewInsightsLoadFailed,
       );
     } finally {
-      if (!_disposed) state = state.copyWith(isLoadingInsights: false);
+      if (ref.mounted) state = state.copyWith(isLoadingInsights: false);
     }
   }
 
@@ -284,24 +259,24 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
     final version = ++_watchTrendRequestVersion;
     try {
       final next = await ref.read(statusApiProvider).getWatchTrend(range);
-      if (_disposed || version != _watchTrendRequestVersion) return;
+      if (!ref.mounted || version != _watchTrendRequestVersion) return;
       state = state.copyWith(watchTrend: next, watchTrendError: null);
     } catch (_) {
-      if (_disposed || version != _watchTrendRequestVersion) return;
+      if (!ref.mounted || version != _watchTrendRequestVersion) return;
       state = state.copyWith(
         watchTrendError: ref
             .read(appLocalizationsProvider)
             .overviewWatchTrendLoadFailed,
       );
     } finally {
-      if (!_disposed && version == _watchTrendRequestVersion) {
+      if (ref.mounted && version == _watchTrendRequestVersion) {
         state = state.copyWith(isLoadingWatchTrend: false);
       }
     }
   }
 
   Future<void> setWatchTrendRange(WatchTrendRange range) async {
-    if (_disposed || range == state.watchTrendRange) return;
+    if (!ref.mounted || range == state.watchTrendRange) return;
     state = state.copyWith(
       watchTrendRange: range,
       isLoadingWatchTrend: true,
@@ -313,24 +288,26 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
   Future<void> loadImageSearchStatus() async {
     try {
       final next = await ref.read(statusApiProvider).getImageSearchStatus();
-      if (_disposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(imageSearchStatus: next);
     } catch (_) {
-      if (_disposed) return;
+      if (!ref.mounted) return;
       state = state.copyWith(imageSearchStatus: null);
     } finally {
-      if (!_disposed) state = state.copyWith(isLoadingImageSearchStatus: false);
+      if (ref.mounted) {
+        state = state.copyWith(isLoadingImageSearchStatus: false);
+      }
     }
   }
 
   Future<void> resetImageSearch() async {
-    if (_disposed || state.isResettingImageSearch) return;
+    if (!ref.mounted || state.isResettingImageSearch) return;
     state = state.copyWith(isResettingImageSearch: true);
     try {
       await ref.read(statusApiProvider).resetImageSearch();
       await loadImageSearchStatus();
     } finally {
-      if (!_disposed) state = state.copyWith(isResettingImageSearch: false);
+      if (ref.mounted) state = state.copyWith(isResettingImageSearch: false);
     }
   }
 }

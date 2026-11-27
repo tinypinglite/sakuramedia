@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,8 +19,10 @@ import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dar
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
@@ -52,27 +52,25 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
   bool _hasLoadedMovieYears = false;
   bool _isMovieYearsLoading = false;
   String? _movieYearsErrorMessage;
-  bool? _isActorSubscribedOverride;
-  bool _isActorSubscriptionUpdating = false;
 
   MovieSummaryScope get _scope =>
       MovieSummaryScope.actor(actorId: widget.actorId);
 
   void _applyTagSelection(TagSelectionState selection) {
     final notifier = ref.read(movieSummaryProvider(_scope).notifier);
-    unawaited(
-      selection.hasSelection
-          ? notifier.applyTagFilter(
-              tagIds: selection.selectedTagIds,
-              tagMatch: selection.matchMode,
-            )
-          : notifier.clearTagFilter(),
-    );
+    if (selection.hasSelection) {
+      notifier.applyTagFilter(
+        tagIds: selection.selectedTagIds,
+        tagMatch: selection.matchMode,
+      );
+    } else {
+      notifier.clearTagFilter();
+    }
   }
 
   void _loadMovieYearsIfNeeded() {
     if (!_hasLoadedMovieYears && !_isMovieYearsLoading) {
-      unawaited(_loadMovieYears());
+      _loadMovieYears();
     }
   }
 
@@ -98,7 +96,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
                 movieCount: item.movieCount,
               ),
             )
-            .toList(growable: false);
+            .toList();
         _hasLoadedMovieYears = true;
         _isMovieYearsLoading = false;
       });
@@ -111,34 +109,6 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         ).actorMovieYearsLoadFailed;
       });
     }
-  }
-
-  Future<void> _toggleActorSubscription({required bool isSubscribed}) async {
-    if (_isActorSubscriptionUpdating) return;
-    setState(() => _isActorSubscriptionUpdating = true);
-
-    final api = ref.read(actorsApiProvider);
-    final result = await toggleActorSubscription(
-      actorId: widget.actorId,
-      isSubscribed: isSubscribed,
-      subscribeActor: api.subscribeActor,
-      unsubscribeActor: api.unsubscribeActor,
-      l10n: AppLocalizations.of(context),
-    );
-    if (!mounted) return;
-
-    if (result.status == ActorSubscriptionToggleStatus.subscribed ||
-        result.status == ActorSubscriptionToggleStatus.unsubscribed) {
-      final nextSubscribed =
-          result.status == ActorSubscriptionToggleStatus.subscribed;
-      _isActorSubscribedOverride = nextSubscribed;
-      ref
-          .read(actorSubscriptionEventsProvider.notifier)
-          .reportChange(actorId: widget.actorId, isSubscribed: nextSubscribed);
-    }
-
-    setState(() => _isActorSubscriptionUpdating = false);
-    showActorSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
   }
 
   Future<void> _openActorEditor(ActorDetailDto actor) async {
@@ -189,6 +159,19 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
     );
   }
 
+  Widget _buildMediaTagSection(
+    MovieFilterState filterState,
+    ValueChanged<MovieFilterState> onApply,
+  ) {
+    return MediaTagFilterSection(
+      mediaTagIds: filterState.mediaTagIds,
+      mediaTagMatch: filterState.mediaTagMatch,
+      onChanged: (ids, matchMode) => onApply(
+        filterState.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
+      ),
+    );
+  }
+
   Widget _buildFilterHeader(
     BuildContext context,
     MovieSummaryListHeaderArgs args,
@@ -205,8 +188,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
             key: const Key('actor-detail-filter-trigger'),
             summary: filterState.triggerLabel(l10n),
             isActive: filterState.hasActiveFilters,
-            onPressed: () =>
-                unawaited(_openFilterDrawer(filterState, args.onApply)),
+            onPressed: () => _openFilterDrawer(filterState, args.onApply),
           ),
           ActorTagFilterMenuButton(
             actorId: widget.actorId,
@@ -243,17 +225,11 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
           filterState: filterState,
           onChanged: args.onApply,
           showActorAgeSection: false,
-          mediaTagSection: MediaTagFilterSection(
-            mediaTagIds: filterState.mediaTagIds,
-            mediaTagMatch: filterState.mediaTagMatch,
-            onChanged: (ids, matchMode) => args.onApply(
-              filterState.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
-            ),
-          ),
+          mediaTagSection: _buildMediaTagSection(filterState, args.onApply),
           yearOptions: _movieYearOptions,
           isYearOptionsLoading: _isMovieYearsLoading,
           yearOptionsErrorMessage: _movieYearsErrorMessage,
-          onYearOptionsRetry: () => unawaited(_loadMovieYears(force: true)),
+          onYearOptionsRetry: () => _loadMovieYears(force: true),
         ),
       ),
       trailing: AppGlassHeaderGroup(
@@ -301,17 +277,11 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       current: current,
       onChanged: onApply,
       showActorAgeSection: false,
-      mediaTagSectionBuilder: (context, local, onApply) =>
-          MediaTagFilterSection(
-            mediaTagIds: local.mediaTagIds,
-            mediaTagMatch: local.mediaTagMatch,
-            onChanged: (ids, matchMode) => onApply(
-              local.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
-            ),
-          ),
+      mediaTagSectionBuilder: (_, local, onApply) =>
+          _buildMediaTagSection(local, onApply),
       yearOptions: _movieYearOptions,
       yearOptionsErrorMessage: _movieYearsErrorMessage,
-      onYearOptionsRetry: () => unawaited(_loadMovieYears(force: true)),
+      onYearOptionsRetry: () => _loadMovieYears(force: true),
     );
   }
 
@@ -323,9 +293,6 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         if (_hasLoadedMovieYears) _loadMovieYears(force: true),
       ]);
       ref.read(actorDetailProvider(widget.actorId).notifier).reportView();
-      if (mounted) {
-        setState(() => _isActorSubscribedOverride = null);
-      }
     } catch (_) {
       if (!mounted) return;
       final onRefreshFailure = widget.onRefreshFailure;
@@ -344,6 +311,11 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
   Widget build(BuildContext context) {
     final actorAsync = ref.watch(actorDetailProvider(widget.actorId));
     final actorState = actorAsync.value;
+    final isSubscriptionUpdating = ref.watch(
+      actorSubscriptionToggleProvider.select(
+        (ids) => ids.contains(widget.actorId),
+      ),
+    );
     // 保持作品列表与女优详情并行首拉；loading/error 外壳仍由本页先接管。
     ref.watch(movieSummaryProvider(_scope).select((state) => state.hasValue));
     ref.listen(
@@ -358,6 +330,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       },
     );
     final mobile = widget.mobile;
+    final l10n = AppLocalizations.of(context);
     final sectionSpacing = mobile
         ? context.appSpacing.md
         : context.appSpacing.lg;
@@ -365,19 +338,16 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
     if (actorAsync.isLoading && actorState?.actor == null) {
       content = ActorDetailLoadingBody(mobile: mobile);
     } else if (actorState?.errorMessage != null || actorState?.actor == null) {
-      content = ActorDetailErrorBody(
-        mobile: mobile,
-        message:
-            actorState?.errorMessage ??
-            AppLocalizations.of(context).actorDetailLoadFailed,
-        onRetry: () => unawaited(
-          ref.read(actorDetailProvider(widget.actorId).notifier).reload(),
-        ),
+      content = AppErrorState(
+        key: mobile ? const Key('mobile-actor-detail-error-state') : null,
+        title: l10n.baseActionFailed,
+        message: actorState?.errorMessage ?? l10n.actorDetailLoadFailed,
+        onRetry: () =>
+            ref.read(actorDetailProvider(widget.actorId).notifier).reload(),
       );
     } else {
       final actor = actorState!.actor!;
-      final isActorSubscribed =
-          _isActorSubscribedOverride ?? actor.summary.isSubscribed;
+      final isActorSubscribed = actor.summary.isSubscribed;
       content = MovieSummaryListContent(
         scope: _scope,
         surfaceColor: mobile
@@ -388,7 +358,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         ),
         sectionSpacing: sectionSpacing,
         batchKeyPrefix: 'actor-detail',
-        emptyMessage: AppLocalizations.of(context).actorMoviesEmpty,
+        emptyMessage: l10n.actorMoviesEmpty,
         onMovieTap:
             widget.onMovieTap ??
             (context, movieNumber) =>
@@ -400,13 +370,17 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
                                 '/desktop/library/actors/${widget.actorId}',
                           ))
                     .push(context),
-        bodyBuilder: (context, scrollController, child, onRefresh) =>
-            ActorDetailPageBody(
-              mobile: mobile,
-              scrollController: scrollController,
-              onRefresh: onRefresh,
-              child: child,
-            ),
+        bodyBuilder: (context, scrollController, child, onRefresh) => mobile
+            ? AppAdaptiveRefreshScrollView(
+                onRefresh: onRefresh!,
+                controller: scrollController,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: <Widget>[child],
+              )
+            : CustomScrollView(
+                controller: scrollController,
+                slivers: <Widget>[child],
+              ),
         enableRefresh: mobile,
         onRefreshOverride: _handleRefresh,
         usePinnedMobileHeader: true,
@@ -420,14 +394,17 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
               mobile: mobile,
               actor: actor,
               isSubscribed: isActorSubscribed,
-              isSubscriptionUpdating: _isActorSubscriptionUpdating,
-              onSubscriptionTap: _isActorSubscriptionUpdating
+              isSubscriptionUpdating: isSubscriptionUpdating,
+              onSubscriptionTap: isSubscriptionUpdating
                   ? null
-                  : () => _toggleActorSubscription(
+                  : () => toggleActorSubscriptionWithFeedback(
+                      context,
+                      ref,
+                      actorId: widget.actorId,
                       isSubscribed: isActorSubscribed,
                     ),
-              onEditTap: () => unawaited(_openActorEditor(actor)),
-              onMergeTap: () => unawaited(_openActorMerger(actor)),
+              onEditTap: () => _openActorEditor(actor),
+              onMergeTap: () => _openActorMerger(actor),
             ),
             SizedBox(height: sectionSpacing),
           ],

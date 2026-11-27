@@ -254,18 +254,14 @@ class TasteProfileDto {
     );
     return TasteProfileDto(
       sampleMovieCount: asInt(json['sample_movie_count']),
-      subscribedActresses: List<TasteProfileActressDto>.unmodifiable(
-        ranked.where((item) => item.actor.isSubscribed),
+      subscribedActresses: ranked
+          .where((item) => item.actor.isSubscribed)
+          .toList(),
+      unsubscribedActresses: asObjectList(
+        json['unsubscribed_actresses'],
+        TasteProfileActressDto.fromJson,
       ),
-      unsubscribedActresses: List<TasteProfileActressDto>.unmodifiable(
-        asObjectList(
-          json['unsubscribed_actresses'],
-          TasteProfileActressDto.fromJson,
-        ),
-      ),
-      tags: List<TasteProfileTagDto>.unmodifiable(
-        asObjectList(json['tags'], TasteProfileTagDto.fromJson),
-      ),
+      tags: asObjectList(json['tags'], TasteProfileTagDto.fromJson),
     );
   }
 }
@@ -275,11 +271,11 @@ List<TasteProfileActressDto> _withSubscription(
   required int actorId,
   required bool isSubscribed,
 }) {
-  return List<TasteProfileActressDto>.unmodifiable([
+  return [
     for (final item in items)
       if (item.actor.id == actorId)
         item.copyWith(actor: item.actor.copyWith(isSubscribed: isSubscribed))
       else
         item,
-  ]);
+  ];
 }

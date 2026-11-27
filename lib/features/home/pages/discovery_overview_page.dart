@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,9 +100,6 @@ class _DiscoveryOverviewContentState
     final dailyPaged = daily.value;
     final momentPaged = moment.value;
     final hoverActions = mobile ? null : movieCardHoverFeatureActions(context);
-    final actionSize = mobile
-        ? AppTextButtonSize.xSmall
-        : AppTextButtonSize.small;
     final sectionGap = mobile ? context.appSpacing.lg : context.appSpacing.xl;
     final hotLabels = <String, String>{
       for (final item in hotPaged?.items ?? const <HotActressReleaseMovieDto>[])
@@ -133,20 +128,17 @@ class _DiscoveryOverviewContentState
         _buildMovieRailSection(
           context,
           title: l10n.discoveryActressReleaseTitle,
-          actionKey: Key('$_keyPrefix-discover-load-more-follow'),
-          actionSize: actionSize,
-          onMore: () =>
-              context.push(mobile ? mobileFollowPath : desktopFollowPath),
+          sectionId: 'follow',
+          morePath: mobile ? mobileFollowPath : desktopFollowPath,
           total: followPaged?.total ?? 0,
           isLoading: follow.isLoading && follow.value == null,
           items:
-              followPaged?.items.take(previewSize).toList(growable: false) ??
+              followPaged?.items.take(previewSize).toList() ??
               const <MovieListItemDto>[],
           errorMessage: follow.hasError && follow.value == null
               ? l10n.discoveryActressReleaseLoadFailed
               : null,
           emptyMessage: l10n.discoveryActressReleaseEmpty,
-          retryKey: Key('$_keyPrefix-discover-retry-follow'),
           onRetry: () =>
               ref.read(movieSummaryProvider(followScope).notifier).reload(),
           onMovieSubscriptionTap: (movie) =>
@@ -159,26 +151,22 @@ class _DiscoveryOverviewContentState
         _buildMovieRailSection(
           context,
           title: l10n.discoveryHotNewTitle,
-          actionKey: Key('$_keyPrefix-discover-load-more-hot-actress'),
-          actionSize: actionSize,
-          onMore: () => context.push(
-            mobile
-                ? mobileHotActressReleasesPath
-                : desktopHotActressReleasesPath,
-          ),
+          sectionId: 'hot-actress',
+          morePath: mobile
+              ? mobileHotActressReleasesPath
+              : desktopHotActressReleasesPath,
           total: hotPaged?.total ?? 0,
           isLoading: hot.isLoading && hot.value == null,
           items:
               hotPaged?.items
                   .take(previewSize)
                   .map((item) => item.movie)
-                  .toList(growable: false) ??
+                  .toList() ??
               const <MovieListItemDto>[],
           errorMessage: hot.hasError && hot.value == null
               ? l10n.errorHotNewMovieLoadFailed
               : null,
           emptyMessage: l10n.discoveryHotNewEmpty,
-          retryKey: Key('$_keyPrefix-discover-retry-hot-actress'),
           onRetry: () => ref
               .read(hotActressReleaseFeedProvider(previewSize).notifier)
               .reload(),
@@ -192,24 +180,22 @@ class _DiscoveryOverviewContentState
         _buildMovieRailSection(
           context,
           title: l10n.discoveryDailyTitle,
-          actionKey: Key('$_keyPrefix-discover-load-more-daily'),
-          actionSize: actionSize,
-          onMore: () => context.push(
-            mobile ? mobileDiscoverMoviesPath : desktopDiscoverMoviesPath,
-          ),
+          sectionId: 'daily',
+          morePath: mobile
+              ? mobileDiscoverMoviesPath
+              : desktopDiscoverMoviesPath,
           total: dailyPaged?.total ?? 0,
           isLoading: daily.isLoading && daily.value == null,
           items:
               dailyPaged?.items
                   .take(previewSize)
                   .map((item) => item.movie)
-                  .toList(growable: false) ??
+                  .toList() ??
               const <MovieListItemDto>[],
           errorMessage: daily.hasError && daily.value == null
               ? l10n.discoveryDailyLoadFailed
               : null,
           emptyMessage: l10n.discoveryDailyEmpty,
-          retryKey: Key('$_keyPrefix-discover-retry-daily'),
           onRetry: () => ref
               .read(dailyRecommendationFeedProvider(previewSize).notifier)
               .reload(),
@@ -218,7 +204,6 @@ class _DiscoveryOverviewContentState
         SizedBox(height: sectionGap),
         _buildMomentSection(
           context,
-          actionSize: actionSize,
           total: momentPaged?.total ?? 0,
           isLoading: moment.isLoading && moment.value == null,
           items: momentPaged?.items ?? const <MomentRecommendationDto>[],
@@ -245,24 +230,13 @@ class _DiscoveryOverviewContentState
     );
   }
 
-  Widget _buildMovieRailSection(
+  Widget _buildSection(
     BuildContext context, {
     required String title,
-    required Key actionKey,
-    required AppTextButtonSize actionSize,
-    required VoidCallback onMore,
-    required int total,
-    required bool isLoading,
-    required List<MovieListItemDto> items,
-    required String? errorMessage,
-    required String emptyMessage,
-    required Key retryKey,
-    required Future<void> Function() onRetry,
-    String? Function(MovieListItemDto movie)? secondaryLabelForMovie,
-    bool useDefaultSubscriptionActions = false,
-    ValueChanged<MovieListItemDto>? onMovieSubscriptionTap,
-    bool Function(MovieListItemDto movie)? isMovieSubscriptionUpdating,
-    MovieCardHoverFeatureActions? hoverActions,
+    required String trailingText,
+    required String sectionId,
+    required String morePath,
+    required Widget child,
   }) {
     final l10n = AppLocalizations.of(context);
     return Column(
@@ -270,50 +244,77 @@ class _DiscoveryOverviewContentState
       children: [
         AppSectionHeader(
           title: title,
-          trailingText: l10n.sharedMovieCount(total),
-          actionKey: actionKey,
+          trailingText: trailingText,
+          actionKey: Key('$_keyPrefix-discover-load-more-$sectionId'),
           actionLabel: l10n.sharedMore,
-          actionSize: actionSize,
-          onActionTap: onMore,
+          actionSize: widget.mobile
+              ? AppTextButtonSize.xSmall
+              : AppTextButtonSize.small,
+          onActionTap: () => context.push(morePath),
         ),
         SizedBox(height: context.appSpacing.md),
-        if (errorMessage != null)
-          DiscoveryRetryEmptyState(
-            message: errorMessage,
-            onRetry: onRetry,
-            retryKey: retryKey,
-          )
-        else
-          AppSkeletonizer(
-            enabled: isLoading,
-            child: MovieSummaryRail(
-              items: isLoading
-                  ? movieListItemPlaceholders(count: widget.previewSize)
-                  : items,
-              emptyMessage: emptyMessage,
-              secondaryLabelForMovie: secondaryLabelForMovie,
-              useDefaultSubscriptionActions: useDefaultSubscriptionActions,
-              onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
-              onMovieMenuRequest: (movie, globalPosition) =>
-                  requestMovieCollectionMenu(
-                    context,
-                    movie.movieNumber,
-                    globalPosition,
-                    isSubscribed: movie.isSubscribed,
-                  ),
-              onMovieSubscriptionTap: onMovieSubscriptionTap,
-              isMovieSubscriptionUpdating: isMovieSubscriptionUpdating,
-              onMovieToggleCollectionType: hoverActions?.toggleCollectionType,
-              onMovieBlacklist: hoverActions?.blacklist,
-            ),
-          ),
+        child,
       ],
+    );
+  }
+
+  Widget _buildMovieRailSection(
+    BuildContext context, {
+    required String title,
+    required String sectionId,
+    required String morePath,
+    required int total,
+    required bool isLoading,
+    required List<MovieListItemDto> items,
+    required String? errorMessage,
+    required String emptyMessage,
+    required Future<void> Function() onRetry,
+    String? Function(MovieListItemDto movie)? secondaryLabelForMovie,
+    bool useDefaultSubscriptionActions = false,
+    ValueChanged<MovieListItemDto>? onMovieSubscriptionTap,
+    bool Function(MovieListItemDto movie)? isMovieSubscriptionUpdating,
+    MovieCardHoverFeatureActions? hoverActions,
+  }) {
+    return _buildSection(
+      context,
+      title: title,
+      trailingText: AppLocalizations.of(context).sharedMovieCount(total),
+      sectionId: sectionId,
+      morePath: morePath,
+      child: errorMessage != null
+          ? DiscoveryRetryEmptyState(
+              message: errorMessage,
+              onRetry: onRetry,
+              retryKey: Key('$_keyPrefix-discover-retry-$sectionId'),
+            )
+          : AppSkeletonizer(
+              enabled: isLoading,
+              child: MovieSummaryRail(
+                items: isLoading
+                    ? movieListItemPlaceholders(count: widget.previewSize)
+                    : items,
+                emptyMessage: emptyMessage,
+                secondaryLabelForMovie: secondaryLabelForMovie,
+                useDefaultSubscriptionActions: useDefaultSubscriptionActions,
+                onMovieTap: (movie) => _openMovieDetail(movie.movieNumber),
+                onMovieMenuRequest: (movie, globalPosition) =>
+                    requestMovieCollectionMenu(
+                      context,
+                      movie.movieNumber,
+                      globalPosition,
+                      isSubscribed: movie.isSubscribed,
+                    ),
+                onMovieSubscriptionTap: onMovieSubscriptionTap,
+                isMovieSubscriptionUpdating: isMovieSubscriptionUpdating,
+                onMovieToggleCollectionType: hoverActions?.toggleCollectionType,
+                onMovieBlacklist: hoverActions?.blacklist,
+              ),
+            ),
     );
   }
 
   Widget _buildMomentSection(
     BuildContext context, {
-    required AppTextButtonSize actionSize,
     required int total,
     required bool isLoading,
     required List<MomentRecommendationDto> items,
@@ -321,68 +322,58 @@ class _DiscoveryOverviewContentState
   }) {
     final l10n = AppLocalizations.of(context);
     final previewSize = widget.previewSize;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSectionHeader(
-          title: l10n.discoveryMomentTitle,
-          trailingText: l10n.sharedMomentCount(total),
-          actionKey: Key('$_keyPrefix-discover-load-more-moments'),
-          actionLabel: l10n.sharedMore,
-          actionSize: actionSize,
-          onActionTap: () => context.push(
-            widget.mobile
-                ? mobileDiscoverMomentsPath
-                : desktopDiscoverMomentsPath,
-          ),
+    final Widget body;
+    if (isLoading) {
+      body = AppSkeletonizer(
+        enabled: true,
+        child: MomentRail(
+          items: momentListPlaceholders(count: previewSize),
+          onItemTap: (_) {},
         ),
-        SizedBox(height: context.appSpacing.md),
-        if (isLoading)
-          AppSkeletonizer(
-            enabled: true,
-            child: MomentRail(
-              items: momentListPlaceholders(count: previewSize),
-              onItemTap: (_) {},
-            ),
-          )
-        else if (errorMessage != null)
-          DiscoveryRetryEmptyState(
-            message: errorMessage,
-            onRetry: () => ref
-                .read(momentRecommendationFeedProvider(previewSize).notifier)
-                .reload(),
-            retryKey: Key('$_keyPrefix-discover-retry-moments'),
-          )
-        else if (items.isEmpty)
-          AppEmptyState(message: l10n.discoveryMomentEmpty)
-        else
-          MomentRail(
-            items: items
-                .take(previewSize)
-                .map((item) => item.toMomentListItem())
-                .toList(growable: false),
-            onItemTap: _openMomentPreview,
-            onItemPlay: (item) => unawaited(
-              playMomentItem(
-                context: context,
-                item: item,
-                fallbackPath: _fallbackPath,
-              ),
-            ),
-            onItemOpenMovie: (item) => openMomentSourceMovie(
-              context: context,
-              item: item,
-              fallbackPath: _fallbackPath,
-            ),
-            onItemAddToCollection: (item) => unawaited(
-              addMomentItemToCollection(
-                context,
-                item: item,
-                isRecommendation: true,
-              ),
-            ),
-          ),
-      ],
+      );
+    } else if (errorMessage != null) {
+      body = DiscoveryRetryEmptyState(
+        message: errorMessage,
+        onRetry: () => ref
+            .read(momentRecommendationFeedProvider(previewSize).notifier)
+            .reload(),
+        retryKey: Key('$_keyPrefix-discover-retry-moments'),
+      );
+    } else if (items.isEmpty) {
+      body = AppEmptyState(message: l10n.discoveryMomentEmpty);
+    } else {
+      body = MomentRail(
+        items: items
+            .take(previewSize)
+            .map((item) => item.toMomentListItem())
+            .toList(),
+        onItemTap: _openMomentPreview,
+        onItemPlay: (item) => playMomentItem(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        ),
+        onItemOpenMovie: (item) => openMomentSourceMovie(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        ),
+        onItemAddToCollection: (item) => addMomentItemToCollection(
+          context,
+          item: item,
+          isRecommendation: true,
+        ),
+      );
+    }
+    return _buildSection(
+      context,
+      title: l10n.discoveryMomentTitle,
+      trailingText: l10n.sharedMomentCount(total),
+      sectionId: 'moments',
+      morePath: widget.mobile
+          ? mobileDiscoverMomentsPath
+          : desktopDiscoverMomentsPath,
+      child: body,
     );
   }
 

@@ -4,6 +4,7 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
@@ -31,7 +32,24 @@ class ActorDetail extends AsyncNotifier<ActorDetailState> {
   Future<void>? _refreshInFlight;
 
   @override
-  Future<ActorDetailState> build() => _fetch();
+  Future<ActorDetailState> build() {
+    ref.listen(actorSubscriptionEventsProvider, (_, next) {
+      final change = next.value;
+      final actor = state.value?.actor;
+      if (change != null && change.actorId == actorId && actor != null) {
+        state = AsyncData(
+          ActorDetailState(
+            actor: actor.copyWith(
+              summary: actor.summary.copyWith(
+                isSubscribed: change.isSubscribed,
+              ),
+            ),
+          ),
+        );
+      }
+    });
+    return _fetch();
+  }
 
   Future<void> reload() async {
     if (state.isLoading) {
@@ -84,13 +102,7 @@ class ActorDetail extends AsyncNotifier<ActorDetailState> {
       final actor = await ref
           .read(actorsApiProvider)
           .getActorDetail(actorId: actorId);
-      if (ref.mounted) {
-        reportRecentView(
-          ref,
-          entityType: RecentViewEntityType.actor,
-          entityId: actorId,
-        );
-      }
+      reportView();
       return ActorDetailState(actor: actor);
     } catch (error) {
       return ActorDetailState(errorMessage: _messageForError(error));

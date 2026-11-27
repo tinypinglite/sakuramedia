@@ -5,41 +5,6 @@ import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
 
-@immutable
-class OverviewSurfaceStyle {
-  const OverviewSurfaceStyle({
-    required this.gradient,
-    required this.borderColor,
-    required this.glowColor,
-  });
-
-  final List<Color> gradient;
-  final Color borderColor;
-  final Color glowColor;
-
-  static OverviewSurfaceStyle resolve(
-    BuildContext context, {
-    OverviewSurfaceTone tone = OverviewSurfaceTone.primary,
-  }) {
-    final scheme = Theme.of(context).colorScheme;
-    final base = context.appColors.surfaceCard;
-    final isPrimary = tone == OverviewSurfaceTone.primary;
-    final start = Color.alphaBlend(
-      scheme.primary.withValues(alpha: isPrimary ? 0.075 : 0.045),
-      base,
-    );
-    final end = Color.alphaBlend(
-      scheme.secondary.withValues(alpha: isPrimary ? 0.115 : 0.075),
-      base,
-    );
-    return OverviewSurfaceStyle(
-      gradient: <Color>[start, Color.lerp(start, end, 0.58)!, end],
-      borderColor: scheme.primary.withValues(alpha: 0.16),
-      glowColor: scheme.primary.withValues(alpha: isPrimary ? 0.10 : 0.06),
-    );
-  }
-}
-
 /// 概览页两级主题面：主行品牌 tint 略高，下方洞察行略低一档。
 enum OverviewSurfaceTone { primary, insight }
 
@@ -60,7 +25,19 @@ class OverviewSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = OverviewSurfaceStyle.resolve(context, tone: tone);
+    final scheme = Theme.of(context).colorScheme;
+    final base = context.appColors.surfaceCard;
+    final isPrimary = tone == OverviewSurfaceTone.primary;
+    final start = Color.alphaBlend(
+      scheme.primary.withValues(alpha: isPrimary ? 0.075 : 0.045),
+      base,
+    );
+    final end = Color.alphaBlend(
+      scheme.secondary.withValues(alpha: isPrimary ? 0.115 : 0.075),
+      base,
+    );
+    final borderColor = scheme.primary.withValues(alpha: 0.16);
+    final glowColor = scheme.primary.withValues(alpha: isPrimary ? 0.10 : 0.06);
     final spacing = context.appSpacing;
     final radius = context.appRadius.lgBorder;
     final glowSize = spacing.xxxl * 9;
@@ -76,11 +53,11 @@ class OverviewSurface extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: style.gradient,
+            colors: <Color>[start, Color.lerp(start, end, 0.58)!, end],
           ),
           shape: RoundedSuperellipseBorder(
             borderRadius: radius,
-            side: BorderSide(color: style.borderColor),
+            side: BorderSide(color: borderColor),
           ),
         ),
         child: ClipRSuperellipse(
@@ -99,8 +76,8 @@ class OverviewSurface extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: RadialGradient(
                           colors: <Color>[
-                            style.glowColor,
-                            style.glowColor.withValues(alpha: 0),
+                            glowColor,
+                            glowColor.withValues(alpha: 0),
                           ],
                         ),
                       ),

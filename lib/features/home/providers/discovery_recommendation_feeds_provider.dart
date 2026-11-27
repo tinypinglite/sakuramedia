@@ -28,10 +28,8 @@ extension HotActressReleaseSubscriptionChanges
       return item.copyWith(
         movie: item.movie.copyWith(isSubscribed: isSubscribed),
       );
-    }).toList(growable: false);
-    return didPatch
-        ? List<HotActressReleaseMovieDto>.unmodifiable(items)
-        : this;
+    }).toList();
+    return didPatch ? items : this;
   }
 }
 

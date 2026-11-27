@@ -50,7 +50,7 @@ class ActorFilterSectionGroup extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final optionsScope = ActorFilterOptionsScope(
+    final optionsScope = (
       subscriptionStatus: filterState.subscriptionStatus,
       gender: filterState.gender,
     );
@@ -63,7 +63,7 @@ class ActorFilterSectionGroup extends ConsumerWidget {
           title: l10n.widgetActorFilterSubscriptionTitle,
           options: ActorSubscriptionStatus.values,
           selectedValue: filterState.subscriptionStatus,
-          labelBuilder: (value) => value.label(AppLocalizations.of(context)),
+          labelBuilder: (value) => value.label(l10n),
           onSelected: (value) =>
               onChanged(filterState.copyWith(subscriptionStatus: value)),
         ),
@@ -72,7 +72,7 @@ class ActorFilterSectionGroup extends ConsumerWidget {
           title: l10n.widgetActorFilterGenderTitle,
           options: ActorGender.values,
           selectedValue: filterState.gender,
-          labelBuilder: (value) => value.label(AppLocalizations.of(context)),
+          labelBuilder: (value) => value.label(l10n),
           onSelected: (value) => onChanged(filterState.copyWith(gender: value)),
         ),
         SizedBox(height: context.appSpacing.lg),
@@ -159,12 +159,47 @@ class _ActorProfileFilterSectionsAsyncState
           ),
         ),
         SizedBox(height: context.appSpacing.lg),
-        ActorCupFilterSection(
-          options: options.cups,
-          selectedCups: widget.filterState.cups,
-          onChanged: (cups) =>
-              onChanged(widget.filterState.copyWith(cups: cups)),
-        ),
+        _buildCupSection(context, options.cups, onChanged),
+      ],
+    );
+  }
+
+  Widget _buildCupSection(
+    BuildContext context,
+    List<ActorCupFilterOptionDto> options,
+    ValueChanged<ActorFilterState> onChanged,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final selectedCups = widget.filterState.cups;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.widgetActorCupLabel, style: context.appText.captionMid),
+        SizedBox(height: context.appSpacing.sm),
+        if (options.isEmpty)
+          Text(
+            l10n.widgetActorFilterNoData,
+            style: context.appText.captionMuted,
+          )
+        else
+          Wrap(
+            spacing: context.appSpacing.sm,
+            runSpacing: context.appSpacing.sm,
+            children: [
+              for (final option in options)
+                AppFilterChip(
+                  label: '${option.value} (${formatAppCount(option.count)})',
+                  selected: selectedCups.contains(option.value),
+                  onPressed: () {
+                    final next = Set<String>.of(selectedCups);
+                    if (!next.add(option.value)) next.remove(option.value);
+                    onChanged(
+                      widget.filterState.copyWith(cups: next.toList()..sort()),
+                    );
+                  },
+                ),
+            ],
+          ),
       ],
     );
   }
@@ -283,57 +318,6 @@ class ActorNumericRangeFilterSection extends StatelessWidget {
       maxLabel: '${range.max}$suffix',
       sliderKey: Key('actor-filter-$title-slider'),
       onChangeEnd: _apply,
-    );
-  }
-}
-
-class ActorCupFilterSection extends StatelessWidget {
-  const ActorCupFilterSection({
-    super.key,
-    required this.options,
-    required this.selectedCups,
-    required this.onChanged,
-  });
-
-  final List<ActorCupFilterOptionDto> options;
-  final List<String> selectedCups;
-  final ValueChanged<List<String>> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.widgetActorCupLabel, style: context.appText.captionMid),
-        SizedBox(height: context.appSpacing.sm),
-        if (options.isEmpty)
-          Text(
-            l10n.widgetActorFilterNoData,
-            style: context.appText.captionMuted,
-          )
-        else
-          Wrap(
-            spacing: context.appSpacing.sm,
-            runSpacing: context.appSpacing.sm,
-            children: options
-                .map(
-                  (option) => AppFilterChip(
-                    label: '${option.value} (${formatAppCount(option.count)})',
-                    selected: selectedCups.contains(option.value),
-                    onPressed: () {
-                      final next = Set<String>.of(selectedCups);
-                      if (!next.add(option.value)) {
-                        next.remove(option.value);
-                      }
-                      final cups = next.toList()..sort();
-                      onChanged(cups);
-                    },
-                  ),
-                )
-                .toList(growable: false),
-          ),
-      ],
     );
   }
 }

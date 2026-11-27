@@ -36,18 +36,23 @@ class ActorProfileEditor extends StatefulWidget {
   State<ActorProfileEditor> createState() => _ActorProfileEditorState();
 }
 
+typedef _NumberFieldSpec = ({
+  String apiKey,
+  Key fieldKey,
+  TextEditingController controller,
+  int? Function(ActorDetailDto) readValue,
+  String Function(AppLocalizations) label,
+});
+
 class _ActorProfileEditorState extends State<ActorProfileEditor> {
   final _formKey = GlobalKey<FormState>();
   PickedFileWithBytes? _selectedImage;
   late final TextEditingController _displayNameController;
   late final TextEditingController _birthdayController;
-  late final TextEditingController _heightController;
-  late final TextEditingController _bustController;
-  late final TextEditingController _waistController;
-  late final TextEditingController _hipsController;
   late final TextEditingController _cupController;
   late final TextEditingController _birthplaceController;
   late final TextEditingController _bloodTypeController;
+  late final List<_NumberFieldSpec> _numberFields;
 
   late ActorDetailDto _currentActor;
   int _gender = 0;
@@ -57,46 +62,64 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
   @override
   void initState() {
     super.initState();
-    _currentActor = widget.actor;
-    _gender = widget.actor.gender;
+    final actor = widget.actor;
+    _currentActor = actor;
+    _gender = actor.gender;
     _displayNameController = TextEditingController(
-      text: widget.actor.displayNameOverride ?? '',
+      text: actor.displayNameOverride ?? '',
     );
     _birthdayController = TextEditingController(
-      text: _formatDate(widget.actor.birthday),
+      text: _formatDate(actor.birthday),
     );
-    _heightController = TextEditingController(
-      text: widget.actor.heightCm?.toString() ?? '',
-    );
-    _bustController = TextEditingController(
-      text: widget.actor.bustCm?.toString() ?? '',
-    );
-    _waistController = TextEditingController(
-      text: widget.actor.waistCm?.toString() ?? '',
-    );
-    _hipsController = TextEditingController(
-      text: widget.actor.hipsCm?.toString() ?? '',
-    );
-    _cupController = TextEditingController(text: widget.actor.cup ?? '');
-    _birthplaceController = TextEditingController(
-      text: widget.actor.birthplace ?? '',
-    );
-    _bloodTypeController = TextEditingController(
-      text: widget.actor.bloodType ?? '',
-    );
+    _cupController = TextEditingController(text: actor.cup ?? '');
+    _birthplaceController = TextEditingController(text: actor.birthplace ?? '');
+    _bloodTypeController = TextEditingController(text: actor.bloodType ?? '');
+    _numberFields = <_NumberFieldSpec>[
+      (
+        apiKey: 'height_cm',
+        fieldKey: const Key('actor-height-field'),
+        controller: TextEditingController(
+          text: actor.heightCm?.toString() ?? '',
+        ),
+        readValue: (a) => a.heightCm,
+        label: (l10n) => l10n.actorProfileHeightLabel,
+      ),
+      (
+        apiKey: 'bust_cm',
+        fieldKey: const Key('actor-bust-field'),
+        controller: TextEditingController(text: actor.bustCm?.toString() ?? ''),
+        readValue: (a) => a.bustCm,
+        label: (l10n) => l10n.actorProfileBustLabel,
+      ),
+      (
+        apiKey: 'waist_cm',
+        fieldKey: const Key('actor-waist-field'),
+        controller: TextEditingController(
+          text: actor.waistCm?.toString() ?? '',
+        ),
+        readValue: (a) => a.waistCm,
+        label: (l10n) => l10n.actorProfileWaistLabel,
+      ),
+      (
+        apiKey: 'hips_cm',
+        fieldKey: const Key('actor-hips-field'),
+        controller: TextEditingController(text: actor.hipsCm?.toString() ?? ''),
+        readValue: (a) => a.hipsCm,
+        label: (l10n) => l10n.actorProfileHipsLabel,
+      ),
+    ];
   }
 
   @override
   void dispose() {
     _displayNameController.dispose();
     _birthdayController.dispose();
-    _heightController.dispose();
-    _bustController.dispose();
-    _waistController.dispose();
-    _hipsController.dispose();
     _cupController.dispose();
     _birthplaceController.dispose();
     _bloodTypeController.dispose();
+    for (final field in _numberFields) {
+      field.controller.dispose();
+    }
     super.dispose();
   }
 
@@ -171,34 +194,17 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           keyboardType: TextInputType.datetime,
           validator: (value) => _validateBirthday(value, l10n),
         ),
-        SizedBox(height: spacing.md),
-        _buildNumberField(
-          key: const Key('actor-height-field'),
-          controller: _heightController,
-          label: l10n.actorProfileHeightLabel,
-          l10n: l10n,
-        ),
-        SizedBox(height: spacing.md),
-        _buildNumberField(
-          key: const Key('actor-bust-field'),
-          controller: _bustController,
-          label: l10n.actorProfileBustLabel,
-          l10n: l10n,
-        ),
-        SizedBox(height: spacing.md),
-        _buildNumberField(
-          key: const Key('actor-waist-field'),
-          controller: _waistController,
-          label: l10n.actorProfileWaistLabel,
-          l10n: l10n,
-        ),
-        SizedBox(height: spacing.md),
-        _buildNumberField(
-          key: const Key('actor-hips-field'),
-          controller: _hipsController,
-          label: l10n.actorProfileHipsLabel,
-          l10n: l10n,
-        ),
+        for (final field in _numberFields) ...[
+          SizedBox(height: spacing.md),
+          AppTextField(
+            fieldKey: field.fieldKey,
+            controller: field.controller,
+            label: field.label(l10n),
+            enabled: !_isSubmitting,
+            keyboardType: TextInputType.number,
+            validator: (value) => _validatePositiveNumber(value, l10n),
+          ),
+        ],
         SizedBox(height: spacing.md),
         AppTextField(
           fieldKey: const Key('actor-cup-field'),
@@ -229,22 +235,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           validator: (value) => _validateBloodType(value, l10n),
         ),
       ],
-    );
-  }
-
-  Widget _buildNumberField({
-    required Key key,
-    required TextEditingController controller,
-    required String label,
-    required AppLocalizations l10n,
-  }) {
-    return AppTextField(
-      fieldKey: key,
-      controller: controller,
-      label: label,
-      enabled: !_isSubmitting,
-      keyboardType: TextInputType.number,
-      validator: (value) => _validatePositiveNumber(value, l10n),
     );
   }
 
@@ -409,20 +399,13 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
     if (birthday != currentBirthday) {
       changes['birthday'] = birthday;
     }
-    _addNumberChange(
-      changes,
-      'height_cm',
-      _heightController,
-      _currentActor.heightCm,
-    );
-    _addNumberChange(changes, 'bust_cm', _bustController, _currentActor.bustCm);
-    _addNumberChange(
-      changes,
-      'waist_cm',
-      _waistController,
-      _currentActor.waistCm,
-    );
-    _addNumberChange(changes, 'hips_cm', _hipsController, _currentActor.hipsCm);
+    for (final field in _numberFields) {
+      final value = _nullableText(field.controller.text);
+      final parsed = value == null ? null : int.parse(value);
+      if (parsed != field.readValue(_currentActor)) {
+        changes[field.apiKey] = parsed;
+      }
+    }
 
     final cup = _nullableText(_cupController.text)?.toUpperCase();
     if (cup != _currentActor.cup) {
@@ -438,19 +421,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       changes['blood_type'] = bloodType;
     }
     return changes;
-  }
-
-  void _addNumberChange(
-    Map<String, dynamic> changes,
-    String key,
-    TextEditingController controller,
-    int? current,
-  ) {
-    final value = _nullableText(controller.text);
-    final parsed = value == null ? null : int.parse(value);
-    if (parsed != current) {
-      changes[key] = parsed;
-    }
   }
 
   String? _validateBirthday(String? value, AppLocalizations l10n) {

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -396,7 +394,7 @@ class MobileOverviewPlaylistsSliver extends ConsumerWidget {
           .read(playlistsOverviewProvider(scope).notifier)
           .reorderPlaylists,
       onReorderStart: (_) =>
-          unawaited(HapticFeedback.mediumImpact().catchError((Object _) {})),
+          HapticFeedback.mediumImpact().catchError((Object _) {}),
       itemBuilder: (context, index) {
         final playlist = playlists[index];
         return ReorderableDelayedDragStartListener(

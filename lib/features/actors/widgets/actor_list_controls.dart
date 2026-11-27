@@ -2,35 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/actors/providers/actor_summary_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
-
-/// 女优列表的搜索入口：只占一个图标位，点击就地展开搜索框。
-class ActorListSearchToggle extends StatelessWidget {
-  const ActorListSearchToggle({
-    super.key,
-    required this.isActive,
-    required this.onTap,
-    required this.tooltip,
-  });
-
-  final bool isActive;
-  final VoidCallback onTap;
-  final String tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppGlassIconButton(
-      icon: Icons.search_rounded,
-      tooltip: tooltip,
-      semanticLabel: tooltip,
-      foregroundColor: isActive ? Theme.of(context).colorScheme.primary : null,
-      onPressed: onTap,
-    );
-  }
-}
 
 /// 女优列表就地展开的搜索输入框：插入即自动聚焦，有内容时显示清空按钮。
 class ActorListSearchField extends StatefulWidget {
@@ -138,7 +112,7 @@ class ActorSortMenuButton extends StatelessWidget {
     return AppSortMenuButton<ActorSortField>(
       fields: ActorSortField.values,
       selectedField: filterState.sortField,
-      fieldLabelBuilder: (value) => value.label(AppLocalizations.of(context)),
+      fieldLabelBuilder: (value) => value.label(l10n),
       onFieldChanged: (value) =>
           onChanged(filterState.copyWith(sortField: value!)),
       selectedDirection: filterState.sortDirection,

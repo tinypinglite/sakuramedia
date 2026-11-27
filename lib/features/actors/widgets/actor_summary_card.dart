@@ -23,7 +23,6 @@ List<ActorListItemDto> actorListItemPlaceholders({int count = 8}) {
       profileImage: null,
       isSubscribed: false,
     ),
-    growable: false,
   );
 }
 
@@ -111,10 +110,17 @@ class ActorSummaryCard extends StatelessWidget {
     final componentTokens = context.appComponentTokens;
     final spacing = context.appSpacing;
 
+    final imageUrl = actor.profileImage?.origin;
+    final cover = imageUrl == null || imageUrl.isEmpty
+        ? ColoredBox(
+            key: Key('actor-summary-card-placeholder-${actor.id}'),
+            color: context.appColors.surfaceMuted,
+          )
+        : MaskedImage(url: imageUrl, fit: BoxFit.cover);
     final card = AppCoverCard(
       key: Key('actor-summary-card-${actor.id}'),
       coverAspectRatio: componentTokens.movieCardAspectRatio,
-      cover: _ActorPoster(actor: actor),
+      cover: cover,
       collapsedOverlay: _buildCollapsedOverlay(context),
       infoBuilder: _buildHoverInfo,
     );
@@ -236,24 +242,6 @@ class ActorSummaryCard extends StatelessWidget {
           ),
       ],
     );
-  }
-}
-
-class _ActorPoster extends StatelessWidget {
-  const _ActorPoster({required this.actor});
-
-  final ActorListItemDto actor;
-
-  @override
-  Widget build(BuildContext context) {
-    final imageUrl = actor.profileImage?.origin;
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return ColoredBox(
-        key: Key('actor-summary-card-placeholder-${actor.id}'),
-        color: context.appColors.surfaceMuted,
-      );
-    }
-    return MaskedImage(url: imageUrl, fit: BoxFit.cover);
   }
 }
 

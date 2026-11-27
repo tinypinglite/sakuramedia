@@ -49,11 +49,57 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
   @override
   Widget build(BuildContext context) {
     ref.watch(mobileOverviewTabIndexProvider.notifier);
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    final tabPages = <Widget>[
+      const MobileOverviewMyTab(),
+      const ClipsOverviewContent(mobile: true),
+      const DiscoveryOverviewContent(mobile: true, previewSize: 10),
+      Consumer(
+        builder: (context, ref, _) => MomentsContent(
+          mobile: true,
+          enabled: ref.watch(mobileOverviewTabIndexProvider) == 3,
+        ),
+      ),
+    ];
     return Column(
       key: const Key('mobile-overview-skeleton-page'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _MobileOverviewHeader(controller: _tabController),
+        Padding(
+          padding: EdgeInsets.only(top: spacing.xs, bottom: spacing.sm),
+          child: SizedBox(
+            height: context.appComponentTokens.mobileTopTabHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: AppGlassIconButton(
+                    key: const Key('mobile-overview-menu-button'),
+                    tooltip: l10n.overviewOpenMenu,
+                    semanticLabel: l10n.overviewOpenMenu,
+                    icon: Icons.menu_rounded,
+                    onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
+                  ),
+                ),
+                SizedBox(width: spacing.xs),
+                Expanded(
+                  child: AppTabBar(
+                    variant: AppTabBarVariant.mobileTop,
+                    key: const Key('mobile-overview-tabs'),
+                    controller: _tabController,
+                    tabs: [
+                      Tab(text: l10n.overviewTabMine),
+                      Tab(text: l10n.overviewTabClips),
+                      Tab(text: l10n.overviewTabDiscover),
+                      Tab(text: l10n.overviewTabMoments),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -67,85 +113,21 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
                 child: TabBarView(
                   key: const Key('mobile-overview-tab-view'),
                   controller: _tabController,
-                  children:
-                      <Widget>[
-                            const MobileOverviewMyTab(),
-                            const ClipsOverviewContent(mobile: true),
-                            const DiscoveryOverviewContent(
-                              mobile: true,
-                              previewSize: 10,
-                            ),
-                            Consumer(
-                              builder: (context, ref, _) => MomentsContent(
-                                mobile: true,
-                                enabled:
-                                    ref.watch(mobileOverviewTabIndexProvider) ==
-                                    3,
-                              ),
-                            ),
-                          ]
-                          .map(
-                            (child) => AppKeepAlive(
-                              child: Padding(
-                                padding: AppPageInsets.compactHorizontal,
-                                child: child,
-                              ),
-                            ),
-                          )
-                          .toList(growable: false),
+                  children: [
+                    for (final child in tabPages)
+                      AppKeepAlive(
+                        child: Padding(
+                          padding: AppPageInsets.compactHorizontal,
+                          child: child,
+                        ),
+                      ),
+                  ],
                 ),
               );
             },
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MobileOverviewHeader extends StatelessWidget {
-  const _MobileOverviewHeader({required this.controller});
-
-  final TabController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: EdgeInsets.only(top: spacing.xs, bottom: spacing.sm),
-      child: SizedBox(
-        height: context.appComponentTokens.mobileTopTabHeight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: AppGlassIconButton(
-                key: const Key('mobile-overview-menu-button'),
-                tooltip: l10n.overviewOpenMenu,
-                semanticLabel: l10n.overviewOpenMenu,
-                icon: Icons.menu_rounded,
-                onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
-              ),
-            ),
-            SizedBox(width: spacing.xs),
-            Expanded(
-              child: AppTabBar(
-                variant: AppTabBarVariant.mobileTop,
-                key: const Key('mobile-overview-tabs'),
-                controller: controller,
-                tabs: [
-                  Tab(text: l10n.overviewTabMine),
-                  Tab(text: l10n.overviewTabClips),
-                  Tab(text: l10n.overviewTabDiscover),
-                  Tab(text: l10n.overviewTabMoments),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

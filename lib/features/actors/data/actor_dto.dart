@@ -164,6 +164,25 @@ class ActorDetailDto {
   final bool hasProfileImageOverride;
   final int mutationRevision;
 
+  ActorDetailDto copyWith({ActorListItemDto? summary}) {
+    return ActorDetailDto(
+      summary: summary ?? this.summary,
+      gender: gender,
+      birthday: birthday,
+      age: age,
+      heightCm: heightCm,
+      bustCm: bustCm,
+      waistCm: waistCm,
+      hipsCm: hipsCm,
+      cup: cup,
+      birthplace: birthplace,
+      bloodType: bloodType,
+      displayNameOverride: displayNameOverride,
+      hasProfileImageOverride: hasProfileImageOverride,
+      mutationRevision: mutationRevision,
+    );
+  }
+
   factory ActorDetailDto.fromJson(Map<String, dynamic> json) {
     return ActorDetailDto(
       summary: ActorListItemDto.fromJson(json),
@@ -217,8 +236,9 @@ class ActorCandidateDto {
     return ActorCandidateDto(
       candidateId: asStringOrNull(json['candidate_id'], trim: true) ?? '',
       name: asStringOrNull(json['name'], trim: true) ?? '',
-      aliasNames: List<String>.unmodifiable(
-        asStringList(json['alias_names'] ?? json['aliases'], trim: true),
+      aliasNames: asStringList(
+        json['alias_names'] ?? json['aliases'],
+        trim: true,
       ),
       avatarUrl: asStringOrNull(json['avatar_url'], trim: true),
       existingActorId: asIntOrNull(json['existing_actor_id']),
@@ -280,7 +300,7 @@ class ActorFilterOptionsDto {
       cups: asObjectList(
         json['cups'],
         ActorCupFilterOptionDto.fromJson,
-      ).where((option) => option.value.isNotEmpty).toList(growable: false),
+      ).where((option) => option.value.isNotEmpty).toList(),
     );
   }
 }

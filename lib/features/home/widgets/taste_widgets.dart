@@ -72,11 +72,7 @@ class TastePanel extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    _TastePanelHeader(
-                      title: title,
-                      icon: icon,
-                      sampleMovieCount: sampleMovieCount,
-                    ),
+                    _buildHeader(context),
                     SizedBox(height: compact ? spacing.md : spacing.lg),
                     DefaultTextStyle.merge(
                       style: context.appText.body,
@@ -91,21 +87,8 @@ class TastePanel extends StatelessWidget {
       ),
     );
   }
-}
 
-class _TastePanelHeader extends StatelessWidget {
-  const _TastePanelHeader({
-    required this.title,
-    required this.icon,
-    this.sampleMovieCount,
-  });
-
-  final String title;
-  final IconData icon;
-  final int? sampleMovieCount;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildHeader(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
@@ -115,12 +98,6 @@ class _TastePanelHeader extends StatelessWidget {
         : l10n.widgetTasteSourceHint;
     final countText = '$count';
     final countIndex = count > 0 ? sampleLabel.indexOf(countText) : -1;
-    final prefix = countIndex >= 0
-        ? sampleLabel.substring(0, countIndex)
-        : sampleLabel;
-    final suffix = countIndex >= 0
-        ? sampleLabel.substring(countIndex + countText.length)
-        : '';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -157,15 +134,23 @@ class _TastePanelHeader extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   children: <InlineSpan>[
-                    if (count > 0) ...<InlineSpan>[
-                      TextSpan(text: prefix, style: context.appText.caption),
+                    if (count > 0 && countIndex >= 0) ...<InlineSpan>[
+                      TextSpan(
+                        text: sampleLabel.substring(0, countIndex),
+                        style: context.appText.caption,
+                      ),
                       TextSpan(
                         text: countText,
                         style: context.appText.subtitle.copyWith(
                           color: colors.primary,
                         ),
                       ),
-                      TextSpan(text: suffix, style: context.appText.caption),
+                      TextSpan(
+                        text: sampleLabel.substring(
+                          countIndex + countText.length,
+                        ),
+                        style: context.appText.caption,
+                      ),
                     ] else
                       TextSpan(
                         text: sampleLabel,
@@ -408,49 +393,6 @@ class TasteActressCard extends StatelessWidget {
   }
 }
 
-/// 口味女优横向 rail。
-class TasteActressRail extends StatelessWidget {
-  const TasteActressRail({
-    super.key,
-    required this.entries,
-    this.onActorTap,
-    this.onFollowTap,
-    this.isFollowUpdating,
-  });
-
-  final List<TasteProfileActressDto> entries;
-  final ValueChanged<TasteProfileActressDto>? onActorTap;
-  final ValueChanged<TasteProfileActressDto>? onFollowTap;
-  final bool Function(TasteProfileActressDto entry)? isFollowUpdating;
-
-  @override
-  Widget build(BuildContext context) {
-    if (entries.isEmpty) return const SizedBox.shrink();
-    final spacing = context.appSpacing;
-    return SingleChildScrollView(
-      key: const Key('taste-actress-rail'),
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          for (var index = 0; index < entries.length; index++) ...<Widget>[
-            if (index > 0) SizedBox(width: spacing.sm),
-            TasteActressCard(
-              entry: entries[index],
-              isFollowUpdating: isFollowUpdating?.call(entries[index]) ?? false,
-              onTap: onActorTap == null
-                  ? null
-                  : () => onActorTap!(entries[index]),
-              onFollowTap: onFollowTap == null
-                  ? null
-                  : () => onFollowTap!(entries[index]),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// 「小标题 + 女优 rail」的统一区块，已订阅和推荐共用。
 class TasteActressSection extends StatelessWidget {
   const TasteActressSection({
@@ -471,16 +413,33 @@ class TasteActressSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
+    final spacing = context.appSpacing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         TasteSectionLabel(label: title),
-        SizedBox(height: context.appSpacing.sm),
-        TasteActressRail(
-          entries: entries,
-          onActorTap: onActorTap,
-          onFollowTap: onFollowTap,
-          isFollowUpdating: isFollowUpdating,
+        SizedBox(height: spacing.sm),
+        SingleChildScrollView(
+          key: const Key('taste-actress-rail'),
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: <Widget>[
+              for (var index = 0; index < entries.length; index++) ...<Widget>[
+                if (index > 0) SizedBox(width: spacing.sm),
+                TasteActressCard(
+                  entry: entries[index],
+                  isFollowUpdating:
+                      isFollowUpdating?.call(entries[index]) ?? false,
+                  onTap: onActorTap == null
+                      ? null
+                      : () => onActorTap!(entries[index]),
+                  onFollowTap: onFollowTap == null
+                      ? null
+                      : () => onFollowTap!(entries[index]),
+                ),
+              ],
+            ],
+          ),
         ),
       ],
     );

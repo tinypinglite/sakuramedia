@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
@@ -11,12 +9,12 @@ import 'package:sakuramedia/features/actors/widgets/actor_taste_recommendation_r
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/home/providers/taste_profile_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
@@ -81,9 +79,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
       _searchController.clear();
     }
     _scrollToStart();
-    unawaited(
-      ref.read(actorSummaryProvider(_scope).notifier).applyFilter(nextState),
-    );
+    ref.read(actorSummaryProvider(_scope).notifier).applyFilter(nextState);
   }
 
   void _applySearchQuery(String value) {
@@ -103,7 +99,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
   }
 
   void _retryFilter() =>
-      unawaited(ref.read(actorSummaryProvider(_scope).notifier).retryFilter());
+      ref.read(actorSummaryProvider(_scope).notifier).retryFilter();
 
   void _scrollToStart() {
     if (!_scrollController.hasClients) {
@@ -154,35 +150,42 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final snapshot = ref.watch(
-      actorSummaryProvider(
-        _scope,
-      ).select((state) => pagedViewSnapshot(state, (summary) => summary.paged)),
+    final summaryAsync = ref.watch(actorSummaryProvider(_scope));
+    final snapshot = pagedViewSnapshot(
+      summaryAsync,
+      (summary) => summary.paged,
     );
-    final filter = ref.watch(
-      actorSummaryProvider(
-        _scope,
-      ).select((state) => state.value?.filter ?? ActorFilterState.initial),
-    );
-    final subscriptionUpdating = ref.watch(
-      actorSummaryProvider(_scope).select(
-        (state) => StableSetSelection<int>(
-          state.value?.subscriptionUpdatingActorIds ?? const <int>{},
-        ),
-      ),
-    );
+    final summary = summaryAsync.value;
+    final filter = summary?.filter ?? ActorFilterState.initial;
+    final updatingIds = summary?.subscriptionUpdatingActorIds ?? const <int>{};
 
     if (widget.mobile) {
-      return _buildMobile(context, snapshot, filter, subscriptionUpdating);
+      return _buildMobile(context, snapshot, filter, updatingIds);
     }
-    return _buildDesktop(context, snapshot, filter, subscriptionUpdating);
+    return _buildDesktop(context, snapshot, filter, updatingIds);
+  }
+
+  Widget _buildSearchToggle(
+    BuildContext context, {
+    required Key key,
+    required bool isActive,
+    required String tooltip,
+  }) {
+    return AppGlassIconButton(
+      key: key,
+      icon: Icons.search_rounded,
+      tooltip: tooltip,
+      semanticLabel: tooltip,
+      foregroundColor: isActive ? Theme.of(context).colorScheme.primary : null,
+      onPressed: _toggleSearch,
+    );
   }
 
   Widget _buildDesktop(
     BuildContext context,
     PagedViewSnapshot<ActorListItemDto> snapshot,
     ActorFilterState filter,
-    StableSetSelection<int> subscriptionUpdating,
+    Set<int> updatingIds,
   ) {
     return AppPageRefreshScope(
       onRefresh: _refresh,
@@ -208,7 +211,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 context,
                 snapshot: snapshot,
                 filter: filter,
-                subscriptionUpdating: subscriptionUpdating,
+                updatingIds: updatingIds,
               ),
             ),
           ),
@@ -221,7 +224,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     BuildContext context,
     PagedViewSnapshot<ActorListItemDto> snapshot,
     ActorFilterState filter,
-    StableSetSelection<int> subscriptionUpdating,
+    Set<int> updatingIds,
   ) {
     return AppFilterResultLoadingOverlay(
       surfaceColor: context.appColors.surfaceCard.withValues(alpha: 0.9),
@@ -255,7 +258,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 context,
                 snapshot: snapshot,
                 filter: filter,
-                subscriptionUpdating: subscriptionUpdating,
+                updatingIds: updatingIds,
                 sliverGroupKey: const Key('mobile-actors-page'),
               ),
             ),
@@ -272,13 +275,13 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     final totalLabel = l10n.actorListTotalCount(snapshot.total);
-    final searchToggle = ActorListSearchToggle(
+    final searchToggle = _buildSearchToggle(
+      context,
       key: const Key('actors-search-toggle'),
       isActive: _searchExpanded || filter.query != null,
       tooltip: _searchExpanded
           ? l10n.actorSearchCollapseTooltip
           : l10n.actorSearchTooltip,
-      onTap: _toggleSearch,
     );
     if (_searchExpanded) {
       return AppGlassListHeader(
@@ -347,6 +350,14 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     ActorFilterState filter,
   ) {
     final l10n = AppLocalizations.of(context);
+    final searchToggle = _buildSearchToggle(
+      context,
+      key: const Key('mobile-actors-search-toggle'),
+      isActive: _searchExpanded || filter.query != null,
+      tooltip: _searchExpanded
+          ? l10n.actorSearchCollapseTooltip
+          : l10n.actorSearchTooltip,
+    );
     return AppMobileListHeader(
       leading: _searchExpanded
           ? ActorListSearchField(
@@ -361,14 +372,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
               countLabel: l10n.actorListTotalCount(snapshot.total),
             ),
       actions: _searchExpanded
-          ? <Widget>[
-              ActorListSearchToggle(
-                key: const Key('mobile-actors-search-toggle'),
-                isActive: true,
-                tooltip: l10n.actorSearchCollapseTooltip,
-                onTap: _toggleSearch,
-              ),
-            ]
+          ? <Widget>[searchToggle]
           : <Widget>[
               AppGlassFilterIconButton(
                 key: const Key('mobile-actors-filter-button'),
@@ -385,12 +389,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 useDrawer: true,
                 iconOnly: true,
               ),
-              ActorListSearchToggle(
-                key: const Key('mobile-actors-search-toggle'),
-                isActive: filter.query != null,
-                tooltip: l10n.actorSearchTooltip,
-                onTap: _toggleSearch,
-              ),
+              searchToggle,
             ],
       filterUpdate: snapshot.filterUpdate,
       hasPreviousFilterItems: snapshot.items.isNotEmpty,
@@ -402,7 +401,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     BuildContext context, {
     required PagedViewSnapshot<ActorListItemDto> snapshot,
     required ActorFilterState filter,
-    required StableSetSelection<int> subscriptionUpdating,
+    required Set<int> updatingIds,
     Key? sliverGroupKey,
   }) {
     final l10n = AppLocalizations.of(context);
@@ -426,14 +425,13 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                     ? actorListItemPlaceholders(count: 24)
                     : items,
                 errorMessage: initialErrorMessage,
-                onErrorRetry: () => unawaited(
-                  ref.read(actorSummaryProvider(_scope).notifier).reload(),
-                ),
+                onErrorRetry: () =>
+                    ref.read(actorSummaryProvider(_scope).notifier).reload(),
                 onActorTap: (actor) => _openActorDetail(actor.id),
                 onActorSubscriptionTap: (actor) =>
                     _toggleSubscription(actor.id),
                 isActorSubscriptionUpdating: (actor) =>
-                    subscriptionUpdating.contains(actor.id),
+                    updatingIds.contains(actor.id),
                 emptyMessage: !filter.hasActiveFilters
                     ? l10n.actorListEmpty
                     : l10n.actorListEmptyFiltered,
@@ -445,7 +443,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 (state) => pagedLoadMoreFooterSnapshot(state.value?.paged),
               ),
             ),
-            onLoadMore: (ref) => unawaited(_loadMore()),
+            onLoadMore: (ref) => _loadMore(),
           ),
         ],
       ),

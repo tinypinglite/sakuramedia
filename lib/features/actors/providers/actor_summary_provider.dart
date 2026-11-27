@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
@@ -101,7 +99,7 @@ class ActorFilterState {
       heightMax != null ||
       cups.isNotEmpty;
 
-  bool get isSearching => query != null;
+  bool get isSearching => query != null && query!.isNotEmpty;
 
   /// 搜索且仍使用默认字段时，后端按相关度排序。
   bool get usesRelevanceSort =>
@@ -242,32 +240,16 @@ class ActorSummaryState {
     return ActorSummaryState(
       paged: paged ?? this.paged,
       filter: filter ?? this.filter,
-      subscriptionUpdatingActorIds: Set<int>.unmodifiable(
-        subscriptionUpdatingActorIds ?? this.subscriptionUpdatingActorIds,
-      ),
+      subscriptionUpdatingActorIds:
+          subscriptionUpdatingActorIds ?? this.subscriptionUpdatingActorIds,
     );
   }
 }
 
-@immutable
-class ActorFilterOptionsScope {
-  const ActorFilterOptionsScope({
-    required this.subscriptionStatus,
-    required this.gender,
-  });
-
-  final ActorSubscriptionStatus subscriptionStatus;
-  final ActorGender gender;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ActorFilterOptionsScope &&
-      other.subscriptionStatus == subscriptionStatus &&
-      other.gender == gender;
-
-  @override
-  int get hashCode => Object.hash(subscriptionStatus, gender);
-}
+typedef ActorFilterOptionsScope = ({
+  ActorSubscriptionStatus subscriptionStatus,
+  ActorGender gender,
+});
 
 final actorFilterOptionsProvider = FutureProvider.autoDispose
     .family<ActorFilterOptionsDto, ActorFilterOptionsScope>((ref, scope) {
@@ -353,7 +335,7 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
           current?.filter.subscriptionStatus ==
               ActorSubscriptionStatus.subscribed) {
         // 收藏了一个当前列表里没有的女优：重拉第一页把她带进来。
-        unawaited(refresh());
+        refresh();
         return;
       }
       _patchSubscription(change.actorId, change.isSubscribed);
@@ -368,11 +350,6 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
     int pageSize,
   ) {
     final filter = activeFilter;
-    final query = filter.query;
-    final useRelevanceSort =
-        query != null &&
-        query.isNotEmpty &&
-        filter.sortField == ActorSortField.subscribedAt;
     return ref
         .read(actorsApiProvider)
         .getActors(
@@ -381,13 +358,13 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
           subscriptionStatus: filter.subscriptionStatus,
           gender: filter.gender,
           hasPlayableMovies: filter.hasPlayableMovies,
-          query: query,
+          query: filter.query,
           ageMin: filter.ageMin,
           ageMax: filter.ageMax,
           heightMin: filter.heightMin,
           heightMax: filter.heightMax,
           cups: filter.cups,
-          sort: useRelevanceSort ? null : filter.sortExpression,
+          sort: filter.usesRelevanceSort ? null : filter.sortExpression,
         );
   }
 
@@ -414,14 +391,16 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
     if (!ref.mounted) {
       return const ActorSubscriptionToggleResult.ignored();
     }
-    if (result.status == ActorSubscriptionToggleStatus.subscribed ||
-        result.status == ActorSubscriptionToggleStatus.unsubscribed) {
-      final isSubscribed =
-          result.status == ActorSubscriptionToggleStatus.subscribed;
-      _patchSubscription(actorId, isSubscribed);
+    final nextSubscribed = switch (result.status) {
+      ActorSubscriptionToggleStatus.subscribed => true,
+      ActorSubscriptionToggleStatus.unsubscribed => false,
+      _ => null,
+    };
+    if (nextSubscribed != null) {
+      _patchSubscription(actorId, nextSubscribed);
       ref
           .read(actorSubscriptionEventsProvider.notifier)
-          .reportChange(actorId: actorId, isSubscribed: isSubscribed);
+          .reportChange(actorId: actorId, isSubscribed: nextSubscribed);
     }
     _setSubscriptionUpdating(actorId, false);
     return result;
@@ -482,7 +461,7 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
     final removed = actorIds.toSet();
     final items = current.paged.items
         .where((actor) => !removed.contains(actor.id))
-        .toList(growable: false);
+        .toList();
     final removedCount = current.paged.items.length - items.length;
     if (removedCount == 0) return;
     final total = current.paged.total - removedCount;

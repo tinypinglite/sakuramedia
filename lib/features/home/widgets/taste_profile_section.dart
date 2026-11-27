@@ -59,8 +59,8 @@ class TasteProfileSection extends ConsumerWidget {
       child: _TastePanelContent(
         key: const Key('taste-profile-panel'),
         sampleMovieCount: profile.sampleMovieCount,
-        tags: profile.tags.take(8).toList(growable: false),
-        actresses: actresses.take(6).toList(growable: false),
+        tags: profile.tags.take(8).toList(),
+        actresses: actresses.take(6).toList(),
         actressTitle: hasRecommendations
             ? l10n.discoveryTasteSuggestedActors
             : l10n.discoveryTasteFrequentActors,
@@ -91,14 +91,13 @@ class TasteProfileSection extends ConsumerWidget {
             name: BoneMock.words(2),
             matchedMovieCount: 0,
           ),
-          growable: false,
         ),
         actresses: placeholderActors
             .map(
               (actor) =>
                   TasteProfileActressDto(actor: actor, matchedMovieCount: 0),
             )
-            .toList(growable: false),
+            .toList(),
         actressTitle: AppLocalizations.of(
           context,
         ).discoveryTasteSuggestedActors,
@@ -135,7 +134,31 @@ class _TastePanelContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tagsBlock = _TasteTagsBlock(tags: tags, onTagTap: onTagTap);
+    final l10n = AppLocalizations.of(context);
+    final tokens = context.appComponentTokens;
+    final tagsBlock = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        TasteSectionLabel(label: l10n.discoveryTasteFrequentTags),
+        SizedBox(height: context.appSpacing.sm),
+        Wrap(
+          spacing: tokens.movieDetailPillGap,
+          runSpacing: tokens.movieDetailPillGap,
+          children: <Widget>[
+            for (var index = 0; index < tags.length; index++)
+              TasteTagPill(
+                key: Key('taste-tag-${tags[index].tagId}'),
+                name: tags[index].name,
+                matchedMovieCount: tags[index].matchedMovieCount,
+                rank: index,
+                onTap: onTagTap == null
+                    ? null
+                    : () => onTagTap!(tags[index].tagId),
+              ),
+          ],
+        ),
+      ],
+    );
     final actressesBlock = TasteActressSection(
       title: actressTitle,
       entries: actresses,
@@ -161,47 +184,10 @@ class _TastePanelContent extends StatelessWidget {
     }
 
     return TastePanel(
-      title: AppLocalizations.of(context).discoveryTasteTitle,
+      title: l10n.discoveryTasteTitle,
       icon: Icons.auto_awesome_rounded,
       sampleMovieCount: sampleMovieCount,
       child: body,
-    );
-  }
-}
-
-class _TasteTagsBlock extends StatelessWidget {
-  const _TasteTagsBlock({required this.tags, required this.onTagTap});
-
-  final List<TasteProfileTagDto> tags;
-  final ValueChanged<int>? onTagTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = context.appComponentTokens;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        TasteSectionLabel(
-          label: AppLocalizations.of(context).discoveryTasteFrequentTags,
-        ),
-        SizedBox(height: context.appSpacing.sm),
-        Wrap(
-          spacing: tokens.movieDetailPillGap,
-          runSpacing: tokens.movieDetailPillGap,
-          children: <Widget>[
-            for (var index = 0; index < tags.length; index++)
-              TasteTagPill(
-                key: Key('taste-tag-${tags[index].tagId}'),
-                name: tags[index].name,
-                matchedMovieCount: tags[index].matchedMovieCount,
-                rank: index,
-                onTap: onTagTap == null
-                    ? null
-                    : () => onTagTap!(tags[index].tagId),
-              ),
-          ],
-        ),
-      ],
     );
   }
 }

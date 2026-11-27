@@ -27,39 +27,36 @@ class ActorTasteRecommendationRail extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final subscribed = profile.subscribedActresses
-        .take(8)
-        .toList(growable: false);
-    final recommended = profile.unsubscribedActresses
-        .take(8)
-        .toList(growable: false);
+    final subscribed = profile.subscribedActresses.take(8).toList();
+    final recommended = profile.unsubscribedActresses.take(8).toList();
     if (subscribed.isEmpty && recommended.isEmpty) {
       return const SizedBox.shrink();
     }
 
     final l10n = AppLocalizations.of(context);
     final updatingActorIds = ref.watch(actorSubscriptionToggleProvider);
-    Future<void> toggleFollow(TasteProfileActressDto entry) =>
-        toggleActorSubscriptionWithFeedback(
-          context,
-          ref,
-          actorId: entry.actor.id,
-          isSubscribed: entry.actor.isSubscribed,
+    Widget buildSection(String title, List<TasteProfileActressDto> entries) =>
+        TasteActressSection(
+          title: title,
+          entries: entries,
+          onActorTap: (entry) => onActorTap(entry.actor.id),
+          onFollowTap: (entry) => toggleActorSubscriptionWithFeedback(
+            context,
+            ref,
+            actorId: entry.actor.id,
+            isSubscribed: entry.actor.isSubscribed,
+          ),
+          isFollowUpdating: (entry) =>
+              updatingActorIds.contains(entry.actor.id),
         );
 
-    final subscribedSection = TasteActressSection(
-      title: l10n.actorTasteSubscribedTitle,
-      entries: subscribed,
-      onActorTap: (entry) => onActorTap(entry.actor.id),
-      onFollowTap: toggleFollow,
-      isFollowUpdating: (entry) => updatingActorIds.contains(entry.actor.id),
+    final subscribedSection = buildSection(
+      l10n.actorTasteSubscribedTitle,
+      subscribed,
     );
-    final recommendedSection = TasteActressSection(
-      title: l10n.actorTasteRecommendedTitle,
-      entries: recommended,
-      onActorTap: (entry) => onActorTap(entry.actor.id),
-      onFollowTap: toggleFollow,
-      isFollowUpdating: (entry) => updatingActorIds.contains(entry.actor.id),
+    final recommendedSection = buildSection(
+      l10n.actorTasteRecommendedTitle,
+      recommended,
     );
 
     final Widget body;
@@ -91,7 +88,11 @@ class ActorTasteRecommendationRail extends ConsumerWidget {
 
   Widget _buildSkeleton(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final placeholders = actorListItemPlaceholders(count: 8);
+    final placeholders = actorListItemPlaceholders(count: 8)
+        .map(
+          (actor) => TasteProfileActressDto(actor: actor, matchedMovieCount: 0),
+        )
+        .toList();
     return Padding(
       padding: EdgeInsets.only(bottom: context.appSpacing.lg),
       child: AppSkeletonizer(
@@ -106,28 +107,12 @@ class ActorTasteRecommendationRail extends ConsumerWidget {
             children: <Widget>[
               TasteActressSection(
                 title: l10n.actorTasteSubscribedTitle,
-                entries: placeholders
-                    .take(3)
-                    .map(
-                      (actor) => TasteProfileActressDto(
-                        actor: actor,
-                        matchedMovieCount: 0,
-                      ),
-                    )
-                    .toList(growable: false),
+                entries: placeholders.take(3).toList(),
               ),
               SizedBox(height: context.appSpacing.lg),
               TasteActressSection(
                 title: l10n.actorTasteRecommendedTitle,
-                entries: placeholders
-                    .skip(3)
-                    .map(
-                      (actor) => TasteProfileActressDto(
-                        actor: actor,
-                        matchedMovieCount: 0,
-                      ),
-                    )
-                    .toList(growable: false),
+                entries: placeholders.skip(3).toList(),
               ),
             ],
           ),

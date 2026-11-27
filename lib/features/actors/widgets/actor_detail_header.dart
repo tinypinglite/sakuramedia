@@ -5,10 +5,8 @@ import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 
@@ -270,60 +268,6 @@ class ActorDetailLoadingBody extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class ActorDetailErrorBody extends StatelessWidget {
-  const ActorDetailErrorBody({
-    super.key,
-    required this.mobile,
-    required this.message,
-    required this.onRetry,
-  });
-
-  final bool mobile;
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppErrorState(
-      key: mobile ? const Key('mobile-actor-detail-error-state') : null,
-      title: AppLocalizations.of(context).baseActionFailed,
-      message: message,
-      onRetry: onRetry,
-    );
-  }
-}
-
-class ActorDetailPageBody extends StatelessWidget {
-  const ActorDetailPageBody({
-    super.key,
-    required this.mobile,
-    required this.scrollController,
-    required this.child,
-    required this.onRefresh,
-  });
-
-  final bool mobile;
-  final ScrollController scrollController;
-  final Widget child;
-  final Future<void> Function()? onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    if (mobile) {
-      return AppAdaptiveRefreshScrollView(
-        onRefresh: onRefresh!,
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: <Widget>[child],
-      );
-    }
-    return CustomScrollView(
-      controller: scrollController,
-      slivers: <Widget>[child],
     );
   }
 }

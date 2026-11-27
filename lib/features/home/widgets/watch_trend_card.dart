@@ -2,10 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
-import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
+import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
+import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -112,7 +113,7 @@ class WatchTrendCard extends StatelessWidget {
           Text(
             l10n.overviewWatchTrendSummary(
               watchTrendRangePeriodLabel(range, l10n),
-              formatCount(watchedCount),
+              formatAppCount(watchedCount),
             ),
             key: const Key('overview-watch-trend-summary'),
             maxLines: 1,
@@ -130,7 +131,8 @@ class WatchTrendCard extends StatelessWidget {
                       SizedBox(height: context.appSpacing.sm),
                       Padding(
                         padding: EdgeInsets.only(
-                          left: _TrendValueAxis.width + context.appSpacing.xs,
+                          left:
+                              _TrendBarChart.axisWidth + context.appSpacing.xs,
                         ),
                         child: Row(
                           children: <Widget>[
@@ -166,18 +168,43 @@ const double _chartAreaHeight = 96;
 class _TrendBarChart extends StatelessWidget {
   const _TrendBarChart({required this.buckets});
 
+  static const double axisWidth = 24;
+
   final List<WatchTrendBucketDto> buckets;
 
   @override
   Widget build(BuildContext context) {
-    final counts = buckets
-        .map((bucket) => bucket.count)
-        .toList(growable: false);
+    final counts = buckets.map((bucket) => bucket.count).toList();
     final axisMax = _niceAxisMax(counts.reduce(math.max));
+    final tickStyle = context.appText.micro;
+    Widget buildTick(String text) => SizedBox(
+      width: axisWidth,
+      height: 0,
+      child: OverflowBox(
+        alignment: Alignment.centerRight,
+        maxWidth: axisWidth,
+        maxHeight: 32,
+        child: Text(text, style: tickStyle, maxLines: 1),
+      ),
+    );
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _TrendValueAxis(maxValue: axisMax),
+        SizedBox(
+          width: axisWidth,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              Positioned(
+                top: 0,
+                right: 0,
+                child: buildTick(formatAppCount(axisMax)),
+              ),
+              Positioned(bottom: 0, right: 0, child: buildTick('0')),
+            ],
+          ),
+        ),
         SizedBox(width: context.appSpacing.xs),
         Expanded(
           child: CustomPaint(
@@ -210,58 +237,6 @@ int _niceAxisMax(int maxCount) {
     if (candidate >= maxCount) return candidate;
   }
   return magnitude * 10;
-}
-
-class _TrendValueAxis extends StatelessWidget {
-  const _TrendValueAxis({required this.maxValue});
-
-  static const double width = 24;
-
-  final int maxValue;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = context.appText.micro;
-    return SizedBox(
-      width: width,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          Positioned(
-            top: 0,
-            right: 0,
-            child: _AxisTickLabel(text: formatCount(maxValue), style: style),
-          ),
-          Positioned(
-            bottom: 0,
-            right: 0,
-            child: _AxisTickLabel(text: '0', style: style),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AxisTickLabel extends StatelessWidget {
-  const _AxisTickLabel({required this.text, required this.style});
-
-  final String text;
-  final TextStyle style;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: _TrendValueAxis.width,
-      height: 0,
-      child: OverflowBox(
-        alignment: Alignment.centerRight,
-        maxWidth: _TrendValueAxis.width,
-        maxHeight: 32,
-        child: Text(text, style: style, maxLines: 1),
-      ),
-    );
-  }
 }
 
 class _TrendBarChartPainter extends CustomPainter {

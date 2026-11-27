@@ -41,9 +41,8 @@ class ActorSearchSelectionController extends ChangeNotifier {
   String get query => searchController.text.trim();
 
   int get selectedCount => _selected.length;
-  List<ActorListItemDto> get selectedActors =>
-      List<ActorListItemDto>.unmodifiable(_selected.values);
-  List<int> get selectedIds => List<int>.unmodifiable(_selected.keys);
+  List<ActorListItemDto> get selectedActors => _selected.values.toList();
+  List<int> get selectedIds => _selected.keys.toList();
   bool isSelected(int actorId) => _selected.containsKey(actorId);
 
   void onQueryChanged(String value) {
@@ -58,13 +57,13 @@ class ActorSearchSelectionController extends ChangeNotifier {
       _notify();
       return;
     }
-    _debounce = Timer(debounceDuration, () => unawaited(_search(normalized)));
+    _debounce = Timer(debounceDuration, () => _search(normalized));
   }
 
   void submitSearch(String value) {
     _debounce?.cancel();
     final normalized = value.trim();
-    if (normalized.isNotEmpty) unawaited(_search(normalized));
+    if (normalized.isNotEmpty) _search(normalized);
   }
 
   Future<void> _search(String query) async {
@@ -82,7 +81,7 @@ class ActorSearchSelectionController extends ChangeNotifier {
       if (_disposed || requestId != _requestId) return;
       _candidates = page.items
           .where((actor) => !excludedActorIds.contains(actor.id))
-          .toList(growable: false);
+          .toList();
       _hasSearched = true;
       _isSearching = false;
       _notify();

@@ -139,7 +139,7 @@ class ActorsApi {
           (dynamic value) => value is int ? value : int.tryParse('$value') ?? 0,
         )
         .where((int id) => id > 0)
-        .toList(growable: false);
+        .toList();
   }
 
   Future<List<ActorMovieYearDto>> getActorMovieYears({
@@ -149,12 +149,12 @@ class ActorsApi {
     return response
         .map(ActorMovieYearDto.fromJson)
         .where((item) => item.year > 0)
-        .toList(growable: false);
+        .toList();
   }
 
   Future<List<TagListItemDto>> getActorTags({required int actorId}) async {
     final response = await _apiClient.getList('/actors/$actorId/tags');
-    return response.map(TagListItemDto.fromJson).toList(growable: false);
+    return response.map(TagListItemDto.fromJson).toList();
   }
 
   Future<List<ActorCandidateDto>> searchActorCandidates({
@@ -168,7 +168,7 @@ class ActorsApi {
     return response
         .map(ActorCandidateDto.fromJson)
         .where((item) => item.candidateId.isNotEmpty)
-        .toList(growable: false);
+        .toList();
   }
 
   Future<ActorDetailDto> importActorCandidate({

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
@@ -115,7 +113,7 @@ class _ActorMergeDialogState extends State<ActorMergeDialog> {
               : l10n.actorMergeSubmitLabelWithCount(selectedCount),
           isSubmitting: _isSubmitting,
           submitDisabled: selectedCount == 0,
-          onSubmit: () => unawaited(_submit()),
+          onSubmit: _submit,
           body: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

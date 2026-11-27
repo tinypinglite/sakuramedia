@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -39,6 +39,7 @@ class OverviewWorkQueueCard extends StatelessWidget {
     final spacing = context.appSpacing;
     final activeCount = downloading + importing;
     final isEmpty = activeCount == 0 && imported == 0 && pendingIndexCount == 0;
+    final accent = Theme.of(context).colorScheme.primary;
 
     return OverviewSurface(
       key: const Key('overview-workbench-card'),
@@ -62,17 +63,67 @@ class OverviewWorkQueueCard extends StatelessWidget {
                     ),
                   ),
                   if (activeCount > 0) ...<Widget>[
-                    _WorkbenchActiveBadge(
+                    Container(
                       key: const Key('overview-workbench-active'),
-                      label: l10n.overviewWorkbenchActive(
-                        formatCount(activeCount),
+                      height: context.appComponentTokens.buttonHeight2xs,
+                      padding: EdgeInsets.symmetric(horizontal: spacing.sm),
+                      decoration: BoxDecoration(
+                        color: context.appColors.selectionSurface.withValues(
+                          alpha: 0.7,
+                        ),
+                        borderRadius: context.appRadius.pillBorder,
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.16),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Container(
+                            width: spacing.xs,
+                            height: spacing.xs,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: accent,
+                            ),
+                          ),
+                          SizedBox(width: spacing.xs),
+                          Text(
+                            l10n.overviewWorkbenchActive(
+                              formatAppCount(activeCount),
+                            ),
+                            style: context.appText.micro.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: context.appTextPalette.accent,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     SizedBox(width: spacing.md),
                   ],
-                  _WorkbenchAllTasksAction(
-                    label: l10n.activityFilterAllTasks,
+                  AppInteractiveSurface(
+                    key: const Key('overview-workbench-all-tasks'),
                     onTap: onAllTasksTap,
+                    semanticLabel: l10n.activityFilterAllTasks,
+                    child: SizedBox(
+                      height: context.appComponentTokens.buttonHeightXs,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(
+                            l10n.activityFilterAllTasks,
+                            style: context.appText.captionMid,
+                          ),
+                          SizedBox(width: spacing.xs),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: context.appComponentTokens.iconSizeXs,
+                            color: context.appTextPalette.muted,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -84,16 +135,36 @@ class OverviewWorkQueueCard extends StatelessWidget {
                   retryKey: const Key('overview-workbench-retry-button'),
                 )
               else if (isEmpty && !isLoading)
-                _WorkQueueEmptyState(message: l10n.overviewWorkbenchEmpty)
+                ConstrainedBox(
+                  key: const Key('overview-workbench-empty'),
+                  constraints: BoxConstraints(
+                    minHeight: spacing.xxxl + spacing.xl,
+                  ),
+                  child: Center(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: context.appComponentTokens.iconSizeSm,
+                          color: context.appTextPalette.success,
+                        ),
+                        SizedBox(width: spacing.md),
+                        Text(
+                          l10n.overviewWorkbenchEmpty,
+                          style: context.appText.body.copyWith(
+                            fontWeight: FontWeight.w500,
+                            color: context.appTextPalette.secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
               else
                 AppSkeletonizer(
                   enabled: isLoading,
-                  child: _WorkQueueMetricGrid(
-                    downloading: downloading,
-                    importing: importing,
-                    imported: imported,
-                    pendingIndexCount: pendingIndexCount,
-                  ),
+                  child: _buildMetricGrid(context, l10n),
                 ),
             ],
           ),
@@ -114,47 +185,35 @@ class OverviewWorkQueueCard extends StatelessWidget {
       ),
     );
   }
-}
 
-class _WorkQueueMetricGrid extends StatelessWidget {
-  const _WorkQueueMetricGrid({
-    required this.downloading,
-    required this.importing,
-    required this.imported,
-    required this.pendingIndexCount,
-  });
-
-  final int downloading;
-  final int importing;
-  final int imported;
-  final int pendingIndexCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+  Widget _buildMetricGrid(BuildContext context, AppLocalizations l10n) {
     final metrics = <Widget>[
-      _WorkQueueMetric(
+      _buildMetric(
+        context,
         key: const Key('overview-workbench-downloading'),
         icon: Icons.download_rounded,
         label: l10n.downloadStateDownloading,
         count: downloading,
         tone: AppTextTone.accent,
       ),
-      _WorkQueueMetric(
+      _buildMetric(
+        context,
         key: const Key('overview-workbench-importing'),
         icon: Icons.inventory_2_outlined,
         label: l10n.downloadImportStatusRunning,
         count: importing,
         tone: AppTextTone.info,
       ),
-      _WorkQueueMetric(
+      _buildMetric(
+        context,
         key: const Key('overview-workbench-imported'),
         icon: Icons.task_alt_rounded,
         label: l10n.downloadImportStatusCompleted,
         count: imported,
         tone: AppTextTone.success,
       ),
-      _WorkQueueMetric(
+      _buildMetric(
+        context,
         key: const Key('overview-workbench-pending-index'),
         icon: Icons.image_search_rounded,
         label: l10n.overviewPendingIndex,
@@ -172,7 +231,7 @@ class _WorkQueueMetricGrid extends StatelessWidget {
                 for (
                   var index = 0;
                   index < metrics.length;
-                  index += 1
+                  index++
                 ) ...<Widget>[
                   if (index > 0)
                     Padding(
@@ -193,7 +252,7 @@ class _WorkQueueMetricGrid extends StatelessWidget {
         }
         return Column(
           children: <Widget>[
-            for (var index = 0; index < metrics.length; index += 1) ...<Widget>[
+            for (var index = 0; index < metrics.length; index++) ...<Widget>[
               if (index > 0)
                 Divider(
                   height: context.appSpacing.md,
@@ -207,27 +266,18 @@ class _WorkQueueMetricGrid extends StatelessWidget {
       },
     );
   }
-}
 
-class _WorkQueueMetric extends StatelessWidget {
-  const _WorkQueueMetric({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.count,
-    required this.tone,
-  });
-
-  final IconData icon;
-  final String label;
-  final int count;
-  final AppTextTone tone;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildMetric(
+    BuildContext context, {
+    required Key key,
+    required IconData icon,
+    required String label,
+    required int count,
+    required AppTextTone tone,
+  }) {
     final spacing = context.appSpacing;
-    final foreground = context.appTextPalette.colorFor(tone);
     return Padding(
+      key: key,
       padding: EdgeInsets.all(spacing.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +287,7 @@ class _WorkQueueMetric extends StatelessWidget {
               Icon(
                 icon,
                 size: context.appComponentTokens.iconSizeSm,
-                color: foreground,
+                color: context.appTextPalette.colorFor(tone),
               ),
               SizedBox(width: spacing.xs),
               Expanded(
@@ -252,7 +302,7 @@ class _WorkQueueMetric extends StatelessWidget {
           ),
           SizedBox(height: spacing.sm),
           Text(
-            formatCount(count),
+            formatAppCount(count),
             style:
                 (count > 0
                         ? context.appText.headline
@@ -267,111 +317,6 @@ class _WorkQueueMetric extends StatelessWidget {
                     ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _WorkQueueEmptyState extends StatelessWidget {
-  const _WorkQueueEmptyState({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      key: const Key('overview-workbench-empty'),
-      constraints: BoxConstraints(
-        minHeight: context.appSpacing.xxxl + context.appSpacing.xl,
-      ),
-      child: Center(
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Icon(
-              Icons.check_circle_outline_rounded,
-              size: context.appComponentTokens.iconSizeSm,
-              color: context.appTextPalette.success,
-            ),
-            SizedBox(width: context.appSpacing.md),
-            Text(
-              message,
-              style: context.appText.body.copyWith(
-                fontWeight: FontWeight.w500,
-                color: context.appTextPalette.secondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkbenchActiveBadge extends StatelessWidget {
-  const _WorkbenchActiveBadge({super.key, required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    return Container(
-      height: context.appComponentTokens.buttonHeight2xs,
-      padding: EdgeInsets.symmetric(horizontal: context.appSpacing.sm),
-      decoration: BoxDecoration(
-        color: context.appColors.selectionSurface.withValues(alpha: 0.7),
-        borderRadius: context.appRadius.pillBorder,
-        border: Border.all(color: accent.withValues(alpha: 0.16)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Container(
-            width: context.appSpacing.xs,
-            height: context.appSpacing.xs,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-          ),
-          SizedBox(width: context.appSpacing.xs),
-          Text(
-            label,
-            style: context.appText.micro.copyWith(
-              fontWeight: FontWeight.w500,
-              color: context.appTextPalette.accent,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WorkbenchAllTasksAction extends StatelessWidget {
-  const _WorkbenchAllTasksAction({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppInteractiveSurface(
-      key: const Key('overview-workbench-all-tasks'),
-      onTap: onTap,
-      semanticLabel: label,
-      child: SizedBox(
-        height: context.appComponentTokens.buttonHeightXs,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(label, style: context.appText.captionMid),
-            SizedBox(width: context.appSpacing.xs),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: context.appComponentTokens.iconSizeXs,
-              color: context.appTextPalette.muted,
-            ),
-          ],
-        ),
       ),
     );
   }

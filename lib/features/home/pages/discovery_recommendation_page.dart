@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -138,7 +136,7 @@ class _DiscoveryMovieListContent<
           child: MovieSummarySliver(
             items: isLoading
                 ? movieListItemPlaceholders(count: placeholderCount)
-                : paged.items.map(movieOf).toList(growable: false),
+                : paged.items.map(movieOf).toList(),
             emptyMessage: emptyMessage,
             secondaryLabelForMovie: secondaryLabels.isEmpty
                 ? null
@@ -195,7 +193,7 @@ class DiscoveryMomentsContent extends StatelessWidget {
             enabled: true,
             child: MomentSliver(
               items: momentListPlaceholders(count: pageSize),
-              onItemTap: _ignoreMomentTap,
+              onItemTap: (_) {},
             ),
           );
         }
@@ -217,44 +215,34 @@ class DiscoveryMomentsContent extends StatelessWidget {
           );
         }
         return MomentSliver(
-          items: paged.items
-              .map((item) => item.toMomentListItem())
-              .toList(growable: false),
-          onItemTap: (item) => unawaited(
-            showMomentPreviewFlow(
-              context: context,
-              item: item,
-              fallbackPath: fallbackPath,
-              drawerKey: previewDrawerKey,
-              isRecommendation: true,
-            ),
+          items: paged.items.map((item) => item.toMomentListItem()).toList(),
+          onItemTap: (item) => showMomentPreviewFlow(
+            context: context,
+            item: item,
+            fallbackPath: fallbackPath,
+            drawerKey: previewDrawerKey,
+            isRecommendation: true,
           ),
-          onItemPlay: (item) => unawaited(
-            playMomentItem(
-              context: context,
-              item: item,
-              fallbackPath: fallbackPath,
-            ),
+          onItemPlay: (item) => playMomentItem(
+            context: context,
+            item: item,
+            fallbackPath: fallbackPath,
           ),
           onItemOpenMovie: (item) => openMomentSourceMovie(
             context: context,
             item: item,
             fallbackPath: fallbackPath,
           ),
-          onItemAddToCollection: (item) => unawaited(
-            addMomentItemToCollection(
-              context,
-              item: item,
-              isRecommendation: true,
-            ),
+          onItemAddToCollection: (item) => addMomentItemToCollection(
+            context,
+            item: item,
+            isRecommendation: true,
           ),
         );
       },
     );
   }
 }
-
-void _ignoreMomentTap(dynamic _) {}
 
 class _DiscoveryPagedScaffold<
   T,
@@ -323,8 +311,7 @@ class _DiscoveryPagedScaffoldState<
           watchFooter: (ref) => ref.watch(
             provider.select((s) => pagedLoadMoreFooterSnapshot(s.value)),
           ),
-          onLoadMore: (ref) =>
-              unawaited(ref.read(provider.notifier).loadMore()),
+          onLoadMore: (ref) => ref.read(provider.notifier).loadMore(),
         ),
       ],
     );
@@ -390,7 +377,7 @@ class DiscoveryRetryEmptyState extends StatelessWidget {
       title: AppLocalizations.of(context).baseActionFailed,
       message: message,
       retryKey: retryKey,
-      onRetry: () => unawaited(onRetry()),
+      onRetry: onRetry,
       variant: AppStatePanelVariant.section,
     );
   }

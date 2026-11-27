@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/format/file_size.dart';
-import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
-import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
+import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
+import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -41,7 +41,7 @@ class StorageUsageCard extends StatelessWidget {
       headerTrailing: libraryCount == null || libraryCount == 0
           ? null
           : Text(
-              l10n.overviewLibraryCount(formatCount(libraryCount)),
+              l10n.overviewLibraryCount(formatAppCount(libraryCount)),
               style: context.appText.microSoft,
             ),
       headerBottomSpacing: context.appSpacing.md,
@@ -63,7 +63,6 @@ class StorageUsageCard extends StatelessWidget {
         retryKey: const Key('overview-storage-usage-retry-button'),
       );
     }
-
     final items = libraries ?? const <MediaLibraryUsageDto>[];
     if (items.isEmpty) {
       return Text(
@@ -79,7 +78,6 @@ class StorageUsageCard extends StatelessWidget {
       0,
       (sum, library) => sum + library.totalSizeBytes,
     );
-
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: context.appSpacing.xxxl * 5),
       child: ScrollbarTheme(
@@ -96,14 +94,11 @@ class StorageUsageCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                for (
-                  var index = 0;
-                  index < items.length;
-                  index += 1
-                ) ...<Widget>[
+                for (var index = 0; index < items.length; index++) ...<Widget>[
                   if (index > 0) SizedBox(height: context.appSpacing.lg),
-                  _StorageUsageRow(
-                    library: items[index],
+                  _buildLibraryRow(
+                    context,
+                    items[index],
                     ratio: totalBytes <= 0
                         ? 0
                         : items[index].totalSizeBytes / totalBytes,
@@ -117,25 +112,38 @@ class StorageUsageCard extends StatelessWidget {
       ),
     );
   }
-}
 
-class _StorageUsageRow extends StatelessWidget {
-  const _StorageUsageRow({
-    required this.library,
-    required this.ratio,
-    required this.breakdown,
-  });
-
-  static const double _barHeight = 6;
-
-  final MediaLibraryUsageDto library;
-  final double ratio;
-  final StorageUsageBreakdown? breakdown;
-
-  @override
-  Widget build(BuildContext context) {
-    final breakdown = this.breakdown;
+  Widget _buildLibraryRow(
+    BuildContext context,
+    MediaLibraryUsageDto library, {
+    required double ratio,
+    required StorageUsageBreakdown? breakdown,
+  }) {
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final segments = breakdown == null
+        ? null
+        : <({String name, String label, Color color, int bytes})>[
+            (
+              name: 'sakura',
+              label: 'Sakura',
+              color: Theme.of(context).colorScheme.primary,
+              bytes: breakdown.sakuraBytes,
+            ),
+            (
+              name: 'other',
+              label: l10n.overviewOther,
+              color: context.appTextPalette.muted,
+              bytes: breakdown.otherBytes,
+            ),
+            (
+              name: 'free',
+              label: l10n.overviewFree,
+              color: context.appColors.borderSubtle,
+              bytes: breakdown.freeBytes,
+            ),
+          ];
+
     return Column(
       key: Key('overview-storage-library-${library.libraryId}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,171 +160,85 @@ class _StorageUsageRow extends StatelessWidget {
                 style: context.appText.bodyMid,
               ),
             ),
-            SizedBox(width: context.appSpacing.md),
+            SizedBox(width: spacing.md),
             Text(
               breakdown == null
                   ? l10n.overviewFilesAndSize(
-                      formatCount(library.fileCount),
+                      formatAppCount(library.fileCount),
                       formatFileSize(library.totalSizeBytes),
                     )
-                  : l10n.overviewFiles(formatCount(library.fileCount)),
+                  : l10n.overviewFiles(formatAppCount(library.fileCount)),
               style: context.appText.caption,
             ),
           ],
         ),
-        SizedBox(height: context.appSpacing.sm),
-        _StorageUsageBar(
+        SizedBox(height: spacing.sm),
+        ClipRRect(
           key: Key('overview-storage-bar-${library.libraryId}'),
-          libraryId: library.libraryId,
-          height: _barHeight,
-          ratio: ratio,
-          breakdown: breakdown,
-        ),
-        if (breakdown != null) ...<Widget>[
-          SizedBox(height: context.appSpacing.sm),
-          _StorageUsageLegend(breakdown: breakdown),
-        ],
-      ],
-    );
-  }
-}
-
-class _StorageUsageBar extends StatelessWidget {
-  const _StorageUsageBar({
-    super.key,
-    required this.libraryId,
-    required this.height,
-    required this.ratio,
-    required this.breakdown,
-  });
-
-  final int libraryId;
-  final double height;
-  final double ratio;
-  final StorageUsageBreakdown? breakdown;
-
-  @override
-  Widget build(BuildContext context) {
-    final breakdown = this.breakdown;
-    return ClipRRect(
-      borderRadius: context.appRadius.pillBorder,
-      child: SizedBox(
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            ColoredBox(color: context.appColors.surfaceMuted),
-            if (breakdown == null)
-              FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: ratio.clamp(0, 1),
-                child: ColoredBox(color: Theme.of(context).colorScheme.primary),
-              )
-            else
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  for (final segment in _segments(context, breakdown))
-                    if (segment.bytes > 0)
-                      Expanded(
-                        flex: segment.bytes,
-                        child: ColoredBox(
-                          key: Key(
-                            'overview-storage-segment-${segment.name}-$libraryId',
+          borderRadius: context.appRadius.pillBorder,
+          child: SizedBox(
+            height: 6,
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                ColoredBox(color: context.appColors.surfaceMuted),
+                if (segments == null)
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: ratio.clamp(0, 1),
+                    child: ColoredBox(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  )
+                else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final segment in segments)
+                        if (segment.bytes > 0)
+                          Expanded(
+                            flex: segment.bytes,
+                            child: ColoredBox(
+                              key: Key(
+                                'overview-storage-segment-${segment.name}-${library.libraryId}',
+                              ),
+                              color: segment.color,
+                            ),
                           ),
-                          color: segment.color,
-                        ),
-                      ),
-                ],
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static List<({String name, Color color, int bytes})> _segments(
-    BuildContext context,
-    StorageUsageBreakdown breakdown,
-  ) {
-    return <({String name, Color color, int bytes})>[
-      (
-        name: 'sakura',
-        color: Theme.of(context).colorScheme.primary,
-        bytes: breakdown.sakuraBytes,
-      ),
-      (
-        name: 'other',
-        color: context.appTextPalette.muted,
-        bytes: breakdown.otherBytes,
-      ),
-      (
-        name: 'free',
-        color: context.appColors.borderSubtle,
-        bytes: breakdown.freeBytes,
-      ),
-    ];
-  }
-}
-
-class _StorageUsageLegend extends StatelessWidget {
-  const _StorageUsageLegend({required this.breakdown});
-
-  final StorageUsageBreakdown breakdown;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: context.appSpacing.md,
-      runSpacing: context.appSpacing.xs,
-      children: <Widget>[
-        _StorageLegendItem(
-          label: 'Sakura',
-          bytes: breakdown.sakuraBytes,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        _StorageLegendItem(
-          label: l10n.overviewOther,
-          bytes: breakdown.otherBytes,
-          color: context.appTextPalette.muted,
-        ),
-        _StorageLegendItem(
-          label: l10n.overviewFree,
-          bytes: breakdown.freeBytes,
-          color: context.appColors.borderSubtle,
-        ),
-      ],
-    );
-  }
-}
-
-class _StorageLegendItem extends StatelessWidget {
-  const _StorageLegendItem({
-    required this.label,
-    required this.bytes,
-    required this.color,
-  });
-
-  final String label;
-  final int bytes;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: context.appRadius.xsBorder,
+                    ],
+                  ),
+              ],
+            ),
           ),
         ),
-        SizedBox(width: context.appSpacing.xs),
-        Text('$label ${formatFileSize(bytes)}', style: context.appText.micro),
+        if (segments != null) ...<Widget>[
+          SizedBox(height: spacing.sm),
+          Wrap(
+            spacing: spacing.md,
+            runSpacing: spacing.xs,
+            children: <Widget>[
+              for (final segment in segments)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: segment.color,
+                        borderRadius: context.appRadius.xsBorder,
+                      ),
+                    ),
+                    SizedBox(width: spacing.xs),
+                    Text(
+                      '${segment.label} ${formatFileSize(segment.bytes)}',
+                      style: context.appText.micro,
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
