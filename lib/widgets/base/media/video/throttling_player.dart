@@ -83,6 +83,33 @@ class ThrottlingPlayer extends Player {
     return Uri.tryParse(playlist.medias[index].uri)?.queryParameters['k'];
   }
 
+  /// 解析当前媒体对应的外挂分轨音频地址。
+  ///
+  /// 走本地 Range 代理时复用当前已打开的 loopback 会话并附带音频角色参数，
+  /// 避免外挂音轨绕过代理或与主视频流互相取消请求；未走代理时直接返回原地址。
+  String resolveSplitAudioTrackUri(String fallbackOriginalUrl) {
+    final playlist = state.playlist;
+    final index = playlist.index;
+    if (index >= 0 && index < playlist.medias.length) {
+      final activeMedia = playlist.medias[index];
+      final uri = Uri.tryParse(activeMedia.uri);
+      if (uri != null && _isLocalRangeProxy(activeMedia.uri)) {
+        return playbackProxyUriWithRole(
+          uri,
+          role: playbackProxyAudioRole,
+        ).toString();
+      }
+      final originalUri = originalMediaUriFromExtras(activeMedia.extras);
+      if (originalUri != null && originalUri.isNotEmpty) {
+        return originalUri;
+      }
+      if (activeMedia.uri.isNotEmpty) {
+        return activeMedia.uri;
+      }
+    }
+    return fallbackOriginalUrl;
+  }
+
   void _bindInterleaveSignals(PlaybackRangeProxy proxy) {
     if (_interleaveSubscriptions.containsKey(proxy)) {
       return;

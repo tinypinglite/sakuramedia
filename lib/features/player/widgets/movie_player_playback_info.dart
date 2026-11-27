@@ -23,6 +23,8 @@ const Set<String> _kHttpFileFormats = <String>{
   'ogg',
 };
 
+enum MoviePlayerInterleaveMode { normal, splitAudio, audioDisabled }
+
 @immutable
 class MoviePlayerMediaInfo {
   const MoviePlayerMediaInfo({
@@ -127,7 +129,7 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
   double? downloadRateBytesPerSecond,
   String? interleaveStatusLabel,
   String? interleaveDetailLabel,
-  bool audioDisabled = false,
+  MoviePlayerInterleaveMode interleaveMode = MoviePlayerInterleaveMode.normal,
 }) {
   final rawUrl = _trimmedNonEmpty(originalUrl);
   final parsedUri = rawUrl == null ? null : Uri.tryParse(rawUrl);
@@ -137,6 +139,10 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
     renderDropPerSecond: renderDropFramePerSecond,
     decoderDropPerSecond: decoderDropFramePerSecond,
   );
+  final effectiveInterleaveStatusLabel =
+      interleaveMode == MoviePlayerInterleaveMode.splitAudio
+      ? l10n.widgetMoviePlayerInterleaveSplitActiveTag
+      : interleaveStatusLabel;
 
   return (
     decodingModeLabel: _buildDecodingModeLabel(
@@ -177,7 +183,7 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
       l10n: l10n,
     ),
     videoPixelFormatLabel: _buildPixelFormatLabel(videoParams),
-    audioCodecLabel: audioDisabled
+    audioCodecLabel: interleaveMode == MoviePlayerInterleaveMode.audioDisabled
         ? l10n.widgetMoviePlayerInterleaveAudioDisabledTag
         : _trimmedNonEmpty(track.audio.codec) ?? '--',
     audioChannelsLabel: _buildAudioChannelsLabel(
@@ -205,7 +211,7 @@ MoviePlayerPlaybackInfoSnapshot buildMoviePlayerPlaybackInfoSnapshot({
     playbackSourceDownloadRateLabel: _formatDownloadRateLabel(
       downloadRateBytesPerSecond,
     ),
-    interleaveStatusLabel: interleaveStatusLabel,
+    interleaveStatusLabel: effectiveInterleaveStatusLabel,
     interleaveDetailLabel: interleaveDetailLabel,
   );
 }

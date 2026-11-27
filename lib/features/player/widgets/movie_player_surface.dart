@@ -126,6 +126,7 @@ Future<void> openMoviePlayerSurface({
   required bool Function() shouldContinue,
   required VoidCallback markReady,
   Future<void> Function()? waitUntilSeekReady,
+  Future<void> Function()? onBeforeStartupSeek,
 }) async {
   final startupPosition =
       initialPosition != null && initialPosition > Duration.zero
@@ -143,6 +144,10 @@ Future<void> openMoviePlayerSurface({
   if (!shouldContinue()) return;
   if (waitUntilSeekReady != null) {
     await waitUntilSeekReady();
+    if (!shouldContinue()) return;
+  }
+  if (onBeforeStartupSeek != null) {
+    await onBeforeStartupSeek();
     if (!shouldContinue()) return;
   }
   if (startupPosition != null) {
@@ -226,7 +231,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
   bool _systemControlsReady = false;
   PlaybackInterleaveSignal? _interleaveSignal;
   bool _interleaveBannerDismissed = false;
-  bool _audioDisabled = false;
+  MoviePlayerInterleaveMode _interleaveMode = MoviePlayerInterleaveMode.normal;
+  bool _splitAudioFailed = false;
   Tracks _tracks = const Tracks();
   int _openRequestId = 0;
   bool _hasPlaybackError = false;
@@ -316,7 +322,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _statsSampler.updateInterleaveSignal(null);
       _interleaveSignal = null;
       _interleaveBannerDismissed = false;
-      _audioDisabled = false;
+      _interleaveMode = MoviePlayerInterleaveMode.normal;
+      _splitAudioFailed = false;
       _tracks = const Tracks();
       _playbackRate.resetMobileDisplayForNewMedia(_player.state.rate);
       _setDrawers(activeDrawer: null, infoSideOpen: false);
@@ -413,13 +420,14 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       setState(() {
         _interleaveSignal = preservedSignal;
         _tracks = const Tracks();
+        _splitAudioFailed = false;
         if (!preserveInterleaveSignal) {
           _interleaveBannerDismissed = false;
         }
       });
     }
     _statsSampler.reset();
-    _statsSampler.updateAudioDisabled(_audioDisabled);
+    _statsSampler.updateInterleaveMode(_interleaveMode);
     if (preservedSignal != null) {
       _statsSampler.updateInterleaveSignal(preservedSignal);
     }
@@ -457,6 +465,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           isPlaying: () => _player.state.playing,
           isBuffering: () => _player.state.buffering,
         ),
+        onBeforeStartupSeek: () =>
+            _attachSplitAudioTrackIfNeeded(requestId: requestId),
         markReady: _markSurfaceReady,
       );
     } catch (error) {
@@ -505,10 +515,34 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       // mpv 会跨文件保留 aid=no，且 media_kit 的 stop() 不会复位原生 aid；
       // 因此每次 open() 前必须显式声明目标音轨。
       await _player.setAudioTrack(
-        _audioDisabled ? AudioTrack.no() : AudioTrack.auto(),
+        _interleaveMode == MoviePlayerInterleaveMode.normal
+            ? AudioTrack.auto()
+            : AudioTrack.no(),
       );
     } catch (_) {
       // 测试假播放器或特殊平台不支持切换音轨时，不阻断播放流程。
+    }
+  }
+
+  Future<void> _attachSplitAudioTrackIfNeeded({required int requestId}) async {
+    if (_interleaveMode != MoviePlayerInterleaveMode.splitAudio ||
+        !mounted ||
+        requestId != _openRequestId) {
+      return;
+    }
+    try {
+      final audioUrl = _player.resolveSplitAudioTrackUri(widget.resolvedUrl);
+      await _player.setAudioTrack(
+        AudioTrack.uri(audioUrl, title: 'external', language: 'auto'),
+      );
+    } catch (_) {
+      // 外挂音轨加载失败时保留视频画面，并提示用户手动降级为无音频播放。
+      if (mounted && requestId == _openRequestId) {
+        setState(() {
+          _splitAudioFailed = true;
+          _interleaveBannerDismissed = false;
+        });
+      }
     }
   }
 
@@ -548,7 +582,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     if (_isInfoSideOpen || _activeDrawer != null) {
       return false;
     }
-    return _audioDisabled || _interleaveSignal != null;
+    return _interleaveMode != MoviePlayerInterleaveMode.normal ||
+        _interleaveSignal != null;
   }
 
   void _handleSurfaceSeekRequested(Duration position) {
@@ -585,7 +620,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     if (alreadyHadSignal) return;
     setState(() {
       _interleaveSignal = signal;
-      if (!_audioDisabled) {
+      if (_interleaveMode == MoviePlayerInterleaveMode.normal) {
         _interleaveBannerDismissed = false;
       }
     });
@@ -618,8 +653,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     }
   }
 
-  Future<void> _reloadWithAudioDisabled(bool disableAudio) async {
-    if (_audioDisabled == disableAudio && !_hasPlaybackError) {
+  Future<void> _reloadWithInterleaveMode(MoviePlayerInterleaveMode mode) async {
+    if (_interleaveMode == mode && !_hasPlaybackError && !_splitAudioFailed) {
       return;
     }
     final currentPosition = _player.state.position;
@@ -632,7 +667,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     _retryInFlight = false;
     _quickRetryAttempted = false;
     setState(() {
-      _audioDisabled = disableAudio;
+      _interleaveMode = mode;
+      _splitAudioFailed = false;
       _hasPlaybackError = false;
       _interleaveBannerDismissed = false;
     });
@@ -909,15 +945,25 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
             MoviePlayerPlaybackErrorOverlay(
               onRetry: _retryPlayback,
               interleaveAbnormal: _interleaveSignal != null,
-              audioDisabled: _audioDisabled,
-              onRetryWithoutAudio:
+              interleaveMode: _interleaveMode,
+              onRetrySplitAudio:
                   _interleaveSignal != null &&
-                      !_audioDisabled &&
+                      _interleaveMode == MoviePlayerInterleaveMode.normal &&
                       !_hasConfirmedNoAudioTrack
-                  ? () => _reloadWithAudioDisabled(true)
+                  ? () => _reloadWithInterleaveMode(
+                      MoviePlayerInterleaveMode.splitAudio,
+                    )
                   : null,
-              onRetryWithAudio: _audioDisabled
-                  ? () => _reloadWithAudioDisabled(false)
+              onRetryWithoutAudio:
+                  _interleaveMode == MoviePlayerInterleaveMode.splitAudio
+                  ? () => _reloadWithInterleaveMode(
+                      MoviePlayerInterleaveMode.audioDisabled,
+                    )
+                  : null,
+              onRetryNormal: _interleaveMode != MoviePlayerInterleaveMode.normal
+                  ? () => _reloadWithInterleaveMode(
+                      MoviePlayerInterleaveMode.normal,
+                    )
                   : null,
             ),
           if ((!isReady || _hasPlaybackError) && widget.onBackPressed != null)
@@ -935,14 +981,28 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
                 top: false,
                 bottom: false,
                 child: MoviePlayerInterleaveBanner(
-                  audioDisabled: _audioDisabled,
+                  interleaveMode: _interleaveMode,
+                  splitAudioFailed: _splitAudioFailed,
                   compact: widget.compactControls,
-                  onTryWithoutAudio:
-                      !_audioDisabled && !_hasConfirmedNoAudioTrack
-                      ? () => _reloadWithAudioDisabled(true)
+                  onTrySplitAudio:
+                      _interleaveMode == MoviePlayerInterleaveMode.normal &&
+                          !_hasConfirmedNoAudioTrack
+                      ? () => _reloadWithInterleaveMode(
+                          MoviePlayerInterleaveMode.splitAudio,
+                        )
                       : null,
-                  onRestoreAudio: _audioDisabled
-                      ? () => _reloadWithAudioDisabled(false)
+                  onTryWithoutAudio:
+                      _interleaveMode == MoviePlayerInterleaveMode.splitAudio &&
+                          _splitAudioFailed
+                      ? () => _reloadWithInterleaveMode(
+                          MoviePlayerInterleaveMode.audioDisabled,
+                        )
+                      : null,
+                  onRestoreNormal:
+                      _interleaveMode != MoviePlayerInterleaveMode.normal
+                      ? () => _reloadWithInterleaveMode(
+                          MoviePlayerInterleaveMode.normal,
+                        )
                       : null,
                   onDismiss: () {
                     if (!_interleaveBannerDismissed) {
@@ -983,18 +1043,27 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
 class MoviePlayerInterleaveBanner extends StatelessWidget {
   const MoviePlayerInterleaveBanner({
     super.key,
-    required this.audioDisabled,
+    required this.interleaveMode,
     required this.onDismiss,
+    this.splitAudioFailed = false,
     this.compact = false,
+    this.onTrySplitAudio,
     this.onTryWithoutAudio,
-    this.onRestoreAudio,
+    this.onRestoreNormal,
   });
 
-  final bool audioDisabled;
+  final MoviePlayerInterleaveMode interleaveMode;
+  final bool splitAudioFailed;
   final bool compact;
   final VoidCallback onDismiss;
+  final VoidCallback? onTrySplitAudio;
   final VoidCallback? onTryWithoutAudio;
-  final VoidCallback? onRestoreAudio;
+  final VoidCallback? onRestoreNormal;
+
+  bool get _isNeutralStatus =>
+      interleaveMode == MoviePlayerInterleaveMode.audioDisabled ||
+      (interleaveMode == MoviePlayerInterleaveMode.splitAudio &&
+          !splitAudioFailed);
 
   @override
   Widget build(BuildContext context) {
@@ -1002,18 +1071,30 @@ class MoviePlayerInterleaveBanner extends StatelessWidget {
     final colors = context.appColors;
     final spacing = context.appSpacing;
     final colorScheme = Theme.of(context).colorScheme;
-    final foregroundColor = audioDisabled
+    final isNeutral = _isNeutralStatus;
+    final foregroundColor = isNeutral
         ? context.appTextPalette.onMedia
         : colorScheme.onErrorContainer;
-    final backgroundColor = audioDisabled
+    final backgroundColor = isNeutral
         ? colors.mediaOverlayStrong
         : colorScheme.errorContainer;
-    final message = audioDisabled
-        ? l10n.widgetMoviePlayerInterleaveAudioDisabledBanner
-        : l10n.widgetMoviePlayerInterleaveWarning;
-    final icon = audioDisabled
-        ? Icons.volume_off_rounded
-        : Icons.warning_amber_rounded;
+    final message = switch (interleaveMode) {
+      MoviePlayerInterleaveMode.normal => l10n.widgetMoviePlayerInterleaveWarning,
+      MoviePlayerInterleaveMode.splitAudio =>
+        splitAudioFailed
+            ? l10n.widgetMoviePlayerInterleaveSplitFailedBanner
+            : l10n.widgetMoviePlayerInterleaveSplitActiveBanner,
+      MoviePlayerInterleaveMode.audioDisabled =>
+        l10n.widgetMoviePlayerInterleaveAudioDisabledBanner,
+    };
+    final icon = switch (interleaveMode) {
+      MoviePlayerInterleaveMode.normal => Icons.warning_amber_rounded,
+      MoviePlayerInterleaveMode.splitAudio =>
+        splitAudioFailed
+            ? Icons.warning_amber_rounded
+            : Icons.graphic_eq_rounded,
+      MoviePlayerInterleaveMode.audioDisabled => Icons.volume_off_rounded,
+    };
     final actionButton = _buildActionButton(l10n);
     final closeButton = IconButton(
       key: const Key('movie-player-interleave-dismiss'),
@@ -1044,7 +1125,7 @@ class MoviePlayerInterleaveBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: context.appRadius.mdBorder,
-        border: audioDisabled
+        border: isNeutral
             ? Border.all(color: colors.mediaOverlayBorder)
             : null,
       ),
@@ -1091,25 +1172,48 @@ class MoviePlayerInterleaveBanner extends StatelessWidget {
   }
 
   Widget? _buildActionButton(AppLocalizations l10n) {
-    if (audioDisabled && onRestoreAudio != null) {
-      return AppButton(
-        key: const Key('movie-player-interleave-restore-audio'),
-        label: l10n.widgetMoviePlayerInterleaveRestoreAudio,
-        size: AppButtonSize.xSmall,
-        variant: AppButtonVariant.tonal,
-        onPressed: onRestoreAudio,
-      );
-    }
-    if (!audioDisabled && onTryWithoutAudio != null) {
-      return AppButton(
-        key: const Key('movie-player-interleave-try-no-audio'),
-        label: l10n.widgetMoviePlayerInterleaveTryNoAudio,
-        size: AppButtonSize.xSmall,
-        variant: AppButtonVariant.tonal,
-        onPressed: onTryWithoutAudio,
-      );
-    }
-    return null;
+    return switch (interleaveMode) {
+      MoviePlayerInterleaveMode.normal =>
+        onTrySplitAudio == null
+            ? null
+            : AppButton(
+                key: const Key('movie-player-interleave-try-split'),
+                label: l10n.widgetMoviePlayerInterleaveTrySplit,
+                size: AppButtonSize.xSmall,
+                variant: AppButtonVariant.tonal,
+                onPressed: onTrySplitAudio,
+              ),
+      MoviePlayerInterleaveMode.splitAudio when splitAudioFailed =>
+        onTryWithoutAudio == null
+            ? null
+            : AppButton(
+                key: const Key('movie-player-interleave-try-no-audio'),
+                label: l10n.widgetMoviePlayerInterleaveTryNoAudio,
+                size: AppButtonSize.xSmall,
+                variant: AppButtonVariant.tonal,
+                onPressed: onTryWithoutAudio,
+              ),
+      MoviePlayerInterleaveMode.splitAudio =>
+        onRestoreNormal == null
+            ? null
+            : AppButton(
+                key: const Key('movie-player-interleave-restore-normal'),
+                label: l10n.widgetMoviePlayerInterleaveRestoreNormal,
+                size: AppButtonSize.xSmall,
+                variant: AppButtonVariant.tonal,
+                onPressed: onRestoreNormal,
+              ),
+      MoviePlayerInterleaveMode.audioDisabled =>
+        onRestoreNormal == null
+            ? null
+            : AppButton(
+                key: const Key('movie-player-interleave-restore-audio'),
+                label: l10n.widgetMoviePlayerInterleaveRestoreAudio,
+                size: AppButtonSize.xSmall,
+                variant: AppButtonVariant.tonal,
+                onPressed: onRestoreNormal,
+              ),
+    };
   }
 }
 
@@ -1118,40 +1222,67 @@ class MoviePlayerPlaybackErrorOverlay extends StatelessWidget {
     super.key,
     required this.onRetry,
     this.interleaveAbnormal = false,
-    this.audioDisabled = false,
+    this.interleaveMode = MoviePlayerInterleaveMode.normal,
+    this.onRetrySplitAudio,
     this.onRetryWithoutAudio,
-    this.onRetryWithAudio,
+    this.onRetryNormal,
   });
 
   final VoidCallback onRetry;
   final bool interleaveAbnormal;
-  final bool audioDisabled;
+  final MoviePlayerInterleaveMode interleaveMode;
+  final VoidCallback? onRetrySplitAudio;
   final VoidCallback? onRetryWithoutAudio;
-  final VoidCallback? onRetryWithAudio;
+  final VoidCallback? onRetryNormal;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final secondaryButton = audioDisabled && onRetryWithAudio != null
-        ? AppButton(
-            key: const Key('movie-player-playback-error-restore-audio'),
-            variant: AppButtonVariant.tonal,
-            label: l10n.widgetMoviePlayerInterleaveRestoreAudio,
-            onPressed: onRetryWithAudio,
-          )
-        : !audioDisabled && interleaveAbnormal && onRetryWithoutAudio != null
-        ? AppButton(
-            key: const Key('movie-player-playback-error-try-no-audio'),
-            variant: AppButtonVariant.tonal,
-            label: l10n.widgetMoviePlayerInterleaveTryNoAudio,
-            onPressed: onRetryWithoutAudio,
-          )
-        : null;
-    final message = audioDisabled
-        ? l10n.widgetMoviePlayerInterleaveAudioDisabledErrorHint
-        : interleaveAbnormal
-        ? l10n.widgetMoviePlayerInterleaveErrorHint
-        : l10n.widgetMoviePlayerPlaybackUnavailable;
+    final extraButtons = <Widget>[
+      if (interleaveMode == MoviePlayerInterleaveMode.normal &&
+          interleaveAbnormal &&
+          onRetrySplitAudio != null)
+        AppButton(
+          key: const Key('movie-player-playback-error-try-split'),
+          variant: AppButtonVariant.tonal,
+          label: l10n.widgetMoviePlayerInterleaveTrySplit,
+          onPressed: onRetrySplitAudio,
+        ),
+      if (interleaveMode == MoviePlayerInterleaveMode.splitAudio &&
+          onRetryWithoutAudio != null)
+        AppButton(
+          key: const Key('movie-player-playback-error-try-no-audio'),
+          variant: AppButtonVariant.tonal,
+          label: l10n.widgetMoviePlayerInterleaveTryNoAudio,
+          onPressed: onRetryWithoutAudio,
+        ),
+      if (interleaveMode == MoviePlayerInterleaveMode.splitAudio &&
+          onRetryNormal != null)
+        AppButton(
+          key: const Key('movie-player-playback-error-restore-normal'),
+          variant: AppButtonVariant.tonal,
+          label: l10n.widgetMoviePlayerInterleaveRestoreNormal,
+          onPressed: onRetryNormal,
+        ),
+      if (interleaveMode == MoviePlayerInterleaveMode.audioDisabled &&
+          onRetryNormal != null)
+        AppButton(
+          key: const Key('movie-player-playback-error-restore-audio'),
+          variant: AppButtonVariant.tonal,
+          label: l10n.widgetMoviePlayerInterleaveRestoreAudio,
+          onPressed: onRetryNormal,
+        ),
+    ];
+    final message = switch (interleaveMode) {
+      MoviePlayerInterleaveMode.audioDisabled =>
+        l10n.widgetMoviePlayerInterleaveAudioDisabledErrorHint,
+      MoviePlayerInterleaveMode.splitAudio =>
+        l10n.widgetMoviePlayerInterleaveSplitFailedErrorHint,
+      MoviePlayerInterleaveMode.normal =>
+        interleaveAbnormal
+            ? l10n.widgetMoviePlayerInterleaveErrorHint
+            : l10n.widgetMoviePlayerPlaybackUnavailable,
+    };
 
     return ColoredBox(
       key: const Key('movie-player-playback-error-overlay'),
@@ -1197,7 +1328,7 @@ class MoviePlayerPlaybackErrorOverlay extends StatelessWidget {
                     label: l10n.commonRetry,
                     onPressed: onRetry,
                   ),
-                  ?secondaryButton,
+                  ...extraButtons,
                 ],
               ),
             ],

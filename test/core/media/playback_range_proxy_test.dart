@@ -548,6 +548,104 @@ void main() {
 
     expect(identical(first, second), isFalse);
   });
+
+  test('split video and audio roles share gate without cancelling each other', () async {
+    final origin = await _RangeOrigin.start(
+      responseDelay: const Duration(milliseconds: 60),
+    );
+    final proxy = await LoopbackRangePlaybackProxy.create(
+      policy: cloud115PlaybackProxyPolicy.copyWith(
+        maxConcurrentUpstreamRequests: 2,
+        upstreamWindowBytes: 64 * 1024,
+        audioUpstreamWindowBytes: 32 * 1024,
+        cooldown: Duration.zero,
+      ),
+    );
+    addTearDown(() async {
+      await proxy.dispose();
+      await origin.stop();
+    });
+
+    final localUrl = await proxy.localUrlFor(
+      origin.startUrl,
+      headers: const <String, String>{'User-Agent': _cloud115UserAgent},
+      cacheKey: 'split-roles',
+    );
+    final videoUrl = playbackProxyUriWithRole(
+      localUrl,
+      role: playbackProxyVideoRole,
+    );
+    final audioUrl = playbackProxyUriWithRole(
+      localUrl,
+      role: playbackProxyAudioRole,
+    );
+
+    final responses = await Future.wait([
+      _get(videoUrl, range: 'bytes=0-65535'),
+      _get(audioUrl, range: 'bytes=131072-196607'),
+    ]);
+
+    expect(
+      responses.map((response) => response.statusCode),
+      everyElement(HttpStatus.partialContent),
+    );
+    expect(responses[0].body, origin.bytes.sublist(0, 64 * 1024));
+    expect(responses[1].body, origin.bytes.sublist(128 * 1024, 192 * 1024));
+    expect(origin.maxActiveVideoRequests, 2);
+    expect(
+      origin.requestedRanges,
+      contains('bytes=131072-${131072 + 32 * 1024 - 1}'),
+    );
+  });
+
+  test('audio role reuses captured moov tail bytes without upstream hit and skips interleave signal', () async {
+    final file = buildMp4TestFile(abnormal: true, fastStart: false);
+    final origin = await _RangeOrigin.start(bodyBytes: file.bytes);
+    final proxy = await LoopbackRangePlaybackProxy.create(
+      policy: cloud115PlaybackProxyPolicy.copyWith(
+        upstreamWindowBytes: 64 * 1024,
+        cooldown: Duration.zero,
+      ),
+    );
+    addTearDown(() async {
+      await proxy.dispose();
+      await origin.stop();
+    });
+    final signals = <PlaybackInterleaveSignal>[];
+    final subscription = proxy.interleaveSignals.listen(signals.add);
+    addTearDown(subscription.cancel);
+
+    final localUrl = await proxy.localUrlFor(
+      origin.startUrl,
+      headers: const <String, String>{'User-Agent': _cloud115UserAgent},
+      cacheKey: 'split-moov-reuse',
+    );
+    final videoUrl = playbackProxyUriWithRole(
+      localUrl,
+      role: playbackProxyVideoRole,
+    );
+    final audioUrl = playbackProxyUriWithRole(
+      localUrl,
+      role: playbackProxyAudioRole,
+    );
+
+    final videoMoovResponse = await _get(
+      videoUrl,
+      range: 'bytes=${file.moovStart}-${file.bytes.length - 1}',
+    );
+    expect(videoMoovResponse.statusCode, HttpStatus.partialContent);
+    await _waitUntil(() => signals.isNotEmpty);
+    final requestsAfterVideo = origin.videoRequestCount;
+
+    final audioMoovResponse = await _get(
+      audioUrl,
+      range: 'bytes=${file.moovStart}-${file.bytes.length - 1}',
+    );
+    expect(audioMoovResponse.statusCode, HttpStatus.partialContent);
+    expect(audioMoovResponse.body, videoMoovResponse.body);
+    expect(origin.videoRequestCount, requestsAfterVideo);
+    expect(signals, hasLength(1));
+  });
 }
 
 class _RangeResponse {
