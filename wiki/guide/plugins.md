@@ -16,7 +16,7 @@ Only plugins whose source repository is public and that provide a Release packag
 
 1. Open "System Settings → Plugins" and switch to the "Plugin Market" tab.
 2. Find the plugin you need and click "Install"; when an installed plugin has a newer version, the button changes to "Update".
-3. After installing, restart the SakuraMedia container so that the API and APS reload the plugins and their dependencies.
+3. After installing, restart the SakuraMedia container to reload the plugins and their dependencies.
 
 The market index comes from the officially maintained [sakuramedia-plugin-market](https://github.com/tinypinglite/sakuramedia-plugin-market) repository, which lists both official and community plugins. Community plugins carry a "Community" badge; make sure the source is trustworthy before installing.
 
@@ -26,7 +26,7 @@ If you do not use the plugin market, you can also download the package manually:
 
 1. Download the zip package from the plugin's "Download latest" page.
 2. Go to "System Settings → Plugins", click "Install Plugin" on the "Installed" tab, upload the zip and confirm that the plugin is enabled.
-3. After installing all the plugins you need, restart the SakuraMedia container so that the API and APS reload the plugins and their dependencies.
+3. After installing all the plugins you need, restart the SakuraMedia container to reload the plugins and their dependencies.
 4. After installing a provider plugin, first create a media library in "System Settings → Media Library"; when you need downloads, create a download client bound to that media library.
 5. Background tasks from ranking, collection detection, subtitle and actor metadata plugins can be viewed or triggered manually in the Task Center.
 

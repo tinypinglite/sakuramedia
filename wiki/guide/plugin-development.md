@@ -118,7 +118,7 @@ def register(context: PluginContext) -> PluginRegistration:
 
 ## Registration and host capabilities
 
-The host imports plugins and calls `register(context)` when the API and job services start. The registration phase should only build declarations and validate local configuration: don't access the network, validate cookies, create external directories, or start background threads.
+The host imports plugins and calls `register(context)` when the backend service starts. The registration phase should only build declarations and validate local configuration: don't access the network, validate cookies, create external directories, or start background threads.
 
 `PluginContext` mainly provides the following stable capabilities:
 
@@ -144,7 +144,7 @@ Import movie, actor, query result, subscription, notification, collection, downl
 
 ### Plugin settings model
 
-When `settings_model` is declared, the host's plugin settings endpoint returns the current `settings`, `schema`, and `defaults`. When saving configuration, the host validates against the model and writes back using model aliases; validation failures return field-level errors. When a configuration update requires restarting the API and job services, the endpoint returns `pending_restart`. When no model is declared, the old free-form JSON configuration behavior is kept.
+When `settings_model` is declared, the host's plugin settings endpoint returns the current `settings`, `schema`, and `defaults`. When saving configuration, the host validates against the model and writes back using model aliases; validation failures return field-level errors. When a configuration update requires restarting the backend service, the endpoint returns `pending_restart`. When no model is declared, the old free-form JSON configuration behavior is kept.
 
 ## Movie and actor data
 
@@ -513,7 +513,7 @@ docker run --rm \
 
 The mounted directory name must equal `plugin_id`, and the directory must be writable because `plugins check` creates `data/` inside it. Replace the image tag with the host version you actually run.
 
-When publishing a zip, `manifest.json` and `__init__.py` must be at the zip root, without an extra directory level. After installation, plugins without dependencies only need the API and job services restarted; plugins that declare `dependencies` must restart the full container.
+When publishing a zip, `manifest.json` and `__init__.py` must be at the zip root, without an extra directory level. After installation, plugins without dependencies only need the backend service restarted; plugins that declare `dependencies` must restart the full container.
 
 The runtime loader logs and isolates individual plugin load errors; however, dependency installation or pre-install validation before the container starts can still block startup, so check the container startup logs as well. Go to "System Settings → Plugins" or run `plugins list` to see `load_error`; common causes are the directory name not matching `plugin_id`, the plugin `version` in the manifest not matching `register()`, an incompatible Host API declaration, or conflicting job and extension point identifiers. `plugins check` only validates import, registration, and contracts; it does not mean network behavior, image delivery, or job execution have passed acceptance.
 

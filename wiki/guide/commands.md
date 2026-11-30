@@ -76,7 +76,7 @@ docker exec --user app -w /app sakuramedia python /app/cli.py plugins remove plu
 docker exec --user app -w /app sakuramedia python /app/cli.py plugins check /path/to/plugin
 ```
 
-After changing plugins, restart the `api` and `aps` services as instructed by the command output.
+After changing plugins, restart the backend container or service as instructed by the command output.
 
 ## Other maintenance commands
 

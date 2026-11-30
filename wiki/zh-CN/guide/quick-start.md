@@ -259,7 +259,7 @@ www.javbus.com
 
 ```yaml
   qdrant:
-    image: qdrant/qdrant:v1.12.4
+    image: qdrant/qdrant:v1.20.2
     container_name: qdrant
     restart: unless-stopped
     environment:

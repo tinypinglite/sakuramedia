@@ -118,7 +118,7 @@ def register(context: PluginContext) -> PluginRegistration:
 
 ## 注册与宿主能力
 
-宿主在 API 和任务服务启动时 import 插件并调用 `register(context)`。注册阶段只应构造声明和校验本地配置：不要联网、校验 Cookie、创建外部目录或启动后台线程。
+宿主在后端服务启动时 import 插件并调用 `register(context)`。注册阶段只应构造声明和校验本地配置：不要联网、校验 Cookie、创建外部目录或启动后台线程。
 
 `PluginContext` 主要提供以下稳定能力：
 
@@ -144,7 +144,7 @@ def register(context: PluginContext) -> PluginRegistration:
 
 ### 插件配置模型
 
-声明 `settings_model` 后，宿主的插件设置接口会返回当前 `settings`、`schema` 和 `defaults`。保存配置时，宿主使用该模型校验并按模型别名写回配置；校验失败返回字段级错误。配置更新后需要重启 API 和任务服务时，接口会返回 `pending_restart`。模型未声明时保持旧的自由 JSON 配置行为。
+声明 `settings_model` 后，宿主的插件设置接口会返回当前 `settings`、`schema` 和 `defaults`。保存配置时，宿主使用该模型校验并按模型别名写回配置；校验失败返回字段级错误。配置更新后需要重启后端服务时，接口会返回 `pending_restart`。模型未声明时保持旧的自由 JSON 配置行为。
 
 ## 影片与演员资料
 
@@ -513,7 +513,7 @@ docker run --rm \
 
 挂载目录名必须等于 `plugin_id`，目录要可写（`plugins check` 会在其中创建 `data/`）。镜像 tag 换成你实际使用的宿主版本即可。
 
-发布 zip 时，`manifest.json` 和 `__init__.py` 必须位于 zip 根目录，不能额外包一层目录。安装后，无依赖插件重启 API 和任务服务即可；声明了 `dependencies` 的插件必须完整重启容器。
+发布 zip 时，`manifest.json` 和 `__init__.py` 必须位于 zip 根目录，不能额外包一层目录。安装后，无依赖插件重启后端服务即可；声明了 `dependencies` 的插件必须完整重启容器。
 
 运行时加载器会记录并隔离单个插件的加载错误；但容器启动前的依赖同步或预装校验仍可能阻止启动，应同时检查容器启动日志。进入「系统设置 → 插件」或执行 `plugins list` 查看 `load_error`；常见原因是目录名与 `plugin_id` 不一致、manifest 与 `register()` 的插件 `version` 不一致、Host API 声明不兼容，或任务和扩展点标识冲突。`plugins check` 只验证导入、注册及契约，不代表联网行为、图片交付或任务执行已经通过验收。
 

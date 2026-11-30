@@ -103,7 +103,7 @@ Requests to external sites uniformly use the container environment variables `HT
 
 ### Metadata plugins
 
-The official image bundles and enables two metadata sources, JavBus and AVMOO; install DMM / FANZA, FC2, FC2CMADB and others from the plugin market when needed. Movie search, import by movie number, and manual matching use only enabled metadata plugins, in the order configured under Settings → Metadata Sources; restart the API and APS after saving the order. This release requires every plugin to declare Host API 18, and older plugins must be released again before they can load. Actor search uses the backend's bundled GFriends index and needs no account configuration. See the [FAQ](/faq#metadata-plugin-networking-and-proxy) for the domains metadata plugins need and proxy configuration.
+The official image bundles and enables two metadata sources, JavBus and AVMOO; install DMM / FANZA, FC2, FC2CMADB and others from the plugin market when needed. Movie search, import by movie number, and manual matching use only enabled metadata plugins, in the order configured under Settings → Metadata Sources; restart the backend after saving the order. This release requires every plugin to declare Host API 18, and older plugins must be released again before they can load. Actor search uses the backend's bundled GFriends index and needs no account configuration. See the [FAQ](/faq#metadata-plugin-networking-and-proxy) for the domains metadata plugins need and proxy configuration.
 
 ## `[plugins]`
 
@@ -128,7 +128,7 @@ settings = {}
 
 The entry point for installing, enabling and configuring plugins is "System Settings → Plugins"; you can also use the `plugins` commands in [Common Commands](/guide/commands).
 
-Interaction stats and review sources are configured under "System Settings → Metadata Sources"; restart the API and APS after saving. Only one plugin can provide interaction stats at a time.
+Interaction stats and review sources are configured under "System Settings → Metadata Sources"; restart the backend after saving. Only one plugin can provide interaction stats at a time.
 
 ## `[scheduler]`
 
@@ -220,7 +220,7 @@ search_scan_batch_size = 100
 index_upsert_batch_size = 100
 ```
 
-`enabled` controls image/text frame search, image vector indexing and visual recommendations, and it requires `[qdrant].enabled` to be on as well. On desktop you can edit both switches, the connection address and the API key in "System Settings → Advanced Settings → Image Search / Similarity"; restart the backend container (API and APS) after saving for the change to take effect.
+`enabled` controls image/text frame search, image vector indexing and visual recommendations, and it requires `[qdrant].enabled` to be on as well. On desktop you can edit both switches, the connection address and the API key in "System Settings → Advanced Settings → Image Search / Similarity"; restart the backend container after saving for the change to take effect.
 
 Both switches are off by default on new deployments; when upgrading an older deployment, only missing switches are filled in as enabled, so values you have already saved are never overwritten. Mobile does not provide a settings form, but adjusts its entry points based on server capabilities.
 

@@ -259,7 +259,7 @@ Append these two services to the basic compose file above. A basic deployment do
 
 ```yaml
   qdrant:
-    image: qdrant/qdrant:v1.12.4
+    image: qdrant/qdrant:v1.20.2
     container_name: qdrant
     restart: unless-stopped
     environment:

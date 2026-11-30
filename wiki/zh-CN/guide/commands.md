@@ -76,7 +76,7 @@ docker exec --user app -w /app sakuramedia python /app/cli.py plugins remove plu
 docker exec --user app -w /app sakuramedia python /app/cli.py plugins check /path/to/plugin
 ```
 
-插件变更后按命令输出重启 `api` 与 `aps` 服务。
+插件变更后按命令输出重启后端容器或服务进程。
 
 ## 其他维护命令
 
