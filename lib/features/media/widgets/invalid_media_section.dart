@@ -248,7 +248,6 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
   }) {
     final mediaItem = _toMediaListItem(item);
     return MediaListItemCard(
-      keyPrefix: 'invalid-media',
       item: mediaItem,
       library: item.libraryId == null ? null : librariesById[item.libraryId],
       mobile: widget.mobile,

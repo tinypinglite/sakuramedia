@@ -50,20 +50,23 @@ class MediaThumbnailTab extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
 
     return ThumbnailClipSelectionSection(
-      padding: EdgeInsets.only(
-        top: context.appSpacing.md,
-        bottom: context.appSpacing.lg,
+      state: ThumbnailSectionState(
+        thumbnails: thumbnails,
+        isLoading: state.shouldShowInitialSkeleton,
+        errorMessage: state.errorMessage,
+        columns: state.columns,
+        usesAutoColumns: state.usesAutoColumns,
+        activeIndex: state.activeIndex,
       ),
-      spacing: context.appSpacing.sm,
-      gridGap: context.appSpacing.md,
-      keyPrefix: keyPrefix,
-      thumbnails: thumbnails,
-      isLoading: state.shouldShowInitialSkeleton,
-      errorMessage: state.errorMessage,
-      columns: state.columns,
-      usesAutoColumns: state.usesAutoColumns,
+      style: ThumbnailSectionStyle(
+        padding: EdgeInsets.only(
+          top: context.appSpacing.md,
+          bottom: context.appSpacing.lg,
+        ),
+        spacing: context.appSpacing.sm,
+        gridGap: context.appSpacing.md,
+      ),
       onAutoColumnsResolved: controller.applyAutoColumns,
-      activeIndex: state.activeIndex,
       onRetry: controller.retry,
       onThumbnailMenuRequested: onThumbnailMenuRequested,
       clipSelection: ThumbnailClipSelection(

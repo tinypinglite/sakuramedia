@@ -6,13 +6,9 @@ import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 
 /// 圈选切片状态栏：展示起点/终点/时长并提供「清除」「创建」操作。
-///
-/// 由播放器缩略图面板与影片详情缩略图 tab 共用，[keyPrefix] 用于区分两处的
-/// Widget Key 命名空间。
 class ClipSelectionStatusBar extends StatelessWidget {
   const ClipSelectionStatusBar({
     super.key,
-    required this.keyPrefix,
     required this.startSeconds,
     required this.endSeconds,
     required this.durationSeconds,
@@ -21,7 +17,6 @@ class ClipSelectionStatusBar extends StatelessWidget {
     required this.onClear,
   });
 
-  final String keyPrefix;
   final int? startSeconds;
   final int? endSeconds;
   final int? durationSeconds;
@@ -50,7 +45,6 @@ class ClipSelectionStatusBar extends StatelessWidget {
     }
 
     return Container(
-      key: Key('$keyPrefix-clip-selection-status'),
       padding: EdgeInsets.symmetric(
         horizontal: spacing.md,
         vertical: spacing.sm,
@@ -67,7 +61,6 @@ class ClipSelectionStatusBar extends StatelessWidget {
           Expanded(child: Text(hint, style: context.appText.caption)),
           if (hasSelection) ...[
             AppTextButton(
-              key: Key('$keyPrefix-clip-clear'),
               label: l10n.widgetClipSelectionClear,
               size: AppTextButtonSize.xSmall,
               onPressed: onClear,
@@ -75,7 +68,6 @@ class ClipSelectionStatusBar extends StatelessWidget {
             SizedBox(width: spacing.sm),
           ],
           AppButton(
-            key: Key('$keyPrefix-clip-create'),
             label: l10n.widgetClipSelectionCreate,
             size: AppButtonSize.small,
             variant: AppButtonVariant.primary,

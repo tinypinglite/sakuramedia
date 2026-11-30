@@ -182,18 +182,14 @@ class _MediaMovieActionsContent extends StatelessWidget {
         MediaActionPreviewHeader(
           coverUrl: mobile ? item.preferredCoverUrl : item.wideCoverUrl,
           coverFit: isLandscape ? BoxFit.cover : BoxFit.contain,
-          coverKey: const Key('media-row-movie-actions-cover'),
           durationSeconds: item.durationSeconds,
           onPlay: canPlay ? () => popAction(MediaMovieAction.play) : null,
-          playButtonKey: const Key('media-row-movie-actions-center-play'),
           title: item.displayHeading(l10n),
-          titleKey: const Key('media-row-movie-actions-title'),
           titleMaxLines: 1,
           subtitle: item.displaySubtitle,
         ),
         SizedBox(height: context.appSpacing.lg),
         MediaPreviewActionGrid(
-          gridKey: const Key('media-row-movie-actions-grid'),
           layout: MediaPreviewActionGridLayout.horizontalScroll,
           spacing: context.appSpacing.sm,
           tileWidth: 72,

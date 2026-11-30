@@ -383,9 +383,6 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
                     emptyMessage: l10n.mediaLibraryEmpty,
                     onRetry: () =>
                         ref.read(mediaLibrariesProvider.notifier).reload(),
-                    emptyKey: const Key('mobile-media-libraries-empty-state'),
-                    errorKey: const Key('mobile-media-libraries-error-state'),
-                    retryKey: const Key('mobile-media-libraries-retry-button'),
                     cardBuilder: (context, library) => _buildMobileLibraryCard(
                       context,
                       library,
@@ -398,7 +395,6 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
             ),
           ),
           MobileConfigBottomAction(
-            buttonKey: const Key('mobile-media-libraries-create-button'),
             label: l10n.mediaLibraryAdd,
             onPressed: _createLibrary,
           ),
@@ -419,8 +415,6 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     final provider = providers.findByKey(library.providerKey);
     final unavailable = catalogReady && provider == null;
     return MobileEntityListCard(
-      outerKey: Key('mobile-media-library-card-${library.id}'),
-      bodyKey: Key('mobile-media-library-card-body-${library.id}'),
       leading: MobileConfigIconBox(
         icon: Icons.folder_open_outlined,
         color: Theme.of(context).colorScheme.primary,

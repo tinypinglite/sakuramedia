@@ -437,7 +437,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
         final busy = _isBatchBusy || activeBusy != null;
         final isSelf = activeBusy?.mediaId == item.id;
         return MediaListItemCard(
-          keyPrefix: widget.keyPrefix,
           item: item,
           library: item.libraryId == null
               ? null

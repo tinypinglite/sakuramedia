@@ -200,8 +200,8 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
         ),
       );
     }
-    return PlayerSplitLayout.collection(
-      keyPrefix: 'clip-collection',
+    return PlayerSplitLayout(
+      leftBackgroundColor: Colors.black,
       collapsible: true,
       panelAvailable: filmstrip != null,
       collapseWhenPortrait: widget.mobile,
@@ -228,7 +228,6 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
             itemBuilder: (context, index) {
               final clip = _clips[index];
               return CollectionEpisodeQueueItem(
-                itemKey: Key('clip-collection-play-queue-item-$index'),
                 coverUrl: clip.coverImage?.origin,
                 coverStyle: CollectionQueueCoverStyle.cover,
                 title: clip.displayTitle(AppLocalizations.of(context)),
@@ -260,10 +259,8 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
     return ThemedVideoPlayer(
       videoController: videoController,
       useTouchOptimizedControls: widget.mobile,
-      videoKey: const Key('clip-collection-play-video'),
       displaySeekBar: false,
-      disableNativeFullscreen: true,
-      reservePanelToggleSpace: true,
+      hasRightPanel: true,
       orientationLock: orientationLock,
       topControls: [
         ...buildMoviePlayerTopControls(

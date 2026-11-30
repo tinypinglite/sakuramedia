@@ -449,7 +449,6 @@ class _VideoCollectionDetailContentState
     }
     final items = state.items;
     final grid = AppAdaptiveCardSliver<VideoCollectionItemDto>(
-      gridKey: Key('${widget.keyPrefix}-detail-grid'),
       items: items,
       layout: AppAdaptiveCardGridLayout.masonry,
       tileAspect: (index) => items[index].video.coverAspectRatio,

@@ -20,11 +20,9 @@ Future<T?> showCollectionTargetPicker<T extends Object>({
   required int Function(T value) idOf,
   required String Function(T value) nameOf,
   required String Function(T value) countTextOf,
-  required String optionKeyPrefix,
   required Future<T?> Function(BuildContext context, bool isDrawer) onCreate,
   int? excludedCollectionId,
   AppAdaptiveModalVariant variant = AppAdaptiveModalVariant.auto,
-  Key? drawerKey,
   String? searchHint,
   String? emptyMessage,
   String? noMatchMessage,
@@ -34,7 +32,6 @@ Future<T?> showCollectionTargetPicker<T extends Object>({
   return showAppAdaptiveModal<T>(
     context: context,
     variant: variant,
-    drawerKey: drawerKey,
     desktopWidth: 420,
     mobileMaxHeightFactor: 0.7,
     showDesktopCloseButton: true,
@@ -43,7 +40,6 @@ Future<T?> showCollectionTargetPicker<T extends Object>({
       idOf: idOf,
       nameOf: nameOf,
       countTextOf: countTextOf,
-      optionKeyPrefix: optionKeyPrefix,
       onCreate: onCreate,
       excludedCollectionId: excludedCollectionId,
       searchHint: searchHint ?? l10n.widgetCollectionPickerSearchHint,
@@ -61,7 +57,6 @@ class _CollectionTargetPicker<T extends Object> extends ConsumerWidget {
     required this.idOf,
     required this.nameOf,
     required this.countTextOf,
-    required this.optionKeyPrefix,
     required this.onCreate,
     required this.excludedCollectionId,
     required this.searchHint,
@@ -74,7 +69,6 @@ class _CollectionTargetPicker<T extends Object> extends ConsumerWidget {
   final int Function(T value) idOf;
   final String Function(T value) nameOf;
   final String Function(T value) countTextOf;
-  final String optionKeyPrefix;
   final Future<T?> Function(BuildContext context, bool isDrawer) onCreate;
   final int? excludedCollectionId;
   final String searchHint;
@@ -95,10 +89,7 @@ class _CollectionTargetPicker<T extends Object> extends ConsumerWidget {
     final accent = Theme.of(context).colorScheme.primary;
     return CollectionPickerResults<T>(
       collections: watchCollections(ref),
-      chrome: (
-        keyPrefix: 'collection-target-picker',
-        emptyMessage: emptyMessage,
-      ),
+      emptyMessage: emptyMessage,
       nameOf: nameOf,
       searchHint: searchHint,
       noMatchMessage: noMatchMessage,
@@ -106,7 +97,6 @@ class _CollectionTargetPicker<T extends Object> extends ConsumerWidget {
       rowsBuilder: (context, visible) => [
         for (final collection in visible)
           AppPickerIosRow(
-            optionKey: Key('$optionKeyPrefix${idOf(collection)}'),
             title: nameOf(collection),
             trailingText: countTextOf(collection),
             trailingIcon: Icon(
@@ -121,15 +111,11 @@ class _CollectionTargetPicker<T extends Object> extends ConsumerWidget {
           title: createAndAddLabel,
           titleColor: accent,
           onTap: () => _createAndPick(context),
-          optionKey: const Key('collection-target-picker-create-button'),
         ),
       ],
     );
   }
 }
-
-/// 合集选择器的 key 前缀和空态文案。
-typedef CollectionPickerChrome = ({String keyPrefix, String emptyMessage});
 
 /// 合集选择器共享的搜索框、列表壳和 loading / error / empty 状态。
 ///
@@ -138,7 +124,7 @@ class CollectionPickerResults<T extends Object> extends StatefulWidget {
   const CollectionPickerResults({
     super.key,
     required this.collections,
-    required this.chrome,
+    required this.emptyMessage,
     required this.nameOf,
     required this.rowsBuilder,
     this.where,
@@ -147,7 +133,7 @@ class CollectionPickerResults<T extends Object> extends StatefulWidget {
   });
 
   final AsyncValue<List<T>> collections;
-  final CollectionPickerChrome chrome;
+  final String emptyMessage;
   final String Function(T value) nameOf;
   final bool Function(T value)? where;
   final String? searchHint;
@@ -215,7 +201,7 @@ class _CollectionPickerResultsState<T extends Object>
           state: visible.isEmpty
               ? AppPickerIosState(
                   message: all.isEmpty
-                      ? widget.chrome.emptyMessage
+                      ? widget.emptyMessage
                       : widget.noMatchMessage ??
                             l10n.widgetCollectionPickerNoMatch,
                 )
@@ -259,7 +245,6 @@ class _CollectionPickerResultsState<T extends Object>
             children: [state, section],
           );
     Widget scrollView(ScrollController? controller) => SingleChildScrollView(
-      key: Key('${widget.chrome.keyPrefix}-list'),
       controller: controller,
       child: content,
     );

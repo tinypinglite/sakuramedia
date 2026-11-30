@@ -18,10 +18,8 @@ class MediaFileGroupCard extends ConsumerWidget {
     super.key,
     required this.items,
     required this.countLabel,
-    required this.headerKey,
     required this.deleteLabel,
     this.itemSupplement,
-    required this.keyPrefix,
     required this.mobile,
     this.onOpen,
     required this.onDelete,
@@ -33,12 +31,10 @@ class MediaFileGroupCard extends ConsumerWidget {
 
   final List<MediaListItemDto> items;
   final String countLabel;
-  final Key headerKey;
   final String deleteLabel;
 
   /// 文件名行尾部的单行附加内容（差异番号、合集胶囊等）；限制为一行并横向滚动。
   final Widget? Function(MediaListItemDto)? itemSupplement;
-  final String keyPrefix;
   final bool mobile;
   final VoidCallback? onOpen;
   final ValueChanged<MediaListItemDto> onDelete;
@@ -69,8 +65,6 @@ class MediaFileGroupCard extends ConsumerWidget {
           _GroupHeader(
             movie: movie,
             countLabel: countLabel,
-            headerKey: headerKey,
-            keyPrefix: keyPrefix,
             mobile: mobile,
             onOpen: onOpen,
             statusLabel: statusLabel,
@@ -85,7 +79,6 @@ class MediaFileGroupCard extends ConsumerWidget {
                   _FileRow(
                     item: items[index],
                     library: libraries?[items[index].libraryId],
-                    keyPrefix: keyPrefix,
                     deleteLabel: deleteLabel,
                     selectionLimitReached: selectionLimitReached,
                     selectedIds: selectedIds,
@@ -114,8 +107,6 @@ class _GroupHeader extends StatelessWidget {
   const _GroupHeader({
     required this.movie,
     required this.countLabel,
-    required this.headerKey,
-    required this.keyPrefix,
     required this.mobile,
     required this.onOpen,
     required this.statusLabel,
@@ -123,8 +114,6 @@ class _GroupHeader extends StatelessWidget {
 
   final MediaListItemDto movie;
   final String countLabel;
-  final Key headerKey;
-  final String keyPrefix;
   final bool mobile;
   final VoidCallback? onOpen;
   final String? statusLabel;
@@ -138,7 +127,6 @@ class _GroupHeader extends StatelessWidget {
     final height = tokens.listGroupHeaderCoverHeight;
     final subtitle = movie.displaySubtitle;
     return AppLeftCoverCard(
-      key: headerKey,
       shell: false,
       coverWidth: width,
       bodyMinHeight: height,
@@ -146,7 +134,6 @@ class _GroupHeader extends StatelessWidget {
       onTap: onOpen,
       cover: MediaCoverThumbnail(
         url: mobile ? movie.preferredCoverUrl : movie.wideCoverUrl,
-        imageKey: Key('$keyPrefix-cover-${movie.id}'),
         width: width,
         height: height,
         fit: mobile
@@ -163,7 +150,6 @@ class _GroupHeader extends StatelessWidget {
               children: [
                 Text(
                   movie.displayHeading(AppLocalizations.of(context)),
-                  key: Key('$keyPrefix-row-heading-${movie.id}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.subtitle,
@@ -211,7 +197,6 @@ class _FileRow extends StatelessWidget {
   const _FileRow({
     required this.item,
     required this.library,
-    required this.keyPrefix,
     required this.deleteLabel,
     required this.selectionLimitReached,
     required this.selectedIds,
@@ -222,7 +207,6 @@ class _FileRow extends StatelessWidget {
 
   final MediaListItemDto item;
   final MediaLibraryDto? library;
-  final String keyPrefix;
   final String deleteLabel;
   final bool selectionLimitReached;
   final Set<int>? selectedIds;
@@ -244,7 +228,6 @@ class _FileRow extends StatelessWidget {
       color: Colors.transparent,
       child: AppInteractiveSurface(
         enabled: canTapRow,
-        key: Key('$keyPrefix-row-${item.id}'),
         onTap: canTapRow ? () => onToggle(item) : null,
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: spacing.sm),
@@ -263,7 +246,6 @@ class _FileRow extends StatelessWidget {
                               ? l10n.mediaListKeepAtLeastOne
                               : l10n.mediaListSelectItem,
                           child: Checkbox(
-                            key: Key('$keyPrefix-select-${item.id}'),
                             value: isSelected,
                             materialTapTargetSize:
                                 MaterialTapTargetSize.shrinkWrap,
@@ -279,7 +261,6 @@ class _FileRow extends StatelessWidget {
                           children: [
                             _FileTitleLine(
                               item: item,
-                              keyPrefix: keyPrefix,
                               itemSupplement: itemSupplement,
                             ),
                             SizedBox(height: spacing.xs),
@@ -297,7 +278,6 @@ class _FileRow extends StatelessWidget {
                               SizedBox(height: spacing.xs),
                               Text(
                                 technicalLabel,
-                                key: Key('$keyPrefix-file-tech-${item.id}'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.appText.captionMuted,
@@ -307,7 +287,7 @@ class _FileRow extends StatelessWidget {
                                 (item.tags.isNotEmpty ||
                                     item.isMediaTagsManuallyManaged)) ...[
                               SizedBox(height: spacing.xs),
-                              MediaTagsLine(item: item, keyPrefix: keyPrefix),
+                              MediaTagsLine(item: item),
                             ],
                           ],
                         ),
@@ -319,7 +299,6 @@ class _FileRow extends StatelessWidget {
               if (!inSelection) ...[
                 SizedBox(width: spacing.sm),
                 AppIconButton(
-                  key: Key('$keyPrefix-delete-${item.id}'),
                   icon: const Icon(Icons.delete_outline_rounded),
                   size: AppIconButtonSize.compact,
                   iconColor: context.appTextPalette.error,
@@ -340,12 +319,10 @@ class _FileRow extends StatelessWidget {
 class _FileTitleLine extends StatelessWidget {
   const _FileTitleLine({
     required this.item,
-    required this.keyPrefix,
     required this.itemSupplement,
   });
 
   final MediaListItemDto item;
-  final String keyPrefix;
   final Widget? itemSupplement;
 
   @override
@@ -362,7 +339,6 @@ class _FileTitleLine extends StatelessWidget {
                 message: item.fileName,
                 child: Text(
                   item.fileName,
-                  key: Key('$keyPrefix-file-${item.id}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.bodyMid,

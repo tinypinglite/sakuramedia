@@ -39,7 +39,6 @@ Future<void> launchClipPlayback(
     builder: (dialogContext) => QuickPlayDialog(
       title: title,
       fallbackTitle: AppLocalizations.of(context).clipFallbackTitle,
-      videoKey: const Key('clip-player-video'),
       noPlayableMessage: AppLocalizations.of(context).clipInvalidPlaybackUrl,
       resolveMedia: (innerContext) async {
         final url = resolveAbsoluteMediaUrl(innerContext, streamUrl);

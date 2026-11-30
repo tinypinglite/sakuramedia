@@ -77,7 +77,6 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           labelBuilder: (value) => value.labelWith(l10n),
           keyBuilder: (value) => Key('playlist-filter-status-${value.name}'),
           allKey: const Key('playlist-filter-status-all'),
-          matchToggleKeyPrefix: 'playlist-filter-status-match',
           onChanged: (values) =>
               onChanged(filterState.copyWith(statuses: values)),
           onMatchModeChanged: (value) =>
@@ -95,7 +94,6 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           keyBuilder: (value) =>
               Key('playlist-filter-watch-status-${value.name}'),
           allKey: const Key('playlist-filter-watch-status-all'),
-          matchToggleKeyPrefix: 'playlist-filter-watch-match',
           onChanged: (values) =>
               onChanged(filterState.copyWith(watchStatuses: values)),
           onMatchModeChanged: (value) =>
@@ -143,7 +141,6 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
     required this.allKey,
     required this.onChanged,
     this.matchMode,
-    this.matchToggleKeyPrefix,
     this.onMatchModeChanged,
   });
 
@@ -155,7 +152,6 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
   final Key allKey;
   final ValueChanged<Set<T>> onChanged;
   final TagMatchMode? matchMode;
-  final String? matchToggleKeyPrefix;
   final ValueChanged<TagMatchMode>? onMatchModeChanged;
 
   void _toggle(T value) {
@@ -169,10 +165,7 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final canChangeMatchMode =
-        selected.length > 1 &&
-        matchMode != null &&
-        matchToggleKeyPrefix != null &&
-        onMatchModeChanged != null;
+        selected.length > 1 && matchMode != null && onMatchModeChanged != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -184,7 +177,6 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
             if (canChangeMatchMode)
               AppTagMatchModeToggle(
                 matchMode: matchMode!,
-                buttonKeyPrefix: matchToggleKeyPrefix!,
                 onChanged: onMatchModeChanged!,
               ),
           ],

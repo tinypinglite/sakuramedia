@@ -23,7 +23,6 @@ class AppPickerHeader extends StatelessWidget {
     this.onSearchChanged,
     this.chips = const <Widget>[],
     this.onDone,
-    this.doneKey,
   });
 
   final String? title;
@@ -37,7 +36,6 @@ class AppPickerHeader extends StatelessWidget {
   final List<Widget> chips;
 
   final VoidCallback? onDone;
-  final Key? doneKey;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +70,6 @@ class AppPickerHeader extends StatelessWidget {
                   Align(
                     alignment: Alignment.centerRight,
                     child: cupertino.CupertinoButton(
-                      key: doneKey,
                       minimumSize: const Size(64, 44),
                       padding: EdgeInsets.symmetric(horizontal: spacing.xs),
                       foregroundColor: accent,

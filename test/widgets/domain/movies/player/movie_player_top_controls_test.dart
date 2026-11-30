@@ -33,7 +33,6 @@ void main() {
             controller: controller,
             collapsible: true,
             panelAvailable: true,
-            handleKey: const Key('panel-handle'),
             leftBuilder: (context) => Stack(
               fit: StackFit.expand,
               children: [
@@ -67,7 +66,7 @@ void main() {
     final infoRect = tester.getRect(
       find.byKey(const Key('movie-player-info-button')),
     );
-    final panelRect = tester.getRect(find.byKey(const Key('panel-handle')));
+    final panelRect = tester.getRect(find.byIcon(Icons.grid_view_rounded));
 
     expect(infoRect.overlaps(panelRect), isFalse);
   });
@@ -92,7 +91,6 @@ void main() {
             controller: controller,
             collapsible: true,
             panelAvailable: true,
-            handleKey: const Key('panel-handle'),
             leftBuilder: (context) => Stack(
               fit: StackFit.expand,
               children: [

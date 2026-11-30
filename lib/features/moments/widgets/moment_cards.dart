@@ -134,7 +134,6 @@ class MomentSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppAdaptiveCardSliver<MomentListItem>(
-      gridKey: const Key('moment-grid'),
       items: items,
       childAspectRatio: 16 / 9,
       itemBuilder: (context, item, _) => MomentCard(

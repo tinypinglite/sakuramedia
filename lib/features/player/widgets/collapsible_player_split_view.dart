@@ -14,9 +14,6 @@ class PlayerSplitLayout extends StatefulWidget {
     super.key,
     required this.left,
     required this.right,
-    required this.handleKey,
-    required this.leftPanelKey,
-    required this.rightPanelKey,
     this.leftBackgroundColor,
     this.dividerHandleBuffer = 0,
     this.collapsible = true,
@@ -24,25 +21,8 @@ class PlayerSplitLayout extends StatefulWidget {
     this.collapseWhenPortrait = false,
   });
 
-  PlayerSplitLayout.collection({
-    super.key,
-    required String keyPrefix,
-    required this.left,
-    required this.right,
-    this.dividerHandleBuffer = 0,
-    this.collapsible = true,
-    this.panelAvailable = true,
-    this.collapseWhenPortrait = false,
-  }) : handleKey = Key('$keyPrefix-panel-handle'),
-       leftPanelKey = Key('$keyPrefix-play-left-panel'),
-       rightPanelKey = Key('$keyPrefix-play-filmstrip-panel'),
-       leftBackgroundColor = Colors.black;
-
   final Widget left;
   final Widget right;
-  final Key handleKey;
-  final Key leftPanelKey;
-  final Key rightPanelKey;
   final Color? leftBackgroundColor;
   final double dividerHandleBuffer;
   final bool collapsible;
@@ -78,9 +58,7 @@ class _PlayerSplitLayoutState extends State<PlayerSplitLayout> {
       collapsible: widget.collapsible,
       panelAvailable: widget.panelAvailable,
       collapseWhenPortrait: widget.collapseWhenPortrait,
-      handleKey: widget.handleKey,
       leftBuilder: (context) => ClipRRect(
-        key: widget.leftPanelKey,
         borderRadius: context.appRadius.lgBorder,
         child: ColoredBox(
           color:
@@ -90,7 +68,6 @@ class _PlayerSplitLayoutState extends State<PlayerSplitLayout> {
         ),
       ),
       rightBuilder: (context) => Container(
-        key: widget.rightPanelKey,
         decoration: BoxDecoration(
           color: context.appColors.surfaceCard,
           borderRadius: context.appRadius.xsBorder,
@@ -114,7 +91,6 @@ class CollapsiblePlayerSplitView extends StatefulWidget {
     this.dividerHandleBuffer = 0,
     this.collapsible = false,
     this.panelAvailable = true,
-    this.handleKey,
     this.defaultPanelFlex = 0.28,
     this.collapseWhenPortrait = false,
   });
@@ -125,7 +101,6 @@ class CollapsiblePlayerSplitView extends StatefulWidget {
   final double dividerHandleBuffer;
   final bool collapsible;
   final bool panelAvailable;
-  final Key? handleKey;
   final double defaultPanelFlex;
   final bool collapseWhenPortrait;
 
@@ -340,7 +315,6 @@ class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
   Widget _buildToggleOverlay(BuildContext context, double available) {
     final overlayTokens = context.appOverlayTokens;
     final button = AppIconButton(
-      key: widget.handleKey,
       size: AppIconButtonSize.regular,
       iconColor: context.appTextPalette.onMedia,
       semanticLabel: _expanded

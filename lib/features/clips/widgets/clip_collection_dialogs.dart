@@ -136,8 +136,6 @@ Future<ClipCollectionDto?> showPickClipCollectionDialog(
   return showCollectionTargetPicker<ClipCollectionDto>(
     context: context,
     variant: presentation,
-    drawerKey: const Key('pick-clip-collection-bottom-sheet'),
-    optionKeyPrefix: 'pick-clip-collection-',
     watchCollections: (ref) => ref.watch(clipCollectionsOverviewProvider),
     idOf: (collection) => collection.id,
     nameOf: (collection) => collection.name,

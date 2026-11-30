@@ -126,8 +126,6 @@ Future<void> showMovieDetailInspector({
     // 挂在 shell navigator 上，搜索页才能 push 到弹窗之上并保留弹窗状态。
     useRootNavigator: false,
     builder: (dialogContext) => AppDesktopDialog(
-      dialogKey: const Key('movie-detail-inspector-dialog'),
-      contentKey: const Key('movie-detail-inspector-dialog-content'),
       width: dialogContext.appComponentTokens.movieDetailDialogWidth,
       height: dialogContext.appComponentTokens.movieDetailDialogMinHeight,
       child: buildPanel(dialogContext),

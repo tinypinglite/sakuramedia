@@ -94,8 +94,6 @@ class _AppDialogRoute<T> extends DialogRoute<T> {
 class AppDesktopDialog extends StatelessWidget {
   const AppDesktopDialog({
     super.key,
-    this.dialogKey,
-    this.contentKey,
     this.width,
     this.height,
     this.constraints,
@@ -103,7 +101,6 @@ class AppDesktopDialog extends StatelessWidget {
     this.backgroundColor,
     this.showCloseButton = true,
     this.closeButtonEnabled = true,
-    this.closeButtonKey,
     this.onClose,
     required this.child,
   }) : assert(
@@ -111,8 +108,6 @@ class AppDesktopDialog extends StatelessWidget {
          'Use either constraints or width/height sizing.',
        );
 
-  final Key? dialogKey;
-  final Key? contentKey;
   final double? width;
   final double? height;
   final BoxConstraints? constraints;
@@ -120,7 +115,6 @@ class AppDesktopDialog extends StatelessWidget {
   final Color? backgroundColor;
   final bool showCloseButton;
   final bool closeButtonEnabled;
-  final Key? closeButtonKey;
   final VoidCallback? onClose;
   final Widget child;
 
@@ -141,13 +135,12 @@ class AppDesktopDialog extends StatelessWidget {
 
     final dialogContent = Stack(
       children: [
-        KeyedSubtree(key: contentKey, child: content),
+        content,
         if (showCloseButton)
           Positioned(
             top: spacing.sm,
             right: spacing.sm,
             child: AppIconButton(
-              key: closeButtonKey,
               tooltip: appL10n(context).baseClose,
               onPressed: closeButtonEnabled
                   ? onClose ?? () => Navigator.of(context).maybePop()
@@ -158,7 +151,6 @@ class AppDesktopDialog extends StatelessWidget {
       ],
     );
     final dialog = Dialog(
-      key: dialogKey,
       insetPadding: insetPadding,
       backgroundColor: useGlass ? Colors.transparent : backgroundColor,
       surfaceTintColor: Colors.transparent,

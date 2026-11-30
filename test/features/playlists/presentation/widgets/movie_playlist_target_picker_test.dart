@@ -8,6 +8,7 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_edito
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_glass_search_field.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,38 +70,18 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('movie-playlist-target-picker-option-1')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('movie-playlist-target-picker-option-3')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('movie-playlist-target-picker-option-2')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('movie-playlist-target-picker-option-4')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(AppPickerIosRow, 'Current'), findsNothing);
+    expect(find.widgetWithText(AppPickerIosRow, 'Recently played'), findsNothing);
+    expect(find.widgetWithText(AppPickerIosRow, 'Favorites'), findsOneWidget);
+    expect(find.widgetWithText(AppPickerIosRow, 'My list'), findsOneWidget);
 
     await tester.enterText(find.byType(AppGlassSearchField), 'My');
     await _pumpFrames(tester);
 
-    expect(
-      find.byKey(const Key('movie-playlist-target-picker-option-2')),
-      findsNothing,
-    );
-    expect(
-      find.byKey(const Key('movie-playlist-target-picker-option-4')),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(AppPickerIosRow, 'Favorites'), findsNothing);
+    expect(find.widgetWithText(AppPickerIosRow, 'My list'), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const Key('movie-playlist-target-picker-option-4')),
-    );
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'My list'));
     await _pumpFrames(tester);
 
     expect(picked?.id, 4);
@@ -133,9 +114,7 @@ void main() {
       find.byKey(const Key('open-movie-playlist-target-picker')),
     );
     await _pumpFrames(tester);
-    await tester.tap(
-      find.byKey(const Key('collection-target-picker-create-button')),
-    );
+    await tester.tap(find.widgetWithText(AppPickerIosRow, '新建播放列表并加入'));
     await _pumpFrames(tester);
     await tester.enterText(
       find

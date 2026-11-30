@@ -29,8 +29,6 @@ String formatMoviePlayerPlaybackRateLabel(double rate) {
   return '${rate.toStringAsFixed(2)}x';
 }
 
-String moviePlayerRateKey(double rate) => rate.toString().replaceAll('.', '_');
-
 /// 桌面播放器底栏锚定菜单（倍速/字幕）共用的控制条显隐锁。
 mixin MoviePlayerOverlayLockMixin<T extends StatefulWidget> on State<T> {
   SakuraDesktopVideoControlsOverlayLockScope? _overlayLockScope;
@@ -75,14 +73,12 @@ class MoviePlayerControlTextButton extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.enabled = true,
-    this.textKey,
   });
 
   final String label;
   final bool active;
   final VoidCallback? onTap;
   final bool enabled;
-  final Key? textKey;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +98,6 @@ class MoviePlayerControlTextButton extends StatelessWidget {
         alignment: Alignment.center,
         child: Text(
           label,
-          key: textKey,
           style: context.appText.body.copyWith(
             color: active
                 ? context.appTextPalette.accent
@@ -121,9 +116,6 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.checkColor,
-    this.labelKey,
-    this.checkKey,
-    this.checkSlotKey,
     this.overflow,
     this.maxLines,
     this.trailing,
@@ -132,9 +124,6 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
   final String label;
   final bool selected;
   final Color checkColor;
-  final Key? labelKey;
-  final Key? checkKey;
-  final Key? checkSlotKey;
   final TextOverflow? overflow;
   final int? maxLines;
   final Widget? trailing;
@@ -150,7 +139,6 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              key: labelKey,
               overflow: overflow,
               maxLines: maxLines,
               style: context.appText.body.copyWith(
@@ -168,12 +156,10 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
                   (selected
                       ? Icon(
                           Icons.check_rounded,
-                          key: checkKey,
                           size: overlayTokens.controlCheckIconSize,
                           color: checkColor,
                         )
                       : SizedBox(
-                          key: checkSlotKey,
                           width: overlayTokens.controlCheckIconSize,
                           height: overlayTokens.controlCheckIconSize,
                         )),
@@ -190,18 +176,14 @@ class MoviePlayerMenuItemRow extends StatelessWidget {
 class MoviePlayerSpeedOptionList extends StatelessWidget {
   const MoviePlayerSpeedOptionList({
     super.key,
-    required this.keyPrefix,
     required this.currentRate,
     required this.onRateSelected,
     this.focusRing = true,
-    this.includeLabelKeys = false,
   });
 
-  final String keyPrefix;
   final double currentRate;
   final ValueChanged<double> onRateSelected;
   final bool focusRing;
-  final bool includeLabelKeys;
 
   @override
   Widget build(BuildContext context) {
@@ -221,9 +203,7 @@ class MoviePlayerSpeedOptionList extends StatelessWidget {
     double rate,
     Color selectedColor,
   ) {
-    final rateKey = moviePlayerRateKey(rate);
     return AppInteractiveSurface(
-      key: Key('$keyPrefix-item-$rateKey'),
       onTap: () => onRateSelected(rate),
       focusRing: focusRing,
       focusRingRadius: focusRing ? context.appRadius.smBorder : null,
@@ -231,11 +211,6 @@ class MoviePlayerSpeedOptionList extends StatelessWidget {
         label: formatMoviePlayerPlaybackRateLabel(rate),
         selected: (currentRate - rate).abs() < 0.001,
         checkColor: selectedColor,
-        labelKey: includeLabelKeys
-            ? Key('$keyPrefix-item-label-$rateKey')
-            : null,
-        checkKey: Key('$keyPrefix-item-check-$rateKey'),
-        checkSlotKey: Key('$keyPrefix-item-check-slot-$rateKey'),
       ),
     );
   }
@@ -245,7 +220,6 @@ class MoviePlayerSpeedOptionList extends StatelessWidget {
 class MoviePlayerSubtitleMenuBody extends StatefulWidget {
   const MoviePlayerSubtitleMenuBody({
     super.key,
-    required this.keyPrefix,
     this.subtitleStateListenable,
     this.subtitleState,
     required this.isApplyingListenable,
@@ -257,7 +231,6 @@ class MoviePlayerSubtitleMenuBody extends StatefulWidget {
          'Either subtitleStateListenable or subtitleState must be provided.',
        );
 
-  final String keyPrefix;
   final ValueListenable<MoviePlayerSubtitleState>? subtitleStateListenable;
   final MoviePlayerSubtitleState? subtitleState;
   final ValueListenable<bool> isApplyingListenable;
@@ -286,7 +259,6 @@ class _MoviePlayerSubtitleMenuBodyState
       );
     }
     final selectedColor = context.appTextPalette.colorFor(AppTextTone.accent);
-    final keyPrefix = widget.keyPrefix;
     final listenables = <Listenable>[
       ?widget.subtitleStateListenable,
       widget.isApplyingListenable,
@@ -304,12 +276,10 @@ class _MoviePlayerSubtitleMenuBodyState
           children: [
             if (options.isEmpty)
               SizedBox(
-                key: Key('$keyPrefix-empty'),
                 height: overlayTokens.menuItemHeight,
                 child: Center(
                   child: Text(
                     AppLocalizations.of(context).widgetMoviePlayerNoSubtitle,
-                    key: Key('$keyPrefix-empty-label'),
                     style: context.appText.bodyMuted,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -319,7 +289,6 @@ class _MoviePlayerSubtitleMenuBodyState
             else
               for (final option in options)
                 AppInteractiveSurface(
-                  key: Key('$keyPrefix-item-${option.subtitleId}'),
                   enabled: !isApplying,
                   focusRing: widget.focusRing,
                   focusRingRadius: widget.focusRing
@@ -333,11 +302,6 @@ class _MoviePlayerSubtitleMenuBodyState
                     selected:
                         subtitleState.selectedSubtitleId == option.subtitleId,
                     checkColor: selectedColor,
-                    labelKey: Key('$keyPrefix-item-label-${option.subtitleId}'),
-                    checkKey: Key('$keyPrefix-item-check-${option.subtitleId}'),
-                    checkSlotKey: Key(
-                      '$keyPrefix-item-check-slot-${option.subtitleId}',
-                    ),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
                   ),
@@ -347,7 +311,6 @@ class _MoviePlayerSubtitleMenuBodyState
               color: context.appColors.divider,
             ),
             AppInteractiveSurface(
-              key: Key('$keyPrefix-settings'),
               enabled: !widget.disableSettingsWhileApplying || !isApplying,
               focusRing: widget.focusRing,
               focusRingRadius: widget.focusRing

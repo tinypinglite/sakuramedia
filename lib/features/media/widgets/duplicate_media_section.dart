@@ -136,9 +136,7 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
       key: Key('$keyPrefix-duplicate-group-${first.id}'),
       items: group.mediaItems,
       countLabel: l10n.mediaListDuplicateCopiesCount(group.mediaCount),
-      headerKey: Key('$keyPrefix-duplicate-cover-tap-${first.id}'),
       deleteLabel: l10n.mediaListDuplicateDeleteItem,
-      keyPrefix: '$keyPrefix-duplicate',
       mobile: widget.mobile,
       onOpen:
           first.isJav && first.movieNumber != null && onOpenMovieDetail != null

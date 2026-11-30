@@ -454,8 +454,8 @@ class _VideoCollectionPlayPageState
       ),
     );
     _playerOverlayEntry!.markNeedsBuild();
-    return PlayerSplitLayout.collection(
-      keyPrefix: 'video-collection',
+    return PlayerSplitLayout(
+      leftBackgroundColor: Colors.black,
       collapsible: true,
       panelAvailable: filmstrip != null,
       collapseWhenPortrait: widget.mobile,
@@ -511,13 +511,12 @@ class _VideoCollectionPlayPageState
       videoController: videoController,
       useTouchOptimizedControls: widget.mobile,
       guardInitialSeek: true,
-      disableNativeFullscreen: true,
+      hasRightPanel: true,
       playbackSessionKey: _videos.isEmpty
           ? null
           : _videos[currentIndex.clamp(0, _videos.length - 1)].id,
-      videoKey: _videoKey,
+      videoStateKey: _videoKey,
       displaySeekBar: false,
-      reservePanelToggleSpace: true,
       orientationLock: orientationLock,
       topControls: [
         ...buildMoviePlayerTopControls(

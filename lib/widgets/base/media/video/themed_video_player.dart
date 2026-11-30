@@ -38,16 +38,13 @@ class ThemedVideoPlayer extends ConsumerStatefulWidget {
     this.topControls = const <Widget>[],
     this.bottomControls = const <Widget>[],
     this.fullscreenBottomControls,
-    this.videoKey,
-    this.fit = BoxFit.contain,
-    this.fill = Colors.black,
+    this.videoStateKey,
     this.displaySeekBar = true,
     this.guardInitialSeek = false,
     this.resumePosition,
     this.onResumePromptResolved,
     this.playbackSessionKey,
-    this.reservePanelToggleSpace = false,
-    this.disableNativeFullscreen = false,
+    this.hasRightPanel = false,
     this.orientationLock,
   });
 
@@ -67,14 +64,9 @@ class ThemedVideoPlayer extends ConsumerStatefulWidget {
   /// 列表给本参数，避免全屏里出现点了没反应的死按钮。
   final List<Widget>? fullscreenBottomControls;
 
-  /// 透传给内部 [Video] 的 Key，用于保留现有测试锚点（如 `clip-player-video`）。
-  ///
-  /// 普通 Key 会包在 [Video] 外层；[GlobalKey<VideoState>] 直接挂到 [Video]，
-  /// 调用方仍可通过它进入全屏或控制字幕。
-  final Key? videoKey;
-
-  final BoxFit fit;
-  final Color fill;
+  /// 透传给内部 [Video] 的 [GlobalKey<VideoState>]，用于进入/退出全屏、
+  /// 定位视频区域（如锚定选集浮层）和重设字幕 padding。
+  final GlobalKey<VideoState>? videoStateKey;
 
   /// 是否显示 media_kit 内置 seek bar；合集合并模式传 `false`，由调用方在 [bottomControls]
   /// 里塞自定义合并进度条（含 [Expanded] 占满中间空间），避免与内置 seek bar 双进度条。
@@ -94,14 +86,9 @@ class ThemedVideoPlayer extends ConsumerStatefulWidget {
   final Object? playbackSessionKey;
 
   /// 页面右侧有可收起的缩略图面板（右上角常显开关）时传 `true`：
-  /// 移动端窗口态顶栏为开关预留一格，使最右侧的「视频信息」按钮左移、不与之重叠。
-  /// 仅在 [useTouchOptimizedControls] 的移动主题生效；全屏态不预留（无该开关）。
-  final bool reservePanelToggleSpace;
-
-  /// 带右侧面板的播放页传 `true`：禁用 media_kit 双击进原生全屏路由
-  /// （该路由只含 Video，会丢右侧面板），全屏改由应用内状态接管。
-  /// 无面板场景保持 `false`，行为不变。
-  final bool disableNativeFullscreen;
+  /// 移动端窗口态顶栏为开关预留一格避免遮挡，并禁用 media_kit 双击原生全屏
+  /// （该路由只含 Video，会丢右侧面板，全屏改由应用内状态接管）。
+  final bool hasRightPanel;
 
   /// 移动播放页的方向锁状态；传值时全屏进出按当前锁定状态应用方向
   /// （锁定 → 横屏，解锁 → 跟随系统），不传按锁定横屏处理。
@@ -321,10 +308,7 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
       context: context,
       preference: subtitlePreference,
     );
-    final externalVideoKey = widget.videoKey;
-    final videoStateKey = externalVideoKey is GlobalKey<VideoState>
-        ? externalVideoKey
-        : _fallbackVideoStateKey;
+    final videoStateKey = widget.videoStateKey ?? _fallbackVideoStateKey;
     final fullscreenBottom =
         widget.fullscreenBottomControls ?? widget.bottomControls;
     // 首帧前由本组件的加载浮层统一反馈，避免和 media_kit 的 buffering 指示器重叠。
@@ -335,8 +319,8 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
       bottomControls: widget.bottomControls,
       displaySeekBar: widget.displaySeekBar,
       showBufferingIndicator: showBufferingIndicator,
-      reserveTopRightToggle: widget.reservePanelToggleSpace,
-      toggleFullscreenOnDoublePress: !widget.disableNativeFullscreen,
+      reserveTopRightToggle: widget.hasRightPanel,
+      toggleFullscreenOnDoublePress: !widget.hasRightPanel,
     );
     final desktopFullscreenThemeData = buildMoviePlayerDesktopControlsThemeData(
       theme: theme,
@@ -344,7 +328,7 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
       bottomControls: fullscreenBottom,
       displaySeekBar: widget.displaySeekBar,
       showBufferingIndicator: showBufferingIndicator,
-      toggleFullscreenOnDoublePress: !widget.disableNativeFullscreen,
+      toggleFullscreenOnDoublePress: !widget.hasRightPanel,
     );
     final mobileThemeData = buildMoviePlayerMobileControlsThemeData(
       theme: theme,
@@ -354,7 +338,7 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
       displaySeekBar: widget.displaySeekBar,
       seekEnabled: _seekEnabled,
       showBufferingIndicator: showBufferingIndicator,
-      reserveTopRightToggle: widget.reservePanelToggleSpace,
+      reserveTopRightToggle: widget.hasRightPanel,
     );
     final mobileFullscreenThemeData = buildMoviePlayerMobileControlsThemeData(
       theme: theme,
@@ -368,8 +352,8 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
     final videoSurface = Video(
       key: videoStateKey,
       controller: widget.videoController,
-      fit: widget.fit,
-      fill: widget.fill,
+      fit: BoxFit.contain,
+      fill: Colors.black,
       subtitleViewConfiguration: subtitleConfiguration,
       controls: resolveMoviePlayerVideoControlsBuilder(
         useTouchOptimizedControls: widget.useTouchOptimizedControls,
@@ -396,10 +380,7 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
           children: [
             IgnorePointer(
               ignoring: widget.guardInitialSeek && !_seekEnabled,
-              child:
-                  externalVideoKey != null && externalVideoKey != videoStateKey
-                  ? KeyedSubtree(key: externalVideoKey, child: videoSurface)
-                  : videoSurface,
+              child: videoSurface,
             ),
             if (!_initialFrameReady)
               IgnorePointer(

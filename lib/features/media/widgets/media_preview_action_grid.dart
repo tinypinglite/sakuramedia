@@ -31,7 +31,6 @@ class MediaPreviewActionGrid extends StatelessWidget {
     this.layout = MediaPreviewActionGridLayout.wrap,
     this.spacing,
     this.tileWidth = 92,
-    this.gridKey,
     this.isLoading = false,
     this.loadingItemCount = 4,
   }) : assert(loadingItemCount >= 0, 'loadingItemCount must not be negative.');
@@ -40,7 +39,6 @@ class MediaPreviewActionGrid extends StatelessWidget {
   final MediaPreviewActionGridLayout layout;
   final double? spacing;
   final double tileWidth;
-  final Key? gridKey;
   final bool isLoading;
   final int loadingItemCount;
 
@@ -79,7 +77,6 @@ class MediaPreviewActionGrid extends StatelessWidget {
   ) {
     return switch (layout) {
       MediaPreviewActionGridLayout.wrap => Wrap(
-        key: gridKey,
         alignment: WrapAlignment.start,
         runAlignment: WrapAlignment.start,
         spacing: resolvedSpacing,
@@ -93,7 +90,6 @@ class MediaPreviewActionGrid extends StatelessWidget {
         ],
       ),
       MediaPreviewActionGridLayout.horizontalScroll => ScrollConfiguration(
-        key: gridKey,
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,

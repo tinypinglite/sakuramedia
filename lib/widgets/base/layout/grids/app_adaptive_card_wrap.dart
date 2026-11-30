@@ -18,7 +18,6 @@ import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart'
 class AppAdaptiveCardWrapSliver<T> extends StatelessWidget {
   const AppAdaptiveCardWrapSliver({
     super.key,
-    this.gridKey,
     required this.items,
     required this.orientation,
     required this.itemBuilder,
@@ -26,9 +25,6 @@ class AppAdaptiveCardWrapSliver<T> extends StatelessWidget {
     this.maxColumns,
     this.stretchRows = false,
   });
-
-  /// 列表 Key（测试锚点）。
-  final Key? gridKey;
 
   final List<T> items;
   final AppCardGridOrientation orientation;
@@ -57,7 +53,6 @@ class AppAdaptiveCardWrapSliver<T> extends StatelessWidget {
         final cardWidth = (width - spacing * (columns - 1)) / columns;
         final rowCount = (items.length + columns - 1) ~/ columns;
         return SliverList(
-          key: gridKey,
           delegate: SliverChildBuilderDelegate((context, rowIndex) {
             final start = rowIndex * columns;
             final end = math.min(start + columns, items.length);

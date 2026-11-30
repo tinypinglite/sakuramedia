@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/clips/widgets/add_clips_to_collection_dialog.dart';
 import 'package:sakuramedia/features/moments/widgets/add_moments_to_collection_dialog.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/logged_in_session_store.dart';
@@ -47,15 +48,15 @@ void main() {
 
     await _pumpAndOpen(tester, bundle, _OpenClipPickerHost());
 
-    expect(find.byKey(const Key('add-clips-list')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('add-clips-option-1')));
+    expect(find.byType(AppPickerIosSection), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Preview clip'));
     await _pumpFrames(tester);
     expect(
       bundle.adapter.hitCount('DELETE', '/clip-collections/10/clips/1'),
       1,
     );
 
-    await tester.tap(find.byKey(const Key('add-clips-option-1')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'Preview clip'));
     await _pumpFrames(tester);
     expect(bundle.adapter.hitCount('PUT', '/clip-collections/10/clips/1'), 1);
     await tester.pump(const Duration(seconds: 4));
@@ -86,18 +87,18 @@ void main() {
 
     await _pumpAndOpen(tester, bundle, _OpenMomentPickerHost());
 
-    await tester.tap(find.byKey(const Key('add-moments-kind-jav')));
+    await tester.tap(find.widgetWithText(AppPickerIosChip, 'JAV'));
     await _pumpFrames(tester);
     expect(bundle.adapter.hitCount('GET', '/media-points'), 2);
 
-    await tester.tap(find.byKey(const Key('add-moments-option-55')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'ABC-001'));
     await _pumpFrames(tester);
     expect(
       bundle.adapter.hitCount('DELETE', '/moment-collections/20/points/55'),
       1,
     );
 
-    await tester.tap(find.byKey(const Key('add-moments-option-55')));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, 'ABC-001'));
     await _pumpFrames(tester);
     expect(
       bundle.adapter.hitCount('PUT', '/moment-collections/20/points/55'),

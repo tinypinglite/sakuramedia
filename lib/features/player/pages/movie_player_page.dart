@@ -124,9 +124,6 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
     }
     final primaryResolvedUrl = playerState.resolvedPlayUrl(_scope.baseUrl);
     final split = PlayerSplitLayout(
-      handleKey: const Key('movie-player-panel-handle'),
-      leftPanelKey: const Key('movie-player-left-panel'),
-      rightPanelKey: const Key('movie-player-thumbnail-panel'),
       dividerHandleBuffer: widget.mobile ? _mobileDividerHandleBuffer : 0,
       collapsible: true,
       panelAvailable: playerState.selectedMedia != null,
@@ -172,23 +169,27 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       movieNumber: widget.movieNumber,
       resolvedUrl: resolvedUrl,
       surfaceController: _surfaceController,
-      initialPosition: _playerState.startupPlaybackPosition,
-      resumePosition: _playerState.resumePlaybackPosition,
-      onResumePromptResolved: _controller.resolveResumePrompt,
-      onPositionChanged: _controller.handlePlaybackPosition,
-      onPlayingChanged: _controller.handlePlaybackPlayingChanged,
-      subtitleState: _playerState.subtitleState,
-      onSubtitleSelectionChanged: _controller.setSelectedSubtitleId,
-      onReloadRequested: (position) => _controller.load(
-        startupPosition: position > Duration.zero ? position : null,
-      ),
-      onBackPressed: _handleBack,
       compactControls: compactControls,
       useTouchOptimizedControls: widget.mobile,
       orientationLock: orientationLock,
-      mediaInfo: _buildMediaInfo(),
-      thumbnails: _playerState.thumbnails,
       playerProviderKey: _playerState.selectedMedia?.providerKey,
+      mediaContext: MoviePlayerMediaContext(
+        initialPosition: _playerState.startupPlaybackPosition,
+        resumePosition: _playerState.resumePlaybackPosition,
+        subtitleState: _playerState.subtitleState,
+        mediaInfo: _buildMediaInfo(),
+        thumbnails: _playerState.thumbnails,
+      ),
+      callbacks: MoviePlayerPlaybackCallbacks(
+        onResumePromptResolved: _controller.resolveResumePrompt,
+        onPositionChanged: _controller.handlePlaybackPosition,
+        onPlayingChanged: _controller.handlePlaybackPlayingChanged,
+        onSubtitleSelectionChanged: _controller.setSelectedSubtitleId,
+        onReloadRequested: (position) => _controller.load(
+          startupPosition: position > Duration.zero ? position : null,
+        ),
+        onBackPressed: _handleBack,
+      ),
     );
   }
 
@@ -221,13 +222,15 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       builder: (context, activeIndex, _) {
         final state = _playerState;
         return ThumbnailClipSelectionSection(
-          thumbnails: state.thumbnails,
-          isLoading: state.isThumbnailLoading,
-          errorMessage: state.thumbnailErrorMessage,
-          columns: state.thumbnailColumns,
-          activeIndex: activeIndex,
-          isScrollLocked: state.isThumbnailScrollLocked,
-          usesAutoColumns: state.usesAutoThumbnailColumns,
+          state: ThumbnailSectionState(
+            thumbnails: state.thumbnails,
+            isLoading: state.isThumbnailLoading,
+            errorMessage: state.thumbnailErrorMessage,
+            columns: state.thumbnailColumns,
+            activeIndex: activeIndex,
+            isScrollLocked: state.isThumbnailScrollLocked,
+            usesAutoColumns: state.usesAutoThumbnailColumns,
+          ),
           onAutoColumnsResolved: _controller.applyAutoThumbnailColumns,
           onColumnsChanged: _controller.setThumbnailColumns,
           onToggleScrollLock: _controller.toggleThumbnailScrollLock,

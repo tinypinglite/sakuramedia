@@ -39,11 +39,7 @@ class MovieClipStrip extends ConsumerWidget {
     if (isPlaceholder) {
       return MovieDetailSection(
         title: l10n.moviePageSectionClips,
-        titleKey: const Key('movie-clips-title'),
-        child: _buildPlaceholderStrip(
-          cardWidth,
-          scrollViewKey: const Key('movie-clip-strip-scroll'),
-        ),
+        child: _buildPlaceholderStrip(cardWidth),
       );
     }
 
@@ -56,23 +52,17 @@ class MovieClipStrip extends ConsumerWidget {
     if (state.isLoading && state.clips.isEmpty) {
       content = AppSkeletonizer(
         enabled: true,
-        child: _buildPlaceholderStrip(
-          cardWidth,
-          scrollViewKey: const Key('movie-clip-strip-loading'),
-        ),
+        child: _buildPlaceholderStrip(cardWidth),
       );
     } else if (state.errorMessage != null) {
       content = MovieDetailStripFeedback(
-        feedbackKey: const Key('movie-clip-strip-error'),
         message: state.errorMessage!,
         actionLabel: l10n.commonRetry,
         onAction: () =>
             ref.read(movieClipsProvider(movieNumber).notifier).retry(),
-        retryKey: const Key('movie-clip-strip-retry'),
       );
     } else {
       content = MovieDetailStripScroller(
-        scrollViewKey: const Key('movie-clip-strip-scroll'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (final clip in state.clips)
@@ -94,17 +84,12 @@ class MovieClipStrip extends ConsumerWidget {
 
     return MovieDetailSection(
       title: l10n.moviePageSectionClips,
-      titleKey: const Key('movie-clips-title'),
       child: content,
     );
   }
 
-  Widget _buildPlaceholderStrip(
-    double cardWidth, {
-    required Key scrollViewKey,
-  }) {
+  Widget _buildPlaceholderStrip(double cardWidth) {
     return MovieDetailStripScroller(
-      scrollViewKey: scrollViewKey,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final clip in clipPlaceholders(count: 4))

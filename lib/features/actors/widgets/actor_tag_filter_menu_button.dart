@@ -81,10 +81,11 @@ class ActorTagFilterPanel extends ConsumerWidget {
     final state = ref.watch(tagSelectionProvider(scope));
     final notifier = ref.read(tagSelectionProvider(scope).notifier);
     return TagSelectorPanel(
-      keyPrefix: 'actor-tags',
       selection: state,
-      showSearch: false,
-      showCloudHeader: false,
+      config: const TagSelectorConfig(
+        showSearch: false,
+        showCloudHeader: false,
+      ),
       onToggleTag: notifier.toggle,
       onRemoveTag: notifier.remove,
       onClear: notifier.clear,

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -8,8 +7,29 @@ import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart'
 import 'package:sakuramedia/features/clips/widgets/clip_selection_status_bar.dart';
 import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 
+export 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart'
+    show ThumbnailSectionState, ThumbnailGridLayout;
+
 typedef ThumbnailSectionToolbarBuilder =
     Widget Function(BuildContext context, int columns, double width);
+
+/// 缩略图面板的布局与间距样式配置。
+@immutable
+class ThumbnailSectionStyle {
+  const ThumbnailSectionStyle({
+    this.layout = ThumbnailGridLayout.uniform16x9,
+    this.controlsAlignment = Alignment.centerLeft,
+    this.spacing,
+    this.gridGap,
+    this.padding,
+  });
+
+  final ThumbnailGridLayout layout;
+  final Alignment controlsAlignment;
+  final double? spacing;
+  final double? gridGap;
+  final EdgeInsets? padding;
+}
 
 /// 缩略图面板的切片圈选状态与动作配置。
 @immutable
@@ -46,50 +66,28 @@ class ThumbnailClipSelection {
 class ThumbnailClipSelectionSection extends StatelessWidget {
   const ThumbnailClipSelectionSection({
     super.key,
-    required this.thumbnails,
-    required this.isLoading,
-    required this.errorMessage,
-    required this.columns,
-    required this.usesAutoColumns,
-    this.onAutoColumnsResolved,
-    required this.activeIndex,
-    this.isScrollLocked = false,
+    required this.state,
     required this.onThumbnailTap,
     required this.onRetry,
-    this.onThumbnailMenuRequested,
     required this.onColumnsChanged,
+    this.onAutoColumnsResolved,
+    this.onThumbnailMenuRequested,
     this.onToggleScrollLock,
-    this.controlsAlignment = Alignment.centerLeft,
     this.clipSelection,
-    this.keyPrefix = 'movie-player',
-    this.layout = ThumbnailGridLayout.uniform16x9,
-    this.spacing,
-    this.gridGap,
-    this.padding,
+    this.style = const ThumbnailSectionStyle(),
     this.toolbarBuilder,
   });
 
-  final List<MovieMediaThumbnailDto> thumbnails;
-  final bool isLoading;
-  final String? errorMessage;
-  final int? columns;
-  final int? activeIndex;
-  final bool isScrollLocked;
-  final bool usesAutoColumns;
-  final ValueChanged<int>? onAutoColumnsResolved;
+  final ThumbnailSectionState state;
   final ValueChanged<int> onThumbnailTap;
   final VoidCallback onRetry;
+  final ValueChanged<int> onColumnsChanged;
+  final ValueChanged<int>? onAutoColumnsResolved;
   final void Function(int index, Offset globalPosition)?
   onThumbnailMenuRequested;
-  final ValueChanged<int> onColumnsChanged;
   final VoidCallback? onToggleScrollLock;
-  final Alignment controlsAlignment;
   final ThumbnailClipSelection? clipSelection;
-  final String keyPrefix;
-  final ThumbnailGridLayout layout;
-  final double? spacing;
-  final double? gridGap;
-  final EdgeInsets? padding;
+  final ThumbnailSectionStyle style;
   final ThumbnailSectionToolbarBuilder? toolbarBuilder;
 
   @override
@@ -97,18 +95,18 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
     final clip = clipSelection;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final spacing = this.spacing ?? context.appSpacing.xs;
+        final spacing = style.spacing ?? context.appSpacing.xs;
         final autoColumns = resolveGridColumnCount(
           width: constraints.maxWidth,
           spacing: spacing,
           targetWidth: context.appComponentTokens.movieThumbnailTargetWidth,
         );
-        final resolvedColumns = usesAutoColumns
+        final resolvedColumns = state.usesAutoColumns
             ? autoColumns
-            : (columns ?? autoColumns);
+            : (state.columns ?? autoColumns);
         final onAutoColumnsResolved = this.onAutoColumnsResolved;
-        if (usesAutoColumns &&
-            columns != autoColumns &&
+        if (state.usesAutoColumns &&
+            state.columns != autoColumns &&
             onAutoColumnsResolved != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (context.mounted) {
@@ -118,7 +116,7 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
         }
 
         return Padding(
-          padding: padding ?? EdgeInsets.all(context.appSpacing.xs),
+          padding: style.padding ?? EdgeInsets.all(context.appSpacing.xs),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -126,7 +124,6 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
               if (clip != null && clip.active) ...[
                 SizedBox(height: context.appSpacing.sm),
                 ClipSelectionStatusBar(
-                  keyPrefix: keyPrefix,
                   startSeconds: clip.startSeconds,
                   endSeconds: clip.endSeconds,
                   durationSeconds: clip.durationSeconds,
@@ -135,21 +132,16 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
                   onClear: clip.onClear,
                 ),
               ],
-              SizedBox(height: gridGap ?? context.appSpacing.sm),
+              SizedBox(height: style.gridGap ?? context.appSpacing.sm),
               Expanded(
                 child: MovieMediaThumbnailGrid(
-                  thumbnails: thumbnails,
-                  isLoading: isLoading,
-                  errorMessage: errorMessage,
+                  state: state,
                   columns: resolvedColumns,
-                  activeIndex: activeIndex,
-                  isScrollLocked: isScrollLocked,
                   onRetry: onRetry,
                   onThumbnailMenuRequested: onThumbnailMenuRequested,
                   clipStartIndex: clip?.startIndex,
                   clipEndIndex: clip?.endIndex,
-                  keyPrefix: keyPrefix,
-                  layout: layout,
+                  layout: style.layout,
                   spacing: spacing,
                   onThumbnailTap: onThumbnailTap,
                 ),
@@ -171,7 +163,7 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final clip = clipSelection;
     return Align(
-      alignment: controlsAlignment,
+      alignment: style.controlsAlignment,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -180,7 +172,6 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
             for (final count in const <int>[2, 3, 4, 5]) ...[
               if (count != 2) SizedBox(width: spacing.xs),
               AppTextButton(
-                key: Key('movie-player-columns-$count'),
                 label: '$count',
                 size: AppTextButtonSize.xSmall,
                 isSelected: columns == count,
@@ -190,22 +181,22 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
             SizedBox(width: spacing.sm),
             if (onToggleScrollLock != null)
               AppIconButton(
-                key: const Key('movie-player-scroll-lock-toggle'),
-                tooltip: isScrollLocked
+                tooltip: state.isScrollLocked
                     ? l10n.widgetMediaScrollLockEnabled
                     : l10n.widgetMediaScrollLockDisabled,
-                isSelected: isScrollLocked,
+                isSelected: state.isScrollLocked,
                 selectedIconColor: Theme.of(context).colorScheme.primary,
                 onPressed: onToggleScrollLock,
                 icon: Icon(
-                  isScrollLocked ? Icons.lock_rounded : Icons.lock_open_rounded,
+                  state.isScrollLocked
+                      ? Icons.lock_rounded
+                      : Icons.lock_open_rounded,
                   size: context.appComponentTokens.iconSizeSm,
                 ),
               ),
             if (clip?.onToggleMode != null) ...[
               SizedBox(width: spacing.sm),
               AppIconButton(
-                key: const Key('movie-player-clip-selection-toggle'),
                 tooltip: clip!.active
                     ? l10n.widgetMediaClipSelectionExit
                     : l10n.widgetMediaClipSelectionEnter,

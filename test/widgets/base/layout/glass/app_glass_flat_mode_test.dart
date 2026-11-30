@@ -216,7 +216,6 @@ void main() {
 
   testWidgets('扁平模式下 picker 分组行可点击', (tester) async {
     var taps = 0;
-    const optionKey = Key('flat-picker-option');
     await _pump(
       tester,
       AppPickerIosSection(
@@ -226,13 +225,12 @@ void main() {
             showCheckmark: true,
             onTap: () => taps++,
             title: '收藏',
-            optionKey: optionKey,
           ),
         ],
       ),
     );
 
-    await tester.tap(find.byKey(optionKey));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, '收藏'));
     await tester.pump();
     expect(taps, 1);
     expect(tester.takeException(), isNull);

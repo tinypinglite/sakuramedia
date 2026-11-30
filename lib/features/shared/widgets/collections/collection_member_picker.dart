@@ -197,13 +197,11 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
   }) {
     final id = pickerIdOf(item);
     return AppPickerIosRow(
-      optionKey: pickerKey('option-$id'),
       leading: leading,
       selected: _memberIds.contains(id),
       showCheckmark: true,
       enabled: _updatingIds.isEmpty,
       busy: _updatingIds.contains(id),
-      busyKey: pickerKey('updating-$id'),
       onTap: () => _toggleItem(item),
       title: title,
       subtitle: subtitle,

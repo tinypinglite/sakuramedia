@@ -323,8 +323,8 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       );
     }
 
-    return PlayerSplitLayout.collection(
-      keyPrefix: 'video-single',
+    return PlayerSplitLayout(
+      leftBackgroundColor: Colors.black,
       collapsible: true,
       collapseWhenPortrait: widget.mobile,
       left: PlayerAppFullscreenDoubleTap(
@@ -359,12 +359,10 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       videoController: videoController,
       useTouchOptimizedControls: widget.mobile,
       guardInitialSeek: true,
-      disableNativeFullscreen: true,
+      hasRightPanel: true,
       resumePosition: _resumePosition,
       onResumePromptResolved: _resolveResumePrompt,
       playbackSessionKey: widget.videoId,
-      videoKey: const Key('video-player-video'),
-      reservePanelToggleSpace: true,
       orientationLock: orientationLock,
       topControls: [
         ...buildMoviePlayerTopControls(
@@ -393,13 +391,15 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       valueListenable: _activeThumbnailIndex,
       builder: (context, activeIndex, _) {
         return ThumbnailClipSelectionSection(
-          thumbnails: _thumbnails,
-          isLoading: _isThumbnailLoading,
-          errorMessage: _thumbnailErrorMessage,
-          columns: _thumbnailColumns,
-          activeIndex: activeIndex,
-          isScrollLocked: _isThumbnailScrollLocked,
-          usesAutoColumns: !_hasManualThumbnailColumnOverride,
+          state: ThumbnailSectionState(
+            thumbnails: _thumbnails,
+            isLoading: _isThumbnailLoading,
+            errorMessage: _thumbnailErrorMessage,
+            columns: _thumbnailColumns,
+            activeIndex: activeIndex,
+            isScrollLocked: _isThumbnailScrollLocked,
+            usesAutoColumns: !_hasManualThumbnailColumnOverride,
+          ),
           onAutoColumnsResolved: (columns) {
             if (mounted &&
                 !_hasManualThumbnailColumnOverride &&

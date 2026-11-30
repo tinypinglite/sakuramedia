@@ -328,7 +328,6 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
             ),
           ),
           MobileConfigBottomAction(
-            buttonKey: const Key('mobile-downloaders-create-button'),
             label: l10n.downloaderAdd,
             showTopBorder: false,
             onPressed:
@@ -406,9 +405,6 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
                 : '',
             emptyMessage: l10n.downloaderEmpty,
             onRetry: _refresh,
-            emptyKey: const Key('mobile-downloaders-empty-state'),
-            errorKey: const Key('mobile-downloaders-error-state'),
-            retryKey: const Key('mobile-downloaders-retry-button'),
             cardBuilder: (context, client) => _buildMobileCard(
               context,
               client,
@@ -432,8 +428,6 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return MobileEntityListCard(
-      outerKey: Key('mobile-downloader-card-${client.id}'),
-      bodyKey: Key('mobile-downloader-card-body-${client.id}'),
       leading: const MobileConfigIconBox(icon: Icons.cloud_download_outlined),
       title: Text(
         client.name,

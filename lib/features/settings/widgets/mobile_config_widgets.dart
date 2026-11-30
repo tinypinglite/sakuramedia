@@ -80,14 +80,12 @@ class MobileConfigRefreshBody extends StatelessWidget {
 class MobileConfigBottomAction extends StatelessWidget {
   const MobileConfigBottomAction({
     super.key,
-    required this.buttonKey,
     required this.label,
     required this.onPressed,
     this.padding,
     this.showTopBorder = true,
   });
 
-  final Key buttonKey;
   final String label;
   final VoidCallback? onPressed;
   final EdgeInsetsGeometry? padding;
@@ -99,7 +97,6 @@ class MobileConfigBottomAction extends StatelessWidget {
     final button = SizedBox(
       width: double.infinity,
       child: AppButton(
-        key: buttonKey,
         label: label,
         variant: AppButtonVariant.primary,
         icon: const Icon(Icons.add_rounded),
@@ -181,9 +178,6 @@ class MobileConfigListBody<T> extends StatelessWidget {
     required this.emptyMessage,
     required this.onRetry,
     required this.cardBuilder,
-    this.emptyKey,
-    this.errorKey,
-    this.retryKey,
   });
 
   final bool loading;
@@ -195,24 +189,19 @@ class MobileConfigListBody<T> extends StatelessWidget {
   final String emptyMessage;
   final Future<void> Function() onRetry;
   final Widget Function(BuildContext context, T item) cardBuilder;
-  final Key? emptyKey;
-  final Key? errorKey;
-  final Key? retryKey;
 
   @override
   Widget build(BuildContext context) {
     if (loading) return loadingBuilder(context);
     if (error != null) {
       return AppMobileSectionError(
-        key: errorKey,
         title: errorTitle,
         message: errorMessage,
         onRetry: onRetry,
-        retryButtonKey: retryKey,
       );
     }
     if (items.isEmpty) {
-      return MobileConfigEmptyCard(key: emptyKey, message: emptyMessage);
+      return MobileConfigEmptyCard(message: emptyMessage);
     }
     final spacing = context.appSpacing.sm;
     return Column(
@@ -320,8 +309,6 @@ class MobileConfigIconBox extends StatelessWidget {
 class MobileEntityListCard extends StatelessWidget {
   const MobileEntityListCard({
     super.key,
-    this.outerKey,
-    this.bodyKey,
     required this.leading,
     required this.title,
     this.titleTrailing,
@@ -330,8 +317,6 @@ class MobileEntityListCard extends StatelessWidget {
     this.trailingAction,
   });
 
-  final Key? outerKey;
-  final Key? bodyKey;
   final Widget leading;
   final Widget title;
   final Widget? titleTrailing;
@@ -346,7 +331,6 @@ class MobileEntityListCard extends StatelessWidget {
       color: Colors.transparent,
       child: AppInteractiveSurface(
         enabled: onTap != null,
-        key: bodyKey,
         onTap: onTap,
         child: Padding(
           padding: EdgeInsets.all(spacing.md),
@@ -380,7 +364,6 @@ class MobileEntityListCard extends StatelessWidget {
     );
 
     return AppContentCard(
-      key: outerKey,
       title: null,
       padding: EdgeInsets.zero,
       child: trailingAction == null

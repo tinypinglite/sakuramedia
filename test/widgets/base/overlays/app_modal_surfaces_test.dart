@@ -10,9 +10,6 @@ import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart'
 import '../../../support/pump_with_providers.dart';
 
 const _triggerKey = Key('modal-trigger');
-const _dialogKey = Key('modal-dialog');
-const _dialogContentKey = Key('modal-dialog-content');
-const _dialogCloseKey = Key('modal-dialog-close');
 const _stateProbeKey = Key('modal-state-probe');
 
 void main() {
@@ -26,23 +23,25 @@ void main() {
       onPressed: (context) => showAppDialog<void>(
         context: context,
         builder: (_) => const AppDesktopDialog(
-          dialogKey: _dialogKey,
-          contentKey: _dialogContentKey,
-          closeButtonKey: _dialogCloseKey,
           width: 320,
-          child: SizedBox(height: 120),
+          child: SizedBox(height: 120, child: Text('弹窗内容')),
         ),
       ),
     );
 
     await tester.tap(find.byKey(_triggerKey));
     await tester.pumpAndSettle();
-    expect(find.byKey(_dialogKey), findsOneWidget);
-    expect(find.byKey(_dialogContentKey), findsOneWidget);
+    expect(find.byType(AppDesktopDialog), findsOneWidget);
+    expect(find.text('弹窗内容'), findsOneWidget);
 
-    await tester.tap(find.byKey(_dialogCloseKey));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppDesktopDialog),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.byKey(_dialogContentKey), findsNothing);
+    expect(find.text('弹窗内容'), findsNothing);
   });
 
   testWidgets('desktop dialog close transition finishes within 300ms', (
@@ -55,23 +54,25 @@ void main() {
       onPressed: (context) => showAppDialog<void>(
         context: context,
         builder: (_) => const AppDesktopDialog(
-          dialogKey: _dialogKey,
-          contentKey: _dialogContentKey,
-          closeButtonKey: _dialogCloseKey,
           width: 320,
-          child: SizedBox(height: 120),
+          child: SizedBox(height: 120, child: Text('弹窗内容')),
         ),
       ),
     );
 
     await tester.tap(find.byKey(_triggerKey));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(_dialogCloseKey));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppDesktopDialog),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
 
-    expect(find.byKey(_dialogContentKey), findsNothing);
+    expect(find.text('弹窗内容'), findsNothing);
   });
 
   testWidgets('bottom drawer keeps its content anchor', (tester) async {

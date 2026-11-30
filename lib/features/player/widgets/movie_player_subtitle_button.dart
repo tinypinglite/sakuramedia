@@ -112,7 +112,6 @@ class _MoviePlayerSubtitleButtonState extends State<MoviePlayerSubtitleButton>
           vertical: overlayTokens.menuVerticalPadding,
         ),
         child: MoviePlayerSubtitleMenuBody(
-          keyPrefix: 'movie-player-subtitle-menu',
           subtitleStateListenable: widget.subtitleStateListenable,
           isApplyingListenable: widget.isApplyingListenable,
           onSubtitleSelected: _handleSubtitleSelected,

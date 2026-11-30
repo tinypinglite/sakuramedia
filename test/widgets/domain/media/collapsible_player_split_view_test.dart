@@ -20,7 +20,6 @@ void main() {
       home: CollapsiblePlayerSplitView(
         controller: controller,
         collapsible: true,
-        handleKey: const Key('panel-handle'),
         leftBuilder: (context) => const SizedBox.expand(key: Key('left-panel')),
         rightBuilder: (context) =>
             const SizedBox.expand(key: Key('right-panel')),
@@ -31,13 +30,13 @@ void main() {
     expect(find.byKey(const Key('right-panel')), findsOneWidget);
     expect(controller.areas[1].flex, closeTo(0.28, 0.001));
 
-    await tester.tap(find.byKey(const Key('panel-handle')));
+    await tester.tap(find.byIcon(Icons.chevron_right_rounded));
     await tester.pumpAndSettle();
 
     expect(controller.areas[1].flex, closeTo(0, 0.0001));
     expect(find.byKey(const Key('right-panel')), findsNothing);
 
-    await tester.tap(find.byKey(const Key('panel-handle')));
+    await tester.tap(find.byIcon(Icons.grid_view_rounded));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('right-panel')), findsOneWidget);
@@ -58,7 +57,6 @@ void main() {
         controller: controller,
         collapsible: true,
         collapseWhenPortrait: true,
-        handleKey: const Key('panel-handle'),
         leftBuilder: (context) => const SizedBox.expand(key: Key('left-panel')),
         rightBuilder: (context) =>
             const SizedBox.expand(key: Key('right-panel')),
@@ -74,9 +72,9 @@ void main() {
 
     expect(controller.areas[1].flex, closeTo(0, 0.0001));
     expect(find.byKey(const Key('right-panel')), findsNothing);
-    expect(find.byKey(const Key('panel-handle')), findsOneWidget);
+    expect(find.byIcon(Icons.grid_view_rounded), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('panel-handle')));
+    await tester.tap(find.byIcon(Icons.grid_view_rounded));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('right-panel')), findsOneWidget);
@@ -96,7 +94,6 @@ void main() {
       home: CollapsiblePlayerSplitView(
         controller: controller,
         collapsible: true,
-        handleKey: const Key('panel-handle'),
         leftBuilder: (context) => const SizedBox.expand(key: Key('left-panel')),
         rightBuilder: (context) =>
             const SizedBox.expand(key: Key('right-panel')),

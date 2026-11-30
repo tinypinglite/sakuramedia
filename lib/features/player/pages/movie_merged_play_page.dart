@@ -249,21 +249,20 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
             : MoviePlayerErrorState(message: _errorMessage!, onRetry: _load),
       );
     }
-    return PlayerSplitLayout.collection(
-      keyPrefix: 'movie-merged',
+    return PlayerSplitLayout(
+      leftBackgroundColor: Colors.black,
       collapsible: true,
       panelAvailable: filmstrip != null,
       collapseWhenPortrait: widget.mobile,
       left: PlayerAppFullscreenDoubleTap(
         enabled: !widget.mobile,
         child: ThemedVideoPlayer(
-          videoKey: _videoKey,
+          videoStateKey: _videoKey,
           videoController: videoController!,
           useTouchOptimizedControls: widget.mobile,
           guardInitialSeek: true,
-          disableNativeFullscreen: true,
+          hasRightPanel: true,
           orientationLock: orientationLock,
-          reservePanelToggleSpace: true,
           playbackSessionKey: _medias[currentIndex].mediaId,
           displaySeekBar: false,
           topControls: [

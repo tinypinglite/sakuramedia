@@ -6,6 +6,7 @@ import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_detail_action_menu.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -213,7 +214,7 @@ void main() {
       mobile: false,
     );
     await tester.pumpAndSettle();
-    final inspector = find.byKey(const Key('movie-detail-inspector-dialog'));
+    final inspector = find.byType(AppDesktopDialog);
     expect(inspector, findsOneWidget);
     Navigator.of(tester.element(inspector)).pop();
     await tester.pumpAndSettle();
@@ -244,17 +245,14 @@ void main() {
     );
     await tester.pump();
 
-    expect(
-      find.byKey(const Key('movie-detail-inspector-dialog')),
-      findsOneWidget,
-    );
+    expect(find.byType(AppDesktopDialog), findsOneWidget);
     expect(
       find.byKey(const Key('movie-detail-review-skeleton-0')),
       findsOneWidget,
     );
     expect(find.byKey(const Key('movie-detail-review-list')), findsNothing);
 
-    final inspector = find.byKey(const Key('movie-detail-inspector-dialog'));
+    final inspector = find.byType(AppDesktopDialog);
     Navigator.of(tester.element(inspector)).pop();
     await tester.pumpAndSettle();
     await inspectorFuture;
@@ -289,7 +287,7 @@ void main() {
     expect(find.byKey(const Key('movie-detail-review-list')), findsOneWidget);
     expect(find.byKey(const Key('app-bottom-drawer-scroll-cue')), findsNothing);
 
-    final inspector = find.byKey(const Key('movie-detail-inspector-dialog'));
+    final inspector = find.byType(AppDesktopDialog);
     Navigator.of(tester.element(inspector)).pop();
     await tester.pumpAndSettle();
     await inspectorFuture;

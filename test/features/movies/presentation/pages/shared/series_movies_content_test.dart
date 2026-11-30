@@ -11,6 +11,7 @@ import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
@@ -165,9 +166,7 @@ void main() {
         find.widgetWithText(AppGlassHeaderButton, '加入播放列表'),
       );
       await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const Key('movie-playlist-target-picker-option-5')),
-      );
+      await tester.tap(find.widgetWithText(AppPickerIosRow, 'Later'));
       await _pumpFrames(tester);
 
       final request = bundle.adapter.requests.singleWhere(
@@ -231,9 +230,7 @@ void main() {
         find.widgetWithText(AppGlassHeaderButton, '加入播放列表'),
       );
       await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const Key('movie-playlist-target-picker-option-5')),
-      );
+      await tester.tap(find.widgetWithText(AppPickerIosRow, 'Later'));
       await _pumpFrames(tester);
 
       expect(
@@ -283,9 +280,7 @@ void main() {
         find.widgetWithText(AppGlassHeaderButton, '加入播放列表'),
       );
       await _pumpFrames(tester);
-      await tester.tap(
-        find.byKey(const Key('movie-playlist-target-picker-option-5')),
-      );
+      await tester.tap(find.widgetWithText(AppPickerIosRow, 'Later'));
       await _pumpFrames(tester);
 
       expect(

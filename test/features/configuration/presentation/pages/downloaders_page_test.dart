@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/downloaders_page.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
@@ -85,7 +87,7 @@ void main() {
         find.byKey(const Key('mobile-settings-downloaders')),
         findsOneWidget,
       );
-      expect(find.byKey(const Key('mobile-downloader-card-1')), findsOneWidget);
+      expect(find.widgetWithText(MobileEntityListCard, 'qB'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('mobile-downloaders-tab-guide')));
       await tester.pumpAndSettle();
@@ -95,7 +97,10 @@ void main() {
       );
 
       await tester.tap(
-        find.byKey(const Key('mobile-downloaders-create-button')),
+        find.descendant(
+          of: find.byType(MobileConfigBottomAction),
+          matching: find.byType(AppButton),
+        ),
       );
       await tester.pumpAndSettle();
 

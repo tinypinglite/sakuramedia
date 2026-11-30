@@ -8,6 +8,7 @@ import 'package:sakuramedia/features/media/providers/duplicate_media_provider.da
 import 'package:sakuramedia/features/media/widgets/duplicate_media_section.dart';
 import 'package:sakuramedia/features/media/widgets/multi_version_movies_section.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -83,13 +84,20 @@ void main() {
 
     await tester.tap(find.byKey(const Key('media-test-duplicates-select')));
     await _pumpFrames(tester);
-    await tester.tap(find.byKey(const Key('media-test-duplicate-row-101')));
+    final media101Row = find.ancestor(
+      of: find.text('media-101.mp4'),
+      matching: find.byType(AppInteractiveSurface),
+    );
+    await tester.tap(media101Row);
     await _pumpFrames(tester);
 
     expect(
       tester
           .widget<Checkbox>(
-            find.byKey(const Key('media-test-duplicate-select-101')),
+            find.descendant(
+              of: media101Row,
+              matching: find.byType(Checkbox),
+            ),
           )
           .value,
       isTrue,
@@ -149,7 +157,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('media-test-duplicates-select')));
     await _pumpFrames(tester);
-    await tester.tap(find.byKey(const Key('media-test-duplicate-row-101')));
+    await tester.tap(
+      find.ancestor(
+        of: find.text('media-101.mp4'),
+        matching: find.byType(AppInteractiveSurface),
+      ),
+    );
     await _pumpFrames(tester);
     await tester.tap(find.text('删除已选'));
     await _pumpFrames(tester);
@@ -214,7 +227,12 @@ void main() {
 
     await tester.tap(find.byKey(const Key('media-test-versions-select')));
     await _pumpFrames(tester);
-    await tester.tap(find.byKey(const Key('media-test-version-row-201')));
+    await tester.tap(
+      find.ancestor(
+        of: find.text('media-201.mp4'),
+        matching: find.byType(AppInteractiveSurface),
+      ),
+    );
     await _pumpFrames(tester);
 
     expect(find.text('删除已选'), findsOneWidget);

@@ -148,7 +148,6 @@ class RecentViewsGridSliver extends ConsumerWidget {
     final grid = AppSkeletonizer.sliver(
       enabled: isInitialLoading,
       child: AppAdaptiveCardSliver<RecentViewEntryDto>(
-        gridKey: const Key('recent-views-grid'),
         items: isInitialLoading
             ? _placeholderEntries(_placeholderCount)
             : entries ?? const <RecentViewEntryDto>[],

@@ -266,7 +266,6 @@ class ActorSummarySliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppAdaptiveCardSliver<ActorListItemDto>(
-      gridKey: const Key('actor-summary-grid'),
       items: items,
       errorMessage: errorMessage,
       onErrorRetry: onErrorRetry,

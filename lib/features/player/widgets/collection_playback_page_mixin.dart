@@ -297,20 +297,22 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
           valueListenable: activeFilmstrip.activeIndex,
           builder: (context, activeIndex, _) {
             return ThumbnailClipSelectionSection(
-              thumbnails: activeFilmstrip.thumbnails,
-              isLoading: activeFilmstrip.isLoading,
-              errorMessage: null,
-              columns: activeFilmstrip.columns,
-              activeIndex: activeIndex,
-              isScrollLocked: activeFilmstrip.isScrollLocked,
-              usesAutoColumns: activeFilmstrip.usesAutoColumns,
+              state: ThumbnailSectionState(
+                thumbnails: activeFilmstrip.thumbnails,
+                isLoading: activeFilmstrip.isLoading,
+                errorMessage: null,
+                columns: activeFilmstrip.columns,
+                activeIndex: activeIndex,
+                isScrollLocked: activeFilmstrip.isScrollLocked,
+                usesAutoColumns: activeFilmstrip.usesAutoColumns,
+              ),
+              style: ThumbnailSectionStyle(layout: layout),
               onAutoColumnsResolved: activeFilmstrip.applyAutoColumns,
               onColumnsChanged: activeFilmstrip.setColumns,
               onToggleScrollLock: activeFilmstrip.toggleScrollLock,
               onThumbnailTap: seekToFrame,
               onThumbnailMenuRequested: onThumbnailMenuRequested,
               onRetry: () {},
-              layout: layout,
             );
           },
         );

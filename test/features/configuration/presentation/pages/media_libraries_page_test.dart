@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/media_libraries_page.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -77,12 +79,15 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.byKey(const Key('mobile-media-library-card-1')),
+      find.widgetWithText(MobileEntityListCard, 'Main library'),
       findsOneWidget,
     );
 
     await tester.tap(
-      find.byKey(const Key('mobile-media-libraries-create-button')),
+      find.descendant(
+        of: find.byType(MobileConfigBottomAction),
+        matching: find.byType(AppButton),
+      ),
     );
     await tester.pumpAndSettle();
 

@@ -3,11 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
 import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/features/clips/providers/clips_overview_provider.dart';
+import 'package:sakuramedia/features/clips/widgets/clip_grid_card.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -39,7 +42,7 @@ void main() {
     await _pumpDesktop(tester, bundle);
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('clips-grid')), findsOneWidget);
+    expect(find.byType(AppAdaptiveCardSliver<MediaClipDto>), findsOneWidget);
     expect(
       find.widgetWithText(CollectionCard, 'Collection 10'),
       findsOneWidget,
@@ -65,7 +68,7 @@ void main() {
     await _pumpMobile(tester, bundle);
     await _pumpFrames(tester);
 
-    expect(find.byKey(const Key('mobile-clips-grid')), findsOneWidget);
+    expect(find.byType(AppAdaptiveCardSliver<MediaClipDto>), findsOneWidget);
     expect(
       find.widgetWithText(CollectionCard, 'Collection 10'),
       findsOneWidget,
@@ -106,7 +109,7 @@ void main() {
     await _pumpDesktop(tester, bundle);
     await _pumpFrames(tester);
 
-    await tester.tap(find.byKey(const Key('clip-grid-card-tap-1')));
+    await tester.tap(find.byType(ClipGridCard).first);
     await _pumpFrames(tester);
     expect(find.byKey(const Key('clip-actions-dialog')), findsOneWidget);
 
@@ -143,7 +146,7 @@ void main() {
     await _pumpMobile(tester, bundle);
     await _pumpFrames(tester);
 
-    await tester.tap(find.byKey(const Key('clip-cover-card-1')));
+    await tester.tap(find.byType(ClipGridCard).first);
     await _pumpFrames(tester);
     expect(find.byKey(const Key('mobile-clip-actions-sheet')), findsOneWidget);
 

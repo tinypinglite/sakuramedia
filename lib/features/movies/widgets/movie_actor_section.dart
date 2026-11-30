@@ -151,7 +151,6 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
     final l10n = AppLocalizations.of(context);
     return MovieDetailSection(
       title: l10n.movieWidgetActorsSectionTitle,
-      titleKey: const Key('movie-actors-title'),
       trailing: widget.canManage ? _buildHeaderAction(context, editing) : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

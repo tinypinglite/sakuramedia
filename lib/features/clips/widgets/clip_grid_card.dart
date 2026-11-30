@@ -30,7 +30,6 @@ class ClipGridCard extends StatelessWidget {
     this.isSelected = false,
     this.onSelectedChanged,
     this.onLongPress,
-    this.tapKey,
   });
 
   final MediaClipDto clip;
@@ -56,10 +55,6 @@ class ClipGridCard extends StatelessWidget {
   /// 整卡长按（移动端进入多选），走 [AppInteractiveSurface] 的统一触感。
   final VoidCallback? onLongPress;
 
-  /// InkWell Key（测试锚点）：桌面一般传 `clip-grid-card-tap-<id>`，
-  /// 移动端一般传 `clip-cover-card-<id>`。
-  final Key? tapKey;
-
   bool get _hasMenu =>
       onRename != null ||
       onDelete != null ||
@@ -77,7 +72,6 @@ class ClipGridCard extends StatelessWidget {
         : onTap;
 
     final card = AppInteractiveSurface(
-      key: tapKey,
       onTap: handleTap,
       onLongPress: onLongPress,
       child: AppCoverCard(

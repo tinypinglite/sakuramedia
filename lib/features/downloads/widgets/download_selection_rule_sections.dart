@@ -205,7 +205,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                     index: i,
                     items: rules.ranking,
                     title: _rankingLabel(l10n, rules.ranking[i]),
-                    keyPrefix: 'download-selection-ranking',
                     canRemove: rules.ranking.length > 1,
                     style: DownloadSelectionRowStyle.rankingCard,
                     onUpdate: (next) =>
@@ -290,7 +289,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                       index: i,
                       items: rules.indexerPriorityNames,
                       title: rules.indexerPriorityNames[i],
-                      keyPrefix: 'download-selection-priority-indexer',
                       onUpdate: (next) =>
                           mutate((r) => r.copyWith(indexerPriorityNames: next)),
                       child: Text(
@@ -319,7 +317,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     required int index,
     required List<T> items,
     required String title,
-    required String keyPrefix,
     required ValueChanged<List<T>> onUpdate,
     required Widget child,
     bool canRemove = true,
@@ -328,7 +325,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     return DownloadSelectionPolicyRow(
       index: index,
       actionTitle: title,
-      keyPrefix: keyPrefix,
       mobile: mobile,
       onMoveUp: index > 0
           ? () => onUpdate(_moved(items, index, index - 1))

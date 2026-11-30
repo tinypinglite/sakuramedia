@@ -237,23 +237,35 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final title = _isEditing ? l10n.indexerEditTitle : l10n.indexerAdd;
-    final fields = IndexerEntryFormFields(
-      nameController: _nameController,
-      urlController: _urlController,
-      apiKeyController: _apiKeyController,
-      kind: _kind,
-      downloadClients: widget.downloadClients,
-      selectedDownloadClientIds: _selectedClientIds,
-      existingEntries: widget.existingEntries,
-      editingEntryId: widget.initialEntry?.id,
-      enabled: !isSubmitting,
-      autovalidateMode: autovalidateMode,
-      nameFocusNode: widget.mobile ? _nameFocusNode : null,
-      urlFocusNode: widget.mobile ? _urlFocusNode : null,
-      onKindChanged: (value) => setState(() => _kind = value),
-      onDownloadClientsChanged: (value) =>
-          setState(() => _selectedClientIds = value),
-      onSubmitted: widget.mobile ? _submitMobile : _submitDesktop,
+    final fields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        IndexerEntryFormFields(
+          controllers: (
+            name: _nameController,
+            url: _urlController,
+            apiKey: _apiKeyController,
+            nameFocusNode: widget.mobile ? _nameFocusNode : null,
+            urlFocusNode: widget.mobile ? _urlFocusNode : null,
+          ),
+          kind: _kind,
+          existingEntries: widget.existingEntries,
+          editingEntryId: widget.initialEntry?.id,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
+          onKindChanged: (value) => setState(() => _kind = value),
+          onSubmitted: widget.mobile ? _submitMobile : _submitDesktop,
+        ),
+        SizedBox(height: context.appSpacing.lg),
+        IndexerDownloadClientBindingField(
+          kind: _kind,
+          downloadClients: widget.downloadClients,
+          selectedDownloadClientIds: _selectedClientIds,
+          enabled: !isSubmitting,
+          onDownloadClientsChanged: (value) =>
+              setState(() => _selectedClientIds = value),
+        ),
+      ],
     );
 
     if (widget.mobile) {

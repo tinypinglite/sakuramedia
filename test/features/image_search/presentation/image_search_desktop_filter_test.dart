@@ -8,6 +8,8 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/search/pages/image_search_page.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_filter_panel.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 
 import '../../../support/pump_with_providers.dart';
 import '../../../support/test_api_bundle.dart';
@@ -124,13 +126,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.byKey(const Key('image-search-actor-picker-dialog')),
-      findsOneWidget,
-    );
-    await tester.tap(find.byKey(const Key('image-search-actor-option-1')));
+    expect(find.byType(AppDesktopDialog), findsOneWidget);
+    await tester.tap(find.widgetWithText(AppPickerIosRow, '演员 A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('image-search-actor-close-button')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppDesktopDialog),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(bundle.adapter.hitCount('POST', '/image-search/sessions'), 1);

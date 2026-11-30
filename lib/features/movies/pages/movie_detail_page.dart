@@ -208,7 +208,6 @@ class _MovieDetailBody extends StatelessWidget {
       if (movie.rankings.isNotEmpty)
         MovieDetailSection(
           title: l10n.moviePageSectionRankings,
-          titleKey: const Key('movie-rankings-title'),
           child: MovieRankingList(rankings: movie.rankings),
         ),
       if (movie.tags.isNotEmpty)

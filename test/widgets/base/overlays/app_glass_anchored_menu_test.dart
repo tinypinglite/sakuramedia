@@ -278,7 +278,6 @@ void main() {
                   onPressed: () => showAppDialog<void>(
                     context: context,
                     builder: (_) => const AppDesktopDialog(
-                      dialogKey: Key('popover-pushed-dialog'),
                       width: 280,
                       child: SizedBox(height: 80, child: Text('对话框内容')),
                     ),
@@ -296,11 +295,11 @@ void main() {
 
         await tester.tap(find.byKey(const Key('popover-open-dialog')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('popover-pushed-dialog')), findsOneWidget);
+        expect(find.byType(AppDesktopDialog), findsOneWidget);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
-        expect(find.byKey(const Key('popover-pushed-dialog')), findsNothing);
+        expect(find.byType(AppDesktopDialog), findsNothing);
         expect(find.byKey(const Key('popover-dialog-panel')), findsOneWidget);
 
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);

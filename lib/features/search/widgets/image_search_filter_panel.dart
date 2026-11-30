@@ -275,9 +275,7 @@ Future<void> showActorSelectorDialog(
   return showAppDialog<void>(
     context: context,
     builder: (_) => AppDesktopDialog(
-      dialogKey: const Key('image-search-actor-picker-dialog'),
       width: context.appComponentTokens.playlistDialogWidth,
-      closeButtonKey: const Key('image-search-actor-close-button'),
       child: ImageSearchActorSelectorBody(
         actors: actors,
         initialSelectedActors: initialSelectedActors,
@@ -370,7 +368,6 @@ class _ImageSearchActorSelectorBodyState
                         'image-search-actor-avatar-placeholder-${actor.id}',
                       ),
                     ),
-                    optionKey: Key('image-search-actor-option-${actor.id}'),
                   ),
               ],
             ),

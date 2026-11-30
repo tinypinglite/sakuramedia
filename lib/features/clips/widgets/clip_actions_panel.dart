@@ -58,7 +58,6 @@ class ClipActionsPanel extends StatelessWidget {
           ),
           SizedBox(height: spacing.lg),
           MediaPreviewActionGrid(
-            gridKey: Key('$keyPrefix-actions-grid'),
             layout: MediaPreviewActionGridLayout.horizontalScroll,
             spacing: spacing.xs,
             tileWidth: 64,

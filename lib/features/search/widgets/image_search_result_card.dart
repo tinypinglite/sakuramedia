@@ -157,7 +157,6 @@ class ImageSearchResultSliver extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppAdaptiveCardSliver<ImageSearchResultItemDto>(
-      gridKey: const Key('desktop-image-search-result-grid'),
       items: items,
       childAspectRatio: 16 / 9,
       itemBuilder: (context, item, index) => ImageSearchResultCard(

@@ -257,7 +257,6 @@ class ActorDetailLoadingBody extends StatelessWidget {
               height: mobile ? context.appSpacing.md : context.appSpacing.lg,
             ),
             AppAdaptiveCardGrid(
-              gridKey: const Key('movie-summary-grid'),
               items: movieListItemPlaceholders(count: 12),
               itemBuilder: (context, movie, index) =>
                   MovieSummaryCard(movie: movie, onTap: () {}),

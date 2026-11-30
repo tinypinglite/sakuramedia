@@ -377,9 +377,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     return AppSkeletonizer.sliver(
       enabled: isLoading,
       child: AppAdaptiveCardSliver<VideoItemListItemDto>(
-        gridKey: widget.mobile
-            ? const Key('mobile-pornbox-grid')
-            : const Key('video-summary-grid'),
         items: items,
         errorMessage: paged.initialError != null
             ? l10n.errorVideoListLoadFailed

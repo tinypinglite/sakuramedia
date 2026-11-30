@@ -41,11 +41,11 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('movie-player-speed-button')));
+    await tester.tap(find.text('倍速'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('movie-player-speed-menu')), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('movie-player-speed-menu-item-1_5')));
+    await tester.tap(find.text('1.5x'));
     await tester.pumpAndSettle();
 
     expect(selectedRate, 1.5);
@@ -84,13 +84,11 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byKey(const Key('movie-player-subtitle-button')));
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('movie-player-subtitle-menu')), findsOneWidget);
 
-    await tester.tap(
-      find.byKey(const Key('movie-player-subtitle-menu-item-7')),
-    );
+    await tester.tap(find.text('中文'));
     await tester.pumpAndSettle();
 
     expect(selectedSubtitleId, 7);
@@ -131,9 +129,7 @@ void main() {
     await gesture.addPointer(location: Offset.zero);
     addTearDown(gesture.removePointer);
 
-    await gesture.moveTo(
-      tester.getCenter(find.byKey(const Key('movie-player-subtitle-button'))),
-    );
+    await gesture.moveTo(tester.getCenter(find.text('字幕')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('movie-player-subtitle-menu')), findsOneWidget);
 

@@ -10,7 +10,6 @@ enum CollectionQueueCoverStyle { cover, containOnMuted }
 class CollectionEpisodeQueueItem extends StatelessWidget {
   const CollectionEpisodeQueueItem({
     super.key,
-    required this.itemKey,
     required this.coverUrl,
     required this.coverStyle,
     required this.title,
@@ -20,7 +19,6 @@ class CollectionEpisodeQueueItem extends StatelessWidget {
     this.trailing,
   });
 
-  final Key itemKey;
   final String? coverUrl;
   final CollectionQueueCoverStyle coverStyle;
   final String title;
@@ -47,7 +45,6 @@ class CollectionEpisodeQueueItem extends StatelessWidget {
       ),
     };
     return AppInteractiveSurface(
-      key: itemKey,
       enabled: onTap != null,
       onTap: onTap,
       focusRingRadius: context.appRadius.smBorder,

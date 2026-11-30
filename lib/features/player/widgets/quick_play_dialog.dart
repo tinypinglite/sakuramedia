@@ -28,7 +28,6 @@ class QuickPlayDialog extends StatefulWidget {
     super.key,
     required this.title,
     required this.fallbackTitle,
-    required this.videoKey,
     required this.resolveMedia,
     required this.noPlayableMessage,
     this.errorFallback,
@@ -38,7 +37,6 @@ class QuickPlayDialog extends StatefulWidget {
 
   final String title;
   final String fallbackTitle;
-  final Key videoKey;
   final Future<QuickPlayMedia?> Function(BuildContext context) resolveMedia;
   final String noPlayableMessage;
   final String? errorFallback;
@@ -189,7 +187,6 @@ class _QuickPlayDialogState extends State<QuickPlayDialog> {
       videoController: controller,
       useTouchOptimizedControls: false,
       guardInitialSeek: widget.guardInitialSeek,
-      videoKey: widget.videoKey,
       topControls: [
         const Spacer(),
         MediaPlaybackInfoButton(player: controller.player),
@@ -226,7 +223,6 @@ Future<void> showVideoQuickPlayDialog(
     builder: (dialogContext) => QuickPlayDialog(
       title: title,
       fallbackTitle: l10n.widgetMediaVideo,
-      videoKey: const Key('video-quick-play-video'),
       noPlayableMessage: l10n.widgetMediaNoPlayableMedia,
       guardInitialSeek: true,
       subtitle: subtitle,

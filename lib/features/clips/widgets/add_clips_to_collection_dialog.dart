@@ -121,7 +121,6 @@ class _AddClipsToCollectionDialogState
         message: l10n.clipCollectionAllAddedHint,
         actionLabel: l10n.clipCollectionViewAll,
         onRetry: () => setPickerOnlyUnadded(false),
-        retryKey: pickerKey('show-all-button'),
       );
     }
     return AppPickerIosState(

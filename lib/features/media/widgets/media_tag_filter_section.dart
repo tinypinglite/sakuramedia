@@ -107,7 +107,6 @@ class MediaTagFilterSection extends ConsumerWidget {
               const Spacer(),
               AppTagMatchModeToggle(
                 matchMode: mediaTagMatch,
-                buttonKeyPrefix: 'movie-media-tag-match',
                 onChanged: (mode) => onChanged(mediaTagIds, mode),
               ),
             ],

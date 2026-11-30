@@ -72,8 +72,6 @@ Future<PlaylistDto?> showMoviePlaylistTargetPicker(
   return showCollectionTargetPicker<PlaylistDto>(
     context: context,
     variant: presentation,
-    drawerKey: const Key('movie-playlist-target-picker-bottom-sheet'),
-    optionKeyPrefix: 'movie-playlist-target-picker-option-',
     watchCollections: (ref) => ref.watch(playlistTargetsProvider),
     idOf: (playlist) => playlist.id,
     nameOf: (playlist) => playlist.name,

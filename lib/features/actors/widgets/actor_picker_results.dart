@@ -142,7 +142,6 @@ class ActorPickerResults extends StatelessWidget {
                     controller.query,
                   ),
                   titleColor: accent,
-                  optionKey: Key('$_keyPrefix-create-entry'),
                   onTap: () => _createAction!(controller.query),
                 ),
               ],
@@ -191,7 +190,6 @@ class ActorPickerResults extends StatelessWidget {
     final isExisting = existingActorIds.contains(candidate.id);
     final isSelected = controller.isSelected(candidate.id);
     return AppPickerIosRow(
-      optionKey: Key('$_keyPrefix-candidate-${candidate.id}'),
       selected: isExisting || isSelected,
       showCheckmark: true,
       enabled: !isExisting,

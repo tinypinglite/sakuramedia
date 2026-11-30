@@ -121,8 +121,6 @@ Future<VideoCollectionDto?> showPickVideoCollectionDialog(
   return showCollectionTargetPicker<VideoCollectionDto>(
     context: context,
     variant: presentation,
-    drawerKey: const Key('pick-video-collection-bottom-sheet'),
-    optionKeyPrefix: 'pick-collection-',
     watchCollections: (ref) => ref.watch(videoCollectionsOverviewProvider),
     idOf: (collection) => collection.id,
     nameOf: (collection) => collection.name,
@@ -172,10 +170,7 @@ class _PickVideoCollectionSingleDialog extends ConsumerWidget {
     final collectionsAsync = ref.watch(videoCollectionsOverviewProvider);
     return CollectionPickerResults<VideoCollectionDto>(
       collections: collectionsAsync,
-      chrome: (
-        keyPrefix: 'pick-video-collection-single',
-        emptyMessage: l10n.videoCollectionsEmptyShort,
-      ),
+      emptyMessage: l10n.videoCollectionsEmptyShort,
       nameOf: (collection) => collection.name,
       rowsBuilder: (context, visible) => [
         if (!(collectionsAsync.hasError && !collectionsAsync.hasValue))
@@ -185,7 +180,6 @@ class _PickVideoCollectionSingleDialog extends ConsumerWidget {
             onTap: () =>
                 Navigator.of(context).pop(const VideoCollectionSelection(null)),
             title: l10n.videoNoCollection,
-            optionKey: const Key('pick-video-collection-single-none'),
           ),
         for (final collection in visible)
           AppPickerIosRow(
@@ -198,7 +192,6 @@ class _PickVideoCollectionSingleDialog extends ConsumerWidget {
             trailingText: collection.itemCount > 0
                 ? '${collection.itemCount}'
                 : null,
-            optionKey: Key('pick-video-collection-single-${collection.id}'),
           ),
       ],
     );

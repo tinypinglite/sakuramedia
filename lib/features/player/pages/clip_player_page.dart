@@ -105,7 +105,6 @@ class _MobileClipPlayerPageState extends ConsumerState<MobileClipPlayerPage> {
     return ThemedVideoPlayer(
       videoController: controller,
       useTouchOptimizedControls: true,
-      videoKey: const Key('mobile-clip-player-video'),
       orientationLock: orientationLock,
       topControls: [
         ...buildMoviePlayerTopControls(

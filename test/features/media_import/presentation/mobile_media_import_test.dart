@@ -13,6 +13,7 @@ import 'package:sakuramedia/features/videos/widgets/video_collection_picker_fiel
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 
 import '../../../support/test_api_bundle.dart';
 
@@ -97,7 +98,7 @@ void main() {
       // 选合集：点击字段打开可搜索单选弹层，选中目标合集。
       await tester.tap(find.byType(VideoCollectionPickerField));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('pick-video-collection-single-7')));
+      await tester.tap(find.widgetWithText(AppPickerIosRow, '旅行记录'));
       await tester.pumpAndSettle();
       await _tapSubmit(tester);
       // 提交后状态卡会立刻拉一次任务运行，不能再假设 POST /imports 是最后一个请求。

@@ -139,20 +139,25 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
                           SizedBox(height: spacing.xs),
                           Expanded(
                             child: ThumbnailClipSelectionSection(
-                              thumbnails: thumbnails,
-                              isLoading: thumbnailsAsync.isLoading,
-                              errorMessage: thumbnailsAsync.hasError
-                                  ? AppLocalizations.of(
-                                      context,
-                                    ).castThumbnailLoadFailed
-                                  : null,
-                              columns: _columns,
-                              activeIndex: _resolveActiveIndex(
-                                thumbnails,
-                                displayPosition,
+                              state: ThumbnailSectionState(
+                                thumbnails: thumbnails,
+                                isLoading: thumbnailsAsync.isLoading,
+                                errorMessage: thumbnailsAsync.hasError
+                                    ? AppLocalizations.of(
+                                        context,
+                                      ).castThumbnailLoadFailed
+                                    : null,
+                                columns: _columns,
+                                activeIndex: _resolveActiveIndex(
+                                  thumbnails,
+                                  displayPosition,
+                                ),
+                                isScrollLocked: _scrollLocked,
+                                usesAutoColumns: _columns == null,
                               ),
-                              isScrollLocked: _scrollLocked,
-                              usesAutoColumns: _columns == null,
+                              style: const ThumbnailSectionStyle(
+                                controlsAlignment: Alignment.center,
+                              ),
                               onColumnsChanged: (count) =>
                                   setState(() => _columns = count),
                               onToggleScrollLock: () => setState(
@@ -169,7 +174,6 @@ class _CastRemotePageState extends ConsumerState<CastRemotePage> {
                               onRetry: () => ref.invalidate(
                                 castRemoteThumbnailsProvider(session.mediaId),
                               ),
-                              controlsAlignment: Alignment.center,
                             ),
                           ),
                         ],

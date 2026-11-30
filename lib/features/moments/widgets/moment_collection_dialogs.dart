@@ -59,8 +59,6 @@ Future<MomentCollectionDto?> showPickMomentCollectionDialog(
   final l10n = AppLocalizations.of(context);
   return showCollectionTargetPicker<MomentCollectionDto>(
     context: context,
-    drawerKey: const Key('pick-moment-collection-bottom-sheet'),
-    optionKeyPrefix: 'pick-moment-collection-',
     watchCollections: (ref) => ref.watch(momentCollectionsOverviewProvider),
     idOf: (collection) => collection.id,
     nameOf: (collection) => collection.name,

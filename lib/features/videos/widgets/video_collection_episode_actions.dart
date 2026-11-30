@@ -97,7 +97,6 @@ class VideoEpisodeQueueItem extends StatelessWidget {
     final onMoreActions = this.onMoreActions;
     final l10n = AppLocalizations.of(context);
     final item = CollectionEpisodeQueueItem(
-      itemKey: Key('video-collection-play-queue-item-${video.id}'),
       coverUrl: video.coverImage?.origin,
       coverStyle: CollectionQueueCoverStyle.containOnMuted,
       title: video.displayTitle(l10n),

@@ -549,17 +549,11 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     return AppSkeletonizer.sliver(
       enabled: isLoading,
       child: AppAdaptiveCardSliver<MediaClipDto>(
-        gridKey: Key('$_pageKeyPrefix-grid'),
         items: display,
         childAspectRatio: 16 / 9,
         itemBuilder: (context, clip, _) => ClipGridCard(
           key: Key('$_clipKeyPrefix-grid-card-${clip.clipId}'),
           clip: clip,
-          tapKey: Key(
-            _mobile
-                ? 'clip-cover-card-${clip.clipId}'
-                : 'clip-grid-card-tap-${clip.clipId}',
-          ),
           onTap: selectionAwareTap(clip.clipId, () => _openClipActions(clip)),
           onPlay: _mobile ? null : () => _playClip(clip),
           onRename: _mobile ? null : () => _renameClip(clip),

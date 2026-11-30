@@ -82,7 +82,6 @@ Widget buildMoviePlayerMobileDrawerOverlay({
         child: Padding(
           padding: verticalPadding,
           child: MoviePlayerSpeedOptionList(
-            keyPrefix: 'movie-player-mobile-speed-drawer',
             currentRate: currentRate,
             focusRing: false,
             onRateSelected: onRateSelected,
@@ -99,7 +98,6 @@ Widget buildMoviePlayerMobileDrawerOverlay({
           child: Padding(
             padding: verticalPadding,
             child: MoviePlayerSubtitleMenuBody(
-              keyPrefix: 'movie-player-mobile-subtitle-drawer',
               subtitleState: subtitleState,
               isApplyingListenable: isApplyingSubtitleListenable,
               focusRing: false,

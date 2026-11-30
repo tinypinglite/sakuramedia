@@ -82,40 +82,34 @@ Set<String> findDuplicateIndexerNames(List<IndexerEntryDto> items) {
   return duplicates;
 }
 
+typedef IndexerFormControllers = ({
+  TextEditingController name,
+  TextEditingController url,
+  TextEditingController apiKey,
+  FocusNode? nameFocusNode,
+  FocusNode? urlFocusNode,
+});
+
 class IndexerEntryFormFields extends StatelessWidget {
   const IndexerEntryFormFields({
     super.key,
-    required this.nameController,
-    required this.urlController,
-    required this.apiKeyController,
+    required this.controllers,
     required this.kind,
-    required this.downloadClients,
-    required this.selectedDownloadClientIds,
     required this.onKindChanged,
-    required this.onDownloadClientsChanged,
     this.existingEntries = const <IndexerEntryDto>[],
     this.editingEntryId,
     this.enabled = true,
     this.autovalidateMode,
-    this.nameFocusNode,
-    this.urlFocusNode,
     this.onSubmitted,
   });
 
-  final TextEditingController nameController;
-  final TextEditingController urlController;
-  final TextEditingController apiKeyController;
+  final IndexerFormControllers controllers;
   final String kind;
-  final List<DownloadClientDto> downloadClients;
-  final List<int> selectedDownloadClientIds;
   final ValueChanged<String> onKindChanged;
-  final ValueChanged<List<int>> onDownloadClientsChanged;
   final List<IndexerEntryDto> existingEntries;
   final int? editingEntryId;
   final bool enabled;
   final AutovalidateMode? autovalidateMode;
-  final FocusNode? nameFocusNode;
-  final FocusNode? urlFocusNode;
   final VoidCallback? onSubmitted;
 
   @override
@@ -129,8 +123,8 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerNameFieldLabel),
         SizedBox(height: spacing.sm),
         AppTextField(
-          controller: nameController,
-          focusNode: nameFocusNode,
+          controller: controllers.name,
+          focusNode: controllers.nameFocusNode,
           hintText: l10n.indexerNameHint,
           enabled: enabled,
           autovalidateMode: autovalidateMode,
@@ -146,8 +140,8 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerUrlFieldLabel),
         SizedBox(height: spacing.sm),
         AppTextField(
-          controller: urlController,
-          focusNode: urlFocusNode,
+          controller: controllers.url,
+          focusNode: controllers.urlFocusNode,
           hintText: l10n.indexerUrlHint,
           enabled: enabled,
           autovalidateMode: autovalidateMode,
@@ -159,7 +153,7 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerApiKeyFieldLabel),
         SizedBox(height: spacing.sm),
         AppPasswordField(
-          controller: apiKeyController,
+          controller: controllers.apiKey,
           hintText: l10n.indexerApiKeyHint,
           enabled: enabled,
           autovalidateMode: autovalidateMode,
@@ -172,7 +166,6 @@ class IndexerEntryFormFields extends StatelessWidget {
         IndexerFormFieldLabel(label: l10n.indexerKindFieldLabel),
         SizedBox(height: spacing.sm),
         Row(
-          key: const Key('indexer-entry-kind-field'),
           children: [
             Expanded(
               child: IndexerKindOptionButton(
@@ -193,203 +186,191 @@ class IndexerEntryFormFields extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: spacing.lg),
-        KeyedSubtree(
-          key: const Key('indexer-entry-download-client-field'),
-          child: FormField<List<int>>(
-            key: ValueKey<String>(
-              '$kind:${selectedDownloadClientIds.join(',')}',
-            ),
-            initialValue: selectedDownloadClientIds,
-            validator: (value) =>
-                validateIndexerDownloadClientsField(value, l10n: l10n),
-            builder: (field) {
-              final clientsById = <int, DownloadClientDto>{
-                for (final client in downloadClients) client.id: client,
-              };
-              final selectedClients = selectedDownloadClientIds
-                  .map((id) => clientsById[id])
-                  .whereType<DownloadClientDto>()
-                  .toList();
-              final selectedClientIds = selectedDownloadClientIds.toSet();
-              final unboundClients = downloadClients
-                  .where((client) => !selectedClientIds.contains(client.id))
-                  .toList();
-
-              void updateSelection(List<int> next) {
-                field.didChange(next);
-                onDownloadClientsChanged(next);
-              }
-
-              void add(DownloadClientDto client) {
-                if (!enabled) return;
-                final next = List<int>.of(selectedDownloadClientIds);
-                next.add(client.id);
-                updateSelection(next);
-              }
-
-              void remove(DownloadClientDto client) {
-                if (!enabled) return;
-                final next = List<int>.of(selectedDownloadClientIds)
-                  ..remove(client.id);
-                updateSelection(next);
-              }
-
-              void move(int index, int offset) {
-                if (!enabled) return;
-                final nextIndex = index + offset;
-                if (nextIndex < 0 ||
-                    nextIndex >= selectedDownloadClientIds.length) {
-                  return;
-                }
-                final next = List<int>.of(selectedDownloadClientIds);
-                final clientId = next.removeAt(index);
-                next.insert(nextIndex, clientId);
-                updateSelection(next);
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  IndexerFormFieldLabel(
-                    label: l10n.indexerDownloadClientPriority,
-                  ),
-                  SizedBox(height: spacing.sm),
-                  Text(
-                    l10n.indexerDownloadClientPriorityHint,
-                    style: context.appText.captionMuted,
-                  ),
-                  SizedBox(height: spacing.sm),
-                  if (downloadClients.isEmpty)
-                    AppSettingsGroup(
-                      children: [
-                        AppSettingCell(
-                          title: l10n.indexerGuideCreateDownloaderTitle,
-                        ),
-                      ],
-                    )
-                  else ...[
-                    if (selectedClients.isEmpty)
-                      AppSettingsGroup(
-                        header: l10n.indexerBoundDownloadClientsLabel,
-                        children: [
-                          AppSettingCell(
-                            icon: Icons.download_outlined,
-                            title: l10n.indexerNoBoundDownloaderTitle,
-                            subtitle: l10n.indexerNoBoundDownloaderSubtitle,
-                          ),
-                        ],
-                      )
-                    else
-                      AppSettingsGroup(
-                        header: l10n.indexerBoundDownloadClientsLabel,
-                        children: [
-                          for (
-                            var index = 0;
-                            index < selectedClients.length;
-                            index++
-                          )
-                            AppSettingCell(
-                              key: Key(
-                                'indexer-download-client-${selectedClients[index].id}',
-                              ),
-                              icon: index == 0
-                                  ? Icons.download_done_rounded
-                                  : Icons.download_rounded,
-                              iconColor: index == 0
-                                  ? Theme.of(context).colorScheme.primary
-                                  : null,
-                              title: selectedClients[index].name,
-                              subtitle: index == 0
-                                  ? l10n.indexerDefaultDownloader
-                                  : l10n.indexerPriority(index + 1),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AppIconButton(
-                                    key: Key(
-                                      'indexer-download-client-move-up-${selectedClients[index].id}',
-                                    ),
-                                    icon: const Icon(
-                                      Icons.arrow_upward_rounded,
-                                    ),
-                                    onPressed: !enabled || index == 0
-                                        ? null
-                                        : () => move(index, -1),
-                                    tooltip: l10n.indexerMoveUp,
-                                    semanticLabel: l10n.indexerMoveUpName(
-                                      selectedClients[index].name,
-                                    ),
-                                  ),
-                                  AppIconButton(
-                                    key: Key(
-                                      'indexer-download-client-move-down-${selectedClients[index].id}',
-                                    ),
-                                    icon: const Icon(
-                                      Icons.arrow_downward_rounded,
-                                    ),
-                                    onPressed:
-                                        !enabled ||
-                                            index == selectedClients.length - 1
-                                        ? null
-                                        : () => move(index, 1),
-                                    tooltip: l10n.indexerMoveDown,
-                                    semanticLabel: l10n.indexerMoveDownName(
-                                      selectedClients[index].name,
-                                    ),
-                                  ),
-                                  AppTextButton(
-                                    key: Key(
-                                      'indexer-download-client-remove-${selectedClients[index].id}',
-                                    ),
-                                    onPressed: enabled
-                                        ? () => remove(selectedClients[index])
-                                        : null,
-                                    label: l10n.indexerRemove,
-                                    size: AppTextButtonSize.xSmall,
-                                    backgroundStyle:
-                                        AppTextButtonBackgroundStyle.muted,
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    if (unboundClients.isNotEmpty) ...[
-                      SizedBox(height: spacing.md),
-                      AppSettingsGroup(
-                        header: l10n.indexerAddDownloaderGroup,
-                        children: [
-                          for (final client in unboundClients)
-                            AppSettingCell(
-                              key: Key('indexer-download-client-${client.id}'),
-                              icon: Icons.download_outlined,
-                              title: client.name,
-                              subtitle: l10n.indexerUnbound,
-                              trailing: AppTextButton(
-                                key: Key(
-                                  'indexer-download-client-add-${client.id}',
-                                ),
-                                onPressed: enabled ? () => add(client) : null,
-                                label: l10n.indexerAddAction,
-                                size: AppTextButtonSize.xSmall,
-                                emphasis: AppTextButtonEmphasis.accent,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                  if (field.hasError) ...[
-                    SizedBox(height: spacing.xs),
-                    Text(field.errorText!, style: context.appText.captionError),
-                  ],
-                ],
-              );
-            },
-          ),
-        ),
       ],
+    );
+  }
+}
+
+class IndexerDownloadClientBindingField extends StatelessWidget {
+  const IndexerDownloadClientBindingField({
+    super.key,
+    required this.kind,
+    required this.downloadClients,
+    required this.selectedDownloadClientIds,
+    required this.onDownloadClientsChanged,
+    this.enabled = true,
+  });
+
+  final String kind;
+  final List<DownloadClientDto> downloadClients;
+  final List<int> selectedDownloadClientIds;
+  final ValueChanged<List<int>> onDownloadClientsChanged;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    return FormField<List<int>>(
+      key: ValueKey<String>('$kind:${selectedDownloadClientIds.join(',')}'),
+      initialValue: selectedDownloadClientIds,
+      validator: (value) =>
+          validateIndexerDownloadClientsField(value, l10n: l10n),
+      builder: (field) {
+        final clientsById = <int, DownloadClientDto>{
+          for (final client in downloadClients) client.id: client,
+        };
+        final selectedClients = selectedDownloadClientIds
+            .map((id) => clientsById[id])
+            .whereType<DownloadClientDto>()
+            .toList();
+        final selectedClientIds = selectedDownloadClientIds.toSet();
+        final unboundClients = downloadClients
+            .where((client) => !selectedClientIds.contains(client.id))
+            .toList();
+
+        void updateSelection(List<int> next) {
+          field.didChange(next);
+          onDownloadClientsChanged(next);
+        }
+
+        void add(DownloadClientDto client) {
+          if (!enabled) return;
+          final next = List<int>.of(selectedDownloadClientIds);
+          next.add(client.id);
+          updateSelection(next);
+        }
+
+        void remove(DownloadClientDto client) {
+          if (!enabled) return;
+          final next = List<int>.of(selectedDownloadClientIds)
+            ..remove(client.id);
+          updateSelection(next);
+        }
+
+        void move(int index, int offset) {
+          if (!enabled) return;
+          final nextIndex = index + offset;
+          if (nextIndex < 0 || nextIndex >= selectedDownloadClientIds.length) {
+            return;
+          }
+          final next = List<int>.of(selectedDownloadClientIds);
+          final clientId = next.removeAt(index);
+          next.insert(nextIndex, clientId);
+          updateSelection(next);
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            IndexerFormFieldLabel(label: l10n.indexerDownloadClientPriority),
+            SizedBox(height: spacing.sm),
+            Text(
+              l10n.indexerDownloadClientPriorityHint,
+              style: context.appText.captionMuted,
+            ),
+            SizedBox(height: spacing.sm),
+            if (downloadClients.isEmpty)
+              AppSettingsGroup(
+                children: [
+                  AppSettingCell(title: l10n.indexerGuideCreateDownloaderTitle),
+                ],
+              )
+            else ...[
+              if (selectedClients.isEmpty)
+                AppSettingsGroup(
+                  header: l10n.indexerBoundDownloadClientsLabel,
+                  children: [
+                    AppSettingCell(
+                      icon: Icons.download_outlined,
+                      title: l10n.indexerNoBoundDownloaderTitle,
+                      subtitle: l10n.indexerNoBoundDownloaderSubtitle,
+                    ),
+                  ],
+                )
+              else
+                AppSettingsGroup(
+                  header: l10n.indexerBoundDownloadClientsLabel,
+                  children: [
+                    for (var index = 0; index < selectedClients.length; index++)
+                      AppSettingCell(
+                        icon: index == 0
+                            ? Icons.download_done_rounded
+                            : Icons.download_rounded,
+                        iconColor: index == 0
+                            ? Theme.of(context).colorScheme.primary
+                            : null,
+                        title: selectedClients[index].name,
+                        subtitle: index == 0
+                            ? l10n.indexerDefaultDownloader
+                            : l10n.indexerPriority(index + 1),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppIconButton(
+                              icon: const Icon(Icons.arrow_upward_rounded),
+                              onPressed: !enabled || index == 0
+                                  ? null
+                                  : () => move(index, -1),
+                              tooltip: l10n.indexerMoveUp,
+                              semanticLabel: l10n.indexerMoveUpName(
+                                selectedClients[index].name,
+                              ),
+                            ),
+                            AppIconButton(
+                              icon: const Icon(Icons.arrow_downward_rounded),
+                              onPressed:
+                                  !enabled ||
+                                      index == selectedClients.length - 1
+                                  ? null
+                                  : () => move(index, 1),
+                              tooltip: l10n.indexerMoveDown,
+                              semanticLabel: l10n.indexerMoveDownName(
+                                selectedClients[index].name,
+                              ),
+                            ),
+                            AppTextButton(
+                              onPressed: enabled
+                                  ? () => remove(selectedClients[index])
+                                  : null,
+                              label: l10n.indexerRemove,
+                              size: AppTextButtonSize.xSmall,
+                              backgroundStyle:
+                                  AppTextButtonBackgroundStyle.muted,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              if (unboundClients.isNotEmpty) ...[
+                SizedBox(height: spacing.md),
+                AppSettingsGroup(
+                  header: l10n.indexerAddDownloaderGroup,
+                  children: [
+                    for (final client in unboundClients)
+                      AppSettingCell(
+                        icon: Icons.download_outlined,
+                        title: client.name,
+                        subtitle: l10n.indexerUnbound,
+                        trailing: AppTextButton(
+                          onPressed: enabled ? () => add(client) : null,
+                          label: l10n.indexerAddAction,
+                          size: AppTextButtonSize.xSmall,
+                          emphasis: AppTextButtonEmphasis.accent,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+            if (field.hasError) ...[
+              SizedBox(height: spacing.xs),
+              Text(field.errorText!, style: context.appText.captionError),
+            ],
+          ],
+        );
+      },
     );
   }
 }

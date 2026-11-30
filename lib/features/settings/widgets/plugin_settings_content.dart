@@ -39,7 +39,6 @@ Future<void> showPluginSettingsDialog(
         : AppAdaptiveModalVariant.dialog,
     dialogKey: const Key('plugin-settings-dialog'),
     drawerKey: Key('mobile-plugin-settings-drawer-${plugin.pluginId}'),
-    desktopContentKey: const Key('plugin-settings-dialog-content'),
     desktopWidth: context.appLayoutTokens.dialogWidthMd,
     mobileHeightFactor: 0.9,
     dismissController: dismissController,

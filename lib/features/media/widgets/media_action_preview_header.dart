@@ -14,9 +14,6 @@ class MediaActionPreviewHeader extends StatelessWidget {
     this.subtitle,
     this.durationSeconds,
     this.onPlay,
-    this.titleKey,
-    this.playButtonKey,
-    this.coverKey,
     this.titleStyle,
     this.titleMaxLines = 2,
     this.rightPadding = 0,
@@ -28,9 +25,6 @@ class MediaActionPreviewHeader extends StatelessWidget {
   final String? subtitle;
   final int? durationSeconds;
   final VoidCallback? onPlay;
-  final Key? titleKey;
-  final Key? playButtonKey;
-  final Key? coverKey;
   final TextStyle? titleStyle;
   final int titleMaxLines;
   final double rightPadding;
@@ -53,7 +47,6 @@ class MediaActionPreviewHeader extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ColoredBox(
-                  key: coverKey,
                   color: context.appColors.surfaceMuted,
                   child: url == null || url.isEmpty
                       ? null
@@ -65,11 +58,7 @@ class MediaActionPreviewHeader extends StatelessWidget {
                     bottom: spacing.xs,
                     child: AppMediaBadge.duration(seconds: duration),
                   ),
-                if (onPlay != null)
-                  MediaCenterPlayButton(
-                    buttonKey: playButtonKey,
-                    onTap: onPlay!,
-                  ),
+                if (onPlay != null) MediaCenterPlayButton(onTap: onPlay!),
               ],
             ),
           ),
@@ -83,7 +72,6 @@ class MediaActionPreviewHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                key: titleKey,
                 maxLines: titleMaxLines,
                 overflow: TextOverflow.ellipsis,
                 style: titleStyle ?? context.appText.subtitle,

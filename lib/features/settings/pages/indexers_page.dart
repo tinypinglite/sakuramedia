@@ -484,7 +484,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
             ),
           ),
           MobileConfigBottomAction(
-            buttonKey: const Key('mobile-indexers-create-button'),
             label: l10n.indexerAdd,
             padding: EdgeInsets.symmetric(vertical: spacing.md),
             onPressed: !data.loading && data.clients.isNotEmpty
@@ -599,8 +598,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final hasInvalidBinding =
         !data.loading && !_boundClientsStillExist(entry, data.clientIds);
     return MobileEntityListCard(
-      outerKey: Key('mobile-indexer-card-${entry.id}'),
-      bodyKey: Key('mobile-indexer-card-body-${entry.id}'),
       leading: IndexerSourceAvatar(kind: entry.kind),
       title: Text(entry.name, style: context.appText.bodyBold),
       titleTrailing: IndexerKindBadge(kind: entry.kind),

@@ -100,7 +100,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('movie-player-subtitle-button')));
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     expect(
       AppSurfaceStyleScope.of(
@@ -108,19 +108,14 @@ void main() {
       ),
       AppSurfaceStyle.flat,
     );
-    await tester.tap(
-      find.byKey(const Key('movie-player-subtitle-menu-settings')),
-    );
+    await tester.tap(find.text('字幕设置'));
     await tester.pumpAndSettle();
 
     expect(
       find.byKey(const Key('movie-player-subtitle-settings')),
       findsOneWidget,
     );
-    expect(
-      find.byKey(const Key('movie-player-subtitle-menu-item-7')),
-      findsNothing,
-    );
+    expect(find.text('SSNI-644-2.srt'), findsNothing);
     expect(
       find.byKey(const Key('movie-player-subtitle-settings-modal')),
       findsNothing,
@@ -161,10 +156,7 @@ void main() {
       find.byKey(const Key('movie-player-subtitle-settings-back')),
     );
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const Key('movie-player-subtitle-menu-item-7')),
-      findsOneWidget,
-    );
+    expect(find.text('SSNI-644-2.srt'), findsOneWidget);
   });
 
   testWidgets('桌面字幕浮层打开时锁定控制条，关闭后释放', (tester) async {
@@ -197,7 +189,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('movie-player-subtitle-button')));
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     expect(acquireCount, 1);
     expect(releaseCount, 0);
@@ -207,7 +199,7 @@ void main() {
     expect(find.byKey(const Key('movie-player-subtitle-menu')), findsNothing);
     expect(releaseCount, 1);
 
-    await tester.tap(find.byKey(const Key('movie-player-subtitle-button')));
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
     expect(acquireCount, 2);
     await tester.pumpWidget(app(const SizedBox.shrink()));
@@ -234,11 +226,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('movie-player-subtitle-button')));
+    await tester.tap(find.text('字幕'));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('movie-player-subtitle-menu-item-8')),
-    );
+    await tester.tap(find.text('SSNI-644-1.srt'));
     await tester.pumpAndSettle();
 
     expect(selectedSubtitleId, 8);
@@ -277,16 +267,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      AppSurfaceStyleScope.of(
-        tester.element(
-          find.byKey(const Key('movie-player-mobile-subtitle-drawer-settings')),
-        ),
-      ),
+      AppSurfaceStyleScope.of(tester.element(find.text('字幕设置'))),
       AppSurfaceStyle.flat,
     );
-    await tester.tap(
-      find.byKey(const Key('movie-player-mobile-subtitle-drawer-settings')),
-    );
+    await tester.tap(find.text('字幕设置'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('movie-player-subtitle-settings')),
@@ -301,9 +285,7 @@ void main() {
       find.byKey(const Key('movie-player-subtitle-settings-back')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('movie-player-mobile-subtitle-drawer-item-7')),
-    );
+    await tester.tap(find.text('SSNI-644-2.srt'));
     await tester.pumpAndSettle();
     expect(selectedSubtitleId, 7);
   });

@@ -92,7 +92,6 @@ class VideoActionsPanel extends StatelessWidget {
           durationSeconds: video.durationSeconds,
           onPlay: !mobile && video.canPlay ? () => _run(context, onPlay) : null,
           title: video.displayTitle(l10n),
-          titleKey: Key('$_keyPrefix-actions-title'),
           titleStyle: mobile ? context.appText.title : context.appText.subtitle,
           rightPadding: closeGutter,
         ),
@@ -134,7 +133,6 @@ class VideoActionsPanel extends StatelessWidget {
         ],
         SizedBox(height: spacing.lg),
         MediaPreviewActionGrid(
-          gridKey: Key('$_keyPrefix-actions-grid'),
           layout: mobile
               ? MediaPreviewActionGridLayout.wrap
               : MediaPreviewActionGridLayout.horizontalScroll,

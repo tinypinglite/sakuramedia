@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' as cupertino;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
@@ -10,7 +11,6 @@ import '../../../support/pump_with_providers.dart';
 void main() {
   testWidgets('picker row forwards taps', (tester) async {
     var taps = 0;
-    const optionKey = Key('picker-option');
     await pumpWithProviders(
       tester,
       home: Scaffold(
@@ -21,7 +21,6 @@ void main() {
               showCheckmark: true,
               onTap: () => taps++,
               title: '收藏',
-              optionKey: optionKey,
             ),
           ],
         ),
@@ -30,14 +29,13 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.tap(find.byKey(optionKey));
+    await tester.tap(find.widgetWithText(AppPickerIosRow, '收藏'));
     await tester.pump();
     expect(taps, 1);
   });
 
   testWidgets('busy picker row does not forward taps', (tester) async {
     var taps = 0;
-    const optionKey = Key('picker-option');
     await pumpWithProviders(
       tester,
       home: Scaffold(
@@ -46,10 +44,8 @@ void main() {
             AppPickerIosRow(
               selected: false,
               busy: true,
-              busyKey: const Key('picker-busy'),
               onTap: () => taps++,
               title: '收藏',
-              optionKey: optionKey,
             ),
           ],
         ),
@@ -58,10 +54,13 @@ void main() {
       physicalSize: const Size(600, 400),
     );
 
-    await tester.tap(find.byKey(optionKey), warnIfMissed: false);
+    await tester.tap(
+      find.widgetWithText(AppPickerIosRow, '收藏'),
+      warnIfMissed: false,
+    );
     await tester.pump();
     expect(taps, 0);
-    expect(find.byKey(const Key('picker-busy')), findsOneWidget);
+    expect(find.byType(cupertino.CupertinoActivityIndicator), findsOneWidget);
   });
 
   testWidgets('picker header forwards done action', (tester) async {
@@ -72,14 +71,13 @@ void main() {
         body: AppPickerHeader(
           title: '加入播放列表',
           onDone: () => dones++,
-          doneKey: const Key('picker-done'),
         ),
       ),
       theme: sakuraThemeData,
       physicalSize: const Size(600, 400),
     );
 
-    await tester.tap(find.byKey(const Key('picker-done')));
+    await tester.tap(find.text('完成'));
     await tester.pump();
     expect(dones, 1);
   });

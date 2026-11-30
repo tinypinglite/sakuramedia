@@ -103,7 +103,6 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
     super.key,
     required this.index,
     required this.actionTitle,
-    required this.keyPrefix,
     required this.mobile,
     required this.child,
     this.badgeLabel,
@@ -118,7 +117,6 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
 
   final int index;
   final String actionTitle;
-  final String keyPrefix;
   final bool mobile;
   final Widget child;
   final String? badgeLabel;
@@ -148,7 +146,6 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
         Expanded(child: child),
         if (mobile)
           AppIconButton(
-            key: Key('$keyPrefix-more-$index'),
             tooltip: MaterialLocalizations.of(context).showMenuTooltip,
             size: AppIconButtonSize.regular,
             onPressed: () => _showActions(context),
@@ -157,14 +154,12 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
         else ...[
           if (ordered) ...[
             AppIconButton(
-              key: Key('$keyPrefix-up-$index'),
               tooltip: l10n.commonMoveUp,
               size: AppIconButtonSize.mini,
               onPressed: onMoveUp,
               icon: const Icon(Icons.arrow_upward_rounded),
             ),
             AppIconButton(
-              key: Key('$keyPrefix-down-$index'),
               tooltip: l10n.commonMoveDown,
               size: AppIconButtonSize.mini,
               onPressed: onMoveDown,
@@ -173,14 +168,12 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
           ],
           if (onEdit != null)
             AppIconButton(
-              key: Key('$keyPrefix-edit-$index'),
               tooltip: l10n.commonEdit,
               size: AppIconButtonSize.mini,
               onPressed: onEdit,
               icon: const Icon(Icons.edit_outlined),
             ),
           AppIconButton(
-            key: Key('$keyPrefix-remove-$index'),
             tooltip: l10n.commonDelete,
             size: AppIconButtonSize.mini,
             onPressed: onRemove,
@@ -212,7 +205,6 @@ class DownloadSelectionPolicyRow extends StatelessWidget {
     final selected = await showAppActionMenu<VoidCallback>(
       context: context,
       presentation: AppMenuPresentation.bottomDrawer,
-      drawerKey: Key('$keyPrefix-actions-$index'),
       title: actionTitle,
       items: <AppMenuItem<VoidCallback>>[
         AppMenuItem(
@@ -314,7 +306,6 @@ class DownloadSelectionKeywordGroupList extends StatelessWidget {
       actionTitle: label.isNotEmpty
           ? label
           : l10n.downloadSelectionGroupNumber(index + 1),
-      keyPrefix: 'download-selection-group',
       mobile: mobile,
       ordered: ordered,
       badgeLabel: ordered
@@ -453,7 +444,6 @@ class _DownloadSelectionIndexerPickerState
           title: widget.title,
           description: widget.description,
           onDone: () => Navigator.of(context).pop(_selected.toList()),
-          doneKey: const Key('download-selection-indexer-picker-done'),
         ),
         SizedBox(height: spacing.lg),
         AppPickerListFrame(isDrawer: isDrawer, child: body),
@@ -498,7 +488,6 @@ class _DownloadSelectionIndexerPickerState
     );
     final available = _availableLower.contains(lower);
     return AppPickerIosRow(
-      optionKey: Key('download-selection-indexer-option-$name'),
       selected: selectedIndex >= 0,
       showCheckmark: true,
       onTap: () => _toggle(name),

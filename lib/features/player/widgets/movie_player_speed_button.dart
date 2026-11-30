@@ -91,7 +91,6 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
             ? formatMoviePlayerPlaybackRateLabel(_displayRate)
             : AppLocalizations.of(context).widgetMoviePlayerSpeed;
         return MoviePlayerControlTextButton(
-          textKey: const Key('movie-player-speed-button'),
           label: label,
           active: isOpen,
           enabled: _canOpenMenu,
@@ -103,9 +102,7 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
           vertical: overlayTokens.menuVerticalPadding,
         ),
         child: MoviePlayerSpeedOptionList(
-          keyPrefix: 'movie-player-speed-menu',
           currentRate: _displayRate,
-          includeLabelKeys: true,
           onRateSelected: _handleRateSelected,
         ),
       ),

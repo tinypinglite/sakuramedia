@@ -57,9 +57,7 @@ double? resolveMoviePlayerThumbnailAspectRatio({
 class MovieMediaThumbnailTile extends StatelessWidget {
   const MovieMediaThumbnailTile({
     super.key,
-    required this.index,
     required this.thumbnail,
-    required this.keyPrefix,
     required this.useAdaptiveFit,
     required this.shouldBuildImage,
     required this.isActive,
@@ -70,9 +68,7 @@ class MovieMediaThumbnailTile extends StatelessWidget {
     this.onMenuRequested,
   });
 
-  final int index;
   final MovieMediaThumbnailDto thumbnail;
-  final String keyPrefix;
   final bool useAdaptiveFit;
   final bool shouldBuildImage;
   final bool isActive;
@@ -149,7 +145,6 @@ class MovieMediaThumbnailTile extends StatelessWidget {
 
     if (isHighlighted) {
       final highlightBorder = DecoratedBox(
-        key: Key('$keyPrefix-thumbnail-tile-$index-highlight'),
         decoration: BoxDecoration(
           borderRadius: context.appRadius.xsBorder,
           border: Border.all(
@@ -178,30 +173,22 @@ class MovieMediaThumbnailTile extends StatelessWidget {
             Positioned(
               top: context.appSpacing.xs,
               right: context.appSpacing.xs,
-              child: IgnorePointer(
-                child: _ActiveThumbnailBadge(
-                  key: Key('$keyPrefix-thumbnail-tile-$index-current-badge'),
-                ),
-              ),
+              child: IgnorePointer(child: _ActiveThumbnailBadge()),
             ),
         ],
       );
     }
 
-    final child = KeyedSubtree(
-      key: Key('$keyPrefix-thumb-$index'),
-      child: DecoratedBox(
-        key: Key('$keyPrefix-thumbnail-tile-$index-decoration'),
-        decoration: BoxDecoration(
-          color: tileColor,
-          borderRadius: context.appRadius.xsBorder,
-          border: Border.all(color: borderColor, width: borderWidth),
-          boxShadow: isActive || isClipEndpoint
-              ? context.appShadows.panel
-              : null,
-        ),
-        child: tileContent,
+    final child = DecoratedBox(
+      decoration: BoxDecoration(
+        color: tileColor,
+        borderRadius: context.appRadius.xsBorder,
+        border: Border.all(color: borderColor, width: borderWidth),
+        boxShadow: isActive || isClipEndpoint
+            ? context.appShadows.panel
+            : null,
       ),
+      child: tileContent,
     );
 
     final menuHandler = onMenuRequested;
@@ -220,12 +207,10 @@ class MovieMediaThumbnailGridSkeleton extends StatelessWidget {
   const MovieMediaThumbnailGridSkeleton({
     super.key,
     required this.columns,
-    required this.keyPrefix,
     required this.spacing,
   });
 
   final int columns;
-  final String keyPrefix;
   final double spacing;
 
   @override
@@ -233,7 +218,6 @@ class MovieMediaThumbnailGridSkeleton extends StatelessWidget {
     return AppSkeletonizer(
       enabled: true,
       child: GridView.builder(
-        key: Key('$keyPrefix-thumbnail-grid-skeleton'),
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: columns,
@@ -269,7 +253,7 @@ class MovieMediaThumbnailGridSkeleton extends StatelessWidget {
 }
 
 class _ActiveThumbnailBadge extends StatelessWidget {
-  const _ActiveThumbnailBadge({super.key});
+  const _ActiveThumbnailBadge();
 
   @override
   Widget build(BuildContext context) {

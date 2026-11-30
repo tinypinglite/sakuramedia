@@ -30,7 +30,6 @@ enum AppAdaptiveCardGridLayout { fixedAspect, masonry }
 class AppAdaptiveCardGrid<T> extends StatelessWidget {
   const AppAdaptiveCardGrid({
     super.key,
-    this.gridKey,
     required this.items,
     required this.itemBuilder,
     this.errorMessage,
@@ -49,9 +48,6 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
          layout == AppAdaptiveCardGridLayout.fixedAspect || tileAspect != null,
          'masonry 布局必须提供 tileAspect',
        );
-
-  /// GridView / MasonryGridView 的 Key(测试锚点),caller 传 'movie-summary-grid' 等。
-  final Key? gridKey;
 
   final List<T> items;
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
@@ -146,7 +142,6 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
         switch (layout) {
           case AppAdaptiveCardGridLayout.fixedAspect:
             return GridView.builder(
-              key: gridKey,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: itemCount,
@@ -162,7 +157,6 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
             );
           case AppAdaptiveCardGridLayout.masonry:
             return MasonryGridView.count(
-              key: gridKey,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               crossAxisCount: columns,
@@ -216,7 +210,6 @@ AppCardGridOrientation resolveAppCardGridOrientation({
 class AppAdaptiveCardSliver<T> extends StatelessWidget {
   const AppAdaptiveCardSliver({
     super.key,
-    this.gridKey,
     required this.items,
     required this.itemBuilder,
     this.errorMessage,
@@ -236,7 +229,6 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
          'masonry 布局必须提供 tileAspect',
        );
 
-  final Key? gridKey;
   final List<T> items;
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
   final String? errorMessage;
@@ -311,7 +303,6 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
         switch (layout) {
           case AppAdaptiveCardGridLayout.fixedAspect:
             return SliverGrid(
-              key: gridKey,
               delegate: SliverChildBuilderDelegate(
                 buildTile,
                 childCount: itemCount,
@@ -329,7 +320,6 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
             );
           case AppAdaptiveCardGridLayout.masonry:
             return SliverMasonryGrid.count(
-              key: gridKey,
               crossAxisCount: columns,
               mainAxisSpacing: spacing,
               crossAxisSpacing: spacing,

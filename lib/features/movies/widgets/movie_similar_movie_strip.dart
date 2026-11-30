@@ -45,11 +45,7 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
     if (isPlaceholder) {
       return MovieDetailSection(
         title: l10n.moviePageSectionSimilarMovies,
-        titleKey: const Key('movie-similar-movies-title'),
-        child: _buildPlaceholderStrip(
-          cardWidth,
-          scrollViewKey: const Key('movie-similar-strip-scroll'),
-        ),
+        child: _buildPlaceholderStrip(cardWidth),
       );
     }
 
@@ -73,24 +69,18 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
     if (similar.isLoading && similar.movies.isEmpty) {
       content = AppSkeletonizer(
         enabled: true,
-        child: _buildPlaceholderStrip(
-          cardWidth,
-          scrollViewKey: const Key('movie-similar-strip-loading'),
-        ),
+        child: _buildPlaceholderStrip(cardWidth),
       );
     } else if (hasError) {
       content = MovieDetailStripFeedback(
-        feedbackKey: const Key('movie-similar-strip-error'),
         message: similar.errorMessage!,
         actionLabel: l10n.commonRetry,
         onAction: () => ref
             .read(movieDetailProvider(movieNumber).notifier)
             .retryLoadSimilarMovies(),
-        retryKey: const Key('movie-similar-strip-retry'),
       );
     } else {
       content = MovieDetailStripScroller(
-        scrollViewKey: const Key('movie-similar-strip-scroll'),
         children: similar.movies
             .map(
               (movie) => SizedBox(
@@ -119,17 +109,12 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
 
     return MovieDetailSection(
       title: l10n.moviePageSectionSimilarMovies,
-      titleKey: const Key('movie-similar-movies-title'),
       child: content,
     );
   }
 
-  Widget _buildPlaceholderStrip(
-    double cardWidth, {
-    required Key scrollViewKey,
-  }) {
+  Widget _buildPlaceholderStrip(double cardWidth) {
     return MovieDetailStripScroller(
-      scrollViewKey: scrollViewKey,
       children: [
         for (final movie in movieListItemPlaceholders(count: 4))
           SizedBox(

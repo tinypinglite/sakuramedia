@@ -60,8 +60,6 @@ class MediaCoverThumbnail extends StatelessWidget {
     required this.width,
     required this.height,
     this.fit = BoxFit.cover,
-    this.placeholderKey,
-    this.imageKey,
     this.placeholderBackground,
   });
 
@@ -69,8 +67,6 @@ class MediaCoverThumbnail extends StatelessWidget {
   final double width;
   final double height;
   final BoxFit fit;
-  final Key? placeholderKey;
-  final Key? imageKey;
   final Color? placeholderBackground;
 
   @override
@@ -83,9 +79,8 @@ class MediaCoverThumbnail extends StatelessWidget {
         width: width,
         height: height,
         child: hasUrl
-            ? MaskedImage(key: imageKey, url: url!, fit: fit)
+            ? MaskedImage(url: url!, fit: fit)
             : DecoratedBox(
-                key: placeholderKey,
                 decoration: BoxDecoration(color: background),
                 child: Icon(
                   Icons.movie_creation_outlined,
@@ -103,12 +98,10 @@ class MediaTagsLine extends StatelessWidget {
   const MediaTagsLine({
     super.key,
     required this.item,
-    this.keyPrefix,
     this.maxTags,
   });
 
   final MediaListItemDto item;
-  final String? keyPrefix;
   final int? maxTags;
 
   @override
@@ -118,11 +111,7 @@ class MediaTagsLine extends StatelessWidget {
         ? item.tags
         : item.tags.take(maxTags!).toList();
     final overflow = item.tags.length - visibleTags.length;
-    final tagsKey = keyPrefix == null
-        ? '${item.id}-media-tags'
-        : '$keyPrefix-media-tags-${item.id}';
     return SingleChildScrollView(
-      key: Key(tagsKey),
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
@@ -194,7 +183,6 @@ class MediaListItemActions {
 class MediaListItemCard extends StatelessWidget {
   const MediaListItemCard({
     super.key,
-    required this.keyPrefix,
     required this.item,
     required this.mobile,
     this.library,
@@ -206,7 +194,6 @@ class MediaListItemCard extends StatelessWidget {
     this.statusMessage,
   });
 
-  final String keyPrefix;
   final MediaListItemDto item;
   final bool mobile;
   final MediaLibraryDto? library;
@@ -228,7 +215,6 @@ class MediaListItemCard extends StatelessWidget {
         : (item.hasWideCover ? BoxFit.cover : BoxFit.contain);
 
     return AppLeftCoverCard(
-      key: Key('$keyPrefix-row-${item.id}'),
       coverWidth: width,
       bodyMinHeight: height,
       bodyPadding: EdgeInsets.symmetric(
@@ -243,8 +229,6 @@ class MediaListItemCard extends StatelessWidget {
         width: width,
         height: height,
         fit: coverFit,
-        placeholderKey: Key('$keyPrefix-cover-placeholder-${item.id}'),
-        imageKey: Key('$keyPrefix-cover-${item.id}'),
         placeholderBackground: context.appColors.surfaceMuted,
       ),
       body: _buildBody(context),
@@ -285,7 +269,6 @@ class MediaListItemCard extends StatelessWidget {
           SizedBox(height: spacing.xs),
           Text(
             technicalLabel,
-            key: Key('$keyPrefix-row-tech-${item.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.appText.captionMuted,
@@ -295,7 +278,6 @@ class MediaListItemCard extends StatelessWidget {
           SizedBox(height: spacing.xs),
           Text(
             statusMessage!,
-            key: Key('$keyPrefix-reason-${item.id}'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.appText.captionError,
@@ -323,7 +305,6 @@ class MediaListItemCard extends StatelessWidget {
         Flexible(
           child: Text(
             item.displayHeading(l10n),
-            key: Key('$keyPrefix-row-heading-${item.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.appText.subtitle,
@@ -373,7 +354,6 @@ class MediaListItemCard extends StatelessWidget {
         Expanded(
           child: Text(
             item.fileName,
-            key: Key('$keyPrefix-row-path-${item.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: mutedStyle,
@@ -400,7 +380,6 @@ class MediaListItemCard extends StatelessWidget {
     final widgets = <Widget>[
       if (actions.onEditTags != null)
         AppIconButton(
-          key: Key('$keyPrefix-edit-tags-${item.id}'),
           icon: const Icon(Icons.sell_outlined),
           size: AppIconButtonSize.compact,
           tooltip: l10n.mediaListTagsEdit,
@@ -411,7 +390,6 @@ class MediaListItemCard extends StatelessWidget {
         actions.isRetryingThumbnails
             ? const AppInlineSpinner()
             : AppIconButton(
-                key: Key('$keyPrefix-retry-thumbnails-${item.id}'),
                 icon: const Icon(Icons.refresh_rounded),
                 tooltip: retryLabel,
                 semanticLabel: retryLabel,
@@ -423,7 +401,6 @@ class MediaListItemCard extends StatelessWidget {
         actions.isTransferring
             ? const AppInlineSpinner()
             : AppIconButton(
-                key: Key('$keyPrefix-transfer-${item.id}'),
                 icon: const Icon(Icons.drive_file_move_outline),
                 size: AppIconButtonSize.compact,
                 tooltip: l10n.mediaListActionTransfer,
@@ -434,7 +411,6 @@ class MediaListItemCard extends StatelessWidget {
         actions.isDeleting
             ? const AppInlineSpinner()
             : AppIconButton(
-                key: Key('$keyPrefix-delete-${item.id}'),
                 icon: const Icon(Icons.delete_outline_rounded),
                 size: AppIconButtonSize.compact,
                 iconColor: context.appTextPalette.error,
@@ -467,7 +443,6 @@ class MediaListItemCard extends StatelessWidget {
         actions.canDelete ||
         actions.canTransfer;
     return AppIconButton(
-      key: Key('$keyPrefix-row-actions-${item.id}'),
       icon: const Icon(Icons.more_horiz_rounded),
       size: AppIconButtonSize.compact,
       tooltip: l10n.mediaListActionMore,

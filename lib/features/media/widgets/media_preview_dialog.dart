@@ -75,7 +75,6 @@ Future<MediaPreviewAction?> showMediaPreviewOverlay({
     variant: variant,
     dialogKey: const Key('image-search-result-preview-dialog'),
     drawerKey: drawerKey,
-    desktopContentKey: const Key('image-search-result-preview-dialog-content'),
     desktopWidth: context.appComponentTokens.movieDetailDialogWidth,
     desktopHeight: math.min(
       context.appComponentTokens.movieDetailDialogMinHeight,
@@ -307,7 +306,6 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
           : null,
       overlayChild: _canPlay
           ? MediaCenterPlayButton(
-              buttonKey: const Key('media-preview-center-play'),
               onTap: () => _popAction(MediaPreviewAction.play),
             )
           : null,

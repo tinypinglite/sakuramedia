@@ -6,6 +6,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/data/plugins_api.dart';
 import 'package:sakuramedia/features/settings/pages/plugins_page.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/theme.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -170,9 +171,7 @@ void main() {
     );
 
     expect(find.byKey(const Key('mobile-settings-plugins')), findsOneWidget);
-    await tester.tap(
-      find.byKey(const Key('mobile-plugin-card-body-demo_plugin')),
-    );
+    await tester.tap(find.widgetWithText(MobileEntityListCard, '演示插件'));
     await tester.pumpAndSettle();
 
     expect(

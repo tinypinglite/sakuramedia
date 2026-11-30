@@ -450,8 +450,6 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
 
     if (mobile) {
       return MobileEntityListCard(
-        outerKey: Key('mobile-plugin-card-${plugin.pluginId}'),
-        bodyKey: Key('mobile-plugin-card-body-${plugin.pluginId}'),
         leading: MobileConfigIconBox(
           icon: Icons.extension_outlined,
           color: context.appTextPalette.secondary,

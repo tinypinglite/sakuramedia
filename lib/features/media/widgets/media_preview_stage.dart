@@ -8,10 +8,9 @@ import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 ///
 /// 作为 [Stack] 的子节点使用；点击只命中圆形图标区域，其他位置仍交给封面自身处理。
 class MediaCenterPlayButton extends StatelessWidget {
-  const MediaCenterPlayButton({super.key, required this.onTap, this.buttonKey});
+  const MediaCenterPlayButton({super.key, required this.onTap});
 
   final VoidCallback onTap;
-  final Key? buttonKey;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +24,6 @@ class MediaCenterPlayButton extends StatelessWidget {
           dimension: diameter,
           child: ClipOval(
             child: AppInteractiveSurface(
-              key: buttonKey,
               onTap: onTap,
               child: Padding(
                 padding: EdgeInsets.all(padding),

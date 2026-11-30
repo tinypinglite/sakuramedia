@@ -74,7 +74,6 @@ Future<void> showPluginRestartNoticeDialog(
     context: context,
     variant: AppAdaptiveModalVariant.auto,
     modalKey: const Key('plugin-restart-notice-dialog'),
-    desktopContentKey: const Key('plugin-restart-notice-dialog-content'),
     desktopWidth: context.appLayoutTokens.dialogWidthSm,
     mobileMaxHeightFactor: 0.55,
     dismissController: dismissController,

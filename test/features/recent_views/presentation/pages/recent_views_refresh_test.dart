@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
 import 'package:sakuramedia/features/movies/pages/recent_views_page.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 
 import '../../../../support/logged_in_session_store.dart';
 import '../../../../support/preview_helpers.dart';
@@ -42,7 +44,10 @@ void main() {
       settle: false,
     );
     await _pumpFrames(tester);
-    expect(find.byKey(const Key('recent-views-grid')), findsOneWidget);
+    expect(
+      find.byType(AppAdaptiveCardSliver<RecentViewEntryDto>),
+      findsOneWidget,
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
@@ -57,7 +62,10 @@ void main() {
     await _pumpFrames(tester);
 
     expect(find.byKey(const Key('recent-views-refresh-error')), findsOneWidget);
-    expect(find.byKey(const Key('recent-views-grid')), findsOneWidget);
+    expect(
+      find.byType(AppAdaptiveCardSliver<RecentViewEntryDto>),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

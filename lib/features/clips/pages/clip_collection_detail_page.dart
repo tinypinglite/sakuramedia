@@ -364,7 +364,6 @@ class _ClipCollectionDetailContentState
               return ClipGridCard(
                 key: ValueKey<int>(clip.clipId),
                 clip: clip,
-                tapKey: Key('clip-cover-card-${clip.clipId}'),
                 selectionMode: selectionMode,
                 isSelected: isSelected(clip.clipId),
                 onSelectedChanged: selectionChangedHandler(clip.clipId),

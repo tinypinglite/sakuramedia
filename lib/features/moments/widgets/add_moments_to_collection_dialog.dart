@@ -185,7 +185,6 @@ class _AddMomentsToCollectionDialogState
         message: l10n.momentEmptyAllAddedMessage,
         actionLabel: l10n.momentViewAll,
         onRetry: () => setPickerOnlyUnadded(false),
-        retryKey: pickerKey('show-all-button'),
       );
     }
     return AppPickerIosState(

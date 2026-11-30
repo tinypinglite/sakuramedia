@@ -266,7 +266,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             ),
           ),
           matchMode: _draft.statusMatch,
-          matchKeyPrefix: 'smart-playlist-status-match',
           onMatchChanged: (v) => _updateDraft(_draft.copyWith(statusMatch: v)),
         ),
         _buildMultiChoiceCard<MovieWatchStatusFilter>(
@@ -289,7 +288,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           ),
           onClear: () => _updateDraft(_draft.copyWith(watchStatuses: const {})),
           matchMode: _draft.watchMatch,
-          matchKeyPrefix: 'smart-playlist-watch-match',
           onMatchChanged: (v) => _updateDraft(_draft.copyWith(watchMatch: v)),
         ),
         _buildMultiChoiceCard<int>(
@@ -392,7 +390,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       headerTrailing: _buildMatchToggle(
         mode: _draft.actorMatch,
         selectedCount: _draft.actorIds.length,
-        buttonKeyPrefix: 'smart-playlist-actor-match',
         onChanged: (v) => _updateDraft(_draft.copyWith(actorMatch: v)),
       ),
       headerBottomSpacing: spacing.md,
@@ -452,7 +449,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     bool enabled = true,
     String? disabledHint,
     TagMatchMode? matchMode,
-    String? matchKeyPrefix,
     ValueChanged<TagMatchMode>? onMatchChanged,
   }) {
     final spacing = context.appSpacing;
@@ -484,12 +480,10 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     return AppContentCard(
       key: cardKey,
       title: title,
-      headerTrailing:
-          matchMode != null && matchKeyPrefix != null && onMatchChanged != null
+      headerTrailing: matchMode != null && onMatchChanged != null
           ? _buildMatchToggle(
               mode: matchMode,
               selectedCount: selected.length,
-              buttonKeyPrefix: matchKeyPrefix,
               onChanged: onMatchChanged,
             )
           : null,
@@ -614,15 +608,10 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   Widget? _buildMatchToggle({
     required TagMatchMode mode,
     required int selectedCount,
-    required String buttonKeyPrefix,
     required ValueChanged<TagMatchMode> onChanged,
   }) {
     if (selectedCount < 2) return null;
-    return AppTagMatchModeToggle(
-      matchMode: mode,
-      onChanged: onChanged,
-      buttonKeyPrefix: buttonKeyPrefix,
-    );
+    return AppTagMatchModeToggle(matchMode: mode, onChanged: onChanged);
   }
 }
 

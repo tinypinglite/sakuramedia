@@ -40,28 +40,20 @@ class AppTagMatchModeToggle extends StatelessWidget {
     super.key,
     required this.matchMode,
     required this.onChanged,
-    this.buttonKeyPrefix,
   });
 
   final TagMatchMode matchMode;
   final ValueChanged<TagMatchMode> onChanged;
 
-  /// 按钮 Key 前缀；不同筛选分节需要各自的 Key 时传入。
-  final String? buttonKeyPrefix;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppSegmentedControl<TagMatchMode>(
-      key: buttonKeyPrefix == null ? null : Key('$buttonKeyPrefix-control'),
       items: [
         for (final mode in TagMatchMode.values)
           AppSegmentedItem<TagMatchMode>(
             value: mode,
             label: mode.labelWith(l10n),
-            key: buttonKeyPrefix == null
-                ? null
-                : Key('$buttonKeyPrefix-${mode.name}'),
           ),
       ],
       selected: matchMode,
@@ -70,6 +62,37 @@ class AppTagMatchModeToggle extends StatelessWidget {
       layout: AppSegmentedLayout.scrollable,
     );
   }
+}
+
+/// [TagSelectorPanel] 的展示与交互形态配置。
+class TagSelectorConfig {
+  const TagSelectorConfig({
+    this.showSearch = true,
+    this.showCloudHeader = true,
+    this.collapsibleSearch = false,
+    this.collapsedTagCount = 24,
+    this.showTagCounts = true,
+    this.selectionStyle = AppFilterChipSelectionStyle.neutral,
+  });
+
+  /// 是否展示搜索框。女优详情的标签面板直接展示全部标签，传 `false`。
+  final bool showSearch;
+
+  /// 是否展示「热门标签 / 搜索结果」小标题和展开入口。女优详情不分组，传 `false`。
+  final bool showCloudHeader;
+
+  /// 搜索框是否默认收起：`true` 时标题行只显示搜索图标，点开才展开输入框
+  /// （再点收起并清空关键词）。筛选面板里的分节用它来省空间。
+  final bool collapsibleSearch;
+
+  /// 收起态标签云展示的标签数量上限；超出才显示「展开全部」。
+  final int collapsedTagCount;
+
+  /// 标签 chips 是否带影片数量。标签页靠数量做选择参考；筛选面板里省空间不显示。
+  final bool showTagCounts;
+
+  /// 选中 chips 的配色；卡片表单里用 [AppFilterChipSelectionStyle.accent]。
+  final AppFilterChipSelectionStyle selectionStyle;
 }
 
 /// 把标签选择接进筛选面板的「标签」分节。
@@ -97,10 +120,12 @@ class TagFilterSection extends ConsumerWidget {
     return TagSelectorPanel(
       selection: selection,
       title: l10n.widgetTagFilterTitle,
-      collapsibleSearch: true,
-      collapsedTagCount: 5,
-      showTagCounts: false,
-      selectionStyle: selectionStyle,
+      config: TagSelectorConfig(
+        collapsibleSearch: true,
+        collapsedTagCount: 5,
+        showTagCounts: false,
+        selectionStyle: selectionStyle,
+      ),
       onToggleTag: notifier.toggle,
       onRemoveTag: notifier.remove,
       onClear: notifier.clear,
@@ -114,9 +139,9 @@ class TagFilterSection extends ConsumerWidget {
 
 /// 标签多选区：已选标签 chips + 热门/搜索结果标签云（可选可收起搜索框）。
 ///
-/// 影片库筛选面板传 [collapsibleSearch] 和更小的 [collapsedTagCount]
-/// 走精简形态；女优标签面板传 `showSearch: false` / `showCloudHeader: false`
-/// 直接展示全部作品标签，不复用热门分组。
+/// 影片库筛选面板传 [TagSelectorConfig.collapsibleSearch] 和更小的
+/// [TagSelectorConfig.collapsedTagCount] 走精简形态；女优标签面板传
+/// `showSearch: false` / `showCloudHeader: false` 直接展示全部作品标签。
 class TagSelectorPanel extends StatefulWidget {
   const TagSelectorPanel({
     super.key,
@@ -129,13 +154,7 @@ class TagSelectorPanel extends StatefulWidget {
     this.onQueryChanged,
     this.onToggleExpanded,
     this.title,
-    this.keyPrefix = 'tags',
-    this.showSearch = true,
-    this.showCloudHeader = true,
-    this.collapsibleSearch = false,
-    this.collapsedTagCount = 24,
-    this.showTagCounts = true,
-    this.selectionStyle = AppFilterChipSelectionStyle.neutral,
+    this.config = const TagSelectorConfig(),
   });
 
   final TagSelectionState selection;
@@ -150,27 +169,8 @@ class TagSelectorPanel extends StatefulWidget {
   /// 顶部标题；为 `null` 时使用当前语言的默认文案。
   final String? title;
 
-  /// 控件 Key 前缀，用于区分同一页面上的多个标签选择器。
-  final String keyPrefix;
-
-  /// 是否展示搜索框。女优详情的标签面板直接展示全部标签，传 `false`。
-  final bool showSearch;
-
-  /// 是否展示「热门标签 / 搜索结果」小标题和展开入口。女优详情不分组，传 `false`。
-  final bool showCloudHeader;
-
-  /// 搜索框是否默认收起：`true` 时标题行只显示搜索图标，点开才展开输入框
-  /// （再点收起并清空关键词）。筛选面板里的分节用它来省空间。
-  final bool collapsibleSearch;
-
-  /// 收起态标签云展示的标签数量上限；超出才显示「展开全部」。
-  final int collapsedTagCount;
-
-  /// 标签 chips 是否带影片数量。标签页靠数量做选择参考；筛选面板里省空间不显示。
-  final bool showTagCounts;
-
-  /// 选中 chips 的配色；卡片表单里用 [AppFilterChipSelectionStyle.accent]。
-  final AppFilterChipSelectionStyle selectionStyle;
+  /// 展示与交互形态配置。
+  final TagSelectorConfig config;
 
   @override
   State<TagSelectorPanel> createState() => _TagSelectorPanelState();
@@ -188,7 +188,8 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
       text: widget.selection.searchQuery,
     );
     _searchFocusNode = FocusNode();
-    _searchExpanded = widget.showSearch && !widget.collapsibleSearch;
+    _searchExpanded =
+        widget.config.showSearch && !widget.config.collapsibleSearch;
     // 懒加载 scope 在面板打开时才拉取标签。
     if (!widget.selection.hasLoadedOnce &&
         !widget.selection.isLoading &&
@@ -229,8 +230,9 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final selection = widget.selection;
+    final config = widget.config;
     final spacing = context.appSpacing;
-    final showCollapsibleSearch = widget.showSearch && widget.collapsibleSearch;
+    final showCollapsibleSearch = config.showSearch && config.collapsibleSearch;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +246,6 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
             const Spacer(),
             if (showCollapsibleSearch)
               AppIconButton(
-                key: Key('${widget.keyPrefix}-search-toggle'),
                 icon: const Icon(Icons.search_rounded),
                 semanticLabel: l10n.widgetTagSearchHint,
                 size: AppIconButtonSize.mini,
@@ -265,14 +266,13 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
                   SizedBox(width: spacing.sm),
                   AppTagMatchModeToggle(
                     matchMode: selection.matchMode,
-                    buttonKeyPrefix: '${widget.keyPrefix}-match',
                     onChanged: widget.onMatchModeChanged,
                   ),
                 ],
               ),
           ],
         ),
-        if (widget.showSearch && _searchExpanded) ...[
+        if (config.showSearch && _searchExpanded) ...[
           SizedBox(height: spacing.md),
           AppTextField(
             controller: _searchController,
@@ -309,11 +309,11 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
   Widget _buildBody(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final selection = widget.selection;
+    final config = widget.config;
     final spacing = context.appSpacing;
 
     if (selection.isLoading && !selection.hasLoadedOnce) {
       return AppSkeletonizer(
-        key: Key('${widget.keyPrefix}-selector-skeleton'),
         enabled: true,
         child: _buildCloudWrap(context, tagListItemPlaceholders()),
       );
@@ -324,7 +324,6 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
         title: l10n.tagRefreshFailed,
         message: selection.errorMessage!,
         variant: AppStatePanelVariant.section,
-        retryKey: Key('${widget.keyPrefix}-error-retry'),
         onRetry: widget.onRetry,
       );
     }
@@ -340,15 +339,13 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
             children: [
               for (final tag in selection.selectedTags)
                 AppFilterChip(
-                  key: Key('${widget.keyPrefix}-selected-${tag.tagId}'),
                   label: tag.name,
                   selected: true,
-                  selectionStyle: widget.selectionStyle,
+                  selectionStyle: config.selectionStyle,
                   trailing: const Icon(Icons.close_rounded),
                   onPressed: () => widget.onRemoveTag(tag.tagId),
                 ),
               AppTextButton(
-                key: Key('${widget.keyPrefix}-clear-all'),
                 label: l10n.widgetTagClearAll,
                 size: AppTextButtonSize.xSmall,
                 onPressed: widget.onClear,
@@ -357,7 +354,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
           ),
           SizedBox(height: spacing.md),
         ],
-        if (widget.showCloudHeader) ...[
+        if (config.showCloudHeader) ...[
           _buildCloudHeader(context),
           SizedBox(height: spacing.sm),
         ],
@@ -380,7 +377,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
         const Spacer(),
         if (widget.onToggleExpanded != null &&
             !selection.isSearching &&
-            selection.filteredTags.length > widget.collapsedTagCount)
+            selection.filteredTags.length > widget.config.collapsedTagCount)
           AppTextButton(
             label: selection.expanded
                 ? l10n.widgetTagCollapse
@@ -398,6 +395,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
   Widget _buildCloud(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final selection = widget.selection;
+    final config = widget.config;
     final tags = selection.filteredTags;
 
     if (tags.isEmpty) {
@@ -407,21 +405,22 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
       );
     }
 
-    // 收起态（非搜索）仅展示前 [TagSelectorPanel.collapsedTagCount] 个；
+    // 收起态（非搜索）仅展示前 [TagSelectorConfig.collapsedTagCount] 个；
     // 展开或搜索时完整展示。按数量裁剪，确保「展开全部」只在确有隐藏项时出现。
     final showAll =
-        !widget.showCloudHeader ||
+        !config.showCloudHeader ||
         widget.onToggleExpanded == null ||
         selection.isSearching ||
         selection.expanded;
-    final visibleTags = showAll || tags.length <= widget.collapsedTagCount
+    final visibleTags = showAll || tags.length <= config.collapsedTagCount
         ? tags
-        : tags.sublist(0, widget.collapsedTagCount);
+        : tags.sublist(0, config.collapsedTagCount);
     return _buildCloudWrap(context, visibleTags);
   }
 
   Widget _buildCloudWrap(BuildContext context, List<TagListItemDto> tags) {
     final selection = widget.selection;
+    final config = widget.config;
     final spacing = context.appSpacing;
     return Wrap(
       spacing: spacing.sm,
@@ -429,12 +428,11 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
       children: [
         for (final tag in tags)
           AppFilterChip(
-            key: Key('${widget.keyPrefix}-option-${tag.tagId}'),
-            label: widget.showTagCounts
+            label: config.showTagCounts
                 ? '${tag.name} · ${formatAppCount(tag.movieCount)}'
                 : tag.name,
             selected: selection.isSelected(tag.tagId),
-            selectionStyle: widget.selectionStyle,
+            selectionStyle: config.selectionStyle,
             onPressed: () => widget.onToggleTag(tag.tagId),
           ),
       ],

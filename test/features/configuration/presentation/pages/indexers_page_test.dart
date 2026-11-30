@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../../support/logged_in_session_store.dart';
@@ -75,9 +77,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('mobile-settings-indexers')), findsOneWidget);
-    expect(find.byKey(const Key('mobile-indexer-card-1')), findsOneWidget);
+    expect(find.widgetWithText(MobileEntityListCard, 'MTeam'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('mobile-indexer-card-1')));
+    await tester.tap(find.widgetWithText(MobileEntityListCard, 'MTeam'));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const Key('mobile-indexer-detail-edit-button')),
@@ -95,7 +97,12 @@ void main() {
     ).pop();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('mobile-indexers-create-button')));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MobileConfigBottomAction),
+        matching: find.byType(AppButton),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppTextField, '例如: 馒头'), findsOneWidget);
     expect(find.text('保存'), findsOneWidget);
@@ -180,7 +187,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('mobile-indexer-card-1')));
+    await tester.tap(find.widgetWithText(MobileEntityListCard, 'MTeam'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('mobile-indexer-detail-edit-button')),
@@ -212,7 +219,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('mobile-indexer-card-1')));
+    await tester.tap(find.widgetWithText(MobileEntityListCard, 'MTeam'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('mobile-indexer-detail-delete-button')),
@@ -270,7 +277,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('mobile-indexer-card-1')));
+    await tester.tap(find.widgetWithText(MobileEntityListCard, 'MTeam'));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const Key('mobile-indexer-detail-delete-button')),
@@ -285,7 +292,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
-    expect(find.byKey(const Key('mobile-indexer-card-2')), findsOneWidget);
+    expect(find.widgetWithText(MobileEntityListCard, 'Broken'), findsOneWidget);
     await _drainToast(tester);
     expect(tester.takeException(), isNull);
   });

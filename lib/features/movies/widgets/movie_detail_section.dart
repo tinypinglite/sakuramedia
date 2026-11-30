@@ -11,13 +11,11 @@ class MovieDetailSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.child,
-    this.titleKey,
     this.trailing,
   });
 
   final String title;
   final Widget child;
-  final Key? titleKey;
   final Widget? trailing;
 
   @override
@@ -32,7 +30,7 @@ class MovieDetailSection extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(title, key: titleKey, style: context.appText.body),
+                child: Text(title, style: context.appText.body),
               ),
               ?trailing,
             ],
@@ -72,19 +70,16 @@ class MovieDetailStripScroller extends StatelessWidget {
   const MovieDetailStripScroller({
     super.key,
     required this.children,
-    this.scrollViewKey,
     this.crossAxisAlignment = CrossAxisAlignment.center,
   });
 
   final List<Widget> children;
-  final Key? scrollViewKey;
   final CrossAxisAlignment crossAxisAlignment;
 
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing.sm;
     return SingleChildScrollView(
-      key: scrollViewKey,
       scrollDirection: Axis.horizontal,
       child: Row(
         crossAxisAlignment: crossAxisAlignment,
@@ -106,22 +101,17 @@ class MovieDetailStripFeedback extends StatelessWidget {
   const MovieDetailStripFeedback({
     super.key,
     required this.message,
-    this.feedbackKey,
     this.actionLabel,
     this.onAction,
-    this.retryKey,
   });
 
   final String message;
-  final Key? feedbackKey;
   final String? actionLabel;
   final VoidCallback? onAction;
-  final Key? retryKey;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      key: feedbackKey,
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: context.appSpacing.md,
@@ -137,7 +127,6 @@ class MovieDetailStripFeedback extends StatelessWidget {
           if (actionLabel != null && onAction != null) ...[
             SizedBox(width: context.appSpacing.sm),
             AppTextButton(
-              key: retryKey,
               label: actionLabel!,
               onPressed: onAction,
             ),

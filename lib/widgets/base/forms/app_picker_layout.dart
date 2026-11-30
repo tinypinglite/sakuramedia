@@ -160,10 +160,8 @@ class AppPickerIosRow extends StatelessWidget {
     this.showCheckmark = false,
     this.trailingIcon,
     this.busy = false,
-    this.busyKey,
     this.enabled = true,
     this.onTap,
-    this.optionKey,
     this.titleColor,
   });
 
@@ -176,10 +174,8 @@ class AppPickerIosRow extends StatelessWidget {
   final bool showCheckmark;
   final Widget? trailingIcon;
   final bool busy;
-  final Key? busyKey;
   final bool enabled;
   final VoidCallback? onTap;
-  final Key? optionKey;
   final Color? titleColor;
 
   @override
@@ -200,7 +196,6 @@ class AppPickerIosRow extends StatelessWidget {
     if (busy) {
       trailing.add(
         cupertino.CupertinoActivityIndicator(
-          key: busyKey,
           radius: 8,
           color: mutedColor,
         ),
@@ -249,7 +244,6 @@ class AppPickerIosRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: AppInteractiveSurface(
-          key: optionKey,
           enabled: canTap,
           onTap: canTap
               ? () {
@@ -342,7 +336,6 @@ class AppPickerIosState extends StatelessWidget {
     this.message,
     this.loading = false,
     this.onRetry,
-    this.retryKey,
     this.actionLabel,
   });
 
@@ -350,7 +343,6 @@ class AppPickerIosState extends StatelessWidget {
   final String? message;
   final bool loading;
   final VoidCallback? onRetry;
-  final Key? retryKey;
   final String? actionLabel;
 
   @override
@@ -382,7 +374,6 @@ class AppPickerIosState extends StatelessWidget {
                   if (onRetry != null) ...[
                     const SizedBox(height: 6),
                     cupertino.CupertinoButton(
-                      key: retryKey,
                       minimumSize: const Size(0, 44),
                       padding: EdgeInsets.symmetric(
                         horizontal: context.appSpacing.md,

@@ -36,7 +36,6 @@ class MovieSubtitleSection extends ConsumerWidget {
       final items = movieSubtitlePlaceholders();
       return MovieDetailSection(
         title: l10n.moviePageSectionSubtitlesCount(items.length),
-        titleKey: const Key('movie-subtitles-title'),
         child: _buildPills(context, items, interactive: false),
       );
     }
@@ -79,7 +78,6 @@ class MovieSubtitleSection extends ConsumerWidget {
       title: items.isEmpty
           ? l10n.moviePageSectionSubtitles
           : l10n.moviePageSectionSubtitlesCount(items.length),
-      titleKey: const Key('movie-subtitles-title'),
       child: content,
     );
   }
