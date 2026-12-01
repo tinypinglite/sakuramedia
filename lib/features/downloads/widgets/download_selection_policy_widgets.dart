@@ -7,6 +7,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_picker_header.dart';
 import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
@@ -91,6 +92,77 @@ class DownloadSelectionStringPills extends StatelessWidget {
             size: AppPillSize.compact,
           ),
       ],
+    );
+  }
+}
+
+/// 索引器选择区块（作用域索引器 / 优先索引器共用）：标题 + 编辑弹窗 + 不可用告警。
+class DownloadSelectionIndexerSection extends ConsumerWidget {
+  const DownloadSelectionIndexerSection({
+    super.key,
+    required this.title,
+    required this.pickerDescription,
+    required this.selectedNames,
+    required this.onChanged,
+    required this.bodyBuilder,
+    this.ordered = false,
+  });
+
+  final String title;
+  final String pickerDescription;
+  final List<String> selectedNames;
+  final ValueChanged<List<String>> onChanged;
+  final Widget Function(BuildContext context, Set<String> warningNames)
+  bodyBuilder;
+  final bool ordered;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final indexers = watchAvailableIndexers(ref);
+    final unknownNames = findUnavailableIndexerNames(
+      selectedNames,
+      indexers.lowerNames,
+    );
+    return DownloadSelectionSectionPadding(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: context.appText.caption)),
+              AppTextButton(
+                label: l10n.commonEdit,
+                size: AppTextButtonSize.xSmall,
+                emphasis: AppTextButtonEmphasis.accent,
+                onPressed: () async {
+                  final result = await showDownloadSelectionIndexerPicker(
+                    context,
+                    title: title,
+                    description: pickerDescription,
+                    availableNames: indexers.names,
+                    selectedNames: selectedNames,
+                    ordered: ordered,
+                  );
+                  if (result != null) onChanged(result);
+                },
+              ),
+            ],
+          ),
+          SizedBox(height: spacing.xs),
+          bodyBuilder(context, unknownNames.toSet()),
+          if (unknownNames.isNotEmpty) ...[
+            SizedBox(height: spacing.sm),
+            Text(
+              l10n.downloadSelectionIndexerUnavailableWarning(
+                unknownNames.join(', '),
+              ),
+              style: context.appText.captionWarning,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

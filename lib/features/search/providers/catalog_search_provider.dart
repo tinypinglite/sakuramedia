@@ -9,6 +9,9 @@ import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/actors/data/actors_api.dart';
 import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart'
+    as actor_subscription
+    show toggleActorSubscription;
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
@@ -438,36 +441,27 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     state = state.copyWith(
       updatingMovieNumbers: {...state.updatingMovieNumbers, movieNumber},
     );
-    final subscribe = !movie.isSubscribed;
     try {
-      if (subscribe) {
-        await _moviesApi.subscribeMovie(movieNumber: movieNumber);
-      } else {
-        await _moviesApi.unsubscribeMovie(movieNumber: movieNumber);
-      }
-      if (!ref.mounted) return const MovieSubscriptionToggleResult.ignored();
-      applyMovieSubscriptionChange(
+      final result = await toggleMovieSubscriptionRequest(
+        ref,
         movieNumber: movieNumber,
-        isSubscribed: subscribe,
+        isSubscribed: movie.isSubscribed,
+        subscribeFailureMessage: _l10n.searchSubscribeMovieFailed,
       );
-      ref
-          .read(movieSubscriptionEventsProvider.notifier)
-          .reportChange(movieNumber: movieNumber, isSubscribed: subscribe);
-      return subscribe
-          ? const MovieSubscriptionToggleResult.subscribed()
-          : const MovieSubscriptionToggleResult.unsubscribed();
-    } catch (error) {
-      if (isMovieSubscriptionBlockedByMedia(error)) {
-        return const MovieSubscriptionToggleResult.blockedByMedia();
+      if (!ref.mounted) return const MovieSubscriptionToggleResult.ignored();
+      if (result.status == MovieSubscriptionToggleStatus.subscribed ||
+          result.status == MovieSubscriptionToggleStatus.unsubscribed) {
+        final subscribe =
+            result.status == MovieSubscriptionToggleStatus.subscribed;
+        applyMovieSubscriptionChange(
+          movieNumber: movieNumber,
+          isSubscribed: subscribe,
+        );
+        ref
+            .read(movieSubscriptionEventsProvider.notifier)
+            .reportChange(movieNumber: movieNumber, isSubscribed: subscribe);
       }
-      return MovieSubscriptionToggleResult.failed(
-        message: ref.apiErrorMessage(
-          error,
-          fallback: subscribe
-              ? _l10n.searchSubscribeMovieFailed
-              : _l10n.errorUnsubscribeMovieFailed,
-        ),
-      );
+      return result;
     } finally {
       if (ref.mounted) {
         state = state.copyWith(
@@ -490,35 +484,34 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     state = state.copyWith(
       updatingActorIds: {...state.updatingActorIds, actorId},
     );
-    final subscribe = !actor.isSubscribed;
     try {
-      if (subscribe) {
-        await _actorsApi.subscribeActor(actorId: actorId);
-      } else {
-        await _actorsApi.unsubscribeActor(actorId: actorId);
-      }
+      final result = await actor_subscription.toggleActorSubscription(
+        actorId: actorId,
+        isSubscribed: actor.isSubscribed,
+        subscribeActor: _actorsApi.subscribeActor,
+        unsubscribeActor: _actorsApi.unsubscribeActor,
+        l10n: _l10n,
+        subscribeFailureMessage: _l10n.searchSubscribeActorFailed,
+        unsubscribeFailureMessage: _l10n.searchUnsubscribeActorFailed,
+      );
       if (!ref.mounted) return const ActorSubscriptionToggleResult.ignored();
-      state = state.copyWith(
-        actorResults: [
-          for (final item in state.actorResults)
-            item.id == actorId ? item.copyWith(isSubscribed: subscribe) : item,
-        ],
-      );
-      ref
-          .read(actorSubscriptionEventsProvider.notifier)
-          .reportChange(actorId: actorId, isSubscribed: subscribe);
-      return subscribe
-          ? const ActorSubscriptionToggleResult.subscribed()
-          : const ActorSubscriptionToggleResult.unsubscribed();
-    } catch (error) {
-      return ActorSubscriptionToggleResult.failed(
-        message: ref.apiErrorMessage(
-          error,
-          fallback: subscribe
-              ? _l10n.searchSubscribeActorFailed
-              : _l10n.searchUnsubscribeActorFailed,
-        ),
-      );
+      if (result.status == ActorSubscriptionToggleStatus.subscribed ||
+          result.status == ActorSubscriptionToggleStatus.unsubscribed) {
+        final subscribe =
+            result.status == ActorSubscriptionToggleStatus.subscribed;
+        state = state.copyWith(
+          actorResults: [
+            for (final item in state.actorResults)
+              item.id == actorId
+                  ? item.copyWith(isSubscribed: subscribe)
+                  : item,
+          ],
+        );
+        ref
+            .read(actorSubscriptionEventsProvider.notifier)
+            .reportChange(actorId: actorId, isSubscribed: subscribe);
+      }
+      return result;
     } finally {
       if (ref.mounted) {
         state = state.copyWith(

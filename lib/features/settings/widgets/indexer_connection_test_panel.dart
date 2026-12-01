@@ -15,8 +15,6 @@ class IndexerConnectionTestPanel extends StatelessWidget {
     required this.result,
     required this.requestError,
     this.disabledMessage,
-    this.testButtonKey,
-    this.resultKey,
   });
 
   final bool isTesting;
@@ -25,8 +23,6 @@ class IndexerConnectionTestPanel extends StatelessWidget {
   final IndexerConnectionTestResultDto? result;
   final String? requestError;
   final String? disabledMessage;
-  final Key? testButtonKey;
-  final Key? resultKey;
 
   bool get _hasResult => result != null || requestError != null;
 
@@ -75,7 +71,6 @@ class IndexerConnectionTestPanel extends StatelessWidget {
         Text(l10n.indexerTestPanelDescription, style: context.appText.caption),
         SizedBox(height: spacing.md),
         AppButton(
-          key: testButtonKey,
           label: _hasResult ? l10n.indexerTestAgain : l10n.indexerTestStart,
           icon: isTesting ? null : const Icon(Icons.radar_rounded),
           size: AppButtonSize.small,
@@ -88,11 +83,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
         ],
         if (_hasResult) ...[
           SizedBox(height: spacing.md),
-          _ResultSummary(
-            key: resultKey,
-            result: result,
-            requestError: requestError,
-          ),
+          _ResultSummary(result: result, requestError: requestError),
         ],
       ],
     );
@@ -100,11 +91,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
 }
 
 class _ResultSummary extends StatelessWidget {
-  const _ResultSummary({
-    super.key,
-    required this.result,
-    required this.requestError,
-  });
+  const _ResultSummary({required this.result, required this.requestError});
 
   final IndexerConnectionTestResultDto? result;
   final String? requestError;

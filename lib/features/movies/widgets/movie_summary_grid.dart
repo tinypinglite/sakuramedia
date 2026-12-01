@@ -125,6 +125,7 @@ class MovieSummarySliver extends ConsumerWidget {
     this.errorMessage,
     this.onErrorRetry,
     this.emptyMessage,
+    this.rankForMovie,
     this.secondaryLabelForMovie,
     this.trailingLabelForMovie,
     this.actions,
@@ -135,6 +136,7 @@ class MovieSummarySliver extends ConsumerWidget {
   final String? errorMessage;
   final VoidCallback? onErrorRetry;
   final String? emptyMessage;
+  final int? Function(MovieListItemDto movie)? rankForMovie;
   final String? Function(MovieListItemDto movie)? secondaryLabelForMovie;
   final String? Function(MovieListItemDto movie)? trailingLabelForMovie;
   final MovieSummaryActions? actions;
@@ -153,6 +155,7 @@ class MovieSummarySliver extends ConsumerWidget {
         context,
         ref,
         movie,
+        rank: rankForMovie?.call(movie),
         secondaryLabel: secondaryLabelForMovie?.call(movie),
         trailingLabel: trailingLabelForMovie?.call(movie),
         onLongPress: selection?.longPressFor(movie),

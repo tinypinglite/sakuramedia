@@ -30,7 +30,6 @@ List<Widget> mediaGroupPagedSlivers<T>({
   required PagedLoadMoreFooterSnapshot? Function(WidgetRef ref) watchFooter,
   required void Function(WidgetRef ref) footerLoadMore,
   String? description,
-  Key? descriptionKey,
 }) {
   final spacing = context.appSpacing;
   return [
@@ -38,11 +37,7 @@ List<Widget> mediaGroupPagedSlivers<T>({
       SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.only(bottom: spacing.md),
-          child: Text(
-            description,
-            key: descriptionKey,
-            style: context.appText.caption,
-          ),
+          child: Text(description, style: context.appText.caption),
         ),
       ),
     SliverPagedAsyncSection<PagedListState<T>, T>(
@@ -130,7 +125,6 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
     required BuildContext context,
     required WidgetRef ref,
     required List<T> groups,
-    required String keyBase,
     required String confirmTitle,
     required String Function(int count) confirmMessage,
     required String changedMessage,
@@ -143,7 +137,6 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
       message: confirmMessage(picked.length),
       confirmLabel: AppLocalizations.of(context).commonDelete,
       danger: true,
-      dialogKey: Key('$keyBase-batch-confirm-dialog'),
     );
     if (!confirmed || !context.mounted) return;
     final latest = currentGroups();
@@ -204,7 +197,6 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
 
   Widget buildBottomBar(
     BuildContext context, {
-    required String keyBase,
     required int selectedCount,
     required Future<void> Function() onDeleteSelected,
   }) {
@@ -212,7 +204,6 @@ class MediaGroupBatchSelectionController<T> extends ChangeNotifier {
     return AppSelectionBottomBar(
       actions: [
         AppButton(
-          key: Key('$keyBase-batch-delete'),
           label: AppLocalizations.of(context).mediaListBatchDeleteSelected,
           icon: const Icon(Icons.delete_outline_rounded),
           variant: AppButtonVariant.danger,

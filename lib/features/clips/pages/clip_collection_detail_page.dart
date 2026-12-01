@@ -537,7 +537,7 @@ class _ClipCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     final collection = ref.read(_providerRef).value?.collection;
     if (collection == null) return;
-    final updated = await showEditClipCollectionDialog(
+    final updated = await showClipCollectionEditor(
       context,
       collection: collection,
       presentation: _isMobile
@@ -591,7 +591,7 @@ class _ClipCollectionDetailContentState
     if (ids.isEmpty) return;
     final target = await showPickClipCollectionDialog(
       context,
-      presentation: AppAdaptiveModalVariant.drawer,
+      presentation: _modalVariant,
       excludedCollectionId: widget.collectionId,
     );
     if (!mounted || target == null) return;

@@ -38,14 +38,12 @@ class MediaListSection extends ConsumerStatefulWidget {
   const MediaListSection({
     super.key,
     required this.scrollController,
-    this.keyPrefix = 'media-management',
     this.mobile = false,
     this.onRefresh,
     this.onOpenMovieDetail,
   });
 
   final ScrollController scrollController;
-  final String keyPrefix;
   final bool mobile;
   final Future<void> Function()? onRefresh;
   final void Function(BuildContext context, String movieNumber)?
@@ -97,7 +95,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
 
     final confirmed = await showAppConfirmDialog(
       context,
-      dialogKey: const Key('media-management-batch-delete-dialog'),
       title: l10n.mediaListBatchDeleteTitle,
       message: l10n.mediaListBatchDeleteMessage(selectedIds.length),
       confirmLabel: l10n.commonDelete,
@@ -122,7 +119,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showAppConfirmDialog(
       context,
-      dialogKey: Key('media-management-delete-dialog-${item.id}'),
       title: l10n.mediaListDeleteTitle,
       message: l10n.mediaListDeleteMessage(item.fileName),
       confirmLabel: l10n.commonDelete,
@@ -254,7 +250,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
 
     final confirmed = await showAppConfirmDialog(
       context,
-      dialogKey: const Key('media-management-batch-reset-thumbnails-dialog'),
       title: force
           ? l10n.mediaListThumbnailRegenerateTitle
           : l10n.mediaListThumbnailRetryTitle,
@@ -282,9 +277,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
       final l10n = AppLocalizations.of(context);
       final confirmed = await showAppConfirmDialog(
         context,
-        dialogKey: const Key(
-          'media-management-single-regenerate-thumbnails-dialog',
-        ),
         title: l10n.mediaListThumbnailRegenerateTitle,
         message: l10n.mediaListThumbnailSingleRegenerateMessage,
         confirmLabel: l10n.mediaListThumbnailRegenerateConfirm,
@@ -546,7 +538,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
 
   Widget _buildMobileSelectionBar(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final resetMode = ref.watch(
       mediaBrowseProvider.select(
         (asyncState) => asyncState.value?.filter.thumbnailGenerationState,
@@ -563,7 +554,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     return AppSelectionBottomBar(
       actions: [
         AppButton(
-          key: Key('$keyPrefix-batch-transfer-button'),
           label: l10n.mediaListActionTransfer,
           size: AppButtonSize.small,
           icon: const Icon(Icons.drive_file_move_outline),
@@ -571,7 +561,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
           onPressed: disabled ? null : _openBatchTransferDialog,
         ),
         AppButton(
-          key: Key('$keyPrefix-batch-delete-button'),
           label: l10n.commonDelete,
           size: AppButtonSize.small,
           variant: AppButtonVariant.danger,
@@ -581,7 +570,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
         ),
         if (resetLabel != null)
           AppButton(
-            key: Key('$keyPrefix-batch-reset-thumbnails-button'),
             label: resetLabel,
             size: AppButtonSize.small,
             // 「重新生成」比「重试」长，去掉图标保证 4 字完整显示。
@@ -597,7 +585,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
 
   @override
   Widget build(BuildContext context) {
-    final keyPrefix = widget.keyPrefix;
     final mobile = widget.mobile;
 
     ref.listen(mediaBrowseProvider.select((value) => value.value?.filter), (
@@ -617,7 +604,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     });
 
     final scrollView = CustomScrollView(
-      key: Key('$keyPrefix-list-scroll-view'),
       controller: widget.scrollController,
       slivers: [
         _buildBodySliver(),
@@ -639,7 +625,6 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     );
     final resultView = AppFixedHeaderLayout(
       header: MediaBrowseHeader(
-        keyPrefix: keyPrefix,
         mobile: mobile,
         selection: _selection,
         busy: _isBatchBusy,

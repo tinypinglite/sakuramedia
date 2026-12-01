@@ -33,7 +33,6 @@ class ActorPickerResults extends StatelessWidget {
   final _ActorPickerKind _kind;
 
   bool get _isMovieCast => _kind == _ActorPickerKind.movieCast;
-  String get _keyPrefix => _isMovieCast ? 'movie-actor-picker' : 'actor-merge';
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +67,6 @@ class ActorPickerResults extends StatelessWidget {
           SizedBox(height: spacing.sm),
           Text(
             _buildSummary(l10n),
-            key: Key('$_keyPrefix-selection-summary'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: secondaryStyle,
@@ -76,11 +74,7 @@ class ActorPickerResults extends StatelessWidget {
         ],
         if (controller.searchErrorMessage != null) ...[
           SizedBox(height: spacing.sm),
-          Text(
-            controller.searchErrorMessage!,
-            key: Key('$_keyPrefix-search-error'),
-            style: secondaryStyle,
-          ),
+          Text(controller.searchErrorMessage!, style: secondaryStyle),
         ],
       ],
     );
@@ -115,14 +109,12 @@ class ActorPickerResults extends StatelessWidget {
         alignment: Alignment.topLeft,
         child: Text(
           l10n.movieWidgetActorSearchPrompt,
-          key: Key('$_keyPrefix-hint'),
           style: context.appText.captionMuted,
         ),
       );
     }
     if (controller.candidates.isEmpty) {
       final state = AppPickerIosState(
-        key: Key('$_keyPrefix-empty'),
         message: _isMovieCast
             ? l10n.movieWidgetActorNotFound
             : l10n.actorMergeEmptyResult,
@@ -168,7 +160,6 @@ class ActorPickerResults extends StatelessWidget {
         if (_createAction != null) ...[
           SizedBox(height: spacing.xs),
           AppTextButton(
-            key: Key('$_keyPrefix-create-entry'),
             label: l10n.movieWidgetCreateLocalActorEntry,
             size: AppTextButtonSize.xSmall,
             emphasis: AppTextButtonEmphasis.accent,
@@ -198,11 +189,6 @@ class ActorPickerResults extends StatelessWidget {
       leading: ActorAvatar(
         imageUrl: candidate.profileImage?.origin,
         size: context.appComponentTokens.iconSize2xl,
-        placeholderKey: Key(
-          _isMovieCast
-              ? '$_keyPrefix-avatar-placeholder-${candidate.id}'
-              : '$_keyPrefix-candidate-avatar-placeholder-${candidate.id}',
-        ),
       ),
       subtitle: null,
       trailingText: isExisting ? l10n.movieWidgetActorAlreadyInCast : null,

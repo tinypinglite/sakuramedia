@@ -33,79 +33,71 @@ class DesktopConfigurationPage extends ConsumerStatefulWidget {
 
 class _DesktopConfigurationPageState
     extends ConsumerState<DesktopConfigurationPage> {
-  static const Key _defaultCategoryKey = Key(
-    'configuration-tab-media-libraries',
-  );
-  static const Key _downloadSelectionCategoryKey = Key(
-    'configuration-tab-download-selection',
-  );
-  static const Key _advancedCategoryKey = Key('configuration-tab-advanced');
-
   List<_ConfigurationTab> get _tabs => _buildTabs(AppLocalizations.of(context));
   int _selectedIndex = 2;
-  final Set<Key> _dirtyTabs = <Key>{};
+  final Set<_ConfigurationTabId> _dirtyTabs = <_ConfigurationTabId>{};
   AppBackGuardController? _backGuard;
   AppBackGuardRegistration? _backGuardRegistration;
   bool _isConfirmingBack = false;
 
-  // 顺序即右侧 IndexedStack 的索引；itemKey 沿用原 tab key，保持深链/测试兼容。
+  // 顺序即右侧 IndexedStack 的索引。
   List<_ConfigurationTab> _buildTabs(AppLocalizations l10n) {
     return [
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-account-security'),
+        id: _ConfigurationTabId.accountSecurity,
         label: l10n.configTabAccountSecurity,
         icon: Icons.shield_outlined,
         builder: (active) =>
             AccountSecurityContent(mobile: false, active: active),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-appearance'),
+        id: _ConfigurationTabId.appearance,
         label: l10n.configTabAppearance,
         icon: Icons.palette_outlined,
         builder: (active) => const AppearanceSettingsContent(),
       ),
       _ConfigurationTab(
-        itemKey: _defaultCategoryKey,
+        id: _ConfigurationTabId.mediaLibraries,
         label: l10n.configTabMediaLibraries,
         icon: Icons.folder_open_outlined,
         keepAlive: false,
         builder: (active) => MediaLibrariesPage(mobile: false, active: active),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-media-tags'),
+        id: _ConfigurationTabId.mediaTags,
         label: l10n.configTabMediaTags,
         icon: Icons.sell_outlined,
         builder: (active) => MediaTagsPage(mobile: false, active: active),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-metadata-sources'),
+        id: _ConfigurationTabId.metadataSources,
         label: l10n.configTabMetadataSources,
         icon: Icons.cloud_sync_outlined,
         keepAlive: false,
         builder: (active) => MetadataSourcesPage(
           active: active,
           onDirtyChanged: (dirty) => _handleTabDirtyChanged(
-            const Key('configuration-tab-metadata-sources'),
+            _ConfigurationTabId.metadataSources,
             dirty,
           ),
         ),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-downloads'),
+        id: _ConfigurationTabId.downloads,
         label: l10n.configTabDownloadClients,
         icon: Icons.download_outlined,
         keepAlive: false,
         builder: (active) => DownloadersPage(mobile: false, active: active),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-indexers'),
+        id: _ConfigurationTabId.indexers,
         label: l10n.configTabIndexers,
         icon: Icons.travel_explore_outlined,
         keepAlive: false,
         builder: (active) => IndexersPage(mobile: false, active: active),
       ),
       _ConfigurationTab(
-        itemKey: _downloadSelectionCategoryKey,
+        id: _ConfigurationTabId.downloadSelection,
         label: l10n.configTabDownloadSelection,
         icon: Icons.filter_alt_outlined,
         selfScrolling: true,
@@ -114,7 +106,7 @@ class _DesktopConfigurationPageState
             ? DownloadSelectionPolicyContent(
                 mobile: false,
                 onDirtyChanged: (dirty) => _handleTabDirtyChanged(
-                  _downloadSelectionCategoryKey,
+                  _ConfigurationTabId.downloadSelection,
                   dirty,
                 ),
               )
@@ -122,14 +114,14 @@ class _DesktopConfigurationPageState
       ),
       if (const ExternalPlayerChannel().isSupported)
         _ConfigurationTab(
-          itemKey: const Key('configuration-tab-external-player'),
+          id: _ConfigurationTabId.externalPlayer,
           label: l10n.configTabExternalPlayer,
           icon: Icons.open_in_new_rounded,
           keepAlive: false,
           builder: (active) => ExternalPlayerSettingsContent(active: active),
         ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-blacklisted-movies'),
+        id: _ConfigurationTabId.blacklistedMovies,
         label: l10n.configTabBlacklistedMovies,
         icon: Icons.block_outlined,
         // 列表页自持滚动容器（滚到底加载下一页），不再套外层滚动视图。
@@ -137,24 +129,24 @@ class _DesktopConfigurationPageState
         builder: (active) => BlacklistedMoviesSection(active: active),
       ),
       _ConfigurationTab(
-        itemKey: _advancedCategoryKey,
+        id: _ConfigurationTabId.advanced,
         label: l10n.configTabAdvanced,
         icon: Icons.tune_outlined,
         builder: (active) => DesktopAdvancedSettingsSection(
           active: active,
           onDirtyChanged: (dirty) =>
-              _handleTabDirtyChanged(_advancedCategoryKey, dirty),
+              _handleTabDirtyChanged(_ConfigurationTabId.advanced, dirty),
         ),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-plugins'),
+        id: _ConfigurationTabId.plugins,
         label: l10n.configTabPlugins,
         icon: Icons.extension_outlined,
         keepAlive: false,
         builder: (active) => PluginsPage(mobile: false, active: active),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-system-maintenance'),
+        id: _ConfigurationTabId.systemMaintenance,
         label: l10n.configTabSystemMaintenance,
         icon: Icons.build_outlined,
         builder: (active) => SystemMaintenanceContent(
@@ -163,7 +155,7 @@ class _DesktopConfigurationPageState
         ),
       ),
       _ConfigurationTab(
-        itemKey: const Key('configuration-tab-client-proxy'),
+        id: _ConfigurationTabId.clientProxy,
         label: l10n.clientProxyTitle,
         icon: Icons.settings_ethernet_rounded,
         builder: (active) => const ClientProxySettingsContent(),
@@ -187,30 +179,30 @@ class _DesktopConfigurationPageState
     if (_selectedIndex == index) {
       return;
     }
-    final leavingKey = _tabs[_selectedIndex].itemKey;
-    if (_dirtyTabs.contains(leavingKey)) {
+    final leavingTabId = _tabs[_selectedIndex].id;
+    if (_dirtyTabs.contains(leavingTabId)) {
       final confirmed = await _confirmLeaveUnsaved();
       if (!confirmed || !mounted) {
         return;
       }
-      if (leavingKey == _downloadSelectionCategoryKey) {
+      if (leavingTabId == _ConfigurationTabId.downloadSelection) {
         ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
       }
     }
     setState(() {
-      _dirtyTabs.remove(leavingKey);
+      _dirtyTabs.remove(leavingTabId);
       _selectedIndex = index;
     });
     _syncBackGuard();
   }
 
-  void _handleTabDirtyChanged(Key tabKey, bool dirty) {
-    if (dirty == _dirtyTabs.contains(tabKey)) return;
+  void _handleTabDirtyChanged(_ConfigurationTabId tabId, bool dirty) {
+    if (dirty == _dirtyTabs.contains(tabId)) return;
     setState(() {
       if (dirty) {
-        _dirtyTabs.add(tabKey);
+        _dirtyTabs.add(tabId);
       } else {
-        _dirtyTabs.remove(tabKey);
+        _dirtyTabs.remove(tabId);
       }
     });
     _syncBackGuard();
@@ -236,8 +228,8 @@ class _DesktopConfigurationPageState
   }
 
   /// 消费「去修复」等入口留下的一次性跳转请求：切到对应分类后立即清空信号。
-  void _applyTabRequest(String? tabKey) {
-    if (tabKey == null) {
+  void _applyTabRequest(String? tabId) {
+    if (tabId == null) {
       return;
     }
     Future.microtask(() {
@@ -245,7 +237,7 @@ class _DesktopConfigurationPageState
         return;
       }
       ref.read(configurationTabRequestProvider.notifier).clear();
-      final index = _tabs.indexWhere((tab) => tab.itemKey == Key(tabKey));
+      final index = _tabs.indexWhere((tab) => tab.id.wireId == tabId);
       if (index >= 0) {
         _select(index);
       }
@@ -274,7 +266,7 @@ class _DesktopConfigurationPageState
       if (!confirmed || !mounted) {
         return false;
       }
-      if (_dirtyTabs.contains(_downloadSelectionCategoryKey)) {
+      if (_dirtyTabs.contains(_ConfigurationTabId.downloadSelection)) {
         ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
       }
       setState(_dirtyTabs.clear);
@@ -298,7 +290,6 @@ class _DesktopConfigurationPageState
     });
     final spacing = context.appSpacing;
     return Row(
-      key: const Key('configuration-page'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppSettingsRail(
@@ -307,7 +298,7 @@ class _DesktopConfigurationPageState
           items: [
             for (final tab in _tabs)
               AppSettingsRailItem(
-                itemKey: tab.itemKey,
+                itemKey: Key(tab.id.wireId),
                 label: tab.label,
                 icon: tab.icon,
               ),
@@ -362,10 +353,31 @@ class _DesktopConfigurationPageState
   }
 }
 
+enum _ConfigurationTabId {
+  accountSecurity('configuration-tab-account-security'),
+  appearance('configuration-tab-appearance'),
+  mediaLibraries('configuration-tab-media-libraries'),
+  mediaTags('configuration-tab-media-tags'),
+  metadataSources('configuration-tab-metadata-sources'),
+  downloads('configuration-tab-downloads'),
+  indexers('configuration-tab-indexers'),
+  downloadSelection('configuration-tab-download-selection'),
+  externalPlayer('configuration-tab-external-player'),
+  blacklistedMovies('configuration-tab-blacklisted-movies'),
+  advanced('configuration-tab-advanced'),
+  plugins('configuration-tab-plugins'),
+  systemMaintenance('configuration-tab-system-maintenance'),
+  clientProxy('configuration-tab-client-proxy');
+
+  const _ConfigurationTabId(this.wireId);
+
+  final String wireId;
+}
+
 /// 系统设置单个分类页：分类描述 + 内容构建器。
 class _ConfigurationTab {
   const _ConfigurationTab({
-    required this.itemKey,
+    required this.id,
     required this.label,
     required this.icon,
     required this.builder,
@@ -374,7 +386,7 @@ class _ConfigurationTab {
     this.rendersOwnHeader = false,
   });
 
-  final Key itemKey;
+  final _ConfigurationTabId id;
   final String label;
   final IconData icon;
   final Widget Function(bool active) builder;

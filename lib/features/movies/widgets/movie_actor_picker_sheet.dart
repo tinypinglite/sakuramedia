@@ -25,7 +25,6 @@ Future<List<ActorListItemDto>?> showMovieActorPickerSheet(
   try {
     return await showAppAdaptiveModal<List<ActorListItemDto>>(
       context: context,
-      modalKey: const Key('movie-actor-picker'),
       desktopWidth: context.appLayoutTokens.dialogWidthMd,
       dismissController: dismissController,
       builder: (_) => MovieActorPickerSheet(
@@ -144,7 +143,6 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
         final isCreate = _mode == _PickerMode.create;
         final selectedCount = _search.selectedCount;
         return AppBottomFormSheet(
-          key: const Key('movie-actor-picker-form'),
           formKey: _formKey,
           title: isCreate
               ? l10n.movieWidgetCreateLocalActorTitle
@@ -187,7 +185,6 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
           Align(
             alignment: Alignment.centerLeft,
             child: AppTextButton(
-              key: const Key('movie-actor-create-back'),
               label: l10n.movieWidgetBackToSelection,
               icon: Icon(
                 AppBackButton.icon,
@@ -225,11 +222,7 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
           ),
           if (_createErrorMessage != null) ...[
             SizedBox(height: spacing.sm),
-            Text(
-              _createErrorMessage!,
-              key: const Key('movie-actor-create-error'),
-              style: context.appText.captionError,
-            ),
+            Text(_createErrorMessage!, style: context.appText.captionError),
           ],
         ],
       ),

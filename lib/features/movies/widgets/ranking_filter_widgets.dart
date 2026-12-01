@@ -129,12 +129,11 @@ class RankingsFilterPanel extends ConsumerWidget {
 /// 抽屉没有“确定”按钮，关闭仅靠下拉或点遮罩。
 Future<void> showMobileRankingFilterDrawer(
   BuildContext context, {
-  required RankingSummaryScope scope,
+  required String scope,
   required RankingsFilterActions actions,
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-rankings-filter-drawer'),
     maxHeightFactor: 0.6,
     builder: (sheetContext) => Consumer(
       builder: (context, ref, _) {
@@ -143,7 +142,6 @@ Future<void> showMobileRankingFilterDrawer(
             RankingFilterState.initial;
         return AppMobileFilterDrawerScaffold(
           // 榜单没有「恢复默认」语义（来源/榜单必须二选一），故不带 footer。
-          scrollViewKey: const Key('mobile-rankings-filter-scroll-view'),
           child: RankingsFilterPanel(filters: filters, actions: actions),
         );
       },

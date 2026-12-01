@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/core/format/image_file_extension.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media/data/media_point_dto.dart';
@@ -10,7 +9,6 @@ import 'package:sakuramedia/features/media/widgets/media_preview_dialog.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_collection_dialogs.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/search/data/image_search_dto.dart';
-import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -39,9 +37,6 @@ class ImageSearchResultActions {
       variant: mobile
           ? AppAdaptiveModalVariant.drawer
           : AppAdaptiveModalVariant.dialog,
-      drawerKey: mobile
-          ? const Key('image-search-result-preview-bottom-sheet')
-          : null,
       builder: (_) => ImageSearchResultPreviewDialog(
         item: item,
         onActorSelected: (actorId) => selectedActorId = actorId,
@@ -73,57 +68,25 @@ class ImageSearchResultActions {
     BuildContext context,
     ImageSearchResultItemDto item,
   ) async {
-    if (mobile) {
-      final imageUrl = item.image.origin;
-      final fileName =
-          'image_search_${item.movieNumber}_${item.thumbnailId}.${guessImageFileExtension(imageUrl)}';
-      try {
-        final bytes = await ProviderScope.containerOf(
-          context,
-          listen: false,
-        ).read(apiClientProvider).getBytes(imageUrl);
-        if (!context.mounted) return false;
-        final nextDraftId = saveImageSearchDraft(
-          context,
-          fileName: fileName,
-          bytes: bytes,
-          mimeType: guessImageMimeType(fileName),
-        );
-        await context.push<bool>(
-          AppPaths.imageSearch(
-            draftId: nextDraftId,
-            currentMovieNumber: item.movieNumber,
-            mobile: true,
-          ),
-        );
-        return true;
-      } catch (error) {
-        if (context.mounted) {
-          final l10n = AppLocalizations.of(context);
-          showToast(
-            apiErrorMessage(
-              error,
-              fallback: l10n.imageSearchReadResultImageFailed,
-              l10n: l10n,
-            ),
-            tone: AppToastTone.error,
-          );
-        }
-        return false;
-      }
-    }
     try {
-      await launchDesktopImageSearchFromUrl(
+      await launchImageSearchFromUrl(
         context,
         imageUrl: item.imageUrl,
-        fallbackPath: fallbackPath ?? desktopOverviewPath,
+        routePath: mobile ? mobileImageSearchPath : desktopImageSearchPath,
+        fallbackPath: mobile ? null : (fallbackPath ?? desktopOverviewPath),
         fileName: item.defaultFileName,
+        currentMovieNumber: mobile ? item.movieNumber : null,
       );
       return true;
-    } catch (_) {
+    } catch (error) {
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         showToast(
-          AppLocalizations.of(context).imageSearchReadResultImageFailed,
+          apiErrorMessage(
+            error,
+            fallback: l10n.imageSearchReadResultImageFailed,
+            l10n: l10n,
+          ),
           tone: AppToastTone.error,
         );
       }

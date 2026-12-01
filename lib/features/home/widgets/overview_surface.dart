@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
 
 /// 概览页两级主题面：主行品牌 tint 略高，下方洞察行略低一档。
@@ -174,30 +173,6 @@ class OverviewCardIcon extends StatelessWidget {
   }
 }
 
-/// 概览卡片的统一错误行：复用共享内联错误条。
-class OverviewCardErrorRow extends StatelessWidget {
-  const OverviewCardErrorRow({
-    super.key,
-    required this.message,
-    this.onRetry,
-    this.retryKey,
-  });
-
-  final String message;
-  final VoidCallback? onRetry;
-  final Key? retryKey;
-
-  @override
-  Widget build(BuildContext context) {
-    final retry = onRetry;
-    return AppInlineErrorBanner(
-      message: message,
-      onRetry: retry == null ? null : () async => retry(),
-      retryKey: retryKey,
-    );
-  }
-}
-
 /// 概览页内容区页头；不涉及桌面壳顶栏。
 class OverviewPageHeader extends StatelessWidget {
   const OverviewPageHeader({
@@ -227,7 +202,6 @@ class OverviewPageHeader extends StatelessWidget {
       children: <Widget>[
         if (isConnected) ...<Widget>[
           AppStatusChip(
-            key: const Key('overview-connection-status'),
             label: l10n.overviewConnected,
             palette: AppStatusChipPalette.success(),
             dense: true,
@@ -235,7 +209,6 @@ class OverviewPageHeader extends StatelessWidget {
           SizedBox(width: spacing.md),
         ],
         AppButton(
-          key: const Key('overview-import-media'),
           label: l10n.overviewImportMedia,
           icon: const Icon(Icons.add_rounded),
           variant: AppButtonVariant.primary,

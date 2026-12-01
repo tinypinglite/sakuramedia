@@ -24,7 +24,11 @@ void main() {
   setUp(() async {
     bundle = await createTestApiBundle();
     container = ProviderContainer(overrides: bundle.riverpodOverrides());
-    container.listen(imageSearchProvider(scope), (_, __) {}, fireImmediately: true);
+    container.listen(
+      imageSearchProvider(scope),
+      (_, __) {},
+      fireImmediately: true,
+    );
     notifier = container.read(imageSearchProvider(scope).notifier);
   });
 
@@ -33,39 +37,42 @@ void main() {
     bundle.dispose();
   });
 
-  test('image and text sources search dedicated endpoints and switch cleanly', () async {
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/image-search/sessions',
-      body: _sessionBody(nextCursor: 'cursor-1', thumbnailId: 123),
-    );
-    _setSource(notifier);
-    await notifier.search();
-    expect(readState().items.single.thumbnailId, 123);
-    expect(readState().nextCursor, 'cursor-1');
+  test(
+    'image and text sources search dedicated endpoints and switch cleanly',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/image-search/sessions',
+        body: _sessionBody(nextCursor: 'cursor-1', thumbnailId: 123),
+      );
+      _setSource(notifier);
+      await notifier.search();
+      expect(readState().items.single.thumbnailId, 123);
+      expect(readState().nextCursor, 'cursor-1');
 
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/image-search/text-sessions',
-      body: _sessionBody(thumbnailId: 124),
-    );
-    notifier.initialize(
-      ImageSearchCurrentMovieScope.all,
-      initialInputKind: ImageSearchInputKind.text,
-    );
-    expect(readState().hasSource, isFalse);
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/image-search/text-sessions',
+        body: _sessionBody(thumbnailId: 124),
+      );
+      notifier.initialize(
+        ImageSearchCurrentMovieScope.all,
+        initialInputKind: ImageSearchInputKind.text,
+      );
+      expect(readState().hasSource, isFalse);
 
-    notifier.setTextSource('白色连衣裙');
-    await notifier.search();
-    expect(readState().inputKind, ImageSearchInputKind.text);
-    expect(readState().items.single.thumbnailId, 124);
-    final formData = bundle.adapter.requests.last.body as FormData;
-    expect(Map<String, String>.fromEntries(formData.fields)['text'], '白色连衣裙');
+      notifier.setTextSource('白色连衣裙');
+      await notifier.search();
+      expect(readState().inputKind, ImageSearchInputKind.text);
+      expect(readState().items.single.thumbnailId, 124);
+      final formData = bundle.adapter.requests.last.body as FormData;
+      expect(Map<String, String>.fromEntries(formData.fields)['text'], '白色连衣裙');
 
-    notifier.selectInputKind(ImageSearchInputKind.image);
-    expect(readState().textQuery, isNull);
-    expect(readState().hasSource, isFalse);
-  });
+      notifier.selectInputKind(ImageSearchInputKind.image);
+      expect(readState().textQuery, isNull);
+      expect(readState().hasSource, isFalse);
+    },
+  );
 
   test('plot target uses dedicated paths for search and pagination', () async {
     bundle.adapter.enqueueJson(
@@ -81,7 +88,9 @@ void main() {
 
     _setSource(notifier);
     await notifier.search(
-      filter: const ImageSearchFilterState(searchTarget: ImageSearchTarget.plot),
+      filter: const ImageSearchFilterState(
+        searchTarget: ImageSearchTarget.plot,
+      ),
     );
     notifier.updateFilter(const ImageSearchFilterState());
     await notifier.loadMore();
@@ -93,42 +102,48 @@ void main() {
     expect(readState().items.map((item) => item.plotImageId), <int?>[101, 102]);
   });
 
-  test('ensureSubscribedActorsLoaded keeps retryable error then loads all genders', () async {
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/actors',
-      statusCode: 500,
-      body: const <String, dynamic>{},
-    );
-    await notifier.ensureSubscribedActorsLoaded();
-    expect(readState().subscribedActorsErrorMessage, '加载已订阅女优失败');
+  test(
+    'ensureSubscribedActorsLoaded keeps retryable error then loads all genders',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/actors',
+        statusCode: 500,
+        body: const <String, dynamic>{},
+      );
+      await notifier.ensureSubscribedActorsLoaded();
+      expect(readState().subscribedActorsErrorMessage, '加载已订阅女优失败');
 
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/actors',
-      body: const <String, dynamic>{
-        'items': [
-          <String, dynamic>{
-            'id': 1,
-            'name': '三上悠亚',
-            'alias_name': '三上悠亚',
-            'profile_image': null,
-            'is_subscribed': true,
-          },
-        ],
-        'page': 1,
-        'page_size': 200,
-        'total': 1,
-      },
-    );
-    await notifier.ensureSubscribedActorsLoaded();
-    expect(readState().subscribedActors.single.id, 1);
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('subscription_status', 'subscribed'),
-      containsPair('gender', 'all'),
-      containsPair('page_size', '200'),
-    ]));
-  });
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/actors',
+        body: const <String, dynamic>{
+          'items': [
+            <String, dynamic>{
+              'id': 1,
+              'name': '三上悠亚',
+              'alias_name': '三上悠亚',
+              'profile_image': null,
+              'is_subscribed': true,
+            },
+          ],
+          'page': 1,
+          'page_size': 200,
+          'total': 1,
+        },
+      );
+      await notifier.ensureSubscribedActorsLoaded();
+      expect(readState().subscribedActors.single.id, 1);
+      expect(
+        bundle.adapter.requests.last.uri.queryParameters,
+        allOf([
+          containsPair('subscription_status', 'subscribed'),
+          containsPair('gender', 'all'),
+          containsPair('page_size', '200'),
+        ]),
+      );
+    },
+  );
 
   test('search errors clear session and map index rebuild conflict', () async {
     bundle.adapter.enqueueJson(
@@ -176,78 +191,87 @@ void main() {
     await notifier.loadMore();
 
     expect(
-      bundle.adapter.hitCount('GET', '/image-search/sessions/session-1/results'),
+      bundle.adapter.hitCount(
+        'GET',
+        '/image-search/sessions/session-1/results',
+      ),
       1,
     );
     expect(readState().nextCursor, isNull);
     expect(readState().hasMore, isFalse);
   });
 
-  test('loadMore failure preserves existing results and cursor for retry', () async {
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/image-search/sessions',
-      body: _sessionBody(nextCursor: 'cursor-1', thumbnailId: 1),
-    );
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/image-search/sessions/session-1/results',
-      statusCode: 500,
-      body: const <String, dynamic>{},
-    );
+  test(
+    'loadMore failure preserves existing results and cursor for retry',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/image-search/sessions',
+        body: _sessionBody(nextCursor: 'cursor-1', thumbnailId: 1),
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/image-search/sessions/session-1/results',
+        statusCode: 500,
+        body: const <String, dynamic>{},
+      );
 
-    _setSource(notifier);
-    await notifier.search();
-    await notifier.loadMore();
+      _setSource(notifier);
+      await notifier.search();
+      await notifier.loadMore();
 
-    expect(readState().items.map((item) => item.thumbnailId), <int>[1]);
-    expect(readState().nextCursor, 'cursor-1');
-    expect(readState().isLoadingMore, isFalse);
-    expect(readState().errorMessage, '加载更多失败，请稍后重试');
-  });
+      expect(readState().items.map((item) => item.thumbnailId), <int>[1]);
+      expect(readState().nextCursor, 'cursor-1');
+      expect(readState().isLoadingMore, isFalse);
+      expect(readState().errorMessage, '加载更多失败，请稍后重试');
+    },
+  );
 
-  test('actor filter resolves movie ids and filters current movie results', () async {
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/actors/7/movie-ids',
-      body: const <int>[22, 11, 22],
-    );
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/image-search/sessions',
-      body: <String, dynamic>{
-        ..._sessionBody(),
-        'items': <Map<String, dynamic>>[
-          _itemBody(thumbnailId: 1, movieNumber: 'ABC-001'),
-          _itemBody(thumbnailId: 2, movieNumber: 'ABC-002'),
-        ],
-      },
-    );
-    const actor = ActorListItemDto(
-      id: 7,
-      name: '女优',
-      aliasName: '',
-      profileImage: null,
-      isSubscribed: true,
-    );
+  test(
+    'actor filter resolves movie ids and filters current movie results',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/actors/7/movie-ids',
+        body: const <int>[22, 11, 22],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/image-search/sessions',
+        body: <String, dynamic>{
+          ..._sessionBody(),
+          'items': <Map<String, dynamic>>[
+            _itemBody(thumbnailId: 1, movieNumber: 'ABC-001'),
+            _itemBody(thumbnailId: 2, movieNumber: 'ABC-002'),
+          ],
+        },
+      );
+      const actor = ActorListItemDto(
+        id: 7,
+        name: '女优',
+        aliasName: '',
+        profileImage: null,
+        isSubscribed: true,
+      );
 
-    _setSource(notifier);
-    await notifier.search(
-      filter: const ImageSearchFilterState(
-        currentMovieScope: ImageSearchCurrentMovieScope.onlyCurrent,
-        actorFilterMode: ImageSearchActorFilterMode.includeSelected,
-        selectedActors: <ActorListItemDto>[actor],
-      ),
-      currentMovieNumber: ' ABC-001 ',
-    );
+      _setSource(notifier);
+      await notifier.search(
+        filter: const ImageSearchFilterState(
+          currentMovieScope: ImageSearchCurrentMovieScope.onlyCurrent,
+          actorFilterMode: ImageSearchActorFilterMode.includeSelected,
+          selectedActors: <ActorListItemDto>[actor],
+        ),
+        currentMovieNumber: ' ABC-001 ',
+      );
 
-    expect(readState().errorMessage, isNull);
-    expect(readState().items.map((item) => item.thumbnailId), <int>[1]);
-    expect(bundle.adapter.requests.map((r) => r.path), <String>[
-      '/actors/7/movie-ids',
-      '/image-search/sessions',
-    ]);
-  });
+      expect(readState().errorMessage, isNull);
+      expect(readState().items.map((item) => item.thumbnailId), <int>[1]);
+      expect(bundle.adapter.requests.map((r) => r.path), <String>[
+        '/actors/7/movie-ids',
+        '/image-search/sessions',
+      ]);
+    },
+  );
 
   test('replacing source discards a delayed search response', () async {
     final started = Completer<void>();

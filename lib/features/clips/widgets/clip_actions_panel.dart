@@ -14,7 +14,6 @@ class ClipActionsPanel extends StatelessWidget {
   const ClipActionsPanel({
     super.key,
     required this.clip,
-    required this.keyPrefix,
     required this.onPlay,
     this.onOpenMovie,
     this.onAddToCollection,
@@ -24,7 +23,6 @@ class ClipActionsPanel extends StatelessWidget {
   });
 
   final MediaClipDto clip;
-  final String keyPrefix;
   final VoidCallback onPlay;
   final VoidCallback? onOpenMovie;
   final VoidCallback? onAddToCollection;
@@ -63,42 +61,36 @@ class ClipActionsPanel extends StatelessWidget {
             tileWidth: 64,
             actions: <MediaPreviewActionItem>[
               MediaPreviewActionItem(
-                key: Key('$keyPrefix-action-play'),
                 label: l10n.widgetClipActionPlay,
                 icon: Icons.play_circle_outline_rounded,
                 onTap: () => _run(context, onPlay),
               ),
               if (onOpenMovie != null)
                 MediaPreviewActionItem(
-                  key: Key('$keyPrefix-action-movie'),
                   label: l10n.widgetClipActionMovie,
                   icon: Icons.movie_outlined,
                   onTap: () => _run(context, onOpenMovie!),
                 ),
               if (onAddToCollection != null)
                 MediaPreviewActionItem(
-                  key: Key('$keyPrefix-action-add-to-collection'),
                   label: l10n.widgetClipActionAddToCollection,
                   icon: Icons.playlist_add_rounded,
                   onTap: () => _run(context, onAddToCollection!),
                 ),
               if (onRename != null)
                 MediaPreviewActionItem(
-                  key: Key('$keyPrefix-action-rename'),
                   label: l10n.widgetClipActionRename,
                   icon: Icons.edit_outlined,
                   onTap: () => _run(context, onRename!),
                 ),
               if (onRemoveFromCollection != null)
                 MediaPreviewActionItem(
-                  key: Key('$keyPrefix-action-remove-from-collection'),
                   label: l10n.widgetClipActionRemoveFromCollection,
                   icon: Icons.playlist_remove_rounded,
                   onTap: () => _run(context, onRemoveFromCollection!),
                 ),
               if (onDelete != null)
                 MediaPreviewActionItem(
-                  key: Key('$keyPrefix-action-delete'),
                   label: l10n.commonDelete,
                   icon: Icons.delete_outline_rounded,
                   onTap: () => _run(context, onDelete!),
@@ -130,19 +122,14 @@ Future<void> showClipActions(
     drawerKey: const Key('mobile-clip-actions-sheet'),
     desktopWidth: context.appComponentTokens.playlistDialogWidth,
     mobileMaxHeightFactor: 0.62,
-    builder: (_) => Builder(
-      builder: (modalContext) => ClipActionsPanel(
-        clip: clip,
-        keyPrefix: AppAdaptiveModalShellScope.maybeIsDrawer(modalContext)
-            ? 'mobile-clip'
-            : 'clip',
-        onPlay: onPlay,
-        onOpenMovie: onOpenMovie,
-        onAddToCollection: onAddToCollection,
-        onRename: onRename,
-        onDelete: onDelete,
-        onRemoveFromCollection: onRemoveFromCollection,
-      ),
+    builder: (_) => ClipActionsPanel(
+      clip: clip,
+      onPlay: onPlay,
+      onOpenMovie: onOpenMovie,
+      onAddToCollection: onAddToCollection,
+      onRename: onRename,
+      onDelete: onDelete,
+      onRemoveFromCollection: onRemoveFromCollection,
     ),
   );
 }

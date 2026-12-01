@@ -9,6 +9,7 @@ import 'package:sakuramedia/features/home/providers/overview_system_info_provide
 import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
@@ -40,11 +41,9 @@ class WatchTrendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final selector = AppSegmentedControl<WatchTrendRange>(
-      key: const Key('overview-watch-trend-range-selector'),
       items: <AppSegmentedItem<WatchTrendRange>>[
         for (final item in _visibleRanges)
           AppSegmentedItem<WatchTrendRange>(
-            key: Key('overview-watch-trend-range-${item.apiValue}'),
             value: item,
             label: watchTrendRangeShortLabel(item, l10n),
           ),
@@ -54,7 +53,6 @@ class WatchTrendCard extends StatelessWidget {
     );
 
     return AppContentCard(
-      key: const Key('overview-watch-trend-card'),
       title: l10n.overviewWatchTrend,
       padding: embedded ? EdgeInsets.zero : null,
       backgroundColor: embedded ? Colors.transparent : null,
@@ -90,10 +88,9 @@ class WatchTrendCard extends StatelessWidget {
   Widget _buildBody(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (errorMessage != null) {
-      return OverviewCardErrorRow(
+      return AppInlineErrorBanner(
         message: errorMessage!,
-        onRetry: onRetry,
-        retryKey: const Key('overview-watch-trend-retry-button'),
+        onRetry: onRetry == null ? null : () async => onRetry!(),
       );
     }
 
@@ -115,7 +112,6 @@ class WatchTrendCard extends StatelessWidget {
               watchTrendRangePeriodLabel(range, l10n),
               formatAppCount(watchedCount),
             ),
-            key: const Key('overview-watch-trend-summary'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.appText.caption,
@@ -208,7 +204,6 @@ class _TrendBarChart extends StatelessWidget {
         SizedBox(width: context.appSpacing.xs),
         Expanded(
           child: CustomPaint(
-            key: const Key('overview-watch-trend-chart'),
             painter: _TrendBarChartPainter(
               counts: counts,
               axisMax: axisMax,

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,17 +28,6 @@ class VideoCollectionsContent extends ConsumerStatefulWidget {
 
 class _VideoCollectionsContentState
     extends ConsumerState<VideoCollectionsContent> {
-  bool _refreshScheduled = false;
-
-  void _onMutation(VideoMutationChange _) {
-    if (_refreshScheduled) return;
-    _refreshScheduled = true;
-    scheduleMicrotask(() {
-      _refreshScheduled = false;
-      if (mounted) _refresh();
-    });
-  }
-
   Future<void> _refresh() =>
       ref.read(videoCollectionsOverviewProvider.notifier).refresh();
 
@@ -126,9 +113,8 @@ class _VideoCollectionsContentState
       _,
       next,
     ) {
-      final change = next.value;
-      if (change != null) {
-        _onMutation(change);
+      if (next.value != null) {
+        _refresh();
       }
     });
 

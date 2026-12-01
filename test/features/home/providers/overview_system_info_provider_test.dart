@@ -26,7 +26,10 @@ void main() {
   });
 
   void keepAlive() {
-    final subscription = container.listen(overviewSystemInfoProvider, (_, __) {});
+    final subscription = container.listen(
+      overviewSystemInfoProvider,
+      (_, __) {},
+    );
     addTearDown(subscription.close);
   }
 
@@ -37,61 +40,64 @@ void main() {
     _enqueueOverviewStatus(bundle.adapter);
 
     keepAlive();
-    expect(container.read(overviewSystemInfoProvider).isLoadingStatus, isTrue);
+    expect(container.read(overviewSystemInfoProvider).status.isLoading, isTrue);
     await pumpEventQueue();
 
     final state = container.read(overviewSystemInfoProvider);
-    expect(state.isLoadingStatus, isFalse);
-    expect(state.isLoadingImageSearchStatus, isFalse);
-    expect(state.isLoadingInsights, isFalse);
-    expect(state.isLoadingWatchTrend, isFalse);
-    expect(state.status, isNotNull);
-    expect(state.statusError, isNull);
-    expect(state.insights, isNotNull);
-    expect(state.insightsError, isNull);
-    expect(state.watchTrend, isNotNull);
-    expect(state.watchTrendError, isNull);
+    expect(state.status.isLoading, isFalse);
+    expect(state.imageSearchStatus.isLoading, isFalse);
+    expect(state.insights.isLoading, isFalse);
+    expect(state.watchTrend.isLoading, isFalse);
+    expect(state.status.value, isNotNull);
+    expect(overviewLegErrorMessage(state.status), isNull);
+    expect(state.insights.value, isNotNull);
+    expect(overviewLegErrorMessage(state.insights), isNull);
+    expect(state.watchTrend.value, isNotNull);
+    expect(overviewLegErrorMessage(state.watchTrend), isNull);
   });
 
-  test('status/insights failures set own errors while image-search stays silent', () async {
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/status',
-      statusCode: 500,
-      body: const <String, dynamic>{'detail': 'failed'},
-    );
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/status/image-search',
-      statusCode: 500,
-      body: const <String, dynamic>{'detail': 'failed'},
-    );
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/status/insights',
-      statusCode: 500,
-      body: const <String, dynamic>{'detail': 'failed'},
-    );
-    _enqueueWatchTrend(bundle.adapter);
+  test(
+    'status/insights failures set own errors while image-search stays silent',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/status',
+        statusCode: 500,
+        body: const <String, dynamic>{'detail': 'failed'},
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/status/image-search',
+        statusCode: 500,
+        body: const <String, dynamic>{'detail': 'failed'},
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/status/insights',
+        statusCode: 500,
+        body: const <String, dynamic>{'detail': 'failed'},
+      );
+      _enqueueWatchTrend(bundle.adapter);
 
-    keepAlive();
-    await pumpEventQueue();
+      keepAlive();
+      await pumpEventQueue();
 
-    final state = container.read(overviewSystemInfoProvider);
-    expect(state.statusError, '媒体资产加载失败，请稍后重试');
-    expect(state.insightsError, '统计数据加载失败');
-    expect(state.imageSearchStatus, isNull);
-    expect(state.watchTrendError, isNull);
-    expect(state.isLoadingStatus, isFalse);
-    expect(state.isLoadingImageSearchStatus, isFalse);
+      final state = container.read(overviewSystemInfoProvider);
+      expect(overviewLegErrorMessage(state.status), '媒体资产加载失败，请稍后重试');
+      expect(overviewLegErrorMessage(state.insights), '统计数据加载失败');
+      expect(state.imageSearchStatus.value, isNull);
+      expect(overviewLegErrorMessage(state.watchTrend), isNull);
+      expect(state.status.isLoading, isFalse);
+      expect(state.imageSearchStatus.isLoading, isFalse);
 
-    _enqueueOverviewStatus(bundle.adapter);
-    await notifier().refresh();
-    final refreshed = container.read(overviewSystemInfoProvider);
-    expect(refreshed.statusError, isNull);
-    expect(refreshed.insightsError, isNull);
-    expect(refreshed.status, isNotNull);
-  });
+      _enqueueOverviewStatus(bundle.adapter);
+      await notifier().refresh();
+      final refreshed = container.read(overviewSystemInfoProvider);
+      expect(overviewLegErrorMessage(refreshed.status), isNull);
+      expect(overviewLegErrorMessage(refreshed.insights), isNull);
+      expect(refreshed.status.value, isNotNull);
+    },
+  );
 
   test('setWatchTrendRange requests the new range', () async {
     _enqueueOverviewStatus(bundle.adapter);
@@ -103,7 +109,7 @@ void main() {
 
     final state = container.read(overviewSystemInfoProvider);
     expect(state.watchTrendRange, WatchTrendRange.last7Days);
-    expect(state.watchTrend?.watchedMovieCount, 3);
+    expect(state.watchTrend.value?.watchedMovieCount, 3);
     expect(bundle.adapter.requests.last.uri.queryParameters['range'], '7d');
   });
 
@@ -135,14 +141,22 @@ void main() {
 
     final state = container.read(overviewSystemInfoProvider);
     expect(state.isResettingImageSearch, isFalse);
-    expect(state.imageSearchStatus?.indexSpace.isRebuilding, isTrue);
+    expect(state.imageSearchStatus.value?.indexSpace.isRebuilding, isTrue);
     expect(bundle.adapter.hitCount('POST', '/image-search/reset'), 1);
   });
 }
 
 void _enqueueOverviewStatus(FakeHttpClientAdapter adapter) {
-  adapter.enqueueJson(method: 'GET', path: '/status', body: const <String, dynamic>{});
-  adapter.enqueueJson(method: 'GET', path: '/status/image-search', body: const <String, dynamic>{});
+  adapter.enqueueJson(
+    method: 'GET',
+    path: '/status',
+    body: const <String, dynamic>{},
+  );
+  adapter.enqueueJson(
+    method: 'GET',
+    path: '/status/image-search',
+    body: const <String, dynamic>{},
+  );
   adapter.enqueueJson(
     method: 'GET',
     path: '/status/insights',

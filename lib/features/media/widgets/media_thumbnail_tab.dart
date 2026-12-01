@@ -30,7 +30,6 @@ class MediaThumbnailTab extends ConsumerWidget {
     required this.thumbnailPreviewPresentation,
     this.onThumbnailMenuRequested,
     this.onCreateClip,
-    this.keyPrefix = 'movie-detail-thumbnail',
     this.glassChrome = false,
   });
 
@@ -39,7 +38,6 @@ class MediaThumbnailTab extends ConsumerWidget {
   final void Function(int index, Offset globalPosition)?
   onThumbnailMenuRequested;
   final VoidCallback? onCreateClip;
-  final String keyPrefix;
   final bool glassChrome;
 
   @override
@@ -84,8 +82,6 @@ class MediaThumbnailTab extends ConsumerWidget {
       toolbarBuilder: (context, columns, width) {
         if (width < _compactToolbarWidthThreshold) {
           return _MediaThumbnailCompactToolbar(
-            key: Key('$keyPrefix-toolbar'),
-            keyPrefix: keyPrefix,
             selectedIntervalSeconds: state.selectedIntervalSeconds,
             selectedColumns: columns,
             onSelectInterval: controller.setIntervalSeconds,
@@ -98,34 +94,26 @@ class MediaThumbnailTab extends ConsumerWidget {
           );
         }
         return Wrap(
-          key: Key('$keyPrefix-toolbar'),
           spacing: _MediaThumbnailControlGroup.groupSpacing,
           runSpacing: context.appSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _MediaThumbnailControlGroup(
-              key: Key('$keyPrefix-interval-group'),
-              iconKey: Key('$keyPrefix-interval-icon'),
               icon: Icons.schedule_rounded,
               tooltip: l10n.widgetMediaThumbnailInterval,
-              optionKeyPrefix: '$keyPrefix-interval',
               options: _intervalOptions,
               selectedValue: state.selectedIntervalSeconds,
               onSelect: controller.setIntervalSeconds,
             ),
             _MediaThumbnailControlGroup(
-              key: Key('$keyPrefix-columns-group'),
-              iconKey: Key('$keyPrefix-columns-icon'),
               icon: Icons.grid_view_rounded,
               tooltip: l10n.widgetMediaThumbnailColumns,
-              optionKeyPrefix: '$keyPrefix-columns',
               options: _columnOptions,
               selectedValue: columns,
               onSelect: controller.setColumns,
             ),
             if (onCreateClip != null)
               AppIconButton(
-                key: Key('$keyPrefix-clip-toggle'),
                 tooltip: state.clipSelectionMode
                     ? l10n.widgetMediaClipSelectionExit
                     : l10n.widgetMediaClipSelectionEnter,
@@ -163,8 +151,6 @@ class MediaThumbnailTab extends ConsumerWidget {
 
 class _MediaThumbnailCompactToolbar extends StatelessWidget {
   const _MediaThumbnailCompactToolbar({
-    super.key,
-    required this.keyPrefix,
     required this.selectedIntervalSeconds,
     required this.selectedColumns,
     required this.onSelectInterval,
@@ -174,7 +160,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
     this.glassChrome = false,
   });
 
-  final String keyPrefix;
   final int selectedIntervalSeconds;
   final int selectedColumns;
   final ValueChanged<int> onSelectInterval;
@@ -185,7 +170,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
 
   Future<void> _pickOption(
     BuildContext context, {
-    required String segment,
     required String title,
     required List<int> options,
     required int selectedValue,
@@ -194,7 +178,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
   }) async {
     final value = await showAppBottomDrawer<int>(
       context: context,
-      drawerKey: Key('$keyPrefix-$segment-drawer'),
       maxHeightFactor: 0.4,
       ignoreTopSafeArea: true,
       contentPadding: EdgeInsets.zero,
@@ -203,7 +186,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
         options: options,
         selectedValue: selectedValue,
         optionLabelBuilder: labelBuilder,
-        optionKeyBuilder: (option) => Key('$keyPrefix-$segment-option-$option'),
       ),
     );
     if (value != null) onSelect(value);
@@ -223,7 +205,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
         : l10n.widgetMediaClipSelectionEnter;
     void pickInterval() => _pickOption(
       context,
-      segment: 'interval',
       title: l10n.widgetMediaThumbnailInterval,
       options: MediaThumbnailTab._intervalOptions,
       selectedValue: selectedIntervalSeconds,
@@ -232,7 +213,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
     );
     void pickColumns() => _pickOption(
       context,
-      segment: 'columns',
       title: l10n.widgetMediaThumbnailColumns,
       options: MediaThumbnailTab._columnOptions,
       selectedValue: selectedColumns,
@@ -248,7 +228,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
             AppGlassHeaderGroup(
               children: <Widget>[
                 AppGlassHeaderButton(
-                  key: Key('$keyPrefix-interval-trigger'),
                   icon: Icons.schedule_rounded,
                   label: intervalLabel,
                   trailingIcon: Icons.expand_more_rounded,
@@ -256,7 +235,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
                   onTap: pickInterval,
                 ),
                 AppGlassHeaderButton(
-                  key: Key('$keyPrefix-columns-trigger'),
                   icon: Icons.grid_view_rounded,
                   label: columnsLabel,
                   trailingIcon: Icons.expand_more_rounded,
@@ -268,7 +246,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
             const Spacer(),
             if (onToggleClipSelectionMode != null)
               AppGlassIconButton(
-                key: Key('$keyPrefix-clip-toggle'),
                 tooltip: clipTooltip,
                 icon: Icons.content_cut_rounded,
                 iconSize: context.appComponentTokens.iconSizeMd,
@@ -287,7 +264,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
       child: Row(
         children: [
           AppTextButton(
-            key: Key('$keyPrefix-interval-trigger'),
             label: intervalLabel,
             icon: const Icon(Icons.schedule_rounded),
             size: AppTextButtonSize.xSmall,
@@ -295,7 +271,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
           ),
           SizedBox(width: context.appSpacing.sm),
           AppTextButton(
-            key: Key('$keyPrefix-columns-trigger'),
             label: columnsLabel,
             icon: const Icon(Icons.grid_view_rounded),
             size: AppTextButtonSize.xSmall,
@@ -304,7 +279,6 @@ class _MediaThumbnailCompactToolbar extends StatelessWidget {
           const Spacer(),
           if (onToggleClipSelectionMode != null)
             AppIconButton(
-              key: Key('$keyPrefix-clip-toggle'),
               tooltip: clipTooltip,
               isSelected: clipSelectionMode,
               size: AppIconButtonSize.mini,
@@ -324,7 +298,6 @@ class _MediaThumbnailOptionDrawer extends StatelessWidget {
     required this.options,
     required this.selectedValue,
     required this.optionLabelBuilder,
-    required this.optionKeyBuilder,
   });
 
   static const double _topSpacing = 20;
@@ -334,7 +307,6 @@ class _MediaThumbnailOptionDrawer extends StatelessWidget {
   final List<int> options;
   final int selectedValue;
   final String Function(int value) optionLabelBuilder;
-  final Key Function(int value) optionKeyBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -357,7 +329,6 @@ class _MediaThumbnailOptionDrawer extends StatelessWidget {
             ),
             for (final option in options)
               Semantics(
-                key: optionKeyBuilder(option),
                 button: true,
                 selected: option == selectedValue,
                 child: AppInteractiveSurface(
@@ -404,20 +375,15 @@ class _MediaThumbnailControlGroup extends StatelessWidget {
   static const double _iconExtent = 28;
 
   const _MediaThumbnailControlGroup({
-    super.key,
     required this.icon,
-    required this.iconKey,
     required this.tooltip,
-    required this.optionKeyPrefix,
     required this.options,
     required this.selectedValue,
     required this.onSelect,
   });
 
   final IconData icon;
-  final Key iconKey;
   final String tooltip;
-  final String optionKeyPrefix;
   final List<int> options;
   final int selectedValue;
   final ValueChanged<int> onSelect;
@@ -433,7 +399,6 @@ class _MediaThumbnailControlGroup extends StatelessWidget {
         Tooltip(
           message: tooltip,
           child: SizedBox.square(
-            key: iconKey,
             dimension: _iconExtent,
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -453,7 +418,6 @@ class _MediaThumbnailControlGroup extends StatelessWidget {
         ),
         for (final option in options)
           AppTextButton(
-            key: Key('$optionKeyPrefix-$option'),
             label: '$option',
             size: AppTextButtonSize.xSmall,
             isSelected: selectedValue == option,

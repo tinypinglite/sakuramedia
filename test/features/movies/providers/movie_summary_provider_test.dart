@@ -174,10 +174,13 @@ void main() {
   test('actor scope 携带 actor_id 与组合筛选参数，movies scope 合集变更就地移除单体条目', () async {
     const actorScope = MovieSummaryScope.actor(actorId: 8);
     await prime(actorScope, [_movie('ABC-001')]);
-    expect(bundle.adapter.requests.single.uri.queryParameters, allOf([
-      containsPair('actor_id', '8'),
-      containsPair('collection_type', 'single'),
-    ]));
+    expect(
+      bundle.adapter.requests.single.uri.queryParameters,
+      allOf([
+        containsPair('actor_id', '8'),
+        containsPair('collection_type', 'single'),
+      ]),
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
@@ -197,21 +200,28 @@ void main() {
             ),
           ),
         );
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('status', 'subscribed'),
-      containsPair('year', '2024,2023'),
-      containsPair('heat_min', '1000'),
-      containsPair('heat_max', '20000'),
-    ]));
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters,
+      allOf([
+        containsPair('status', 'subscribed'),
+        containsPair('year', '2024,2023'),
+        containsPair('heat_min', '1000'),
+        containsPair('heat_max', '20000'),
+      ]),
+    );
 
-    const moviesScope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:list');
+    const moviesScope = MovieSummaryScope.movies(
+      instanceKey: 'desktop:movies:list',
+    );
     await prime(moviesScope, [_movie('ABC-001'), _movie('ABC-002')]);
     collectionBroadcaster().reportChange(
       movieNumber: 'ABC-002',
       targetType: MovieCollectionType.collection,
     );
     await _settleEvents();
-    final state = container.read(movieSummaryProvider(moviesScope)).requireValue;
+    final state = container
+        .read(movieSummaryProvider(moviesScope))
+        .requireValue;
     expect(state.paged.items.map((i) => i.movieNumber), ['ABC-001']);
     expect(state.paged.total, 1);
   });
@@ -219,7 +229,9 @@ void main() {
   test('tags scope 无预选时懒加载，预选标签首拉即请求且同值同步短路', () async {
     const lazyScope = MovieSummaryScope.tags(instanceKey: 'desktop:tags:list');
     container.listen(movieSummaryProvider(lazyScope), (_, _) {});
-    final emptyState = await container.read(movieSummaryProvider(lazyScope).future);
+    final emptyState = await container.read(
+      movieSummaryProvider(lazyScope).future,
+    );
     expect(bundle.adapter.requests, isEmpty);
     expect(emptyState.paged.currentPage, 0);
     expect(emptyState.paged.items, isEmpty);
@@ -232,10 +244,10 @@ void main() {
     await container
         .read(movieSummaryProvider(lazyScope).notifier)
         .applyTagFilter(tagIds: const <int>[7], tagMatch: TagMatchMode.or);
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('tag_ids', '7'),
-      containsPair('tag_match', 'or'),
-    ]));
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters,
+      allOf([containsPair('tag_ids', '7'), containsPair('tag_match', 'or')]),
+    );
 
     const preselectedScope = MovieSummaryScope.tags(
       instanceKey: 'mobile:tags:detail:7',
@@ -266,23 +278,50 @@ void main() {
         .read(movieSummaryProvider(blacklistedScope).notifier)
         .unblacklistMovie(movieNumber: 'ABC-001');
     expect(
-      container.read(movieSummaryProvider(blacklistedScope)).requireValue.paged.items.single.movieNumber,
+      container
+          .read(movieSummaryProvider(blacklistedScope))
+          .requireValue
+          .paged
+          .items
+          .single
+          .movieNumber,
       'ABC-002',
     );
-    expect(bundle.adapter.requests.last.body, const {'movie_numbers': ['ABC-001']});
+    expect(bundle.adapter.requests.last.body, const {
+      'movie_numbers': ['ABC-001'],
+    });
 
     // 订阅屏蔽影片会自动从屏蔽列表中移除。
-    subscriptionBroadcaster().reportChange(movieNumber: 'ABC-002', isSubscribed: true);
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-002',
+      isSubscribed: true,
+    );
     expect(
-      container.read(movieSummaryProvider(blacklistedScope)).requireValue.paged.items,
+      container
+          .read(movieSummaryProvider(blacklistedScope))
+          .requireValue
+          .paged
+          .items,
       isEmpty,
     );
 
     const normalScope = MovieSummaryScope.movies();
-    await prime(normalScope, [_movie('ABC-001'), _movie('ABC-002'), _movie('ABC-003')]);
-    blacklistBroadcaster().reportChange(movieNumber: 'ABC-001', isBlacklisted: true);
+    await prime(normalScope, [
+      _movie('ABC-001'),
+      _movie('ABC-002'),
+      _movie('ABC-003'),
+    ]);
+    blacklistBroadcaster().reportChange(
+      movieNumber: 'ABC-001',
+      isBlacklisted: true,
+    );
     expect(
-      container.read(movieSummaryProvider(normalScope)).requireValue.paged.items.map((i) => i.movieNumber),
+      container
+          .read(movieSummaryProvider(normalScope))
+          .requireValue
+          .paged
+          .items
+          .map((i) => i.movieNumber),
       ['ABC-002', 'ABC-003'],
     );
 
@@ -294,7 +333,9 @@ void main() {
     await container
         .read(movieSummaryProvider(normalScope).notifier)
         .blacklistMovies(movieNumbers: const <String>['ABC-002']);
-    final afterBlacklist = container.read(movieSummaryProvider(normalScope)).requireValue;
+    final afterBlacklist = container
+        .read(movieSummaryProvider(normalScope))
+        .requireValue;
     expect(afterBlacklist.paged.items.single.movieNumber, 'ABC-003');
     expect(afterBlacklist.paged.total, 1);
   });
@@ -317,23 +358,30 @@ void main() {
     );
     await prime(scope, [_movie('PLAY-001')]);
 
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('statuses', 'playable'),
-      containsPair('status_match', 'and'),
-      containsPair('watch_statuses', 'unwatched'),
-      containsPair('watch_match', 'or'),
-      containsPair('year', '2024'),
-      containsPair('resolutions', '4K'),
-      containsPair('tag_ids', '1,2'),
-      containsPair('tag_match', 'and'),
-      containsPair('media_tag_ids', '3'),
-      containsPair('media_tag_match', 'and'),
-    ]));
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters,
+      allOf([
+        containsPair('statuses', 'playable'),
+        containsPair('status_match', 'and'),
+        containsPair('watch_statuses', 'unwatched'),
+        containsPair('watch_match', 'or'),
+        containsPair('year', '2024'),
+        containsPair('resolutions', '4K'),
+        containsPair('tag_ids', '1,2'),
+        containsPair('tag_match', 'and'),
+        containsPair('media_tag_ids', '3'),
+        containsPair('media_tag_match', 'and'),
+      ]),
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
       path: '/playlists/7/movies',
-      body: _page(items: [_movie('PLAY-002')], total: 1, pageSize: scope.pageSize),
+      body: _page(
+        items: [_movie('PLAY-002')],
+        total: 1,
+        pageSize: scope.pageSize,
+      ),
     );
     final notifier = container.read(movieSummaryProvider(scope).notifier);
     await notifier.applyPlaylistViewFilter(
@@ -341,19 +389,26 @@ void main() {
       tagIds: const <int>[],
       tagMatch: TagMatchMode.or,
     );
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('statuses', ''),
-      containsPair('watch_statuses', ''),
-      containsPair('year', ''),
-      containsPair('resolutions', ''),
-      containsPair('tag_ids', ''),
-      containsPair('media_tag_ids', ''),
-    ]));
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters,
+      allOf([
+        containsPair('statuses', ''),
+        containsPair('watch_statuses', ''),
+        containsPair('year', ''),
+        containsPair('resolutions', ''),
+        containsPair('tag_ids', ''),
+        containsPair('media_tag_ids', ''),
+      ]),
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
       path: '/playlists/7/movies',
-      body: _page(items: [_movie('PLAY-003')], total: 1, pageSize: scope.pageSize),
+      body: _page(
+        items: [_movie('PLAY-003')],
+        total: 1,
+        pageSize: scope.pageSize,
+      ),
     );
     await notifier.applyPlaylistViewFilter(
       PlaylistFilterState.initial,
@@ -363,7 +418,13 @@ void main() {
     );
     expect(bundle.adapter.hitCount('GET', '/playlists/7/movies'), 3);
     expect(
-      container.read(movieSummaryProvider(scope)).requireValue.paged.items.single.movieNumber,
+      container
+          .read(movieSummaryProvider(scope))
+          .requireValue
+          .paged
+          .items
+          .single
+          .movieNumber,
       'PLAY-003',
     );
   });
@@ -375,13 +436,18 @@ void main() {
       _movie('ABC-002', isSubscribed: true),
     ]);
 
-    subscriptionBroadcaster().reportChange(movieNumber: 'ABC-001', isSubscribed: true);
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-001',
+      isSubscribed: true,
+    );
     collectionBroadcaster().reportChange(
       movieNumber: 'ABC-002',
       targetType: MovieCollectionType.collection,
     );
     await _settleEvents();
-    final afterEvents = container.read(movieSummaryProvider(scope)).requireValue;
+    final afterEvents = container
+        .read(movieSummaryProvider(scope))
+        .requireValue;
     expect(afterEvents.paged.items.single.movieNumber, 'ABC-001');
     expect(afterEvents.paged.items.single.isSubscribed, isTrue);
 
@@ -395,14 +461,24 @@ void main() {
         .reportChange(actorId: 3, isSubscribed: false);
     await _waitFor(
       () =>
-          container.read(movieSummaryProvider(scope)).value?.paged.items.isEmpty ??
+          container
+              .read(movieSummaryProvider(scope))
+              .value
+              ?.paged
+              .items
+              .isEmpty ??
           false,
     );
-    expect(container.read(movieSummaryProvider(scope)).requireValue.paged.items, isEmpty);
+    expect(
+      container.read(movieSummaryProvider(scope)).requireValue.paged.items,
+      isEmpty,
+    );
   });
 
   test('状态筛选视图：单条翻转留行就地更新，批量翻转即时移除', () async {
-    const subScope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:sub');
+    const subScope = MovieSummaryScope.movies(
+      instanceKey: 'desktop:movies:sub',
+    );
     await prime(subScope, [
       _movie('ABC-001', isSubscribed: true),
       _movie('ABC-002', isSubscribed: true),
@@ -411,15 +487,23 @@ void main() {
       method: 'GET',
       path: '/movies',
       body: _page(
-        items: [_movie('ABC-001', isSubscribed: true), _movie('ABC-002', isSubscribed: true)],
+        items: [
+          _movie('ABC-001', isSubscribed: true),
+          _movie('ABC-002', isSubscribed: true),
+        ],
         total: 2,
       ),
     );
     await container
         .read(movieSummaryProvider(subScope).notifier)
-        .applyMovieFilter(const MovieFilterState(status: MovieStatusFilter.subscribed));
+        .applyMovieFilter(
+          const MovieFilterState(status: MovieStatusFilter.subscribed),
+        );
 
-    subscriptionBroadcaster().reportChange(movieNumber: 'ABC-001', isSubscribed: false);
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-001',
+      isSubscribed: false,
+    );
     await _settleEvents();
     var state = container.read(movieSummaryProvider(subScope)).requireValue;
     expect(state.paged.items.map((i) => i.movieNumber), ['ABC-001', 'ABC-002']);
@@ -437,7 +521,9 @@ void main() {
     expect(state.paged.items.map((i) => i.movieNumber), ['ABC-002']);
     expect(state.paged.total, 1);
 
-    const unsubScope = MovieSummaryScope.movies(instanceKey: 'desktop:movies:unsub');
+    const unsubScope = MovieSummaryScope.movies(
+      instanceKey: 'desktop:movies:unsub',
+    );
     await prime(unsubScope, [_movie('ABC-001', isSubscribed: false)]);
     bundle.adapter.enqueueJson(
       method: 'GET',
@@ -446,9 +532,14 @@ void main() {
     );
     await container
         .read(movieSummaryProvider(unsubScope).notifier)
-        .applyMovieFilter(const MovieFilterState(status: MovieStatusFilter.unsubscribed));
+        .applyMovieFilter(
+          const MovieFilterState(status: MovieStatusFilter.unsubscribed),
+        );
 
-    subscriptionBroadcaster().reportChange(movieNumber: 'ABC-001', isSubscribed: true);
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-001',
+      isSubscribed: true,
+    );
     await _settleEvents();
     state = container.read(movieSummaryProvider(unsubScope)).requireValue;
     expect(state.paged.items.single.isSubscribed, isTrue);
@@ -457,21 +548,26 @@ void main() {
 
   test('最近订阅 scope 按订阅时间倒序，退订即移除，已翻页时订阅广播暖刷新前插新片且保留后续页', () async {
     const scope = MovieSummaryScope.recentlySubscribed();
-    await prime(
-      scope,
-      [_movie('ABC-001', isSubscribed: true), _movie('ABC-002', isSubscribed: true)],
-      total: 4,
+    await prime(scope, [
+      _movie('ABC-001', isSubscribed: true),
+      _movie('ABC-002', isSubscribed: true),
+    ], total: 4);
+    expect(
+      bundle.adapter.requests.single.uri.queryParameters,
+      allOf([
+        containsPair('status', 'subscribed'),
+        containsPair('sort', 'subscribed_at:desc'),
+      ]),
     );
-    expect(bundle.adapter.requests.single.uri.queryParameters, allOf([
-      containsPair('status', 'subscribed'),
-      containsPair('sort', 'subscribed_at:desc'),
-    ]));
 
     bundle.adapter.enqueueJson(
       method: 'GET',
       path: '/movies',
       body: _page(
-        items: [_movie('ABC-003', isSubscribed: true), _movie('ABC-004', isSubscribed: true)],
+        items: [
+          _movie('ABC-003', isSubscribed: true),
+          _movie('ABC-004', isSubscribed: true),
+        ],
         total: 4,
         pageSize: scope.pageSize,
         page: 2,
@@ -483,12 +579,18 @@ void main() {
       method: 'GET',
       path: '/movies',
       body: _page(
-        items: [_movie('ABC-005', isSubscribed: true), _movie('ABC-001', isSubscribed: true)],
+        items: [
+          _movie('ABC-005', isSubscribed: true),
+          _movie('ABC-001', isSubscribed: true),
+        ],
         total: 5,
         pageSize: scope.pageSize,
       ),
     );
-    subscriptionBroadcaster().reportChange(movieNumber: 'ABC-005', isSubscribed: true);
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-005',
+      isSubscribed: true,
+    );
     await _waitFor(
       () =>
           container
@@ -512,7 +614,10 @@ void main() {
     expect(state.paged.currentPage, 2);
     expect(state.paged.total, 5);
 
-    subscriptionBroadcaster().reportChange(movieNumber: 'ABC-005', isSubscribed: false);
+    subscriptionBroadcaster().reportChange(
+      movieNumber: 'ABC-005',
+      isSubscribed: false,
+    );
     await _settleEvents();
     state = container.read(movieSummaryProvider(scope)).requireValue;
     expect(state.paged.items.first.movieNumber, 'ABC-001');
@@ -554,7 +659,12 @@ void main() {
     expect(broadcastChanges.single.movieNumber, 'ABC-001');
     expect(broadcastChanges.single.fromBatch, isTrue);
     expect(
-      container.read(movieSummaryProvider(scope)).requireValue.paged.items.map((i) => i.isSubscribed),
+      container
+          .read(movieSummaryProvider(scope))
+          .requireValue
+          .paged
+          .items
+          .map((i) => i.isSubscribed),
       const [false, true],
     );
   });
@@ -565,13 +675,16 @@ void main() {
       <String, dynamic>{..._movie('ABC-001'), 'my_score': 4.5},
     ]);
 
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('rated', 'true'),
-      containsPair('status', 'all'),
-      containsPair('collection_type', 'all'),
-      containsPair('number_source', 'all'),
-      containsPair('sort', 'my_score:desc'),
-    ]));
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters,
+      allOf([
+        containsPair('rated', 'true'),
+        containsPair('status', 'all'),
+        containsPair('collection_type', 'all'),
+        containsPair('number_source', 'all'),
+        containsPair('sort', 'my_score:desc'),
+      ]),
+    );
     final state = container.read(movieSummaryProvider(scope)).requireValue;
     expect(state.paged.items.single.myScore, 4.5);
 
@@ -589,12 +702,15 @@ void main() {
             numberSource: MovieNumberSourceFilter.fc2,
           ),
         );
-    expect(bundle.adapter.requests.last.uri.queryParameters, allOf([
-      containsPair('status', 'subscribed'),
-      containsPair('collection_type', 'single'),
-      containsPair('number_source', 'fc2'),
-      containsPair('sort', 'my_score:desc'),
-    ]));
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters,
+      allOf([
+        containsPair('status', 'subscribed'),
+        containsPair('collection_type', 'single'),
+        containsPair('number_source', 'fc2'),
+        containsPair('sort', 'my_score:desc'),
+      ]),
+    );
   });
 }
 

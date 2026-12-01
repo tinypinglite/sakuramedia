@@ -95,7 +95,6 @@ class MobileOverviewDrawer extends StatelessWidget {
                 ),
                 SizedBox(height: spacing.md),
                 AppSidebarAccountCard(
-                  key: const Key('mobile-overview-drawer-account-card'),
                   logoutKey: const Key('mobile-overview-drawer-logout'),
                   onLogout: () => _closeThen(context, onLogout),
                   appearanceMenu: appearanceMenu,

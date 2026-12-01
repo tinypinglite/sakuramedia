@@ -30,7 +30,6 @@ class AppSidebarToggleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppIconButton(
-      key: const Key('sidebar-toggle-button'),
       iconColor: context.appTextPalette.primary,
       onPressed: onPressed,
       icon: const Icon(Icons.vertical_split_rounded),

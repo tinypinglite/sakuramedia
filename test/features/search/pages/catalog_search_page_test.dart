@@ -111,18 +111,10 @@ void main() {
           router.routeInformationProvider.value.uri.toString(),
           queryLocation,
         );
-        expect(
-          find.byIcon(Icons.tune_rounded),
-          findsOneWidget,
-        );
-        expect(
-          find.byIcon(Icons.swap_vert_rounded),
-          findsOneWidget,
-        );
+        expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.swap_vert_rounded), findsOneWidget);
 
-        await tester.tap(
-          find.widgetWithText(MovieSummaryCard, _movieNumber),
-        );
+        await tester.tap(find.widgetWithText(MovieSummaryCard, _movieNumber));
         await tester.pumpAndSettle();
         final detailLocation = AppPaths.movieDetail(
           _movieNumber,

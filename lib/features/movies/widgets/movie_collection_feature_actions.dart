@@ -357,14 +357,12 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
     items: <AppMenuItem<_MovieCollectionFeatureMenuAction>>[
       if (canEnterSelection)
         AppMenuItem(
-          key: const Key('movie-collection-feature-menu-select-item'),
           value: _MovieCollectionFeatureMenuAction.enterSelection,
           label: l10n.movieActionSelect,
           icon: Icons.check_circle_outline,
         ),
       if (isSubscribed != null)
         AppMenuItem(
-          key: const Key('movie-collection-feature-menu-subscription-item'),
           value: _MovieCollectionFeatureMenuAction.toggleSubscription,
           label: isSubscribed
               ? l10n.movieActionUnsubscribeMovie
@@ -375,7 +373,6 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
           tone: isSubscribed ? AppTextTone.error : AppTextTone.primary,
         ),
       AppMenuItem(
-        key: const Key('movie-collection-feature-menu-toggle-item'),
         value: _MovieCollectionFeatureMenuAction.toggleCollectionType,
         label: isCollection == null
             ? l10n.movieActionMarkAsCollectionOrSingle
@@ -386,7 +383,6 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
       ),
       if (isBlacklisted)
         AppMenuItem(
-          key: const Key('movie-collection-feature-menu-unblacklist-item'),
           value: _MovieCollectionFeatureMenuAction.unblacklist,
           label: l10n.moviePageUnblacklistAction,
           icon: Icons.undo_rounded,
@@ -395,7 +391,6 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
         )
       else if (isSubscribed != true)
         AppMenuItem(
-          key: const Key('movie-collection-feature-menu-blacklist-item'),
           value: _MovieCollectionFeatureMenuAction.blacklist,
           label: l10n.movieActionBlacklistMovie,
           icon: Icons.block_rounded,

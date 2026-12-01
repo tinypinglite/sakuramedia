@@ -9,33 +9,12 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_edito
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
 
-/// 新建切片合集，成功返回新建的合集。
-Future<ClipCollectionDto?> showCreateClipCollectionDialog(
-  BuildContext context, {
-  CollectionEditorPresentation presentation =
-      CollectionEditorPresentation.dialog,
-}) {
-  return _showClipCollectionEditDialog(context, presentation: presentation);
-}
-
-/// 编辑已有合集（名称 / 描述），成功返回更新后的合集。
-Future<ClipCollectionDto?> showEditClipCollectionDialog(
-  BuildContext context, {
-  required ClipCollectionDto collection,
-  CollectionEditorPresentation presentation =
-      CollectionEditorPresentation.dialog,
-}) {
-  return _showClipCollectionEditDialog(
-    context,
-    collection: collection,
-    presentation: presentation,
-  );
-}
-
-Future<ClipCollectionDto?> _showClipCollectionEditDialog(
+/// 新建或编辑切片合集，成功返回最新合集。
+Future<ClipCollectionDto?> showClipCollectionEditor(
   BuildContext context, {
   ClipCollectionDto? collection,
-  required CollectionEditorPresentation presentation,
+  CollectionEditorPresentation presentation =
+      CollectionEditorPresentation.dialog,
 }) {
   final l10n = AppLocalizations.of(context);
   final isEditing = collection != null;
@@ -74,6 +53,13 @@ Future<ClipCollectionDto?> _showClipCollectionEditDialog(
   );
 }
 
+/// 兼容 `test/features/shared/widgets/collection_editor_dialog_test.dart` 的新建入口。
+Future<ClipCollectionDto?> showCreateClipCollectionDialog(
+  BuildContext context, {
+  CollectionEditorPresentation presentation =
+      CollectionEditorPresentation.dialog,
+}) => showClipCollectionEditor(context, presentation: presentation);
+
 /// 弹出「加入合集」选择器，勾选切换切片与合集的归属（即时生效）。
 Future<void> showAddToClipCollectionDialog(
   BuildContext context, {
@@ -108,7 +94,7 @@ Future<void> showAddToClipCollectionDialog(
       remove: (ref, collectionId) => ref
           .read(clipCollectionsApiProvider)
           .removeClipFromCollection(collectionId: collectionId, clipId: clipId),
-      createCollection: (context, ref) => showCreateClipCollectionDialog(
+      createCollection: (context, ref) => showClipCollectionEditor(
         context,
         presentation: _editorPresentation(
           AppAdaptiveModalShellScope.maybeIsDrawer(context),
@@ -142,7 +128,7 @@ Future<ClipCollectionDto?> showPickClipCollectionDialog(
     countTextOf: (collection) =>
         l10n.clipCollectionClipCount(collection.clipCount),
     excludedCollectionId: excludedCollectionId,
-    onCreate: (context, isDrawer) => showCreateClipCollectionDialog(
+    onCreate: (context, isDrawer) => showClipCollectionEditor(
       context,
       presentation: _editorPresentation(isDrawer),
     ),

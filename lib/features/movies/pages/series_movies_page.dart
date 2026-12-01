@@ -45,9 +45,6 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       MovieSummaryScope.series(seriesId: widget.seriesId);
 
   bool get _hoistTitle => widget.hoistTitleToSubpageShell ?? widget.mobile;
-  Key get _totalKey => widget.mobile
-      ? const Key('mobile-series-movies-total')
-      : const Key('desktop-series-movies-total');
 
   void _openMovieDetail(BuildContext context, String movieNumber) {
     final override = widget.onMovieTap;
@@ -62,7 +59,9 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
   }
 
   Future<void> _handleRefresh() async {
-    final error = await ref.read(movieSummaryProvider(_scope).notifier).refresh();
+    final error = await ref
+        .read(movieSummaryProvider(_scope).notifier)
+        .refresh();
     if (error != null && mounted) {
       widget.onRefreshFailure?.call(context);
     }
@@ -110,12 +109,8 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
       return AppGlassListHeader(
         leading: AppGlassHeaderGroup(
           children: <Widget>[
-            if (!_hoistTitle)
-              AppGlassHeaderText(
-                key: const Key('series-movies-title'),
-                label: seriesName,
-              ),
-            AppGlassHeaderText(key: _totalKey, label: totalLabel),
+            if (!_hoistTitle) AppGlassHeaderText(label: seriesName),
+            AppGlassHeaderText(label: totalLabel),
           ],
         ),
         trailing: AppGlassHeaderGroup(
@@ -136,7 +131,6 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
     }
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
-        key: _totalKey,
         title: _hoistTitle ? null : seriesName,
         countLabel: totalLabel,
       ),

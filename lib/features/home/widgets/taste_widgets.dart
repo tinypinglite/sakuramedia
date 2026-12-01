@@ -320,13 +320,11 @@ class TasteActressCard extends StatelessWidget {
         child: ActorAvatar(
           imageUrl: actor.profileImage?.origin,
           size: tokens.iconSize4xl,
-          placeholderKey: Key('taste-actress-avatar-placeholder-${actor.id}'),
         ),
       ),
     );
 
     final card = Container(
-      key: Key('taste-actress-${actor.id}'),
       width: spacing.xxxl * 4 + spacing.xxl,
       padding: EdgeInsets.symmetric(
         horizontal: spacing.md,
@@ -373,7 +371,6 @@ class TasteActressCard extends StatelessWidget {
           ),
           SizedBox(width: spacing.xs),
           SubscriptionHeartBadge(
-            key: Key('taste-follow-${actor.id}'),
             isSubscribed: actor.isSubscribed,
             isUpdating: isFollowUpdating,
             onTap: onFollowTap,
@@ -419,7 +416,6 @@ class TasteActressSection extends StatelessWidget {
         TasteSectionLabel(label: title),
         SizedBox(height: spacing.sm),
         SingleChildScrollView(
-          key: const Key('taste-actress-rail'),
           scrollDirection: Axis.horizontal,
           child: Row(
             children: <Widget>[

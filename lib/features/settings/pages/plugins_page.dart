@@ -603,7 +603,6 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
 }) {
   return showAppBottomDrawer<_MobilePluginAction>(
     context: context,
-    drawerKey: Key('mobile-plugin-actions-drawer-${plugin.pluginId}'),
     maxHeightFactor: 0.58,
     builder: (drawerContext) {
       final spacing = drawerContext.appSpacing;
@@ -611,7 +610,6 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
       final palette = drawerContext.appTextPalette;
 
       Widget actionRow({
-        required Key key,
         required IconData icon,
         required String label,
         required _MobilePluginAction action,
@@ -619,7 +617,6 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
       }) {
         final foreground = danger ? palette.error : palette.primary;
         return Material(
-          key: key,
           color: Colors.transparent,
           child: AppInteractiveSurface(
             onTap: () => Navigator.of(drawerContext).pop(action),
@@ -659,7 +656,6 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
               Text(l10n.pluginsActionsTitle, style: context.appText.caption),
               SizedBox(height: spacing.md),
               actionRow(
-                key: Key('mobile-plugin-toggle-${plugin.pluginId}'),
                 icon: plugin.enabled
                     ? Icons.pause_circle_outline_rounded
                     : Icons.play_circle_outline_rounded,
@@ -670,20 +666,17 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
               ),
               if (update != null)
                 actionRow(
-                  key: Key('mobile-plugin-update-${plugin.pluginId}'),
                   icon: Icons.system_update_outlined,
                   label: l10n.pluginsUpdateTo(update.version),
                   action: _MobilePluginAction.update,
                 ),
               if (_canTestPlugin(plugin))
                 actionRow(
-                  key: Key('mobile-plugin-test-${plugin.pluginId}'),
                   icon: Icons.science_outlined,
                   label: l10n.pluginsTestCapabilities,
                   action: _MobilePluginAction.test,
                 ),
               actionRow(
-                key: Key('mobile-plugin-delete-${plugin.pluginId}'),
                 icon: Icons.delete_outline_rounded,
                 label: l10n.pluginDeleteTitle,
                 action: _MobilePluginAction.delete,

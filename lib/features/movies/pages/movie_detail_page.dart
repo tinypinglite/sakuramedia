@@ -29,9 +29,6 @@ import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 const double _desktopHeroInfoOverlapFactor = 0.10;
 
 class MovieDetailPage extends ConsumerStatefulWidget {
-  /// 正文滚动容器（[AppNoPullDownScrollView]，顶部不可下拉）的测试锚点。
-  static const Key scrollViewKey = Key('movie-detail-scroll-view');
-
   const MovieDetailPage({
     super.key,
     required this.movieNumber,
@@ -101,12 +98,12 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
         ),
       );
     } else if (detail.errorMessage != null || detail.movie == null) {
+      final l10n = AppLocalizations.of(context);
       child = KeyedSubtree(
         key: const ValueKey<String>('movie-detail-error'),
-        child: MovieDetailErrorState(
-          message:
-              detail.errorMessage ??
-              AppLocalizations.of(context).moviePageDetailLoadFailed,
+        child: AppErrorState(
+          title: l10n.baseActionFailed,
+          message: detail.errorMessage ?? l10n.moviePageDetailLoadFailed,
           onRetry: () =>
               ref.read(movieDetailProvider(movieNumber).notifier).load(),
         ),
@@ -139,11 +136,7 @@ class _MovieDetailPageState extends ConsumerState<MovieDetailPage> {
       child: child,
     );
     if (!widget.mobile) return transition;
-    return ColoredBox(
-      key: const Key('mobile-movie-detail-page-surface'),
-      color: context.appColors.surfaceCard,
-      child: transition,
-    );
+    return ColoredBox(color: context.appColors.surfaceCard, child: transition);
   }
 }
 
@@ -191,11 +184,7 @@ class _MovieDetailBody extends StatelessWidget {
           padding: EdgeInsets.only(
             bottom: context.appComponentTokens.movieDetailSectionGap,
           ),
-          child: Text(
-            movie.summary.trim(),
-            key: const Key('movie-detail-summary'),
-            style: context.appText.bodySoft,
-          ),
+          child: Text(movie.summary.trim(), style: context.appText.bodySoft),
         ),
       if (movie.playlists.isNotEmpty)
         _buildPlaylistMembership(context, l10n, movie.playlists),
@@ -314,7 +303,6 @@ class _MovieDetailBody extends StatelessWidget {
               );
 
               return AppNoPullDownScrollView(
-                key: MovieDetailPage.scrollViewKey,
                 slivers: <Widget>[
                   SliverToBoxAdapter(child: header),
                   SliverPadding(
@@ -450,7 +438,6 @@ List<Widget> _buildInlineMetaItems(
         bottom: context.appComponentTokens.movieDetailSectionGap,
       ),
       child: Column(
-        key: const Key('movie-detail-inline-meta-group'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (var index = 0; index < items.length; index++) ...[
@@ -475,7 +462,6 @@ Widget _buildInlineMetaRow(
   return Material(
     color: Colors.transparent,
     child: AppInteractiveSurface(
-      key: const Key('movie-detail-series-link'),
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: context.appSpacing.xs),
@@ -522,24 +508,4 @@ double _resolveHeroHeight(
     return (maxWidth * 0.72).clamp(260.0, 380.0).toDouble();
   }
   return (viewportHeight * 0.42).clamp(260.0, 440.0).toDouble();
-}
-
-class MovieDetailErrorState extends StatelessWidget {
-  const MovieDetailErrorState({
-    super.key,
-    required this.message,
-    required this.onRetry,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppErrorState(
-      title: AppLocalizations.of(context).baseActionFailed,
-      message: message,
-      onRetry: onRetry,
-    );
-  }
 }

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 class AppGlassTabItem {
@@ -53,25 +52,8 @@ class AppGlassTabBar extends StatelessWidget {
     if (tabs.isEmpty) {
       return const SizedBox.shrink();
     }
-    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
-      return AppSurface(
-        height: barHeight,
-        padding: EdgeInsets.symmetric(
-          horizontal: horizontalPadding,
-          vertical: verticalPadding,
-        ),
-        borderRadius: BorderRadius.circular(barBorderRadius),
-        role: AppSurfaceRole.bar,
-        child: Row(
-          children: <Widget>[
-            for (var index = 0; index < tabs.length; index++)
-              Expanded(child: _buildFlatTab(tabs[index], index)),
-          ],
-        ),
-      );
-    }
 
-    return buildAppGlassTabBar(
+    return buildAppSurfaceTabBar(
       context,
       tabs: <({Widget icon, Widget? activeIcon, String label})>[
         for (final tab in tabs)
@@ -90,51 +72,6 @@ class AppGlassTabBar extends StatelessWidget {
       unselectedLabelColor: unselectedLabelColor,
       selectedLabelStyle: selectedLabelStyle,
       unselectedLabelStyle: unselectedLabelStyle,
-    );
-  }
-
-  Widget _buildFlatTab(AppGlassTabItem tab, int index) {
-    final selected = index == selectedIndex;
-    final iconColor = selected ? selectedIconColor : unselectedIconColor;
-    final labelColor = selected ? selectedLabelColor : unselectedLabelColor;
-    final labelStyle = (selected ? selectedLabelStyle : unselectedLabelStyle)
-        .copyWith(color: labelColor);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: tab.label,
-      child: AppInteractiveSurface(
-        onTap: () => onTabSelected(index),
-        focusRing: false,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          decoration: BoxDecoration(
-            color: selected
-                ? selectedLabelColor.withValues(alpha: 0.10)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(barBorderRadius - 4),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                IconTheme(
-                  data: IconThemeData(size: iconSize, color: iconColor),
-                  child: selected ? (tab.activeIcon ?? tab.icon) : tab.icon,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  tab.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: labelStyle,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

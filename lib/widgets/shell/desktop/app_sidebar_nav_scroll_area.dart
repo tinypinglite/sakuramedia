@@ -126,7 +126,6 @@ class _SidebarNavScrollAreaState extends State<SidebarNavScrollArea> {
                 duration: const Duration(milliseconds: 150),
                 opacity: _canScrollDown ? 1 : 0,
                 child: Container(
-                  key: const Key('sidebar-nav-scroll-fade'),
                   height: _sidebarNavFadeHeight,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(

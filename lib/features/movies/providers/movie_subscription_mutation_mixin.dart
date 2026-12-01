@@ -38,43 +38,28 @@ mixin MovieSubscriptionMutationMixin<
     }
 
     _setSubscriptionUpdating(movieNumber, true);
-    final subscribe = !movie.isSubscribed;
     try {
-      final api = ref.read(moviesApiProvider);
-      if (subscribe) {
-        await api.subscribeMovie(movieNumber: movieNumber);
-      } else {
-        await api.unsubscribeMovie(
-          movieNumber: movieNumber,
-          deleteMedia: false,
-        );
-      }
+      final result = await toggleMovieSubscriptionRequest(
+        ref,
+        movieNumber: movieNumber,
+        isSubscribed: movie.isSubscribed,
+      );
       if (!ref.mounted) {
         return const MovieSubscriptionToggleResult.ignored();
       }
-      _patchSubscription(movieNumber, subscribe);
-      _reportSubscriptionChanges(<MovieSubscriptionChange>[
-        MovieSubscriptionChange(
-          movieNumber: movieNumber,
-          isSubscribed: subscribe,
-        ),
-      ]);
-      return subscribe
-          ? const MovieSubscriptionToggleResult.subscribed()
-          : const MovieSubscriptionToggleResult.unsubscribed();
-    } catch (error) {
-      if (isMovieSubscriptionBlockedByMedia(error)) {
-        return const MovieSubscriptionToggleResult.blockedByMedia();
+      if (result.status == MovieSubscriptionToggleStatus.subscribed ||
+          result.status == MovieSubscriptionToggleStatus.unsubscribed) {
+        final subscribe =
+            result.status == MovieSubscriptionToggleStatus.subscribed;
+        _patchSubscription(movieNumber, subscribe);
+        _reportSubscriptionChanges(<MovieSubscriptionChange>[
+          MovieSubscriptionChange(
+            movieNumber: movieNumber,
+            isSubscribed: subscribe,
+          ),
+        ]);
       }
-      final l10n = ref.read(appLocalizationsProvider);
-      return MovieSubscriptionToggleResult.failed(
-        message: ref.apiErrorMessage(
-          error,
-          fallback: subscribe
-              ? l10n.movieProviderSubscribeMovieFailed
-              : l10n.errorUnsubscribeMovieFailed,
-        ),
-      );
+      return result;
     } finally {
       if (ref.mounted) {
         _setSubscriptionUpdating(movieNumber, false);

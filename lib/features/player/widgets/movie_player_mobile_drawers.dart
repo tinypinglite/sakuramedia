@@ -33,7 +33,6 @@ List<Widget> buildMoviePlayerMobileDrawerToggleButtons({
             speedDisplay.hasExplicitSelection ||
             (speedDisplay.rate - 1.0).abs() >= 0.001;
         return MoviePlayerControlTextButton(
-          key: const Key('movie-player-mobile-speed-button'),
           label: showsRateLabel
               ? formatMoviePlayerPlaybackRateLabel(speedDisplay.rate)
               : AppLocalizations.of(context).widgetMoviePlayerSpeed,
@@ -44,7 +43,6 @@ List<Widget> buildMoviePlayerMobileDrawerToggleButtons({
     ),
     Builder(
       builder: (context) => MoviePlayerControlTextButton(
-        key: const Key('movie-player-mobile-subtitle-button'),
         label: AppLocalizations.of(context).widgetMoviePlayerSubtitle,
         active: activeDrawer == MoviePlayerMobileDrawerType.subtitle,
         onTap: onSubtitleButtonPressed,
@@ -69,8 +67,6 @@ Widget buildMoviePlayerMobileDrawerOverlay({
   );
   return _buildSideDrawerHost(
     context: context,
-    layerKey: const Key('movie-player-mobile-drawer-layer'),
-    dismissAreaKey: const Key('movie-player-mobile-drawer-dismiss-area'),
     ignoring: activeDrawer == null,
     onDismiss: onDismiss,
     child: switch (activeDrawer) {
@@ -123,8 +119,6 @@ Widget buildMoviePlayerInfoSideDrawerOverlay({
 }) {
   return _buildSideDrawerHost(
     context: context,
-    layerKey: const Key('movie-player-info-side-drawer-layer'),
-    dismissAreaKey: const Key('movie-player-info-side-drawer-dismiss-area'),
     ignoring: !isOpen,
     onDismiss: onDismiss,
     child: isOpen
@@ -146,17 +140,13 @@ Widget buildMoviePlayerInfoSideDrawerOverlay({
 
 Widget _buildSideDrawerHost({
   required BuildContext context,
-  required Key layerKey,
-  required Key dismissAreaKey,
   required bool ignoring,
   required VoidCallback onDismiss,
   required Widget child,
 }) {
   return IgnorePointer(
-    key: layerKey,
     ignoring: ignoring,
     child: GestureDetector(
-      key: dismissAreaKey,
       behavior: HitTestBehavior.opaque,
       onTap: onDismiss,
       child: Align(

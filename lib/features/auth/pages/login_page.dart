@@ -190,7 +190,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final l10n = AppLocalizations.of(context);
     await showAppAdaptiveModal<void>(
       context: context,
-      modalKey: const Key('login-first-run-modal'),
       desktopWidth: 440,
       mobileMaxHeightFactor: 0.8,
       variant: widget.platform == AppPlatform.mobile
@@ -203,7 +202,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           _firstRunCard(l10n),
           SizedBox(height: modalContext.appSpacing.lg),
           AppButton(
-            key: const Key('login-open-deploy-guide'),
             label: l10n.loginViewDeployGuide,
             variant: AppButtonVariant.primary,
             icon: const Icon(Icons.open_in_new_rounded),
@@ -211,7 +209,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
           SizedBox(height: modalContext.appSpacing.sm),
           AppTextButton(
-            key: const Key('login-dismiss-first-run-modal'),
             label: l10n.loginHaveServer,
             onPressed: () {
               Navigator.of(modalContext).pop();
@@ -330,7 +327,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
                 return scrollFallback
                     ? SingleChildScrollView(
-                        key: const Key('login-page-scroll'),
                         keyboardDismissBehavior:
                             ScrollViewKeyboardDismissBehavior.onDrag,
                         physics: const ClampingScrollPhysics(),
@@ -569,7 +565,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         boxShadow: context.appShadows.panel,
       ),
       child: AppSurface(
-        key: const Key('login-main-card'),
         borderRadius: radius,
         padding: EdgeInsets.all(padding),
         child: child,
@@ -577,27 +572,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  AppNoticeCard _firstRunCard(AppLocalizations l10n, {Key? key}) =>
-      AppNoticeCard(
-        key: key,
-        leadingIcon: Icons.dns_outlined,
-        title: l10n.loginFirstRunTitle,
-        description: l10n.loginFirstRunDescription,
-      );
+  AppNoticeCard _firstRunCard(AppLocalizations l10n) => AppNoticeCard(
+    leadingIcon: Icons.dns_outlined,
+    title: l10n.loginFirstRunTitle,
+    description: l10n.loginFirstRunDescription,
+  );
 
   Widget _buildFirstRunNotice(BuildContext context, AppLocalizations l10n) {
     final spacing = context.appSpacing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _firstRunCard(l10n, key: const Key('login-first-run-notice')),
+        _firstRunCard(l10n),
         SizedBox(height: spacing.sm),
         Wrap(
           spacing: spacing.sm,
           runSpacing: spacing.xs,
           children: [
             AppTextButton(
-              key: const Key('login-open-deploy-guide'),
               label: l10n.loginViewDeployGuide,
               icon: Icon(
                 Icons.open_in_new_rounded,
@@ -607,7 +599,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               onPressed: _isSubmitting ? null : _openDeployGuide,
             ),
             AppTextButton(
-              key: const Key('login-dismiss-first-run'),
               label: l10n.loginHaveServer,
               size: AppTextButtonSize.small,
               onPressed: _isSubmitting
@@ -626,13 +617,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   ) {
     final iconSize = context.appComponentTokens.iconSizeSm;
     return Row(
-      key: const Key('login-first-run-notice'),
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
             child: AppTextButton(
-              key: const Key('login-first-run-details'),
               label: l10n.loginFirstRunTitle,
               icon: Icon(Icons.dns_outlined, size: iconSize),
               trailingIcon: Icon(Icons.chevron_right_rounded, size: iconSize),
@@ -644,7 +633,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         ),
         SizedBox(width: context.appSpacing.xs),
         AppIconButton(
-          key: const Key('login-dismiss-first-run'),
           tooltip: l10n.commonClose,
           icon: Icon(Icons.close_rounded, size: iconSize),
           onPressed: _isSubmitting
@@ -723,7 +711,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           },
         ),
         suffix: AppIconButton(
-          key: const Key('login-base-url-help'),
           tooltip: l10n.loginServerHelpTooltip,
           padding: iconPadding,
           onPressed: _isSubmitting ? null : _openDeployGuide,
@@ -817,7 +804,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
         if (_showDeployHelp)
           AppTextButton(
-            key: const Key('login-error-deploy-guide'),
             label: l10n.loginDeployGuideInError,
             icon: Icon(
               Icons.open_in_new_rounded,

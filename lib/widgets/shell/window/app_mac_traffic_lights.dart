@@ -108,12 +108,10 @@ class _AppMacTrafficLightsState extends State<AppMacTrafficLights>
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: Row(
-        key: const Key('mac-traffic-lights'),
         mainAxisSize: MainAxisSize.min,
         children: [
           _buildButton(
             index: 0,
-            key: const Key('mac-traffic-light-close'),
             label: l10n.shellWindowClose,
             fill: AppMacTrafficLightColors.closeFill,
             border: AppMacTrafficLightColors.closeBorder,
@@ -127,7 +125,6 @@ class _AppMacTrafficLightsState extends State<AppMacTrafficLights>
           ),
           _buildButton(
             index: 1,
-            key: const Key('mac-traffic-light-minimize'),
             label: l10n.shellWindowMinimize,
             fill: AppMacTrafficLightColors.minimizeFill,
             border: AppMacTrafficLightColors.minimizeBorder,
@@ -141,7 +138,6 @@ class _AppMacTrafficLightsState extends State<AppMacTrafficLights>
           ),
           _buildButton(
             index: 2,
-            key: const Key('mac-traffic-light-zoom'),
             label: l10n.shellWindowFullscreen,
             fill: AppMacTrafficLightColors.zoomFill,
             border: AppMacTrafficLightColors.zoomBorder,
@@ -159,7 +155,6 @@ class _AppMacTrafficLightsState extends State<AppMacTrafficLights>
 
   Widget _buildButton({
     required int index,
-    required Key key,
     required String label,
     required Color fill,
     required Color border,
@@ -188,7 +183,6 @@ class _AppMacTrafficLightsState extends State<AppMacTrafficLights>
       button: true,
       label: label,
       child: GestureDetector(
-        key: key,
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _pressedIndex = index),
         onTapUp: (_) => setState(() => _pressedIndex = null),
@@ -209,7 +203,6 @@ class _AppMacTrafficLightsState extends State<AppMacTrafficLights>
               child: showGlyph
                   ? Center(
                       child: CustomPaint(
-                        key: Key('mac-traffic-light-glyph-${glyph.name}'),
                         size: const Size(
                           appMacTrafficLightCircleSize,
                           appMacTrafficLightCircleSize,

@@ -85,93 +85,24 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
   final double Function(int index)? tileAspect;
 
   @override
-  Widget build(BuildContext context) {
-    if (errorMessage != null) {
-      final builder = errorBuilder;
-      if (builder != null) {
-        return builder(context);
-      }
-      return AppErrorState(
-        title: appL10n(context).baseActionFailed,
-        message: errorMessage!,
-        onRetry: onErrorRetry,
-      );
-    }
-
-    if (items.isEmpty) {
-      return AppEmptyState(
-        message: emptyMessage ?? appL10n(context).baseEmptyData,
-      );
-    }
-
-    return _buildGrid(
-      context: context,
-      itemCount: items.length,
-      tileBuilder: (ctx, index) => itemBuilder(ctx, items[index], index),
-    );
-  }
-
-  Widget _buildGrid({
-    required BuildContext context,
-    required int itemCount,
-    required Widget Function(BuildContext, int) tileBuilder,
-  }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final spacing = context.appSpacing.md;
-        final componentTokens = context.appComponentTokens;
-        final target =
-            targetColumnWidth ??
-            resolveAppCardGridTargetWidth(
-              context,
-              resolveAppCardGridOrientation(
-                layout: layout,
-                orientation: orientation,
-                childAspectRatio: childAspectRatio,
-                mainAxisExtent: mainAxisExtent,
-                tokens: componentTokens,
-              ),
-            );
-        final columns = resolveGridColumnCount(
-          width: constraints.maxWidth,
-          spacing: spacing,
-          targetWidth: target,
-          minColumns: minColumns,
-          maxColumns: maxColumns ?? componentTokens.cardGridMaxColumns,
-        );
-        switch (layout) {
-          case AppAdaptiveCardGridLayout.fixedAspect:
-            return GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: itemCount,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-                childAspectRatio:
-                    childAspectRatio ?? componentTokens.movieCardAspectRatio,
-                mainAxisExtent: mainAxisExtent,
-              ),
-              itemBuilder: tileBuilder,
-            );
-          case AppAdaptiveCardGridLayout.masonry:
-            return MasonryGridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: columns,
-              mainAxisSpacing: spacing,
-              crossAxisSpacing: spacing,
-              itemCount: itemCount,
-              itemBuilder: (context, index) => AspectRatio(
-                aspectRatio: tileAspect!(index),
-                child: tileBuilder(context, index),
-              ),
-            );
-        }
-      },
-    );
-  }
+  Widget build(BuildContext context) => _buildAdaptiveCardGrid<T>(
+    context,
+    items: items,
+    itemBuilder: itemBuilder,
+    errorMessage: errorMessage,
+    emptyMessage: emptyMessage,
+    onErrorRetry: onErrorRetry,
+    errorBuilder: errorBuilder,
+    targetColumnWidth: targetColumnWidth,
+    orientation: orientation,
+    minColumns: minColumns,
+    maxColumns: maxColumns,
+    layout: layout,
+    childAspectRatio: childAspectRatio,
+    mainAxisExtent: mainAxisExtent,
+    tileAspect: tileAspect,
+    sliver: false,
+  );
 }
 
 /// 未显式声明朝向时按布局信号推导目标列宽档位。
@@ -250,87 +181,142 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
   final double Function(int index)? tileAspect;
 
   @override
-  Widget build(BuildContext context) {
-    if (errorMessage != null) {
-      final builder = errorBuilder;
-      return SliverToBoxAdapter(
-        child: builder != null
-            ? builder(context)
-            : AppErrorState(
-                title: appL10n(context).baseActionFailed,
-                message: errorMessage!,
-                onRetry: onErrorRetry,
-              ),
-      );
-    }
-    if (items.isEmpty) {
-      return SliverToBoxAdapter(
-        child: AppEmptyState(
-          message: emptyMessage ?? appL10n(context).baseEmptyData,
+  Widget build(BuildContext context) => _buildAdaptiveCardGrid<T>(
+    context,
+    items: items,
+    itemBuilder: itemBuilder,
+    errorMessage: errorMessage,
+    emptyMessage: emptyMessage,
+    onErrorRetry: onErrorRetry,
+    errorBuilder: errorBuilder,
+    targetColumnWidth: targetColumnWidth,
+    orientation: orientation,
+    minColumns: minColumns,
+    maxColumns: maxColumns,
+    layout: layout,
+    childAspectRatio: childAspectRatio,
+    mainAxisExtent: mainAxisExtent,
+    tileAspect: tileAspect,
+    sliver: true,
+  );
+}
+
+Widget _buildAdaptiveCardGrid<T>(
+  BuildContext context, {
+  required List<T> items,
+  required Widget Function(BuildContext context, T item, int index) itemBuilder,
+  required String? errorMessage,
+  required String? emptyMessage,
+  required VoidCallback? onErrorRetry,
+  required WidgetBuilder? errorBuilder,
+  required double? targetColumnWidth,
+  required AppCardGridOrientation? orientation,
+  required int minColumns,
+  required int? maxColumns,
+  required AppAdaptiveCardGridLayout layout,
+  required double? childAspectRatio,
+  required double? mainAxisExtent,
+  required double Function(int index)? tileAspect,
+  required bool sliver,
+}) {
+  if (errorMessage != null) {
+    final error =
+        errorBuilder?.call(context) ??
+        AppErrorState(
+          title: appL10n(context).baseActionFailed,
+          message: errorMessage,
+          onRetry: onErrorRetry,
+        );
+    return sliver ? SliverToBoxAdapter(child: error) : error;
+  }
+  if (items.isEmpty) {
+    final empty = AppEmptyState(
+      message: emptyMessage ?? appL10n(context).baseEmptyData,
+    );
+    return sliver ? SliverToBoxAdapter(child: empty) : empty;
+  }
+
+  final spacing = context.appSpacing.md;
+  final tokens = context.appComponentTokens;
+  final targetWidth =
+      targetColumnWidth ??
+      resolveAppCardGridTargetWidth(
+        context,
+        resolveAppCardGridOrientation(
+          layout: layout,
+          orientation: orientation,
+          childAspectRatio: childAspectRatio,
+          mainAxisExtent: mainAxisExtent,
+          tokens: tokens,
         ),
       );
-    }
+  final resolvedMaxColumns = maxColumns ?? tokens.cardGridMaxColumns;
+  final resolvedAspectRatio = childAspectRatio ?? tokens.movieCardAspectRatio;
 
-    final itemCount = items.length;
-    final spacing = context.appSpacing.md;
-    final componentTokens = context.appComponentTokens;
-    final target =
-        targetColumnWidth ??
-        resolveAppCardGridTargetWidth(
-          context,
-          resolveAppCardGridOrientation(
-            layout: layout,
-            orientation: orientation,
-            childAspectRatio: childAspectRatio,
-            mainAxisExtent: mainAxisExtent,
-            tokens: componentTokens,
-          ),
-        );
-    final resolvedMaxColumns = maxColumns ?? componentTokens.cardGridMaxColumns;
-    return AppSliverWidthBuilder(
-      builder: (context, width) {
-        final columns = resolveGridColumnCount(
-          width: width,
-          spacing: spacing,
-          targetWidth: target,
-          minColumns: minColumns,
-          maxColumns: resolvedMaxColumns,
-        );
-        Widget buildTile(BuildContext context, int index) {
-          return itemBuilder(context, items[index], index);
-        }
-
-        switch (layout) {
-          case AppAdaptiveCardGridLayout.fixedAspect:
-            return SliverGrid(
-              delegate: SliverChildBuilderDelegate(
-                buildTile,
-                childCount: itemCount,
-                // 网格 tile 均未申请 keep-alive；AutomaticKeepAlive 只增加元素开销。
-                addAutomaticKeepAlives: false,
-              ),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                crossAxisSpacing: spacing,
-                mainAxisSpacing: spacing,
-                childAspectRatio:
-                    childAspectRatio ?? componentTokens.movieCardAspectRatio,
-                mainAxisExtent: mainAxisExtent,
-              ),
-            );
-          case AppAdaptiveCardGridLayout.masonry:
-            return SliverMasonryGrid.count(
-              crossAxisCount: columns,
-              mainAxisSpacing: spacing,
-              crossAxisSpacing: spacing,
-              childCount: itemCount,
-              itemBuilder: (context, index) => AspectRatio(
-                aspectRatio: tileAspect!(index),
-                child: buildTile(context, index),
-              ),
-            );
-        }
-      },
+  Widget buildForWidth(BuildContext context, double width) {
+    final columns = resolveGridColumnCount(
+      width: width,
+      spacing: spacing,
+      targetWidth: targetWidth,
+      minColumns: minColumns,
+      maxColumns: resolvedMaxColumns,
     );
+    Widget buildTile(BuildContext context, int index) =>
+        itemBuilder(context, items[index], index);
+    final gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: columns,
+      crossAxisSpacing: spacing,
+      mainAxisSpacing: spacing,
+      childAspectRatio: resolvedAspectRatio,
+      mainAxisExtent: mainAxisExtent,
+    );
+
+    return switch ((sliver, layout)) {
+      (false, AppAdaptiveCardGridLayout.fixedAspect) => GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: items.length,
+        gridDelegate: gridDelegate,
+        itemBuilder: buildTile,
+      ),
+      (false, AppAdaptiveCardGridLayout.masonry) => MasonryGridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: columns,
+        mainAxisSpacing: spacing,
+        crossAxisSpacing: spacing,
+        itemCount: items.length,
+        itemBuilder: (context, index) => AspectRatio(
+          aspectRatio: tileAspect!(index),
+          child: buildTile(context, index),
+        ),
+      ),
+      (true, AppAdaptiveCardGridLayout.fixedAspect) => SliverGrid(
+        delegate: SliverChildBuilderDelegate(
+          buildTile,
+          childCount: items.length,
+          // 网格 tile 均未申请 keep-alive；AutomaticKeepAlive 只增加元素开销。
+          addAutomaticKeepAlives: false,
+        ),
+        gridDelegate: gridDelegate,
+      ),
+      (true, AppAdaptiveCardGridLayout.masonry) => SliverMasonryGrid.count(
+        crossAxisCount: columns,
+        mainAxisSpacing: spacing,
+        crossAxisSpacing: spacing,
+        childCount: items.length,
+        itemBuilder: (context, index) => AspectRatio(
+          aspectRatio: tileAspect!(index),
+          child: buildTile(context, index),
+        ),
+      ),
+    };
   }
+
+  return sliver
+      ? AppSliverWidthBuilder(builder: buildForWidth)
+      : LayoutBuilder(
+          builder: (context, constraints) =>
+              buildForWidth(context, constraints.maxWidth),
+        );
 }

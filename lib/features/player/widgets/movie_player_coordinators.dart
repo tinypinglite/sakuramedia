@@ -1,109 +1,54 @@
 import 'package:flutter/foundation.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
 
-/// 倍速选择与播放器 rate 流同步协调器。
-class MoviePlayerPlaybackRateCoordinator extends ChangeNotifier {
+/// 倍速选择与播放器 rate 流同步协调器（单一状态源）。
+class MoviePlayerPlaybackRateCoordinator
+    extends ValueNotifier<MoviePlayerMobileSpeedDisplayState> {
   MoviePlayerPlaybackRateCoordinator({
     required Future<void> Function(double rate) setRate,
     required double initialRate,
   }) : _setRate = setRate,
-       _currentRate = initialRate,
-       _mobileSpeedDisplay = ValueNotifier((
-         rate: initialRate,
-         hasExplicitSelection: false,
-       ));
+       super((rate: initialRate, hasExplicitSelection: false));
 
   final Future<void> Function(double rate) _setRate;
-  final ValueNotifier<MoviePlayerMobileSpeedDisplayState> _mobileSpeedDisplay;
-  double _currentRate;
-  bool _hasExplicitSelection = false;
   double? _pendingRate;
 
-  double get currentRate => _currentRate;
-  bool get hasExplicitSelection => _hasExplicitSelection;
-  ValueListenable<MoviePlayerMobileSpeedDisplayState> get mobileSpeedDisplay =>
-      _mobileSpeedDisplay;
+  double get currentRate => value.rate;
+  bool get hasExplicitSelection => value.hasExplicitSelection;
 
   void onRateStreamEvent(double rate) {
     final pendingRate = _pendingRate;
     if (pendingRate != null && (pendingRate - rate).abs() >= 0.001) return;
     _pendingRate = null;
-    final display = _mobileSpeedDisplay.value;
-    if ((display.rate - rate).abs() >= 0.001) {
-      _mobileSpeedDisplay.value = (
-        rate: rate,
-        hasExplicitSelection: display.hasExplicitSelection,
-      );
-    }
-    if ((_currentRate - rate).abs() < 0.001) return;
-    _currentRate = rate;
-    notifyListeners();
+    if ((value.rate - rate).abs() < 0.001) return;
+    value = (rate: rate, hasExplicitSelection: value.hasExplicitSelection);
   }
 
   Future<void> select(double rate) async {
-    final previousRate = _currentRate;
-    final previousSelection = _hasExplicitSelection;
+    final previous = value;
     _pendingRate = rate;
-    _currentRate = rate;
-    _hasExplicitSelection = true;
-    notifyListeners();
+    value = (rate: rate, hasExplicitSelection: true);
     try {
       await _setRate(rate);
     } catch (_) {
-      _currentRate = previousRate;
-      _hasExplicitSelection = previousSelection;
-      notifyListeners();
+      value = previous;
     } finally {
       _pendingRate = null;
     }
   }
 
-  Future<void> selectFromMobile(double rate) async {
-    _mobileSpeedDisplay.value = (rate: rate, hasExplicitSelection: true);
-    await select(rate);
-    _mobileSpeedDisplay.value = (
-      rate: _currentRate,
-      hasExplicitSelection: _hasExplicitSelection,
-    );
-  }
-
-  void resetMobileDisplayForNewMedia(double newInitialRate) {
-    _mobileSpeedDisplay.value = (
-      rate: newInitialRate,
-      hasExplicitSelection: false,
-    );
-  }
-
-  @override
-  void dispose() {
-    _mobileSpeedDisplay.dispose();
-    super.dispose();
+  void resetForNewMedia(double newInitialRate) {
+    _pendingRate = null;
+    value = (rate: newInitialRate, hasExplicitSelection: false);
   }
 }
 
 /// 续播提示状态机：surface 就绪后询问是否回到历史位置，用户拖动进度条时自动收起。
 class MoviePlayerResumePromptCoordinator extends ChangeNotifier {
-  MoviePlayerResumePromptCoordinator({
-    required Future<void> Function(Duration position) seek,
-    required Future<void> Function() play,
-    required Duration Function() currentPosition,
-    required double Function() playbackRate,
-    void Function()? onResolved,
-    void Function()? onResumeCompleted,
-  }) : _seek = seek,
-       _play = play,
-       _currentPosition = currentPosition,
-       _playbackRate = playbackRate,
-       _onResolved = onResolved,
-       _onResumeCompleted = onResumeCompleted;
+  MoviePlayerResumePromptCoordinator({DateTime Function()? now})
+    : _now = now ?? DateTime.now;
 
-  final Future<void> Function(Duration position) _seek;
-  final Future<void> Function() _play;
-  final Duration Function() _currentPosition;
-  final double Function() _playbackRate;
-  final void Function()? _onResolved;
-  final void Function()? _onResumeCompleted;
-
+  final DateTime Function() _now;
   bool _visible = false;
   bool _resolved = true;
   Duration? _lastPosition;
@@ -126,76 +71,59 @@ class MoviePlayerResumePromptCoordinator extends ChangeNotifier {
     notifyListeners();
   }
 
-  void rearm({required bool surfaceReady}) {
+  void rearm({required bool surfaceReady, required Duration currentPosition}) {
     _resolved = false;
     if (surfaceReady) {
-      show();
+      show(currentPosition);
     } else {
       notifyListeners();
     }
   }
 
-  void show() {
-    _lastPosition = _currentPosition();
-    _lastPositionAt = DateTime.now();
+  void show(Duration currentPosition) {
+    _lastPosition = currentPosition;
+    _lastPositionAt = _now();
     _visible = true;
     notifyListeners();
   }
 
-  void onPosition(Duration position) {
-    if (!_visible || _resolved) return;
+  /// 位置推进超容差时自动收起并返回 `true`。
+  bool onPosition(Duration position, {double playbackRate = 1.0}) {
+    if (!_visible || _resolved) return false;
     final previousPosition = _lastPosition;
     final previousAt = _lastPositionAt;
-    final now = DateTime.now();
+    final now = _now();
     _lastPosition = position;
     _lastPositionAt = now;
-    if (previousPosition == null || previousAt == null) return;
+    if (previousPosition == null || previousAt == null) return false;
     final elapsedMs = now.difference(previousAt).inMilliseconds;
-    final expectedForwardMs = (elapsedMs * _playbackRate()).round() + 2000;
+    final expectedForwardMs = (elapsedMs * playbackRate).round() + 2000;
     final deltaMs = position.inMilliseconds - previousPosition.inMilliseconds;
     if (deltaMs < -2000 || deltaMs > expectedForwardMs) {
-      resolve();
+      return resolve();
     }
+    return false;
   }
 
-  void resolve() {
-    if (_resolved) return;
+  bool resolve() {
+    if (_resolved) return false;
     _resolved = true;
     _visible = false;
     notifyListeners();
-    _onResolved?.call();
+    return true;
   }
 
-  void resume(Duration? position) {
-    if (position == null) {
-      resolve();
-      return;
-    }
+  void markResumed() {
     _resolved = true;
     _visible = false;
     notifyListeners();
-    _performResume(position);
-  }
-
-  Future<void> _performResume(Duration position) async {
-    try {
-      await _seek(position);
-      await _play();
-    } finally {
-      _onResumeCompleted?.call();
-    }
   }
 }
 
 /// 起播 seek 重试状态机：远程直链初始 seek 被静默吞掉时在窗口内有限次补发。
 class MoviePlayerStartupSeekCoordinator {
-  MoviePlayerStartupSeekCoordinator({
-    required Future<void> Function(Duration position) seek,
-    required bool Function() isSurfaceReady,
-    DateTime Function()? now,
-  }) : _seek = seek,
-       _isSurfaceReady = isSurfaceReady,
-       _now = now ?? DateTime.now;
+  MoviePlayerStartupSeekCoordinator({DateTime Function()? now})
+    : _now = now ?? DateTime.now;
 
   static const int toleranceSeconds = 2;
   static const int retryDelayMs = 800;
@@ -203,8 +131,6 @@ class MoviePlayerStartupSeekCoordinator {
   static const int maxRetries = 2;
   static const int minNearSamples = 2;
 
-  final Future<void> Function(Duration position) _seek;
-  final bool Function() _isSurfaceReady;
   final DateTime Function() _now;
 
   Duration? _target;
@@ -225,13 +151,17 @@ class MoviePlayerStartupSeekCoordinator {
     _settled = _target == null;
   }
 
-  void onPosition(Duration currentPosition) {
+  /// 冷却期过后位置仍远离目标时返回需要补发的 target，否则返回 `null`。
+  Duration? onPosition(
+    Duration currentPosition, {
+    required bool isSurfaceReady,
+  }) {
     final target = _target;
-    if (target == null || _settled || !_isSurfaceReady()) return;
+    if (target == null || _settled || !isSurfaceReady) return null;
     final startedAt = _startedAt;
     if (startedAt == null) {
       _settled = true;
-      return;
+      return null;
     }
     final elapsedMs = _now().difference(startedAt).inMilliseconds;
     final isNearTarget =
@@ -239,10 +169,10 @@ class MoviePlayerStartupSeekCoordinator {
     _nearTargetSamples = isNearTarget ? _nearTargetSamples + 1 : 0;
     if (_nearTargetSamples >= minNearSamples || elapsedMs >= maxWindowMs) {
       _settled = true;
-      return;
+      return null;
     }
-    if (elapsedMs < retryDelayMs || _retryCount >= maxRetries) return;
+    if (elapsedMs < retryDelayMs || _retryCount >= maxRetries) return null;
     _retryCount++;
-    _seek(target);
+    return target;
   }
 }

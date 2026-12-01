@@ -150,7 +150,6 @@ class RatedMoviesHeader extends ConsumerWidget {
           children: <Widget>[
             sortButton,
             AppGlassHeaderButton(
-              key: const Key('rated-movies-dimension-manage'),
               icon: Icons.tune_rounded,
               label: l10n.moviePageDimensionManage,
               onTap: () => showRatingDimensionsDialog(context, ref: ref),
@@ -166,7 +165,6 @@ class RatedMoviesHeader extends ConsumerWidget {
       leading: AppMobileHeaderText(key: countKey, countLabel: countLabel),
       actions: [
         AppGlassFilterIconButton(
-          key: const Key('rated-movies-filter-trigger'),
           summary: ratedMovieFilterLabel(filterState, l10n),
           isActive: !filterIsDefault,
           onPressed: () => showMobileRatedMoviesFilterDrawer(
@@ -177,7 +175,6 @@ class RatedMoviesHeader extends ConsumerWidget {
         ),
         sortButton,
         AppGlassIconButton(
-          key: const Key('rated-movies-dimension-manage'),
           tooltip: l10n.moviePageDimensionManage,
           icon: Icons.dashboard_customize_outlined,
           onPressed: () => showRatingDimensionsDialog(context, ref: ref),
@@ -301,14 +298,12 @@ Future<void> showMobileRatedMoviesFilterDrawer(
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-rated-movies-filter-drawer'),
     maxHeightFactor: 0.5,
     builder: (_) => AppMobileFilterDrawer<MovieFilterState>(
       current: current,
       initial: ratedMovieFilterReset(current),
       onChanged: onChanged,
       isDefault: ratedMovieFilterIsDefault,
-      scrollViewKey: const Key('mobile-rated-movies-filter-scroll-view'),
       contentBuilder: (context, local, onApply) =>
           RatedMovieFilterSections(filterState: local, onChanged: onApply),
     ),

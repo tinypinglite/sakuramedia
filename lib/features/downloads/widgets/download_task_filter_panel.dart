@@ -141,7 +141,6 @@ Future<void> showDownloadTaskFilterDrawer(
       initial: DownloadTaskFilterState.initial,
       isDefault: (value) => value.isDefault,
       onChanged: onChanged,
-      scrollViewKey: const Key('mobile-download-filter-scroll-view'),
       contentBuilder: (context, local, onApply) => DownloadTaskFilterSections(
         filter: local,
         clientOptions: clientOptions,

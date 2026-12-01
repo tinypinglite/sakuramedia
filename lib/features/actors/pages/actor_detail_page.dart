@@ -185,16 +185,11 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         leading: showTotal ? AppMobileHeaderText(countLabel: totalLabel) : null,
         actions: <Widget>[
           AppGlassFilterIconButton(
-            key: const Key('actor-detail-filter-trigger'),
             summary: filterState.triggerLabel(l10n),
             isActive: filterState.hasActiveFilters,
             onPressed: () => _openFilterDrawer(filterState, args.onApply),
           ),
-          ActorTagFilterMenuButton(
-            actorId: widget.actorId,
-            drawerKey: const Key('mobile-actor-detail-tag-filter-drawer'),
-            useDrawer: true,
-          ),
+          ActorTagFilterMenuButton(actorId: widget.actorId, useDrawer: true),
           MovieSortMenuButton(
             filterState: filterState,
             onChanged: args.onApply,
@@ -227,11 +222,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          ActorTagFilterMenuButton(
-            actorId: widget.actorId,
-            drawerKey: const Key('mobile-actor-detail-tag-filter-drawer'),
-            glassGrouped: true,
-          ),
+          ActorTagFilterMenuButton(actorId: widget.actorId, glassGrouped: true),
           MovieSortMenuButton(
             filterState: filterState,
             onChanged: args.onApply,
@@ -239,7 +230,6 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
           ),
           if (args.onEnterSelection != null)
             AppGlassHeaderButton(
-              key: const Key('actor-detail-enter-selection-button'),
               icon: Icons.check_circle_outline,
               label: l10n.baseSelect,
               onTap: args.onEnterSelection!,
@@ -328,7 +318,6 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       content = ActorDetailLoadingBody(mobile: mobile);
     } else if (actorState?.errorMessage != null || actorState?.actor == null) {
       content = AppErrorState(
-        key: mobile ? const Key('mobile-actor-detail-error-state') : null,
         title: l10n.baseActionFailed,
         message: actorState?.errorMessage ?? l10n.actorDetailLoadFailed,
         onRetry: () =>

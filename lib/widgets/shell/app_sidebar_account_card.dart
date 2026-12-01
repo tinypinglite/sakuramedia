@@ -57,7 +57,6 @@ class AppSidebarAccountCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                key: const Key('sidebar-account-avatar'),
                 width: 30,
                 height: 30,
                 alignment: Alignment.center,
@@ -80,7 +79,6 @@ class AppSidebarAccountCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       l10n.appTitle,
-                      key: const Key('sidebar-account-title'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.appText.caption.copyWith(
@@ -103,7 +101,6 @@ class AppSidebarAccountCard extends StatelessWidget {
                         Flexible(
                           child: Text(
                             l10n.shellSignedIn,
-                            key: const Key('sidebar-account-status'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: context.appText.micro.copyWith(

@@ -27,21 +27,13 @@ class MultiVersionMoviesSection extends ConsumerStatefulWidget {
   const MultiVersionMoviesSection({
     super.key,
     required this.scrollController,
-    required this.keyPrefix,
     required this.mobile,
     required this.onOpenMovieDetail,
     this.onRefresh,
     this.refreshError,
-    required this.includeVr,
-    required this.includeFc2,
-    required this.includeProcessed,
   });
 
-  final ValueNotifier<bool> includeVr;
-  final ValueNotifier<bool> includeFc2;
-  final ValueNotifier<bool> includeProcessed;
   final ScrollController scrollController;
-  final String keyPrefix;
   final bool mobile;
   final void Function(BuildContext, String) onOpenMovieDetail;
   final Future<void> Function()? onRefresh;
@@ -58,21 +50,8 @@ class _MultiVersionMoviesSectionState
   _selection;
   String? _updatingMovieNumber;
 
-  String get _selectionKeyBase => '${widget.keyPrefix}-versions';
-
-  List<ValueNotifier<bool>> _notifiersOf(MultiVersionMoviesSection w) => [
-    w.includeVr,
-    w.includeFc2,
-    w.includeProcessed,
-  ];
-
-  List<ValueNotifier<bool>> get _filterNotifiers => _notifiersOf(widget);
-
-  MultiVersionMoviesQuery get _query => (
-    includeVr: widget.includeVr.value,
-    includeFc2: widget.includeFc2.value,
-    includeProcessed: widget.includeProcessed.value,
-  );
+  MultiVersionMoviesQuery get _query =>
+      ref.read(multiVersionMoviesQueryProvider);
 
   @override
   void initState() {
@@ -82,29 +61,10 @@ class _MultiVersionMoviesSectionState
           ref.read(multiVersionMoviesProvider(_query)).value?.items ?? const [],
       itemsOf: (group) => group.mediaItems,
     )..addListener(_onStateChanged);
-    for (final notifier in _filterNotifiers) {
-      notifier.addListener(_onStateChanged);
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant MultiVersionMoviesSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final oldList = _notifiersOf(oldWidget);
-    final nextList = _filterNotifiers;
-    for (var i = 0; i < oldList.length; i++) {
-      if (oldList[i] != nextList[i]) {
-        oldList[i].removeListener(_onStateChanged);
-        nextList[i].addListener(_onStateChanged);
-      }
-    }
   }
 
   @override
   void dispose() {
-    for (final notifier in _filterNotifiers) {
-      notifier.removeListener(_onStateChanged);
-    }
     _selection
       ..removeListener(_onStateChanged)
       ..dispose();
@@ -137,7 +97,6 @@ class _MultiVersionMoviesSectionState
       context: context,
       ref: ref,
       groups: groups,
-      keyBase: _selectionKeyBase,
       confirmTitle: l10n.mediaListVersionsBatchDeleteTitle,
       confirmMessage: l10n.mediaListVersionsBatchDeleteMessage,
       changedMessage: l10n.mediaListVersionsChanged,
@@ -149,7 +108,6 @@ class _MultiVersionMoviesSectionState
     MediaListItemDto item,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final provider = multiVersionMoviesProvider(_query);
     final confirmed = await showAppConfirmDialog(
       context,
@@ -160,7 +118,6 @@ class _MultiVersionMoviesSectionState
       ),
       confirmLabel: l10n.commonDelete,
       danger: true,
-      dialogKey: Key('$keyPrefix-version-delete-dialog-${item.id}'),
       onConfirm: () => ref.read(provider.notifier).deleteVersion(item),
       failureFallback: l10n.mediaListVersionsDeleteFailed,
     );
@@ -205,78 +162,80 @@ class _MultiVersionMoviesSectionState
   Widget _filterOptions(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final keyPrefix = widget.keyPrefix;
-    return ListenableBuilder(
-      listenable: Listenable.merge(_filterNotifiers),
-      builder: (context, _) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.mediaListVersionsFilterTitle,
-            style: context.appText.captionMid,
-          ),
-          SizedBox(height: spacing.sm),
-          Wrap(
-            spacing: spacing.sm,
-            runSpacing: spacing.sm,
-            children: [
-              for (final filter in [
-                (
-                  label: l10n.mediaListVersionsIncludeVr,
-                  state: widget.includeVr,
-                  key: 'vr',
-                ),
-                (
-                  label: l10n.mediaListVersionsIncludeFc2,
-                  state: widget.includeFc2,
-                  key: 'fc2',
-                ),
-                (
-                  label: l10n.mediaListVersionsIncludeProcessed,
-                  state: widget.includeProcessed,
-                  key: 'processed',
-                ),
-              ])
+    return Consumer(
+      builder: (context, ref, _) {
+        final query = ref.watch(multiVersionMoviesQueryProvider);
+        void toggleQuery(MultiVersionMoviesQuery next) {
+          _selection.exitSelection();
+          ref.read(multiVersionMoviesQueryProvider.notifier).update(next);
+          _scrollToTop();
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.mediaListVersionsFilterTitle,
+              style: context.appText.captionMid,
+            ),
+            SizedBox(height: spacing.sm),
+            Wrap(
+              spacing: spacing.sm,
+              runSpacing: spacing.sm,
+              children: [
                 AppFilterChip(
-                  key: Key('$keyPrefix-versions-include-${filter.key}'),
-                  label: filter.label,
-                  selected: filter.state.value,
-                  onPressed: () {
-                    _selection.exitSelection();
-                    filter.state.value = !filter.state.value;
-                    _scrollToTop();
-                  },
+                  label: l10n.mediaListVersionsIncludeVr,
+                  selected: query.includeVr,
+                  onPressed: () => toggleQuery((
+                    includeVr: !query.includeVr,
+                    includeFc2: query.includeFc2,
+                    includeProcessed: query.includeProcessed,
+                  )),
                 ),
-            ],
-          ),
-        ],
-      ),
+                AppFilterChip(
+                  label: l10n.mediaListVersionsIncludeFc2,
+                  selected: query.includeFc2,
+                  onPressed: () => toggleQuery((
+                    includeVr: query.includeVr,
+                    includeFc2: !query.includeFc2,
+                    includeProcessed: query.includeProcessed,
+                  )),
+                ),
+                AppFilterChip(
+                  label: l10n.mediaListVersionsIncludeProcessed,
+                  selected: query.includeProcessed,
+                  onPressed: () => toggleQuery((
+                    includeVr: query.includeVr,
+                    includeFc2: query.includeFc2,
+                    includeProcessed: !query.includeProcessed,
+                  )),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Widget _filterFooter() => ListenableBuilder(
-    listenable: Listenable.merge(_filterNotifiers),
-    builder: (context, _) => AppGlassFilterFooter(
-      isDefault:
-          !widget.includeVr.value &&
-          !widget.includeFc2.value &&
-          !widget.includeProcessed.value,
-      onReset: () {
-        widget.includeVr.value = false;
-        widget.includeFc2.value = false;
-        widget.includeProcessed.value = false;
-        _scrollToTop();
-      },
-    ),
+  Widget _filterFooter() => Consumer(
+    builder: (context, ref, _) {
+      final query = ref.watch(multiVersionMoviesQueryProvider);
+      return AppGlassFilterFooter(
+        isDefault: query == kDefaultMultiVersionMoviesQuery,
+        onReset: () {
+          ref.read(multiVersionMoviesQueryProvider.notifier).reset();
+          _scrollToTop();
+        },
+      );
+    },
   );
 
   Widget _buildGroup(BuildContext context, MultiVersionMovieDto group) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final updating = _updatingMovieNumber == group.movieNumber;
     return MediaFileGroupCard(
-      key: Key('$keyPrefix-version-group-${group.movieNumber}'),
       items: group.mediaItems,
       countLabel: l10n.mediaListVersionsCount(group.mediaCount),
       deleteLabel: l10n.mediaListVersionsDeleteItem,
@@ -288,7 +247,6 @@ class _MultiVersionMoviesSectionState
           ? l10n.mediaListVersionsProcessedBadge
           : null,
       footer: AppTextButton(
-        key: Key('$keyPrefix-version-processed-${group.movieNumber}'),
         label: group.isProcessed
             ? l10n.mediaListVersionsMarkPending
             : l10n.mediaListVersionsMarkProcessed,
@@ -310,9 +268,9 @@ class _MultiVersionMoviesSectionState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final mobile = widget.mobile;
-    final provider = multiVersionMoviesProvider(_query);
+    final query = ref.watch(multiVersionMoviesQueryProvider);
+    final provider = multiVersionMoviesProvider(query);
     final asyncState = ref.watch(
       provider.select(
         (asyncValue) => asyncValue.whenData(withoutLoadMoreStatus),
@@ -321,13 +279,10 @@ class _MultiVersionMoviesSectionState
     final groups = asyncState.value?.items ?? const <MultiVersionMovieDto>[];
     final selectedCount = _selection.selectedItems(groups).length;
 
-    final includeVr = widget.includeVr.value;
-    final includeFc2 = widget.includeFc2.value;
-    final includeProcessed = widget.includeProcessed.value;
     final filterParts = <String>[
-      if (includeVr) 'VR',
-      if (includeFc2) 'FC2',
-      if (includeProcessed) l10n.mediaListVersionsIncludeProcessed,
+      if (query.includeVr) 'VR',
+      if (query.includeFc2) 'FC2',
+      if (query.includeProcessed) l10n.mediaListVersionsIncludeProcessed,
     ];
     final filterLabel = filterParts.isEmpty
         ? l10n.mediaListFilterTooltip
@@ -336,18 +291,13 @@ class _MultiVersionMoviesSectionState
 
     final filterHeader = mobile
         ? AppMobileListHeader(
-            leading: AppMobileHeaderText(
-              key: Key('$keyPrefix-versions-total'),
-              countLabel: totalLabel,
-            ),
+            leading: AppMobileHeaderText(countLabel: totalLabel),
             actions: <Widget>[
               AppGlassFilterIconButton(
-                key: Key('$keyPrefix-versions-filter'),
                 summary: filterLabel,
                 isActive: filterParts.isNotEmpty,
                 onPressed: () => showAppBottomDrawer(
                   context: context,
-                  drawerKey: Key('$keyPrefix-versions-filter-drawer'),
                   maxHeightFactor: 0.8,
                   builder: (context) => AppMobileFilterDrawerScaffold(
                     footer: _filterFooter(),
@@ -356,13 +306,11 @@ class _MultiVersionMoviesSectionState
                 ),
               ),
               AppGlassIconButton(
-                key: Key('$keyPrefix-versions-select'),
                 tooltip: l10n.baseSelect,
                 icon: Icons.check_circle_outline,
                 onPressed: groups.isEmpty ? null : _selection.enterSelection,
               ),
               AppGlassIconButton(
-                key: Key('$keyPrefix-versions-refresh'),
                 tooltip: l10n.commonRefresh,
                 icon: Icons.refresh_rounded,
                 onPressed: asyncState.isLoading ? null : _refresh,
@@ -374,25 +322,18 @@ class _MultiVersionMoviesSectionState
               footerBuilder: (context, close) => _filterFooter(),
               label: filterLabel,
               tooltip: l10n.mediaListVersionsFilterTitle,
-              info: <Widget>[
-                AppGlassHeaderText(
-                  key: Key('$keyPrefix-versions-total'),
-                  label: totalLabel,
-                ),
-              ],
+              info: <Widget>[AppGlassHeaderText(label: totalLabel)],
               panelBuilder: _filterOptions,
             ),
             trailing: AppGlassHeaderGroup(
               children: <Widget>[
                 AppGlassHeaderButton(
-                  key: Key('$keyPrefix-versions-select'),
                   icon: Icons.check_circle_outline,
                   label: l10n.baseSelect,
                   enabled: groups.isNotEmpty,
                   onTap: groups.isEmpty ? () {} : _selection.enterSelection,
                 ),
                 AppGlassHeaderButton(
-                  key: Key('$keyPrefix-versions-refresh'),
                   icon: Icons.refresh_rounded,
                   label: l10n.commonRefresh,
                   enabled: !asyncState.isLoading,
@@ -426,7 +367,6 @@ class _MultiVersionMoviesSectionState
             ),
       headerBottomSpacing: context.appSpacing.lg,
       child: CustomScrollView(
-        key: Key('$keyPrefix-versions-scroll'),
         controller: widget.scrollController,
         slivers: mediaGroupPagedSlivers<MultiVersionMovieDto>(
           context: context,
@@ -453,7 +393,6 @@ class _MultiVersionMoviesSectionState
         if (mobile && _selection.selectionMode)
           _selection.buildBottomBar(
             context,
-            keyBase: _selectionKeyBase,
             selectedCount: selectedCount,
             onDeleteSelected: () => _deleteSelected(groups),
           ),

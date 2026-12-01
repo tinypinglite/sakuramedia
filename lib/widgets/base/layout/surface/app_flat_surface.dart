@@ -26,43 +26,40 @@ class AppFlatSurface extends StatelessWidget {
     final radius = borderRadius ?? context.appRadius.mdBorder;
     final recipe = _flatRecipeFor(context, role);
 
-    return KeyedSubtree(
-      key: const Key('app-glass-flat-surface'),
-      child: Container(
-        width: width,
-        height: height,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(color: recipe.fill, borderRadius: radius),
-        foregroundDecoration: BoxDecoration(
-          borderRadius: radius,
-          border: Border.all(color: recipe.border),
-        ),
-        child: Stack(
-          children: <Widget>[
-            if (!recipe.highContrast)
-              Positioned(
-                top: 1,
-                left: 1,
-                right: 1,
-                height: 14,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[
-                          recipe.highlight,
-                          recipe.highlight.withValues(alpha: 0),
-                        ],
-                      ),
+    return Container(
+      width: width,
+      height: height,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(color: recipe.fill, borderRadius: radius),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: recipe.border),
+      ),
+      child: Stack(
+        children: <Widget>[
+          if (!recipe.highContrast)
+            Positioned(
+              top: 1,
+              left: 1,
+              right: 1,
+              height: 14,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        recipe.highlight,
+                        recipe.highlight.withValues(alpha: 0),
+                      ],
                     ),
                   ),
                 ),
               ),
-            Padding(padding: padding ?? EdgeInsets.zero, child: child),
-          ],
-        ),
+            ),
+          Padding(padding: padding ?? EdgeInsets.zero, child: child),
+        ],
       ),
     );
   }

@@ -129,9 +129,9 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
         slivers: [
           SliverToBoxAdapter(
             child: OverviewPageHeader(
-              key: const Key('overview-page'),
               isConnected:
-                  systemInfo.status != null && systemInfo.statusError == null,
+                  systemInfo.status.value != null &&
+                  !systemInfo.status.hasError,
               onImportTap: () => context.go(desktopMediaImportPath),
             ),
           ),
@@ -140,9 +140,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
               child: Padding(
                 padding: EdgeInsets.only(top: context.appSpacing.md),
                 child: AppInlineErrorBanner(
-                  key: const Key('overview-refresh-error'),
                   message: l10n.overviewRefreshFailed,
-                  retryKey: const Key('overview-refresh-retry'),
                   onRetry: () => _refreshOverview(context),
                 ),
               ),
@@ -158,7 +156,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
           ..._buildMovieSectionSlivers(
             context,
             title: l10n.overviewRecentlyAdded,
-            actionKey: const Key('overview-latest-more'),
             onMore: () => context.push(AppPaths.latestMovies()),
             scope: _latestScope,
             async: latestAsync,
@@ -175,7 +172,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
                   : l10n.overviewMovieCount(
                       formatAppCount(recentAsync.value!.paged.total),
                     ),
-              actionKey: const Key('overview-recent-played-more'),
               onMore: () => context.push(
                 AppPaths.playlistDetail(recentPlaylist.id),
                 extra: desktopOverviewPath,
@@ -187,7 +183,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
           ..._buildMovieSectionSlivers(
             context,
             title: l10n.overviewRecentlySubscribed,
-            actionKey: const Key('overview-recently-subscribed-more'),
             onMore: () => context.push(AppPaths.recentlySubscribedMovies()),
             scope: _recentlySubscribedScope,
             async: recentlySubscribedAsync,
@@ -196,7 +191,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
           SliverToBoxAdapter(
             child: RecentViewsSection(
               spacingBefore: context.appSpacing.xl,
-              actionKey: const Key('overview-recent-views-more'),
               onMoreTap: () => context.push(AppPaths.recentViews()),
               onMovieTap: (movieNumber) => context.push(
                 AppPaths.movieDetail(movieNumber),
@@ -217,7 +211,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
     BuildContext context, {
     required String title,
     String? trailingText,
-    required Key actionKey,
     required VoidCallback onMore,
     required MovieSummaryScope scope,
     required AsyncValue<MovieSummaryState> async,
@@ -236,7 +229,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
           title: title,
           trailingText: trailingText,
           actionLabel: l10n.overviewMore,
-          actionKey: actionKey,
           onActionTap: onMore,
         ),
       ),
@@ -279,15 +271,15 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
     OverviewSystemInfoState systemInfo,
     OverviewSystemInfo notifier,
   ) {
+    final insights = systemInfo.insights.value;
     final downloadTasks =
-        systemInfo.insights?.downloadTasks ??
-        const StatusDownloadTaskSummaryDto();
-    final pendingIndex = pendingIndexCount(systemInfo.imageSearchStatus);
+        insights?.downloadTasks ?? const StatusDownloadTaskSummaryDto();
+    final pendingIndex = pendingIndexCount(systemInfo.imageSearchStatus.value);
     final asset = AssetSummaryCard(
-      status: systemInfo.status,
+      status: systemInfo.status.value,
       pendingIndexCount: pendingIndex,
-      isLoading: systemInfo.isLoadingStatus,
-      errorMessage: systemInfo.statusError,
+      isLoading: systemInfo.status.isLoading,
+      errorMessage: overviewLegErrorMessage(systemInfo.status),
       onRetry: notifier.loadStatus,
     );
     Widget buildWorkbench({double? minHeight}) => OverviewWorkQueueCard(
@@ -297,8 +289,8 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
       pendingIndexCount: pendingIndex,
       diagnostics: const SystemDiagnosticsStrip(),
       onAllTasksTap: () => context.go(desktopDownloadTasksPath),
-      isLoading: systemInfo.isLoadingInsights && systemInfo.insights == null,
-      errorMessage: systemInfo.insightsError,
+      isLoading: systemInfo.insights.isLoading && insights == null,
+      errorMessage: overviewLegErrorMessage(systemInfo.insights),
       onRetry: notifier.loadInsights,
       minHeight: minHeight,
     );
@@ -358,33 +350,30 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
     OverviewSystemInfo notifier,
   ) {
     final trend = OverviewSurface(
-      key: const Key('overview-watch-trend-surface'),
       tone: OverviewSurfaceTone.insight,
       padding: EdgeInsets.all(context.appSpacing.lg),
       child: WatchTrendCard(
-        trend: state.watchTrend,
+        trend: state.watchTrend.value,
         range: state.watchTrendRange,
         onRangeChanged: notifier.setWatchTrendRange,
-        isLoading: state.isLoadingWatchTrend,
-        errorMessage: state.watchTrendError,
+        isLoading: state.watchTrend.isLoading,
+        errorMessage: overviewLegErrorMessage(state.watchTrend),
         onRetry: notifier.loadWatchTrend,
         embedded: true,
       ),
     );
     final storage = OverviewSurface(
-      key: const Key('overview-storage-usage-surface'),
       tone: OverviewSurfaceTone.insight,
       padding: EdgeInsets.all(context.appSpacing.lg),
       child: StorageUsageCard(
-        libraries: state.insights?.mediaLibraries,
-        isLoading: state.isLoadingInsights,
-        errorMessage: state.insightsError,
+        libraries: state.insights.value?.mediaLibraries,
+        isLoading: state.insights.isLoading,
+        errorMessage: overviewLegErrorMessage(state.insights),
         onRetry: notifier.loadInsights,
         embedded: true,
       ),
     );
     return LayoutBuilder(
-      key: const Key('overview-insights-band'),
       builder: (context, constraints) {
         if (constraints.maxWidth < 960) {
           return Column(

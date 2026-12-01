@@ -9,6 +9,7 @@ import 'package:sakuramedia/features/settings/data/provider_login_api.dart';
 import 'package:sakuramedia/features/settings/pages/provider_login_page.dart';
 import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/settings/widgets/media_library_form.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/provider_config_form.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -16,8 +17,6 @@ import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/form_submit_state.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 Future<MediaLibraryDto?> showMediaLibraryEditor(
@@ -25,22 +24,12 @@ Future<MediaLibraryDto?> showMediaLibraryEditor(
   required bool mobile,
   required List<MediaProviderDto> providers,
   MediaLibraryDto? initialLibrary,
-}) async {
-  final dismissController = AppModalDismissController();
-  return showAppAdaptiveModal<MediaLibraryDto>(
-    context: context,
-    variant: mobile
-        ? AppAdaptiveModalVariant.drawer
-        : AppAdaptiveModalVariant.dialog,
-    drawerKey: const Key('mobile-media-library-editor-drawer'),
-    desktopWidth: context.appLayoutTokens.dialogWidthMd,
-    desktopInsetPadding: EdgeInsets.symmetric(
-      horizontal: context.appLayoutTokens.dialogInsetPadding,
-      vertical: context.appLayoutTokens.dialogInsetPadding,
-    ),
+}) {
+  return showSettingsEditorModal<MediaLibraryDto>(
+    context,
+    mobile: mobile,
     mobileHeightFactor: 0.78,
-    dismissController: dismissController,
-    builder: (_) => _MediaLibraryEditor(
+    builder: (dismissController) => _MediaLibraryEditor(
       mobile: mobile,
       providers: providers,
       initialLibrary: initialLibrary,
@@ -106,7 +95,6 @@ class MediaProviderLoginCard extends StatelessWidget {
                           : manualMode
                           ? l10n.providerLoginManualActive
                           : l10n.providerLoginTitle(provider.displayName),
-                      key: const Key('media-library-provider-login-status'),
                       style: context.appText.bodyBold,
                     ),
                     SizedBox(height: spacing.xs),
@@ -128,7 +116,6 @@ class MediaProviderLoginCard extends StatelessWidget {
             children: [
               if (allowWebLogin && !manualMode)
                 AppButton(
-                  key: const Key('media-library-provider-login-button'),
                   label: session == null
                       ? l10n.providerLoginAction
                       : l10n.providerLoginAgain,
@@ -139,7 +126,6 @@ class MediaProviderLoginCard extends StatelessWidget {
                 ),
               if (allowWebLogin && !manualMode)
                 AppButton(
-                  key: const Key('media-library-provider-manual-toggle'),
                   label: l10n.providerLoginUseManual,
                   variant: AppButtonVariant.ghost,
                   size: AppButtonSize.small,
@@ -147,7 +133,6 @@ class MediaProviderLoginCard extends StatelessWidget {
                 )
               else if (allowWebLogin)
                 AppButton(
-                  key: const Key('media-library-provider-web-login-toggle'),
                   label: l10n.providerLoginUseWeb,
                   variant: AppButtonVariant.secondary,
                   size: AppButtonSize.small,
@@ -369,33 +354,19 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
 
   @override
   Widget build(BuildContext context) {
-    return widget.mobile ? _buildMobile(context) : _buildDesktop(context);
-  }
-
-  Widget _buildMobile(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final provider = _selectedProvider;
-    final unavailable = _isEditing && provider == null;
-    return AppBottomFormSheet(
+    final unavailable = _isEditing && _selectedProvider == null;
+    return SettingsEditorFormSheet(
+      mobile: widget.mobile,
       formKey: formKey,
       title: _isEditing ? l10n.mediaLibraryEditTitle : l10n.mediaLibraryAdd,
-      subtitle: unavailable ? l10n.mediaLibraryEditSubtitleUnavailable : null,
+      subtitle: widget.mobile && unavailable
+          ? l10n.mediaLibraryEditSubtitleUnavailable
+          : null,
       isSubmitting: isSubmitting,
       dismissController: widget.dismissController,
       onSubmit: _submit,
       body: _buildBody(context),
-    );
-  }
-
-  Widget _buildDesktop(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AppBottomFormSheet.desktop(
-      formKey: formKey,
-      title: _isEditing ? l10n.mediaLibraryEditTitle : l10n.mediaLibraryAdd,
-      body: _buildBody(context),
-      isSubmitting: isSubmitting,
-      dismissController: widget.dismissController,
-      onSubmit: _submit,
     );
   }
 

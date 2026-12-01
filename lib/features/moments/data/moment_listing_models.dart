@@ -1,9 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-/// 时刻列表的排序/内容类型枚举、筛选值对象与展示项模型（供时刻页与发现页复用）。
+/// 时刻列表的排序/内容类型枚举、筛选 Record 与展示项模型（供时刻页与发现页复用）。
 
 enum MomentSortOrder {
   latest(apiValue: 'created_at:desc'),
@@ -34,41 +33,17 @@ enum MomentKindFilter {
   };
 }
 
-/// 时刻列表筛选值对象：`==` 即「筛选未变」，驱动
+/// 时刻列表双维筛选 Record：结构值相等，驱动
 /// `FilterablePagedAsyncNotifierMixin.applyFilterState` 的短路语义。
-@immutable
-class MomentsFilter {
-  const MomentsFilter({
-    this.sortOrder = MomentSortOrder.latest,
-    this.kindFilter = MomentKindFilter.jav,
-  });
+typedef MomentsFilter = ({
+  MomentSortOrder sortOrder,
+  MomentKindFilter kindFilter,
+});
 
-  static const MomentsFilter initial = MomentsFilter();
-
-  final MomentSortOrder sortOrder;
-  final MomentKindFilter kindFilter;
-
-  MomentsFilter copyWith({
-    MomentSortOrder? sortOrder,
-    MomentKindFilter? kindFilter,
-  }) {
-    return MomentsFilter(
-      sortOrder: sortOrder ?? this.sortOrder,
-      kindFilter: kindFilter ?? this.kindFilter,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is MomentsFilter &&
-        other.sortOrder == sortOrder &&
-        other.kindFilter == kindFilter;
-  }
-
-  @override
-  int get hashCode => Object.hash(sortOrder, kindFilter);
-}
+const MomentsFilter initialMomentsFilter = (
+  sortOrder: MomentSortOrder.latest,
+  kindFilter: MomentKindFilter.jav,
+);
 
 class MomentListItem {
   const MomentListItem({

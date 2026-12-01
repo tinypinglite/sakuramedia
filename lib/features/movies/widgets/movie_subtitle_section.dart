@@ -61,12 +61,10 @@ class MovieSubtitleSection extends ConsumerWidget {
       );
     } else if (hasError) {
       content = AppErrorState(
-        key: const Key('movie-subtitles-error'),
         icon: Icons.subtitles_outlined,
         title: l10n.movieWidgetSubtitleListLoadFailed,
         message: l10n.errorRetryLater,
         onRetry: () => ref.invalidate(movieSubtitlesProvider(movieNumber)),
-        retryKey: const Key('movie-subtitles-retry'),
         variant: AppStatePanelVariant.section,
       );
     } else {
@@ -88,12 +86,10 @@ class MovieSubtitleSection extends ConsumerWidget {
   }) {
     final l10n = AppLocalizations.of(context);
     return MovieDetailPillWrap(
-      key: const Key('movie-subtitles-list'),
       emptyMessage: l10n.movieWidgetNoSubtitles,
       items: [
         for (final item in pills)
           MovieDetailPillItem(
-            key: Key('movie-subtitle-item-${item.subtitleId}'),
             label: item.displayName(l10n),
             onTap: interactive
                 ? () => showMovieSubtitleViewer(context, item: item)
@@ -110,7 +106,6 @@ Future<void> showMovieSubtitleViewer(
 }) async {
   await showAppAdaptiveModal<void>(
     context: context,
-    modalKey: const Key('movie-subtitle-viewer-dialog'),
     desktopWidth: context.appLayoutTokens.dialogWidthMd,
     desktopHeight: MediaQuery.sizeOf(context).height * 0.72,
     mobileHeightFactor: 0.9,
@@ -148,7 +143,6 @@ class _MovieSubtitleViewerContentState
       children: [
         Text(
           widget.item.displayName(AppLocalizations.of(context)),
-          key: const Key('movie-subtitle-viewer-title'),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: context.appText.subtitle,
@@ -167,14 +161,12 @@ class _MovieSubtitleViewerContentState
     final errorMessage = _errorMessage;
     if (errorMessage != null) {
       return AppErrorState(
-        key: const Key('movie-subtitle-viewer-error'),
         icon: Icons.error_outline_rounded,
         title: AppLocalizations.of(
           context,
         ).movieWidgetSubtitleContentLoadFailed,
         message: errorMessage,
         onRetry: _retry,
-        retryKey: const Key('movie-subtitle-viewer-retry'),
         variant: AppStatePanelVariant.section,
       );
     }
@@ -183,13 +175,11 @@ class _MovieSubtitleViewerContentState
     return AppSelectableTextScrollConfiguration(
       child: Scrollbar(
         child: SingleChildScrollView(
-          key: const Key('movie-subtitle-viewer-scroll'),
           padding: EdgeInsets.only(right: context.appSpacing.sm),
           child: SelectableText(
             text.isEmpty
                 ? AppLocalizations.of(context).movieWidgetSubtitleContentEmpty
                 : text,
-            key: const Key('movie-subtitle-viewer-text'),
             style: context.appText.caption.copyWith(
               color: context.appTextPalette.primary,
               fontFamilyFallback: kAppMonospaceFontFallback,

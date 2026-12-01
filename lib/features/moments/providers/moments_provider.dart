@@ -12,7 +12,7 @@ import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart'
 class MomentsState {
   const MomentsState({
     this.paged = const PagedListState<MomentListItem>(),
-    this.filter = MomentsFilter.initial,
+    this.filter = initialMomentsFilter,
   });
 
   final PagedListState<MomentListItem> paged;
@@ -29,7 +29,7 @@ class MomentsState {
   }
 }
 
-/// 时刻分页列表（排序 + 内容类型双维筛选，值对象 [MomentsFilter] 驱动）。
+/// 时刻分页列表（排序 + 内容类型双维筛选，[MomentsFilter] Record 驱动）。
 ///
 /// 切筛选先更新条件并保留旧列表，防抖请求成功后再替换结果；autoDispose 随页面释放。
 final momentsProvider =
@@ -58,7 +58,7 @@ class Moments extends AsyncNotifier<MomentsState>
       ref.read(appLocalizationsProvider).errorLoadMoreFailed;
 
   @override
-  MomentsFilter get initialFilter => MomentsFilter.initial;
+  MomentsFilter get initialFilter => initialMomentsFilter;
 
   @override
   PagedListState<MomentListItem> pagedOf(MomentsState s) => s.paged;

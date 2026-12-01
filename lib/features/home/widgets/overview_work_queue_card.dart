@@ -3,6 +3,7 @@ import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
@@ -42,7 +43,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
     final accent = Theme.of(context).colorScheme.primary;
 
     return OverviewSurface(
-      key: const Key('overview-workbench-card'),
       minHeight: minHeight,
       padding: EdgeInsets.all(spacing.lg),
       child: Column(
@@ -64,7 +64,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
                   ),
                   if (activeCount > 0) ...<Widget>[
                     Container(
-                      key: const Key('overview-workbench-active'),
                       height: context.appComponentTokens.buttonHeight2xs,
                       padding: EdgeInsets.symmetric(horizontal: spacing.sm),
                       decoration: BoxDecoration(
@@ -103,7 +102,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
                     SizedBox(width: spacing.md),
                   ],
                   AppInteractiveSurface(
-                    key: const Key('overview-workbench-all-tasks'),
                     onTap: onAllTasksTap,
                     semanticLabel: l10n.activityFilterAllTasks,
                     child: SizedBox(
@@ -129,14 +127,12 @@ class OverviewWorkQueueCard extends StatelessWidget {
               ),
               SizedBox(height: spacing.md),
               if (errorMessage != null)
-                OverviewCardErrorRow(
+                AppInlineErrorBanner(
                   message: errorMessage!,
-                  onRetry: onRetry,
-                  retryKey: const Key('overview-workbench-retry-button'),
+                  onRetry: onRetry == null ? null : () async => onRetry!(),
                 )
               else if (isEmpty && !isLoading)
                 ConstrainedBox(
-                  key: const Key('overview-workbench-empty'),
                   constraints: BoxConstraints(
                     minHeight: spacing.xxxl + spacing.xl,
                   ),
@@ -190,7 +186,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
     final metrics = <Widget>[
       _buildMetric(
         context,
-        key: const Key('overview-workbench-downloading'),
         icon: Icons.download_rounded,
         label: l10n.downloadStateDownloading,
         count: downloading,
@@ -198,7 +193,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
       ),
       _buildMetric(
         context,
-        key: const Key('overview-workbench-importing'),
         icon: Icons.inventory_2_outlined,
         label: l10n.downloadImportStatusRunning,
         count: importing,
@@ -206,7 +200,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
       ),
       _buildMetric(
         context,
-        key: const Key('overview-workbench-imported'),
         icon: Icons.task_alt_rounded,
         label: l10n.downloadImportStatusCompleted,
         count: imported,
@@ -214,7 +207,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
       ),
       _buildMetric(
         context,
-        key: const Key('overview-workbench-pending-index'),
         icon: Icons.image_search_rounded,
         label: l10n.overviewPendingIndex,
         count: pendingIndexCount,
@@ -269,7 +261,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
 
   Widget _buildMetric(
     BuildContext context, {
-    required Key key,
     required IconData icon,
     required String label,
     required int count,
@@ -277,7 +268,6 @@ class OverviewWorkQueueCard extends StatelessWidget {
   }) {
     final spacing = context.appSpacing;
     return Padding(
-      key: key,
       padding: EdgeInsets.all(spacing.xs),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

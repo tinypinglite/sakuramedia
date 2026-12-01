@@ -42,8 +42,6 @@ Future<void> showMoviePlotPreviewOverlay({
   return showAppAdaptiveModal<void>(
     context: context,
     variant: variant,
-    dialogKey: const Key('movie-plot-preview-dialog'),
-    drawerKey: const Key('movie-plot-preview-bottom-drawer'),
     desktopConstraints: BoxConstraints(
       maxWidth: math.min(
         screenSize.width - 64,
@@ -280,7 +278,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                 Expanded(
                   child: Text(
                     '${_currentIndex + 1} / ${widget.plotImages.length}',
-                    key: const Key('movie-plot-preview-counter'),
                     style: context.appText.caption,
                   ),
                 ),
@@ -289,7 +286,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
           ),
           Expanded(
             child: PageView.builder(
-              key: const Key('movie-plot-preview-page-view'),
               controller: _pageController,
               physics: _isFullscreenActive
                   ? const NeverScrollableScrollPhysics()
@@ -307,7 +303,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
               itemBuilder: (context, index) {
                 final image = widget.plotImages[index];
                 return _PreviewMainImageActionTarget(
-                  key: Key('movie-plot-preview-main-image-$index'),
                   imageUrl: image.origin,
                   fullscreenGalleryItems: fullscreenGalleryItems,
                   fullscreenGalleryIndex: index,
@@ -343,7 +338,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
               height:
                   tokens.movieDetailPlotPreviewThumbnailHeight + spacing.xs * 2,
               child: ListView.separated(
-                key: const Key('movie-plot-preview-thumbnail-list'),
                 controller: _thumbnailScrollController,
                 scrollDirection: Axis.horizontal,
                 itemCount: widget.plotImages.length,
@@ -381,13 +375,11 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                       ? AppClickable(
                           enabled: true,
                           child: GestureDetector(
-                            key: Key('movie-plot-preview-thumb-$index'),
                             onTap: () => _goToIndex(index),
                             child: animatedThumbnail,
                           ),
                         )
                       : AppImageActionTrigger(
-                          key: Key('movie-plot-preview-thumb-$index'),
                           onTap: () => _goToIndex(index),
                           onRequestMenu: (globalPosition) =>
                               widget.onRequestImageMenu!(
@@ -410,7 +402,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
 
 class _PreviewMainImageActionTarget extends StatefulWidget {
   const _PreviewMainImageActionTarget({
-    super.key,
     required this.imageUrl,
     required this.fullscreenGalleryItems,
     required this.fullscreenGalleryIndex,
@@ -601,7 +592,6 @@ class _PreviewMainImageActionTargetState
       imageAspectRatio: _imageAspectRatio,
       fallbackAspectRatio: widget.fallbackAspectRatio,
       fit: BoxFit.contain,
-      fullscreenImageKey: const Key('movie-plot-preview-fullscreen-image'),
       fullscreenGalleryItems: widget.fullscreenGalleryItems,
       fullscreenGalleryIndex: widget.fullscreenGalleryIndex,
       onFullscreenImageIndexChanged: widget.onFullscreenImageIndexChanged,

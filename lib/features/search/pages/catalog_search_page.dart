@@ -195,7 +195,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
         child: AppEmptyState(
           message: state.errorMessage!,
           onRetry: _submitSearch,
-          retryKey: const Key('catalog-search-retry'),
         ),
       );
     }
@@ -317,7 +316,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
           Expanded(child: tabs),
           SizedBox(width: spacing.xs),
           AppGlassFilterIconButton(
-            key: const Key('catalog-search-filter-trigger'),
             summary: _movieFilterSummary(l10n, state),
             isActive: state.hasActiveMovieFilters,
             onPressed: () => showMobileMovieFilterDrawer(
@@ -418,7 +416,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
           _submitSearch();
         },
         retryLabel: AppLocalizations.of(context).widgetSearchFetchExternal,
-        retryKey: const Key('catalog-search-online-fallback'),
       ),
     );
   }

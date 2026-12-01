@@ -75,7 +75,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
       children: <Widget>[
         Expanded(
           child: SingleChildScrollView(
-            key: const Key('tags-browse-scroll'),
             padding: EdgeInsets.only(
               top: widget.mobile ? spacing.lg : spacing.xxl,
               bottom: spacing.xxl,
@@ -147,7 +146,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
                     suffix: _query.isEmpty
                         ? null
                         : AppIconButton(
-                            key: const Key('tags-browse-search-clear'),
                             icon: Icon(
                               Icons.close_rounded,
                               size: context.appComponentTokens.iconSizeSm,
@@ -186,7 +184,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
           _buildSectionHeader(context, label: l10n.tagPopular),
           SizedBox(height: context.appSpacing.md),
           AppSkeletonizer(
-            key: const Key('tags-browse-skeleton'),
             enabled: true,
             child: _buildCloudWrap(
               context,
@@ -204,7 +201,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
         title: l10n.tagRefreshFailed,
         message: selection.errorMessage!,
         variant: AppStatePanelVariant.section,
-        retryKey: const Key('tags-browse-error-retry'),
         onRetry: notifier.retry,
       );
     }
@@ -294,7 +290,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
             children: <Widget>[
               for (final tag in results.take(_searchResultLimit))
                 AppTextButton(
-                  key: Key('tags-search-option-${tag.tagId}'),
                   label: '${tag.name} · ${formatAppCount(tag.movieCount)}',
                   size: AppTextButtonSize.xSmall,
                   isSelected: selection.isSelected(tag.tagId),
@@ -329,7 +324,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
         Text(l10n.tagSelected, style: context.appText.caption),
         for (final tag in selection.selectedTags)
           AppTextButton(
-            key: Key('tags-browse-selected-${tag.tagId}'),
             label: tag.name,
             size: AppTextButtonSize.xSmall,
             isSelected: true,
@@ -337,7 +331,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
             onPressed: () => notifier.remove(tag.tagId),
           ),
         AppIconButton(
-          key: const Key('tags-browse-clear'),
           tooltip: l10n.tagClear,
           semanticLabel: l10n.tagClear,
           size: AppIconButtonSize.compact,
@@ -425,7 +418,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
               for (var i = 0; i < TagMatchMode.values.length; i++) ...<Widget>[
                 if (i > 0) SizedBox(width: spacing.xs),
                 AppTextButton(
-                  key: Key('tags-browse-match-${TagMatchMode.values[i].name}'),
                   label: TagMatchMode.values[i].labelWith(l10n),
                   size: AppTextButtonSize.xSmall,
                   isSelected: selection.matchMode == TagMatchMode.values[i],
@@ -445,7 +437,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
           ? const SizedBox(width: double.infinity)
           : widget.mobile
           ? AppSurface(
-              key: const Key('tags-browse-action-bar'),
               borderRadius: context.appRadius.lgBorder,
               role: AppSurfaceRole.bar,
               padding: EdgeInsets.fromLTRB(
@@ -492,7 +483,6 @@ class _TagBrowseSurfaceState extends ConsumerState<TagBrowseSurface> {
               ),
             )
           : DecoratedBox(
-              key: const Key('tags-browse-action-bar'),
               decoration: BoxDecoration(
                 color: context.appColors.surfaceElevated,
                 border: Border(
@@ -638,7 +628,6 @@ class TagSelectionSummary extends ConsumerWidget {
       ),
     );
     final matchToggle = AppTextButton(
-      key: const Key('tags-summary-match'),
       label: l10n.tagSummaryMatchMode(selection.matchMode.labelWith(l10n)),
       size: AppTextButtonSize.xSmall,
       onPressed: () => notifier.setMatchMode(

@@ -68,10 +68,8 @@ class AppMobileShell extends StatelessWidget {
             drawerScrimColor: drawerScrimColor,
             drawerEdgeDragWidth: _resolveDrawerEdgeDragWidth(context),
             body: SafeArea(
-              key: const Key('mobile-shell-body-safe-area'),
               bottom: false,
               child: Padding(
-                key: const Key('mobile-shell-body-padding'),
                 padding: AppPageInsets.compactStandard,
                 child: child,
               ),
@@ -103,7 +101,6 @@ class AppMobileShell extends StatelessWidget {
       color: context.appTextPalette.secondary,
     );
     return SafeArea(
-      key: const Key('mobile-shell-bottom-safe-area'),
       top: false,
       minimum: EdgeInsets.only(
         left: context.appSpacing.md,
@@ -111,7 +108,6 @@ class AppMobileShell extends StatelessWidget {
         bottom: context.appSpacing.xs,
       ),
       child: AppGlassTabBar(
-        key: const Key('mobile-bottom-navigation'),
         tabs: navItems
             .map(
               (item) => AppGlassTabItem(
@@ -148,14 +144,12 @@ class AppMobileShell extends StatelessWidget {
     int currentIndex,
   ) {
     return SafeArea(
-      key: const Key('mobile-shell-bottom-safe-area'),
       top: false,
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: context.appColors.divider)),
         ),
         child: CupertinoTabBar(
-          key: const Key('mobile-bottom-navigation'),
           height: context.appComponentTokens.mobileBottomNavHeight,
           iconSize: context.appComponentTokens.iconSizeXl,
           backgroundColor: context.appColors.surfaceCard,

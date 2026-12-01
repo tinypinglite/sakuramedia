@@ -143,9 +143,7 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
               SizedBox(height: spacing.sm),
               if (_refreshFailed) ...<Widget>[
                 AppInlineErrorBanner(
-                  key: const Key('mobile-overview-refresh-error'),
                   message: l10n.overviewRefreshFailed,
-                  retryKey: const Key('mobile-overview-refresh-retry'),
                   onRetry: _handleRefresh,
                 ),
                 SizedBox(height: spacing.sm),
@@ -153,7 +151,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
               _buildMovieRailSection(
                 context,
                 title: l10n.overviewRecentlyAdded,
-                actionKey: const Key('mobile-overview-latest-more'),
                 onMore: () => context.push(AppPaths.latestMovies(mobile: true)),
                 async: latestAsync,
                 errorText: l10n.overviewLatestMoviesLoadFailed,
@@ -167,9 +164,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 _buildMovieRailSection(
                   context,
                   title: l10n.overviewContinueWatching,
-                  actionKey: const Key(
-                    'mobile-overview-continue-watching-more',
-                  ),
                   onMore: () => context.push(mobileRecentlyPlayedPath),
                   async: continueAsync,
                   errorText: continueScope.errorText(l10n),
@@ -180,9 +174,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
               _buildMovieRailSection(
                 context,
                 title: l10n.overviewRecentlySubscribed,
-                actionKey: const Key(
-                  'mobile-overview-recently-subscribed-more',
-                ),
                 onMore: () => context.push(
                   AppPaths.recentlySubscribedMovies(mobile: true),
                 ),
@@ -193,7 +184,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
               RecentViewsSection(
                 spacingBefore: spacing.sm,
                 actionSize: AppTextButtonSize.xSmall,
-                actionKey: const Key('mobile-overview-recent-views-more'),
                 onMoreTap: () =>
                     context.push(AppPaths.recentViews(mobile: true)),
                 onMovieTap: (movieNumber) => context.push(
@@ -211,7 +201,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
             title: l10n.overviewPlaylists,
             actionLabel: l10n.playlistCreateAction,
             actionSize: AppTextButtonSize.xSmall,
-            actionKey: const Key('mobile-overview-playlists-create'),
             onActionTap: _openCreatePlaylist,
           ),
         ),
@@ -224,7 +213,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
   Widget _buildMovieRailSection(
     BuildContext context, {
     required String title,
-    required Key actionKey,
     required VoidCallback onMore,
     required AsyncValue<MovieSummaryState> async,
     required String errorText,
@@ -241,7 +229,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
           title: title,
           actionLabel: l10n.overviewMore,
           actionSize: AppTextButtonSize.xSmall,
-          actionKey: actionKey,
           onActionTap: onMore,
         ),
         SizedBox(height: context.appSpacing.xs),
@@ -368,7 +355,6 @@ class MobileOverviewPlaylistsSliver extends ConsumerWidget {
       final l10n = AppLocalizations.of(context);
       return SliverToBoxAdapter(
         child: AppErrorState(
-          key: const Key('mobile-overview-playlists-error'),
           title: l10n.baseActionFailed,
           message: apiErrorMessage(
             error,
@@ -376,7 +362,6 @@ class MobileOverviewPlaylistsSliver extends ConsumerWidget {
             l10n: l10n,
           ),
           onRetry: () => ref.invalidate(playlistsOverviewProvider(scope)),
-          retryKey: const Key('mobile-overview-playlists-retry'),
         ),
       );
     }
@@ -390,7 +375,6 @@ class MobileOverviewPlaylistsSliver extends ConsumerWidget {
     }
 
     return SliverReorderableList(
-      key: const Key('mobile-overview-playlists-list'),
       itemCount: playlists.length,
       findChildIndexCallback: (key) {
         if (key is! ValueKey<int>) return null;
@@ -448,7 +432,6 @@ class _OverviewPlaylistBanner extends ConsumerWidget {
       ).select((async) => async.value?.coverUrlFor(playlist.id)),
     );
     return PlaylistBannerCard(
-      key: Key('mobile-overview-playlist-${playlist.id}'),
       title: playlist.name,
       coverImageUrl: coverImageUrl,
       badgeLabel: playlist.isSmart

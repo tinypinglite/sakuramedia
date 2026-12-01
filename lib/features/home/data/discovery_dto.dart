@@ -5,10 +5,7 @@ import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 
 class DailyRecommendationMovieDto {
-  const DailyRecommendationMovieDto({
-    required this.movie,
-    required this.rank,
-  });
+  const DailyRecommendationMovieDto({required this.movie, required this.rank});
 
   final MovieListItemDto movie;
   final int rank;

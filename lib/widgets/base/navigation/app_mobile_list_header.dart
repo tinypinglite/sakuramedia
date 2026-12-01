@@ -35,13 +35,11 @@ class AppMobileHeaderText extends StatelessWidget {
     this.title,
     this.countLabel,
     this.secondaryLabel,
-    this.secondaryKey,
   });
 
   final String? title;
   final String? countLabel;
   final String? secondaryLabel;
-  final Key? secondaryKey;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +89,6 @@ class AppMobileHeaderText extends StatelessWidget {
         primary,
         Text(
           secondaryLabel,
-          key: secondaryKey,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: metaStyle,

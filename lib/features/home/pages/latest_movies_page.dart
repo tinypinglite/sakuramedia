@@ -68,8 +68,14 @@ class _OverviewMovieListPage extends ConsumerWidget {
   final String emptyMessage;
   final String desktopFallbackPath;
 
-  Future<void> _refresh(BuildContext context, WidgetRef ref, String failedMsg) async {
-    final error = await ref.read(movieSummaryProvider(scope).notifier).refresh();
+  Future<void> _refresh(
+    BuildContext context,
+    WidgetRef ref,
+    String failedMsg,
+  ) async {
+    final error = await ref
+        .read(movieSummaryProvider(scope).notifier)
+        .refresh();
     if (error != null && context.mounted) {
       showToast(failedMsg, tone: AppToastTone.error);
     }

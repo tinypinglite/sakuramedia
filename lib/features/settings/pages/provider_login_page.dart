@@ -572,12 +572,10 @@ class _ProviderLoginPageState extends ConsumerState<ProviderLoginPage> {
 
 class _ProviderLoginOverlayCard extends StatelessWidget {
   const _ProviderLoginOverlayCard({
-    this.cardKey,
     this.absorbPointer = false,
     required this.child,
   });
 
-  final Key? cardKey;
   final bool absorbPointer;
   final Widget child;
 
@@ -593,7 +591,6 @@ class _ProviderLoginOverlayCard extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Material(
-              key: cardKey,
               color: colors.surfaceCard,
               shape: RoundedRectangleBorder(
                 borderRadius: context.appRadius.lgBorder,
@@ -643,7 +640,6 @@ class _ProviderLoginValidatingCardState
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     return _ProviderLoginOverlayCard(
-      cardKey: const Key('provider-login-validating-card'),
       absorbPointer: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -651,15 +647,11 @@ class _ProviderLoginValidatingCardState
           const SizedBox(
             width: 32,
             height: 32,
-            child: CircularProgressIndicator(
-              key: Key('provider-login-validating-indicator'),
-              strokeWidth: 3,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 3),
           ),
           SizedBox(height: spacing.md),
           Text(
             l10n.providerLoginValidatingTitle,
-            key: const Key('provider-login-validating-title'),
             textAlign: TextAlign.center,
             style: context.appText.subtitle,
           ),
@@ -668,7 +660,6 @@ class _ProviderLoginValidatingCardState
             _showSlowHint
                 ? l10n.providerLoginValidatingSlow(widget.providerName)
                 : l10n.providerLoginValidating(widget.providerName),
-            key: const Key('provider-login-validating-message'),
             textAlign: TextAlign.center,
             style: context.appText.bodySoft,
           ),

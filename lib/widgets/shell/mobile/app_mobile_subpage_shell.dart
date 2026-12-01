@@ -127,7 +127,6 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
           )
         : interceptedChild;
     final body = Padding(
-      key: const Key('mobile-subpage-body-padding'),
       padding: widget.bodyPadding,
       child: AppMobileSubpageTitle(notifier: _titleOverride, child: pageChild),
     );
@@ -167,7 +166,6 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
         );
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        key: const Key('mobile-subpage-system-overlay'),
         value: immersive
             ? const SystemUiOverlayStyle(
                 statusBarColor: Colors.transparent,
@@ -180,12 +178,10 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
                 context,
               ).copyWith(statusBarColor: Colors.transparent),
         child: ColoredBox(
-          key: const Key('mobile-subpage-root-surface'),
           color: immersive || useGlassChrome
               ? Colors.transparent
               : context.appColors.surfaceCard,
           child: SafeArea(
-            key: const Key('mobile-subpage-safe-area'),
             // 沉浸时顶边不留安全区：封面从状态栏下开始铺。
             top: !immersive,
             // 底边一律不留：内容铺到屏幕物理底边（沉浸页的封面背景因此盖住

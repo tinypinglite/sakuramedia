@@ -52,15 +52,8 @@ class _TabLoadMoreScope extends StatelessWidget {
 
 /// 「媒体管理」双端共享页：媒体列表、重复媒体、多版本影片和失效媒体四个标签页。
 class MediaManagementContent extends ConsumerStatefulWidget {
-  const MediaManagementContent({
-    super.key,
-    String? keyPrefix,
-    this.mobile = false,
-  }) : keyPrefix =
-           keyPrefix ??
-           (mobile ? 'mobile-media-management' : 'media-management');
+  const MediaManagementContent({super.key, this.mobile = false});
 
-  final String keyPrefix;
   final bool mobile;
 
   @override
@@ -75,9 +68,6 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
 
   late final TabController _tabController;
   MediaListItemKind _duplicateKind = MediaListItemKind.jav;
-  final ValueNotifier<bool> _includeVr = ValueNotifier<bool>(false);
-  final ValueNotifier<bool> _includeFc2 = ValueNotifier<bool>(false);
-  final ValueNotifier<bool> _includeProcessed = ValueNotifier<bool>(false);
   // 四个 tab 保活期间各自持独立 ScrollController，避免多视图共用同一控制器。
   final ScrollController _listScrollController = ScrollController();
   final ScrollController _duplicateScrollController = ScrollController();
@@ -85,28 +75,14 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
   final ScrollController _invalidScrollController = ScrollController();
   String? _refreshError;
 
-  MultiVersionMoviesQuery get _versionsQuery => (
-    includeVr: _includeVr.value,
-    includeFc2: _includeFc2.value,
-    includeProcessed: _includeProcessed.value,
-  );
-
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
-    _includeVr.addListener(_onVersionsFilterChanged);
-    _includeFc2.addListener(_onVersionsFilterChanged);
-    _includeProcessed.addListener(_onVersionsFilterChanged);
   }
 
   @override
   void dispose() {
-    for (final notifier in [_includeVr, _includeFc2, _includeProcessed]) {
-      notifier
-        ..removeListener(_onVersionsFilterChanged)
-        ..dispose();
-    }
     _tabController.dispose();
     _listScrollController.dispose();
     _duplicateScrollController.dispose();
@@ -114,8 +90,6 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
     _invalidScrollController.dispose();
     super.dispose();
   }
-
-  void _onVersionsFilterChanged() => setState(() {});
 
   void _openMovieDetail(BuildContext context, String movieNumber) {
     context.push(AppPaths.movieDetail(movieNumber, mobile: widget.mobile));
@@ -129,6 +103,7 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
 
   Future<void> _refreshAll() async {
     final currentTab = _tabController.index;
+    final versionsQuery = ref.read(multiVersionMoviesQueryProvider);
     final refreshes = <Future<String?>>[
       ref.read(mediaBrowseProvider.notifier).refresh(),
       ref.read(invalidMediaProvider.notifier).refresh(),
@@ -136,7 +111,7 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
       if (currentTab == _duplicateTabIndex)
         ref.read(duplicateMediaProvider(_duplicateKind).notifier).refresh()
       else if (currentTab == _versionsTabIndex)
-        ref.read(multiVersionMoviesProvider(_versionsQuery).notifier).refresh(),
+        ref.read(multiVersionMoviesProvider(versionsQuery).notifier).refresh(),
     ];
     final results = await Future.wait<String?>(refreshes);
     if (!mounted) return;
@@ -152,42 +127,28 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final mobile = widget.mobile;
-    final versionsProvider = multiVersionMoviesProvider(_versionsQuery);
+    final versionsProvider = multiVersionMoviesProvider(
+      ref.watch(multiVersionMoviesQueryProvider),
+    );
 
     return AppPageRefreshScope(
       onRefresh: _refreshAll,
       child: Column(
-        key: Key(
-          mobile
-              ? 'mobile-media-management-page'
-              : 'desktop-media-management-page',
-        ),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppTabBar(
             controller: _tabController,
             tabs: [
-              Tab(key: Key('$keyPrefix-tab-list'), text: l10n.mediaListTabList),
-              Tab(
-                key: Key('$keyPrefix-tab-duplicates'),
-                text: l10n.mediaListTabDuplicates,
-              ),
-              Tab(
-                key: Key('$keyPrefix-tab-versions'),
-                text: l10n.mediaListTabVersions,
-              ),
-              Tab(
-                key: Key('$keyPrefix-tab-maintenance'),
-                text: l10n.mediaListTabInvalid,
-              ),
+              Tab(text: l10n.mediaListTabList),
+              Tab(text: l10n.mediaListTabDuplicates),
+              Tab(text: l10n.mediaListTabVersions),
+              Tab(text: l10n.mediaListTabInvalid),
             ],
           ),
           SizedBox(height: context.appSpacing.lg),
           Expanded(
             child: TabBarView(
-              key: Key('$keyPrefix-tab-view'),
               controller: _tabController,
               children: [
                 _TabLoadMoreScope(
@@ -205,7 +166,6 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                   child: AppKeepAlive(
                     child: MediaListSection(
                       scrollController: _listScrollController,
-                      keyPrefix: keyPrefix,
                       mobile: mobile,
                       onRefresh: _refreshAll,
                       onOpenMovieDetail: _openMovieDetail,
@@ -226,7 +186,6 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                       .loadMore(),
                   child: AppKeepAlive(
                     child: DuplicateMediaSection(
-                      key: Key('$keyPrefix-duplicate-media-section'),
                       scrollController: _duplicateScrollController,
                       kind: _duplicateKind,
                       onKindChanged: (next) {
@@ -240,7 +199,6 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                           );
                         }
                       },
-                      keyPrefix: keyPrefix,
                       mobile: mobile,
                       onRefresh: _refreshAll,
                       refreshError: _refreshError,
@@ -259,11 +217,7 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                       ref.read(versionsProvider.notifier).loadMore(),
                   child: AppKeepAlive(
                     child: MultiVersionMoviesSection(
-                      includeVr: _includeVr,
-                      includeFc2: _includeFc2,
-                      includeProcessed: _includeProcessed,
                       scrollController: _versionsScrollController,
-                      keyPrefix: keyPrefix,
                       mobile: mobile,
                       onOpenMovieDetail: _openMovieDetail,
                       refreshError: _refreshError,
@@ -285,7 +239,6 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                       ref.read(invalidMediaProvider.notifier).loadMore(),
                   child: AppKeepAlive(
                     child: InvalidMediaSection(
-                      key: Key('$keyPrefix-invalid-media-section'),
                       scrollController: _invalidScrollController,
                       onOpenMovieDetail: _openMovieDetail,
                       mobile: mobile,

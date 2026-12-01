@@ -28,12 +28,10 @@ class AppFilterUpdateBar extends StatelessWidget {
 
     if (state.hasFailed && !hasPreviousItems) {
       return AppErrorState(
-        key: const Key('app-filter-update-empty-error'),
         icon: Icons.sync_problem_rounded,
         title: l10n.baseFilterUpdateFailedTitle,
         message: state.errorMessage ?? l10n.baseFilterUpdateFailedMessage,
         onRetry: onRetry,
-        retryKey: const Key('app-filter-update-empty-retry'),
         variant: AppStatePanelVariant.section,
       );
     }
@@ -41,7 +39,6 @@ class AppFilterUpdateBar extends StatelessWidget {
     final spacing = context.appSpacing;
     final detail = state.errorMessage?.trim();
     return Container(
-      key: const Key('app-filter-update-error'),
       margin: EdgeInsets.only(top: spacing.xs),
       padding: EdgeInsets.symmetric(
         horizontal: spacing.md,
@@ -73,7 +70,6 @@ class AppFilterUpdateBar extends StatelessWidget {
                   SizedBox(height: spacing.xs),
                   Text(
                     detail,
-                    key: const Key('app-filter-update-error-detail'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.appText.caption,
@@ -84,7 +80,6 @@ class AppFilterUpdateBar extends StatelessWidget {
           ),
           if (onRetry != null)
             AppTextButton(
-              key: const Key('app-filter-update-retry'),
               label: l10n.commonRetry,
               size: AppTextButtonSize.xSmall,
               onPressed: onRetry,

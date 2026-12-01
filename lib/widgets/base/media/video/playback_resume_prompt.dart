@@ -87,7 +87,6 @@ class _PlaybackResumePromptState extends State<PlaybackResumePrompt> {
           maxWidth: context.appLayoutTokens.dialogWidthSm,
         ),
         child: AppSurface(
-          key: const Key('playback-resume-prompt'),
           borderRadius: context.appRadius.lgBorder,
           role: AppSurfaceRole.overlay,
           padding: EdgeInsets.symmetric(

@@ -101,7 +101,6 @@ class _TagsPageState extends ConsumerState<TagsPage> {
     final selection = ref.watch(tagSelectionProvider(_selectionScope));
     if (_browseMode || !selection.hasSelection) {
       return TagBrowseSurface(
-        key: const Key('tags-page'),
         scope: _selectionScope,
         mobile: widget.mobile,
         onConfirm: _confirmBrowse,
@@ -110,7 +109,6 @@ class _TagsPageState extends ConsumerState<TagsPage> {
     }
 
     return MovieSummaryListContent(
-      key: const Key('tags-page'),
       scope: _movieScope,
       mobile: widget.mobile,
       scrollStorageKey: PageStorageKey<String>(
@@ -180,12 +178,10 @@ class _TagsPageState extends ConsumerState<TagsPage> {
     final l10n = AppLocalizations.of(context);
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
-        key: const Key('mobile-tags-page-total'),
         countLabel: l10n.tagMovieCountLabel(args.total),
       ),
       actions: <Widget>[
         AppGlassFilterIconButton(
-          key: const Key('mobile-tags-filter-button'),
           summary: args.filterState.triggerLabel(l10n),
           isActive: args.filterState.hasActiveFilters,
           onPressed: () => showMobileMovieFilterDrawer(

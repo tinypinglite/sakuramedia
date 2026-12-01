@@ -73,7 +73,6 @@ Future<MediaPreviewAction?> showMediaPreviewOverlay({
   return showAppAdaptiveModal<MediaPreviewAction>(
     context: context,
     variant: variant,
-    dialogKey: const Key('image-search-result-preview-dialog'),
     drawerKey: drawerKey,
     desktopWidth: context.appComponentTokens.movieDetailDialogWidth,
     desktopHeight: math.min(
@@ -297,13 +296,9 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
 
   Widget _buildImageStage(double height, {required bool isDrawer}) {
     return PreviewImageStage(
-      stageKey: const Key('image-search-result-preview-hero'),
       imageUrl: widget.item.imageUrl,
       height: height,
       enablePinchToFullscreen: isDrawer && isMobileAppPlatform(),
-      fullscreenImageKey: isDrawer
-          ? const Key('image-search-result-preview-fullscreen-image')
-          : null,
       overlayChild: _canPlay
           ? MediaCenterPlayButton(
               onTap: () => _popAction(MediaPreviewAction.play),
@@ -315,7 +310,6 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
   Widget _buildSummaryBar(BuildContext context, {required bool isDrawer}) {
     final spacing = context.appSpacing;
     return Container(
-      key: const Key('image-search-result-preview-summary'),
       width: double.infinity,
       padding: EdgeInsets.symmetric(
         horizontal: isDrawer ? 0 : spacing.lg,
@@ -335,7 +329,6 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
   Widget _buildActionsSection(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return MediaPreviewActionGrid(
-      key: const Key('image-search-result-preview-actions'),
       layout: MediaPreviewActionGridLayout.horizontalScroll,
       spacing: context.appSpacing.xs,
       tileWidth: 64,
@@ -435,22 +428,15 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
     final spacing = context.appSpacing;
     final dividerColor = context.appColors.borderSubtle.fadedBy(0.72);
     return Column(
-      key: const Key('image-search-result-preview-movie-info-section'),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Divider(
-          key: const Key('image-search-result-preview-movie-info-divider-top'),
-          height: 1,
-          thickness: 1,
-          color: dividerColor,
-        ),
+        Divider(height: 1, thickness: 1, color: dividerColor),
         Padding(
           padding: EdgeInsets.symmetric(vertical: spacing.md),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               AppInteractiveSurface(
-                key: const Key('image-search-result-preview-movie-cover'),
                 focusRingRadius: context.appRadius.mdBorder,
                 onTap: widget.useInlineNavigation && _canOpenMovieDetail
                     ? () => _popAction(MediaPreviewAction.openMovieDetail)
@@ -484,14 +470,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
             ],
           ),
         ),
-        Divider(
-          key: const Key(
-            'image-search-result-preview-movie-info-divider-bottom',
-          ),
-          height: 1,
-          thickness: 1,
-          color: dividerColor,
-        ),
+        Divider(height: 1, thickness: 1, color: dividerColor),
       ],
     );
   }
@@ -507,12 +486,10 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
     final onActorSelected = widget.onActorSelected;
 
     return SizedBox(
-      key: const Key('image-search-result-preview-actor-strip'),
       height: itemHeight,
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: ListView.separated(
-          key: const Key('image-search-result-preview-actor-list'),
           controller: _actorScrollController,
           scrollDirection: Axis.horizontal,
           primary: false,
@@ -524,9 +501,6 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
             return Tooltip(
               message: actor.displayName,
               child: AppInteractiveSurface(
-                key: actor.id > 0
-                    ? Key('image-search-result-preview-actor-${actor.id}')
-                    : Key('image-search-result-preview-actor-index-$index'),
                 enabled: canTap,
                 focusRingRadius: context.appRadius.smBorder,
                 semanticLabel: actor.displayName,

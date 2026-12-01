@@ -35,7 +35,6 @@ class PluginMarketContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final prefix = mobile ? 'mobile-plugin-market' : 'plugin-market';
     final asyncMarket = ref.watch(pluginMarketProvider);
     final installedById = _installedPluginsById(ref);
     final actions = PluginManagementActions(context: context, ref: ref);
@@ -53,7 +52,6 @@ class PluginMarketContent extends ConsumerWidget {
 
     if (!mobile && error != null) {
       return AppSectionError(
-        key: Key('$prefix-error'),
         title: l10n.pluginMarketLoadFailed,
         message: errorMessage!,
         onRetry: actions.refreshMarket,
@@ -63,7 +61,6 @@ class PluginMarketContent extends ConsumerWidget {
     final isLoading = marketState == null;
     final state = marketState ?? pluginMarketPlaceholderState();
     final notice = AppNoticeCard(
-      key: Key('$prefix-notice'),
       leadingIcon: Icons.storefront_outlined,
       title: mobile ? l10n.pluginMarketTitle : null,
       description: l10n.pluginMarketDescription,
@@ -87,19 +84,17 @@ class PluginMarketContent extends ConsumerWidget {
     Widget body;
     if (error != null) {
       body = AppMobileSectionError(
-        key: Key('$prefix-error-state'),
         title: l10n.pluginMarketLoadFailed,
         message: errorMessage!,
         onRetry: actions.refreshMarket,
-        retryButtonKey: Key('$prefix-retry-button'),
       );
     } else if (mobile) {
       body = AppSkeletonizer(
         enabled: isLoading,
-        child: _buildItems(context, l10n, prefix, state, installedById),
+        child: _buildItems(context, l10n, state, installedById),
       );
     } else {
-      body = _buildItems(context, l10n, prefix, state, installedById);
+      body = _buildItems(context, l10n, state, installedById);
     }
 
     final content = Column(
@@ -117,7 +112,6 @@ class PluginMarketContent extends ConsumerWidget {
               Expanded(child: search),
               SizedBox(width: spacing.sm),
               AppButton(
-                key: const Key('plugin-market-refresh-button'),
                 label: l10n.commonRefresh,
                 size: AppButtonSize.small,
                 icon: const Icon(Icons.refresh_rounded),
@@ -137,7 +131,6 @@ class PluginMarketContent extends ConsumerWidget {
       return AppSkeletonizer(enabled: isLoading, child: content);
     }
     return ColoredBox(
-      key: Key(prefix),
       color: context.appColors.surfaceCard,
       child: AppAdaptiveRefreshScrollView(
         onRefresh: actions.refreshMarket,
@@ -155,7 +148,6 @@ class PluginMarketContent extends ConsumerWidget {
   Widget _buildItems(
     BuildContext context,
     AppLocalizations l10n,
-    String prefix,
     PluginMarketState state,
     Map<String, PluginSummaryDto> installedById,
   ) {
@@ -164,7 +156,6 @@ class PluginMarketContent extends ConsumerWidget {
     if (visiblePlugins.isEmpty) {
       final noKeyword = state.keyword.trim().isEmpty;
       return AppEmptyState(
-        key: Key('$prefix-empty-state'),
         icon: Icons.storefront_outlined,
         title: noKeyword ? l10n.pluginMarketEmpty : l10n.pluginMarketNoMatch,
         message: noKeyword
@@ -200,7 +191,6 @@ class PluginMarketContent extends ConsumerWidget {
       return list;
     }
     return AppContentCard(
-      key: const Key('plugin-market-list-card'),
       title: l10n.pluginMarketInstallablePlugins,
       headerTrailing: AppBadge(
         label: l10n.pluginsCount(visiblePlugins.length),
@@ -271,8 +261,6 @@ class PluginMarketItemCard extends ConsumerWidget {
   final bool busy;
   final bool mobile;
 
-  String get _keyPrefix => mobile ? 'mobile-plugin-market' : 'plugin-market';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final spacing = context.appSpacing;
@@ -320,7 +308,6 @@ class PluginMarketItemCard extends ConsumerWidget {
       children: [
         if (plugin.homepageUrl != null) ...[
           AppIconButton(
-            key: Key('$_keyPrefix-copy-homepage-button-${plugin.pluginId}'),
             tooltip: l10n.pluginMarketCopyHomepage,
             semanticLabel: l10n.pluginMarketCopyHomepageSemantic(displayName),
             icon: const Icon(Icons.content_copy_rounded),
@@ -337,7 +324,6 @@ class PluginMarketItemCard extends ConsumerWidget {
 
     if (!mobile) {
       return Padding(
-        key: Key('plugin-market-row-${plugin.pluginId}'),
         padding: EdgeInsets.symmetric(vertical: spacing.md),
         child: Row(
           children: [
@@ -363,7 +349,6 @@ class PluginMarketItemCard extends ConsumerWidget {
     }
 
     return AppContentCard(
-      key: Key('mobile-plugin-market-card-${plugin.pluginId}'),
       padding: EdgeInsets.all(spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -438,7 +423,6 @@ class PluginMarketItemCard extends ConsumerWidget {
     final release = plugin.latest;
     return switch (status) {
       PluginMarketStatus.notInstalled => AppButton(
-        key: Key('$_keyPrefix-install-button-${plugin.pluginId}'),
         label: l10n.pluginInstallConfirm,
         variant: AppButtonVariant.primary,
         size: AppButtonSize.xSmall,
@@ -447,7 +431,6 @@ class PluginMarketItemCard extends ConsumerWidget {
             : () => actions.installFromMarket(plugin),
       ),
       PluginMarketStatus.updateAvailable => AppButton(
-        key: Key('$_keyPrefix-upgrade-button-${plugin.pluginId}'),
         label: l10n.pluginUpgradeConfirm,
         variant: AppButtonVariant.primary,
         size: AppButtonSize.xSmall,

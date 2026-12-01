@@ -106,17 +106,13 @@ void main() {
     await tester.tap(find.byKey(const Key('menu-trigger')));
     await tester.pumpAndSettle();
 
-    final scrollable = tester.state<ScrollableState>(
-      find.descendant(
-        of: find.byKey(const Key('menu-panel')),
-        matching: find.byType(Scrollable),
-      ),
+    final scrollableFinder = find.descendant(
+      of: find.byKey(const Key('menu-panel')),
+      matching: find.byType(Scrollable),
     );
+    final scrollable = tester.state<ScrollableState>(scrollableFinder);
     expect(scrollable.position.maxScrollExtent, greaterThan(0));
-    await tester.drag(
-      find.byKey(const Key('menu-scroll')),
-      const Offset(0, -120),
-    );
+    await tester.drag(scrollableFinder, const Offset(0, -120));
     await tester.pumpAndSettle();
     expect(scrollable.position.pixels, greaterThan(0));
   });
@@ -206,45 +202,44 @@ void main() {
     },
   );
 
-  testWidgets('popover escape still dismisses after inner AppTextField unfocuses', (
-    tester,
-  ) async {
-    await _pumpPopover(
-      tester,
-      panelKey: const Key('popover-escape-panel'),
-      triggerKey: const Key('popover-escape-trigger'),
-      contentBuilder: (context, close) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: const <Widget>[
-          AppTextField(hintText: '搜索标签'),
-          SizedBox(height: 12),
-          Text('非焦点区域', key: Key('popover-non-focusable')),
-        ],
-      ),
-    );
+  testWidgets(
+    'popover escape still dismisses after inner AppTextField unfocuses',
+    (tester) async {
+      await _pumpPopover(
+        tester,
+        triggerKey: const Key('popover-escape-trigger'),
+        contentBuilder: (context, close) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const <Widget>[
+            AppTextField(hintText: '搜索标签'),
+            SizedBox(height: 12),
+            Text('非焦点区域', key: Key('popover-non-focusable')),
+          ],
+        ),
+      );
 
-    await tester.tap(find.byKey(const Key('popover-escape-trigger')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('popover-escape-panel')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('popover-escape-trigger')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('popover-non-focusable')), findsOneWidget);
 
-    await tester.tap(find.byType(AppTextField));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byType(AppTextField));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('popover-non-focusable')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('popover-non-focusable')));
+      await tester.pumpAndSettle();
 
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('popover-escape-panel')), findsNothing);
-  });
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('popover-non-focusable')), findsNothing);
+    },
+  );
 
   testWidgets(
     'dialog pushed from popover handles first escape and popover handles second',
     (tester) async {
       await _pumpPopover(
         tester,
-        panelKey: const Key('popover-dialog-panel'),
         triggerKey: const Key('popover-dialog-trigger'),
         contentBuilder: (context, close) => TextButton(
           key: const Key('popover-open-dialog'),
@@ -261,7 +256,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('popover-dialog-trigger')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('popover-dialog-panel')), findsOneWidget);
+      expect(find.byKey(const Key('popover-open-dialog')), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('popover-open-dialog')));
       await tester.pumpAndSettle();
@@ -270,11 +265,11 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
       expect(find.byType(AppDesktopDialog), findsNothing);
-      expect(find.byKey(const Key('popover-dialog-panel')), findsOneWidget);
+      expect(find.byKey(const Key('popover-open-dialog')), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('popover-dialog-panel')), findsNothing);
+      expect(find.byKey(const Key('popover-open-dialog')), findsNothing);
     },
   );
 
@@ -286,26 +281,22 @@ void main() {
         size: const Size(800, 260),
         alignment: Alignment.topLeft,
         scrollable: false,
-        panelKey: const Key('short-viewport-panel'),
         triggerKey: const Key('short-viewport-trigger'),
         contentBuilder: (context, close) => const SizedBox(
           key: Key('short-viewport-tall-body'),
           height: 300,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Text('底部内容'),
-          ),
+          child: Align(alignment: Alignment.bottomCenter, child: Text('底部内容')),
         ),
       );
 
       await tester.tap(find.byKey(const Key('short-viewport-trigger')));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('short-viewport-panel')), findsOneWidget);
+      expect(find.byKey(const Key('short-viewport-tall-body')), findsOneWidget);
       expect(tester.takeException(), isNull);
       final scrollable = tester.state<ScrollableState>(
-        find.descendant(
-          of: find.byKey(const Key('short-viewport-panel')),
+        find.ancestor(
+          of: find.byKey(const Key('short-viewport-tall-body')),
           matching: find.byType(Scrollable),
         ),
       );
@@ -351,7 +342,6 @@ void main() {
 
 Future<void> _pumpPopover(
   WidgetTester tester, {
-  required Key panelKey,
   required Key triggerKey,
   required Widget Function(BuildContext context, VoidCallback close)
   contentBuilder,
@@ -369,7 +359,6 @@ Future<void> _pumpPopover(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: AppGlassPopover(
-            panelKey: panelKey,
             scrollable: scrollable,
             triggerBuilder: (context, toggle) => TextButton(
               key: triggerKey,
@@ -411,7 +400,6 @@ Future<void> _pumpMenu(
             estimatedHeight: 240,
             maxHeight: maxHeight,
             panelKey: const Key('menu-panel'),
-            scrollViewKey: const Key('menu-scroll'),
             triggerBuilder: (context, isOpen, toggle) => AppInteractiveSurface(
               key: const Key('menu-trigger'),
               onTap: toggle,

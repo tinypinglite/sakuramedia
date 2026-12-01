@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/validation/url_validators.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -55,28 +55,13 @@ class _DesktopAdvancedSettingsSectionState
   final _dirtyCards = <_AdvancedCardKind>{};
   final _savingCards = <_AdvancedCardKind>{};
 
+  bool _activated = false;
+  bool _hasHydrated = false;
   bool _hasOptionalServices = false;
   bool _qdrantEnabled = false;
   bool _imageSearchEnabled = false;
-  bool _initialized = false;
-  bool _isLoading = false;
-  String? _errorMessage;
   String _loggingLevel = _defaultLoggingLevel;
   String _savedLoggingLevel = _defaultLoggingLevel;
-
-  ConfigApi get _api => ref.read(configApiProvider);
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant DesktopAdvancedSettingsSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.active && !_initialized && !_isLoading) _load();
-  }
 
   @override
   void dispose() {
@@ -92,34 +77,72 @@ class _DesktopAdvancedSettingsSectionState
     super.dispose();
   }
 
+  void _invalidateCapabilities() {
+    // 打开/刷新高级设置时顺带重探服务器能力；延后到帧结束避免 build 阶段同步 invalidate。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.invalidate(serverCapabilitiesProvider);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!_initialized && !widget.active) return const SizedBox.shrink();
-    final content = _buildContent(context);
+    if (widget.active && !_activated) {
+      _activated = true;
+      _invalidateCapabilities();
+    }
+    if (!_activated) return const SizedBox.shrink();
+
+    ref.listen<AsyncValue<ConfigResourceDto>>(advancedConfigProvider, (
+      prev,
+      next,
+    ) {
+      if (!(prev?.hasValue ?? false) && next is AsyncData<ConfigResourceDto>) {
+        setState(() {
+          _hydrate(next.value);
+          _dirtyCards.clear();
+        });
+        widget.onDirtyChanged?.call(false);
+      }
+    });
+
+    final asyncConfig = ref.watch(advancedConfigProvider);
+    if (!_hasHydrated && asyncConfig is AsyncData<ConfigResourceDto>) {
+      _hydrate(asyncConfig.value);
+    }
+
+    final content = _buildContent(context, asyncConfig);
     return widget.active
         ? AppPageRefreshScope(onRefresh: _refresh, child: content)
         : content;
   }
 
-  Widget _buildContent(BuildContext context) {
+  Widget _buildContent(
+    BuildContext context,
+    AsyncValue<ConfigResourceDto> asyncConfig,
+  ) {
     final l10n = AppLocalizations.of(context);
-    if (!_isLoading && _errorMessage != null) {
+    if (asyncConfig.hasError && !asyncConfig.hasValue) {
       return AppSectionError(
         title: l10n.errorAdvancedSettingsLoadFailed,
-        message: _errorMessage!,
-        onRetry: _load,
+        message: apiErrorMessage(
+          asyncConfig.error!,
+          fallback: l10n.errorAdvancedSettingsLoadFailed,
+          l10n: l10n,
+        ),
+        onRetry: _reload,
       );
     }
 
+    final isLoading = asyncConfig.isLoading && !asyncConfig.hasValue;
     final spacing = context.appSpacing;
     return AppSkeletonizer(
-      enabled: _isLoading && !_initialized,
+      enabled: isLoading,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildMediaCard(context),
           SizedBox(height: spacing.xl),
-          if (_hasOptionalServices || _isLoading) ...[
+          if (_hasOptionalServices || isLoading) ...[
             _buildOptionalServicesCard(context),
             SizedBox(height: spacing.xl),
           ],
@@ -134,8 +157,6 @@ class _DesktopAdvancedSettingsSectionState
   Widget _buildCard(
     BuildContext context, {
     required _AdvancedCardKind kind,
-    required Key cardKey,
-    required Key saveButtonKey,
     required String title,
     required IconData tipIcon,
     required String tipMessage,
@@ -146,7 +167,6 @@ class _DesktopAdvancedSettingsSectionState
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return AppContentCard(
-      key: cardKey,
       title: title,
       padding: EdgeInsets.all(spacing.lg),
       headerBottomSpacing: spacing.md,
@@ -202,7 +222,6 @@ class _DesktopAdvancedSettingsSectionState
               child: SizedBox(
                 width: context.appLayoutTokens.filterFieldWidthMd,
                 child: AppButton(
-                  key: saveButtonKey,
                   label: l10n.commonSave,
                   variant: AppButtonVariant.primary,
                   isLoading: _savingCards.contains(kind),
@@ -223,8 +242,6 @@ class _DesktopAdvancedSettingsSectionState
     return _buildCard(
       context,
       kind: _AdvancedCardKind.optionalServices,
-      cardKey: const Key('configuration-optional-services-card'),
-      saveButtonKey: const Key('configuration-optional-services-save'),
       title: l10n.configOptionalServicesTitle,
       tipIcon: Icons.info_outline_rounded,
       tipMessage: l10n.configOptionalServicesTip,
@@ -232,7 +249,6 @@ class _DesktopAdvancedSettingsSectionState
       onSave: _saveOptionalServices,
       children: [
         ..._buildOptionalServiceFields(
-          switchKey: const Key('configuration-qdrant-enabled'),
           title: l10n.configQdrantEnabledTitle,
           subtitle: l10n.configQdrantEnabledSubtitle,
           enabled: _qdrantEnabled,
@@ -245,7 +261,6 @@ class _DesktopAdvancedSettingsSectionState
         ),
         SizedBox(height: spacing.md),
         ..._buildOptionalServiceFields(
-          switchKey: const Key('configuration-image-search-enabled'),
           title: l10n.configImageSearchEnabledTitle,
           subtitle: _qdrantEnabled
               ? l10n.configImageSearchEnabledSubtitle
@@ -268,7 +283,6 @@ class _DesktopAdvancedSettingsSectionState
   }
 
   List<Widget> _buildOptionalServiceFields({
-    required Key switchKey,
     required String title,
     required String subtitle,
     required bool enabled,
@@ -287,11 +301,7 @@ class _DesktopAdvancedSettingsSectionState
         title: title,
         subtitle: subtitle,
         onTap: onToggle == null ? null : () => onToggle(!enabled),
-        trailing: AppSwitch(
-          key: switchKey,
-          value: enabled,
-          onChanged: onToggle,
-        ),
+        trailing: AppSwitch(value: enabled, onChanged: onToggle),
       ),
       if (enabled)
         _buildFieldGrid(
@@ -342,8 +352,6 @@ class _DesktopAdvancedSettingsSectionState
     return _buildCard(
       context,
       kind: _AdvancedCardKind.media,
-      cardKey: const Key('configuration-advanced-media-card'),
-      saveButtonKey: const Key('configuration-advanced-media-save-button'),
       title: l10n.configMediaImportTitle,
       tipIcon: Icons.info_outline_rounded,
       tipMessage: l10n.configMediaImportTip,
@@ -393,8 +401,6 @@ class _DesktopAdvancedSettingsSectionState
     return _buildCard(
       context,
       kind: _AdvancedCardKind.scheduler,
-      cardKey: const Key('configuration-advanced-scheduler-card'),
-      saveButtonKey: const Key('configuration-advanced-scheduler-save-button'),
       title: l10n.configSchedulerTitle,
       tipIcon: Icons.schedule_outlined,
       tipMessage: l10n.configSchedulerTip,
@@ -469,8 +475,6 @@ class _DesktopAdvancedSettingsSectionState
     return _buildCard(
       context,
       kind: _AdvancedCardKind.other,
-      cardKey: const Key('configuration-advanced-other-card'),
-      saveButtonKey: const Key('configuration-advanced-other-save-button'),
       title: l10n.configLoggingTitle,
       tipIcon: Icons.tune_outlined,
       tipMessage: l10n.configLoggingTip,
@@ -480,7 +484,6 @@ class _DesktopAdvancedSettingsSectionState
           context,
           children: [
             AppSelectField<String>(
-              key: const Key('configuration-advanced-logging-level-field'),
               label: l10n.configLoggingLevelLabel,
               value: _loggingLevel,
               items: [
@@ -537,47 +540,15 @@ class _DesktopAdvancedSettingsSectionState
     );
   }
 
-  Future<void> _load() async {
-    if (_isLoading) return;
-    // 打开/刷新高级设置时顺带重探服务器能力；延后到帧结束避免 build 阶段同步 invalidate。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.invalidate(serverCapabilitiesProvider);
-    });
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final resource = await _api.get();
-      if (!mounted) return;
-      setState(() {
-        _applyOptionalServices(resource.optionalServices);
-        _applyMedia(resource.media);
-        _applyScheduler(resource.scheduler);
-        _applyLogging(resource.logging);
-        _dirtyCards.clear();
-        _initialized = true;
-        _isLoading = false;
-      });
-      widget.onDirtyChanged?.call(false);
-    } catch (error) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context);
-      setState(() {
-        _initialized = true;
-        _isLoading = false;
-        _errorMessage = apiErrorMessage(
-          error,
-          fallback: l10n.errorAdvancedSettingsLoadFailed,
-          l10n: l10n,
-        );
-      });
-    }
+  Future<void> _reload() {
+    _invalidateCapabilities();
+    return ref.read(advancedConfigProvider.notifier).reload();
   }
 
   Future<void> _refresh() async {
-    if (_isLoading || _savingCards.isNotEmpty) return;
+    if (ref.read(advancedConfigProvider).isLoading || _savingCards.isNotEmpty) {
+      return;
+    }
     if (_dirtyCards.isNotEmpty) {
       final l10n = AppLocalizations.of(context);
       final confirmed = await showAppConfirmDialog(
@@ -585,11 +556,10 @@ class _DesktopAdvancedSettingsSectionState
         title: l10n.configUnsavedChangesTitle,
         message: l10n.configUnsavedChangesMessage,
         confirmLabel: l10n.commonRefresh,
-        dialogKey: const Key('configuration-advanced-refresh-confirm-dialog'),
       );
       if (!confirmed || !mounted) return;
     }
-    await _load();
+    await _reload();
   }
 
   Future<void> _saveOptionalServices() {
@@ -619,7 +589,6 @@ class _DesktopAdvancedSettingsSectionState
         title: l10n.configLoggingConfirmTitle,
         message: l10n.configLoggingConfirmMessage,
         confirmLabel: l10n.configContinueSave,
-        dialogKey: const Key('configuration-advanced-logging-confirm-dialog'),
       );
       if (!confirmed || !mounted) return;
     }
@@ -642,7 +611,9 @@ class _DesktopAdvancedSettingsSectionState
     setState(() => _savingCards.add(card));
 
     try {
-      final result = await _api.patch(buildPayload());
+      final result = await ref
+          .read(advancedConfigProvider.notifier)
+          .patch(buildPayload());
       if (!mounted) return;
       setState(() {
         applyValues(result.values);
@@ -670,6 +641,14 @@ class _DesktopAdvancedSettingsSectionState
         tone: AppToastTone.error,
       );
     }
+  }
+
+  void _hydrate(ConfigResourceDto resource) {
+    _hasHydrated = true;
+    _applyOptionalServices(resource.optionalServices);
+    _applyMedia(resource.media);
+    _applyScheduler(resource.scheduler);
+    _applyLogging(resource.logging);
   }
 
   void _applyOptionalServices(OptionalServicesConfigDto? config) {

@@ -23,7 +23,6 @@ Future<ActorMergeResult?> showActorMergeDialog(
 }) {
   return showAppAdaptiveModal<ActorMergeResult>(
     context: context,
-    modalKey: const Key('actor-merge-dialog'),
     desktopWidth: context.appLayoutTokens.dialogWidthMd,
     builder: (_) => ActorMergeDialog(actor: actor, api: api),
   );
@@ -103,7 +102,6 @@ class _ActorMergeDialogState extends State<ActorMergeDialog> {
       builder: (context, _) {
         final selectedCount = _search.selectedCount;
         return AppBottomFormSheet(
-          key: const Key('actor-merge-form'),
           formKey: _formKey,
           title: l10n.actorMergeTitle,
           subtitle: l10n.actorMergeSubtitle,
@@ -119,11 +117,7 @@ class _ActorMergeDialogState extends State<ActorMergeDialog> {
               ActorPickerResults.actorMerge(controller: _search),
               if (_submitErrorMessage != null) ...[
                 SizedBox(height: context.appSpacing.sm),
-                Text(
-                  _submitErrorMessage!,
-                  key: const Key('actor-merge-error'),
-                  style: context.appText.captionError,
-                ),
+                Text(_submitErrorMessage!, style: context.appText.captionError),
               ],
             ],
           ),

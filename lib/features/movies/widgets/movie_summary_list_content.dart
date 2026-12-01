@@ -10,7 +10,6 @@ import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_act
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -229,10 +228,9 @@ class _MovieSummaryListContentState
     );
     final updating = ref.watch(
       movieSummaryProvider(widget.scope).select(
-        (asyncState) => StableSetSelection<String>(
-          asyncState.value?.subscriptionUpdatingMovieNumbers ??
-              const <String>{},
-        ),
+        (asyncState) =>
+            asyncState.value?.subscriptionUpdatingMovieNumbers ??
+            const <String>{},
       ),
     );
     final items = paged.items;

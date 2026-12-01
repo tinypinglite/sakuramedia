@@ -8,6 +8,7 @@ import 'package:sakuramedia/features/media/providers/duplicate_media_provider.da
 import 'package:sakuramedia/features/media/widgets/duplicate_media_section.dart';
 import 'package:sakuramedia/features/media/widgets/multi_version_movies_section.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,7 +70,6 @@ void main() {
         scrollController: ScrollController(),
         kind: MediaListItemKind.jav,
         onKindChanged: (_) {},
-        keyPrefix: 'media-test',
         mobile: false,
         onRefresh: () async {},
         onOpenVideoCollectionDetail: (_, _) {},
@@ -82,7 +82,7 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    await tester.tap(find.byKey(const Key('media-test-duplicates-select')));
+    await tester.tap(find.text('选择'));
     await _pumpFrames(tester);
     final media101Row = find.ancestor(
       of: find.text('media-101.mp4'),
@@ -94,10 +94,7 @@ void main() {
     expect(
       tester
           .widget<Checkbox>(
-            find.descendant(
-              of: media101Row,
-              matching: find.byType(Checkbox),
-            ),
+            find.descendant(of: media101Row, matching: find.byType(Checkbox)),
           )
           .value,
       isTrue,
@@ -105,15 +102,9 @@ void main() {
     expect(find.text('已选 1 个'), findsOneWidget);
     await tester.tap(find.text('删除已选'));
     await _pumpFrames(tester);
-    expect(
-      find.byKey(const Key('media-test-duplicates-batch-confirm-dialog')),
-      findsOneWidget,
-    );
+    expect(find.byType(Dialog), findsOneWidget);
     await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('media-test-duplicates-batch-confirm-dialog')),
-        matching: find.text('删除'),
-      ),
+      find.descendant(of: find.byType(Dialog), matching: find.text('删除')),
     );
     await _pumpFrames(tester);
 
@@ -142,7 +133,6 @@ void main() {
         scrollController: ScrollController(),
         kind: MediaListItemKind.jav,
         onKindChanged: (_) {},
-        keyPrefix: 'media-test',
         mobile: false,
         onRefresh: () async {},
         onOpenVideoCollectionDetail: (_, _) {},
@@ -155,7 +145,7 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    await tester.tap(find.byKey(const Key('media-test-duplicates-select')));
+    await tester.tap(find.text('选择'));
     await _pumpFrames(tester);
     await tester.tap(
       find.ancestor(
@@ -181,10 +171,7 @@ void main() {
     await _pumpFrames(tester);
 
     await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('media-test-duplicates-batch-confirm-dialog')),
-        matching: find.text('删除'),
-      ),
+      find.descendant(of: find.byType(Dialog), matching: find.text('删除')),
     );
     await _pumpFrames(tester);
 
@@ -209,12 +196,8 @@ void main() {
       tester,
       home: MultiVersionMoviesSection(
         scrollController: ScrollController(),
-        keyPrefix: 'media-test',
         mobile: true,
         onOpenMovieDetail: (_, _) {},
-        includeVr: ValueNotifier<bool>(false),
-        includeFc2: ValueNotifier<bool>(false),
-        includeProcessed: ValueNotifier<bool>(false),
       ),
       size: const Size(390, 844),
       theme: buildSakuraMobileThemeData(),
@@ -225,7 +208,7 @@ void main() {
     );
     await _pumpFrames(tester);
 
-    await tester.tap(find.byKey(const Key('media-test-versions-select')));
+    await tester.tap(find.byTooltip('选择'));
     await _pumpFrames(tester);
     await tester.tap(
       find.ancestor(
@@ -238,12 +221,7 @@ void main() {
     expect(find.text('删除已选'), findsOneWidget);
     await tester.tap(find.text('删除已选'));
     await _pumpFrames(tester);
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('media-test-versions-batch-confirm-dialog')),
-        matching: find.text('删除'),
-      ),
-    );
+    await tester.tap(find.widgetWithText(AppButton, '删除'));
     await _pumpFrames(tester);
 
     final request = bundle.adapter.requests.lastWhere(

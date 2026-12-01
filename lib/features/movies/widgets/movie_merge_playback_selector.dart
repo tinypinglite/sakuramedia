@@ -31,8 +31,6 @@ Future<MovieMergePlaybackSubmission?> showMovieMergePlaybackSelector({
     variant: mobile
         ? AppAdaptiveModalVariant.drawer
         : AppAdaptiveModalVariant.dialog,
-    dialogKey: const Key('movie-merge-playback-dialog'),
-    drawerKey: const Key('movie-merge-playback-drawer'),
     desktopConstraints: BoxConstraints(
       maxWidth: context.appLayoutTokens.dialogWidthMd,
       maxHeight: MediaQuery.sizeOf(context).height * 0.78,
@@ -102,7 +100,6 @@ class _MovieMergePlaybackSelectorState
             enabled:
                 AppAdaptiveModalShellScope.maybeOf(context)?.isDrawer != false,
             builder: (context, controller) => ListView.separated(
-              key: const Key('movie-merge-playback-list'),
               controller: controller,
               padding: EdgeInsets.zero,
               itemCount: groups.length,
@@ -350,7 +347,6 @@ class _LibraryGroupCard extends StatelessWidget {
     return Opacity(
       opacity: disabled ? 0.55 : 1,
       child: AppContentCard(
-        key: Key('movie-merge-playback-group-${group.libraryId}'),
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -464,7 +460,6 @@ class _MediaSelectionRow extends StatelessWidget {
           children: [
             IgnorePointer(
               child: Checkbox(
-                key: Key('movie-merge-playback-checkbox-${media.mediaId}'),
                 value: selected,
                 onChanged: canToggle ? (_) {} : null,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

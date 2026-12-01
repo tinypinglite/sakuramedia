@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_bindings_section.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_restart_notice_dialog.dart';
@@ -35,94 +35,53 @@ class MetadataSourcesPage extends ConsumerStatefulWidget {
 }
 
 class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
-  bool _initialized = false;
-  bool _loading = false;
+  List<MetadataSourceDto>? _draftSources;
   bool _saving = false;
-  bool _orderDirty = false;
   bool _bindingsDirty = false;
-  String? _errorMessage;
-  List<MetadataSourceDto> _sources = const <MetadataSourceDto>[];
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
+  bool get _orderDirty => _draftSources != null;
   bool get _dirty => _orderDirty || _bindingsDirty;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active || widget.mobile) _load();
-  }
 
   @override
   void didUpdateWidget(covariant MetadataSourcesPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active && !widget.active && !widget.mobile && _dirty) {
-      _initialized = false;
-      _orderDirty = false;
+      _draftSources = null;
       _bindingsDirty = false;
-      _sources = const <MetadataSourceDto>[];
-    }
-    if (widget.active && !_initialized && !_loading) _load();
-  }
-
-  Future<void> _load() async {
-    if (_loading) return;
-    setState(() {
-      _loading = true;
-      _errorMessage = null;
-    });
-    try {
-      final sources = await ref.read(metadataSourcesApiProvider).list();
-      if (!mounted) return;
-      setState(() {
-        _initialized = true;
-        _loading = false;
-        _sources = sources;
-        _orderDirty = false;
-      });
-      widget.onDirtyChanged?.call(_dirty);
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _initialized = true;
-        _loading = false;
-        _errorMessage = apiErrorMessage(
-          error,
-          fallback: _l10n.metadataSourcesLoadFailed,
-          l10n: _l10n,
-        );
-      });
     }
   }
 
   Future<void> _refresh() async {
-    if (_saving || _loading) return;
-    await _load();
+    if (_saving || ref.read(metadataSourcesProvider).isLoading) return;
+    await ref.read(metadataSourcesProvider.notifier).reload();
+    if (!mounted) return;
+    if (_draftSources != null) {
+      setState(() => _draftSources = null);
+    }
+    widget.onDirtyChanged?.call(_dirty);
   }
 
-  void _move(int index, int delta) {
+  void _move(List<MetadataSourceDto> current, int index, int delta) {
     final target = index + delta;
-    if (target < 0 || target >= _sources.length) return;
-    final next = List<MetadataSourceDto>.of(_sources);
+    if (target < 0 || target >= current.length) return;
+    final next = List<MetadataSourceDto>.of(current);
     final item = next.removeAt(index);
     next.insert(target, item);
-    setState(() {
-      _sources = next;
-      _orderDirty = true;
-    });
+    setState(() => _draftSources = next);
     widget.onDirtyChanged?.call(_dirty);
   }
 
   Future<void> _save() async {
-    if (_saving || !_orderDirty) return;
+    final draft = _draftSources;
+    if (_saving || draft == null) return;
     setState(() => _saving = true);
     try {
-      await ref
-          .read(metadataSourcesApiProvider)
-          .reorder(_sources.map((item) => item.pluginId).toList());
+      await ref.read(metadataSourcesProvider.notifier).reorder(draft);
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _orderDirty = false;
+        _draftSources = null;
       });
       widget.onDirtyChanged?.call(_dirty);
     } catch (error) {
@@ -154,12 +113,12 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   @override
   Widget build(BuildContext context) {
     if (!widget.active && !widget.mobile) return const SizedBox.shrink();
-    final content = _buildContent(context);
+    final asyncSources = ref.watch(metadataSourcesProvider);
+    final content = _buildContent(context, asyncSources);
     return AppPageRefreshScope(
       onRefresh: _refresh,
       child: widget.mobile
           ? ColoredBox(
-              key: const Key('mobile-settings-metadata-sources'),
               color: context.appColors.surfaceCard,
               child: MobileConfigRefreshBody(
                 onRefresh: _refresh,
@@ -170,20 +129,27 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     );
   }
 
-  Widget _buildContent(BuildContext context) {
+  Widget _buildContent(
+    BuildContext context,
+    AsyncValue<List<MetadataSourceDto>> asyncSources,
+  ) {
     final spacing = context.appSpacing;
-    if (_loading && !_initialized) {
+    if (asyncSources.isLoading && !asyncSources.hasValue) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_errorMessage != null) {
+    if (asyncSources.hasError && !asyncSources.hasValue) {
       return AppSectionError(
         title: _l10n.metadataSourcesLoadFailed,
-        message: _errorMessage!,
-        onRetry: _load,
+        message: apiErrorMessage(
+          asyncSources.error!,
+          fallback: _l10n.metadataSourcesLoadFailed,
+          l10n: _l10n,
+        ),
+        onRetry: () => ref.read(metadataSourcesProvider.notifier).reload(),
       );
     }
-    if (!_initialized) return const SizedBox.shrink();
 
+    final sources = _draftSources ?? asyncSources.requireValue;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -194,9 +160,8 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
         ),
         SizedBox(height: spacing.lg),
         AppContentCard(
-          key: const Key('metadata-sources-order-card'),
           title: _l10n.metadataSourcesOrderTitle,
-          child: _sources.isEmpty
+          child: sources.isEmpty
               ? AppEmptyState(
                   key: const Key('metadata-sources-empty-state'),
                   icon: Icons.extension_off_outlined,
@@ -205,12 +170,9 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (var index = 0; index < _sources.length; index++) ...[
+                    for (var index = 0; index < sources.length; index++) ...[
                       if (index > 0) SizedBox(height: spacing.sm),
                       _MetadataSourceTile(
-                        key: Key(
-                          'metadata-source-row-${_sources[index].pluginId}',
-                        ),
                         leading: SizedBox(
                           width: spacing.xl,
                           child: Text(
@@ -219,30 +181,27 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                             style: context.appText.captionStrong,
                           ),
                         ),
-                        displayName: _sources[index].displayName,
+                        displayName: sources[index].displayName,
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             AppIconButton(
-                              key: Key(
-                                'metadata-source-up-${_sources[index].pluginId}',
-                              ),
                               icon: const Icon(Icons.keyboard_arrow_up_rounded),
                               tooltip: _l10n.metadataSourcesMoveUp,
                               onPressed: index > 0 && !_saving
-                                  ? () => _move(index, -1)
+                                  ? () => _move(sources, index, -1)
                                   : null,
                             ),
                             AppIconButton(
                               key: Key(
-                                'metadata-source-down-${_sources[index].pluginId}',
+                                'metadata-source-down-${sources[index].pluginId}',
                               ),
                               icon: const Icon(
                                 Icons.keyboard_arrow_down_rounded,
                               ),
                               tooltip: _l10n.metadataSourcesMoveDown,
-                              onPressed: index < _sources.length - 1 && !_saving
-                                  ? () => _move(index, 1)
+                              onPressed: index < sources.length - 1 && !_saving
+                                  ? () => _move(sources, index, 1)
                                   : null,
                             ),
                           ],
@@ -262,7 +221,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                   ],
                 ),
         ),
-        _buildActorMovieSourcesCard(context),
+        _buildActorMovieSourcesCard(context, sources),
         SizedBox(height: spacing.md),
         Text(_l10n.metadataSourcesPluginsHint, style: context.appText.caption),
         SizedBox(height: spacing.lg),
@@ -271,14 +230,17 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     );
   }
 
-  Widget _buildActorMovieSourcesCard(BuildContext context) {
+  Widget _buildActorMovieSourcesCard(
+    BuildContext context,
+    List<MetadataSourceDto> sources,
+  ) {
     final spacing = context.appSpacing;
-    if (_sources.isNotEmpty &&
-        _sources.every((source) => source.supportsActorMovies == null)) {
+    if (sources.isNotEmpty &&
+        sources.every((source) => source.supportsActorMovies == null)) {
       // 旧版后端没有能力字段，隐藏卡片而不是误报「没有可用来源」。
       return const SizedBox.shrink();
     }
-    final actorMovieSources = _sources
+    final actorMovieSources = sources
         .where((source) => source.supportsActorMovies ?? false)
         .toList();
     return Padding(
@@ -296,7 +258,6 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
             SizedBox(height: spacing.md),
             if (actorMovieSources.isEmpty)
               Container(
-                key: const Key('metadata-actor-movie-sources-warning'),
                 width: double.infinity,
                 padding: EdgeInsets.all(spacing.md),
                 decoration: BoxDecoration(

@@ -5,6 +5,7 @@ import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
 import 'package:sakuramedia/features/settings/widgets/download_client_form.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/provider_config_form.dart';
 import 'package:sakuramedia/features/settings/providers/download_clients_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
@@ -13,8 +14,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/form_submit_state.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 Future<DownloadClientDto?> showDownloadClientEditor(
@@ -23,22 +22,12 @@ Future<DownloadClientDto?> showDownloadClientEditor(
   required List<MediaLibraryDto> libraries,
   required List<MediaProviderDto> providers,
   DownloadClientDto? initialClient,
-}) async {
-  final dismissController = AppModalDismissController();
-  return showAppAdaptiveModal<DownloadClientDto>(
-    context: context,
-    variant: mobile
-        ? AppAdaptiveModalVariant.drawer
-        : AppAdaptiveModalVariant.dialog,
-    drawerKey: const Key('mobile-downloader-editor-drawer'),
-    desktopWidth: context.appLayoutTokens.dialogWidthMd,
-    desktopInsetPadding: EdgeInsets.symmetric(
-      horizontal: context.appLayoutTokens.dialogInsetPadding,
-      vertical: context.appLayoutTokens.dialogInsetPadding,
-    ),
+}) {
+  return showSettingsEditorModal<DownloadClientDto>(
+    context,
+    mobile: mobile,
     mobileHeightFactor: 0.9,
-    dismissController: dismissController,
-    builder: (_) => _DownloadClientEditor(
+    builder: (dismissController) => _DownloadClientEditor(
       mobile: mobile,
       libraries: libraries,
       providers: providers,
@@ -227,53 +216,33 @@ class _DownloadClientEditorState extends ConsumerState<_DownloadClientEditor>
 
   @override
   Widget build(BuildContext context) {
-    return widget.mobile ? _buildMobile(context) : _buildDesktop(context);
-  }
-
-  Widget _buildMobile(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppBottomFormSheet(
-      formKey: formKey,
-      title: _isEditing ? l10n.downloaderEditTitle : l10n.downloaderAdd,
-      isSubmitting: isSubmitting,
-      submitDisabled: _isTesting,
-      dismissController: widget.dismissController,
-      onSubmit: _submit,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildFields(context),
-          SizedBox(height: context.appSpacing.lg),
-          AppButton(
-            key: const Key('mobile-downloader-test-button'),
-            label: l10n.downloaderTestConfig,
-            icon: const Icon(Icons.rule_rounded),
-            isLoading: _isTesting,
-            onPressed: isSubmitting || _isTesting ? null : _testClient,
-          ),
-        ],
-      ),
+    final testButton = AppButton(
+      label: l10n.downloaderTestConfig,
+      icon: const Icon(Icons.rule_rounded),
+      size: widget.mobile ? AppButtonSize.medium : AppButtonSize.small,
+      isLoading: _isTesting,
+      onPressed: isSubmitting || _isTesting ? null : _testClient,
     );
-  }
-
-  Widget _buildDesktop(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AppBottomFormSheet.desktop(
+    return SettingsEditorFormSheet(
+      mobile: widget.mobile,
       formKey: formKey,
       title: _isEditing ? l10n.downloaderEditTitle : l10n.downloaderAdd,
-      body: _buildFields(context),
       isSubmitting: isSubmitting,
       submitDisabled: _isTesting,
       dismissController: widget.dismissController,
       onSubmit: _submit,
-      extraAction: AppButton(
-        key: const Key('download-client-test-button'),
-        onPressed: isSubmitting || _isTesting ? null : _testClient,
-        label: l10n.downloaderTestConfig,
-        icon: const Icon(Icons.rule_rounded),
-        size: AppButtonSize.small,
-        isLoading: _isTesting,
-      ),
+      desktopExtraAction: testButton,
+      body: widget.mobile
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildFields(context),
+                SizedBox(height: context.appSpacing.lg),
+                testButton,
+              ],
+            )
+          : _buildFields(context),
     );
   }
 

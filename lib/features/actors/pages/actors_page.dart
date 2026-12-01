@@ -39,15 +39,15 @@ class ActorsPage extends ConsumerStatefulWidget {
 }
 
 class _ActorsPageState extends ConsumerState<ActorsPage> {
-  static const _desktopScope = ActorSummaryScope.desktop();
-  static const _mobileScope = ActorSummaryScope.mobile();
+  static const _desktopScope = 'desktop:actors:list';
+  static const _mobileScope = 'mobile:actors:list';
 
   late final ScrollController _scrollController;
   late final TextEditingController _searchController;
   final GlobalKey _listHeaderKey = GlobalKey();
   bool _searchExpanded = false;
 
-  ActorSummaryScope get _scope => widget.mobile ? _mobileScope : _desktopScope;
+  String get _scope => widget.mobile ? _mobileScope : _desktopScope;
 
   bool get _canAutoLoadMore =>
       ref.read(actorSummaryProvider(_scope)).value?.paged.canAutoLoadMore ??
@@ -166,12 +166,10 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
 
   Widget _buildSearchToggle(
     BuildContext context, {
-    required Key key,
     required bool isActive,
     required String tooltip,
   }) {
     return AppGlassIconButton(
-      key: key,
       icon: Icons.search_rounded,
       tooltip: tooltip,
       semanticLabel: tooltip,
@@ -190,7 +188,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
       onRefresh: _refresh,
       child: AppFixedHeaderLayout(
         header: Column(
-          key: const Key('actors-page'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildDesktopHeader(context, snapshot, filter),
@@ -241,12 +238,10 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: <Widget>[
             AppPinnedSliverSection(
-              key: const Key('mobile-actors-page'),
               headerKey: _listHeaderKey,
               before: <Widget>[
                 SliverToBoxAdapter(
                   child: AppMobilePageTitle(
-                    key: const Key('mobile-actors-large-title'),
                     title: AppLocalizations.of(context).routeActorsTitle,
                   ),
                 ),
@@ -258,7 +253,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 snapshot: snapshot,
                 filter: filter,
                 updatingIds: updatingIds,
-                sliverGroupKey: const Key('mobile-actors-page'),
               ),
             ),
           ],
@@ -276,7 +270,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     final totalLabel = l10n.actorListTotalCount(snapshot.total);
     final searchToggle = _buildSearchToggle(
       context,
-      key: const Key('actors-search-toggle'),
       isActive: _searchExpanded || filter.query != null,
       tooltip: _searchExpanded
           ? l10n.actorSearchCollapseTooltip
@@ -287,10 +280,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
         leading: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            AppGlassHeaderText(
-              key: const Key('actors-page-total'),
-              label: totalLabel,
-            ),
+            AppGlassHeaderText(label: totalLabel),
             SizedBox(width: context.appSpacing.md),
             SizedBox(
               width: 360,
@@ -310,12 +300,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
         isDefault: !filter.hasActiveFilters,
         onReset: _resetFilters,
         label: filter.triggerLabel(l10n),
-        info: <Widget>[
-          AppGlassHeaderText(
-            key: const Key('actors-page-total'),
-            label: totalLabel,
-          ),
-        ],
+        info: <Widget>[AppGlassHeaderText(label: totalLabel)],
         panelBuilder: (context) => ActorFilterSectionGroup(
           filterState: filter,
           onChanged: _applyFilter,
@@ -370,7 +355,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     final l10n = AppLocalizations.of(context);
     final searchToggle = _buildSearchToggle(
       context,
-      key: const Key('mobile-actors-search-toggle'),
       isActive: _searchExpanded || filter.query != null,
       tooltip: _searchExpanded
           ? l10n.actorSearchCollapseTooltip
@@ -383,7 +367,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
               onChanged: _applySearchQuery,
             )
           : AppMobileHeaderText(
-              key: const Key('mobile-actors-total'),
               title: l10n.actorListAllTitle,
               countLabel: l10n.actorListTotalCount(snapshot.total),
             ),
@@ -391,7 +374,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
           ? <Widget>[searchToggle]
           : <Widget>[
               AppGlassFilterIconButton(
-                key: const Key('mobile-actors-filter-button'),
                 summary: filter.triggerLabel(l10n),
                 isActive: filter.hasActiveFilters,
                 onPressed: _openMobileFilterDrawer,
@@ -410,7 +392,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     required PagedViewSnapshot<ActorListItemDto> snapshot,
     required ActorFilterState filter,
     required Set<int> updatingIds,
-    Key? sliverGroupKey,
   }) {
     final l10n = AppLocalizations.of(context);
     final items = snapshot.items;
@@ -423,7 +404,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
           child: ActorTasteRecommendationRail(onActorTap: _openActorDetail),
         ),
       SliverMainAxisGroup(
-        key: sliverGroupKey,
         slivers: <Widget>[
           if (!snapshot.filterUpdate.hasFailed || items.isNotEmpty)
             AppSkeletonizer.sliver(

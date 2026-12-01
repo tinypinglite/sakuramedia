@@ -291,32 +291,27 @@ class AppGlassSurface extends StatelessWidget {
       ),
     );
 
-    return _wrapSize(
-      KeyedSubtree(key: const Key('app-glass-fallback'), child: glass),
-    );
+    return _wrapSize(glass);
   }
 
   Widget _buildSolid(BuildContext context, BorderRadius radius) {
     final media = role == AppSurfaceRole.mediaOverlay;
     return _wrapSize(
-      KeyedSubtree(
-        key: const Key('app-glass-solid-surface'),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color:
-                tintOverride ??
-                (media
-                    ? context.appColors.mediaOverlayStrong
-                    : context.appColors.surfaceElevated),
-            borderRadius: radius,
-            border: Border.all(
-              color: media
-                  ? context.appColors.highlight.withValues(alpha: 0.38)
-                  : context.appColors.borderStrong,
-            ),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color:
+              tintOverride ??
+              (media
+                  ? context.appColors.mediaOverlayStrong
+                  : context.appColors.surfaceElevated),
+          borderRadius: radius,
+          border: Border.all(
+            color: media
+                ? context.appColors.highlight.withValues(alpha: 0.38)
+                : context.appColors.borderStrong,
           ),
-          child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
         ),
+        child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
       ),
     );
   }

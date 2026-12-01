@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/image_file_extension.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
@@ -116,10 +117,15 @@ Future<void> addMomentItemToCollection(
   if (isRecommendation) {
     try {
       pointId = await _resolveRealPointId(context, item);
-    } catch (_) {
+    } catch (error) {
       if (context.mounted) {
+        final l10n = AppLocalizations.of(context);
         showToast(
-          AppLocalizations.of(context).momentErrorInfoLoadFailed,
+          apiErrorMessage(
+            error,
+            fallback: l10n.momentErrorInfoLoadFailed,
+            l10n: l10n,
+          ),
           tone: AppToastTone.error,
         );
       }
@@ -196,10 +202,15 @@ Future<void> _searchSimilar(
       fallbackPath: fallbackPath,
       fileName: _buildMomentImageFileName(item, imageUrl),
     );
-  } catch (_) {
+  } catch (error) {
     if (context.mounted) {
+      final l10n = AppLocalizations.of(context);
       showToast(
-        AppLocalizations.of(context).momentErrorResultImageLoadFailed,
+        apiErrorMessage(
+          error,
+          fallback: l10n.momentErrorResultImageLoadFailed,
+          l10n: l10n,
+        ),
         tone: AppToastTone.error,
       );
     }

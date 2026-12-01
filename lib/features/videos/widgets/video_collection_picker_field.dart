@@ -13,7 +13,6 @@ class VideoCollectionPickerField extends StatelessWidget {
     required this.onTap,
     this.onCreate,
     this.enabled = true,
-    this.createButtonKey,
   });
 
   /// 已选合集名；null/空显示「不加入合集」。
@@ -21,7 +20,6 @@ class VideoCollectionPickerField extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback? onCreate;
   final bool enabled;
-  final Key? createButtonKey;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +38,6 @@ class VideoCollectionPickerField extends StatelessWidget {
             const Spacer(),
             if (onCreate != null)
               AppTextButton(
-                key: createButtonKey,
                 label: l10n.videoNewCollection,
                 size: AppTextButtonSize.small,
                 onPressed: enabled ? onCreate : null,

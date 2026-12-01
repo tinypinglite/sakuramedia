@@ -127,7 +127,6 @@ class ActivityTaskFilterBar extends ConsumerWidget {
         initial: current.resetFilters(),
         onChanged: onChanged,
         isDefault: (v) => !v.hasActiveFilters,
-        scrollViewKey: const Key('mobile-activity-task-filter-scroll-view'),
         contentBuilder: (context, local, onApply) {
           final l10n = AppLocalizations.of(context);
           return Column(

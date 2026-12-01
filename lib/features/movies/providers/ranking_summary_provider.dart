@@ -12,24 +12,6 @@ import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 
-/// 榜单页的 family 身份，隔离桌面与移动各自的筛选、分页状态。
-@immutable
-class RankingSummaryScope {
-  const RankingSummaryScope._(this._key);
-
-  const RankingSummaryScope.desktop() : this._('desktop:rankings:list');
-  const RankingSummaryScope.mobile() : this._('mobile:rankings:list');
-
-  final String _key;
-
-  @override
-  bool operator ==(Object other) =>
-      other is RankingSummaryScope && other._key == _key;
-
-  @override
-  int get hashCode => _key.hashCode;
-}
-
 const Object _sentinel = Object();
 
 @immutable
@@ -175,7 +157,7 @@ class RankingSummaryState
 /// 排行榜的筛选元数据与分页数据具有依赖关系，所以把来源、榜单、周期、排序和
 /// 订阅 busy 状态放在同一个不可变 state 中。
 final rankingSummaryProvider = AsyncNotifierProvider.autoDispose
-    .family<RankingSummary, RankingSummaryState, RankingSummaryScope>(
+    .family<RankingSummary, RankingSummaryState, String>(
       RankingSummary.new,
       retry: kNoAsyncNotifierRetry,
     );
@@ -190,7 +172,7 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
         > {
   RankingSummary(this.scope);
 
-  final RankingSummaryScope scope;
+  final String scope;
 
   RankingFilterState _activeFilters = RankingFilterState.initial;
   late final DebouncedLatestRequest _filterRequests = DebouncedLatestRequest();

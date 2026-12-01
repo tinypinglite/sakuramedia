@@ -102,83 +102,44 @@ String watchTrendRangeShortLabel(
   WatchTrendRange.all => l10n.overviewRangeAllTimeShort,
 };
 
-/// 系统概览 State；各加载腿错误语义刻意不同：imageSearchStatus 失败静默置 null。
+/// 系统概览 State；各加载腿使用 [AsyncValue]，imageSearchStatus 失败静默置 null。
 @immutable
 class OverviewSystemInfoState {
   const OverviewSystemInfoState({
-    this.isLoadingStatus = true,
-    this.isLoadingImageSearchStatus = true,
-    this.isLoadingInsights = true,
-    this.isLoadingWatchTrend = true,
+    this.status = const AsyncLoading<StatusDto>(),
+    this.imageSearchStatus = const AsyncLoading<StatusImageSearchDto?>(),
+    this.insights = const AsyncLoading<StatusInsightsDto>(),
+    this.watchTrend = const AsyncLoading<StatusWatchTrendDto>(),
     this.isResettingImageSearch = false,
-    this.status,
-    this.imageSearchStatus,
-    this.insights,
-    this.watchTrend,
-    this.statusError,
-    this.insightsError,
-    this.watchTrendError,
     this.watchTrendRange = WatchTrendRange.last30Days,
   });
 
-  final bool isLoadingStatus;
-  final bool isLoadingImageSearchStatus;
-  final bool isLoadingInsights;
-  final bool isLoadingWatchTrend;
+  final AsyncValue<StatusDto> status;
+  final AsyncValue<StatusImageSearchDto?> imageSearchStatus;
+  final AsyncValue<StatusInsightsDto> insights;
+  final AsyncValue<StatusWatchTrendDto> watchTrend;
   final bool isResettingImageSearch;
-  final StatusDto? status;
-  final StatusImageSearchDto? imageSearchStatus;
-  final StatusInsightsDto? insights;
-  final StatusWatchTrendDto? watchTrend;
-  final String? statusError;
-  final String? insightsError;
-  final String? watchTrendError;
   final WatchTrendRange watchTrendRange;
 
   OverviewSystemInfoState copyWith({
-    bool? isLoadingStatus,
-    bool? isLoadingImageSearchStatus,
-    bool? isLoadingInsights,
-    bool? isLoadingWatchTrend,
+    AsyncValue<StatusDto>? status,
+    AsyncValue<StatusImageSearchDto?>? imageSearchStatus,
+    AsyncValue<StatusInsightsDto>? insights,
+    AsyncValue<StatusWatchTrendDto>? watchTrend,
     bool? isResettingImageSearch,
-    StatusDto? status,
-    Object? imageSearchStatus = _unset,
-    StatusInsightsDto? insights,
-    StatusWatchTrendDto? watchTrend,
-    Object? statusError = _unset,
-    Object? insightsError = _unset,
-    Object? watchTrendError = _unset,
     WatchTrendRange? watchTrendRange,
   }) {
     return OverviewSystemInfoState(
-      isLoadingStatus: isLoadingStatus ?? this.isLoadingStatus,
-      isLoadingImageSearchStatus:
-          isLoadingImageSearchStatus ?? this.isLoadingImageSearchStatus,
-      isLoadingInsights: isLoadingInsights ?? this.isLoadingInsights,
-      isLoadingWatchTrend: isLoadingWatchTrend ?? this.isLoadingWatchTrend,
-      isResettingImageSearch:
-          isResettingImageSearch ?? this.isResettingImageSearch,
       status: status ?? this.status,
-      imageSearchStatus: identical(imageSearchStatus, _unset)
-          ? this.imageSearchStatus
-          : imageSearchStatus as StatusImageSearchDto?,
+      imageSearchStatus: imageSearchStatus ?? this.imageSearchStatus,
       insights: insights ?? this.insights,
       watchTrend: watchTrend ?? this.watchTrend,
-      statusError: identical(statusError, _unset)
-          ? this.statusError
-          : statusError as String?,
-      insightsError: identical(insightsError, _unset)
-          ? this.insightsError
-          : insightsError as String?,
-      watchTrendError: identical(watchTrendError, _unset)
-          ? this.watchTrendError
-          : watchTrendError as String?,
+      isResettingImageSearch:
+          isResettingImageSearch ?? this.isResettingImageSearch,
       watchTrendRange: watchTrendRange ?? this.watchTrendRange,
     );
   }
 }
-
-const Object _unset = Object();
 
 /// 系统概览（一次性加载 + 手动刷新与索引重置）。
 final overviewSystemInfoProvider =
@@ -195,6 +156,9 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
     return const OverviewSystemInfoState();
   }
 
+  AsyncValue<T> _loadingLeg<T>(AsyncValue<T> current) =>
+      current.hasValue ? current : AsyncLoading<T>();
+
   Future<void> load() async {
     if (!ref.mounted) return;
     ref.invalidate(serverCapabilitiesProvider);
@@ -209,69 +173,70 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
   Future<void> refresh() async {
     if (!ref.mounted) return;
     state = state.copyWith(
-      isLoadingStatus: true,
-      isLoadingImageSearchStatus: true,
-      isLoadingInsights: true,
-      isLoadingWatchTrend: true,
-      statusError: null,
-      insightsError: null,
-      watchTrendError: null,
+      status: _loadingLeg(state.status),
+      imageSearchStatus: _loadingLeg(state.imageSearchStatus),
+      insights: _loadingLeg(state.insights),
+      watchTrend: _loadingLeg(state.watchTrend),
     );
     await load();
   }
 
   Future<void> loadStatus() async {
+    if (!state.status.isLoading) {
+      state = state.copyWith(status: _loadingLeg(state.status));
+    }
     try {
       final nextStatus = await ref.read(statusApiProvider).getStatus();
       if (!ref.mounted) return;
-      state = state.copyWith(status: nextStatus, statusError: null);
-    } catch (_) {
+      state = state.copyWith(status: AsyncData<StatusDto>(nextStatus));
+    } catch (_, stackTrace) {
       if (!ref.mounted) return;
       state = state.copyWith(
-        statusError: ref
-            .read(appLocalizationsProvider)
-            .overviewStatusLoadFailed,
+        status: AsyncError<StatusDto>(
+          ref.read(appLocalizationsProvider).overviewStatusLoadFailed,
+          stackTrace,
+        ),
       );
-    } finally {
-      if (ref.mounted) state = state.copyWith(isLoadingStatus: false);
     }
   }
 
   Future<void> loadInsights() async {
+    if (!state.insights.isLoading) {
+      state = state.copyWith(insights: _loadingLeg(state.insights));
+    }
     try {
       final next = await ref.read(statusApiProvider).getInsights();
       if (!ref.mounted) return;
-      state = state.copyWith(insights: next, insightsError: null);
-    } catch (_) {
+      state = state.copyWith(insights: AsyncData<StatusInsightsDto>(next));
+    } catch (_, stackTrace) {
       if (!ref.mounted) return;
       state = state.copyWith(
-        insightsError: ref
-            .read(appLocalizationsProvider)
-            .overviewInsightsLoadFailed,
+        insights: AsyncError<StatusInsightsDto>(
+          ref.read(appLocalizationsProvider).overviewInsightsLoadFailed,
+          stackTrace,
+        ),
       );
-    } finally {
-      if (ref.mounted) state = state.copyWith(isLoadingInsights: false);
     }
   }
 
   Future<void> loadWatchTrend() async {
     final range = state.watchTrendRange;
     final version = ++_watchTrendRequestVersion;
+    if (!state.watchTrend.isLoading) {
+      state = state.copyWith(watchTrend: _loadingLeg(state.watchTrend));
+    }
     try {
       final next = await ref.read(statusApiProvider).getWatchTrend(range);
       if (!ref.mounted || version != _watchTrendRequestVersion) return;
-      state = state.copyWith(watchTrend: next, watchTrendError: null);
-    } catch (_) {
+      state = state.copyWith(watchTrend: AsyncData<StatusWatchTrendDto>(next));
+    } catch (_, stackTrace) {
       if (!ref.mounted || version != _watchTrendRequestVersion) return;
       state = state.copyWith(
-        watchTrendError: ref
-            .read(appLocalizationsProvider)
-            .overviewWatchTrendLoadFailed,
+        watchTrend: AsyncError<StatusWatchTrendDto>(
+          ref.read(appLocalizationsProvider).overviewWatchTrendLoadFailed,
+          stackTrace,
+        ),
       );
-    } finally {
-      if (ref.mounted && version == _watchTrendRequestVersion) {
-        state = state.copyWith(isLoadingWatchTrend: false);
-      }
     }
   }
 
@@ -279,8 +244,7 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
     if (!ref.mounted || range == state.watchTrendRange) return;
     state = state.copyWith(
       watchTrendRange: range,
-      isLoadingWatchTrend: true,
-      watchTrendError: null,
+      watchTrend: _loadingLeg(state.watchTrend),
     );
     await loadWatchTrend();
   }
@@ -289,14 +253,14 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
     try {
       final next = await ref.read(statusApiProvider).getImageSearchStatus();
       if (!ref.mounted) return;
-      state = state.copyWith(imageSearchStatus: next);
+      state = state.copyWith(
+        imageSearchStatus: AsyncData<StatusImageSearchDto?>(next),
+      );
     } catch (_) {
       if (!ref.mounted) return;
-      state = state.copyWith(imageSearchStatus: null);
-    } finally {
-      if (ref.mounted) {
-        state = state.copyWith(isLoadingImageSearchStatus: false);
-      }
+      state = state.copyWith(
+        imageSearchStatus: const AsyncData<StatusImageSearchDto?>(null),
+      );
     }
   }
 
@@ -311,3 +275,6 @@ class OverviewSystemInfo extends Notifier<OverviewSystemInfoState> {
     }
   }
 }
+
+String? overviewLegErrorMessage(AsyncValue<Object?> value) =>
+    value.hasError && !value.isLoading ? value.error.toString() : null;

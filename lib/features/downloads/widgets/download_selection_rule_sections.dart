@@ -28,14 +28,13 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     final policyState = ref.watch(downloadSelectionPolicyProvider).value;
     if (policyState == null) return const SizedBox.shrink();
     final rules = policyState.draft;
-    final indexers = watchAvailableIndexers(ref);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildKeywordSection(context, ref, rules),
         SizedBox(height: context.appSpacing.lg),
-        _buildRankingSection(context, ref, rules, indexers),
+        _buildRankingSection(context, ref, rules),
       ],
     );
   }
@@ -173,7 +172,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     DownloadSelectionRulesDto rules,
-    AvailableIndexers indexers,
   ) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
@@ -182,10 +180,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
         .mutateDraft;
     final hasIndexerPriority = rules.ranking.contains(
       DownloadSelectionRanking.indexerPriority,
-    );
-    final unknownPriorityNames = findUnavailableIndexerNames(
-      rules.indexerPriorityNames,
-      indexers.lowerNames,
     );
     return AppSettingsGroup(
       key: const Key('download-selection-ranking-section'),
@@ -249,41 +243,23 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
           ),
         ),
         if (hasIndexerPriority)
-          DownloadSelectionSectionPadding(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.downloadSelectionPriorityIndexers,
-                        style: context.appText.caption,
-                      ),
-                    ),
-                    AppTextButton(
-                      key: const Key(
-                        'download-selection-priority-indexers-edit',
-                      ),
-                      label: l10n.commonEdit,
-                      size: AppTextButtonSize.xSmall,
-                      emphasis: AppTextButtonEmphasis.accent,
-                      onPressed: () => _pickPriorityIndexers(
-                        context,
-                        ref,
-                        rules,
-                        indexers.names,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: spacing.sm),
-                if (rules.indexerPriorityNames.isEmpty)
-                  Text(
-                    l10n.downloadSelectionNoPriorityIndexers,
-                    style: context.appText.captionMuted,
-                  )
-                else
+          DownloadSelectionIndexerSection(
+            title: l10n.downloadSelectionPriorityIndexers,
+            pickerDescription: l10n.downloadSelectionPriorityIndexersHint,
+            selectedNames: rules.indexerPriorityNames,
+            ordered: true,
+            onChanged: (names) =>
+                mutate((r) => r.copyWith(indexerPriorityNames: names)),
+            bodyBuilder: (context, _) {
+              if (rules.indexerPriorityNames.isEmpty) {
+                return Text(
+                  l10n.downloadSelectionNoPriorityIndexers,
+                  style: context.appText.captionMuted,
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   for (var i = 0; i < rules.indexerPriorityNames.length; i++)
                     _buildOrderedRow<String>(
                       index: i,
@@ -297,17 +273,9 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
                         style: context.appText.body,
                       ),
                     ),
-                if (unknownPriorityNames.isNotEmpty) ...[
-                  SizedBox(height: spacing.sm),
-                  Text(
-                    l10n.downloadSelectionIndexerUnavailableWarning(
-                      unknownPriorityNames.join(', '),
-                    ),
-                    style: context.appText.captionWarning,
-                  ),
                 ],
-              ],
-            ),
+              );
+            },
           ),
       ],
     );
@@ -393,28 +361,6 @@ class DownloadSelectionRuleSections extends ConsumerWidget {
       ref
           .read(downloadSelectionPolicyProvider.notifier)
           .mutateDraft((r) => r.copyWith(excludedTerms: group.terms));
-    }
-  }
-
-  Future<void> _pickPriorityIndexers(
-    BuildContext context,
-    WidgetRef ref,
-    DownloadSelectionRulesDto rules,
-    List<String> availableNames,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final result = await showDownloadSelectionIndexerPicker(
-      context,
-      title: l10n.downloadSelectionPriorityIndexers,
-      description: l10n.downloadSelectionPriorityIndexersHint,
-      availableNames: availableNames,
-      selectedNames: rules.indexerPriorityNames,
-      ordered: true,
-    );
-    if (result != null) {
-      ref
-          .read(downloadSelectionPolicyProvider.notifier)
-          .mutateDraft((r) => r.copyWith(indexerPriorityNames: result));
     }
   }
 

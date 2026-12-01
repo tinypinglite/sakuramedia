@@ -13,7 +13,6 @@ class AppSectionHeader extends StatelessWidget {
     this.titleStyle,
     this.trailingText,
     this.actionLabel,
-    this.actionKey,
     this.actionSize = AppTextButtonSize.small,
     this.onActionTap,
   });
@@ -28,7 +27,6 @@ class AppSectionHeader extends StatelessWidget {
 
   /// 右侧动作文案（如「更多」）；null 时不渲染动作。
   final String? actionLabel;
-  final Key? actionKey;
   final AppTextButtonSize actionSize;
   final VoidCallback? onActionTap;
 
@@ -44,7 +42,6 @@ class AppSectionHeader extends StatelessWidget {
         const Spacer(),
         if (actionLabel != null)
           AppTextButton(
-            key: actionKey,
             label: actionLabel!,
             size: actionSize,
             trailingIcon: const Icon(Icons.chevron_right_rounded),

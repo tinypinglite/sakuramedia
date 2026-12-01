@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,7 +57,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     with MultiSelectStateMixin<VideoListPage, int> {
   final _scrollController = ScrollController();
   final _listHeaderKey = GlobalKey();
-  bool _railRefreshScheduled = false;
 
   VideoSummaryScope get _scope =>
       widget.mobile ? VideoSummaryScope.mobile : VideoSummaryScope.desktop;
@@ -87,17 +84,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
 
   List<int> _selectedVideoIds() =>
       selectionOrderedIds.where(isSelected).toList();
-
-  void _scheduleCollectionsRefresh() {
-    if (_railRefreshScheduled) return;
-    _railRefreshScheduled = true;
-    scheduleMicrotask(() {
-      _railRefreshScheduled = false;
-      if (mounted) {
-        ref.read(videoCollectionsOverviewProvider.notifier).refresh();
-      }
-    });
-  }
 
   Future<void> _refreshOverview() => Future.wait<void>([
     ref.read(videoSummaryProvider(_scope).notifier).refresh(),
@@ -257,7 +243,9 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   @override
   Widget build(BuildContext context) {
     ref.listen(videoMutationEventsProvider, (_, next) {
-      if (next.value != null) _scheduleCollectionsRefresh();
+      if (next.value != null) {
+        ref.read(videoCollectionsOverviewProvider.notifier).refresh();
+      }
     });
     final paged = ref.watch(
       videoSummaryProvider(_scope).select(
@@ -414,9 +402,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     if (widget.mobile) {
       return <Widget>[
         SliverToBoxAdapter(
-          child: AppMobilePageTitle(
-            title: l10n.routeVideosTitle,
-          ),
+          child: AppMobilePageTitle(title: l10n.routeVideosTitle),
         ),
         SliverToBoxAdapter(child: collectionsSection),
       ];

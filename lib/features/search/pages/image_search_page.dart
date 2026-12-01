@@ -301,7 +301,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
                   SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
                   SliverToBoxAdapter(
                     child: AppContentCard(
-                      key: const Key('desktop-image-search-preview-panel'),
                       title: l10n.imageSearchPreviewTitle,
                       child: Center(
                         child: MoviePlotThumbnail(
@@ -339,7 +338,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final modeSwitch = Container(
-      key: const Key('image-search-mode-switch'),
       padding: EdgeInsets.all(spacing.xs),
       decoration: BoxDecoration(
         color: context.appColors.surfaceMuted,
@@ -349,7 +347,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         mainAxisSize: MainAxisSize.min,
         children: [
           AppButton(
-            key: const Key('image-search-mode-image'),
             label: l10n.imageSearchModeImage,
             icon: const Icon(Icons.image_search_outlined),
             size: AppButtonSize.xSmall,
@@ -359,7 +356,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
                 _notifier.selectInputKind(ImageSearchInputKind.image),
           ),
           AppButton(
-            key: const Key('image-search-mode-text'),
             label: l10n.imageSearchModeText,
             icon: const Icon(Icons.text_fields_rounded),
             size: AppButtonSize.xSmall,
@@ -377,7 +373,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     final filterButton = _buildFilterControl(context, searchState);
 
     return AppContentCard(
-      key: const Key('desktop-image-search-source-card'),
       title: null,
       padding: EdgeInsets.all(spacing.md),
       child: LayoutBuilder(
@@ -442,7 +437,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
 
     final draft = _desktopFilterDraft ?? searchState.filterState;
     return AppGlassFilterPopover(
-      key: const Key('desktop-image-search-filter-control'),
       scrollable: true,
       enabled: isEnabled,
       onOpened: () => setState(() {
@@ -482,11 +476,9 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     final spacing = context.appSpacing;
     if (!searchState.hasSource) {
       return Material(
-        key: const Key('image-search-image-empty-input'),
         color: context.appColors.surfaceMuted,
         borderRadius: context.appRadius.smBorder,
         child: AppInteractiveSurface(
-          key: const Key('desktop-image-search-empty-select-button'),
           onTap: _pickAndSearchImage,
           child: Padding(
             padding: EdgeInsets.symmetric(
@@ -516,12 +508,10 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         ? l10n.imageSearchCollapsePreview
         : l10n.imageSearchExpandPreview;
     return Row(
-      key: const Key('desktop-image-search-toolbar-group'),
       children: [
         ClipRRect(
           borderRadius: context.appRadius.smBorder,
           child: SizedBox(
-            key: const Key('desktop-image-search-source-thumbnail'),
             width: context.appComponentTokens.iconSize4xl * 2,
             child: MoviePlotThumbnail(
               imageProvider: MemoryImage(searchState.fileBytes!),
@@ -542,7 +532,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         ),
         SizedBox(width: spacing.sm),
         AppButton(
-          key: const Key('desktop-image-search-change-image'),
           label: l10n.imageSearchChangeImage,
           icon: const Icon(Icons.image_search_outlined),
           size: AppButtonSize.xSmall,
@@ -550,7 +539,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         ),
         SizedBox(width: spacing.xs),
         AppIconButton(
-          key: const Key('desktop-image-search-toggle-preview'),
           tooltip: previewLabel,
           semanticLabel: previewLabel,
           size: AppIconButtonSize.mini,
@@ -595,7 +583,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
       return AppSkeletonizer.sliver(
         enabled: true,
         child: ImageSearchResultSliver(
-          key: const Key('desktop-image-search-loading-indicator'),
           items: _resultPlaceholders(count: isMobile ? 6 : 8),
           onItemTap: (_) {},
         ),
@@ -607,7 +594,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
           title: AppLocalizations.of(context).baseActionFailed,
           message: searchState.errorMessage!,
           variant: AppStatePanelVariant.section,
-          retryKey: const Key('image-search-initial-error-retry'),
           onRetry: _runSearch,
         ),
       );
@@ -644,7 +630,6 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
         errorMessage: searchState.isLoadMoreFailed
             ? searchState.errorMessage
             : null,
-        retryKey: const Key('image-search-load-more-retry'),
         onRetry: _notifier.loadMore,
       );
     }

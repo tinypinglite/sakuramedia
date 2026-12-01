@@ -24,7 +24,6 @@ class MobileSystemOverviewPage extends ConsumerWidget {
     final state = ref.watch(overviewSystemInfoProvider);
     final notifier = ref.read(overviewSystemInfoProvider.notifier);
     return AppAdaptiveRefreshScrollView(
-      key: const Key('mobile-system-overview-page'),
       onRefresh: notifier.refresh,
       slivers: <Widget>[
         SliverToBoxAdapter(
@@ -32,51 +31,51 @@ class MobileSystemOverviewPage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               AssetSummaryCard(
-                status: state.status,
-                pendingIndexCount: pendingIndexCount(state.imageSearchStatus),
-                isLoading: state.isLoadingStatus,
-                errorMessage: state.statusError,
+                status: state.status.value,
+                pendingIndexCount: pendingIndexCount(
+                  state.imageSearchStatus.value,
+                ),
+                isLoading: state.status.isLoading,
+                errorMessage: overviewLegErrorMessage(state.status),
                 onRetry: notifier.loadStatus,
               ),
               SizedBox(height: context.appSpacing.lg),
               OverviewSurface(
-                key: const Key('mobile-overview-watch-trend-surface'),
                 tone: OverviewSurfaceTone.insight,
                 padding: EdgeInsets.all(context.appSpacing.lg),
                 child: WatchTrendCard(
-                  trend: state.watchTrend,
+                  trend: state.watchTrend.value,
                   range: state.watchTrendRange,
                   onRangeChanged: notifier.setWatchTrendRange,
                   compactSelector: true,
-                  isLoading: state.isLoadingWatchTrend,
-                  errorMessage: state.watchTrendError,
+                  isLoading: state.watchTrend.isLoading,
+                  errorMessage: overviewLegErrorMessage(state.watchTrend),
                   onRetry: notifier.loadWatchTrend,
                   embedded: true,
                 ),
               ),
               SizedBox(height: context.appSpacing.lg),
               OverviewSurface(
-                key: const Key('mobile-overview-storage-usage-surface'),
                 tone: OverviewSurfaceTone.insight,
                 padding: EdgeInsets.all(context.appSpacing.lg),
                 child: StorageUsageCard(
-                  libraries: state.insights?.mediaLibraries,
-                  isLoading: state.isLoadingInsights,
-                  errorMessage: state.insightsError,
+                  libraries: state.insights.value?.mediaLibraries,
+                  isLoading: state.insights.isLoading,
+                  errorMessage: overviewLegErrorMessage(state.insights),
                   onRetry: notifier.loadInsights,
                   embedded: true,
                 ),
               ),
               SizedBox(height: context.appSpacing.lg),
               ServiceHealthCard(
-                imageSearchStatus: state.imageSearchStatus,
-                isLoading: state.isLoadingImageSearchStatus,
+                imageSearchStatus: state.imageSearchStatus.value,
+                isLoading: state.imageSearchStatus.isLoading,
                 isRebuildingIndex: state.isResettingImageSearch,
                 onRebuildIndex: () => _confirmImageSearchReset(
                   context,
                   notifier,
-                  state.imageSearchStatus?.indexSpace.indexedSpaceId,
-                  state.imageSearchStatus?.indexSpace.currentSpaceId,
+                  state.imageSearchStatus.value?.indexSpace.indexedSpaceId,
+                  state.imageSearchStatus.value?.indexSpace.currentSpaceId,
                 ),
               ),
             ],
@@ -105,7 +104,6 @@ class MobileSystemOverviewPage extends ConsumerWidget {
       message: l10n.overviewRebuildIndexConfirm(spaceMessage),
       confirmLabel: l10n.systemMaintenanceRebuildIndex,
       danger: true,
-      dialogKey: const Key('mobile-image-search-reset-confirm-dialog'),
       onConfirm: notifier.resetImageSearch,
       failureFallback: l10n.systemMaintenanceRebuildFailed,
     );
@@ -144,7 +142,6 @@ class ServiceHealthCard extends StatelessWidget {
     return AppSkeletonizer(
       enabled: showSkeleton,
       child: AppContentCard(
-        key: const Key('mobile-service-health-card'),
         title: l10n.overviewServiceHealth,
         padding: EdgeInsets.all(context.appSpacing.lg),
         headerBottomSpacing: context.appSpacing.xs,
@@ -153,7 +150,6 @@ class ServiceHealthCard extends StatelessWidget {
           children: <Widget>[
             _buildRow(
               context,
-              rowKey: const Key('mobile-service-health-embedding'),
               label: l10n.overviewEmbeddingService,
               value: embeddingServiceHealthLabel(status, l10n),
               valueTone: embeddingServiceHealthTone(status),
@@ -161,13 +157,11 @@ class ServiceHealthCard extends StatelessWidget {
             Divider(height: 1, thickness: 1, color: context.appColors.divider),
             _buildRow(
               context,
-              rowKey: const Key('mobile-service-health-index'),
               label: l10n.systemMaintenanceImageSearchTitle,
               value: imageSearchIndexSpaceLabel(status, l10n),
               valueTone: imageSearchIndexSpaceTone(status),
               action: requiresRebuild || isRebuilding
                   ? AppButton(
-                      key: const Key('mobile-service-health-rebuild-button'),
                       label: isRebuilding
                           ? l10n.systemMaintenanceRebuilding
                           : l10n.overviewRebuild,
@@ -185,14 +179,12 @@ class ServiceHealthCard extends StatelessWidget {
 
   Widget _buildRow(
     BuildContext context, {
-    required Key rowKey,
     required String label,
     required String value,
     AppTextTone valueTone = AppTextTone.primary,
     Widget? action,
   }) {
     return Padding(
-      key: rowKey,
       padding: EdgeInsets.symmetric(vertical: context.appSpacing.md),
       child: Row(
         children: <Widget>[

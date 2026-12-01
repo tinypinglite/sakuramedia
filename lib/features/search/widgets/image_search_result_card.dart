@@ -69,11 +69,7 @@ class ImageSearchResultCard extends StatelessWidget {
       ],
     );
 
-    final surface = AppInteractiveSurface(
-      key: Key('image-search-result-card-${item.resultImageId}'),
-      onTap: onTap,
-      child: card,
-    );
+    final surface = AppInteractiveSurface(onTap: onTap, child: card);
 
     final requestMenu = onRequestMenu;
     return requestMenu == null
@@ -83,11 +79,9 @@ class ImageSearchResultCard extends StatelessWidget {
 
   Widget _buildHoverInfo(BuildContext context, String scoreText) {
     final l10n = AppLocalizations.of(context);
-    final resultImageId = item.resultImageId;
     final actions = <Widget>[
       if (onPlay != null && item.mediaId > 0)
         AppCoverHoverActionButton(
-          key: Key('image-search-result-card-play-$resultImageId'),
           icon: Icons.play_arrow_rounded,
           onTap: onPlay!,
           primary: true,
@@ -95,21 +89,18 @@ class ImageSearchResultCard extends StatelessWidget {
         ),
       if (onSearchSimilar != null)
         AppCoverHoverActionButton(
-          key: Key('image-search-result-card-search-similar-$resultImageId'),
           icon: Icons.image_search_outlined,
           onTap: onSearchSimilar!,
           tooltip: l10n.imageSearchSimilarAction,
         ),
       if (onSaveToLocal != null)
         AppCoverHoverActionButton(
-          key: Key('image-search-result-card-save-$resultImageId'),
           icon: Icons.download_outlined,
           onTap: onSaveToLocal!,
           tooltip: l10n.imageSearchSaveToLocal,
         ),
       if (onMovieDetail != null)
         AppCoverHoverActionButton(
-          key: Key('image-search-result-card-movie-$resultImageId'),
           icon: Icons.info_outline_rounded,
           onTap: onMovieDetail!,
           tooltip: l10n.imageSearchMovieDetail,

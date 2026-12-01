@@ -22,14 +22,12 @@ Future<void> showMobileActorFilterDrawer(
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-actors-filter-drawer'),
     maxHeightFactor: 0.85,
     builder: (sheetContext) => AppMobileFilterDrawer<ActorFilterState>(
       current: current,
       initial: current.resetFilters(),
       onChanged: onChanged,
       isDefault: (value) => !value.hasActiveFilters,
-      scrollViewKey: const Key('mobile-actors-filter-scroll-view'),
       contentBuilder: (context, local, onApply) =>
           ActorFilterSectionGroup(filterState: local, onChanged: onApply),
     ),

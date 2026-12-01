@@ -78,6 +78,45 @@ class MovieSubscriptionBatchToggleResult {
 
 typedef MovieForceUnsubscribeProgress = ({double? value, String message});
 
+/// 单部影片订阅切换请求，统一 API 调用、媒体阻断判断与失败文案映射。
+Future<MovieSubscriptionToggleResult> toggleMovieSubscriptionRequest(
+  Ref ref, {
+  required String movieNumber,
+  required bool isSubscribed,
+  String? subscribeFailureMessage,
+  String? unsubscribeFailureMessage,
+}) async {
+  final subscribe = !isSubscribed;
+  try {
+    final api = ref.read(moviesApiProvider);
+    if (subscribe) {
+      await api.subscribeMovie(movieNumber: movieNumber);
+    } else {
+      await api.unsubscribeMovie(movieNumber: movieNumber, deleteMedia: false);
+    }
+    if (!ref.mounted) {
+      return const MovieSubscriptionToggleResult.ignored();
+    }
+    return subscribe
+        ? const MovieSubscriptionToggleResult.subscribed()
+        : const MovieSubscriptionToggleResult.unsubscribed();
+  } catch (error) {
+    if (isMovieSubscriptionBlockedByMedia(error)) {
+      return const MovieSubscriptionToggleResult.blockedByMedia();
+    }
+    final l10n = ref.read(appLocalizationsProvider);
+    return MovieSubscriptionToggleResult.failed(
+      message: ref.apiErrorMessage(
+        error,
+        fallback: subscribe
+            ? (subscribeFailureMessage ??
+                  l10n.movieProviderSubscribeMovieFailed)
+            : (unsubscribeFailureMessage ?? l10n.errorUnsubscribeMovieFailed),
+      ),
+    );
+  }
+}
+
 /// 跨影片列表复用的单片订阅动作：统一请求、行级 busy 状态和变更广播。
 ///
 /// 列表数据仍由各自的 Provider 持有；它们收到 [movieSubscriptionEventsProvider]
@@ -249,41 +288,30 @@ class MovieSubscriptionToggle extends Notifier<Set<String>> {
       return const MovieSubscriptionToggleResult.ignored();
     }
     state = <String>{...state, normalizedMovieNumber};
-    final subscribe = !isSubscribed;
     try {
-      final api = ref.read(moviesApiProvider);
-      if (subscribe) {
-        await api.subscribeMovie(movieNumber: normalizedMovieNumber);
-      } else {
-        await api.unsubscribeMovie(
-          movieNumber: normalizedMovieNumber,
-          deleteMedia: false,
-        );
-      }
-      ref
-          .read(movieSubscriptionEventsProvider.notifier)
-          .reportChange(
-            movieNumber: normalizedMovieNumber,
-            isSubscribed: subscribe,
-          );
-      return subscribe
-          ? const MovieSubscriptionToggleResult.subscribed()
-          : const MovieSubscriptionToggleResult.unsubscribed();
-    } catch (error) {
-      if (isMovieSubscriptionBlockedByMedia(error)) {
-        return const MovieSubscriptionToggleResult.blockedByMedia();
-      }
-      final l10n = ref.read(appLocalizationsProvider);
-      return MovieSubscriptionToggleResult.failed(
-        message: ref.apiErrorMessage(
-          error,
-          fallback: subscribe
-              ? l10n.movieProviderSubscribeMovieFailed
-              : l10n.errorUnsubscribeMovieFailed,
-        ),
+      final result = await toggleMovieSubscriptionRequest(
+        ref,
+        movieNumber: normalizedMovieNumber,
+        isSubscribed: isSubscribed,
       );
+      if (ref.mounted &&
+          (result.status == MovieSubscriptionToggleStatus.subscribed ||
+              result.status == MovieSubscriptionToggleStatus.unsubscribed)) {
+        ref
+            .read(movieSubscriptionEventsProvider.notifier)
+            .reportChange(
+              movieNumber: normalizedMovieNumber,
+              isSubscribed:
+                  result.status == MovieSubscriptionToggleStatus.subscribed,
+            );
+      }
+      return result;
     } finally {
-      state = state.where((number) => number != normalizedMovieNumber).toSet();
+      if (ref.mounted) {
+        state = state
+            .where((number) => number != normalizedMovieNumber)
+            .toSet();
+      }
     }
   }
 }

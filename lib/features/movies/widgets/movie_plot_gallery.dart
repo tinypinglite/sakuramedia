@@ -100,7 +100,6 @@ class MoviePlotGallery extends StatelessWidget {
               right: index == plotImages.length - 1 ? 0 : spacing.sm,
             ),
             child: AppImageActionTrigger(
-              key: Key('movie-plot-thumb-$index'),
               onTap: () => _openPreview(context, index),
               onRequestMenu: (globalPosition) =>
                   _showImageMenu(context, context, index, globalPosition),

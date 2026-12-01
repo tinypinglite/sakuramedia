@@ -254,7 +254,9 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       expect(
         harness.native.calls.any(
-          (call) => call.startsWith('audio:http://127.0.0.1:43210/v?') && call.contains('r=a'),
+          (call) =>
+              call.startsWith('audio:http://127.0.0.1:43210/v?') &&
+              call.contains('r=a'),
         ),
         isTrue,
       );
@@ -323,7 +325,7 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(tester.getCenter(find.byType(MoviePlayerSurface)));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('movie-player-info-button')));
+      await tester.tap(find.byIcon(Icons.info_outline_rounded));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const Key('movie-player-info-value-interleave')),
@@ -332,9 +334,7 @@ void main() {
       expect(find.textContaining('异常（分轨兼容）'), findsOneWidget);
 
       // 关闭信息侧栏后，点关闭提示条再发信号也不会复现。
-      await tester.tap(
-        find.byKey(const Key('movie-player-info-side-drawer-dismiss-area')),
-      );
+      await tester.tapAt(const Offset(20, 200));
       await tester.pumpAndSettle();
       await tester.tap(
         find.byKey(const Key('movie-player-interleave-dismiss')),

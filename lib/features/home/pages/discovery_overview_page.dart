@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/home/data/discovery_dto.dart';
-import 'package:sakuramedia/features/home/pages/discovery_recommendation_page.dart';
 import 'package:sakuramedia/features/home/providers/discovery_recommendation_feeds_provider.dart';
 import 'package:sakuramedia/features/home/providers/taste_profile_provider.dart';
 import 'package:sakuramedia/features/home/widgets/taste_profile_section.dart';
@@ -21,6 +20,7 @@ import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
@@ -48,7 +48,6 @@ class _DiscoveryOverviewContentState
     extends ConsumerState<DiscoveryOverviewContent> {
   String? _refreshError;
 
-  String get _keyPrefix => widget.mobile ? 'mobile' : 'desktop';
   String get _fallbackPath =>
       widget.mobile ? mobileOverviewPath : desktopDiscoverPath;
 
@@ -110,17 +109,11 @@ class _DiscoveryOverviewContentState
     };
 
     final content = Column(
-      key: mobile ? null : const Key('desktop-discover-page'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (mobile) SizedBox(height: context.appSpacing.sm),
         if (_refreshError case final message?) ...[
-          AppInlineErrorBanner(
-            key: Key('$_keyPrefix-discover-refresh-error'),
-            message: message,
-            retryKey: Key('$_keyPrefix-discover-refresh-retry'),
-            onRetry: _handleRefresh,
-          ),
+          AppInlineErrorBanner(message: message, onRetry: _handleRefresh),
           SizedBox(height: sectionGap),
         ],
         TasteProfileSection(onTagTap: _openTag, onActorTap: _openActor),
@@ -217,7 +210,6 @@ class _DiscoveryOverviewContentState
 
     if (mobile) {
       return AppAdaptiveRefreshScrollView(
-        key: const Key('mobile-overview-discover-tab'),
         onRefresh: _handleRefresh,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: <Widget>[SliverToBoxAdapter(child: content)],
@@ -245,7 +237,6 @@ class _DiscoveryOverviewContentState
         AppSectionHeader(
           title: title,
           trailingText: trailingText,
-          actionKey: Key('$_keyPrefix-discover-load-more-$sectionId'),
           actionLabel: l10n.sharedMore,
           actionSize: widget.mobile
               ? AppTextButtonSize.xSmall
@@ -282,10 +273,11 @@ class _DiscoveryOverviewContentState
       sectionId: sectionId,
       morePath: morePath,
       child: errorMessage != null
-          ? DiscoveryRetryEmptyState(
+          ? AppErrorState(
+              title: AppLocalizations.of(context).baseActionFailed,
               message: errorMessage,
               onRetry: onRetry,
-              retryKey: Key('$_keyPrefix-discover-retry-$sectionId'),
+              variant: AppStatePanelVariant.section,
             )
           : AppSkeletonizer(
               enabled: isLoading,
@@ -334,12 +326,13 @@ class _DiscoveryOverviewContentState
         ),
       );
     } else if (errorMessage != null) {
-      body = DiscoveryRetryEmptyState(
+      body = AppErrorState(
+        title: l10n.baseActionFailed,
         message: errorMessage,
         onRetry: () => ref
             .read(momentRecommendationFeedProvider(previewSize).notifier)
             .reload(),
-        retryKey: Key('$_keyPrefix-discover-retry-moments'),
+        variant: AppStatePanelVariant.section,
       );
     } else if (items.isEmpty) {
       body = AppEmptyState(message: l10n.discoveryMomentEmpty);
@@ -413,9 +406,6 @@ class _DiscoveryOverviewContentState
       context: context,
       item: item,
       fallbackPath: _fallbackPath,
-      drawerKey: widget.mobile
-          ? const Key('mobile-discover-moment-preview-bottom-sheet')
-          : null,
       isRecommendation: true,
     );
   }

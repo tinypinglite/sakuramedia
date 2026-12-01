@@ -41,7 +41,6 @@ class AssetSummaryCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final libraryCount = status?.mediaLibraries.total;
     return OverviewSurface(
-      key: const Key('overview-asset-summary-card'),
       padding: EdgeInsets.all(spacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,7 +60,6 @@ class AssetSummaryCard extends StatelessWidget {
               if (libraryCount != null) ...<Widget>[
                 SizedBox(width: spacing.md),
                 Container(
-                  key: const Key('overview-asset-library-count'),
                   height: context.appComponentTokens.buttonHeight2xs,
                   padding: EdgeInsets.symmetric(horizontal: spacing.md),
                   decoration: BoxDecoration(
@@ -111,11 +109,9 @@ class AssetSummaryCard extends StatelessWidget {
     }
     if (errorMessage != null) {
       return AppErrorState(
-        key: const Key('overview-asset-error-state'),
         title: AppLocalizations.of(context).baseActionFailed,
         message: errorMessage!,
         onRetry: onRetry,
-        retryKey: const Key('overview-asset-retry-button'),
         variant: AppStatePanelVariant.section,
       );
     }
@@ -224,17 +220,13 @@ class AssetSummaryCard extends StatelessWidget {
                 ),
               ),
               SizedBox(height: spacing.sm),
-              KeyedSubtree(
-                key: const Key('overview-asset-status-line'),
-                child: Wrap(
-                  key: const Key('overview-footnote-backlog'),
-                  spacing: spacing.sm,
-                  runSpacing: spacing.sm,
-                  children: <Widget>[
-                    for (final (label, count, icon) in backlog)
-                      _buildBacklogChip(context, label, count, icon),
-                  ],
-                ),
+              Wrap(
+                spacing: spacing.sm,
+                runSpacing: spacing.sm,
+                children: <Widget>[
+                  for (final (label, count, icon) in backlog)
+                    _buildBacklogChip(context, label, count, icon),
+                ],
               ),
             ],
           ],
@@ -265,7 +257,6 @@ class AssetSummaryCard extends StatelessWidget {
               ),
             Expanded(
               child: Padding(
-                key: Key('overview-asset-${metrics[index].id}'),
                 padding: EdgeInsets.symmetric(vertical: spacing.xs),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

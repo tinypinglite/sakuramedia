@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -88,7 +89,7 @@ void main() {
     await _pumpPage(tester, bundle, mobile: true);
 
     expect(find.byType(AppSkeletonizer), findsOneWidget);
-    expect(find.byType(MovieDetailErrorState), findsNothing);
+    expect(find.byType(AppErrorState), findsNothing);
 
     detailGate.complete(
       ResponseBody.fromString(
@@ -116,7 +117,7 @@ void main() {
 
     await _pumpPage(tester, bundle, mobile: true);
 
-    expect(find.byType(MovieDetailErrorState), findsOneWidget);
+    expect(find.byType(AppErrorState), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
 
     bundle.adapter.enqueueJson(
@@ -127,7 +128,7 @@ void main() {
     await tester.tap(find.text('重试'));
     await _pumpFrames(tester);
 
-    expect(find.byType(MovieDetailErrorState), findsNothing);
+    expect(find.byType(AppErrorState), findsNothing);
     expect(find.byKey(const Key('movie-detail-page')), findsOneWidget);
   });
 

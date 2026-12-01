@@ -29,9 +29,7 @@ class MovieDetailSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(title, style: context.appText.body),
-              ),
+              Expanded(child: Text(title, style: context.appText.body)),
               ?trailing,
             ],
           ),
@@ -126,10 +124,7 @@ class MovieDetailStripFeedback extends StatelessWidget {
           Expanded(child: Text(message, style: context.appText.caption)),
           if (actionLabel != null && onAction != null) ...[
             SizedBox(width: context.appSpacing.sm),
-            AppTextButton(
-              label: actionLabel!,
-              onPressed: onAction,
-            ),
+            AppTextButton(label: actionLabel!, onPressed: onAction),
           ],
         ],
       ),
@@ -245,7 +240,6 @@ class MovieRankingList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      key: const Key('movie-ranking-list'),
       spacing: context.appComponentTokens.movieDetailPillGap,
       runSpacing: context.appComponentTokens.movieDetailPillGap,
       crossAxisAlignment: WrapCrossAlignment.center,

@@ -37,6 +37,8 @@ Future<ActorSubscriptionToggleResult> toggleActorSubscription({
   required ActorSubscriptionWriter subscribeActor,
   required ActorSubscriptionWriter unsubscribeActor,
   required AppLocalizations l10n,
+  String? subscribeFailureMessage,
+  String? unsubscribeFailureMessage,
 }) async {
   try {
     if (isSubscribed) {
@@ -50,8 +52,8 @@ Future<ActorSubscriptionToggleResult> toggleActorSubscription({
       message: apiErrorMessage(
         error,
         fallback: isSubscribed
-            ? l10n.actorUnsubscribeFailed
-            : l10n.actorSubscribeFailed,
+            ? (unsubscribeFailureMessage ?? l10n.actorUnsubscribeFailed)
+            : (subscribeFailureMessage ?? l10n.actorSubscribeFailed),
         l10n: l10n,
       ),
     );

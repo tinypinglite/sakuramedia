@@ -66,16 +66,12 @@ class _ActorCandidateCard extends StatelessWidget {
     final exists = candidate.existingActorId != null;
     final aliases = candidate.aliasNames.take(4).join(' / ');
     return AppContentCard(
-      key: Key('actor-candidate-${candidate.candidateId}'),
       padding: EdgeInsets.all(spacing.md),
       child: Row(
         children: [
           ActorAvatar(
             imageUrl: candidate.avatarUrl,
             size: context.appComponentTokens.iconSize2xl,
-            placeholderKey: Key(
-              'actor-candidate-avatar-placeholder-${candidate.candidateId}',
-            ),
           ),
           SizedBox(width: spacing.md),
           Expanded(
@@ -118,7 +114,6 @@ class _ActorCandidateCard extends StatelessWidget {
           ),
           SizedBox(width: spacing.md),
           AppButton(
-            key: Key('actor-candidate-action-${candidate.candidateId}'),
             label: exists ? l10n.actorCandidateView : l10n.actorCandidateImport,
             size: AppButtonSize.small,
             variant: exists

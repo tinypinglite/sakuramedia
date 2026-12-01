@@ -40,7 +40,6 @@ class DiscoveryMoviesContent extends StatelessWidget {
       DailyRecommendationFeed
     >(
       mobile: mobile,
-      keyPrefix: mobile ? 'mobile-discover-movies' : 'desktop-discover-movies',
       initialLoadErrorText: l10n.errorRecommendedMovieLoadFailed,
       emptyMessage: l10n.discoveryRecommendedEmpty,
       provider: provider,
@@ -65,9 +64,6 @@ class HotActressReleasesContent extends StatelessWidget {
       HotActressReleaseFeed
     >(
       mobile: mobile,
-      keyPrefix: mobile
-          ? 'mobile-hot-actress-releases'
-          : 'desktop-hot-actress-releases',
       initialLoadErrorText: l10n.errorHotNewMovieLoadFailed,
       emptyMessage: l10n.discoveryHotNewEmpty,
       provider: provider,
@@ -88,7 +84,6 @@ class _DiscoveryMovieListContent<
     extends StatelessWidget {
   const _DiscoveryMovieListContent({
     required this.mobile,
-    required this.keyPrefix,
     required this.initialLoadErrorText,
     required this.emptyMessage,
     required this.provider,
@@ -98,7 +93,6 @@ class _DiscoveryMovieListContent<
   });
 
   final bool mobile;
-  final String keyPrefix;
   final String initialLoadErrorText;
   final String emptyMessage;
   final AsyncNotifierProvider<N, PagedListState<T>> provider;
@@ -112,14 +106,15 @@ class _DiscoveryMovieListContent<
     final placeholderCount = mobile ? 6 : 12;
     return _DiscoveryPagedScaffold<T, N>(
       mobile: mobile,
-      keyPrefix: keyPrefix,
       provider: provider,
       bodyBuilder: (context, ref, async, paged) {
         if (async.hasError) {
           return SliverToBoxAdapter(
-            child: DiscoveryRetryEmptyState(
+            child: AppErrorState(
+              title: AppLocalizations.of(context).baseActionFailed,
               message: initialLoadErrorText,
               onRetry: () => ref.read(provider.notifier).reload(),
+              variant: AppStatePanelVariant.section,
             ),
           );
         }
@@ -175,18 +170,12 @@ class DiscoveryMomentsContent extends StatelessWidget {
     final fallbackPath = mobile
         ? mobileOverviewPath
         : desktopDiscoverMomentsPath;
-    final previewDrawerKey = mobile
-        ? const Key('mobile-discover-moments-preview-bottom-sheet')
-        : null;
 
     return _DiscoveryPagedScaffold<
       MomentRecommendationDto,
       MomentRecommendationFeed
     >(
       mobile: mobile,
-      keyPrefix: mobile
-          ? 'mobile-discover-moments'
-          : 'desktop-discover-moments',
       provider: provider,
       bodyBuilder: (context, ref, async, paged) {
         if (async.isLoading && async.value == null) {
@@ -200,11 +189,13 @@ class DiscoveryMomentsContent extends StatelessWidget {
         }
         if (async.hasError) {
           return SliverToBoxAdapter(
-            child: DiscoveryRetryEmptyState(
+            child: AppErrorState(
+              title: AppLocalizations.of(context).baseActionFailed,
               message: AppLocalizations.of(
                 context,
               ).errorRecommendedMomentLoadFailed,
               onRetry: () => ref.read(provider.notifier).reload(),
+              variant: AppStatePanelVariant.section,
             ),
           );
         }
@@ -221,7 +212,6 @@ class DiscoveryMomentsContent extends StatelessWidget {
             context: context,
             item: item,
             fallbackPath: fallbackPath,
-            drawerKey: previewDrawerKey,
             isRecommendation: true,
           ),
           onItemPlay: (item) => playMomentItem(
@@ -252,13 +242,11 @@ class _DiscoveryPagedScaffold<
     extends ConsumerStatefulWidget {
   const _DiscoveryPagedScaffold({
     required this.mobile,
-    required this.keyPrefix,
     required this.provider,
     required this.bodyBuilder,
   });
 
   final bool mobile;
-  final String keyPrefix;
   final AsyncNotifierProvider<N, PagedListState<T>> provider;
   final Widget Function(
     BuildContext context,
@@ -305,7 +293,6 @@ class _DiscoveryPagedScaffoldState<
     final paged = async.value ?? PagedListState<T>();
 
     final sliver = SliverMainAxisGroup(
-      key: Key('${widget.keyPrefix}-page'),
       slivers: [
         widget.bodyBuilder(context, ref, async, paged),
         PagedLoadMoreFooterSliver(
@@ -330,9 +317,7 @@ class _DiscoveryPagedScaffoldState<
             Padding(
               padding: EdgeInsets.only(bottom: context.appSpacing.sm),
               child: AppInlineErrorBanner(
-                key: Key('${widget.keyPrefix}-refresh-error'),
                 message: message,
-                retryKey: Key('${widget.keyPrefix}-refresh-retry'),
                 onRetry: _handleRefresh,
               ),
             ),
@@ -356,30 +341,6 @@ class _DiscoveryPagedScaffoldState<
                 ),
         ),
       ),
-    );
-  }
-}
-
-class DiscoveryRetryEmptyState extends StatelessWidget {
-  const DiscoveryRetryEmptyState({
-    super.key,
-    required this.message,
-    required this.onRetry,
-    this.retryKey,
-  });
-
-  final String message;
-  final Future<void> Function() onRetry;
-  final Key? retryKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppErrorState(
-      title: AppLocalizations.of(context).baseActionFailed,
-      message: message,
-      retryKey: retryKey,
-      onRetry: onRetry,
-      variant: AppStatePanelVariant.section,
     );
   }
 }

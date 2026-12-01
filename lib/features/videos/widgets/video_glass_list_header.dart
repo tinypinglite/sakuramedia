@@ -102,7 +102,6 @@ Future<void> showMobileVideoFilterDrawer(
       initial: current.resetFilters(),
       onChanged: onChanged,
       isDefault: (value) => !value.hasActiveFilters,
-      scrollViewKey: const Key('mobile-pornbox-filter-scroll-view'),
       contentBuilder: _buildVideoFilterSection,
     ),
   );

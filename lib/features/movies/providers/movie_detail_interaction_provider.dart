@@ -455,45 +455,33 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
       return const MovieSubscriptionToggleResult.ignored();
     }
     state = state.copyWith(isSubscriptionUpdating: true);
-    MovieSubscriptionToggleResult result;
     try {
-      final api = ref.read(moviesApiProvider);
-      if (isSubscribed) {
-        await api.unsubscribeMovie(
-          movieNumber: movieNumber,
-          deleteMedia: false,
-        );
-        result = const MovieSubscriptionToggleResult.unsubscribed();
-      } else {
-        await api.subscribeMovie(movieNumber: movieNumber);
-        result = const MovieSubscriptionToggleResult.subscribed();
-      }
-      if (ref.mounted) {
-        final nextSubscribed = !isSubscribed;
+      final result = await toggleMovieSubscriptionRequest(
+        ref,
+        movieNumber: movieNumber,
+        isSubscribed: isSubscribed,
+        subscribeFailureMessage: _l10n.moviePageSubscribeFailed,
+        unsubscribeFailureMessage: _l10n.moviePageUnsubscribeFailed,
+      );
+      if (ref.mounted &&
+          (result.status == MovieSubscriptionToggleStatus.subscribed ||
+              result.status == MovieSubscriptionToggleStatus.unsubscribed)) {
+        final nextSubscribed =
+            result.status == MovieSubscriptionToggleStatus.subscribed;
         state = state.copyWith(
           isSubscribedOverride: nextSubscribed,
           isBlacklistedOverride: nextSubscribed
               ? false
               : state.isBlacklistedOverride,
         );
+        _reportSubscriptionChange(result);
       }
-    } catch (error) {
-      result = isMovieSubscriptionBlockedByMedia(error)
-          ? const MovieSubscriptionToggleResult.blockedByMedia()
-          : MovieSubscriptionToggleResult.failed(
-              message: ref.apiErrorMessage(
-                error,
-                fallback: isSubscribed
-                    ? _l10n.moviePageUnsubscribeFailed
-                    : _l10n.moviePageSubscribeFailed,
-              ),
-            );
+      return result;
+    } finally {
+      if (ref.mounted) {
+        state = state.copyWith(isSubscriptionUpdating: false);
+      }
     }
-    _reportSubscriptionChange(result);
-    if (ref.mounted) {
-      state = state.copyWith(isSubscriptionUpdating: false);
-    }
-    return result;
   }
 
   Future<MovieDetailActionResult> toggleFavorite({

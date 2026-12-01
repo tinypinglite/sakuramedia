@@ -4,14 +4,13 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
 import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
 import 'package:sakuramedia/features/settings/widgets/indexer_entry_form.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/providers/download_clients_provider.dart';
 import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/form_submit_state.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 /// 索引器设置的标准保存流程：校验完整草稿 → PATCH → 成功/失败 toast。
@@ -82,19 +81,11 @@ Future<IndexerEntryDto?> showIndexerEntryEditor(
   required List<DownloadClientDto> downloadClients,
   IndexerEntryDto? initialEntry,
 }) {
-  final dismissController = AppModalDismissController();
-  final inset = context.appLayoutTokens.dialogInsetPadding;
-  return showAppAdaptiveModal<IndexerEntryDto>(
-    context: context,
-    variant: mobile
-        ? AppAdaptiveModalVariant.drawer
-        : AppAdaptiveModalVariant.dialog,
-    drawerKey: const Key('mobile-indexer-editor-drawer'),
-    desktopWidth: context.appLayoutTokens.dialogWidthMd,
-    desktopInsetPadding: EdgeInsets.all(inset),
+  return showSettingsEditorModal<IndexerEntryDto>(
+    context,
+    mobile: mobile,
     mobileHeightFactor: 0.8,
-    dismissController: dismissController,
-    builder: (_) => _IndexerEntryEditor(
+    builder: (dismissController) => _IndexerEntryEditor(
       mobile: mobile,
       existingEntries: existingEntries,
       downloadClients: downloadClients,
@@ -268,22 +259,18 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
       ],
     );
 
-    if (widget.mobile) {
-      return AppBottomFormSheet(
-        formKey: formKey,
-        title: title,
-        isSubmitting: isSubmitting,
-        dismissController: widget.dismissController,
-        onSubmit: _submitMobile,
-        body: fields,
-      );
-    }
-    return AppBottomFormSheet.desktop(
+    return SettingsEditorFormSheet(
+      mobile: widget.mobile,
       formKey: formKey,
       title: title,
-      body: fields,
+      isSubmitting: widget.mobile && isSubmitting,
       dismissController: widget.dismissController,
-      onSubmit: widget.downloadClients.isEmpty ? null : _submitDesktop,
+      onSubmit: widget.mobile
+          ? _submitMobile
+          : widget.downloadClients.isEmpty
+          ? null
+          : _submitDesktop,
+      body: fields,
     );
   }
 }

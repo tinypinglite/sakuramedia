@@ -26,7 +26,6 @@ import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 class MediaBrowseHeader extends ConsumerWidget {
   const MediaBrowseHeader({
     super.key,
-    required this.keyPrefix,
     required this.mobile,
     required this.selection,
     required this.busy,
@@ -38,7 +37,6 @@ class MediaBrowseHeader extends ConsumerWidget {
     required this.onToggleSearchExpanded,
   });
 
-  final String keyPrefix;
   final bool mobile;
   final SelectionController<int> selection;
   final bool busy;
@@ -75,13 +73,11 @@ class MediaBrowseHeader extends ConsumerWidget {
   }) {
     return showAppBottomDrawer(
       context: context,
-      drawerKey: Key('$keyPrefix-filter-drawer'),
       heightFactor: 0.8,
       builder: (_) => _MediaListMobileFilterDrawerContent(
         initial: filter,
         libraries: libraries,
         onChanged: (next) => _applyFilter(ref, next),
-        scrollViewKey: Key('$keyPrefix-filter-scroll-view'),
       ),
     );
   }
@@ -139,7 +135,6 @@ class MediaBrowseHeader extends ConsumerWidget {
     if (selection.active) {
       if (mobile) {
         return AppMobileSelectionHeader(
-          key: Key('$keyPrefix-selection-header'),
           selectionLabel: l10n.mediaListSelectedItems(selectionCount),
           onExitSelection: selection.exitSelection,
           selectAllTooltip: allLoadedSelected
@@ -198,7 +193,6 @@ class MediaBrowseHeader extends ConsumerWidget {
         ? l10n.mediaListCollapseSearchTooltip
         : l10n.mediaListSearchFileNameTooltip;
     final searchToggle = AppGlassIconButton(
-      key: Key('$keyPrefix-search-toggle'),
       tooltip: searchTooltip,
       semanticLabel: searchTooltip,
       icon: searchExpanded ? Icons.close_rounded : Icons.search_rounded,
@@ -214,16 +208,11 @@ class MediaBrowseHeader extends ConsumerWidget {
 
     if (mobile) {
       return AppMobileListHeader(
-        key: Key('$keyPrefix-header'),
         leading: searchExpanded
             ? searchField
-            : AppMobileHeaderText(
-                key: Key('$keyPrefix-total-text'),
-                countLabel: l10n.mediaListTotalItems(total),
-              ),
+            : AppMobileHeaderText(countLabel: l10n.mediaListTotalItems(total)),
         actions: <Widget>[
           AppGlassFilterIconButton(
-            key: Key('$keyPrefix-filter-trigger'),
             summary: filter.triggerLabel(l10n),
             isActive: filter.hasActiveFilters,
             onPressed: () => _openMobileFilterDrawer(
@@ -236,7 +225,6 @@ class MediaBrowseHeader extends ConsumerWidget {
           if (!searchExpanded) ...[
             _buildSortButton(context, ref, filter: filter),
             AppGlassIconButton(
-              key: Key('$keyPrefix-refresh-button'),
               tooltip: isInitialLoading
                   ? l10n.mediaListRefreshing
                   : l10n.commonRefresh,
@@ -262,12 +250,7 @@ class MediaBrowseHeader extends ConsumerWidget {
         onReset: () => _resetFilter(ref),
         label: filter.triggerLabel(l10n),
         tooltip: l10n.mediaListFilterTooltip,
-        info: <Widget>[
-          AppGlassHeaderText(
-            key: const Key('media-management-total-text'),
-            label: totalText,
-          ),
-        ],
+        info: <Widget>[AppGlassHeaderText(label: totalText)],
         panelBuilder: (context) => MediaBrowseFilterSectionGroup(
           filterState: filter,
           libraries: libraries,
@@ -288,9 +271,6 @@ class MediaBrowseHeader extends ConsumerWidget {
                     _buildSortButton(context, ref, filter: filter),
                     if (hasItems)
                       AppGlassHeaderButton(
-                        key: const Key(
-                          'media-management-enter-selection-button',
-                        ),
                         icon: Icons.check_circle_outline,
                         label: l10n.mediaListEnterSelection,
                         enabled: !busy,
@@ -300,7 +280,6 @@ class MediaBrowseHeader extends ConsumerWidget {
                 ),
                 SizedBox(width: context.appSpacing.xs),
                 AppGlassIconButton(
-                  key: const Key('media-management-refresh-button'),
                   tooltip: isInitialLoading
                       ? l10n.mediaListRefreshing
                       : l10n.commonRefresh,
@@ -348,18 +327,10 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
         libraries.any((library) => library.id == filterState.libraryId)
         ? filterState.libraryId
         : null;
-    final kindOptions = <(String, MediaBrowseKindFilter, Key)>[
-      (l10n.mediaListFilterAll, null, const Key('media-kind-all')),
-      (
-        l10n.mediaListKindJav,
-        MediaListItemKind.jav,
-        const Key('media-kind-jav'),
-      ),
-      (
-        MediaListItemKind.video.labelWith(l10n: l10n),
-        MediaListItemKind.video,
-        const Key('media-kind-video'),
-      ),
+    final kindOptions = <(String, MediaBrowseKindFilter)>[
+      (l10n.mediaListFilterAll, null),
+      (l10n.mediaListKindJav, MediaListItemKind.jav),
+      (MediaListItemKind.video.labelWith(l10n: l10n), MediaListItemKind.video),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -368,9 +339,8 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
         AppFilterChoiceSection<MediaBrowseKindFilter?>(
           title: l10n.mediaListFilterSectionSource,
           items: [
-            for (final (label, kind, itemKey) in kindOptions)
+            for (final (label, kind) in kindOptions)
               AppSegmentedItem<MediaBrowseKindFilter?>(
-                key: itemKey,
                 label: label,
                 value: kind,
               ),
@@ -387,14 +357,9 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
             AppSegmentedItem<int?>(
               value: null,
               label: l10n.mediaListFilterAllLibraries,
-              key: const Key('media-library-filter-all'),
             ),
             for (final library in libraries)
-              AppSegmentedItem<int?>(
-                value: library.id,
-                label: library.name,
-                key: Key('media-library-filter-${library.id}'),
-              ),
+              AppSegmentedItem<int?>(value: library.id, label: library.name),
           ],
           selected: selectedLibraryId,
           onChanged: (value) =>
@@ -408,9 +373,6 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
               AppSegmentedItem<MediaBrowseThumbnailGenerationFilter?>(
                 value: filter,
                 label: filter?.labelWith(l10n: l10n) ?? l10n.mediaListFilterAll,
-                key: Key(
-                  'media-thumbnail-generation-filter-${filter?.name ?? 'all'}',
-                ),
               ),
           ],
           selected: filterState.thumbnailGenerationState,
@@ -427,13 +389,11 @@ class _MediaListMobileFilterDrawerContent extends StatefulWidget {
     required this.initial,
     required this.libraries,
     required this.onChanged,
-    required this.scrollViewKey,
   });
 
   final MediaBrowseFilterState initial;
   final List<MediaLibraryDto> libraries;
   final ValueChanged<MediaBrowseFilterState> onChanged;
-  final Key scrollViewKey;
 
   @override
   State<_MediaListMobileFilterDrawerContent> createState() =>
@@ -452,7 +412,6 @@ class _MediaListMobileFilterDrawerContentState
   @override
   Widget build(BuildContext context) {
     return AppMobileFilterDrawerScaffold(
-      scrollViewKey: widget.scrollViewKey,
       footer: AppGlassFilterFooter(
         isDefault: !_local.hasActiveFilters,
         onReset: () => _apply(_local.resetFilters()),

@@ -33,7 +33,6 @@ Future<void> showMobileMovieFilterDrawer(
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-movies-filter-drawer'),
     maxHeightFactor: 0.6,
     builder: (sheetContext) => AppMobileFilterDrawer<MovieFilterState>(
       current: current,
@@ -42,7 +41,6 @@ Future<void> showMobileMovieFilterDrawer(
       isDefault: isDefault ?? (value) => !value.hasActiveFilters,
       extraActive: extraActive,
       onExtraReset: onResetExtra,
-      scrollViewKey: const Key('mobile-movies-filter-scroll-view'),
       contentBuilder: (context, local, onApply) => MovieFilterSectionGroup(
         filterState: local,
         onChanged: onApply,

@@ -35,9 +35,7 @@ class TasteProfileSection extends ConsumerWidget {
     if (profile == null) {
       if (profileAsync.hasError) {
         return AppInlineErrorBanner(
-          key: const Key('taste-profile-error'),
           message: l10n.errorTasteProfileLoadFailed,
-          retryKey: const Key('taste-profile-retry'),
           onRetry: () async {
             await ref.read(tasteProfileProvider.notifier).refresh();
           },
@@ -57,7 +55,6 @@ class TasteProfileSection extends ConsumerWidget {
     final updatingActorIds = ref.watch(actorSubscriptionToggleProvider);
     return TasteEntrance(
       child: _TastePanelContent(
-        key: const Key('taste-profile-panel'),
         sampleMovieCount: profile.sampleMovieCount,
         tags: profile.tags.take(8).toList(),
         actresses: actresses.take(6).toList(),
@@ -82,7 +79,6 @@ class TasteProfileSection extends ConsumerWidget {
     return AppSkeletonizer(
       enabled: true,
       child: _TastePanelContent(
-        key: const Key('taste-profile-panel-skeleton'),
         sampleMovieCount: 0,
         tags: List<TasteProfileTagDto>.generate(
           6,
@@ -112,7 +108,6 @@ class TasteProfileSection extends ConsumerWidget {
 
 class _TastePanelContent extends StatelessWidget {
   const _TastePanelContent({
-    super.key,
     required this.sampleMovieCount,
     required this.tags,
     required this.actresses,
@@ -147,7 +142,6 @@ class _TastePanelContent extends StatelessWidget {
           children: <Widget>[
             for (var index = 0; index < tags.length; index++)
               TasteTagPill(
-                key: Key('taste-tag-${tags[index].tagId}'),
                 name: tags[index].name,
                 matchedMovieCount: tags[index].matchedMovieCount,
                 rank: index,

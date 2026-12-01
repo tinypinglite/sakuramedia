@@ -75,7 +75,6 @@ class ActorTasteRecommendationRail extends ConsumerWidget {
       padding: EdgeInsets.only(bottom: context.appSpacing.lg),
       child: TasteEntrance(
         child: TastePanel(
-          key: const Key('actor-taste-recommendation'),
           title: l10n.actorTastePanelTitle,
           icon: Icons.auto_awesome_rounded,
           sampleMovieCount: profile.sampleMovieCount,

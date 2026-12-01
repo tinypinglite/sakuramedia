@@ -108,10 +108,7 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
             ? _buildMobileHeader(context, args, tagSelection)
             : _buildDesktopHeader(context, args, tagSelection),
         leading: widget.mobile
-            ? AppMobilePageTitle(
-                key: const Key('mobile-movies-large-title'),
-                title: l10n.routeMoviesTitle,
-              )
+            ? AppMobilePageTitle(title: l10n.routeMoviesTitle)
             : null,
         pinned: widget.mobile,
         showLeadingInSelection: widget.mobile,
@@ -144,10 +141,7 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
           tagSelection: tagSelection,
         ),
         info: <Widget>[
-          AppGlassHeaderText(
-            key: const Key('movies-page-total'),
-            label: l10n.moviePageMovieCount(args.total),
-          ),
+          AppGlassHeaderText(label: l10n.moviePageMovieCount(args.total)),
         ],
         panelBuilder: (context) => MovieFilterSectionGroup(
           filterState: filter,
@@ -171,7 +165,6 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
           ),
           if (args.onEnterSelection != null)
             AppGlassHeaderButton(
-              key: const Key('movie-list-enter-selection-button'),
               icon: Icons.check_circle_outline,
               label: l10n.baseSelect,
               onTap: args.onEnterSelection!,
@@ -197,13 +190,11 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
     );
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
-        key: const Key('mobile-movies-total'),
         title: l10n.moviePageAllMoviesTitle,
         countLabel: l10n.moviePageMovieCount(args.total),
       ),
       actions: <Widget>[
         AppGlassFilterIconButton(
-          key: const Key('mobile-movies-filter-button'),
           summary: filterLabel,
           isActive:
               args.filterState.hasActiveFilters || tagSelection.hasSelection,

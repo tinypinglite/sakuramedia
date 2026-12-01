@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/system_log_export_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -37,68 +38,32 @@ class SystemMaintenanceContent extends ConsumerStatefulWidget {
 
 class _SystemMaintenanceContentState
     extends ConsumerState<SystemMaintenanceContent> {
-  StatusImageSearchDto? _imageSearchStatus;
-  String? _errorMessage;
-  bool _isLoading = false;
   String? _submittingTaskKey;
 
   bool get _isMobile =>
       widget.variant == SystemMaintenanceContentVariant.mobile;
 
-  String get _platformPrefix => _isMobile ? 'mobile' : 'configuration';
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.active) _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant SystemMaintenanceContent oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!oldWidget.active && widget.active) _load();
-  }
-
-  Future<void> _load() async {
-    if (_isLoading) return;
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    try {
-      final status = await ref.read(statusApiProvider).getImageSearchStatus();
-      if (!mounted) return;
-      setState(() => _imageSearchStatus = status);
-    } catch (error) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context);
-      setState(() {
-        _errorMessage = apiErrorMessage(
-          error,
-          fallback: l10n.systemMaintenanceImageSearchLoadFailedFallback,
-          l10n: l10n,
-        );
-      });
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
+  Future<void> _reload() =>
+      ref.read(imageSearchStatusProvider.notifier).reload();
 
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return const SizedBox.shrink();
-    final content = _buildContent(context);
+    final asyncStatus = ref.watch(imageSearchStatusProvider);
+    final content = _buildContent(context, asyncStatus);
     if (_isMobile) {
       return ColoredBox(
-        key: const Key('mobile-settings-system-maintenance'),
         color: context.appColors.surfaceCard,
-        child: MobileConfigRefreshBody(onRefresh: _load, child: content),
+        child: MobileConfigRefreshBody(onRefresh: _reload, child: content),
       );
     }
-    return AppPageRefreshScope(onRefresh: _load, child: content);
+    return AppPageRefreshScope(onRefresh: _reload, child: content);
   }
 
-  Widget _buildContent(BuildContext context) {
+  Widget _buildContent(
+    BuildContext context,
+    AsyncValue<StatusImageSearchDto> asyncStatus,
+  ) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final tasks = [
@@ -141,7 +106,7 @@ class _SystemMaintenanceContentState
       children: [
         SystemLogExportCard(isMobile: _isMobile),
         SizedBox(height: spacing.xl),
-        _buildImageSearchSection(context),
+        _buildImageSearchSection(context, asyncStatus),
         for (final task in tasks) ...[
           SizedBox(height: spacing.xl),
           _buildMaintenanceTaskCard(context, task),
@@ -150,47 +115,45 @@ class _SystemMaintenanceContentState
     );
   }
 
-  Widget _buildImageSearchSection(BuildContext context) {
+  Widget _buildImageSearchSection(
+    BuildContext context,
+    AsyncValue<StatusImageSearchDto> asyncStatus,
+  ) {
     final l10n = AppLocalizations.of(context);
-    final status = _imageSearchStatus;
-    if (status == null && _errorMessage != null) {
+    final status = asyncStatus.value;
+    if (status == null && asyncStatus.hasError) {
+      final errorMessage = apiErrorMessage(
+        asyncStatus.error!,
+        fallback: l10n.systemMaintenanceImageSearchLoadFailedFallback,
+        l10n: l10n,
+      );
       if (_isMobile) {
         return AppMobileSectionError(
-          key: const Key('mobile-system-maintenance-error-state'),
           title: l10n.systemMaintenanceImageSearchLoadFailed,
-          message: _errorMessage!,
-          onRetry: _load,
-          retryButtonKey: const Key('mobile-system-maintenance-retry-button'),
+          message: errorMessage,
+          onRetry: _reload,
         );
       }
       return AppSectionError(
         title: l10n.systemMaintenanceImageSearchLoadFailed,
-        message: _errorMessage!,
-        onRetry: _load,
+        message: errorMessage,
+        onRetry: _reload,
       );
     }
 
     final isLoading = status == null;
     final displayStatus = status ?? imageSearchStatusPlaceholder();
     final card = AppContentCard(
-      key: isLoading
-          ? null
-          : Key('$_platformPrefix-system-maintenance-image-search-card'),
       title: l10n.systemMaintenanceImageSearchTitle,
-      child: _buildImageSearchCardBody(context, displayStatus),
+      child: _buildImageSearchCardBody(context, status, displayStatus),
     );
     if (!isLoading) return card;
-    return AppSkeletonizer(
-      key: _isMobile
-          ? const Key('mobile-system-maintenance-loading-state')
-          : null,
-      enabled: true,
-      child: card,
-    );
+    return AppSkeletonizer(enabled: true, child: card);
   }
 
   Widget _buildImageSearchCardBody(
     BuildContext context,
+    StatusImageSearchDto? actualStatus,
     StatusImageSearchDto status,
   ) {
     final l10n = AppLocalizations.of(context);
@@ -204,7 +167,7 @@ class _SystemMaintenanceContentState
           ? context.appText.body.copyWith(color: context.appTextPalette.warning)
           : context.appText.bodySoft,
     );
-    final actionLabel = _imageSearchStatus?.enabled == false
+    final actionLabel = actualStatus?.enabled == false
         ? l10n.systemMaintenanceDisabled
         : isRebuilding
         ? l10n.systemMaintenanceRebuilding
@@ -212,12 +175,11 @@ class _SystemMaintenanceContentState
         ? l10n.systemMaintenanceRebuildNow
         : l10n.systemMaintenanceRebuildIndex;
     final button = AppButton(
-      key: Key('$_platformPrefix-system-maintenance-image-search-reset'),
       label: actionLabel,
       variant: _isMobile ? AppButtonVariant.danger : AppButtonVariant.primary,
-      onPressed: isRebuilding || _imageSearchStatus?.enabled != true
+      onPressed: actualStatus == null || isRebuilding || !actualStatus.enabled
           ? null
-          : _confirmImageSearchReset,
+          : () => _confirmImageSearchReset(actualStatus),
     );
 
     if (_isMobile) {
@@ -261,7 +223,6 @@ class _SystemMaintenanceContentState
     final l10n = AppLocalizations.of(context);
     final isSubmitting = _submittingTaskKey == task.taskKey;
     final button = AppButton(
-      key: Key('$_platformPrefix-system-maintenance-${task.taskKey}-run'),
       label: isSubmitting
           ? l10n.systemMaintenanceSubmit
           : l10n.systemMaintenanceRunNow,
@@ -276,7 +237,6 @@ class _SystemMaintenanceContentState
     );
 
     return AppContentCard(
-      key: Key('$_platformPrefix-system-maintenance-${task.taskKey}-card'),
       title: task.title,
       child: _isMobile
           ? Column(
@@ -364,15 +324,11 @@ class _SystemMaintenanceContentState
     return l10n.systemMaintenanceImageSearchRebuildHint;
   }
 
-  Future<void> _confirmImageSearchReset() async {
-    final status = _imageSearchStatus;
-    if (status == null || !status.enabled || status.indexSpace.isRebuilding) {
+  Future<void> _confirmImageSearchReset(StatusImageSearchDto status) async {
+    if (!status.enabled || status.indexSpace.isRebuilding) {
       return;
     }
     final l10n = AppLocalizations.of(context);
-    final dialogPrefix = _isMobile
-        ? 'mobile-system-maintenance-image-search-reset-confirm'
-        : 'configuration-image-search-reset-confirm';
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.systemMaintenanceRebuildDialogTitle,
@@ -381,12 +337,11 @@ class _SystemMaintenanceContentState
       ),
       confirmLabel: l10n.systemMaintenanceRebuildIndex,
       danger: true,
-      dialogKey: Key('$dialogPrefix-dialog'),
       onConfirm: () => ref.read(statusApiProvider).resetImageSearch(),
       failureFallback: l10n.systemMaintenanceRebuildFailed,
     );
     if (!confirmed || !mounted) return;
-    await _load();
+    await _reload();
     if (mounted) {
       showToast(l10n.systemMaintenanceRebuildStarted, tone: AppToastTone.info);
     }

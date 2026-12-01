@@ -66,7 +66,6 @@ class MovieMediaItemList extends ConsumerWidget {
         if (selectedItem != null) ...[
           SizedBox(height: contentGap),
           Row(
-            key: const Key('movie-media-summary-row'),
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Flexible(
@@ -79,7 +78,9 @@ class MovieMediaItemList extends ConsumerWidget {
                       FadeTransition(opacity: animation, child: child),
                   child: technicalSummary == null
                       ? const SizedBox(
-                          key: Key('movie-media-tech-summary-placeholder'),
+                          key: ValueKey<String>(
+                            'movie-media-tech-summary-placeholder',
+                          ),
                         )
                       : KeyedSubtree(
                           key: ValueKey<String>(
@@ -87,7 +88,6 @@ class MovieMediaItemList extends ConsumerWidget {
                           ),
                           child: Text(
                             technicalSummary,
-                            key: const Key('movie-media-tech-summary'),
                             style: context.appText.captionMuted,
                           ),
                         ),
@@ -95,7 +95,6 @@ class MovieMediaItemList extends ConsumerWidget {
               ),
               SizedBox(width: context.appSpacing.sm),
               AppIconButton(
-                key: const Key('movie-media-tags-edit-button'),
                 icon: const Icon(Icons.sell_outlined),
                 tooltip: l10n.movieMediaTagsEdit,
                 semanticLabel: l10n.movieMediaTagsEdit,
@@ -125,14 +124,12 @@ class MovieMediaItemList extends ConsumerWidget {
                 selectedItem.isMediaTagsManuallyManaged)) ...[
           SizedBox(height: contentGap),
           Wrap(
-            key: const Key('movie-media-tags'),
             spacing: context.appSpacing.sm,
             runSpacing: context.appSpacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (selectedItem.isMediaTagsManuallyManaged)
                 AppBadge(
-                  key: const Key('movie-media-tags-manual-badge'),
                   label: l10n.mediaTagsAssignmentManualBadge,
                   tone: AppBadgeTone.primary,
                   size: AppBadgeSize.compact,
@@ -149,11 +146,7 @@ class MovieMediaItemList extends ConsumerWidget {
         ],
         if (selectedItem != null && selectedItem.points.isNotEmpty) ...[
           SizedBox(height: contentGap),
-          Text(
-            l10n.movieWidgetMomentsTitle,
-            key: const Key('movie-media-points-title'),
-            style: context.appText.bodySoft,
-          ),
+          Text(l10n.movieWidgetMomentsTitle, style: context.appText.bodySoft),
           SizedBox(height: contentGap),
           MovieMediaPointGallery(
             points: selectedItem.points,
@@ -241,9 +234,6 @@ class MovieMediaItemList extends ConsumerWidget {
       variant: mobile
           ? AppAdaptiveModalVariant.drawer
           : AppAdaptiveModalVariant.dialog,
-      drawerKey: mobile
-          ? const Key('movie-media-point-preview-bottom-sheet')
-          : null,
       builder: (_) => MediaPreviewDialog(
         item: buildMediaPointPreviewItem(
           movieNumber: movieNumber,

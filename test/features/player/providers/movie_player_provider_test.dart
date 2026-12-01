@@ -1,9 +1,47 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/media/data/media_api.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
+import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+
+class _FakeMoviesApi extends Fake implements MoviesApi {
+  _FakeMoviesApi({required this.detail, required this.subtitles});
+
+  final Future<MovieDetailDto> Function() detail;
+  final Future<MovieSubtitleListDto> Function() subtitles;
+
+  @override
+  Future<MovieDetailDto> getMovieDetail({required String movieNumber}) =>
+      detail();
+
+  @override
+  Future<MovieSubtitleListDto> getMovieSubtitles({
+    required String movieNumber,
+  }) => subtitles();
+}
+
+class _FakeMediaApi extends Fake implements MediaApi {
+  _FakeMediaApi({required this.thumbnails, required this.progress});
+
+  final Future<List<MovieMediaThumbnailDto>> Function(int mediaId) thumbnails;
+  final Future<MovieMediaProgressDto> Function(int mediaId, int positionSeconds)
+  progress;
+
+  @override
+  Future<List<MovieMediaThumbnailDto>> getMediaThumbnails({
+    required int mediaId,
+  }) => thumbnails(mediaId);
+
+  @override
+  Future<MovieMediaProgressDto> updateMediaProgress({
+    required int mediaId,
+    required int positionSeconds,
+  }) => progress(mediaId, positionSeconds);
+}
 
 typedef _PlayerHarness = ({
   ProviderContainer container,
@@ -119,20 +157,23 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
-        moviePlayerDependenciesProvider.overrideWithValue(
-          MoviePlayerDependencies(
-            fetchMovieDetail: ({required movieNumber}) async =>
-                buildMovieDetail(mediaItems: mediaItems),
-            fetchMediaThumbnails: ({required mediaId}) async {
+        moviesApiProvider.overrideWithValue(
+          _FakeMoviesApi(
+            detail: () async => buildMovieDetail(mediaItems: mediaItems),
+            subtitles: () async {
+              if (failSubtitles) throw Exception('subtitle boom');
+              return buildSubtitleList();
+            },
+          ),
+        ),
+        mediaApiProvider.overrideWithValue(
+          _FakeMediaApi(
+            thumbnails: (mediaId) async {
               thumbnailRequests.add(mediaId);
               if (failThumbnails) throw Exception('boom');
               return buildThumbnails();
             },
-            fetchMovieSubtitles: ({required movieNumber}) async {
-              if (failSubtitles) throw Exception('subtitle boom');
-              return buildSubtitleList();
-            },
-            updateMediaProgress: ({required mediaId, required positionSeconds}) async {
+            progress: (mediaId, positionSeconds) async {
               progressReports.add({
                 'mediaId': mediaId,
                 'positionSeconds': positionSeconds,
@@ -147,7 +188,11 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    container.listen(moviePlayerProvider(scope), (_, __) {}, fireImmediately: true);
+    container.listen(
+      moviePlayerProvider(scope),
+      (_, __) {},
+      fireImmediately: true,
+    );
     final notifier = container.read(moviePlayerProvider(scope).notifier);
     await notifier.load(startupPosition: startupPosition);
     return (
@@ -160,169 +205,219 @@ void main() {
     );
   }
 
-  test('load keeps signed play URL, loads thumbnails and resolves subtitles disabled by default', () async {
-    final p = await buildLoaded();
-    final state = p.read();
+  test(
+    'load keeps signed play URL, loads thumbnails and resolves subtitles disabled by default',
+    () async {
+      final p = await buildLoaded();
+      final state = p.read();
 
-    expect(state.selectedMedia?.mediaId, 100);
-    expect(state.selectedMedia?.playUrl, '/files/media/movies/ABC-001/video.mp4');
-    expect(state.thumbnails, hasLength(3));
-    expect(p.thumbnailRequests, <int>[100]);
-    expect(p.notifier.currentPlaybackSeconds, 0);
-    expect(p.notifier.activeThumbnailIndexListenable.value, 0);
-    expect(state.subtitleState.fetchStatus, 'succeeded');
-    expect(state.selectedSubtitleId, isNull);
-    expect(
-      state.subtitleState.options.single.resolvedUrl,
-      'https://api.example.com/files/subtitles/501?expires=1700000900&signature=subtitle',
-    );
-  });
+      expect(state.selectedMedia?.mediaId, 100);
+      expect(
+        state.selectedMedia?.playUrl,
+        '/files/media/movies/ABC-001/video.mp4',
+      );
+      expect(state.thumbnails, hasLength(3));
+      expect(p.thumbnailRequests, <int>[100]);
+      expect(p.notifier.currentPlaybackSeconds, 0);
+      expect(p.notifier.activeThumbnailIndexListenable.value, 0);
+      expect(state.subtitleState.fetchStatus, 'succeeded');
+      expect(state.selectedSubtitleId, isNull);
+      expect(
+        state.subtitleState.options.single.resolvedUrl,
+        'https://api.example.com/files/subtitles/501?expires=1700000900&signature=subtitle',
+      );
+    },
+  );
 
-  test('load falls back to first playable media when initial media is invalid', () async {
-    final p = await buildLoaded(
-      initialMediaId: 999,
-      mediaItems: [
-        mediaItem(mediaId: 90, playUrl: '', fileName: 'missing.mp4', progress: null),
-        mediaItem(mediaId: 100, progress: null),
-      ],
-    );
+  test(
+    'load falls back to first playable media when initial media is invalid',
+    () async {
+      final p = await buildLoaded(
+        initialMediaId: 999,
+        mediaItems: [
+          mediaItem(
+            mediaId: 90,
+            playUrl: '',
+            fileName: 'missing.mp4',
+            progress: null,
+          ),
+          mediaItem(mediaId: 100, progress: null),
+        ],
+      );
 
-    expect(p.read().selectedMedia?.mediaId, 100);
-  });
+      expect(p.read().selectedMedia?.mediaId, 100);
+    },
+  );
 
-  test('thumbnail and subtitle failures do not block resolved playback URL', () async {
-    final thumbFailed = await buildLoaded(failThumbnails: true);
-    expect(
-      thumbFailed.read().resolvedPlayUrl(thumbFailed.scope.baseUrl),
-      'https://api.example.com/files/media/movies/ABC-001/video.mp4',
-    );
-    expect(thumbFailed.read().thumbnailErrorMessage, isNotNull);
-    expect(thumbFailed.read().thumbnails, isEmpty);
+  test(
+    'thumbnail and subtitle failures do not block resolved playback URL',
+    () async {
+      final thumbFailed = await buildLoaded(failThumbnails: true);
+      expect(
+        thumbFailed.read().resolvedPlayUrl(thumbFailed.scope.baseUrl),
+        'https://api.example.com/files/media/movies/ABC-001/video.mp4',
+      );
+      expect(thumbFailed.read().thumbnailErrorMessage, isNotNull);
+      expect(thumbFailed.read().thumbnails, isEmpty);
 
-    final subFailed = await buildLoaded(failSubtitles: true);
-    expect(
-      subFailed.read().resolvedPlayUrl(subFailed.scope.baseUrl),
-      'https://api.example.com/files/media/movies/ABC-001/video.mp4',
-    );
-    expect(subFailed.read().subtitleState.fetchStatus, 'failed');
-    expect(subFailed.read().subtitleState.errorMessage, '请稍后重试。');
-    expect(subFailed.read().subtitleState.options, isEmpty);
-  });
+      final subFailed = await buildLoaded(failSubtitles: true);
+      expect(
+        subFailed.read().resolvedPlayUrl(subFailed.scope.baseUrl),
+        'https://api.example.com/files/media/movies/ABC-001/video.mp4',
+      );
+      expect(subFailed.read().subtitleState.fetchStatus, 'failed');
+      expect(subFailed.read().subtitleState.errorMessage, '请稍后重试。');
+      expect(subFailed.read().subtitleState.options, isEmpty);
+    },
+  );
 
-  test('subtitle selection rejects unknown ids and survives subtitle reload', () async {
-    final p = await buildLoaded();
-    p.notifier.setSelectedSubtitleId(999);
-    expect(p.read().selectedSubtitleId, isNull);
+  test(
+    'subtitle selection rejects unknown ids and survives subtitle reload',
+    () async {
+      final p = await buildLoaded();
+      p.notifier.setSelectedSubtitleId(999);
+      expect(p.read().selectedSubtitleId, isNull);
 
-    p.notifier.setSelectedSubtitleId(501);
-    expect(p.read().selectedSubtitleId, 501);
+      p.notifier.setSelectedSubtitleId(501);
+      expect(p.read().selectedSubtitleId, 501);
 
-    await p.notifier.loadSubtitles();
-    expect(p.read().selectedSubtitleId, 501);
-  });
+      await p.notifier.loadSubtitles();
+      expect(p.read().selectedSubtitleId, 501);
+    },
+  );
 
-  test('handlePlaybackPosition updates active thumbnail index without noisy provider notifications', () async {
-    final p = await buildLoaded();
-    var stateNotifications = 0;
-    p.container.listen(moviePlayerProvider(p.scope), (_, __) => stateNotifications++);
-    final activeIndexChanges = <int?>[];
-    p.notifier.activeThumbnailIndexListenable.addListener(() {
-      activeIndexChanges.add(p.notifier.activeThumbnailIndexListenable.value);
-    });
+  test(
+    'handlePlaybackPosition updates active thumbnail index without noisy provider notifications',
+    () async {
+      final p = await buildLoaded();
+      var stateNotifications = 0;
+      p.container.listen(
+        moviePlayerProvider(p.scope),
+        (_, __) => stateNotifications++,
+      );
+      final activeIndexChanges = <int?>[];
+      p.notifier.activeThumbnailIndexListenable.addListener(() {
+        activeIndexChanges.add(p.notifier.activeThumbnailIndexListenable.value);
+      });
 
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 15));
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 15));
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 19));
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 20));
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 34));
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 35));
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 15));
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 15));
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 19));
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 20));
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 34));
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 35));
 
-    expect(p.notifier.currentPlaybackSeconds, 35);
-    expect(p.notifier.activeThumbnailIndexListenable.value, 2);
-    expect(activeIndexChanges, <int?>[1, 2]);
-    expect(stateNotifications, 0);
-  });
+      expect(p.notifier.currentPlaybackSeconds, 35);
+      expect(p.notifier.activeThumbnailIndexListenable.value, 2);
+      expect(activeIndexChanges, <int?>[1, 2]);
+      expect(stateNotifications, 0);
+    },
+  );
 
-  test('stored progress prompts resume while explicit entry or retry position bypasses it', () async {
-    final prompted = await buildLoaded();
-    expect(prompted.read().startupPlaybackPosition, isNull);
-    expect(prompted.read().resumePlaybackPosition, const Duration(seconds: 12));
-    expect(prompted.read().isResumeDecisionPending, isTrue);
-    prompted.notifier.handlePlaybackPosition(const Duration(seconds: 35));
-    expect(prompted.read().resumePlaybackPosition, const Duration(seconds: 12));
+  test(
+    'stored progress prompts resume while explicit entry or retry position bypasses it',
+    () async {
+      final prompted = await buildLoaded();
+      expect(prompted.read().startupPlaybackPosition, isNull);
+      expect(
+        prompted.read().resumePlaybackPosition,
+        const Duration(seconds: 12),
+      );
+      expect(prompted.read().isResumeDecisionPending, isTrue);
+      prompted.notifier.handlePlaybackPosition(const Duration(seconds: 35));
+      expect(
+        prompted.read().resumePlaybackPosition,
+        const Duration(seconds: 12),
+      );
 
-    final explicit = await buildLoaded(initialPositionSeconds: 90);
-    expect(explicit.read().startupPlaybackPosition, const Duration(seconds: 90));
-    expect(explicit.read().resumePlaybackPosition, isNull);
-    expect(explicit.read().isResumeDecisionPending, isFalse);
+      final explicit = await buildLoaded(initialPositionSeconds: 90);
+      expect(
+        explicit.read().startupPlaybackPosition,
+        const Duration(seconds: 90),
+      );
+      expect(explicit.read().resumePlaybackPosition, isNull);
+      expect(explicit.read().isResumeDecisionPending, isFalse);
 
-    final retried = await buildLoaded(
-      initialPositionSeconds: 90,
-      startupPosition: const Duration(seconds: 245),
-    );
-    expect(retried.read().startupPlaybackPosition, const Duration(seconds: 245));
-    expect(retried.read().resumePlaybackPosition, isNull);
-    expect(retried.notifier.currentPlaybackSeconds, 245);
-  });
+      final retried = await buildLoaded(
+        initialPositionSeconds: 90,
+        startupPosition: const Duration(seconds: 245),
+      );
+      expect(
+        retried.read().startupPlaybackPosition,
+        const Duration(seconds: 245),
+      );
+      expect(retried.read().resumePlaybackPosition, isNull);
+      expect(retried.notifier.currentPlaybackSeconds, 245);
+    },
+  );
 
-  test('flushPlaybackProgress waits for resume decision and reports pending position once', () async {
-    final p = await buildLoaded();
+  test(
+    'flushPlaybackProgress waits for resume decision and reports pending position once',
+    () async {
+      final p = await buildLoaded();
 
-    p.notifier.handlePlaybackPosition(const Duration(seconds: 42));
-    await p.notifier.flushPlaybackProgress();
-    expect(p.progressReports, isEmpty);
+      p.notifier.handlePlaybackPosition(const Duration(seconds: 42));
+      await p.notifier.flushPlaybackProgress();
+      expect(p.progressReports, isEmpty);
 
-    p.notifier.resolveResumePrompt();
-    await p.notifier.flushPlaybackProgress();
-    await p.notifier.flushPlaybackProgress();
+      p.notifier.resolveResumePrompt();
+      await p.notifier.flushPlaybackProgress();
+      await p.notifier.flushPlaybackProgress();
 
-    expect(p.progressReports, hasLength(1));
-    expect(p.progressReports.single['positionSeconds'], 42);
-  });
+      expect(p.progressReports, hasLength(1));
+      expect(p.progressReports.single['positionSeconds'], 42);
+    },
+  );
 
   group('clip selection', () {
-    test('mode toggle releases scroll lock and clears endpoints on exit', () async {
-      final p = await buildLoaded();
-      expect(p.read().clipSelectionMode, isFalse);
+    test(
+      'mode toggle releases scroll lock and clears endpoints on exit',
+      () async {
+        final p = await buildLoaded();
+        expect(p.read().clipSelectionMode, isFalse);
 
-      p.notifier.toggleClipSelectionMode();
-      expect(p.read().clipSelectionMode, isTrue);
-      expect(p.read().isThumbnailScrollLocked, isFalse);
+        p.notifier.toggleClipSelectionMode();
+        expect(p.read().clipSelectionMode, isTrue);
+        expect(p.read().isThumbnailScrollLocked, isFalse);
 
-      p.notifier.handleClipSelectionTap(0);
-      p.notifier.toggleClipSelectionMode();
-      expect(p.read().clipSelectionMode, isFalse);
-      expect(p.read().clipStartIndex, isNull);
-      expect(p.read().clipEndIndex, isNull);
-    });
+        p.notifier.handleClipSelectionTap(0);
+        p.notifier.toggleClipSelectionMode();
+        expect(p.read().clipSelectionMode, isFalse);
+        expect(p.read().clipStartIndex, isNull);
+        expect(p.read().clipEndIndex, isNull);
+      },
+    );
 
-    test('tap cycle sets start/end duration, ignores duplicate tap, and clear resets', () async {
-      final p = await buildLoaded();
-      p.notifier.toggleClipSelectionMode();
+    test(
+      'tap cycle sets start/end duration, ignores duplicate tap, and clear resets',
+      () async {
+        final p = await buildLoaded();
+        p.notifier.toggleClipSelectionMode();
 
-      p.notifier.handleClipSelectionTap(0);
-      p.notifier.handleClipSelectionTap(0);
-      expect(p.read().clipStartIndex, 0);
-      expect(p.read().clipEndIndex, isNull);
-      expect(p.read().canCreateClip, isFalse);
+        p.notifier.handleClipSelectionTap(0);
+        p.notifier.handleClipSelectionTap(0);
+        expect(p.read().clipStartIndex, 0);
+        expect(p.read().clipEndIndex, isNull);
+        expect(p.read().canCreateClip, isFalse);
 
-      p.notifier.handleClipSelectionTap(2);
-      expect(p.read().clipEndIndex, 2);
-      expect(p.read().canCreateClip, isTrue);
-      // 缩略图 offset 10 与 35 → 时长 25 秒。
-      expect(p.read().clipSelectionDurationSeconds, 25);
-      expect(p.read().clipStartThumbnail?.thumbnailId, 1);
-      expect(p.read().clipEndThumbnail?.thumbnailId, 3);
+        p.notifier.handleClipSelectionTap(2);
+        expect(p.read().clipEndIndex, 2);
+        expect(p.read().canCreateClip, isTrue);
+        // 缩略图 offset 10 与 35 → 时长 25 秒。
+        expect(p.read().clipSelectionDurationSeconds, 25);
+        expect(p.read().clipStartThumbnail?.thumbnailId, 1);
+        expect(p.read().clipEndThumbnail?.thumbnailId, 3);
 
-      p.notifier.handleClipSelectionTap(1);
-      expect(p.read().clipStartIndex, 1);
-      expect(p.read().clipEndIndex, isNull);
-      expect(p.read().canCreateClip, isFalse);
+        p.notifier.handleClipSelectionTap(1);
+        expect(p.read().clipStartIndex, 1);
+        expect(p.read().clipEndIndex, isNull);
+        expect(p.read().canCreateClip, isFalse);
 
-      p.notifier.handleClipSelectionTap(2);
-      p.notifier.clearClipSelection();
-      expect(p.read().clipStartIndex, isNull);
-      expect(p.read().clipEndIndex, isNull);
-    });
+        p.notifier.handleClipSelectionTap(2);
+        p.notifier.clearClipSelection();
+        expect(p.read().clipStartIndex, isNull);
+        expect(p.read().clipEndIndex, isNull);
+      },
+    );
   });
 }

@@ -34,7 +34,6 @@ class AppGlassAnchoredMenu extends StatefulWidget {
     required this.contentBuilder,
     this.controller,
     this.panelKey,
-    this.scrollViewKey,
     this.width,
     this.minWidth = 160,
     this.maxWidth = 320,
@@ -53,7 +52,6 @@ class AppGlassAnchoredMenu extends StatefulWidget {
   final AppGlassAnchoredMenuContentBuilder contentBuilder;
   final AppGlassAnchoredMenuController? controller;
   final Key? panelKey;
-  final Key? scrollViewKey;
   final double? width;
   final double minWidth;
   final double maxWidth;
@@ -265,11 +263,7 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: _menuMaxHeight),
             child: widget.wrapInScrollView
-                ? SingleChildScrollView(
-                    key: widget.scrollViewKey,
-                    primary: false,
-                    child: body,
-                  )
+                ? SingleChildScrollView(primary: false, child: body)
                 : body,
           ),
         ),

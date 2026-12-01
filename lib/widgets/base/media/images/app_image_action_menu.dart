@@ -48,7 +48,6 @@ List<AppMenuItem<AppImageActionType>> buildImageActionMenuItems(
   return <AppMenuItem<AppImageActionType>>[
     for (final action in visibleActions)
       AppMenuItem(
-        key: Key('app-image-action-${action.type.name}'),
         value: action.type,
         label: action.label,
         icon: action.icon,

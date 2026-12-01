@@ -45,25 +45,20 @@ class MediaCenterPlayButton extends StatelessWidget {
 class PreviewImageStage extends StatelessWidget {
   const PreviewImageStage({
     super.key,
-    this.stageKey,
     required this.imageUrl,
     required this.height,
     this.overlayChild,
     this.enablePinchToFullscreen = false,
-    this.fullscreenImageKey,
   });
 
-  final Key? stageKey;
   final String imageUrl;
   final double height;
   final Widget? overlayChild;
   final bool enablePinchToFullscreen;
-  final Key? fullscreenImageKey;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      key: stageKey,
       width: double.infinity,
       height: height,
       child: ColoredBox(
@@ -76,7 +71,6 @@ class PreviewImageStage extends StatelessWidget {
                   enabled: enablePinchToFullscreen,
                   url: imageUrl,
                   fit: BoxFit.contain,
-                  fullscreenImageKey: fullscreenImageKey,
                   child: MaskedImage(url: imageUrl, fit: BoxFit.contain),
                 ),
               ),

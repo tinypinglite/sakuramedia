@@ -222,18 +222,11 @@ class MoviePlayerLoadingState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      key: const Key('movie-player-loading-state'),
       color: context.appColors.movieDetailHeroBackgroundStart,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const SizedBox.expand(key: Key('movie-player-left-blackout')),
-          Center(
-            child: VideoLoadingIndicator(
-              label: AppLocalizations.of(context).moviePagePlayerLoading,
-            ),
-          ),
-        ],
+      child: Center(
+        child: VideoLoadingIndicator(
+          label: AppLocalizations.of(context).moviePagePlayerLoading,
+        ),
       ),
     );
   }

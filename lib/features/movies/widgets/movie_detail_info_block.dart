@@ -169,7 +169,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
               if (eyebrow.isNotEmpty) ...[
                 Text(
                   eyebrow,
-                  key: const Key('movie-detail-hero-overlay-eyebrow'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.captionMid,
@@ -179,7 +178,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
               if (title.isNotEmpty)
                 Text(
                   title,
-                  key: const Key('movie-detail-hero-overlay-title'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.appText.title,
@@ -246,7 +244,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
       children: [
         if (metaItems.isNotEmpty)
           Wrap(
-            key: const Key('movie-detail-hero-overlay-meta'),
             spacing: spacing.sm,
             runSpacing: spacing.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -265,7 +262,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
           SizedBox(height: spacing.xs),
           Text(
             fileSizeLabel,
-            key: const Key('movie-detail-hero-overlay-size'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.appText.caption,
@@ -318,7 +314,7 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
               Text(item.text, style: context.appText.caption),
             ],
           );
-    return KeyedSubtree(key: item.key, child: content);
+    return content;
   }
 
   Widget _buildActionsColumn(
@@ -438,7 +434,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
         ),
       ),
       _InfoActionKey(
-        key: const Key('movie-detail-playlist-trigger'),
         tooltip: movie.playlists.isEmpty
             ? l10n.moviePagePlaylistAddAction
             : l10n.moviePagePlaylistManageAction,
@@ -457,7 +452,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
         ),
       ),
       _InfoActionKey(
-        key: const Key('movie-detail-hero-favorite-icon'),
         tooltip: isFavorite
             ? l10n.movieWidgetRemoveFavorite
             : l10n.movieWidgetFavoriteMovie,
@@ -481,7 +475,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
       ),
       if (reviewEnabled)
         _InfoActionKey(
-          key: const Key('movie-detail-hero-review-icon'),
           tooltip: l10n.movieWidgetReview,
           onTap: inspectorTap(MovieDetailInspectorPane.review),
           child: Icon(
@@ -491,7 +484,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
           ),
         ),
       _InfoActionKey(
-        key: const Key('movie-detail-hero-thumbnail-icon'),
         tooltip: l10n.movieWidgetThumbnail,
         onTap: inspectorTap(MovieDetailInspectorPane.thumbnail),
         child: Icon(
@@ -564,7 +556,6 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
       ),
       child: AppInteractiveSurface(
         enabled: onPlayTap != null,
-        key: const Key('movie-detail-hero-play-button'),
         onTap: onPlayTap,
         child: Center(
           child: _InfoActionStateSwitcher(
@@ -615,10 +606,7 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
       height: tokens.buttonHeightMd,
       child: Center(
         child: isUpdating
-            ? AppInlineSpinner(
-                key: const Key('movie-detail-hero-more-actions-loading'),
-                color: context.appTextPalette.secondary,
-              )
+            ? AppInlineSpinner(color: context.appTextPalette.secondary)
             : Icon(
                 Icons.more_horiz_rounded,
                 size: tokens.iconSizeSm,
@@ -641,14 +629,10 @@ class _MovieDetailInfoBlockState extends ConsumerState<MovieDetailInfoBlock> {
   }
 }
 
-typedef _MetaItem = ({Key? key, IconData? icon, Color? iconColor, String text});
+typedef _MetaItem = ({IconData? icon, Color? iconColor, String text});
 
-_MetaItem _metaItem(
-  String text, {
-  Key? key,
-  IconData? icon,
-  Color? iconColor,
-}) => (key: key, icon: icon, iconColor: iconColor, text: text);
+_MetaItem _metaItem(String text, {IconData? icon, Color? iconColor}) =>
+    (icon: icon, iconColor: iconColor, text: text);
 
 MovieMediaProgressDto? _latestProgress(MovieDetailDto movie) {
   MovieMediaProgressDto? latest;
@@ -700,10 +684,7 @@ List<_MetaItem> _resolveMetaItems(
                   ? value.toDouble().toStringAsFixed(1)
                   : formatAppCompactCount(value.round());
               final unit = field?.unit?.trim() ?? '';
-              return _metaItem(
-                '$label $formatted$unit',
-                key: Key('movie-detail-meta-stat-${entry.key}'),
-              );
+              return _metaItem('$label $formatted$unit');
             })
       : const <_MetaItem>[];
 
@@ -712,7 +693,6 @@ List<_MetaItem> _resolveMetaItems(
     if (showStats && movie.heat > 0)
       _metaItem(
         formatAppCompactCount(movie.heat),
-        key: const Key('movie-detail-meta-heat'),
         icon: Icons.local_fire_department_rounded,
         iconColor: colors.movieDetailHeatIcon,
       ),

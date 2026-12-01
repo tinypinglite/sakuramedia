@@ -8,7 +8,6 @@ import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_rating_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
-import 'package:sakuramedia/features/search/data/catalog_search_stream_stats.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
@@ -487,4 +486,38 @@ class MovieSearchStreamUpdate {
   final List<MetadataSourceErrorDto> sourceErrors;
 
   bool get isComplete => stage == 'completed';
+}
+
+class CatalogSearchStreamStats {
+  const CatalogSearchStreamStats({
+    required this.total,
+    required this.createdCount,
+    required this.alreadyExistsCount,
+    required this.failedCount,
+  });
+
+  final int total;
+  final int createdCount;
+  final int alreadyExistsCount;
+  final int failedCount;
+
+  factory CatalogSearchStreamStats.fromJson(Map<String, dynamic> json) {
+    return CatalogSearchStreamStats(
+      total: json['total'] as int? ?? 0,
+      createdCount: json['created_count'] as int? ?? 0,
+      alreadyExistsCount: json['already_exists_count'] as int? ?? 0,
+      failedCount: json['failed_count'] as int? ?? 0,
+    );
+  }
+
+  factory CatalogSearchStreamStats.fromLooseJson(Map<String, dynamic> json) {
+    if (json.containsKey('stats') && json['stats'] is Map) {
+      return CatalogSearchStreamStats.fromJson(
+        (json['stats'] as Map).map(
+          (dynamic key, dynamic value) => MapEntry(key.toString(), value),
+        ),
+      );
+    }
+    return CatalogSearchStreamStats.fromJson(json);
+  }
 }

@@ -10,106 +10,78 @@ import 'package:sakuramedia/features/auth/data/account_dto.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-/// 账号资料 State（含加载/保存中标志与错误消息）。
-@immutable
-class AccountProfileState {
-  const AccountProfileState({
-    this.account,
-    this.isLoading = false,
-    this.isSaving = false,
-    this.errorMessage,
-  });
-
-  final AccountDto? account;
-  final bool isLoading;
-  final bool isSaving;
-  final String? errorMessage;
-
-  AccountProfileState copyWith({
-    AccountDto? account,
-    bool? isLoading,
-    bool? isSaving,
-    String? errorMessage,
-    bool clearError = false,
-  }) {
-    return AccountProfileState(
-      account: account ?? this.account,
-      isLoading: isLoading ?? this.isLoading,
-      isSaving: isSaving ?? this.isSaving,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-    );
-  }
-}
-
 /// 账号资料（用户名/创建时间/上次登录）+ 修改用户名。
 ///
 /// keepAlive：跨页保留，登出/换账号走 [invalidateOnSessionChange] 失效。
 final accountProfileProvider =
-    NotifierProvider<AccountProfile, AccountProfileState>(AccountProfile.new);
+    AsyncNotifierProvider<AccountProfile, AccountDto>(
+      AccountProfile.new,
+      retry: kNoAsyncNotifierRetry,
+    );
 
-class AccountProfile extends Notifier<AccountProfileState> {
+class AccountProfile extends AsyncNotifier<AccountDto> {
   @override
-  AccountProfileState build() {
+  Future<AccountDto> build() {
     invalidateOnSessionChange(ref);
-    Future.microtask(load);
-    return const AccountProfileState(isLoading: true);
+    return ref.read(accountApiProvider).getAccount();
   }
 
-  Future<void> load() async {
-    if (state.isLoading && state.account != null) return;
-    state = state.copyWith(isLoading: true, clearError: true);
+  Future<void> reload() async {
+    state = const AsyncLoading<AccountDto>();
+    final next = await AsyncValue.guard(
+      () => ref.read(accountApiProvider).getAccount(),
+    );
+    if (ref.mounted) state = next;
+  }
+
+  /// 刷新资料时保留已展示内容；失败返回错误文案供调用方提示。
+  Future<String?> refresh() async {
+    final fallback = ref
+        .read(appLocalizationsProvider)
+        .errorAccountProfileLoadFailed;
+    if (!state.hasValue) {
+      await reload();
+      return state.hasError
+          ? ref.apiErrorMessage(state.error!, fallback: fallback)
+          : null;
+    }
     try {
       final account = await ref.read(accountApiProvider).getAccount();
-      if (!ref.mounted) return;
-      state = state.copyWith(account: account, isLoading: false);
+      if (ref.mounted) state = AsyncData(account);
+      return null;
     } catch (error) {
-      if (!ref.mounted) return;
-      state = state.copyWith(
-        isLoading: false,
-        errorMessage: ref.apiErrorMessage(
-          error,
-          fallback: ref
-              .read(appLocalizationsProvider)
-              .errorAccountProfileLoadFailed,
-        ),
-      );
+      return ref.apiErrorMessage(error, fallback: fallback);
     }
   }
 
-  /// 修改用户名；空值或未变化直接写错误消息并返回 false，不发请求。
-  Future<bool> saveUsername(String username) async {
-    if (state.isSaving) return false;
-
+  /// 修改用户名；空值或未变化直接返回错误文案，不发请求。
+  Future<({bool ok, String? errorMessage})> saveUsername(
+    String username,
+  ) async {
     final normalized = username.trim();
     final l10n = ref.read(appLocalizationsProvider);
     if (normalized.isEmpty) {
-      state = state.copyWith(errorMessage: l10n.errorUsernameRequired);
-      return false;
+      return (ok: false, errorMessage: l10n.errorUsernameRequired);
     }
-    if (normalized == (state.account?.username.trim() ?? '')) {
-      state = state.copyWith(errorMessage: l10n.errorUsernameUnchanged);
-      return false;
+    if (normalized == (state.value?.username.trim() ?? '')) {
+      return (ok: false, errorMessage: l10n.errorUsernameUnchanged);
     }
 
-    state = state.copyWith(isSaving: true, clearError: true);
     try {
       final updated = await ref
           .read(accountApiProvider)
           .updateUsername(normalized);
-      if (!ref.mounted) return false;
-      state = state.copyWith(account: updated, isSaving: false);
-      return true;
+      if (ref.mounted) state = AsyncData(updated);
+      return (ok: true, errorMessage: null);
     } catch (error) {
-      if (!ref.mounted) return false;
-      state = state.copyWith(
-        isSaving: false,
+      return (
+        ok: false,
         errorMessage: accountProfileErrorMessage(
           l10n,
           error,
           fallback: l10n.errorChangeUsernameFailed,
         ),
       );
-      return false;
     }
   }
 
@@ -121,7 +93,7 @@ class AccountProfile extends Notifier<AccountProfileState> {
     final l10n = ref.read(appLocalizationsProvider);
     final accountApi = ref.read(accountApiProvider);
     try {
-      final cachedName = state.account?.username.trim() ?? '';
+      final cachedName = state.value?.username.trim() ?? '';
       final username = cachedName.isNotEmpty
           ? cachedName
           : (await accountApi.getAccount()).username.trim();

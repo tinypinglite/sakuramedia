@@ -112,7 +112,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     final collectionsAsync = ref.watch(momentCollectionsOverviewProvider);
     final filter = ref.watch(
       momentsProvider.select(
-        (async) => async.value?.filter ?? MomentsFilter.initial,
+        (async) => async.value?.filter ?? initialMomentsFilter,
       ),
     );
     final submitting = selectionMode
@@ -366,15 +366,11 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             summary:
                 '${filter.kindFilter.label(l10n)} · '
                 '${filter.sortOrder.label(l10n)}',
-            isActive: filter != MomentsFilter.initial,
+            isActive: filter != initialMomentsFilter,
             onPressed: () => showMobileMomentFilterDrawer(
               context,
-              kindFilter: filter.kindFilter,
-              sortOrder: filter.sortOrder,
-              onKindChanged: (next) =>
-                  _applyFilter((c) => c.copyWith(kindFilter: next)),
-              onSortChanged: (next) =>
-                  _applyFilter((c) => c.copyWith(sortOrder: next)),
+              current: filter,
+              onChanged: (next) => _applyFilter((_) => next),
             ),
           ),
           if (paged.items.isNotEmpty)
@@ -396,9 +392,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         label: filter.kindFilter.label(l10n),
         tooltip: l10n.baseFilterTooltip,
         info: <Widget>[
-          AppGlassHeaderText(
-            label: l10n.momentCountLabel(paged.total),
-          ),
+          AppGlassHeaderText(label: l10n.momentCountLabel(paged.total)),
         ],
         panelBuilder: (context) => AppFilterChoiceSection<MomentKindFilter>(
           title: l10n.momentFilterKindTitle,
@@ -408,7 +402,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           ],
           selected: filter.kindFilter,
           onChanged: (next) =>
-              _applyFilter((c) => c.copyWith(kindFilter: next)),
+              _applyFilter((c) => (sortOrder: c.sortOrder, kindFilter: next)),
         ),
       ),
       trailing: AppGlassPopover(
@@ -437,8 +431,9 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
                   AppSegmentedItem(value: order, label: order.label(l10n)),
               ],
               selected: filter.sortOrder,
-              onChanged: (next) =>
-                  _applyFilter((c) => c.copyWith(sortOrder: next)),
+              onChanged: (next) => _applyFilter(
+                (c) => (sortOrder: next, kindFilter: c.kindFilter),
+              ),
             ),
       ),
       filterUpdate: paged.filterUpdate,
@@ -449,7 +444,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
 
   void _applyFilter(MomentsFilter Function(MomentsFilter current) update) {
     final current =
-        ref.read(momentsProvider).value?.filter ?? MomentsFilter.initial;
+        ref.read(momentsProvider).value?.filter ?? initialMomentsFilter;
     final next = update(current);
     if (next == current) return;
     if (_scrollController.hasClients) {

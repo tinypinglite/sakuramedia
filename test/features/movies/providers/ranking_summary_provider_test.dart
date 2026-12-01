@@ -9,7 +9,7 @@ import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 import '../../../support/test_api_bundle.dart';
 
 void main() {
-  const scope = RankingSummaryScope.desktop();
+  const scope = 'desktop:rankings:list';
   late TestApiBundle bundle;
   late ProviderContainer container;
 
@@ -121,7 +121,10 @@ void main() {
       body: _page(items: <Map<String, dynamic>>[_rankedMovie(2)], total: 1),
     );
     await notifier.selectPeriod('weekly');
-    expect(bundle.adapter.requests.last.uri.queryParameters['period'], 'weekly');
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters['period'],
+      'weekly',
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
@@ -129,7 +132,10 @@ void main() {
       body: _page(items: <Map<String, dynamic>>[_rankedMovie(3)], total: 1),
     );
     await notifier.selectSort(RankingSortField.heat, SortDirection.asc);
-    expect(bundle.adapter.requests.last.uri.queryParameters['sort'], 'heat:asc');
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters['sort'],
+      'heat:asc',
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',

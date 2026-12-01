@@ -34,19 +34,16 @@ class ActorDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final prefix = mobile ? 'mobile-actor-detail' : 'actor-detail';
     final iconSize = mobile
         ? AppIconButtonSize.mini
         : AppIconButtonSize.compact;
 
     final headerRow = Row(
-      key: Key('$prefix-header'),
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         ActorAvatar(
           imageUrl: actor.summary.profileImage?.origin,
           size: context.appComponentTokens.movieDetailActorAvatarSize,
-          placeholderKey: Key('$prefix-avatar-placeholder'),
         ),
         SizedBox(width: spacing.md),
         Expanded(
@@ -57,7 +54,6 @@ class ActorDetailHeader extends StatelessWidget {
               SelectionArea(
                 child: Text(
                   actor.summary.displayName,
-                  key: Key('$prefix-name'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: mobile ? context.appText.body : context.appText.title,
@@ -68,7 +64,6 @@ class ActorDetailHeader extends StatelessWidget {
                 padding: EdgeInsets.only(top: spacing.xs),
                 child: Text(
                   l10n.actorLocalSubscriptionHint,
-                  key: Key('$prefix-local-subscription-hint'),
                   style: context.appText.micro,
                 ),
               ),
@@ -80,7 +75,6 @@ class ActorDetailHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppIconButton(
-              key: Key('$prefix-merge-button'),
               icon: const Icon(Icons.call_merge_outlined),
               size: iconSize,
               tooltip: l10n.actorMergeTooltip,
@@ -89,7 +83,6 @@ class ActorDetailHeader extends StatelessWidget {
             ),
             SizedBox(width: spacing.sm),
             AppIconButton(
-              key: Key('$prefix-edit-button'),
               icon: const Icon(Icons.edit_outlined),
               size: iconSize,
               tooltip: l10n.actorEditProfileTooltip,
@@ -98,7 +91,6 @@ class ActorDetailHeader extends StatelessWidget {
             ),
             SizedBox(width: spacing.sm),
             SubscriptionHeartBadge(
-              key: Key('$prefix-subscription-${actor.summary.id}'),
               isSubscribed: isSubscribed,
               isUpdating: isSubscriptionUpdating,
               onTap: onSubscriptionTap,
@@ -203,7 +195,6 @@ class _ActorProfileDetailsState extends State<ActorProfileDetails> {
         ? l10n.actorProfileCollapseTooltip
         : l10n.actorProfileExpandTooltip;
     return Padding(
-      key: const Key('actor-profile-details'),
       padding: EdgeInsets.only(top: widget.compact ? spacing.sm : spacing.xs),
       child: widget.compact && hasMore
           ? Row(
@@ -217,7 +208,6 @@ class _ActorProfileDetailsState extends State<ActorProfileDetails> {
                 ),
                 SizedBox(width: spacing.sm),
                 AppIconButton(
-                  key: const Key('actor-profile-toggle'),
                   icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
                   size: AppIconButtonSize.mini,
                   tooltip: toggleTooltip,

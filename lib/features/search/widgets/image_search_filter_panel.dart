@@ -25,7 +25,6 @@ Future<ImageSearchFilterState?> showMobileImageSearchFilterDrawer(
 }) {
   return showAppBottomDrawer<ImageSearchFilterState>(
     context: context,
-    drawerKey: const Key('mobile-image-search-filter-drawer'),
     maxHeightFactor: _imageSearchFilterDrawerMaxHeightFactor,
     builder: (_) => _MobileImageSearchFilterDrawer(
       initialFilter: initialFilter,
@@ -82,7 +81,6 @@ class _MobileImageSearchFilterDrawerState
     }
 
     return AppMobileFilterDrawerScaffold(
-      scrollViewKey: const Key('mobile-image-search-filter-scroll-view'),
       footer: ImageSearchFilterFooter(
         filterState: _draft,
         isSearching: widget.isSearching,
@@ -92,7 +90,6 @@ class _MobileImageSearchFilterDrawerState
         onApply: () => Navigator.of(context).pop(_draft),
       ),
       child: ImageSearchFilterPanel(
-        key: const Key('mobile-image-search-filter-panel'),
         filterState: _draft,
         currentMovieNumber: widget.currentMovieNumber,
         isLoadingActors: _isLoadingActors,
@@ -140,7 +137,6 @@ class ImageSearchFilterPanel extends StatelessWidget {
         currentMovieNumber != null && currentMovieNumber!.trim().isNotEmpty;
 
     return Column(
-      key: const Key('image-search-filter-sections'),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -151,7 +147,6 @@ class ImageSearchFilterPanel extends StatelessWidget {
               AppSegmentedItem<ImageSearchTarget>(
                 value: target,
                 label: target.label(l10n),
-                key: Key('image-search-filter-target-${target.name}'),
               ),
           ],
           selected: filterState.searchTarget,
@@ -167,7 +162,6 @@ class ImageSearchFilterPanel extends StatelessWidget {
                 AppSegmentedItem<ImageSearchCurrentMovieScope>(
                   value: scope,
                   label: scope.label(l10n),
-                  key: Key('image-search-filter-movie-${scope.name}'),
                 ),
             ],
             selected: filterState.currentMovieScope,
@@ -183,7 +177,6 @@ class ImageSearchFilterPanel extends StatelessWidget {
               AppSegmentedItem<ImageSearchActorFilterMode>(
                 value: mode,
                 label: mode.label(l10n),
-                key: Key('image-search-filter-actor-${mode.name}'),
               ),
           ],
           selected: filterState.actorFilterMode,
@@ -332,7 +325,6 @@ class _ImageSearchActorSelectorBodyState
     final list = widget.actors.isEmpty
         ? AppPickerIosState(message: l10n.imageSearchNoSubscribedActors)
         : SingleChildScrollView(
-            key: const Key('image-search-actor-list'),
             controller: _scrollController,
             child: AppPickerIosSection(
               dividerIndent: 68,
@@ -341,12 +333,10 @@ class _ImageSearchActorSelectorBodyState
                   Expanded(
                     child: Text(
                       l10n.commonSelectedCount(_selectedActorIds.length),
-                      key: const Key('image-search-actor-selected-count'),
                       style: context.appText.captionMuted,
                     ),
                   ),
                   AppPickerIosActionButton(
-                    key: const Key('image-search-actor-clear-button'),
                     label: l10n.imageSearchClearSelection,
                     onPressed: _selectedActorIds.isEmpty
                         ? null
@@ -364,9 +354,6 @@ class _ImageSearchActorSelectorBodyState
                     leading: ActorAvatar(
                       imageUrl: actor.profileImage?.origin,
                       size: context.appComponentTokens.iconSize2xl,
-                      placeholderKey: Key(
-                        'image-search-actor-avatar-placeholder-${actor.id}',
-                      ),
                     ),
                   ),
               ],
@@ -385,7 +372,6 @@ class _ImageSearchActorSelectorBodyState
       children: [
         if (widget.onBack != null) ...[
           AppBackButton(
-            key: const Key('image-search-actor-back-button'),
             size: AppBackButtonSize.touch,
             onPressed: widget.onBack!,
           ),

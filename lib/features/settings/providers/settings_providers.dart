@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/activity/data/status_api.dart';
+import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
+import 'package:sakuramedia/features/settings/data/config_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
@@ -63,3 +66,83 @@ final agentSkillsCatalogProvider =
     FutureProvider.autoDispose<AgentSkillsCatalogDto>((ref) {
       return ref.watch(agentSkillsApiProvider).getCatalog();
     });
+
+/// 元数据来源优先级列表。
+final metadataSourcesProvider =
+    AsyncNotifierProvider.autoDispose<MetadataSources, List<MetadataSourceDto>>(
+      MetadataSources.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class MetadataSources extends AsyncNotifier<List<MetadataSourceDto>> {
+  MetadataSourcesApi get _api => ref.read(metadataSourcesApiProvider);
+
+  @override
+  Future<List<MetadataSourceDto>> build() {
+    invalidateOnSessionChange(ref);
+    return _api.list();
+  }
+
+  Future<void> reload() async {
+    state = const AsyncLoading<List<MetadataSourceDto>>();
+    final next = await AsyncValue.guard(_api.list);
+    if (ref.mounted) state = next;
+  }
+
+  Future<void> reorder(List<MetadataSourceDto> ordered) async {
+    await _api.reorder(ordered.map((item) => item.pluginId).toList());
+    if (ref.mounted) state = AsyncData(ordered);
+  }
+}
+
+/// 系统维护页展示的以图搜图索引空间状态。
+final imageSearchStatusProvider =
+    AsyncNotifierProvider.autoDispose<ImageSearchStatus, StatusImageSearchDto>(
+      ImageSearchStatus.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class ImageSearchStatus extends AsyncNotifier<StatusImageSearchDto> {
+  StatusApi get _api => ref.read(statusApiProvider);
+
+  @override
+  Future<StatusImageSearchDto> build() {
+    invalidateOnSessionChange(ref);
+    return _api.getImageSearchStatus();
+  }
+
+  Future<void> reload() async {
+    state = const AsyncLoading<StatusImageSearchDto>();
+    final next = await AsyncValue.guard(_api.getImageSearchStatus);
+    if (ref.mounted) state = next;
+  }
+}
+
+/// 高级设置远端配置资源（媒体阈值、调度 Cron、日志级别、可选服务）。
+final advancedConfigProvider =
+    AsyncNotifierProvider.autoDispose<AdvancedConfig, ConfigResourceDto>(
+      AdvancedConfig.new,
+      retry: kNoAsyncNotifierRetry,
+    );
+
+class AdvancedConfig extends AsyncNotifier<ConfigResourceDto> {
+  ConfigApi get _api => ref.read(configApiProvider);
+
+  @override
+  Future<ConfigResourceDto> build() {
+    invalidateOnSessionChange(ref);
+    return _api.get();
+  }
+
+  Future<void> reload() async {
+    state = const AsyncLoading<ConfigResourceDto>();
+    final next = await AsyncValue.guard(_api.get);
+    if (ref.mounted) state = next;
+  }
+
+  Future<ConfigUpdateResultDto> patch(Map<String, dynamic> payload) async {
+    final result = await _api.patch(payload);
+    if (ref.mounted) state = AsyncData(result.values);
+    return result;
+  }
+}

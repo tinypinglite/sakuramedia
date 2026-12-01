@@ -2,16 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/synced_at_label.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
-import 'package:sakuramedia/features/movies/widgets/ranked_movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranking_filter_widgets.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/data/movie_interaction_filter.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
-import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -39,7 +38,7 @@ typedef _RankingsPageView = ({
   RankingFilterState filters,
   DateTime? syncedAt,
   String? initialErrorMessage,
-  StableSetSelection<String> subscriptionUpdating,
+  Set<String> subscriptionUpdating,
 });
 
 /// 榜单双端共享页：桌面固定顶栏+浮层筛选，移动吸顶顶栏+底部抽屉筛选+贴底批量栏。
@@ -56,14 +55,13 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     with
         MultiSelectStateMixin<RankingsPage, String>,
         MovieBatchSelectionMixin<RankingsPage> {
-  static const _desktopScope = RankingSummaryScope.desktop();
-  static const _mobileScope = RankingSummaryScope.mobile();
+  static const _desktopScope = 'desktop:rankings:list';
+  static const _mobileScope = 'mobile:rankings:list';
 
   late final ScrollController _scrollController = ScrollController();
   final GlobalKey _headerKey = GlobalKey();
 
-  RankingSummaryScope get _scope =>
-      widget.mobile ? _mobileScope : _desktopScope;
+  String get _scope => widget.mobile ? _mobileScope : _desktopScope;
 
   RankingSummary get _ranking =>
       ref.read(rankingSummaryProvider(_scope).notifier);
@@ -165,9 +163,8 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
           filters: async.value?.filters ?? RankingFilterState.initial,
           syncedAt: async.value?.paged.syncedAt,
           initialErrorMessage: async.value?.initialErrorMessage,
-          subscriptionUpdating: StableSetSelection<String>(
-            async.value?.subscriptionUpdatingMovieNumbers ?? const <String>{},
-          ),
+          subscriptionUpdating:
+              async.value?.subscriptionUpdatingMovieNumbers ?? const <String>{},
         ),
       ),
     );
@@ -206,10 +203,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
               key: const PageStorageKey<String>('desktop:rankings:list'),
               controller: _scrollController,
               slivers: [
-                SliverMainAxisGroup(
-                  key: const Key('desktop-rankings-page'),
-                  slivers: _buildListSlivers(context, view),
-                ),
+                SliverMainAxisGroup(slivers: _buildListSlivers(context, view)),
               ],
             ),
           ),
@@ -243,12 +237,10 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: <Widget>[
                   AppPinnedSliverSection(
-                    key: const Key('mobile-rankings-page'),
                     headerKey: _headerKey,
                     before: <Widget>[
                       SliverToBoxAdapter(
                         child: AppMobilePageTitle(
-                          key: const Key('mobile-rankings-large-title'),
                           title: l10n.routeRankingsBoardTitle,
                         ),
                       ),
@@ -296,15 +288,8 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
         enabled: filters.sources.isNotEmpty,
         label: _boardLabel(filters, l10n),
         info: <Widget>[
-          AppGlassHeaderText(
-            key: const Key('desktop-rankings-page-total'),
-            label: l10n.sharedMovieCount(view.paged.total),
-          ),
-          if (syncedAtLabel != null)
-            AppGlassHeaderText(
-              key: const Key('desktop-rankings-synced-at'),
-              label: syncedAtLabel,
-            ),
+          AppGlassHeaderText(label: l10n.sharedMovieCount(view.paged.total)),
+          if (syncedAtLabel != null) AppGlassHeaderText(label: syncedAtLabel),
         ],
         panelBuilder: (context) =>
             RankingsFilterPanel(filters: filters, actions: _filterActions),
@@ -369,15 +354,12 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
         filters.interaction != MovieInteractionFilter.initial;
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
-        key: const Key('mobile-rankings-page-total'),
         title: l10n.rankingListMoviesTitle,
         countLabel: l10n.sharedMovieCount(view.paged.total),
         secondaryLabel: syncedAtLabel,
-        secondaryKey: const Key('mobile-rankings-synced-at'),
       ),
       actions: <Widget>[
         AppGlassFilterIconButton(
-          key: const Key('mobile-rankings-filter-button'),
           summary: _boardLabel(filters, l10n),
           isActive: filterActive,
           onPressed: filters.sources.isEmpty
@@ -402,6 +384,10 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
     final items = paged.items;
     final loading =
         (paged.isInitialLoading || view.filters.isLoading) && items.isEmpty;
+    final rankedItems = loading ? rankedMoviePlaceholders(count: 24) : items;
+    final ranksByMovieNumber = <String, int>{
+      for (final item in rankedItems) item.movieNumber: item.rank,
+    };
     return <Widget>[
       if (view.filters.hasNoSources &&
           !(paged.filterUpdate.hasFailed && items.isEmpty))
@@ -409,10 +395,12 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
       else if (!paged.filterUpdate.hasFailed || items.isNotEmpty)
         AppSkeletonizer.sliver(
           enabled: loading,
-          child: RankedMovieSummarySliver(
-            items: loading ? rankedMoviePlaceholders(count: 24) : items,
+          child: MovieSummarySliver(
+            items: [for (final item in rankedItems) item.toMovieListItem()],
             errorMessage: view.initialErrorMessage,
             onErrorRetry: _ranking.reloadFiltersAndData,
+            emptyMessage: l10n.rankingEmptyData,
+            rankForMovie: (movie) => ranksByMovieNumber[movie.movieNumber],
             actions: MovieSummaryActions(
               onTap: (movie) => selectionAwareTap(
                 movie.movieNumber,
@@ -434,7 +422,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
                   view.subscriptionUpdating.contains(movie.movieNumber),
               enableFeatureActions: true,
             ),
-            selection: MovieSummarySelection<RankedMovieListItemDto>(
+            selection: MovieSummarySelection<MovieListItemDto>(
               active: selectionMode,
               isSelected: (movie) => isSelected(movie.movieNumber),
               onToggle: (movie) => handleSelectTap(movie.movieNumber),

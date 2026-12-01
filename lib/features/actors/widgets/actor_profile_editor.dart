@@ -20,7 +20,6 @@ Future<ActorDetailDto?> showActorProfileEditor(
 }) {
   return showAppAdaptiveModal<ActorDetailDto>(
     context: context,
-    modalKey: const Key('actor-profile-editor-modal'),
     desktopWidth: context.appLayoutTokens.dialogWidthMd,
     builder: (_) => ActorProfileEditor(actor: actor, api: api),
   );
@@ -121,7 +120,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
   @override
   Widget build(BuildContext context) {
     return AppBottomFormSheet(
-      key: const Key('actor-profile-editor-form'),
       formKey: _formKey,
       title: AppLocalizations.of(context).actorProfileEditorTitle,
       body: _buildBody(context),
@@ -137,11 +135,7 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_errorMessage != null) ...[
-          Text(
-            _errorMessage!,
-            key: const Key('actor-profile-editor-error'),
-            style: context.appText.captionError,
-          ),
+          Text(_errorMessage!, style: context.appText.captionError),
           SizedBox(height: spacing.md),
         ],
         _buildImageEditor(context),
@@ -285,7 +279,6 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
             AppButton(
-              key: const Key('actor-profile-image-pick'),
               label: _selectedImage == null
                   ? l10n.actorProfilePickImage
                   : l10n.actorProfileChangeImage,

@@ -105,7 +105,6 @@ Future<void> showMovieSubscriptionFilterDrawer(
       initial: filter.resetPanel(),
       isDefault: (value) => value.isPanelDefault,
       onChanged: onChanged,
-      scrollViewKey: const Key('movie-subscriptions-filter-scroll-view'),
       contentBuilder: (context, local, onApply) =>
           MovieSubscriptionFilterSectionGroup(
             filterState: local,

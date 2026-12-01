@@ -12,14 +12,12 @@ class AppScrollRail extends StatelessWidget {
     required this.height,
     required this.itemCount,
     required this.itemBuilder,
-    this.scrollViewKey,
   });
 
   /// rail 高度；卡片高度由调用方按自身宽高比算好。
   final double height;
   final int itemCount;
   final Widget Function(BuildContext context, int index) itemBuilder;
-  final Key? scrollViewKey;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +25,6 @@ class AppScrollRail extends StatelessWidget {
     return SizedBox(
       height: height,
       child: ListView.separated(
-        key: scrollViewKey,
         scrollDirection: Axis.horizontal,
         itemCount: itemCount,
         separatorBuilder: (context, index) => SizedBox(width: spacing),

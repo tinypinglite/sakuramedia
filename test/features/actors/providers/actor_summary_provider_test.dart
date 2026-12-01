@@ -7,7 +7,7 @@ import 'package:sakuramedia/features/actors/providers/actor_summary_provider.dar
 import '../../../support/test_api_bundle.dart';
 
 void main() {
-  const scope = ActorSummaryScope.desktop();
+  const scope = 'desktop:actors:list';
   late TestApiBundle bundle;
   late ProviderContainer container;
 
@@ -38,12 +38,15 @@ void main() {
     await prime(<Map<String, dynamic>>[_actor(1)]);
     final initial = bundle.adapter.requests.single;
     expect(initial.path, '/actors');
-    expect(initial.uri.queryParameters, allOf([
-      containsPair('page_size', '24'),
-      containsPair('subscription_status', 'subscribed'),
-      containsPair('gender', 'all'),
-      containsPair('sort', 'subscribed_at:desc'),
-    ]));
+    expect(
+      initial.uri.queryParameters,
+      allOf([
+        containsPair('page_size', '24'),
+        containsPair('subscription_status', 'subscribed'),
+        containsPair('gender', 'all'),
+        containsPair('sort', 'subscribed_at:desc'),
+      ]),
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
@@ -80,7 +83,9 @@ void main() {
     await container
         .read(actorSummaryProvider(scope).notifier)
         .applyFilter(
-          const ActorFilterState(subscriptionStatus: ActorSubscriptionStatus.all),
+          const ActorFilterState(
+            subscriptionStatus: ActorSubscriptionStatus.all,
+          ),
         );
     container
         .read(actorSubscriptionEventsProvider.notifier)
@@ -97,7 +102,10 @@ void main() {
     bundle.adapter.enqueueJson(
       method: 'GET',
       path: '/actors',
-      body: _page(items: <Map<String, dynamic>>[_actor(9), _actor(1)], total: 2),
+      body: _page(
+        items: <Map<String, dynamic>>[_actor(9), _actor(1)],
+        total: 2,
+      ),
     );
 
     container
@@ -105,7 +113,12 @@ void main() {
         .reportChange(actorId: 9, isSubscribed: true);
     await _waitFor(
       () =>
-          container.read(actorSummaryProvider(scope)).value?.paged.items.length ==
+          container
+              .read(actorSummaryProvider(scope))
+              .value
+              ?.paged
+              .items
+              .length ==
           2,
     );
 
@@ -183,10 +196,11 @@ Map<String, dynamic> _page({
   'total': total,
 };
 
-Map<String, dynamic> _actor(int id, {bool isSubscribed = true}) => <String, dynamic>{
-  'id': id,
-  'name': '演员$id',
-  'alias_name': '',
-  'profile_image': null,
-  'is_subscribed': isSubscribed,
-};
+Map<String, dynamic> _actor(int id, {bool isSubscribed = true}) =>
+    <String, dynamic>{
+      'id': id,
+      'name': '演员$id',
+      'alias_name': '',
+      'profile_image': null,
+      'is_subscribed': isSubscribed,
+    };

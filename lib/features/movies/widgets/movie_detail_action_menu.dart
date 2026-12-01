@@ -497,14 +497,8 @@ Future<bool> confirmDeleteMovieMedia(
         '${l10n.moviePageMediaDeleteWarning}',
     confirmLabel: l10n.commonDelete,
     danger: true,
-    dialogKey: mobile
-        ? const Key('movie-media-delete-confirm-drawer')
-        : const Key('movie-media-delete-confirm-dialog'),
-    extraContent: Text(
-      pathLabel,
-      key: const Key('movie-media-delete-path'),
-      style: context.appText.captionMuted,
-    ),
+    dialogKey: mobile ? null : const Key('movie-media-delete-confirm-dialog'),
+    extraContent: Text(pathLabel, style: context.appText.captionMuted),
     variant: mobile
         ? AppAdaptiveModalVariant.drawer
         : AppAdaptiveModalVariant.dialog,

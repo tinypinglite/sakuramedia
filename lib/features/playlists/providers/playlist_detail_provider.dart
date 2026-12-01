@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
@@ -45,7 +46,7 @@ class PlaylistDetail extends AsyncNotifier<PlaylistDto> {
   }
 }
 
-/// 详情加载错误文案：`404` / `playlist_not_found` 返回「未找到该播放列表」，其余通用文案。
+/// 详情加载错误文案：`404` / `playlist_not_found` 返回「未找到该播放列表」，其余走 [apiErrorMessage]。
 String playlistDetailErrorMessage(
   Object error, {
   required AppLocalizations l10n,
@@ -54,7 +55,11 @@ String playlistDetailErrorMessage(
       (error.statusCode == 404 || error.error?.code == 'playlist_not_found')) {
     return l10n.playlistNotFound;
   }
-  return l10n.playlistDetailLoadFailed;
+  return apiErrorMessage(
+    error,
+    fallback: l10n.playlistDetailLoadFailed,
+    l10n: l10n,
+  );
 }
 
 /// 按 `kind` 查找系统播放列表（收藏 / 最近播放）；尚未创建时返回 null。

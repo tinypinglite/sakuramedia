@@ -74,7 +74,7 @@ class _SidebarVersionInfoState extends ConsumerState<SidebarVersionInfo> {
 /// 只负责展示和局部菜单交互；版本、更新状态与外链打开由容器提供。
 class SidebarVersionFooter extends StatelessWidget {
   const SidebarVersionFooter({
-    super.key = const Key('sidebar-version-info'),
+    super.key,
     required this.version,
     required this.pluginUpdates,
     required this.updates,
@@ -120,7 +120,6 @@ class SidebarVersionFooter extends StatelessWidget {
       estimatedHeight: 360,
       maxHeight: 420,
       borderRadius: context.appRadius.lgBorder,
-      panelKey: const Key('sidebar-version-popover'),
       onOpen: onMenuOpened,
       onClose: onMenuClosed,
       triggerBuilder: (context, isOpen, toggle) => Tooltip(
@@ -211,7 +210,6 @@ class SidebarVersionFooter extends StatelessWidget {
           if (updates.hasFrontendUpdate)
             _action(
               context,
-              key: const Key('version-release-link-frontend'),
               label: l10n.shellClientReleasePage,
               onTap: () {
                 close();
@@ -221,7 +219,6 @@ class SidebarVersionFooter extends StatelessWidget {
           if (updates.hasBackendUpdate)
             _action(
               context,
-              key: const Key('version-release-link-backend'),
               label: l10n.shellServerReleasePage,
               onTap: () {
                 close();
@@ -231,7 +228,6 @@ class SidebarVersionFooter extends StatelessWidget {
           if (pluginUpdates > 0)
             _action(
               context,
-              key: const Key('sidebar-version-popover-go-plugins'),
               label: l10n.shellViewPluginUpdates,
               onTap: () {
                 close();
@@ -317,13 +313,11 @@ Widget _versionRow(BuildContext context, String label, String value) {
 
 Widget _action(
   BuildContext context, {
-  required Key key,
   required String label,
   required VoidCallback onTap,
   bool primary = false,
 }) {
   return AppGlassMenuRow(
-    key: key,
     title: Text(label),
     titleStyle: primary
         ? context.appText.caption.copyWith(

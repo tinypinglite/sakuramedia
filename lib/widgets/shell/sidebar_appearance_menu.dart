@@ -57,7 +57,6 @@ class _SidebarAppearanceMenuState extends State<SidebarAppearanceMenu> {
       mainAxisSize: MainAxisSize.min,
       children: [
         AppIconButton(
-          key: const Key('sidebar-appearance-mode-toggle'),
           icon: Icon(_modeIcon(mode)),
           tooltip: _modeTooltip(mode, l10n),
           semanticLabel: _modeTooltip(mode, l10n),
@@ -68,7 +67,6 @@ class _SidebarAppearanceMenuState extends State<SidebarAppearanceMenu> {
         ),
         SizedBox(width: context.appSpacing.sm),
         AppGlassAnchoredMenu(
-          key: const Key('sidebar-theme-color-button'),
           controller: _menuController,
           width: 220,
           minWidth: 220,
@@ -122,7 +120,6 @@ class _SidebarAppearanceMenuState extends State<SidebarAppearanceMenu> {
               ),
             ),
           ),
-          panelKey: const Key('sidebar-theme-color-popover'),
           contentBuilder: (context, close) => Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,7 +138,6 @@ class _SidebarAppearanceMenuState extends State<SidebarAppearanceMenu> {
               ),
               for (final themeColor in AppThemeColor.values)
                 AppGlassMenuRow(
-                  key: Key('sidebar-theme-color-${themeColor.id}'),
                   leading: Container(
                     width: context.appComponentTokens.iconSizeLg,
                     height: context.appComponentTokens.iconSizeLg,

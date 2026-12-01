@@ -30,7 +30,6 @@ class DuplicateMediaSection extends ConsumerStatefulWidget {
     required this.scrollController,
     required this.kind,
     required this.onKindChanged,
-    required this.keyPrefix,
     required this.mobile,
     required this.onRefresh,
     this.refreshError,
@@ -41,7 +40,6 @@ class DuplicateMediaSection extends ConsumerStatefulWidget {
   final ScrollController scrollController;
   final MediaListItemKind kind;
   final ValueChanged<MediaListItemKind> onKindChanged;
-  final String keyPrefix;
   final bool mobile;
   final Future<void> Function() onRefresh;
   final String? refreshError;
@@ -58,8 +56,6 @@ class DuplicateMediaSection extends ConsumerStatefulWidget {
 class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
   late final MediaGroupBatchSelectionController<DuplicateMediaGroupDto>
   _selection;
-
-  String get _selectionKeyBase => '${widget.keyPrefix}-duplicates';
 
   @override
   void initState() {
@@ -88,7 +84,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
       context: context,
       ref: ref,
       groups: groups,
-      keyBase: _selectionKeyBase,
       confirmTitle: l10n.mediaListDuplicateBatchDeleteTitle,
       confirmMessage: l10n.mediaListDuplicateBatchDeleteMessage,
       changedMessage: l10n.mediaListDuplicateChanged,
@@ -100,7 +95,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
     MediaListItemDto item,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final remainingCount = group.mediaItems.length - 1;
     final remainingHint = remainingCount >= 2
         ? l10n.mediaListDuplicateRemainingHint(remainingCount)
@@ -114,7 +108,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
       ),
       confirmLabel: l10n.commonDelete,
       danger: true,
-      dialogKey: Key('$keyPrefix-duplicate-delete-dialog-${item.id}'),
       onConfirm: () => ref
           .read(duplicateMediaProvider(widget.kind).notifier)
           .deleteDuplicateMedia(mediaId: item.id),
@@ -129,11 +122,9 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
     if (group.mediaItems.isEmpty) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final keyPrefix = widget.keyPrefix;
     final onOpenMovieDetail = widget.onOpenMovieDetail;
     final first = group.mediaItems.first;
     return MediaFileGroupCard(
-      key: Key('$keyPrefix-duplicate-group-${first.id}'),
       items: group.mediaItems,
       countLabel: l10n.mediaListDuplicateCopiesCount(group.mediaCount),
       deleteLabel: l10n.mediaListDuplicateDeleteItem,
@@ -188,7 +179,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final kind = widget.kind;
-    final keyPrefix = widget.keyPrefix;
     final mobile = widget.mobile;
     final provider = duplicateMediaProvider(kind);
     final asyncState = ref.watch(
@@ -213,7 +203,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
                 _DuplicateMediaHeader(
                   mobile: mobile,
                   kind: kind,
-                  keyPrefix: keyPrefix,
                   onKindChanged: (next) {
                     _selection.exitSelection();
                     widget.onKindChanged(next);
@@ -233,14 +222,12 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
             ),
       headerBottomSpacing: context.appSpacing.lg,
       child: CustomScrollView(
-        key: Key('$keyPrefix-duplicate-scroll-view'),
         controller: widget.scrollController,
         slivers: mediaGroupPagedSlivers<DuplicateMediaGroupDto>(
           context: context,
           description: _selection.selectionMode
               ? l10n.mediaListDuplicateSelectionHint
               : l10n.mediaListDuplicateDescription,
-          descriptionKey: Key('$keyPrefix-duplicate-description'),
           asyncState: asyncState,
           skeletonItems: duplicateMediaGroupPlaceholders(),
           itemBuilder: (context, group, index) => _buildGroup(context, group),
@@ -264,7 +251,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
         if (mobile && _selection.selectionMode)
           _selection.buildBottomBar(
             context,
-            keyBase: _selectionKeyBase,
             selectedCount: selectedCount,
             onDeleteSelected: () => _deleteSelected(groups),
           ),
@@ -277,7 +263,6 @@ class _DuplicateMediaHeader extends ConsumerStatefulWidget {
   const _DuplicateMediaHeader({
     required this.mobile,
     required this.kind,
-    required this.keyPrefix,
     required this.onKindChanged,
     required this.onRefresh,
     required this.onSelect,
@@ -285,7 +270,6 @@ class _DuplicateMediaHeader extends ConsumerStatefulWidget {
 
   final bool mobile;
   final MediaListItemKind kind;
-  final String keyPrefix;
   final ValueChanged<MediaListItemKind> onKindChanged;
   final Future<void> Function() onRefresh;
   final VoidCallback? onSelect;
@@ -320,7 +304,6 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
 
   Widget _filterSection(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     return ValueListenableBuilder<MediaListItemKind>(
       valueListenable: _selectedKind,
       builder: (context, selected, _) =>
@@ -334,7 +317,6 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
                 AppSegmentedItem(
                   value: option,
                   label: option.labelWith(l10n: l10n),
-                  key: Key('$keyPrefix-duplicate-kind-${option.name}'),
                 ),
             ],
             selected: selected,
@@ -354,7 +336,6 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final keyPrefix = widget.keyPrefix;
     final header = ref.watch(
       duplicateMediaProvider(widget.kind).select(
         (asyncState) => (
@@ -373,25 +354,18 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
         leading: AppGlassFilterPopover(
           footerBuilder: (context, close) => _filterFooter(),
           label: _selectedKind.value.labelWith(l10n: l10n),
-          info: <Widget>[
-            AppGlassHeaderText(
-              key: Key('$keyPrefix-duplicate-total-text'),
-              label: totalLabel,
-            ),
-          ],
+          info: <Widget>[AppGlassHeaderText(label: totalLabel)],
           panelBuilder: _filterSection,
         ),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: Key('$keyPrefix-duplicates-select'),
               icon: Icons.check_circle_outline,
               label: l10n.baseSelect,
               enabled: widget.onSelect != null,
               onTap: widget.onSelect ?? () {},
             ),
             AppGlassHeaderButton(
-              key: Key('$keyPrefix-duplicate-refresh-button'),
               icon: Icons.refresh_rounded,
               label: refreshLabel,
               enabled: !header.isInitialLoading,
@@ -403,18 +377,13 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
     }
 
     return AppMobileListHeader(
-      leading: AppMobileHeaderText(
-        key: Key('$keyPrefix-duplicate-total-text'),
-        countLabel: totalLabel,
-      ),
+      leading: AppMobileHeaderText(countLabel: totalLabel),
       actions: <Widget>[
         AppGlassFilterIconButton(
-          key: Key('$keyPrefix-duplicates-filter'),
           summary: _selectedKind.value.labelWith(l10n: l10n),
           isActive: _selectedKind.value != MediaListItemKind.jav,
           onPressed: () => showAppBottomDrawer(
             context: context,
-            drawerKey: Key('$keyPrefix-duplicates-filter-drawer'),
             maxHeightFactor: 0.8,
             builder: (context) => AppMobileFilterDrawerScaffold(
               footer: _filterFooter(),
@@ -423,13 +392,11 @@ class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
           ),
         ),
         AppGlassIconButton(
-          key: Key('$keyPrefix-duplicates-select'),
           tooltip: l10n.baseSelect,
           icon: Icons.check_circle_outline,
           onPressed: widget.onSelect,
         ),
         AppGlassIconButton(
-          key: Key('$keyPrefix-duplicate-refresh-button'),
           tooltip: refreshLabel,
           icon: Icons.refresh_rounded,
           onPressed: header.isInitialLoading ? null : widget.onRefresh,

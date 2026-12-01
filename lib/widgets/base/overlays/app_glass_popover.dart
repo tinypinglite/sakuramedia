@@ -21,19 +21,14 @@ class AppGlassPopover extends StatelessWidget {
     super.key,
     required this.triggerBuilder,
     required this.contentBuilder,
-    this.panelKey,
     this.footer,
     this.footerBuilder,
     this.onOpened,
     this.scrollable = false,
-    this.scrollViewKey,
   });
 
   final AppGlassPopoverTriggerBuilder triggerBuilder;
   final AppGlassPopoverContentBuilder contentBuilder;
-
-  /// 内容根节点的 Key，测试用它判断弹层是否已经打开。
-  final Key? panelKey;
 
   final Widget? footer;
   final Widget Function(BuildContext context, VoidCallback close)?
@@ -42,38 +37,30 @@ class AppGlassPopover extends StatelessWidget {
 
   /// 复杂筛选面板开启：内容区限高并独立滚动，footer 保持固定。
   final bool scrollable;
-  final Key? scrollViewKey;
 
   @override
   Widget build(BuildContext context) {
-    final useFlatShell =
-        AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat ||
-        (MediaQuery.maybeHighContrastOf(context) ?? false);
-    if (useFlatShell) {
-      return AppGlassAnchoredMenu(
-        width: 468,
-        minWidth: 468,
-        maxWidth: 468,
-        estimatedHeight: 360,
-        borderRadius: context.appOverlayTokens.popoverBorderRadius,
-        wrapInScrollView: false,
-        panelKey: panelKey,
-        onOpen: onOpened,
-        triggerBuilder: (context, _, toggle) => triggerBuilder(context, toggle),
-        contentBuilder: _buildPanel,
-      );
-    }
-
-    return buildAppGlassPopover(
+    return buildAppSurfacePopover(
       context,
       popoverWidth: 468,
       popoverBorderRadius: context.appOverlayTokens.popoverRadius,
       screenPadding: EdgeInsets.all(context.appSpacing.lg),
       triggerBuilder: triggerBuilder,
       onOpen: onOpened,
+      flatBuilder: (context) => AppGlassAnchoredMenu(
+        width: 468,
+        minWidth: 468,
+        maxWidth: 468,
+        estimatedHeight: 360,
+        borderRadius: context.appOverlayTokens.popoverBorderRadius,
+        wrapInScrollView: false,
+        onOpen: onOpened,
+        triggerBuilder: (context, _, toggle) => triggerBuilder(context, toggle),
+        contentBuilder: _buildPanel,
+      ),
       contentBuilder: (context, close) => _AppGlassPopoverEscapeScope(
         onEscape: close,
-        child: KeyedSubtree(key: panelKey, child: _buildPanel(context, close)),
+        child: _buildPanel(context, close),
       ),
     );
   }
@@ -82,7 +69,6 @@ class AppGlassPopover extends StatelessWidget {
     final spacing = context.appSpacing;
     final footerWidget = footerBuilder?.call(context, close) ?? footer;
     Widget body = SingleChildScrollView(
-      key: scrollable ? scrollViewKey : null,
       primary: false,
       child: contentBuilder(context, close),
     );

@@ -167,7 +167,6 @@ class _FilterResultLoadingIndicator extends StatelessWidget {
           : Colors.transparent,
       child: Center(
         child: DecoratedBox(
-          key: const Key('app-filter-result-loading-overlay'),
           decoration: BoxDecoration(
             color: colors.surfaceCard,
             borderRadius: context.appRadius.mdBorder,

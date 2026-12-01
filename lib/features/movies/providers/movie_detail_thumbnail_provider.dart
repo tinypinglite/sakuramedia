@@ -11,14 +11,11 @@ const int _defaultIntervalSeconds = 10;
 @immutable
 class MovieDetailThumbnailState {
   const MovieDetailThumbnailState({
-    this.allThumbnails = const <MovieMediaThumbnailDto>[],
+    this.thumbnailsAsync = const AsyncLoading<List<MovieMediaThumbnailDto>>(),
     this.thumbnails = const <MovieMediaThumbnailDto>[],
-    this.isLoading = false,
-    this.hasLoaded = false,
     this.columns,
     this.hasManualColumnOverride = false,
     this.activeIndex,
-    this.errorMessage,
     this.selectedIntervalSeconds = _defaultIntervalSeconds,
     this.clipSelectionMode = false,
     this.clipStartIndex,
@@ -27,23 +24,30 @@ class MovieDetailThumbnailState {
 
   static const MovieDetailThumbnailState initial = MovieDetailThumbnailState();
 
-  final List<MovieMediaThumbnailDto> allThumbnails;
+  final AsyncValue<List<MovieMediaThumbnailDto>> thumbnailsAsync;
   final List<MovieMediaThumbnailDto> thumbnails;
-  final bool isLoading;
-  final bool hasLoaded;
   final int? columns;
   final bool hasManualColumnOverride;
   final int? activeIndex;
-  final String? errorMessage;
   final int selectedIntervalSeconds;
   final bool clipSelectionMode;
   final int? clipStartIndex;
   final int? clipEndIndex;
 
+  List<MovieMediaThumbnailDto> get allThumbnails =>
+      thumbnailsAsync.value ?? const <MovieMediaThumbnailDto>[];
+  String? get errorMessage =>
+      thumbnailsAsync.hasError && !thumbnailsAsync.isLoading
+      ? thumbnailsAsync.error.toString()
+      : null;
+  bool get isLoading => thumbnailsAsync.isLoading;
+  bool get hasLoaded => thumbnailsAsync.hasValue || thumbnailsAsync.hasError;
+
   bool get usesAutoColumns => !hasManualColumnOverride;
 
   /// 首次缩略图请求尚未完成时，空列表不是“暂无缩略图”，而是骨架。
-  bool get shouldShowInitialSkeleton => isLoading || !hasLoaded;
+  bool get shouldShowInitialSkeleton =>
+      thumbnailsAsync.isLoading && !thumbnailsAsync.hasValue;
 
   MovieMediaThumbnailDto? get clipStartThumbnail =>
       _thumbnailAt(clipStartIndex);
@@ -68,33 +72,25 @@ class MovieDetailThumbnailState {
   }
 
   MovieDetailThumbnailState copyWith({
-    List<MovieMediaThumbnailDto>? allThumbnails,
+    AsyncValue<List<MovieMediaThumbnailDto>>? thumbnailsAsync,
     List<MovieMediaThumbnailDto>? thumbnails,
-    bool? isLoading,
-    bool? hasLoaded,
     Object? columns = _sentinel,
     bool? hasManualColumnOverride,
     Object? activeIndex = _sentinel,
-    Object? errorMessage = _sentinel,
     int? selectedIntervalSeconds,
     bool? clipSelectionMode,
     Object? clipStartIndex = _sentinel,
     Object? clipEndIndex = _sentinel,
   }) {
     return MovieDetailThumbnailState(
-      allThumbnails: allThumbnails ?? this.allThumbnails,
+      thumbnailsAsync: thumbnailsAsync ?? this.thumbnailsAsync,
       thumbnails: thumbnails ?? this.thumbnails,
-      isLoading: isLoading ?? this.isLoading,
-      hasLoaded: hasLoaded ?? this.hasLoaded,
       columns: identical(columns, _sentinel) ? this.columns : columns as int?,
       hasManualColumnOverride:
           hasManualColumnOverride ?? this.hasManualColumnOverride,
       activeIndex: identical(activeIndex, _sentinel)
           ? this.activeIndex
           : activeIndex as int?,
-      errorMessage: identical(errorMessage, _sentinel)
-          ? this.errorMessage
-          : errorMessage as String?,
       selectedIntervalSeconds:
           selectedIntervalSeconds ?? this.selectedIntervalSeconds,
       clipSelectionMode: clipSelectionMode ?? this.clipSelectionMode,
@@ -119,17 +115,21 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
   MovieDetailThumbnail(this.mediaId);
 
   final int? mediaId;
+  bool _hasStartedLoad = false;
+  bool _isFetching = false;
 
   @override
   MovieDetailThumbnailState build() => MovieDetailThumbnailState.initial;
 
   Future<void> loadIfNeeded() async {
-    if (state.hasLoaded || state.isLoading) return;
+    if (_hasStartedLoad || _isFetching) return;
+    _hasStartedLoad = true;
     await _load();
   }
 
   Future<void> retry() async {
-    if (state.isLoading) return;
+    if (_isFetching) return;
+    _hasStartedLoad = true;
     await _load();
   }
 
@@ -207,16 +207,17 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
     if (!ref.mounted) return;
     if (mediaId == null) {
       state = state.copyWith(
-        allThumbnails: const <MovieMediaThumbnailDto>[],
+        thumbnailsAsync: const AsyncData(<MovieMediaThumbnailDto>[]),
         thumbnails: const <MovieMediaThumbnailDto>[],
-        errorMessage: null,
         activeIndex: null,
-        hasLoaded: true,
       );
       return;
     }
 
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    _isFetching = true;
+    state = state.copyWith(
+      thumbnailsAsync: const AsyncLoading<List<MovieMediaThumbnailDto>>(),
+    );
 
     try {
       final all = await ref
@@ -225,25 +226,22 @@ class MovieDetailThumbnail extends Notifier<MovieDetailThumbnailState> {
       if (!ref.mounted) return;
       final filtered = _filterThumbnails(all, state.selectedIntervalSeconds);
       state = state.copyWith(
-        allThumbnails: all,
+        thumbnailsAsync: AsyncData<List<MovieMediaThumbnailDto>>(all),
         thumbnails: filtered,
         activeIndex: _resolveActiveIndex(filtered, preservedThumbnailId: null),
-        errorMessage: null,
       );
-    } catch (_) {
+    } catch (_, stackTrace) {
       if (!ref.mounted) return;
       state = state.copyWith(
-        allThumbnails: const <MovieMediaThumbnailDto>[],
+        thumbnailsAsync: AsyncError<List<MovieMediaThumbnailDto>>(
+          ref.read(appLocalizationsProvider).movieProviderRetryLater,
+          stackTrace,
+        ),
         thumbnails: const <MovieMediaThumbnailDto>[],
-        errorMessage: ref
-            .read(appLocalizationsProvider)
-            .movieProviderRetryLater,
         activeIndex: null,
       );
     } finally {
-      if (ref.mounted) {
-        state = state.copyWith(isLoading: false, hasLoaded: true);
-      }
+      _isFetching = false;
     }
   }
 

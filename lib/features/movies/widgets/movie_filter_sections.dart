@@ -177,12 +177,10 @@ class MovieInteractionRangeFilterSectionGroup extends ConsumerWidget {
             children: [
               Text(
                 l10n.widgetMovieFilterInteractionTitle,
-                key: const Key('movie-filter-interaction-group-title'),
                 style: context.appText.captionMid,
               ),
               if (!filter.isDefault)
                 AppTextButton(
-                  key: const Key('movie-filter-interaction-clear'),
                   label: l10n.widgetMovieFilterClear,
                   size: AppTextButtonSize.xSmall,
                   onPressed: () => onChanged(filter.clear()),
@@ -558,7 +556,6 @@ class _MovieYearFilterSectionState extends State<MovieYearFilterSection> {
         if (hasHiddenChoices) ...[
           SizedBox(height: context.appSpacing.sm),
           AppTextButton(
-            key: const Key('movie-filter-year-expand-toggle'),
             label: _isExpanded
                 ? l10n.widgetMovieFilterCollapseYears
                 : l10n.widgetMovieFilterExpandAllYears,

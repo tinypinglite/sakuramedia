@@ -20,6 +20,22 @@ const MultiVersionMoviesQuery kDefaultMultiVersionMoviesQuery = (
   includeProcessed: false,
 );
 
+final multiVersionMoviesQueryProvider =
+    NotifierProvider.autoDispose<
+      MultiVersionMoviesQueryNotifier,
+      MultiVersionMoviesQuery
+    >(MultiVersionMoviesQueryNotifier.new);
+
+class MultiVersionMoviesQueryNotifier
+    extends Notifier<MultiVersionMoviesQuery> {
+  @override
+  MultiVersionMoviesQuery build() => kDefaultMultiVersionMoviesQuery;
+
+  void update(MultiVersionMoviesQuery query) => state = query;
+
+  void reset() => state = kDefaultMultiVersionMoviesQuery;
+}
+
 final multiVersionMoviesProvider = AsyncNotifierProvider.autoDispose
     .family<
       MultiVersionMovies,

@@ -40,7 +40,6 @@ class VideoLoadingIndicator extends StatelessWidget {
                     TargetPlatform.macOS => context.appTextPalette.onMedia,
                     _ => null,
                   },
-                  key: const Key('video-loading-spinner'),
                   strokeWidth: componentTokens.movieCardLoaderStrokeWidth,
                   valueColor: AlwaysStoppedAnimation<Color?>(
                     context.appTextPalette.onMedia,

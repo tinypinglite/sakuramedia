@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
 import 'package:sakuramedia/features/clips/providers/clips_overview_provider.dart';
+import 'package:sakuramedia/features/clips/widgets/clip_actions_panel.dart';
 import 'package:sakuramedia/features/clips/widgets/clip_grid_card.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
@@ -82,8 +83,9 @@ Future<void> _verifySingleDelete(
   );
 
   await tester.tap(
-    find.byKey(
-      Key(mobile ? 'mobile-clip-action-delete' : 'clip-action-delete'),
+    find.descendant(
+      of: find.byType(ClipActionsPanel),
+      matching: find.text('删除'),
     ),
   );
   await _pumpFrames(tester);

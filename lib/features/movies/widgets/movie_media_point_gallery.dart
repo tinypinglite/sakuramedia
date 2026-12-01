@@ -33,7 +33,6 @@ class MovieMediaPointGallery extends StatelessWidget {
   Widget build(BuildContext context) {
     if (points.isEmpty) {
       return MovieDetailEmptyPanel(
-        key: const Key('movie-media-point-empty'),
         message:
             emptyMessage ??
             AppLocalizations.of(context).movieWidgetNoMediaPoints,
@@ -44,7 +43,6 @@ class MovieMediaPointGallery extends StatelessWidget {
     final tokens = context.appComponentTokens;
 
     return SingleChildScrollView(
-      key: const Key('movie-media-point-gallery'),
       scrollDirection: Axis.horizontal,
       child: Row(
         children: List<Widget>.generate(points.length, (index) {
@@ -74,7 +72,6 @@ class MovieMediaPointGallery extends StatelessWidget {
                     ),
                     child: Text(
                       formatMediaTimecode(point.offsetSeconds),
-                      key: Key('movie-media-point-timecode-$index'),
                       style: context.appText.caption.copyWith(
                         color: context.appTextPalette.onMedia,
                       ),
@@ -87,7 +84,6 @@ class MovieMediaPointGallery extends StatelessWidget {
 
           final gestureChild = onRequestPointMenu == null
               ? AppClickable(
-                  key: Key('movie-media-point-thumb-$index'),
                   enabled: onOpenPreview != null,
                   onTap: onOpenPreview == null
                       ? null
@@ -95,7 +91,6 @@ class MovieMediaPointGallery extends StatelessWidget {
                   child: thumbnail,
                 )
               : AppImageActionTrigger(
-                  key: Key('movie-media-point-thumb-$index'),
                   onTap: onOpenPreview == null
                       ? null
                       : () => onOpenPreview!(point),

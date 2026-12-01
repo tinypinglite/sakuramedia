@@ -10,7 +10,6 @@ import 'package:sakuramedia/features/settings/providers/indexer_settings_provide
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
@@ -25,70 +24,13 @@ import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 const int _bytesPerGiB = 1024 * 1024 * 1024;
 
-/// 移动端「下载选源策略」子页：接入返回拦截，防止误丢未保存草稿。
-class MobileDownloadSelectionPolicyPage extends ConsumerStatefulWidget {
+/// 移动端「下载选源策略」子页：由 [DownloadSelectionPolicyContent] 统一承接返回拦截与状态同步。
+class MobileDownloadSelectionPolicyPage extends StatelessWidget {
   const MobileDownloadSelectionPolicyPage({super.key});
 
   @override
-  ConsumerState<MobileDownloadSelectionPolicyPage> createState() =>
-      _MobileDownloadSelectionPolicyPageState();
-}
-
-class _MobileDownloadSelectionPolicyPageState
-    extends ConsumerState<MobileDownloadSelectionPolicyPage> {
-  AppMobileSubpageBackInterceptorController? _backInterceptor;
-  late final AppMobileSubpageBackHandler _backHandler = _handleBack;
-  bool _dirty = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final interceptor = AppMobileSubpageBackInterceptor.maybeOf(context);
-    if (identical(interceptor, _backInterceptor)) return;
-    _backInterceptor?.detach(_backHandler);
-    _backInterceptor = interceptor;
-    interceptor?.attach(_backHandler);
-    interceptor?.setCanPop(!_dirty);
-  }
-
-  @override
-  void dispose() {
-    _backInterceptor?.detach(_backHandler);
-    super.dispose();
-  }
-
-  Future<bool> _handleBack() async {
-    if (!_dirty) return true;
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
-      title: l10n.downloadSelectionDiscardTitle,
-      message: l10n.downloadSelectionDiscardMessage,
-      confirmLabel: l10n.downloadSelectionDiscardConfirm,
-      danger: true,
-      dialogKey: const Key('download-selection-discard-dialog'),
-    );
-    if (!mounted || !confirmed) return false;
-    setState(() => _dirty = false);
-    _backInterceptor?.setCanPop(true);
-    ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
-    return true;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return KeyedSubtree(
-      key: const Key('mobile-settings-download-selection'),
-      child: DownloadSelectionPolicyContent(
-        mobile: true,
-        onDirtyChanged: (dirty) {
-          if (!mounted || _dirty == dirty) return;
-          setState(() => _dirty = dirty);
-          _backInterceptor?.setCanPop(!dirty);
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      const DownloadSelectionPolicyContent(mobile: true);
 }
 
 /// 下载选源策略双端共享主体（桌面端挂在系统设置页签内，移动端由 [MobileDownloadSelectionPolicyPage] 承接）。
@@ -115,6 +57,8 @@ class _DownloadSelectionPolicyContentState
   final TextEditingController _minSeedersController = TextEditingController();
   final TextEditingController _maxAgeController = TextEditingController();
 
+  AppMobileSubpageBackInterceptorController? _backInterceptor;
+  late final AppMobileSubpageBackHandler _backHandler = _handleMobileBack;
   int _initializedVersion = -1;
   int _discardRevision = 0;
   bool _localTextEdits = false;
@@ -125,7 +69,20 @@ class _DownloadSelectionPolicyContentState
       ref.read(downloadSelectionPolicyProvider.notifier);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.mobile) return;
+    final interceptor = AppMobileSubpageBackInterceptor.maybeOf(context);
+    if (identical(interceptor, _backInterceptor)) return;
+    _backInterceptor?.detach(_backHandler);
+    _backInterceptor = interceptor;
+    interceptor?.attach(_backHandler);
+    interceptor?.setCanPop(!_lastReportedDirty);
+  }
+
+  @override
   void dispose() {
+    _backInterceptor?.detach(_backHandler);
     _minSizeController.dispose();
     _maxSizeController.dispose();
     _minSeedersController.dispose();
@@ -133,14 +90,31 @@ class _DownloadSelectionPolicyContentState
     super.dispose();
   }
 
+  Future<bool> _handleMobileBack() async {
+    if (!_lastReportedDirty) return true;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.downloadSelectionDiscardTitle,
+      message: l10n.downloadSelectionDiscardMessage,
+      confirmLabel: l10n.downloadSelectionDiscardConfirm,
+      danger: true,
+    );
+    if (!mounted || !confirmed) return false;
+    _discard();
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(downloadSelectionPolicyProvider, (_, next) {
+      _syncDirty(next.value);
+    });
     final policyAsync = ref.watch(downloadSelectionPolicyProvider);
     final policyState = policyAsync.value;
     if (policyState != null) _syncControllers(policyState);
     final dirty =
         policyState != null && (policyState.isDirty || _localTextEdits);
-    _reportDirty(dirty);
 
     if (policyAsync.isLoading && policyState == null) {
       return _wrapShell(
@@ -175,18 +149,15 @@ class _DownloadSelectionPolicyContentState
     }
     if (policyState == null) return const SizedBox.shrink();
 
-    final indexers = watchAvailableIndexers(ref);
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return ColoredBox(
-      key: const Key('download-selection-policy-content'),
       color: widget.mobile ? context.appColors.surfaceCard : Colors.transparent,
       child: Column(
         children: [
           if (!widget.mobile) _buildDesktopHeader(policyState, dirty),
           Expanded(
             child: SingleChildScrollView(
-              key: const Key('download-selection-policy-scroll'),
               padding: EdgeInsets.only(
                 top: widget.mobile ? spacing.md : 0,
                 right: widget.mobile ? 0 : spacing.lg,
@@ -207,7 +178,7 @@ class _DownloadSelectionPolicyContentState
                       _buildVersionConflictBanner(context),
                     ],
                     SizedBox(height: spacing.lg),
-                    _buildScopeSection(policyState.draft, indexers),
+                    _buildScopeSection(policyState.draft),
                     SizedBox(height: spacing.lg),
                     DownloadSelectionRuleSections(
                       mobile: widget.mobile,
@@ -241,26 +212,19 @@ class _DownloadSelectionPolicyContentState
     _maxAgeController.text = state.draft.maxAgeDays?.toString() ?? '';
   }
 
-  void _reportDirty(bool dirty) {
+  void _syncDirty(DownloadSelectionPolicyState? policyState) {
+    final dirty =
+        policyState != null && (policyState.isDirty || _localTextEdits);
     if (dirty == _lastReportedDirty) return;
     _lastReportedDirty = dirty;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onDirtyChanged?.call(dirty);
-    });
+    _backInterceptor?.setCanPop(!dirty);
+    widget.onDirtyChanged?.call(dirty);
   }
 
-  Widget _buildScopeSection(
-    DownloadSelectionRulesDto rules,
-    AvailableIndexers indexers,
-  ) {
+  Widget _buildScopeSection(DownloadSelectionRulesDto rules) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final unknownNames = findUnavailableIndexerNames(
-      rules.indexerNames,
-      indexers.lowerNames,
-    );
     return AppSettingsGroup(
-      key: const Key('download-selection-scope-section'),
       header: l10n.downloadSelectionScopeSection,
       children: [
         DownloadSelectionSectionPadding(
@@ -277,7 +241,6 @@ class _DownloadSelectionPolicyContentState
                 runSpacing: spacing.xs,
                 children: [
                   AppPillButton(
-                    key: const Key('download-selection-indexer-kind-all'),
                     label: l10n.downloadSelectionAny,
                     isSelected: rules.indexerKinds.isEmpty,
                     tone: rules.indexerKinds.isEmpty
@@ -292,7 +255,6 @@ class _DownloadSelectionPolicyContentState
                     ('bt', 'BT'),
                   ])
                     AppPillButton(
-                      key: Key('download-selection-indexer-kind-$kind'),
                       label: label,
                       isSelected: rules.indexerKinds.contains(kind),
                       tone: rules.indexerKinds.contains(kind)
@@ -309,56 +271,27 @@ class _DownloadSelectionPolicyContentState
             ],
           ),
         ),
-        DownloadSelectionSectionPadding(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.downloadSelectionIndexerNamesLabel,
-                      style: context.appText.caption,
-                    ),
-                  ),
-                  AppTextButton(
-                    key: const Key('download-selection-indexer-names-edit'),
-                    label: l10n.commonEdit,
-                    size: AppTextButtonSize.xSmall,
-                    emphasis: AppTextButtonEmphasis.accent,
-                    onPressed: () => _pickIndexerNames(rules, indexers.names),
-                  ),
-                ],
-              ),
-              SizedBox(height: spacing.xs),
-              DownloadSelectionStringPills(
-                values: rules.indexerNames,
-                emptyLabel: l10n.downloadSelectionAllIndexers,
-                warningNames: unknownNames.toSet(),
-              ),
-              if (unknownNames.isNotEmpty) ...[
-                SizedBox(height: spacing.sm),
-                Text(
-                  l10n.downloadSelectionIndexerUnavailableWarning(
-                    unknownNames.join(', '),
-                  ),
-                  style: context.appText.captionWarning,
-                ),
-              ],
-            ],
+        DownloadSelectionIndexerSection(
+          title: l10n.downloadSelectionIndexerNamesLabel,
+          pickerDescription: l10n.downloadSelectionIndexerNamesPickerHint,
+          selectedNames: rules.indexerNames,
+          onChanged: (names) =>
+              _notifier.mutateDraft((r) => r.copyWith(indexerNames: names)),
+          bodyBuilder: (context, warningNames) => DownloadSelectionStringPills(
+            values: rules.indexerNames,
+            emptyLabel: l10n.downloadSelectionAllIndexers,
+            warningNames: warningNames,
           ),
         ),
         DownloadSelectionSectionPadding(
           child: _buildFieldPair(
             context,
             _buildSizeField(
-              unitKey: const Key('download-selection-min-size-unit'),
               controller: _minSizeController,
               label: l10n.downloadSelectionMinSizeLabel,
               validator: _validateMinSize,
             ),
             _buildSizeField(
-              unitKey: const Key('download-selection-max-size-unit'),
               controller: _maxSizeController,
               label: l10n.downloadSelectionMaxSizeLabel,
               helperText: l10n.downloadSelectionNoLimitHint,
@@ -391,7 +324,6 @@ class _DownloadSelectionPolicyContentState
   }
 
   Widget _buildSizeField({
-    required Key unitKey,
     required TextEditingController controller,
     required String label,
     required FormFieldValidator<String> validator,
@@ -404,7 +336,7 @@ class _DownloadSelectionPolicyContentState
       helperText: helperText,
       suffix: Padding(
         padding: EdgeInsetsDirectional.only(start: spacing.xs, end: spacing.md),
-        child: Text('GiB', key: unitKey, style: context.appText.captionMid),
+        child: Text('GiB', style: context.appText.captionMid),
       ),
       tightSuffix: true,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -622,6 +554,7 @@ class _DownloadSelectionPolicyContentState
       _discardRevision++;
     });
     _notifier.discardDraft();
+    _syncDirty(ref.read(downloadSelectionPolicyProvider).value);
   }
 
   Future<void> _save(DownloadSelectionPolicyState state) async {
@@ -634,6 +567,7 @@ class _DownloadSelectionPolicyContentState
           _localTextEdits = false;
           _showRuleErrors = false;
         });
+        _syncDirty(ref.read(downloadSelectionPolicyProvider).value);
         showToast(
           AppLocalizations.of(context).downloadSelectionSaved,
           tone: AppToastTone.success,
@@ -701,37 +635,20 @@ class _DownloadSelectionPolicyContentState
     final minSeeders = int.tryParse(_minSeedersController.text.trim());
     final maxAgeText = _maxAgeController.text.trim();
     final maxAge = maxAgeText.isEmpty ? null : int.tryParse(maxAgeText);
-    if (minSize == null ||
-        (maxSizeText.isNotEmpty && maxSize == null) ||
-        minSeeders == null ||
-        (maxAgeText.isNotEmpty && maxAge == null)) {
-      return;
+    if (minSize != null &&
+        (maxSizeText.isEmpty || maxSize != null) &&
+        minSeeders != null &&
+        (maxAgeText.isEmpty || maxAge != null)) {
+      _notifier.mutateDraft(
+        (r) => r.copyWith(
+          minSizeBytes: minSize,
+          maxSizeBytes: maxSize,
+          minSeeders: minSeeders,
+          maxAgeDays: maxAge,
+        ),
+      );
     }
-    _notifier.mutateDraft(
-      (r) => r.copyWith(
-        minSizeBytes: minSize,
-        maxSizeBytes: maxSize,
-        minSeeders: minSeeders,
-        maxAgeDays: maxAge,
-      ),
-    );
-  }
-
-  Future<void> _pickIndexerNames(
-    DownloadSelectionRulesDto rules,
-    List<String> availableNames,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final result = await showDownloadSelectionIndexerPicker(
-      context,
-      title: l10n.downloadSelectionIndexerNamesLabel,
-      description: l10n.downloadSelectionIndexerNamesPickerHint,
-      availableNames: availableNames,
-      selectedNames: rules.indexerNames,
-    );
-    if (result != null) {
-      _notifier.mutateDraft((r) => r.copyWith(indexerNames: result));
-    }
+    _syncDirty(ref.read(downloadSelectionPolicyProvider).value);
   }
 
   String? _validateMinSize(String? value) {

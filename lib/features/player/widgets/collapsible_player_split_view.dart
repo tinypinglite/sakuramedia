@@ -6,14 +6,16 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 
-typedef PlayerSplitPanelBuilder = Widget Function(BuildContext context);
-
-/// 播放页通用的左右分栏布局（自持 [MultiSplitViewController]，左 72% 播放器 / 右 28% 面板）。
+/// 播放页通用的左右分栏布局（默认左 72% 播放器 / 右 28% 面板）。
+///
+/// [collapsible] 时右上角常显收起/展开开关；展开后可用分隔条拖拽调节宽度，
+/// 并支持 [collapseWhenPortrait] 在竖屏时自动收起面板。
 class PlayerSplitLayout extends StatefulWidget {
   const PlayerSplitLayout({
     super.key,
     required this.left,
     required this.right,
+    this.controller,
     this.leftBackgroundColor,
     this.dividerHandleBuffer = 0,
     this.collapsible = true,
@@ -23,6 +25,7 @@ class PlayerSplitLayout extends StatefulWidget {
 
   final Widget left;
   final Widget right;
+  final MultiSplitViewController? controller;
   final Color? leftBackgroundColor;
   final double dividerHandleBuffer;
   final bool collapsible;
@@ -33,104 +36,38 @@ class PlayerSplitLayout extends StatefulWidget {
   State<PlayerSplitLayout> createState() => _PlayerSplitLayoutState();
 }
 
-class _PlayerSplitLayoutState extends State<PlayerSplitLayout> {
-  late final MultiSplitViewController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = MultiSplitViewController(
-      areas: <Area>[Area(flex: 0.72), Area(flex: 0.28)],
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return CollapsiblePlayerSplitView(
-      controller: _controller,
-      dividerHandleBuffer: widget.dividerHandleBuffer,
-      collapsible: widget.collapsible,
-      panelAvailable: widget.panelAvailable,
-      collapseWhenPortrait: widget.collapseWhenPortrait,
-      leftBuilder: (context) => ClipRRect(
-        borderRadius: context.appRadius.lgBorder,
-        child: ColoredBox(
-          color:
-              widget.leftBackgroundColor ??
-              context.appColors.movieDetailHeroBackgroundStart,
-          child: widget.left,
-        ),
-      ),
-      rightBuilder: (context) => Container(
-        decoration: BoxDecoration(
-          color: context.appColors.surfaceCard,
-          borderRadius: context.appRadius.xsBorder,
-          border: Border.all(color: context.appColors.borderSubtle),
-        ),
-        child: widget.right,
-      ),
-    );
-  }
-}
-
-/// 播放器左右分栏的共享壳：桌面与移动端默认都展开右面板；[collapsible] 时右上角
-/// 常显一个纯图标开关（与顶栏返回/信息按钮同一行），点击收起/展开，展开后仍可用
-/// 分隔条拖拽调节宽度。
-class CollapsiblePlayerSplitView extends StatefulWidget {
-  const CollapsiblePlayerSplitView({
-    super.key,
-    required this.controller,
-    required this.leftBuilder,
-    required this.rightBuilder,
-    this.dividerHandleBuffer = 0,
-    this.collapsible = false,
-    this.panelAvailable = true,
-    this.defaultPanelFlex = 0.28,
-    this.collapseWhenPortrait = false,
-  });
-
-  final MultiSplitViewController controller;
-  final PlayerSplitPanelBuilder leftBuilder;
-  final PlayerSplitPanelBuilder rightBuilder;
-  final double dividerHandleBuffer;
-  final bool collapsible;
-  final bool panelAvailable;
-  final double defaultPanelFlex;
-  final bool collapseWhenPortrait;
-
-  @override
-  State<CollapsiblePlayerSplitView> createState() =>
-      _CollapsiblePlayerSplitViewState();
-}
-
-class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
+class _PlayerSplitLayoutState extends State<PlayerSplitLayout>
     with SingleTickerProviderStateMixin {
   static const Duration _animationDuration = Duration(milliseconds: 220);
   static const Curve _animationCurve = Curves.easeOutCubic;
   static const double _collapsedFlexThreshold = 0.0001;
   static const double _rememberedFlexFloor = 0.04;
   static const double _minPanelContentWidth = 48;
+  static const double _defaultPanelFlex = 0.28;
 
+  late final MultiSplitViewController _controller;
+  late final bool _ownsController;
   late final AnimationController _animationController;
   double _animationBeginFlex = 0;
   double _animationEndFlex = 0;
-  double _rememberedPanelFlex = 0.28;
+  double _rememberedPanelFlex = _defaultPanelFlex;
   bool _expanded = true;
   bool? _lastPortraitViewport;
 
-  MultiSplitViewController get _controller => widget.controller;
   double get _panelFlex => _controller.areas[1].flex ?? 0;
 
   @override
   void initState() {
     super.initState();
-    _rememberedPanelFlex = widget.defaultPanelFlex;
+    _ownsController = widget.controller == null;
+    _controller =
+        widget.controller ??
+        MultiSplitViewController(
+          areas: <Area>[
+            Area(flex: 1 - _defaultPanelFlex),
+            Area(flex: _defaultPanelFlex),
+          ],
+        );
     _animationController = AnimationController(
       vsync: this,
       duration: _animationDuration,
@@ -145,7 +82,7 @@ class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
   }
 
   @override
-  void didUpdateWidget(covariant CollapsiblePlayerSplitView oldWidget) {
+  void didUpdateWidget(covariant PlayerSplitLayout oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.panelAvailable && _expanded) {
       _animatePanelFlexTo(0);
@@ -159,6 +96,9 @@ class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
   void dispose() {
     _controller.removeListener(_handleControllerChanged);
     _animationController.dispose();
+    if (_ownsController) {
+      _controller.dispose();
+    }
     super.dispose();
   }
 
@@ -270,10 +210,18 @@ class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
             fit: StackFit.expand,
             children: [
               MultiSplitView(
-                controller: widget.controller,
+                controller: _controller,
                 axis: Axis.horizontal,
                 builder: (context, area) => area.index == 0
-                    ? widget.leftBuilder(context)
+                    ? ClipRRect(
+                        borderRadius: context.appRadius.lgBorder,
+                        child: ColoredBox(
+                          color:
+                              widget.leftBackgroundColor ??
+                              context.appColors.movieDetailHeroBackgroundStart,
+                          child: widget.left,
+                        ),
+                      )
                     : _expanded
                     ? _buildClippedPanel(context, available)
                     : const SizedBox.shrink(),
@@ -305,7 +253,14 @@ class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
             maxWidth: width,
             minHeight: constraints.minHeight,
             maxHeight: constraints.maxHeight,
-            child: widget.rightBuilder(context),
+            child: Container(
+              decoration: BoxDecoration(
+                color: context.appColors.surfaceCard,
+                borderRadius: context.appRadius.xsBorder,
+                border: Border.all(color: context.appColors.borderSubtle),
+              ),
+              child: widget.right,
+            ),
           ),
         );
       },
@@ -330,7 +285,7 @@ class _CollapsiblePlayerSplitViewState extends State<CollapsiblePlayerSplitView>
       ),
     );
     return ListenableBuilder(
-      listenable: widget.controller,
+      listenable: _controller,
       child: button,
       builder: (context, child) {
         final spacing = context.appSpacing;

@@ -32,7 +32,6 @@ Future<void> showMobilePlaylistFilterDrawer(
       isDefault: isDefault,
       extraActive: extraActive,
       onReset: onReset,
-      scrollViewKey: const Key('mobile-playlist-filter-scroll-view'),
       contentBuilder: (context, local, onApply) => PlaylistFilterSectionGroup(
         filterState: local,
         onChanged: onApply,

@@ -173,23 +173,9 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       useTouchOptimizedControls: widget.mobile,
       orientationLock: orientationLock,
       playerProviderKey: _playerState.selectedMedia?.providerKey,
-      mediaContext: MoviePlayerMediaContext(
-        initialPosition: _playerState.startupPlaybackPosition,
-        resumePosition: _playerState.resumePlaybackPosition,
-        subtitleState: _playerState.subtitleState,
-        mediaInfo: _buildMediaInfo(),
-        thumbnails: _playerState.thumbnails,
-      ),
-      callbacks: MoviePlayerPlaybackCallbacks(
-        onResumePromptResolved: _controller.resolveResumePrompt,
-        onPositionChanged: _controller.handlePlaybackPosition,
-        onPlayingChanged: _controller.handlePlaybackPlayingChanged,
-        onSubtitleSelectionChanged: _controller.setSelectedSubtitleId,
-        onReloadRequested: (position) => _controller.load(
-          startupPosition: position > Duration.zero ? position : null,
-        ),
-        onBackPressed: _handleBack,
-      ),
+      playerScope: _scope,
+      mediaInfo: _buildMediaInfo(),
+      onBackPressed: _handleBack,
     );
   }
 

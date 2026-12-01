@@ -17,12 +17,11 @@ void main() {
       tester,
       theme: buildSakuraMobileThemeData(),
       physicalSize: const Size(1200, 675),
-      home: CollapsiblePlayerSplitView(
+      home: PlayerSplitLayout(
         controller: controller,
         collapsible: true,
-        leftBuilder: (context) => const SizedBox.expand(key: Key('left-panel')),
-        rightBuilder: (context) =>
-            const SizedBox.expand(key: Key('right-panel')),
+        left: const SizedBox.expand(key: Key('left-panel')),
+        right: const SizedBox.expand(key: Key('right-panel')),
       ),
     );
     await tester.pumpAndSettle();
@@ -53,13 +52,12 @@ void main() {
       tester,
       theme: buildSakuraMobileThemeData(),
       physicalSize: const Size(844, 390),
-      home: CollapsiblePlayerSplitView(
+      home: PlayerSplitLayout(
         controller: controller,
         collapsible: true,
         collapseWhenPortrait: true,
-        leftBuilder: (context) => const SizedBox.expand(key: Key('left-panel')),
-        rightBuilder: (context) =>
-            const SizedBox.expand(key: Key('right-panel')),
+        left: const SizedBox.expand(key: Key('left-panel')),
+        right: const SizedBox.expand(key: Key('right-panel')),
       ),
     );
     await tester.pumpAndSettle();
@@ -91,12 +89,11 @@ void main() {
       tester,
       theme: buildSakuraMobileThemeData(),
       physicalSize: const Size(844, 390),
-      home: CollapsiblePlayerSplitView(
+      home: PlayerSplitLayout(
         controller: controller,
         collapsible: true,
-        leftBuilder: (context) => const SizedBox.expand(key: Key('left-panel')),
-        rightBuilder: (context) =>
-            const SizedBox.expand(key: Key('right-panel')),
+        left: const SizedBox.expand(key: Key('left-panel')),
+        right: const SizedBox.expand(key: Key('right-panel')),
       ),
     );
     await tester.pumpAndSettle();

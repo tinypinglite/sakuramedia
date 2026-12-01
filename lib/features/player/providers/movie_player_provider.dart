@@ -9,18 +9,6 @@ import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 
-typedef FetchMovieDetail =
-    Future<MovieDetailDto> Function({required String movieNumber});
-typedef FetchMediaThumbnails =
-    Future<List<MovieMediaThumbnailDto>> Function({required int mediaId});
-typedef FetchMovieSubtitles =
-    Future<MovieSubtitleListDto> Function({required String movieNumber});
-typedef UpdateMediaProgress =
-    Future<MovieMediaProgressDto> Function({
-      required int mediaId,
-      required int positionSeconds,
-    });
-
 /// 一次播放器路由实例的稳定身份与启动参数。
 @immutable
 class MoviePlayerScope {
@@ -217,35 +205,6 @@ class MoviePlayerState {
   }
 }
 
-@immutable
-class MoviePlayerDependencies {
-  const MoviePlayerDependencies({
-    required this.fetchMovieDetail,
-    required this.fetchMediaThumbnails,
-    required this.fetchMovieSubtitles,
-    required this.updateMediaProgress,
-  });
-
-  final FetchMovieDetail fetchMovieDetail;
-  final FetchMediaThumbnails fetchMediaThumbnails;
-  final FetchMovieSubtitles? fetchMovieSubtitles;
-  final UpdateMediaProgress updateMediaProgress;
-}
-
-/// 生产依赖装配与播放器状态机解耦，测试可直接 override 这一层。
-final moviePlayerDependenciesProvider = Provider<MoviePlayerDependencies>((
-  ref,
-) {
-  final moviesApi = ref.watch(moviesApiProvider);
-  final mediaApi = ref.watch(mediaApiProvider);
-  return MoviePlayerDependencies(
-    fetchMovieDetail: moviesApi.getMovieDetail,
-    fetchMediaThumbnails: mediaApi.getMediaThumbnails,
-    fetchMovieSubtitles: moviesApi.getMovieSubtitles,
-    updateMediaProgress: mediaApi.updateMediaProgress,
-  );
-});
-
 /// 单个播放器路由的业务状态；页面离开后自动销毁并停止定时上报。
 final moviePlayerProvider = NotifierProvider.autoDispose
     .family<MoviePlayer, MoviePlayerState, MoviePlayerScope>(MoviePlayer.new);
@@ -255,7 +214,6 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
 
   final MoviePlayerScope scope;
 
-  late MoviePlayerDependencies _dependencies;
   late final MediaPlaybackProgressController _progressController;
   final ValueNotifier<int?> _activeThumbnailIndexNotifier = ValueNotifier<int?>(
     null,
@@ -266,13 +224,14 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
 
   @override
   MoviePlayerState build() {
-    _dependencies = ref.read(moviePlayerDependenciesProvider);
     _progressController = MediaPlaybackProgressController(
       reportProgress: ({required mediaId, required positionSeconds}) async {
-        await _dependencies.updateMediaProgress(
-          mediaId: mediaId,
-          positionSeconds: positionSeconds,
-        );
+        await ref
+            .read(mediaApiProvider)
+            .updateMediaProgress(
+              mediaId: mediaId,
+              positionSeconds: positionSeconds,
+            );
       },
       resolveMediaId: () => state.selectedMedia?.mediaId,
       shouldDeferReport: () => state.isResumeDecisionPending,
@@ -304,9 +263,9 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     );
 
     try {
-      final movie = await _dependencies.fetchMovieDetail(
-        movieNumber: scope.movieNumber,
-      );
+      final movie = await ref
+          .read(moviesApiProvider)
+          .getMovieDetail(movieNumber: scope.movieNumber);
       if (!_isCurrentLoad(requestVersion)) return;
       final selectedMedia = _resolveInitialMedia(movie.mediaItems);
       final initialSeconds = scope.initialPositionSeconds;
@@ -381,9 +340,9 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       clipEndIndex: null,
     );
     try {
-      final thumbnails = await _dependencies.fetchMediaThumbnails(
-        mediaId: media.mediaId,
-      );
+      final thumbnails = await ref
+          .read(mediaApiProvider)
+          .getMediaThumbnails(mediaId: media.mediaId);
       if (!_isCurrentThumbnail(requestVersion, media.mediaId)) return;
       state = state._copyWith(thumbnails: thumbnails);
       _updateActiveThumbnailIndex();
@@ -405,19 +364,6 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
 
   /// 重新拉取字幕列表，并保留用户已有的选择。
   Future<void> loadSubtitles() async {
-    final fetch = _dependencies.fetchMovieSubtitles;
-    if (fetch == null) {
-      state = state._copyWith(
-        subtitleState: const MoviePlayerSubtitleState(
-          options: <MoviePlayerSubtitleOption>[],
-          selectedSubtitleId: null,
-          isLoading: false,
-          fetchStatus: 'unsupported',
-          errorMessage: null,
-        ),
-      );
-      return;
-    }
     final requestVersion = ++_subtitleVersion;
     final previous = state.subtitleState;
     state = state._copyWith(
@@ -430,7 +376,9 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       ),
     );
     try {
-      final result = await fetch(movieNumber: scope.movieNumber);
+      final result = await ref
+          .read(moviesApiProvider)
+          .getMovieSubtitles(movieNumber: scope.movieNumber);
       if (!_isCurrentSubtitle(requestVersion)) return;
       final options = result.items
           .map(_buildSubtitleOption)

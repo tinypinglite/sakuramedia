@@ -71,14 +71,12 @@ class CatalogSearchStreamStatusCard extends StatelessWidget {
     final spacing = context.appSpacing;
 
     return AppContentCard(
-      key: const Key('catalog-search-stream-status-card'),
       padding: EdgeInsets.all(spacing.md),
       borderRadius: context.appRadius.mdBorder,
       child: Center(
         child: SizedBox(
           width: double.infinity,
           child: Column(
-            key: const Key('catalog-search-stream-status-content'),
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

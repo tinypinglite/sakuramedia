@@ -46,16 +46,10 @@ ActorFilterOptionsDto actorFilterOptionsPlaceholder() {
 }
 
 class ActorAvatar extends StatelessWidget {
-  const ActorAvatar({
-    super.key,
-    required this.imageUrl,
-    required this.size,
-    this.placeholderKey,
-  });
+  const ActorAvatar({super.key, required this.imageUrl, required this.size});
 
   final String? imageUrl;
   final double size;
-  final Key? placeholderKey;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +74,6 @@ class ActorAvatar extends StatelessWidget {
 
   Widget _buildPlaceholder(BuildContext context) {
     return DecoratedBox(
-      key: placeholderKey,
       decoration: BoxDecoration(color: context.appColors.surfaceMuted),
       child: Icon(
         Icons.person_outline_rounded,
@@ -112,13 +105,9 @@ class ActorSummaryCard extends StatelessWidget {
 
     final imageUrl = actor.profileImage?.origin;
     final cover = imageUrl == null || imageUrl.isEmpty
-        ? ColoredBox(
-            key: Key('actor-summary-card-placeholder-${actor.id}'),
-            color: context.appColors.surfaceMuted,
-          )
+        ? ColoredBox(color: context.appColors.surfaceMuted)
         : MaskedImage(url: imageUrl, fit: BoxFit.cover);
     final card = AppCoverCard(
-      key: Key('actor-summary-card-${actor.id}'),
       coverAspectRatio: componentTokens.movieCardAspectRatio,
       cover: cover,
       collapsedOverlay: _buildCollapsedOverlay(context),
@@ -132,7 +121,6 @@ class ActorSummaryCard extends StatelessWidget {
           top: spacing.xs,
           left: spacing.xs,
           child: SubscriptionHeartBadge(
-            key: Key('actor-summary-card-subscription-${actor.id}'),
             isSubscribed: actor.isSubscribed,
             isUpdating: isSubscriptionUpdating,
             onTap: onSubscriptionTap,
@@ -178,7 +166,6 @@ class ActorSummaryCard extends StatelessWidget {
       actions: [
         if (onSubscriptionTap != null)
           AppCoverHoverActionButton(
-            key: Key('actor-summary-card-subscription-action-${actor.id}'),
             icon: actor.isSubscribed
                 ? Icons.favorite_rounded
                 : Icons.favorite_border_rounded,

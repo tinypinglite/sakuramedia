@@ -184,7 +184,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final hasInvalidBinding = !_boundClientsStillExist(entry, data.clientIds);
     final action = await showAppBottomDrawer<_IndexerDetailAction>(
       context: context,
-      drawerKey: const Key('mobile-indexer-detail-drawer'),
       heightFactor: 0.58,
       builder: (drawerContext) =>
           _buildMobileDetailDrawer(drawerContext, entry, hasInvalidBinding),
@@ -234,11 +233,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final connectionTest = ref.watch(
       indexerConnectionTestProvider(_connectionTestScope),
     );
-    final prefix = mobile
-        ? 'mobile-indexers-connection-test'
-        : 'configuration-indexer-connection-test';
     return IndexerConnectionTestPanel(
-      key: Key('$prefix-panel'),
       isTesting: connectionTest.isTesting,
       isTestEnabled:
           !data.isSaving &&
@@ -250,8 +245,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
       disabledMessage: mobile && data.isDirty
           ? l10n.indexerUnsavedTestHint
           : null,
-      testButtonKey: Key('$prefix-button'),
-      resultKey: Key('$prefix-result'),
     );
   }
 
@@ -277,7 +270,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final Widget child;
     if (!data.loading && data.error != null) {
       child = AppSectionError(
-        key: const Key('indexers-error-state'),
         title: l10n.indexerConfigLoadFailed,
         message: apiErrorMessage(
           data.error!,
@@ -327,7 +319,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
               ),
             ),
             AppButton(
-              key: const Key('configuration-indexer-create-button'),
               onPressed: data.clients.isEmpty || data.isSaving
                   ? null
                   : () => _saveDesktopEdit(data),
@@ -400,7 +391,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     return Padding(
-      key: Key('indexer-entry-card-$index'),
       padding: EdgeInsets.symmetric(
         horizontal: spacing.lg,
         vertical: spacing.md,
@@ -473,7 +463,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final l10n = AppLocalizations.of(context);
     final data = _readData();
     return ColoredBox(
-      key: const Key('mobile-settings-indexers'),
       color: context.appColors.surfaceCard,
       child: Column(
         children: [
@@ -502,7 +491,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
         data.indexers.isEmpty &&
         data.clients.isEmpty) {
       return AppMobileSectionError(
-        key: const Key('mobile-indexers-error-state'),
         title: l10n.indexerLoadFailedTitle,
         message: apiErrorMessage(
           data.error!,
@@ -510,7 +498,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
           l10n: l10n,
         ),
         onRetry: _refresh,
-        retryButtonKey: const Key('mobile-indexers-retry-button'),
       );
     }
 
@@ -525,7 +512,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppNoticeCard(
-            key: const Key('mobile-indexers-overview-card'),
             title: l10n.indexerOverviewTitle,
             description: l10n.indexerOverviewDescription,
             stats: [
@@ -548,14 +534,12 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
           ),
           SizedBox(height: spacing.md),
           AppContentCard(
-            key: const Key('mobile-indexers-connection-test-card'),
             padding: EdgeInsets.all(spacing.md),
             child: _buildConnectionTestPanel(context, data, mobile: true),
           ),
           SizedBox(height: spacing.md),
           if (!data.loading && data.clients.isEmpty) ...[
             MobileConfigOnboardingCard(
-              key: const Key('mobile-indexers-guide-downloaders'),
               title: l10n.indexerGuideCreateDownloaderTitle,
               description: l10n.indexerGuideCreateDownloaderDescription,
               actionLabel: l10n.indexerGuideGoToDownloaders,
@@ -565,10 +549,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
             SizedBox(height: spacing.md),
           ],
           if (displayIndexers.isEmpty)
-            MobileConfigEmptyCard(
-              key: const Key('mobile-indexers-empty-state'),
-              message: l10n.indexerEmpty,
-            )
+            MobileConfigEmptyCard(message: l10n.indexerEmpty)
           else
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -616,10 +597,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
         ),
         if (hasInvalidBinding) ...[
           SizedBox(height: spacing.sm),
-          _buildInvalidBindingBanner(
-            context,
-            key: Key('mobile-indexer-invalid-binding-${entry.id}'),
-          ),
+          _buildInvalidBindingBanner(context),
         ],
       ],
       onTap: data.loading ? () {} : () => _handleMobileDetail(entry, data),
@@ -704,9 +682,8 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     );
   }
 
-  Widget _buildInvalidBindingBanner(BuildContext context, {Key? key}) {
+  Widget _buildInvalidBindingBanner(BuildContext context) {
     return Container(
-      key: key,
       width: double.infinity,
       padding: EdgeInsets.all(context.appSpacing.sm),
       decoration: BoxDecoration(

@@ -160,7 +160,8 @@ class _MobileMovieSortHarness extends StatefulWidget {
   final ValueChanged<MovieFilterState> onEmitted;
 
   @override
-  State<_MobileMovieSortHarness> createState() => _MobileMovieSortHarnessState();
+  State<_MobileMovieSortHarness> createState() =>
+      _MobileMovieSortHarnessState();
 }
 
 class _MobileMovieSortHarnessState extends State<_MobileMovieSortHarness> {

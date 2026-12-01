@@ -92,9 +92,7 @@ class ImageSearchSessionDto {
       nextCursor: asStringOrNull(json['next_cursor'], trim: true),
       expiresAt: asDateTime(json['expires_at']),
       items: itemsValue is List
-          ? itemsValue
-                .map((Object? item) => itemParser(asMap(item)))
-                .toList()
+          ? itemsValue.map((Object? item) => itemParser(asMap(item))).toList()
           : const <ImageSearchResultItemDto>[],
     );
   }

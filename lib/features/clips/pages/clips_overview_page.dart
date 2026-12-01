@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,7 +68,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
 
   final _scrollController = ScrollController();
   final _listHeaderKey = GlobalKey();
-  bool _railRefreshScheduled = false;
 
   bool get _mobile => widget.mobile;
   AppAdaptiveModalVariant get _modalVariant =>
@@ -93,19 +90,12 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     super.dispose();
   }
 
-  /// 切片删除 / 合集成员变化合并同轮多次信号为一次合集刷新；删除同步精准移除网格项。
+  /// 删除切片同步精准移除网格项，并刷新合集概览。
   void _onMutation(ClipMutationChange change) {
     if (change.kind == ClipMutationKind.deleted && change.clipId != null) {
       ref.read(clipsOverviewProvider.notifier).removeClip(change.clipId!);
     }
-    if (_railRefreshScheduled) return;
-    _railRefreshScheduled = true;
-    scheduleMicrotask(() {
-      _railRefreshScheduled = false;
-      if (mounted) {
-        ref.read(clipCollectionsOverviewProvider.notifier).refresh();
-      }
-    });
+    ref.read(clipCollectionsOverviewProvider.notifier).refresh();
   }
 
   Future<void> _refresh() => Future.wait<void>([
@@ -332,7 +322,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final headerView = ref.watch(
       clipsOverviewProvider.select(
         (asyncState) => (
-          sort: asyncState.value?.filter.sort ?? ClipsFilter.defaultSort,
+          sort: asyncState.value?.sort ?? ClipsOverview.defaultSort,
           total: asyncState.value?.paged.total ?? 0,
           filterUpdate:
               asyncState.value?.paged.filterUpdate ??
@@ -341,7 +331,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       ),
     );
     final currentSort = headerView.sort;
-    final sortLabel = currentSort == ClipsFilter.defaultSort
+    final sortLabel = currentSort == ClipsOverview.defaultSort
         ? l10n.clipSortLatest
         : l10n.clipSortEarliest;
     final retryFilter = ref.read(clipsOverviewProvider.notifier).retryFilter;
@@ -357,9 +347,9 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             tooltip: sortLabel,
             icon: Icons.swap_vert_rounded,
             onPressed: () => _applySort(
-              currentSort == ClipsFilter.defaultSort
+              currentSort == ClipsOverview.defaultSort
                   ? 'created_at:asc'
-                  : ClipsFilter.defaultSort,
+                  : ClipsOverview.defaultSort,
             ),
           ),
           if (hasClips)
@@ -395,7 +385,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           title: l10n.baseSortTitle,
           items: <AppSegmentedItem<String>>[
             AppSegmentedItem(
-              value: ClipsFilter.defaultSort,
+              value: ClipsOverview.defaultSort,
               label: l10n.clipSortLatest,
             ),
             AppSegmentedItem(
@@ -425,7 +415,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   }
 
   void _applySort(String sort) {
-    if (ref.read(clipsOverviewProvider).value?.filter.sort == sort) return;
+    if (ref.read(clipsOverviewProvider).value?.sort == sort) return;
     if (_scrollController.hasClients) {
       AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
     }
@@ -634,7 +624,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   }
 
   Future<void> _createCollection() async {
-    final created = await showCreateClipCollectionDialog(
+    final created = await showClipCollectionEditor(
       context,
       presentation: _mobile
           ? CollectionEditorPresentation.drawer

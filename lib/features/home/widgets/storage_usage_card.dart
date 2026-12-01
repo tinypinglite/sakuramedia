@@ -6,6 +6,7 @@ import 'package:sakuramedia/features/home/providers/overview_system_info_provide
 import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 
@@ -31,7 +32,6 @@ class StorageUsageCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final libraryCount = libraries?.length;
     return AppContentCard(
-      key: const Key('overview-storage-usage-card'),
       title: l10n.overviewStorageDistribution,
       padding: embedded ? EdgeInsets.zero : null,
       backgroundColor: embedded ? Colors.transparent : null,
@@ -57,10 +57,9 @@ class StorageUsageCard extends StatelessWidget {
       );
     }
     if (errorMessage != null) {
-      return OverviewCardErrorRow(
+      return AppInlineErrorBanner(
         message: errorMessage!,
-        onRetry: onRetry,
-        retryKey: const Key('overview-storage-usage-retry-button'),
+        onRetry: onRetry == null ? null : () async => onRetry!(),
       );
     }
     final items = libraries ?? const <MediaLibraryUsageDto>[];
@@ -88,7 +87,6 @@ class StorageUsageCard extends StatelessWidget {
         ),
         child: Scrollbar(
           child: SingleChildScrollView(
-            key: const Key('overview-storage-usage-scroll'),
             primary: false,
             physics: const ClampingScrollPhysics(),
             child: Column(
@@ -145,7 +143,6 @@ class StorageUsageCard extends StatelessWidget {
           ];
 
     return Column(
-      key: Key('overview-storage-library-${library.libraryId}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Row(
@@ -174,7 +171,6 @@ class StorageUsageCard extends StatelessWidget {
         ),
         SizedBox(height: spacing.sm),
         ClipRRect(
-          key: Key('overview-storage-bar-${library.libraryId}'),
           borderRadius: context.appRadius.pillBorder,
           child: SizedBox(
             height: 6,

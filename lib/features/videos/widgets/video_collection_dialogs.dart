@@ -136,11 +136,7 @@ Future<VideoCollectionDto?> showPickVideoCollectionDialog(
 
 /// 单选合集的返回值：`collectionId == null` 表示「不加入合集」。
 /// 整个弹层取消时返回 `null`（与「不加入合集」区分）。
-class VideoCollectionSelection {
-  const VideoCollectionSelection(this.collectionId);
-
-  final int? collectionId;
-}
+typedef VideoCollectionSelection = ({int? collectionId});
 
 /// 单选一个视频合集（导入/下载表单用）：带搜索与「不加入合集」选项，取消返回 `null`。
 Future<VideoCollectionSelection?> showPickVideoCollectionSingleDialog(
@@ -176,17 +172,15 @@ class _PickVideoCollectionSingleDialog extends ConsumerWidget {
           AppPickerIosRow(
             selected: selectedCollectionId == null,
             showCheckmark: true,
-            onTap: () =>
-                Navigator.of(context).pop(const VideoCollectionSelection(null)),
+            onTap: () => Navigator.of(context).pop((collectionId: null)),
             title: l10n.videoNoCollection,
           ),
         for (final collection in visible)
           AppPickerIosRow(
             selected: selectedCollectionId == collection.id,
             showCheckmark: true,
-            onTap: () => Navigator.of(
-              context,
-            ).pop(VideoCollectionSelection(collection.id)),
+            onTap: () =>
+                Navigator.of(context).pop((collectionId: collection.id)),
             title: collection.name,
             trailingText: collection.itemCount > 0
                 ? '${collection.itemCount}'

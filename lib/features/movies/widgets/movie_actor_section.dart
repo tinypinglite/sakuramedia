@@ -171,23 +171,16 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
           if (widget.isActorsManuallyManaged) ...[
             SizedBox(height: spacing.sm),
             _SectionHint(
-              key: const Key('movie-actors-manual-notice'),
               text: editing
                   ? l10n.movieWidgetActorRemovalScopeNotice
                   : l10n.movieWidgetActorCastManualNotice,
             ),
           ] else if (editing) ...[
             SizedBox(height: spacing.sm),
-            _SectionHint(
-              key: const Key('movie-actors-edit-hint'),
-              text: l10n.movieWidgetActorRemovalEditingHint,
-            ),
+            _SectionHint(text: l10n.movieWidgetActorRemovalEditingHint),
           ] else if (widget.actors.isEmpty) ...[
             SizedBox(height: spacing.sm),
-            _SectionHint(
-              key: const Key('movie-actors-empty-hint'),
-              text: l10n.movieWidgetActorAddManualHint,
-            ),
+            _SectionHint(text: l10n.movieWidgetActorAddManualHint),
           ],
         ],
       ),
@@ -198,7 +191,6 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
     final l10n = AppLocalizations.of(context);
     if (editing) {
       return AppTextButton(
-        key: const Key('movie-actors-finish-button'),
         label: l10n.commonDone,
         size: AppTextButtonSize.xSmall,
         onPressed: () => setState(() => _isEditing = false),
@@ -206,7 +198,6 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
     }
     if (widget.actors.isEmpty) {
       return AppTextButton(
-        key: const Key('movie-actors-add-button'),
         label: l10n.movieWidgetAddActorTitle,
         size: AppTextButtonSize.xSmall,
         emphasis: AppTextButtonEmphasis.accent,
@@ -215,7 +206,6 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
       );
     }
     return AppTextButton(
-      key: const Key('movie-actors-manage-button'),
       label: l10n.movieWidgetManageAction,
       size: AppTextButtonSize.xSmall,
       onPressed: () => setState(() => _isEditing = true),
@@ -224,7 +214,7 @@ class _MovieActorSectionState extends ConsumerState<MovieActorSection> {
 }
 
 class _SectionHint extends StatelessWidget {
-  const _SectionHint({super.key, required this.text});
+  const _SectionHint({required this.text});
 
   final String text;
 
@@ -257,44 +247,41 @@ class _AddActorTile extends StatelessWidget {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
-    final content = KeyedSubtree(
-      key: const Key('movie-actor-add-tile'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: tokens.movieDetailActorAvatarSize,
-            height: tokens.movieDetailActorAvatarSize,
-            decoration: BoxDecoration(
-              color: context.appColors.surfaceMuted,
-              shape: BoxShape.circle,
-              border: Border.all(color: context.appColors.borderSubtle),
-            ),
-            child: Center(
-              child: isLoading
-                  ? AppInlineSpinner(color: context.appTextPalette.secondary)
-                  : Icon(
-                      Icons.person_add_alt_1_rounded,
-                      size: tokens.iconSizeSm,
-                      color: context.appTextPalette.secondary,
-                    ),
-            ),
+    final content = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: tokens.movieDetailActorAvatarSize,
+          height: tokens.movieDetailActorAvatarSize,
+          decoration: BoxDecoration(
+            color: context.appColors.surfaceMuted,
+            shape: BoxShape.circle,
+            border: Border.all(color: context.appColors.borderSubtle),
           ),
-          SizedBox(height: spacing.sm),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: tokens.movieDetailActorCardWidth,
-            ),
-            child: Text(
-              l10n.movieWidgetAddLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: context.appText.caption,
-            ),
+          child: Center(
+            child: isLoading
+                ? AppInlineSpinner(color: context.appTextPalette.secondary)
+                : Icon(
+                    Icons.person_add_alt_1_rounded,
+                    size: tokens.iconSizeSm,
+                    color: context.appTextPalette.secondary,
+                  ),
           ),
-        ],
-      ),
+        ),
+        SizedBox(height: spacing.sm),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: tokens.movieDetailActorCardWidth,
+          ),
+          child: Text(
+            l10n.movieWidgetAddLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: context.appText.caption,
+          ),
+        ),
+      ],
     );
     return Tooltip(
       message: l10n.movieWidgetAddActorTitle,
@@ -334,93 +321,83 @@ class MovieActorWrap extends StatelessWidget {
     final onRemoveTap = this.onRemoveTap;
     final l10n = AppLocalizations.of(context);
 
-    final cards = actors
-        .map((actor) {
-          final avatarUrl = actor.profileImage?.origin;
-          final isRemoving = removingActorIds.contains(actor.id);
-          final canTap = editing
-              ? onRemoveTap != null && !isRemoving
-              : onActorTap != null && actor.id > 0;
+    final cards = actors.map((actor) {
+      final avatarUrl = actor.profileImage?.origin;
+      final isRemoving = removingActorIds.contains(actor.id);
+      final canTap = editing
+          ? onRemoveTap != null && !isRemoving
+          : onActorTap != null && actor.id > 0;
 
-          Widget avatar = ActorAvatar(
-            imageUrl: avatarUrl,
-            size: tokens.movieDetailActorAvatarSize,
-          );
-          if (editing) {
-            avatar = Stack(
-              clipBehavior: Clip.none,
-              children: [
-                avatar,
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: context.appColors.mediaOverlayStrong.withValues(
-                        alpha: 0.42,
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: isRemoving
-                          ? AppInlineSpinner(
-                              color: context.appTextPalette.onMedia,
-                            )
-                          : Icon(
-                              Icons.remove_rounded,
-                              size: tokens.iconSizeSm,
-                              color: context.appTextPalette.onMedia,
-                            ),
-                    ),
+      Widget avatar = ActorAvatar(
+        imageUrl: avatarUrl,
+        size: tokens.movieDetailActorAvatarSize,
+      );
+      if (editing) {
+        avatar = Stack(
+          clipBehavior: Clip.none,
+          children: [
+            avatar,
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.appColors.mediaOverlayStrong.withValues(
+                    alpha: 0.42,
                   ),
+                  shape: BoxShape.circle,
                 ),
-              ],
-            );
-          }
-
-          Widget child = Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              avatar,
-              SizedBox(height: spacing.sm),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: tokens.movieDetailActorCardWidth,
-                ),
-                child: Text(
-                  actor.displayName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: context.appText.caption,
+                child: Center(
+                  child: isRemoving
+                      ? AppInlineSpinner(color: context.appTextPalette.onMedia)
+                      : Icon(
+                          Icons.remove_rounded,
+                          size: tokens.iconSizeSm,
+                          color: context.appTextPalette.onMedia,
+                        ),
                 ),
               ),
-            ],
-          );
-
-          child = KeyedSubtree(
-            key: Key('movie-actor-${actor.id}'),
-            child: child,
-          );
-
-          return Tooltip(
-            message: editing
-                ? l10n.movieWidgetRemoveActorFromCast(actor.displayName)
-                : actor.displayName,
-            child: Builder(
-              builder: (context) {
-                if (!canTap) {
-                  return child;
-                }
-                return AppInteractiveSurface(
-                  onTap: () =>
-                      editing ? onRemoveTap!(actor) : onActorTap!(actor),
-                  focusRingRadius: context.appRadius.mdBorder,
-                  child: child,
-                );
-              },
             ),
-          );
-        })
-        .toList();
+          ],
+        );
+      }
+
+      Widget child = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          avatar,
+          SizedBox(height: spacing.sm),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: tokens.movieDetailActorCardWidth,
+            ),
+            child: Text(
+              actor.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: context.appText.caption,
+            ),
+          ),
+        ],
+      );
+
+      return Tooltip(
+        message: editing
+            ? l10n.movieWidgetRemoveActorFromCast(actor.displayName)
+            : actor.displayName,
+        child: Builder(
+          builder: (context) {
+            if (!canTap) {
+              return child;
+            }
+            return AppInteractiveSurface(
+              onTap: () => editing ? onRemoveTap!(actor) : onActorTap!(actor),
+              focusRingRadius: context.appRadius.mdBorder,
+              child: child,
+            );
+          },
+        ),
+      );
+    }).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

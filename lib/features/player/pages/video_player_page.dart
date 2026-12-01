@@ -311,7 +311,6 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     if (_errorMessage != null || _isLoading || controller == null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
-        backButtonKey: const Key('video-player-back-button'),
         child: Center(
           child: _errorMessage != null
               ? AppErrorState(

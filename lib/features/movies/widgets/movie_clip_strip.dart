@@ -69,7 +69,6 @@ class MovieClipStrip extends ConsumerWidget {
             SizedBox(
               width: cardWidth,
               child: ClipGridCard(
-                key: Key('movie-clip-strip-card-${clip.clipId}'),
                 clip: clip,
                 onTap: () => _openActions(context, ref, clip),
                 onPlay: () => _playClip(context, clip),
@@ -95,11 +94,7 @@ class MovieClipStrip extends ConsumerWidget {
         for (final clip in clipPlaceholders(count: 4))
           SizedBox(
             width: cardWidth,
-            child: ClipGridCard(
-              key: Key('movie-clip-strip-card-${clip.clipId}'),
-              clip: clip,
-              onTap: () {},
-            ),
+            child: ClipGridCard(clip: clip, onTap: () {}),
           ),
       ],
     );
@@ -112,11 +107,9 @@ class MovieClipStrip extends ConsumerWidget {
   ) {
     return showAppAdaptiveModal<void>(
       context: context,
-      modalKey: const Key('movie-detail-clip-actions'),
       mobileMaxHeightFactor: 0.62,
       builder: (_) => ClipActionsPanel(
         clip: clip,
-        keyPrefix: 'movie-detail-clip',
         onPlay: () => _playClip(context, clip),
         onAddToCollection: () => _addToCollection(context, ref, clip),
         onRename: () => _renameClip(context, ref, clip),

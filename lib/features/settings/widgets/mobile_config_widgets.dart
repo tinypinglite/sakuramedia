@@ -11,6 +11,9 @@ import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dar
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 /// 配置域标准删除流程：danger 确认 → 调 [onDelete] → 成功 toast + 返回 true。
 ///
@@ -378,6 +381,83 @@ class MobileEntityListCard extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// 设置项编辑弹窗/底部表单的统一自适应容器。
+Future<T?> showSettingsEditorModal<T>(
+  BuildContext context, {
+  required bool mobile,
+  required double mobileHeightFactor,
+  required Widget Function(AppModalDismissController dismissController) builder,
+}) {
+  final dismissController = AppModalDismissController();
+  return showAppAdaptiveModal<T>(
+    context: context,
+    variant: mobile
+        ? AppAdaptiveModalVariant.drawer
+        : AppAdaptiveModalVariant.dialog,
+    desktopWidth: context.appLayoutTokens.dialogWidthMd,
+    desktopInsetPadding: EdgeInsets.all(
+      context.appLayoutTokens.dialogInsetPadding,
+    ),
+    mobileHeightFactor: mobileHeightFactor,
+    dismissController: dismissController,
+    builder: (_) => builder(dismissController),
+  );
+}
+
+/// 设置项编辑器的桌面/移动双端表单外框。
+class SettingsEditorFormSheet extends StatelessWidget {
+  const SettingsEditorFormSheet({
+    super.key,
+    required this.mobile,
+    required this.formKey,
+    required this.title,
+    required this.body,
+    required this.onSubmit,
+    this.subtitle,
+    this.isSubmitting = false,
+    this.submitDisabled = false,
+    this.dismissController,
+    this.desktopExtraAction,
+  });
+
+  final bool mobile;
+  final GlobalKey<FormState> formKey;
+  final String title;
+  final String? subtitle;
+  final Widget body;
+  final VoidCallback? onSubmit;
+  final bool isSubmitting;
+  final bool submitDisabled;
+  final AppModalDismissController? dismissController;
+  final Widget? desktopExtraAction;
+
+  @override
+  Widget build(BuildContext context) {
+    if (mobile) {
+      return AppBottomFormSheet(
+        formKey: formKey,
+        title: title,
+        subtitle: subtitle,
+        isSubmitting: isSubmitting,
+        submitDisabled: submitDisabled,
+        dismissController: dismissController,
+        onSubmit: onSubmit,
+        body: body,
+      );
+    }
+    return AppBottomFormSheet.desktop(
+      formKey: formKey,
+      title: title,
+      body: body,
+      isSubmitting: isSubmitting,
+      submitDisabled: submitDisabled,
+      dismissController: dismissController,
+      onSubmit: onSubmit,
+      extraAction: desktopExtraAction,
     );
   }
 }

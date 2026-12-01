@@ -61,7 +61,6 @@ class AppGlassIconButton extends StatelessWidget {
         borderRadius: context.appRadius.pillBorder,
       );
     } else {
-      final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
       final Widget control;
       if (tone == AppGlassTone.toolbar) {
         control = _AppGlassToolbarIconButton(
@@ -72,33 +71,11 @@ class AppGlassIconButton extends StatelessWidget {
           iconSize: iconSize,
           iconColor: resolvedForeground,
         );
-      } else if (flat) {
-        final surface = AppSurface(
-          width: size,
-          height: size,
-          borderRadius: BorderRadius.circular(size / 2),
-          role: prominent
-              ? AppSurfaceRole.prominentControl
-              : AppSurfaceRole.control,
-          child: AppInteractiveSurface(
-            enabled: enabled,
-            onTap: onPressed,
-            focusRing: false,
-            excludeFromSemantics: true,
-            child: Center(
-              child: IconTheme(
-                data: IconThemeData(size: iconSize, color: resolvedForeground),
-                child: resolvedIcon,
-              ),
-            ),
-          ),
-        );
-        control = enabled ? surface : Opacity(opacity: 0.5, child: surface);
       } else {
-        control = buildAppGlassIconButton(
+        control = buildAppSurfaceIconButton(
           context,
           icon: resolvedIcon,
-          onTap: onPressed ?? () {},
+          onTap: onPressed,
           label: label,
           enabled: enabled,
           size: size,
@@ -157,18 +134,7 @@ class _AppGlassToolbarIconButtonState
   @override
   Widget build(BuildContext context) {
     final active = widget.enabled && (_hovered || _focused || _pressed);
-    final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
     final radius = BorderRadius.circular(widget.size / 2);
-
-    final background = flat
-        ? AppSurface(
-            width: widget.size,
-            height: widget.size,
-            borderRadius: radius,
-            role: AppSurfaceRole.toolbarControl,
-            child: const SizedBox.expand(),
-          )
-        : buildAppGlassToolbarCircle(context, size: widget.size);
 
     return Opacity(
       opacity: widget.enabled ? 1 : 0.45,
@@ -196,7 +162,11 @@ class _AppGlassToolbarIconButtonState
                   opacity: active ? 1 : 0,
                   duration: const Duration(milliseconds: 120),
                   curve: Curves.easeOut,
-                  child: background,
+                  child: buildAppSurfaceCircle(
+                    context,
+                    size: widget.size,
+                    role: AppSurfaceRole.toolbarControl,
+                  ),
                 ),
                 IconTheme(
                   data: IconThemeData(

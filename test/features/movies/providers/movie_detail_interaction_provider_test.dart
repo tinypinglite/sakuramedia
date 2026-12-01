@@ -39,146 +39,178 @@ void main() {
   MovieDetailInteractionState state() =>
       container.read(movieDetailInteractionProvider('ABC-001'));
 
-  test('selection and point overrides stay local and reset falls back after media deletion', () {
-    final detail = container.read(movieDetailProvider('ABC-001').notifier);
-    final movie = _movie();
-    detail.applyMovie(movie);
-    notifier.selectMedia(movie.mediaItems[1]);
-    notifier.applyPointListOverride(20, const <MovieMediaPointDto>[
-      MovieMediaPointDto(pointId: 91, thumbnailId: 91, offsetSeconds: 12, image: null),
-    ]);
+  test(
+    'selection and point overrides stay local and reset falls back after media deletion',
+    () {
+      final detail = container.read(movieDetailProvider('ABC-001').notifier);
+      final movie = _movie();
+      detail.applyMovie(movie);
+      notifier.selectMedia(movie.mediaItems[1]);
+      notifier.applyPointListOverride(20, const <MovieMediaPointDto>[
+        MovieMediaPointDto(
+          pointId: 91,
+          thumbnailId: 91,
+          offsetSeconds: 12,
+          image: null,
+        ),
+      ]);
 
-    final derived = state().derive(movie);
-    expect(derived.selectedMedia?.mediaId, 20);
-    expect(derived.mediaItems[1].points.single.pointId, 91);
-    expect(movie.mediaItems[1].points, isEmpty);
+      final derived = state().derive(movie);
+      expect(derived.selectedMedia?.mediaId, 20);
+      expect(derived.mediaItems[1].points.single.pointId, 91);
+      expect(movie.mediaItems[1].points, isEmpty);
 
-    detail.applyMovie(_movie(mediaIds: const <int>[10]));
-    notifier.resetAfterRefresh(deletedMediaId: 20);
-    expect(state().selectedMediaId, 10);
-  });
+      detail.applyMovie(_movie(mediaIds: const <int>[10]));
+      notifier.resetAfterRefresh(deletedMediaId: 20);
+      expect(state().selectedMediaId, 10);
+    },
+  );
 
-  test('an in-flight movie action locks favorite and blacklist writes', () async {
-    final requestGate = Completer<void>();
-    bundle.adapter.enqueueResponder(
-      method: 'PUT',
-      path: '/movies/ABC-001/subscription',
-      responder: (_, _) async {
-        await requestGate.future;
-        return ResponseBody.fromBytes(const <int>[], 204);
-      },
-    );
-
-    final subscribe = notifier.toggleSubscription(isSubscribed: false);
-    await Future<void>.delayed(Duration.zero);
-    expect(state().isActionLocked, isTrue);
-
-    final favorite = await notifier.toggleFavorite(movie: _movie(), isFavorite: false);
-    final blacklist = await notifier.setBlacklisted(isBlacklisted: true);
-    expect(favorite.status, MovieDetailActionResultStatus.ignored);
-    expect(blacklist.status, MovieDetailActionResultStatus.ignored);
-
-    requestGate.complete();
-    await subscribe;
-    expect(state().isActionLocked, isFalse);
-    expect(state().derive(_movie()).isSubscribed, isTrue);
-  });
-
-  test('blacklist, collection and favorite actions update state and hit endpoints', () async {
-    bundle.adapter.enqueueJson(
-      method: 'PUT',
-      path: '/movies/blacklist',
-      statusCode: 204,
-    );
-    expect(
-      (await notifier.setBlacklisted(isBlacklisted: true)).status,
-      MovieDetailActionResultStatus.success,
-    );
-    expect(state().derive(_movie()).isBlacklisted, isTrue);
-
-    bundle.adapter.enqueueJson(
-      method: 'PATCH',
-      path: '/movies/collection-type',
-      body: const <String, dynamic>{'requested_count': 1, 'updated_count': 1},
-    );
-    expect(
-      (await notifier.toggleCollection(isCollection: false)).status,
-      MovieDetailActionResultStatus.success,
-    );
-    expect(state().derive(_movie()).isCollection, isTrue);
-
-    bundle.adapter.enqueueJson(
-      method: 'PUT',
-      path: '/playlists/7/movies/ABC-001',
-      statusCode: 204,
-    );
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/movies/ABC-001',
-      body: _movieJson(),
-    );
-    expect(
-      (await notifier.toggleFavorite(movie: _movie(), isFavorite: false)).status,
-      MovieDetailActionResultStatus.success,
-    );
-    expect(bundle.adapter.hitCount('PUT', '/playlists/7/movies/ABC-001'), 1);
-    expect(bundle.adapter.hitCount('GET', '/movies/ABC-001'), 1);
-  });
-
-  test('refresh metadata applies returned detail while keeping media selection, and preserves detail on error', () async {
-    final detail = container.read(movieDetailProvider('ABC-001').notifier);
-    final movie = _movie();
-    detail.applyMovie(movie);
-    notifier.selectMedia(movie.mediaItems[1]);
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/movies/ABC-001/metadata-refresh',
-      body: _movieJson(title: 'Refreshed movie'),
-    );
-
-    final ok = await notifier.refreshMetadata();
-    expect(ok.status, MovieDetailActionResultStatus.success);
-    expect(container.read(movieDetailProvider('ABC-001')).movie?.title, 'Refreshed movie');
-    expect(state().selectedMediaId, 20);
-
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/movies/ABC-001/metadata-refresh',
-      statusCode: 502,
-      body: const <String, dynamic>{
-        'error': <String, dynamic>{
-          'code': 'movie_metadata_refresh_failed',
-          'message': '刷新失败',
+  test(
+    'an in-flight movie action locks favorite and blacklist writes',
+    () async {
+      final requestGate = Completer<void>();
+      bundle.adapter.enqueueResponder(
+        method: 'PUT',
+        path: '/movies/ABC-001/subscription',
+        responder: (_, _) async {
+          await requestGate.future;
+          return ResponseBody.fromBytes(const <int>[], 204);
         },
-      },
-    );
-    final failed = await notifier.refreshMetadata();
-    expect(failed.status, MovieDetailActionResultStatus.error);
-    expect(container.read(movieDetailProvider('ABC-001')).movie?.title, 'Refreshed movie');
-    expect(state().isActionLocked, isFalse);
-  });
+      );
 
-  test('subscribing clears local blacklist state and syncs blacklist events', () async {
-    bundle.adapter.enqueueJson(
-      method: 'PUT',
-      path: '/movies/ABC-001/subscription',
-      statusCode: 204,
-    );
-    final blacklistedMovie = _movie(isSubscribed: false, isBlacklisted: true);
+      final subscribe = notifier.toggleSubscription(isSubscribed: false);
+      await Future<void>.delayed(Duration.zero);
+      expect(state().isActionLocked, isTrue);
 
-    final result = await notifier.toggleSubscription(isSubscribed: false);
-    expect(result.status, MovieSubscriptionToggleStatus.subscribed);
-    final derived = state().derive(blacklistedMovie);
-    expect(derived.isSubscribed, isTrue);
-    expect(derived.isBlacklisted, isFalse);
+      final favorite = await notifier.toggleFavorite(
+        movie: _movie(),
+        isFavorite: false,
+      );
+      final blacklist = await notifier.setBlacklisted(isBlacklisted: true);
+      expect(favorite.status, MovieDetailActionResultStatus.ignored);
+      expect(blacklist.status, MovieDetailActionResultStatus.ignored);
 
-    final events = container.read(movieBlacklistEventsProvider.notifier);
-    events.reportChange(movieNumber: 'ABC-001', isBlacklisted: true);
-    expect(state().derive(blacklistedMovie).isBlacklisted, isTrue);
+      requestGate.complete();
+      await subscribe;
+      expect(state().isActionLocked, isFalse);
+      expect(state().derive(_movie()).isSubscribed, isTrue);
+    },
+  );
 
-    events.reportChange(movieNumber: 'ABC-001', isBlacklisted: false);
-    expect(state().derive(blacklistedMovie).isBlacklisted, isFalse);
-  });
+  test(
+    'blacklist, collection and favorite actions update state and hit endpoints',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/movies/blacklist',
+        statusCode: 204,
+      );
+      expect(
+        (await notifier.setBlacklisted(isBlacklisted: true)).status,
+        MovieDetailActionResultStatus.success,
+      );
+      expect(state().derive(_movie()).isBlacklisted, isTrue);
+
+      bundle.adapter.enqueueJson(
+        method: 'PATCH',
+        path: '/movies/collection-type',
+        body: const <String, dynamic>{'requested_count': 1, 'updated_count': 1},
+      );
+      expect(
+        (await notifier.toggleCollection(isCollection: false)).status,
+        MovieDetailActionResultStatus.success,
+      );
+      expect(state().derive(_movie()).isCollection, isTrue);
+
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/playlists/7/movies/ABC-001',
+        statusCode: 204,
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson(),
+      );
+      expect(
+        (await notifier.toggleFavorite(
+          movie: _movie(),
+          isFavorite: false,
+        )).status,
+        MovieDetailActionResultStatus.success,
+      );
+      expect(bundle.adapter.hitCount('PUT', '/playlists/7/movies/ABC-001'), 1);
+      expect(bundle.adapter.hitCount('GET', '/movies/ABC-001'), 1);
+    },
+  );
+
+  test(
+    'refresh metadata applies returned detail while keeping media selection, and preserves detail on error',
+    () async {
+      final detail = container.read(movieDetailProvider('ABC-001').notifier);
+      final movie = _movie();
+      detail.applyMovie(movie);
+      notifier.selectMedia(movie.mediaItems[1]);
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/movies/ABC-001/metadata-refresh',
+        body: _movieJson(title: 'Refreshed movie'),
+      );
+
+      final ok = await notifier.refreshMetadata();
+      expect(ok.status, MovieDetailActionResultStatus.success);
+      expect(
+        container.read(movieDetailProvider('ABC-001')).movie?.title,
+        'Refreshed movie',
+      );
+      expect(state().selectedMediaId, 20);
+
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/movies/ABC-001/metadata-refresh',
+        statusCode: 502,
+        body: const <String, dynamic>{
+          'error': <String, dynamic>{
+            'code': 'movie_metadata_refresh_failed',
+            'message': '刷新失败',
+          },
+        },
+      );
+      final failed = await notifier.refreshMetadata();
+      expect(failed.status, MovieDetailActionResultStatus.error);
+      expect(
+        container.read(movieDetailProvider('ABC-001')).movie?.title,
+        'Refreshed movie',
+      );
+      expect(state().isActionLocked, isFalse);
+    },
+  );
+
+  test(
+    'subscribing clears local blacklist state and syncs blacklist events',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/movies/ABC-001/subscription',
+        statusCode: 204,
+      );
+      final blacklistedMovie = _movie(isSubscribed: false, isBlacklisted: true);
+
+      final result = await notifier.toggleSubscription(isSubscribed: false);
+      expect(result.status, MovieSubscriptionToggleStatus.subscribed);
+      final derived = state().derive(blacklistedMovie);
+      expect(derived.isSubscribed, isTrue);
+      expect(derived.isBlacklisted, isFalse);
+
+      final events = container.read(movieBlacklistEventsProvider.notifier);
+      events.reportChange(movieNumber: 'ABC-001', isBlacklisted: true);
+      expect(state().derive(blacklistedMovie).isBlacklisted, isTrue);
+
+      events.reportChange(movieNumber: 'ABC-001', isBlacklisted: false);
+      expect(state().derive(blacklistedMovie).isBlacklisted, isFalse);
+    },
+  );
 }
 
 MovieDetailDto _movie({

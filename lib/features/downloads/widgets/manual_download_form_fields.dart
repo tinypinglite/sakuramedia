@@ -350,7 +350,6 @@ class ManualDownloadVideoCollectionField extends ConsumerWidget {
       onTap: onTap,
       onCreate: onCreate,
       enabled: enabled,
-      createButtonKey: const Key('manual-download-create-collection-button'),
     );
   }
 }

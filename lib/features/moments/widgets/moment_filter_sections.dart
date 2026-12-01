@@ -11,31 +11,18 @@ import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 /// 类型与排序都是必选其一、没有「恢复默认」语义，故不带 footer。
 Future<void> showMobileMomentFilterDrawer(
   BuildContext context, {
-  required MomentKindFilter kindFilter,
-  required MomentSortOrder sortOrder,
-  required ValueChanged<MomentKindFilter> onKindChanged,
-  required ValueChanged<MomentSortOrder> onSortChanged,
+  required MomentsFilter current,
+  required ValueChanged<MomentsFilter> onChanged,
 }) {
-  final current = MomentsFilter(kindFilter: kindFilter, sortOrder: sortOrder);
-  var previous = current;
   return showAppBottomDrawer<void>(
     context: context,
     maxHeightFactor: 0.6,
     builder: (sheetContext) => AppMobileFilterDrawer<MomentsFilter>(
       current: current,
-      initial: MomentsFilter.initial,
-      isDefault: (value) => value == MomentsFilter.initial,
+      initial: initialMomentsFilter,
+      isDefault: (value) => value == initialMomentsFilter,
       showResetFooter: false,
-      scrollViewKey: const Key('mobile-moments-filter-scroll-view'),
-      onChanged: (next) {
-        if (next.kindFilter != previous.kindFilter) {
-          onKindChanged(next.kindFilter);
-        }
-        if (next.sortOrder != previous.sortOrder) {
-          onSortChanged(next.sortOrder);
-        }
-        previous = next;
-      },
+      onChanged: onChanged,
       contentBuilder: (context, local, onApply) {
         final l10n = AppLocalizations.of(context);
         return Column(
@@ -46,7 +33,8 @@ Future<void> showMobileMomentFilterDrawer(
               options: MomentKindFilter.values,
               selectedValue: local.kindFilter,
               labelBuilder: (value) => value.label(l10n),
-              onSelected: (next) => onApply(local.copyWith(kindFilter: next)),
+              onSelected: (next) =>
+                  onApply((sortOrder: local.sortOrder, kindFilter: next)),
             ),
             SizedBox(height: context.appSpacing.lg),
             AppFilterOptionSection<MomentSortOrder>(
@@ -54,7 +42,8 @@ Future<void> showMobileMomentFilterDrawer(
               options: MomentSortOrder.values,
               selectedValue: local.sortOrder,
               labelBuilder: (value) => value.label(l10n),
-              onSelected: (next) => onApply(local.copyWith(sortOrder: next)),
+              onSelected: (next) =>
+                  onApply((sortOrder: next, kindFilter: local.kindFilter)),
             ),
           ],
         );

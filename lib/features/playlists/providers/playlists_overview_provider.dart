@@ -95,9 +95,6 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
 
   int _coverFetchGeneration = 0;
 
-  /// 首屏还在加载或加载失败时创建/广播过来的列表；加载完成后合并进状态。
-  final List<PlaylistDto> _pendingCreatedPlaylists = <PlaylistDto>[];
-
   @override
   Future<PlaylistsOverviewState> build() async {
     ref.listen(playlistMutationEventsProvider, (_, next) {
@@ -112,9 +109,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
           if (change.deletedId case final id?) removePlaylist(id);
       }
     });
-    final playlists = _mergePendingCreatedPlaylists(
-      await _loadAndApplyPlaylists(),
-    );
+    final playlists = await _loadAndApplyPlaylists();
     _startCoverUrlFetches(playlists, ++_coverFetchGeneration);
     return PlaylistsOverviewState(
       playlists: playlists,
@@ -124,9 +119,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
 
   /// 保留态刷新：不切 loading，失败保留已展示列表并向上抛异常。
   Future<void> refresh() async {
-    final playlists = _mergePendingCreatedPlaylists(
-      await _loadAndApplyPlaylists(),
-    );
+    final playlists = await _loadAndApplyPlaylists();
     if (!ref.mounted) return;
     final generation = ++_coverFetchGeneration;
     state = AsyncData(
@@ -170,12 +163,7 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
   /// 已由外部创建：前置插入本地列表 + 异步保存新顺序。
   void insertPlaylist(PlaylistDto playlist) {
     final current = state.value;
-    if (current == null) {
-      _pendingCreatedPlaylists
-        ..removeWhere((item) => item.id == playlist.id)
-        ..add(playlist);
-      return;
-    }
+    if (current == null) return;
     _updatePlaylists(
       [playlist, ...current.playlists],
       coverUrls: {...current.coverUrls, playlist.id: null},
@@ -183,10 +171,6 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
   }
 
   void replacePlaylist(PlaylistDto playlist) {
-    final pendingIndex = _pendingCreatedPlaylists.indexWhere(
-      (item) => item.id == playlist.id,
-    );
-    if (pendingIndex >= 0) _pendingCreatedPlaylists[pendingIndex] = playlist;
     final current = state.value;
     if (current == null) return;
     final updated = List.of(current.playlists);
@@ -203,7 +187,6 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
   }
 
   void removePlaylist(int playlistId) {
-    _pendingCreatedPlaylists.removeWhere((item) => item.id == playlistId);
     final current = state.value;
     if (current == null) return;
     _updatePlaylists([
@@ -222,19 +205,6 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
       current.copyWith(playlists: playlists, coverUrls: coverUrls),
     );
     _savePlaylistOrder(playlists);
-  }
-
-  List<PlaylistDto> _mergePendingCreatedPlaylists(List<PlaylistDto> playlists) {
-    if (_pendingCreatedPlaylists.isEmpty) return playlists;
-    final existingIds = {for (final item in playlists) item.id};
-    final pending = [
-      for (final item in _pendingCreatedPlaylists)
-        if (!existingIds.contains(item.id)) item,
-    ];
-    _pendingCreatedPlaylists.clear();
-    final merged = [...pending, ...playlists];
-    if (pending.isNotEmpty) _savePlaylistOrder(merged);
-    return merged;
   }
 
   Future<List<PlaylistDto>> _loadAndApplyPlaylists() async {

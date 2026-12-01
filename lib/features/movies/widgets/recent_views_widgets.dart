@@ -38,20 +38,11 @@ class RecentViewCard extends ConsumerWidget {
   final ValueChanged<String> onMovieTap;
   final ValueChanged<int> onActorTap;
 
-  static Key keyFor(RecentViewEntryDto entry) {
-    final movie = entry.movie;
-    if (movie != null) {
-      return Key('recent-view-card-movie-${movie.movieNumber}');
-    }
-    return Key('recent-view-card-actor-${entry.actor!.id}');
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final movie = entry.movie;
     if (movie != null) {
       return MovieSummaryCard(
-        key: keyFor(entry),
         movie: movie,
         onTap: () => onMovieTap(movie.movieNumber),
         onRequestMenu: (globalPosition) => requestMovieCollectionMenu(
@@ -70,7 +61,6 @@ class RecentViewCard extends ConsumerWidget {
     }
     final actor = entry.actor!;
     return ActorSummaryCard(
-      key: keyFor(entry),
       actor: actor,
       onTap: () => onActorTap(actor.id),
       onSubscriptionTap: () => _toggleActorSubscription(ref, context, actor),
@@ -133,11 +123,9 @@ class RecentViewsGridSliver extends ConsumerWidget {
     if (async.hasError && entries == null) {
       return SliverToBoxAdapter(
         child: AppErrorState(
-          key: const Key('recent-views-error'),
           title: l10n.baseActionFailed,
           message: l10n.recentLoadFailed,
           onRetry: onRetry,
-          retryKey: const Key('recent-views-retry-button'),
         ),
       );
     }
@@ -165,10 +153,8 @@ class RecentViewsGridSliver extends ConsumerWidget {
           child: Padding(
             padding: EdgeInsets.only(bottom: context.appSpacing.md),
             child: AppInlineErrorBanner(
-              key: const Key('recent-views-refresh-error'),
               message: l10n.recentRefreshFailed,
               onRetry: () async => onRetry(),
-              retryKey: const Key('recent-views-refresh-retry'),
             ),
           ),
         ),
@@ -217,7 +203,6 @@ class RecentViewsRail extends StatelessWidget {
         : tokens.movieCardTargetWidth * _desktopCardWidthFactor;
     final cardHeight = cardWidth / tokens.movieCardAspectRatio;
     return AppScrollRail(
-      scrollViewKey: const Key('recent-views-rail'),
       height: cardHeight,
       itemCount: entries.length,
       itemBuilder: (context, index) => SizedBox(
@@ -243,7 +228,6 @@ class RecentViewsSection extends ConsumerWidget {
     required this.onMovieTap,
     required this.onActorTap,
     this.actionSize = AppTextButtonSize.small,
-    this.actionKey,
     this.spacingBefore = 0,
   });
 
@@ -251,7 +235,6 @@ class RecentViewsSection extends ConsumerWidget {
   final ValueChanged<String> onMovieTap;
   final ValueChanged<int> onActorTap;
   final AppTextButtonSize actionSize;
-  final Key? actionKey;
 
   /// 区块上方的间距；无记录整块隐藏时一并收起。
   final double spacingBefore;
@@ -277,7 +260,6 @@ class RecentViewsSection extends ConsumerWidget {
           title: l10n.recentSectionTitle,
           actionLabel: l10n.recentMore,
           actionSize: actionSize,
-          actionKey: actionKey,
           onActionTap: onMoreTap,
         ),
         SizedBox(height: context.appSpacing.xs),

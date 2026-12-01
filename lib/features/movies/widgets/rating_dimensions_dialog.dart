@@ -219,7 +219,6 @@ class _RatingDimensionsDialogState
             ),
           ],
           AppInteractiveSurface(
-            key: const Key('rating-dimension-add'),
             onTap: _startCreate,
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -256,7 +255,6 @@ class _RatingDimensionsDialogState
   ) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      key: Key('rating-dimension-${dimension.id}'),
       padding: EdgeInsets.symmetric(
         horizontal: context.appSpacing.lg,
         vertical: context.appSpacing.sm,
@@ -322,13 +320,11 @@ class _RatingDimensionsDialogState
           child: IgnorePointer(
             ignoring: _editingHasScores,
             child: AppSegmentedControl<int>(
-              key: const Key('rating-dimension-scale-control'),
               items: [
                 for (final maxValue in const [5, 10, 100])
                   AppSegmentedItem<int>(
                     value: maxValue,
                     label: _ratingScaleLabel(maxValue, l10n),
-                    key: Key('rating-dimension-scale-$maxValue'),
                   ),
               ],
               selected: _editingMaxValue,

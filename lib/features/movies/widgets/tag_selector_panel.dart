@@ -97,7 +97,7 @@ class TagSelectorConfig {
 /// 只负责把 [scope] 对应的选择状态接到 [TagSelectorPanel]；标签数据在面板
 /// 第一次打开时才加载（scope 用 `preload: false`）。筛选面板里走精简形态：
 /// 搜索框默认收起、标签收起态只展示前 5 个、展开后显示全部。
-class TagFilterSection extends ConsumerWidget {
+class TagFilterSection extends StatelessWidget {
   const TagFilterSection({
     super.key,
     required this.scope,
@@ -110,26 +110,16 @@ class TagFilterSection extends ConsumerWidget {
   final AppFilterChipSelectionStyle selectionStyle;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final selection = ref.watch(tagSelectionProvider(scope));
-    final notifier = ref.read(tagSelectionProvider(scope).notifier);
+  Widget build(BuildContext context) {
     return TagSelectorPanel(
-      selection: selection,
-      title: l10n.widgetTagFilterTitle,
+      scope: scope,
+      title: AppLocalizations.of(context).widgetTagFilterTitle,
       config: TagSelectorConfig(
         collapsibleSearch: true,
         collapsedTagCount: 5,
         showTagCounts: false,
         selectionStyle: selectionStyle,
       ),
-      onToggleTag: notifier.toggle,
-      onRemoveTag: notifier.remove,
-      onClear: notifier.clear,
-      onQueryChanged: notifier.setQuery,
-      onToggleExpanded: notifier.toggleExpanded,
-      onMatchModeChanged: notifier.setMatchMode,
-      onRetry: notifier.retry,
     );
   }
 }
@@ -139,29 +129,15 @@ class TagFilterSection extends ConsumerWidget {
 /// 影片库筛选面板传 [TagSelectorConfig.collapsibleSearch] 和更小的
 /// [TagSelectorConfig.collapsedTagCount] 走精简形态；女优标签面板传
 /// `showSearch: false` / `showCloudHeader: false` 直接展示全部作品标签。
-class TagSelectorPanel extends StatefulWidget {
+class TagSelectorPanel extends ConsumerStatefulWidget {
   const TagSelectorPanel({
     super.key,
-    required this.selection,
-    required this.onToggleTag,
-    required this.onRemoveTag,
-    required this.onClear,
-    required this.onMatchModeChanged,
-    required this.onRetry,
-    this.onQueryChanged,
-    this.onToggleExpanded,
+    required this.scope,
     this.title,
     this.config = const TagSelectorConfig(),
   });
 
-  final TagSelectionState selection;
-  final ValueChanged<int> onToggleTag;
-  final ValueChanged<int> onRemoveTag;
-  final VoidCallback onClear;
-  final ValueChanged<String>? onQueryChanged;
-  final VoidCallback? onToggleExpanded;
-  final ValueChanged<TagMatchMode> onMatchModeChanged;
-  final VoidCallback onRetry;
+  final TagSelectionScope scope;
 
   /// 顶部标题；为 `null` 时使用当前语言的默认文案。
   final String? title;
@@ -170,30 +146,32 @@ class TagSelectorPanel extends StatefulWidget {
   final TagSelectorConfig config;
 
   @override
-  State<TagSelectorPanel> createState() => _TagSelectorPanelState();
+  ConsumerState<TagSelectorPanel> createState() => _TagSelectorPanelState();
 }
 
-class _TagSelectorPanelState extends State<TagSelectorPanel> {
+class _TagSelectorPanelState extends ConsumerState<TagSelectorPanel> {
   late final TextEditingController _searchController;
   late final FocusNode _searchFocusNode;
   late bool _searchExpanded;
 
+  TagSelection get _notifier =>
+      ref.read(tagSelectionProvider(widget.scope).notifier);
+
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(
-      text: widget.selection.searchQuery,
-    );
+    final selection = ref.read(tagSelectionProvider(widget.scope));
+    _searchController = TextEditingController(text: selection.searchQuery);
     _searchFocusNode = FocusNode();
     _searchExpanded =
         widget.config.showSearch && !widget.config.collapsibleSearch;
     // 懒加载 scope 在面板打开时才拉取标签。
-    if (!widget.selection.hasLoadedOnce &&
-        !widget.selection.isLoading &&
-        widget.selection.errorMessage == null) {
+    if (!selection.hasLoadedOnce &&
+        !selection.isLoading &&
+        selection.errorMessage == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          widget.onRetry();
+          _notifier.load();
         }
       });
     }
@@ -210,7 +188,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
     if (_searchExpanded) {
       // 收起搜索时清掉关键词，避免"搜索生效但输入框不可见"。
       _searchController.clear();
-      widget.onQueryChanged?.call('');
+      _notifier.setQuery('');
       _searchFocusNode.unfocus();
     }
     setState(() => _searchExpanded = !_searchExpanded);
@@ -226,7 +204,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final selection = widget.selection;
+    final selection = ref.watch(tagSelectionProvider(widget.scope));
     final config = widget.config;
     final spacing = context.appSpacing;
     final showCollapsibleSearch = config.showSearch && config.collapsibleSearch;
@@ -263,7 +241,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
                   SizedBox(width: spacing.sm),
                   AppTagMatchModeToggle(
                     matchMode: selection.matchMode,
-                    onChanged: widget.onMatchModeChanged,
+                    onChanged: _notifier.setMatchMode,
                   ),
                 ],
               ),
@@ -291,28 +269,27 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
                     size: AppIconButtonSize.mini,
                     onPressed: () {
                       _searchController.clear();
-                      widget.onQueryChanged?.call('');
+                      _notifier.setQuery('');
                     },
                   ),
-            onChanged: widget.onQueryChanged,
+            onChanged: _notifier.setQuery,
           ),
         ],
         SizedBox(height: spacing.md),
-        _buildBody(context),
+        _buildBody(context, selection),
       ],
     );
   }
 
-  Widget _buildBody(BuildContext context) {
+  Widget _buildBody(BuildContext context, TagSelectionState selection) {
     final l10n = AppLocalizations.of(context);
-    final selection = widget.selection;
     final config = widget.config;
     final spacing = context.appSpacing;
 
     if (selection.isLoading && !selection.hasLoadedOnce) {
       return AppSkeletonizer(
         enabled: true,
-        child: _buildCloudWrap(context, tagListItemPlaceholders()),
+        child: _buildCloudWrap(context, selection, tagListItemPlaceholders()),
       );
     }
 
@@ -321,7 +298,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
         title: l10n.tagRefreshFailed,
         message: selection.errorMessage!,
         variant: AppStatePanelVariant.section,
-        onRetry: widget.onRetry,
+        onRetry: _notifier.retry,
       );
     }
 
@@ -340,29 +317,28 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
                   selected: true,
                   selectionStyle: config.selectionStyle,
                   trailing: const Icon(Icons.close_rounded),
-                  onPressed: () => widget.onRemoveTag(tag.tagId),
+                  onPressed: () => _notifier.remove(tag.tagId),
                 ),
               AppTextButton(
                 label: l10n.widgetTagClearAll,
                 size: AppTextButtonSize.xSmall,
-                onPressed: widget.onClear,
+                onPressed: _notifier.clear,
               ),
             ],
           ),
           SizedBox(height: spacing.md),
         ],
         if (config.showCloudHeader) ...[
-          _buildCloudHeader(context),
+          _buildCloudHeader(context, selection),
           SizedBox(height: spacing.sm),
         ],
-        _buildCloud(context),
+        _buildCloud(context, selection),
       ],
     );
   }
 
-  Widget _buildCloudHeader(BuildContext context) {
+  Widget _buildCloudHeader(BuildContext context, TagSelectionState selection) {
     final l10n = AppLocalizations.of(context);
-    final selection = widget.selection;
     return Row(
       children: [
         Text(
@@ -372,8 +348,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
           style: context.appText.caption,
         ),
         const Spacer(),
-        if (widget.onToggleExpanded != null &&
-            !selection.isSearching &&
+        if (!selection.isSearching &&
             selection.filteredTags.length > widget.config.collapsedTagCount)
           AppTextButton(
             label: selection.expanded
@@ -383,15 +358,14 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
             trailingIcon: Icon(
               selection.expanded ? Icons.expand_less : Icons.expand_more,
             ),
-            onPressed: widget.onToggleExpanded,
+            onPressed: _notifier.toggleExpanded,
           ),
       ],
     );
   }
 
-  Widget _buildCloud(BuildContext context) {
+  Widget _buildCloud(BuildContext context, TagSelectionState selection) {
     final l10n = AppLocalizations.of(context);
-    final selection = widget.selection;
     final config = widget.config;
     final tags = selection.filteredTags;
 
@@ -405,18 +379,18 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
     // 收起态（非搜索）仅展示前 [TagSelectorConfig.collapsedTagCount] 个；
     // 展开或搜索时完整展示。按数量裁剪，确保「展开全部」只在确有隐藏项时出现。
     final showAll =
-        !config.showCloudHeader ||
-        widget.onToggleExpanded == null ||
-        selection.isSearching ||
-        selection.expanded;
+        !config.showCloudHeader || selection.isSearching || selection.expanded;
     final visibleTags = showAll || tags.length <= config.collapsedTagCount
         ? tags
         : tags.sublist(0, config.collapsedTagCount);
-    return _buildCloudWrap(context, visibleTags);
+    return _buildCloudWrap(context, selection, visibleTags);
   }
 
-  Widget _buildCloudWrap(BuildContext context, List<TagListItemDto> tags) {
-    final selection = widget.selection;
+  Widget _buildCloudWrap(
+    BuildContext context,
+    TagSelectionState selection,
+    List<TagListItemDto> tags,
+  ) {
     final config = widget.config;
     final spacing = context.appSpacing;
     return Wrap(
@@ -430,7 +404,7 @@ class _TagSelectorPanelState extends State<TagSelectorPanel> {
                 : tag.name,
             selected: selection.isSelected(tag.tagId),
             selectionStyle: config.selectionStyle,
-            onPressed: () => widget.onToggleTag(tag.tagId),
+            onPressed: () => _notifier.toggle(tag.tagId),
           ),
       ],
     );

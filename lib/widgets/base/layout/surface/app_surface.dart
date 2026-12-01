@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_backend.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_surface.dart';
@@ -78,33 +78,20 @@ class AppSurfaceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
-      Widget body = AppInteractiveSurface(
-        enabled: enabled,
-        onTap: enabled ? onTap : null,
-        focusRing: false,
-        child: SizedBox(
-          width: width,
-          height: height,
-          child: Center(child: child),
-        ),
-      );
-      if (filled) {
-        body = AppFlatSurface(
-          width: width,
-          height: height,
-          borderRadius: BorderRadius.circular(borderRadius),
-          role: role,
-          child: body,
-        );
-      }
-      if (!enabled) {
-        body = Opacity(opacity: 0.5, child: body);
-      }
       return Semantics(
         button: true,
         enabled: enabled,
         label: label,
-        child: body,
+        child: _buildFlatInteractiveSurface(
+          width: width,
+          height: height,
+          borderRadius: borderRadius,
+          role: role,
+          filled: filled,
+          enabled: enabled,
+          onTap: onTap,
+          child: Center(child: child),
+        ),
       );
     }
 
@@ -122,6 +109,36 @@ class AppSurfaceButton extends StatelessWidget {
       child: child,
     );
   }
+}
+
+Widget _buildFlatInteractiveSurface({
+  required Widget child,
+  required VoidCallback? onTap,
+  required bool enabled,
+  required double borderRadius,
+  required AppSurfaceRole role,
+  double? width,
+  double? height,
+  bool filled = true,
+  bool excludeFromSemantics = false,
+}) {
+  Widget body = AppInteractiveSurface(
+    enabled: enabled,
+    onTap: enabled ? onTap : null,
+    focusRing: false,
+    excludeFromSemantics: excludeFromSemantics,
+    child: SizedBox(width: width, height: height, child: child),
+  );
+  if (filled) {
+    body = AppFlatSurface(
+      width: width,
+      height: height,
+      borderRadius: BorderRadius.circular(borderRadius),
+      role: role,
+      child: body,
+    );
+  }
+  return enabled ? body : Opacity(opacity: 0.5, child: body);
 }
 
 class AppSurfaceButtonGroup extends StatelessWidget {
@@ -186,10 +203,27 @@ abstract final class AppSurfaceRuntime {
   }
 }
 
-Widget buildAppGlassIconButton(
+Widget buildAppSurfaceCircle(
+  BuildContext context, {
+  required double size,
+  AppSurfaceRole role = AppSurfaceRole.toolbarControl,
+}) {
+  if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+    return AppFlatSurface(
+      width: size,
+      height: size,
+      borderRadius: BorderRadius.circular(size / 2),
+      role: role,
+      child: const SizedBox.expand(),
+    );
+  }
+  return buildLiquidGlassToolbarCircle(context, size: size, role: role);
+}
+
+Widget buildAppSurfaceIconButton(
   BuildContext context, {
   required Widget icon,
-  required VoidCallback onTap,
+  required VoidCallback? onTap,
   required String label,
   required bool enabled,
   required double size,
@@ -198,10 +232,27 @@ Widget buildAppGlassIconButton(
   required bool prominent,
   required Color glowColor,
 }) {
+  if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+    return _buildFlatInteractiveSurface(
+      width: size,
+      height: size,
+      borderRadius: size / 2,
+      role: prominent ? AppSurfaceRole.prominentControl : AppSurfaceRole.control,
+      enabled: enabled,
+      onTap: onTap,
+      excludeFromSemantics: true,
+      child: Center(
+        child: IconTheme(
+          data: IconThemeData(size: iconSize, color: iconColor),
+          child: icon,
+        ),
+      ),
+    );
+  }
   return buildLiquidGlassIconButton(
     context,
     icon: icon,
-    onTap: onTap,
+    onTap: onTap ?? () {},
     label: label,
     enabled: enabled,
     size: size,
@@ -212,14 +263,7 @@ Widget buildAppGlassIconButton(
   );
 }
 
-Widget buildAppGlassToolbarCircle(
-  BuildContext context, {
-  required double size,
-}) {
-  return buildLiquidGlassToolbarCircle(context, size: size);
-}
-
-Widget buildAppGlassTabBar(
+Widget buildAppSurfaceTabBar(
   BuildContext context, {
   required List<({Widget icon, Widget? activeIcon, String label})> tabs,
   required int selectedIndex,
@@ -236,6 +280,37 @@ Widget buildAppGlassTabBar(
   required TextStyle selectedLabelStyle,
   required TextStyle unselectedLabelStyle,
 }) {
+  if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
+    return AppFlatSurface(
+      height: barHeight,
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
+      ),
+      borderRadius: BorderRadius.circular(barBorderRadius),
+      role: AppSurfaceRole.bar,
+      child: Row(
+        children: <Widget>[
+          for (var index = 0; index < tabs.length; index++)
+            Expanded(
+              child: _buildFlatTabItem(
+                tab: tabs[index],
+                selected: index == selectedIndex,
+                onTap: () => onTabSelected(index),
+                barBorderRadius: barBorderRadius,
+                iconSize: iconSize,
+                selectedIconColor: selectedIconColor,
+                unselectedIconColor: unselectedIconColor,
+                selectedLabelColor: selectedLabelColor,
+                unselectedLabelColor: unselectedLabelColor,
+                selectedLabelStyle: selectedLabelStyle,
+                unselectedLabelStyle: unselectedLabelStyle,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
   return buildLiquidGlassTabBar(
     context,
     tabs: tabs,
@@ -255,8 +330,65 @@ Widget buildAppGlassTabBar(
   );
 }
 
-Widget buildAppGlassPopover(
+Widget _buildFlatTabItem({
+  required ({Widget icon, Widget? activeIcon, String label}) tab,
+  required bool selected,
+  required VoidCallback onTap,
+  required double barBorderRadius,
+  required double iconSize,
+  required Color selectedIconColor,
+  required Color unselectedIconColor,
+  required Color selectedLabelColor,
+  required Color unselectedLabelColor,
+  required TextStyle selectedLabelStyle,
+  required TextStyle unselectedLabelStyle,
+}) {
+  final iconColor = selected ? selectedIconColor : unselectedIconColor;
+  final labelColor = selected ? selectedLabelColor : unselectedLabelColor;
+  final labelStyle = (selected ? selectedLabelStyle : unselectedLabelStyle)
+      .copyWith(color: labelColor);
+
+  return Semantics(
+    button: true,
+    selected: selected,
+    label: tab.label,
+    child: AppInteractiveSurface(
+      onTap: onTap,
+      focusRing: false,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: selected
+              ? selectedLabelColor.withValues(alpha: 0.10)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(barBorderRadius - 4),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              IconTheme(
+                data: IconThemeData(size: iconSize, color: iconColor),
+                child: selected ? (tab.activeIcon ?? tab.icon) : tab.icon,
+              ),
+              const SizedBox(height: 2),
+              Text(
+                tab.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: labelStyle,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Widget buildAppSurfacePopover(
   BuildContext context, {
+  required WidgetBuilder flatBuilder,
   required Widget Function(BuildContext context, VoidCallback toggle)
   triggerBuilder,
   required Widget Function(BuildContext context, VoidCallback close)
@@ -266,6 +398,12 @@ Widget buildAppGlassPopover(
   required EdgeInsets screenPadding,
   VoidCallback? onOpen,
 }) {
+  final useFlatShell =
+      AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat ||
+      (MediaQuery.maybeHighContrastOf(context) ?? false);
+  if (useFlatShell) {
+    return flatBuilder(context);
+  }
   return buildLiquidGlassPopover(
     context,
     triggerBuilder: triggerBuilder,

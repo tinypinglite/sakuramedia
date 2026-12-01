@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
@@ -378,9 +379,16 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         ref.read(playlistDetailProvider(widget.playlistId).notifier).refresh(),
         ref.read(movieSummaryProvider(_scope).notifier).refresh(),
       ]);
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
-        showToast(l10n.playlistRefreshFailed, tone: AppToastTone.error);
+        showToast(
+          apiErrorMessage(
+            error,
+            fallback: l10n.playlistRefreshFailed,
+            l10n: l10n,
+          ),
+          tone: AppToastTone.error,
+        );
       }
     }
   }
@@ -488,9 +496,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
 
     if (_isMobile) {
       return AppMobileListHeader(
-        leading: AppMobileHeaderText(
-          countLabel: countLabel,
-        ),
+        leading: AppMobileHeaderText(countLabel: countLabel),
         actions: [
           AppGlassFilterIconButton(
             summary: filterLabel,
@@ -521,11 +527,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         onReset: _resetFilters,
         label: filterLabel,
         tooltip: l10n.baseFilterTooltip,
-        info: [
-          AppGlassHeaderText(
-            label: countLabel,
-          ),
-        ],
+        info: [AppGlassHeaderText(label: countLabel)],
         panelBuilder: (context) => PlaylistFilterSectionGroup(
           filterState: filter,
           onChanged: _applyFilter,

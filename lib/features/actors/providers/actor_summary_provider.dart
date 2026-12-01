@@ -199,24 +199,6 @@ class ActorFilterState {
 
 const Object _unset = Object();
 
-/// 演员列表页的 family 身份，隔离桌面与移动各自的筛选、分页状态。
-@immutable
-class ActorSummaryScope {
-  const ActorSummaryScope._(this._key);
-
-  const ActorSummaryScope.desktop() : this._('desktop:actors:list');
-  const ActorSummaryScope.mobile() : this._('mobile:actors:list');
-
-  final String _key;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ActorSummaryScope && other._key == _key;
-
-  @override
-  int get hashCode => _key.hashCode;
-}
-
 @immutable
 class ActorSummaryState {
   const ActorSummaryState({
@@ -263,7 +245,7 @@ final actorFilterOptionsProvider = FutureProvider.autoDispose
 
 /// 桌面与移动演员列表共用的 autoDispose family。
 final actorSummaryProvider = AsyncNotifierProvider.autoDispose
-    .family<ActorSummary, ActorSummaryState, ActorSummaryScope>(
+    .family<ActorSummary, ActorSummaryState, String>(
       ActorSummary.new,
       retry: kNoAsyncNotifierRetry,
     );
@@ -278,7 +260,7 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
         > {
   ActorSummary(this.scope);
 
-  final ActorSummaryScope scope;
+  final String scope;
 
   @override
   int get pageSize => 24;

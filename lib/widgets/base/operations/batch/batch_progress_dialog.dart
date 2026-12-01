@@ -136,7 +136,6 @@ class _BatchProgressDialogState<T> extends State<_BatchProgressDialog<T>> {
               Align(
                 alignment: Alignment.centerRight,
                 child: AppButton(
-                  key: const Key('batch-progress-close-button'),
                   label: l10n.baseClose,
                   size: AppButtonSize.small,
                   onPressed: () => Navigator.of(context).pop(

@@ -44,7 +44,6 @@ class AppSidebar extends StatelessWidget {
         : appColors.desktopSidebarGlassTint;
     if (useDesktopSidebarGlass) {
       return AnimatedContainer(
-        key: const Key('desktop-shell-sidebar'),
         duration: const Duration(milliseconds: 180),
         width: isCompact
             ? sidebarTokens.collapsedWidth
@@ -60,7 +59,6 @@ class AppSidebar extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.all(sidebarTokens.outerInset),
               child: AppSurface(
-                key: const Key('desktop-sidebar-glass'),
                 width: sidebarTokens.expandedWidth,
                 borderRadius: BorderRadius.circular(sidebarTokens.panelRadius),
                 padding: EdgeInsets.zero,
@@ -78,7 +76,6 @@ class AppSidebar extends StatelessWidget {
     }
 
     return AnimatedContainer(
-      key: const Key('desktop-shell-sidebar'),
       duration: const Duration(milliseconds: 180),
       width: isCompact
           ? sidebarTokens.collapsedWidth
@@ -204,7 +201,6 @@ class _SidebarSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      key: Key('sidebar-section-$label'),
       padding: EdgeInsets.only(
         top: context.appSpacing.md,
         bottom: context.appSpacing.xs,

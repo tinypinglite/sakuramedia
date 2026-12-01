@@ -24,7 +24,12 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/features/media/widgets/media_thumbnail_action_support.dart';
 import 'package:sakuramedia/features/media/widgets/media_thumbnail_tab.dart';
 
-class VideoThumbnailContent extends ConsumerStatefulWidget {
+final _videoThumbnailDetailProvider = FutureProvider.autoDispose
+    .family<VideoItemDetailDto, int>((ref, videoId) {
+      return ref.watch(videosApiProvider).getVideoDetail(videoId: videoId);
+    });
+
+class VideoThumbnailContent extends ConsumerWidget {
   const VideoThumbnailContent({
     super.key,
     required this.videoId,
@@ -34,97 +39,30 @@ class VideoThumbnailContent extends ConsumerStatefulWidget {
   final int videoId;
   final bool mobile;
 
-  @override
-  ConsumerState<VideoThumbnailContent> createState() =>
-      _VideoThumbnailContentState();
-}
-
-class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
-  VideoItemDetailDto? _video;
-  int? _mediaId;
-  String? _errorMessage;
-  bool _isLoading = true;
-  int _loadRequest = 0;
-
-  MovieDetailThumbnail get _thumbnailController =>
-      ref.read(movieDetailThumbnailProvider(_mediaId).notifier);
-
-  MovieDetailThumbnailState get _thumbnailState =>
-      ref.read(movieDetailThumbnailProvider(_mediaId));
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _load();
-    });
-  }
-
-  Future<void> _load() async {
-    final request = ++_loadRequest;
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final detail = await ref
-          .read(videosApiProvider)
-          .getVideoDetail(videoId: widget.videoId);
-      if (!mounted || request != _loadRequest) return;
-      if (detail.mediaItems.isEmpty) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = AppLocalizations.of(context).videoNoAvailableMedia;
-        });
-        return;
-      }
-
-      final media = detail.mediaItems.first;
-      setState(() {
-        _mediaId = media.mediaId;
-        _video = detail;
-        _isLoading = false;
-      });
-      // 等首帧把 MediaThumbnailTab 挂上 ref.watch 后再发请求，避免 autoDispose 提前回收。
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _mediaId != media.mediaId) return;
-        ref
-            .read(movieDetailThumbnailProvider(media.mediaId).notifier)
-            .loadIfNeeded();
-      });
-    } catch (error) {
-      if (!mounted || request != _loadRequest) return;
-      setState(() {
-        _isLoading = false;
-        _errorMessage = apiErrorMessage(
-          error,
-          fallback: AppLocalizations.of(context).videoLoadFailed,
-          l10n: AppLocalizations.of(context),
-        );
-      });
-    }
-  }
-
-  Future<void> _showThumbnailActions(int index, Offset globalPosition) async {
-    final thumbnails = _thumbnailState.thumbnails;
-    if (index < 0 || index >= thumbnails.length) {
-      return;
-    }
+  Future<void> _showThumbnailActions(
+    BuildContext context,
+    WidgetRef ref,
+    int mediaId,
+    int index,
+    Offset globalPosition,
+  ) async {
+    final thumbnails = ref
+        .read(movieDetailThumbnailProvider(mediaId))
+        .thumbnails;
+    if (index < 0 || index >= thumbnails.length) return;
     final thumbnail = thumbnails[index];
     final point = await findMediaPointForThumbnail(
       ref: ref,
       thumbnail: thumbnail,
     );
-    if (!mounted) {
-      return;
-    }
+    if (!context.mounted) return;
+    final l10n = AppLocalizations.of(context);
     final action = await showAppActionMenu<AppImageActionType>(
       context: context,
       globalPosition: globalPosition,
       items: buildImageActionMenuItems(
         buildMediaThumbnailActionDescriptors(
-          l10n: AppLocalizations.of(context),
+          l10n: l10n,
           showSearchSimilar: ref.read(imageSearchEnabledProvider),
           thumbnail: thumbnail,
           point: point,
@@ -132,11 +70,8 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
         ),
       ),
     );
-    if (!mounted || action == null) {
-      return;
-    }
-    final fileName =
-        'video_thumbnail_${widget.videoId}_${thumbnail.thumbnailId}.webp';
+    if (!context.mounted || action == null) return;
+    final fileName = 'video_thumbnail_${videoId}_${thumbnail.thumbnailId}.webp';
     await handleMediaThumbnailAction(
       context: context,
       ref: ref,
@@ -144,7 +79,7 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
       action: action,
       point: point,
       fileName: fileName,
-      onSearchSimilar: () => widget.mobile
+      onSearchSimilar: () => mobile
           ? launchImageSearchFromUrl(
               context,
               imageUrl: thumbnail.image.origin,
@@ -160,56 +95,56 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
             ),
       onPlay: () => context.push<void>(
         AppPaths.videoPlayer(
-          videoId: widget.videoId,
+          videoId: videoId,
           positionSeconds: thumbnail.offsetSeconds,
-          mobile: widget.mobile,
+          mobile: mobile,
         ),
-        extra: widget.mobile ? null : desktopVideosPath,
+        extra: mobile ? null : desktopVideosPath,
       ),
-      onSetCover: () => _setCover(thumbnail),
+      onSetCover: () => _setCover(context, ref, thumbnail),
     );
   }
 
-  Future<void> _setCover(MovieMediaThumbnailDto thumbnail) async {
+  Future<void> _setCover(
+    BuildContext context,
+    WidgetRef ref,
+    MovieMediaThumbnailDto thumbnail,
+  ) async {
     try {
       await ref
           .read(videosApiProvider)
-          .setVideoCover(
-            videoId: widget.videoId,
-            thumbnailId: thumbnail.thumbnailId,
-          );
-      if (!mounted) {
-        return;
-      }
+          .setVideoCover(videoId: videoId, thumbnailId: thumbnail.thumbnailId);
+      if (!context.mounted) return;
       ref
           .read(videoMutationEventsProvider.notifier)
-          .reportCoverChanged(videoId: widget.videoId);
+          .reportCoverChanged(videoId: videoId);
       showToast(
         AppLocalizations.of(context).videoCoverSet,
         tone: AppToastTone.success,
       );
     } catch (error) {
-      if (mounted) {
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: AppLocalizations.of(context).videoCoverSetFailed,
-            l10n: AppLocalizations.of(context),
-          ),
-          tone: AppToastTone.error,
-        );
-      }
+      if (!context.mounted) return;
+      final l10n = AppLocalizations.of(context);
+      showToast(
+        apiErrorMessage(error, fallback: l10n.videoCoverSetFailed, l10n: l10n),
+        tone: AppToastTone.error,
+      );
     }
   }
 
-  Future<void> _createClip() async {
-    final state = _thumbnailState;
+  Future<void> _createClip(
+    BuildContext context,
+    WidgetRef ref,
+    VideoItemDetailDto video,
+    int mediaId,
+  ) async {
+    final thumbnailController = ref.read(
+      movieDetailThumbnailProvider(mediaId).notifier,
+    );
+    final state = ref.read(movieDetailThumbnailProvider(mediaId));
     final start = state.clipStartThumbnail;
     final end = state.clipEndThumbnail;
-    final video = _video;
-    if (start == null || end == null || video == null) {
-      return;
-    }
+    if (start == null || end == null) return;
     final created = await showCreateClipDialog(
       context,
       mediaId: start.mediaId,
@@ -219,79 +154,111 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
       startSeconds: start.offsetSeconds,
       endSeconds: end.offsetSeconds,
     );
-    if (!mounted || created == null) {
-      return;
-    }
+    if (!context.mounted || created == null) return;
     showToast(
       AppLocalizations.of(context).videoClipCreated,
       tone: AppToastTone.success,
     );
-    _thumbnailController.toggleClipSelectionMode();
+    thumbnailController.toggleClipSelectionMode();
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Center(child: AppInlineSpinner());
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detailProvider = _videoThumbnailDetailProvider(videoId);
+    final l10n = AppLocalizations.of(context);
+    final detailAsync = ref.watch(detailProvider);
+    final initialMediaId = detailAsync.value?.mediaItems.firstOrNull?.mediaId;
+    if (initialMediaId != null) {
+      final thumbState = ref.read(movieDetailThumbnailProvider(initialMediaId));
+      if (!thumbState.hasLoaded &&
+          !thumbState.isLoading &&
+          thumbState.errorMessage == null) {
+        // 等首帧把 MediaThumbnailTab 挂上 ref.watch 后再发请求，避免 autoDispose 提前回收。
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) {
+            ref
+                .read(movieDetailThumbnailProvider(initialMediaId).notifier)
+                .loadIfNeeded();
+          }
+        });
+      }
     }
-    if (_errorMessage != null || _video == null || _mediaId == null) {
-      final l10n = AppLocalizations.of(context);
-      return Center(
+    return detailAsync.when(
+      loading: () => const Center(child: AppInlineSpinner()),
+      error: (error, _) => Center(
         child: AppErrorState(
           title: l10n.videoLoadFailed,
-          message: _errorMessage ?? l10n.videoDetailLoadFailed,
-          onRetry: _load,
+          message: apiErrorMessage(
+            error,
+            fallback: l10n.videoDetailLoadFailed,
+            l10n: l10n,
+          ),
+          onRetry: () => ref.invalidate(detailProvider),
           retryLabel: l10n.videoReload,
         ),
-      );
-    }
-
-    final l10n = AppLocalizations.of(context);
-    final video = _video!;
-    final metadata = <String>[
-      if (video.durationSeconds > 0) formatMediaTimecode(video.durationSeconds),
-      if (video.mediaItems.isNotEmpty)
-        l10n.videoMediaCount(video.mediaItems.length),
-    ].join(' · ');
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(bottom: context.appSpacing.sm),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                video.displayTitle(l10n),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: widget.mobile
-                    ? context.appText.display.copyWith(height: 1.12)
-                    : context.appText.title,
+      ),
+      data: (video) {
+        final mediaId = video.mediaItems.firstOrNull?.mediaId;
+        if (mediaId == null) {
+          return Center(
+            child: AppErrorState(
+              title: l10n.videoLoadFailed,
+              message: l10n.videoNoAvailableMedia,
+              onRetry: () => ref.invalidate(detailProvider),
+              retryLabel: l10n.videoReload,
+            ),
+          );
+        }
+        final metadata = <String>[
+          if (video.durationSeconds > 0)
+            formatMediaTimecode(video.durationSeconds),
+          if (video.mediaItems.isNotEmpty)
+            l10n.videoMediaCount(video.mediaItems.length),
+        ].join(' · ');
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: context.appSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    video.displayTitle(l10n),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: mobile
+                        ? context.appText.display.copyWith(height: 1.12)
+                        : context.appText.title,
+                  ),
+                  if (mobile && metadata.isNotEmpty) ...[
+                    SizedBox(height: context.appSpacing.xs),
+                    Text(metadata, style: context.appText.caption),
+                  ],
+                ],
               ),
-              if (widget.mobile && metadata.isNotEmpty) ...[
-                SizedBox(height: context.appSpacing.xs),
-                Text(
-                  metadata,
-                  style: context.appText.caption,
-                ),
-              ],
-            ],
-          ),
-        ),
-        Expanded(
-          child: MediaThumbnailTab(
-            keyPrefix: 'video-thumbnail',
-            mediaId: _mediaId,
-            glassChrome: widget.mobile,
-            thumbnailPreviewPresentation: widget.mobile
-                ? AppAdaptiveModalVariant.drawer
-                : AppAdaptiveModalVariant.dialog,
-            onThumbnailMenuRequested: _showThumbnailActions,
-            onCreateClip: _createClip,
-          ),
-        ),
-      ],
+            ),
+            Expanded(
+              child: MediaThumbnailTab(
+                mediaId: mediaId,
+                glassChrome: mobile,
+                thumbnailPreviewPresentation: mobile
+                    ? AppAdaptiveModalVariant.drawer
+                    : AppAdaptiveModalVariant.dialog,
+                onThumbnailMenuRequested: (index, position) =>
+                    _showThumbnailActions(
+                      context,
+                      ref,
+                      mediaId,
+                      index,
+                      position,
+                    ),
+                onCreateClip: () => _createClip(context, ref, video, mediaId),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

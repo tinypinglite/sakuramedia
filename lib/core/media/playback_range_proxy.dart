@@ -461,7 +461,9 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
     _sessions.add(session);
     try {
       response.bufferOutput = false;
-      _log('▶ ${request.method} key=$key role=$role range=${rawRange ?? '(none)'}');
+      _log(
+        '▶ ${request.method} key=$key role=$role range=${rawRange ?? '(none)'}',
+      );
 
       if (request.method == 'HEAD' || range == null || range.start == null) {
         await _serveWithKnownTotal(session, response, range, request.method);
@@ -682,7 +684,12 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
   ) async {
     final start = range.start!;
     final requestedEnd = range.end;
-    if (await _tryServeCachedHeadOrTail(session, response, start, requestedEnd)) {
+    if (await _tryServeCachedHeadOrTail(
+      session,
+      response,
+      start,
+      requestedEnd,
+    )) {
       return;
     }
     final upstreamWindowBytes = session.upstreamWindowBytes;
@@ -714,43 +721,13 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
       return (total: knownTotal, end: end, windowEnd: windowEnd);
     });
 
-    final total = first.total;
-    final end = first.end;
-    var position = first.windowEnd + 1;
-    while (position <= end && !session.cancelled) {
-      final nextWindowEnd = math.min(
-        position + upstreamWindowBytes - 1,
-        end,
-      );
-      var nextPosition = position;
-      await _withGate(session, () async {
-        final opened = await _openWindowWithRetry(
-          session,
-          position,
-          nextWindowEnd,
-        );
-        if (opened == null) {
-          throw const HttpException('upstream range request failed');
-        }
-        if (opened.totalLength != null && opened.totalLength != total) {
-          await _discardResponse(session, opened.response);
-          throw const HttpException('upstream total length changed');
-        }
-        final actualEnd = math.min(opened.end, nextWindowEnd);
-        await _pipeWindow(
-          session,
-          response,
-          opened.response,
-          position,
-          actualEnd,
-        );
-        nextPosition = actualEnd + 1;
-      });
-      if (nextPosition <= position) {
-        throw const HttpException('upstream returned an empty range');
-      }
-      position = nextPosition;
-    }
+    await _pipeRemainingWindows(
+      session,
+      response,
+      startPosition: first.windowEnd + 1,
+      end: first.end,
+      total: first.total,
+    );
   }
 
   Future<void> _serveWithKnownTotal(
@@ -798,13 +775,26 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
       return;
     }
 
-    var position = start;
+    await _pipeRemainingWindows(
+      session,
+      response,
+      startPosition: start,
+      end: end,
+      total: total,
+    );
+  }
+
+  Future<void> _pipeRemainingWindows(
+    _StreamSession session,
+    HttpResponse response, {
+    required int startPosition,
+    required int end,
+    required int total,
+  }) async {
+    var position = startPosition;
     final upstreamWindowBytes = session.upstreamWindowBytes;
     while (position <= end && !session.cancelled) {
-      final windowEnd = math.min(
-        position + upstreamWindowBytes - 1,
-        end,
-      );
+      final windowEnd = math.min(position + upstreamWindowBytes - 1, end);
       var nextPosition = position;
       await _withGate(session, () async {
         final opened = await _openWindowWithRetry(session, position, windowEnd);
@@ -1745,7 +1735,9 @@ class _MoovRangeBuffer {
     }
     final localStart = start - _start;
     final localEnd = end - _start + 1;
-    return Uint8List.fromList(Uint8List.sublistView(_data, localStart, localEnd));
+    return Uint8List.fromList(
+      Uint8List.sublistView(_data, localStart, localEnd),
+    );
   }
 
   void add(int offset, Uint8List bytes) {

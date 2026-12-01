@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,20 +28,9 @@ class ClipCollectionsContent extends ConsumerStatefulWidget {
 
 class _ClipCollectionsContentState
     extends ConsumerState<ClipCollectionsContent> {
-  bool _refreshScheduled = false;
-
   CollectionEditorPresentation get _editorPresentation => widget.mobile
       ? CollectionEditorPresentation.drawer
       : CollectionEditorPresentation.dialog;
-
-  void _onMutation(ClipMutationChange _) {
-    if (_refreshScheduled) return;
-    _refreshScheduled = true;
-    scheduleMicrotask(() {
-      _refreshScheduled = false;
-      if (mounted) _refresh();
-    });
-  }
 
   Future<void> _refresh() =>
       ref.read(clipCollectionsOverviewProvider.notifier).refresh();
@@ -58,16 +45,11 @@ class _ClipCollectionsContentState
     BuildContext context, {
     ClipCollectionDto? collection,
   }) async {
-    final saved = collection == null
-        ? await showCreateClipCollectionDialog(
-            context,
-            presentation: _editorPresentation,
-          )
-        : await showEditClipCollectionDialog(
-            context,
-            collection: collection,
-            presentation: _editorPresentation,
-          );
+    final saved = await showClipCollectionEditor(
+      context,
+      collection: collection,
+      presentation: _editorPresentation,
+    );
     if (!mounted || saved == null) return;
     final notifier = ref.read(clipCollectionsOverviewProvider.notifier);
     final l10n = AppLocalizations.of(this.context);
@@ -126,9 +108,7 @@ class _ClipCollectionsContentState
       _,
       next,
     ) {
-      if (next.value case final change?) {
-        _onMutation(change);
-      }
+      if (next.value != null) _refresh();
     });
 
     final l10n = AppLocalizations.of(context);

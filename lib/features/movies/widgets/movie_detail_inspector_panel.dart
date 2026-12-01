@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/clips/widgets/create_clip_dialog.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 import 'package:sakuramedia/features/downloads/widgets/manual_download_dialog.dart';
@@ -111,7 +112,6 @@ Future<void> showMovieDetailInspector({
   if (mobile) {
     return showAppBottomDrawer<void>(
       context: context,
-      drawerKey: const Key('movie-detail-inspector-bottom-sheet'),
       maxHeightFactor: 0.7,
       ignoreTopSafeArea: true,
       builder: (drawerContext) => AppAdaptiveModalShellScope(
@@ -170,8 +170,6 @@ class MovieDetailInspectorPanel extends ConsumerStatefulWidget {
 
 class _MovieDetailInspectorPanelState
     extends ConsumerState<MovieDetailInspectorPanel> {
-  MovieDetailReview get _reviewController =>
-      ref.read(movieDetailReviewProvider(widget.movieNumber).notifier);
   MovieDetailThumbnail get _thumbnailController => ref.read(
     movieDetailThumbnailProvider(widget.selectedMedia?.mediaId).notifier,
   );
@@ -181,17 +179,11 @@ class _MovieDetailInspectorPanelState
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      switch (widget.pane) {
-        case MovieDetailInspectorPane.review:
-          _reviewController.loadInitial();
-        case MovieDetailInspectorPane.magnetSearch:
-          break;
-        case MovieDetailInspectorPane.thumbnail:
-          _thumbnailController.loadIfNeeded();
-      }
-    });
+    if (widget.pane == MovieDetailInspectorPane.thumbnail) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _thumbnailController.loadIfNeeded();
+      });
+    }
   }
 
   Future<void> _showThumbnailActions(int index, Offset globalPosition) async {
@@ -300,18 +292,13 @@ class _MovieDetailInspectorPanelState
       ),
     };
     return Column(
-      key: const Key('movie-detail-inspector-panel'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: EdgeInsetsDirectional.only(
             end: context.appComponentTokens.buttonHeightMd,
           ),
-          child: Text(
-            title,
-            key: const Key('movie-detail-inspector-title'),
-            style: context.appText.subtitle,
-          ),
+          child: Text(title, style: context.appText.subtitle),
         ),
         SizedBox(height: context.appSpacing.md),
         Expanded(child: content),
@@ -343,8 +330,8 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
 
   MovieDetailReview get _controller =>
       ref.read(movieDetailReviewProvider(widget.movieNumber).notifier);
-  MovieDetailReviewState get _state =>
-      ref.read(movieDetailReviewProvider(widget.movieNumber));
+  MovieDetailReviewState? get _state =>
+      ref.read(movieDetailReviewProvider(widget.movieNumber)).value;
 
   @override
   void dispose() {
@@ -353,7 +340,7 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
   }
 
   void _handleSortChange(MovieReviewSort sort) {
-    if (_state.sort == sort) return;
+    if (_state?.sort == sort) return;
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     _controller.setSort(sort);
   }
@@ -382,7 +369,11 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(movieDetailReviewProvider(widget.movieNumber));
+    final reviewAsync = ref.watch(
+      movieDetailReviewProvider(widget.movieNumber),
+    );
+    final state = reviewAsync.value;
+    final selectedSort = state?.sort ?? MovieReviewSort.hotly;
     return Padding(
       padding: EdgeInsets.only(
         top: context.appSpacing.sm,
@@ -397,16 +388,15 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
             children: [
               for (final sort in MovieReviewSort.values)
                 AppTextButton(
-                  key: Key('movie-detail-review-sort-${sort.apiValue}'),
                   label: sort.labelWith(l10n),
                   size: AppTextButtonSize.xSmall,
-                  isSelected: state.sort == sort,
+                  isSelected: selectedSort == sort,
                   selectedStyle: AppTextButtonSelectedStyle.plain,
                   onPressed: () => _handleSortChange(sort),
                 ),
             ],
           ),
-          if (state.filterUpdate.hasFailed)
+          if (state != null && state.filterUpdate.hasFailed)
             AppInlineErrorBanner(
               message:
                   state.filterUpdate.errorMessage ??
@@ -417,9 +407,9 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
           Expanded(
             child: AppFilterResultLoadingOverlay(
               surfaceColor: context.appColors.surfaceCard,
-              isLoading: state.filterUpdate.isLoading,
-              hasPreviousItems: state.items.isNotEmpty,
-              child: _buildContent(context, state),
+              isLoading: state?.filterUpdate.isLoading ?? false,
+              hasPreviousItems: state?.items.isNotEmpty ?? false,
+              child: _buildContent(context, reviewAsync),
             ),
           ),
         ],
@@ -427,21 +417,29 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
     );
   }
 
-  Widget _buildContent(BuildContext context, MovieDetailReviewState state) {
-    if (state.filterUpdate.hasFailed && state.items.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    if (state.shouldShowInitialSkeleton) {
+  Widget _buildContent(
+    BuildContext context,
+    AsyncValue<MovieDetailReviewState> reviewAsync,
+  ) {
+    if (reviewAsync.isLoading && reviewAsync.value == null) {
       return _buildLoadingList(context);
     }
-    if (state.initialErrorMessage != null && state.items.isEmpty) {
+    if (reviewAsync.hasError && reviewAsync.value == null) {
+      final l10n = AppLocalizations.of(context);
       return AppErrorState(
-        title: AppLocalizations.of(context).baseActionFailed,
-        message: state.initialErrorMessage!,
-        retryKey: const Key('movie-detail-review-retry-button'),
-        onRetry: _controller.loadInitial,
+        title: l10n.baseActionFailed,
+        message: apiErrorMessage(
+          reviewAsync.error!,
+          fallback: l10n.errorReviewLoadFailed,
+          l10n: l10n,
+        ),
+        onRetry: _controller.reload,
         variant: AppStatePanelVariant.section,
       );
+    }
+    final state = reviewAsync.requireValue;
+    if (state.filterUpdate.hasFailed && state.items.isEmpty) {
+      return const SizedBox.shrink();
     }
     if (state.items.isEmpty) {
       return Center(
@@ -456,11 +454,10 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
       enabled: AppAdaptiveModalShellScope.maybeIsDrawer(context),
       builder: (context, controller) => AppSelectableTextScrollConfiguration(
         child: AppPagedLoadMoreScope(
-          canLoadMore: () => _state.canAutoLoadMore,
+          canLoadMore: () => _state?.canAutoLoadMore ?? false,
           onLoadMore: _controller.loadMore,
           child: ListView.separated(
             controller: controller,
-            key: const Key('movie-detail-review-list'),
             itemCount: state.items.length + 1,
             separatorBuilder: (context, index) =>
                 SizedBox(height: context.appSpacing.sm),
@@ -484,19 +481,13 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
     if (state.isLoadingMore) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: context.appSpacing.sm),
-        child: const Center(
-          child: AppInlineSpinner(
-            key: Key('movie-detail-review-load-more-progress'),
-          ),
-        ),
+        child: const Center(child: AppInlineSpinner()),
       );
     }
     if (state.loadMoreErrorMessage != null) {
       return AppErrorState.inline(
-        key: const Key('movie-detail-review-load-more-error'),
         message: state.loadMoreErrorMessage!,
         retryLabel: AppLocalizations.of(context).movieWidgetRetryLoadMore,
-        retryKey: const Key('movie-detail-review-load-more-retry-button'),
         onRetry: _controller.loadMore,
       );
     }
@@ -522,10 +513,8 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
           child: ListView.separated(
             itemCount: itemCount,
             separatorBuilder: (context, index) => SizedBox(height: spacing.sm),
-            itemBuilder: (context, index) => KeyedSubtree(
-              key: Key('movie-detail-review-skeleton-$index'),
-              child: _MovieDetailReviewCard(review: placeholders[index]),
-            ),
+            itemBuilder: (context, index) =>
+                _MovieDetailReviewCard(review: placeholders[index]),
           ),
         );
       },
@@ -594,7 +583,6 @@ class _MovieDetailReviewCard extends StatelessWidget {
             review.content.trim().isEmpty
                 ? l10n.movieWidgetNoReviewContent
                 : review.content,
-            key: const Key('movie-detail-review-content'),
             style: context.appText.bodySoft,
             contextMenuBuilder: (context, editableTextState) {
               final editingValue = editableTextState.textEditingValue;

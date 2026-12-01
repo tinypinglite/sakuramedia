@@ -27,7 +27,6 @@ class ActorSearchSelectionController extends ChangeNotifier {
 
   Timer? _debounce;
   int _requestId = 0;
-  bool _disposed = false;
 
   List<ActorListItemDto> _candidates = const <ActorListItemDto>[];
   bool _isSearching = false;
@@ -54,7 +53,7 @@ class ActorSearchSelectionController extends ChangeNotifier {
       _hasSearched = false;
       _isSearching = false;
       _searchErrorMessage = null;
-      _notify();
+      notifyListeners();
       return;
     }
     _debounce = Timer(debounceDuration, () => _search(normalized));
@@ -70,7 +69,7 @@ class ActorSearchSelectionController extends ChangeNotifier {
     final requestId = ++_requestId;
     _isSearching = true;
     _searchErrorMessage = null;
-    _notify();
+    notifyListeners();
     try {
       final page = await api.getActors(
         query: query,
@@ -78,15 +77,15 @@ class ActorSearchSelectionController extends ChangeNotifier {
         subscriptionStatus: ActorSubscriptionStatus.all,
         gender: ActorGender.all,
       );
-      if (_disposed || requestId != _requestId) return;
+      if (requestId != _requestId) return;
       _candidates = page.items
           .where((actor) => !excludedActorIds.contains(actor.id))
           .toList();
       _hasSearched = true;
       _isSearching = false;
-      _notify();
+      notifyListeners();
     } catch (error) {
-      if (_disposed || requestId != _requestId) return;
+      if (requestId != _requestId) return;
       final localizations = l10n();
       _hasSearched = true;
       _isSearching = false;
@@ -95,23 +94,19 @@ class ActorSearchSelectionController extends ChangeNotifier {
         fallback: searchFailedMessage(localizations),
         l10n: localizations,
       );
-      _notify();
+      notifyListeners();
     }
   }
 
   void toggle(ActorListItemDto actor) {
     if (_selected.remove(actor.id) == null) _selected[actor.id] = actor;
-    _notify();
-  }
-
-  void _notify() {
-    if (!_disposed) notifyListeners();
+    notifyListeners();
   }
 
   @override
   void dispose() {
-    _disposed = true;
     _debounce?.cancel();
+    _requestId++;
     searchController.dispose();
     super.dispose();
   }

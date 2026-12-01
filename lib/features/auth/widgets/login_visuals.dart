@@ -46,13 +46,11 @@ class LoginTopBar extends ConsumerWidget {
                   AppSurfaceStyle.liquid,
                   l10n.appearanceSurfaceLiquid,
                   Icons.auto_awesome_rounded,
-                  null,
                 ),
                 (
                   AppSurfaceStyle.flat,
                   l10n.appearanceSurfaceFlat,
                   Icons.layers_outlined,
-                  null,
                 ),
               ],
               selected: currentSurface,
@@ -62,7 +60,6 @@ class LoginTopBar extends ConsumerWidget {
               borderRadius: context.appRadius.mdBorder,
               onSelected: ref.read(appearanceProvider.notifier).setSurfaceStyle,
               triggerBuilder: (_, toggle) => _TopBarPillButton(
-                buttonKey: const Key('login-surface-style-switcher'),
                 tooltip: l10n.appearanceSurfaceStyle,
                 icon: isFlat
                     ? Icons.layers_outlined
@@ -80,9 +77,8 @@ class LoginTopBar extends ConsumerWidget {
                   AppLanguage.zhCN,
                   l10n.settingsLanguageSimplifiedChinese,
                   null,
-                  null,
                 ),
-                (AppLanguage.en, l10n.settingsLanguageEnglish, null, null),
+                (AppLanguage.en, l10n.settingsLanguageEnglish, null),
               ],
               selected: currentLanguage,
               width: 180,
@@ -91,7 +87,6 @@ class LoginTopBar extends ConsumerWidget {
               borderRadius: context.appRadius.mdBorder,
               onSelected: onLanguageSelected,
               triggerBuilder: (_, toggle) => _TopBarPillButton(
-                buttonKey: const Key('login-language-switcher'),
                 tooltip: l10n.settingsLanguageTitle,
                 icon: Icons.language_rounded,
                 label: currentLanguage == AppLanguage.en
@@ -102,7 +97,6 @@ class LoginTopBar extends ConsumerWidget {
               ),
             ),
             _TopBarPillButton(
-              buttonKey: const Key('login-network-proxy-button'),
               tooltip: l10n.clientProxyTitle,
               icon: Icons.settings_ethernet_rounded,
               label: l10n.clientProxyTitle,
@@ -223,10 +217,7 @@ class LoginProtocolPrefix extends StatelessWidget {
     final formTokens = context.appFormTokens;
 
     return _AnchoredChoiceMenu<String>(
-      options: [
-        for (final item in _protocols)
-          (item, '$item://', null, Key('login-protocol-$item')),
-      ],
+      options: [for (final item in _protocols) (item, '$item://', null)],
       selected: protocol,
       minWidth: 132,
       maxWidth: 200,
@@ -239,7 +230,6 @@ class LoginProtocolPrefix extends StatelessWidget {
       borderRadius: context.appRadius.smBorder,
       onSelected: onChanged,
       triggerBuilder: (isOpen, toggle) => AppInteractiveSurface(
-        key: const Key('login-protocol-selector'),
         enabled: enabled,
         onTap: enabled ? toggle : null,
         focusRingRadius: context.appRadius.smBorder,
@@ -283,7 +273,7 @@ class _AnchoredChoiceMenu<T> extends StatelessWidget {
     this.itemPadding,
   });
 
-  final List<(T value, String label, IconData? icon, Key? key)> options;
+  final List<(T value, String label, IconData? icon)> options;
   final T selected;
   final ValueChanged<T> onSelected;
   final Widget Function(bool isOpen, VoidCallback toggle) triggerBuilder;
@@ -310,9 +300,8 @@ class _AnchoredChoiceMenu<T> extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (value, label, icon, key) in options)
+          for (final (value, label, icon) in options)
             AppGlassMenuRow(
-              key: key,
               leading: icon == null
                   ? null
                   : Icon(
@@ -338,7 +327,6 @@ class _AnchoredChoiceMenu<T> extends StatelessWidget {
 
 class _TopBarPillButton extends StatelessWidget {
   const _TopBarPillButton({
-    required this.buttonKey,
     required this.tooltip,
     required this.icon,
     required this.label,
@@ -348,7 +336,6 @@ class _TopBarPillButton extends StatelessWidget {
     this.showLabel = true,
   });
 
-  final Key buttonKey;
   final String tooltip;
   final IconData icon;
   final String label;
@@ -367,7 +354,6 @@ class _TopBarPillButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: AppInteractiveSurface(
-          key: buttonKey,
           enabled: enabled,
           onTap: enabled ? onTap : null,
           focusRingRadius: context.appRadius.pillBorder,

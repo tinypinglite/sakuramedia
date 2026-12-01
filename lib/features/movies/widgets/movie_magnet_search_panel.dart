@@ -27,7 +27,6 @@ Future<void> showMovieMagnetSearchDialog({
 }) {
   return showAppAdaptiveModal<void>(
     context: context,
-    modalKey: const Key('movie-magnet-search-dialog'),
     desktopWidth: context.appComponentTokens.movieDetailDialogWidth,
     desktopHeight: context.appComponentTokens.movieDetailDialogMinHeight,
     builder: (_) => MovieDetailInspectorPanel(
@@ -65,7 +64,6 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
           alignment: Alignment.centerRight,
           child: AppButton(
             size: AppButtonSize.xSmall,
-            key: const Key('movie-detail-magnet-search-button'),
             label: state.isLoading
                 ? AppLocalizations.of(context).widgetMovieMagnetSearching
                 : AppLocalizations.of(context).widgetMovieMagnetSearchResources,
@@ -125,7 +123,6 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
         SizedBox(
           width: selectWidth,
           child: AppSelectField<MovieDetailMagnetSortField>(
-            key: const Key('movie-detail-magnet-sort-field'),
             value: state.selectedSortField,
             size: AppSelectFieldSize.mini,
             textStyle: context.appText.micro,
@@ -145,7 +142,6 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
         if (state.selectedSortField.supportsDirection) ...[
           SizedBox(width: context.appSpacing.sm),
           AppIconButton(
-            key: const Key('movie-detail-magnet-sort-direction'),
             tooltip: nextDirectionLabel,
             semanticLabel: nextDirectionLabel,
             isSelected: true,
@@ -169,18 +165,12 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
     final items = state.sortedItems;
 
     if (state.isLoading && items.isEmpty) {
-      return const Center(
-        child: AppInlineSpinner(
-          key: Key('movie-detail-magnet-loading-indicator'),
-        ),
-      );
+      return const Center(child: AppInlineSpinner());
     }
     if (state.errorMessage != null) {
       return AppErrorState(
-        key: const Key('movie-detail-magnet-error'),
         title: l10n.baseActionFailed,
         message: state.errorMessage!,
-        retryKey: const Key('movie-detail-magnet-retry-button'),
         onRetry: controller.search,
         variant: AppStatePanelVariant.section,
       );
@@ -206,11 +196,8 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final item = items[index];
                 return _MovieMagnetCandidateCard(
-                  key: Key('movie-detail-magnet-candidate-$index'),
                   candidate: item,
                   isSubmitting: state.submittingCandidateKey == item.submitKey,
-                  copyButtonKey: Key('movie-detail-magnet-copy-$index'),
-                  submitButtonKey: Key('movie-detail-magnet-submit-$index'),
                   onSubmit: item.hasDownloadSource
                       ? (clientId) => _submitCandidate(
                           context,
@@ -267,18 +254,13 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
 
 class _MovieMagnetCandidateCard extends StatefulWidget {
   const _MovieMagnetCandidateCard({
-    super.key,
     required this.candidate,
     required this.isSubmitting,
-    required this.copyButtonKey,
-    required this.submitButtonKey,
     required this.onSubmit,
   });
 
   final DownloadCandidateDto candidate;
   final bool isSubmitting;
-  final Key copyButtonKey;
-  final Key submitButtonKey;
   final ValueChanged<int>? onSubmit;
 
   @override
@@ -365,7 +347,6 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
           if (sourceUri.isNotEmpty) ...[
             SizedBox(height: context.appSpacing.md),
             Container(
-              key: const Key('movie-detail-magnet-link'),
               width: double.infinity,
               padding: EdgeInsets.all(context.appSpacing.sm),
               decoration: BoxDecoration(
@@ -385,7 +366,6 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                         ),
                       ),
                       AppButton(
-                        key: widget.copyButtonKey,
                         size: AppButtonSize.xxSmall,
                         label: l10n.commonCopy,
                         icon: const Icon(Icons.copy_rounded),
@@ -409,7 +389,6 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                   SizedBox(height: context.appSpacing.xs),
                   SelectableText(
                     sourceUri,
-                    key: const Key('movie-detail-magnet-link-text'),
                     maxLines: 3,
                     style: context.appText.microSoft,
                   ),
@@ -422,7 +401,6 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
             children: [
               Expanded(
                 child: AppSelectField<int>(
-                  key: Key('movie-detail-magnet-client-${candidate.submitKey}'),
                   value: _selectedClientId,
                   size: AppSelectFieldSize.compact,
                   items: candidate.selectableDownloadClients
@@ -444,7 +422,6 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
               ),
               SizedBox(width: context.appSpacing.md),
               AppButton(
-                key: widget.submitButtonKey,
                 size: AppButtonSize.xSmall,
                 label: candidate.hasDownloadSource
                     ? l10n.widgetMovieMagnetSubmitDownload

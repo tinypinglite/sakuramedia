@@ -90,7 +90,6 @@ class AppTopBar extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
-            key: const Key('topbar-header'),
             height: context.appComponentTokens.desktopTitleBarHeight,
             child: overlay
                 ? _buildOverlayHeader(
@@ -129,7 +128,6 @@ class AppTopBar extends StatelessWidget {
             width: 40.0,
             child: Center(
               child: AppBackButton(
-                key: const Key('topbar-back-button'),
                 variant: AppBackButtonVariant.glass,
                 onPressed: () => _handleBack(context),
               ),
@@ -141,11 +139,7 @@ class AppTopBar extends StatelessWidget {
           child: AppWindowDragArea(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text(
-                config.title,
-                key: const Key('app-topbar-title'),
-                style: context.appText.bodyBold,
-              ),
+              child: Text(config.title, style: context.appText.bodyBold),
             ),
           ),
         ),
@@ -175,7 +169,6 @@ class AppTopBar extends StatelessWidget {
             width: 40.0,
             child: Center(
               child: AppBackButton(
-                key: const Key('topbar-back-button'),
                 variant: AppBackButtonVariant.glass,
                 onPressed: () => _handleBack(context),
               ),

@@ -101,13 +101,14 @@ Widget buildLiquidGlassIconButton(
 Widget buildLiquidGlassToolbarCircle(
   BuildContext context, {
   required double size,
+  AppSurfaceRole role = AppSurfaceRole.toolbarControl,
 }) {
   return GlassContainer(
     width: size,
     height: size,
     shape: const LiquidOval(),
-    settings: AppGlassStyle.settingsFor(context, AppSurfaceRole.toolbarControl),
-    quality: AppGlassStyle.qualityFor(AppSurfaceRole.toolbarControl),
+    settings: AppGlassStyle.settingsFor(context, role),
+    quality: AppGlassStyle.qualityFor(role),
     useOwnLayer: true,
     clipBehavior: Clip.antiAlias,
     child: const SizedBox.expand(),

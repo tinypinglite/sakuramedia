@@ -16,7 +16,7 @@ void main() {
     bundle = await createTestApiBundle();
     container = ProviderContainer(
       overrides: bundle.riverpodOverrides(),
-      retry: (_, __) => null,
+      retry: (_, _) => null,
     );
   });
 
@@ -25,20 +25,15 @@ void main() {
     bundle.dispose();
   });
 
-  Future<void> pumpUntilLoaded() async {
-    while (container.read(accountProfileProvider).account == null) {
-      await Future<void>.delayed(Duration.zero);
-    }
-  }
-
-  test('build triggers first load via microtask', () async {
+  test('build loads account profile asynchronously', () async {
     _enqueueAccount(bundle, username: 'account');
 
-    expect(container.read(accountProfileProvider).isLoading, isTrue);
-    expect(container.read(accountProfileProvider).account, isNull);
+    final initial = container.read(accountProfileProvider);
+    expect(initial.isLoading, isTrue);
+    expect(initial.value, isNull);
 
-    await pumpUntilLoaded();
-    expect(container.read(accountProfileProvider).account?.username, 'account');
+    final account = await container.read(accountProfileProvider.future);
+    expect(account.username, 'account');
     expect(container.read(accountProfileProvider).isLoading, isFalse);
   });
 
@@ -46,14 +41,15 @@ void main() {
     _enqueueAccount(bundle, username: 'account');
     _enqueueAccount(bundle, method: 'PATCH', username: 'renamed-account');
 
-    await pumpUntilLoaded();
-    final saved = await container
+    await container.read(accountProfileProvider.future);
+    final result = await container
         .read(accountProfileProvider.notifier)
         .saveUsername('  renamed-account  ');
 
-    expect(saved, isTrue);
+    expect(result.ok, isTrue);
+    expect(result.errorMessage, isNull);
     expect(
-      container.read(accountProfileProvider).account?.username,
+      container.read(accountProfileProvider).value?.username,
       'renamed-account',
     );
     expect(
@@ -77,45 +73,45 @@ void main() {
       },
     );
 
-    await pumpUntilLoaded();
-    final saved = await container
+    await container.read(accountProfileProvider.future);
+    final result = await container
         .read(accountProfileProvider.notifier)
         .saveUsername('taken');
 
-    expect(saved, isFalse);
-    expect(
-      container.read(accountProfileProvider).errorMessage,
-      '用户名已存在，请换一个名称',
-    );
+    expect(result.ok, isFalse);
+    expect(result.errorMessage, '用户名已存在，请换一个名称');
   });
 
-  test('changePassword updates password and refreshes token silently', () async {
-    _enqueueAccount(bundle, username: 'account');
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/account/password',
-      statusCode: 204,
-    );
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/auth/tokens',
-      body: const <String, dynamic>{
-        'access_token': 'new-access',
-        'refresh_token': 'new-refresh',
-        'expires_at': '2026-03-11T12:00:00Z',
-        'user': <String, dynamic>{'username': 'account'},
-      },
-    );
+  test(
+    'changePassword updates password and refreshes token silently',
+    () async {
+      _enqueueAccount(bundle, username: 'account');
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/account/password',
+        statusCode: 204,
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/auth/tokens',
+        body: const <String, dynamic>{
+          'access_token': 'new-access',
+          'refresh_token': 'new-refresh',
+          'expires_at': '2026-03-11T12:00:00Z',
+          'user': <String, dynamic>{'username': 'account'},
+        },
+      );
 
-    await pumpUntilLoaded();
-    final result = await container
-        .read(accountProfileProvider.notifier)
-        .changePassword(currentPassword: 'old-pwd', newPassword: 'new-pwd');
+      await container.read(accountProfileProvider.future);
+      final result = await container
+          .read(accountProfileProvider.notifier)
+          .changePassword(currentPassword: 'old-pwd', newPassword: 'new-pwd');
 
-    expect(result.ok, isTrue);
-    expect(bundle.sessionStore.accessToken, 'new-access');
-    expect(await bundle.credentialStore.readPassword(), 'new-pwd');
-  });
+      expect(result.ok, isTrue);
+      expect(bundle.sessionStore.accessToken, 'new-access');
+      expect(await bundle.credentialStore.readPassword(), 'new-pwd');
+    },
+  );
 
   test('changePassword reports relogin failure without throwing', () async {
     _enqueueAccount(bundle, username: 'account');
@@ -133,7 +129,7 @@ void main() {
       },
     );
 
-    await pumpUntilLoaded();
+    await container.read(accountProfileProvider.future);
     final result = await container
         .read(accountProfileProvider.notifier)
         .changePassword(currentPassword: 'old-pwd', newPassword: 'new-pwd');

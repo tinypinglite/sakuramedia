@@ -63,7 +63,6 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
       ),
     ];
     return Column(
-      key: const Key('mobile-overview-skeleton-page'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -86,7 +85,6 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
                 Expanded(
                   child: AppTabBar(
                     variant: AppTabBarVariant.mobileTop,
-                    key: const Key('mobile-overview-tabs'),
                     controller: _tabController,
                     tabs: [
                       Tab(text: l10n.overviewTabMine),
@@ -107,7 +105,6 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
                   constraints.maxWidth +
                   AppPageInsets.compactHorizontal.horizontal;
               return OverflowBox(
-                key: const Key('mobile-overview-tab-viewport'),
                 minWidth: viewportWidth,
                 maxWidth: viewportWidth,
                 child: TabBarView(

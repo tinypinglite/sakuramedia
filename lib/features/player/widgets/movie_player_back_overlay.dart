@@ -7,13 +7,11 @@ import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
 
 class _MoviePlayerOverlayIconButton extends StatelessWidget {
   const _MoviePlayerOverlayIconButton({
-    required this.buttonKey,
     required this.icon,
     required this.onPressed,
     this.tooltip,
   });
 
-  final Key buttonKey;
   final IconData icon;
   final VoidCallback onPressed;
   final String? tooltip;
@@ -21,7 +19,6 @@ class _MoviePlayerOverlayIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = AppInteractiveSurface(
-      key: buttonKey,
       onTap: onPressed,
       child: SizedBox(
         width: context.appOverlayTokens.playerBackBadgeMinHeight,
@@ -48,7 +45,6 @@ class MoviePlayerBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppBackButton(
-      key: const Key('movie-player-back-button'),
       variant: AppBackButtonVariant.mediaOverlay,
       onPressed: onPressed,
     );
@@ -63,7 +59,6 @@ class MoviePlayerInfoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _MoviePlayerOverlayIconButton(
-      buttonKey: const Key('movie-player-info-button'),
       icon: Icons.info_outline_rounded,
       onPressed: onPressed,
       tooltip: AppLocalizations.of(context).widgetMoviePlayerInfoTooltip,
@@ -85,7 +80,6 @@ class MoviePlayerOrientationLockButton extends StatelessWidget {
       builder: (context, _) {
         final isLocked = lock.isLocked;
         return _MoviePlayerOverlayIconButton(
-          buttonKey: const Key('movie-player-orientation-lock-button'),
           icon: isLocked
               ? Icons.screen_lock_rotation_rounded
               : Icons.screen_rotation_rounded,
@@ -118,7 +112,6 @@ class MoviePlayerCurrentNumberBadge extends StatelessWidget {
       type: MaterialType.transparency,
       borderRadius: context.appRadius.pillBorder,
       child: ConstrainedBox(
-        key: const Key('movie-player-current-number'),
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: SizedBox(
           height: overlayTokens.playerBackBadgeMinHeight,
@@ -239,12 +232,11 @@ class PlayerSwipeBackGuard extends StatelessWidget {
 Widget wrapWithMoviePlayerBackButton({
   required Widget child,
   required VoidCallback onBackPressed,
-  Key? backButtonKey,
 }) {
   return Stack(
     children: [
       Positioned.fill(child: child),
-      MoviePlayerBackOverlay(key: backButtonKey, onPressed: onBackPressed),
+      MoviePlayerBackOverlay(onPressed: onBackPressed),
     ],
   );
 }

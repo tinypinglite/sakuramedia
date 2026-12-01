@@ -18,15 +18,12 @@ class AppMobileFilterDrawerScaffold extends StatelessWidget {
     super.key,
     required this.child,
     this.footer,
-    this.scrollViewKey,
   });
 
   final Widget child;
 
   /// 通常是 `AppGlassFilterFooter`。
   final Widget? footer;
-
-  final Key? scrollViewKey;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +36,6 @@ class AppMobileFilterDrawerScaffold extends StatelessWidget {
         Flexible(
           child: AppBottomDrawerScrollRegion(
             builder: (context, controller) => SingleChildScrollView(
-              key: scrollViewKey,
               controller: controller,
               padding: EdgeInsets.symmetric(vertical: spacing.md),
               child: child,
@@ -68,7 +64,6 @@ class AppMobileFilterDrawer<T> extends StatefulWidget {
     required this.initial,
     required this.onChanged,
     required this.isDefault,
-    required this.scrollViewKey,
     required this.contentBuilder,
     this.extraActive,
     this.onExtraReset,
@@ -82,7 +77,6 @@ class AppMobileFilterDrawer<T> extends StatefulWidget {
   final T initial;
   final ValueChanged<T> onChanged;
   final bool Function(T value) isDefault;
-  final Key scrollViewKey;
 
   /// 构建筛选内容；[onApply] 就地更新本地副本并向外应用。
   final Widget Function(BuildContext context, T local, ValueChanged<T> onApply)
@@ -143,7 +137,6 @@ class _AppMobileFilterDrawerState<T> extends State<AppMobileFilterDrawer<T>> {
 
     final extraActive = widget.extraActive;
     return AppMobileFilterDrawerScaffold(
-      scrollViewKey: widget.scrollViewKey,
       footer: !widget.showResetFooter
           ? null
           : extraActive == null

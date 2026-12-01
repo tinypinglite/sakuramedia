@@ -193,7 +193,6 @@ class _MovieDetailHeroCardState extends State<MovieDetailHeroCard> {
           );
     if (sideStops != null) {
       image = ShaderMask(
-        key: const Key('movie-detail-hero-side-mask'),
         shaderCallback: (rect) => LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
@@ -211,7 +210,6 @@ class _MovieDetailHeroCardState extends State<MovieDetailHeroCard> {
     }
 
     return ShaderMask(
-      key: const Key('movie-detail-hero-melt-mask'),
       shaderCallback: (rect) => LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
@@ -285,7 +283,6 @@ class _HeroImageFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      key: Key('movie-detail-main-image-$imageKey'),
       width: double.infinity,
       height: double.infinity,
       child: DecoratedBox(decoration: BoxDecoration(color: veilColor)),

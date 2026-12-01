@@ -93,7 +93,6 @@ class _MobileClipPlayerPageState extends ConsumerState<MobileClipPlayerPage> {
     if (!_hasResolvedUrl || controller == null) {
       return wrapWithMoviePlayerBackButton(
         onBackPressed: _handleBack,
-        backButtonKey: const Key('mobile-clip-player-back-button'),
         child: Center(
           child: !_hasResolvedUrl
               ? AppEmptyState(message: l10n.clipInvalidPlaybackUrl)

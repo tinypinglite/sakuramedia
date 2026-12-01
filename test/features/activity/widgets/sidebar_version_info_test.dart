@@ -10,6 +10,7 @@ import 'package:sakuramedia/config/app_release_channels.dart';
 import 'package:sakuramedia/features/activity/data/announcements_api.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/features/activity/widgets/sidebar_version_info.dart';
@@ -63,24 +64,18 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byKey(const Key('sidebar-version-info')));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(SidebarVersionFooter)),
+    );
+    await tester.tap(find.byType(SidebarVersionFooter));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('sidebar-update-notice')), findsOneWidget);
-    expect(
-      find.byKey(const Key('version-release-link-frontend')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('version-release-link-backend')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('sidebar-version-popover-go-plugins')),
-      findsOneWidget,
-    );
+    expect(find.text(l10n.shellClientReleasePage), findsOneWidget);
+    expect(find.text(l10n.shellServerReleasePage), findsOneWidget);
+    expect(find.text(l10n.shellViewPluginUpdates), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('version-release-link-frontend')));
+    await tester.tap(find.text(l10n.shellClientReleasePage));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -95,11 +90,9 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     await tester.pump();
 
-    await tester.tap(find.byKey(const Key('sidebar-version-info')));
+    await tester.tap(find.byType(SidebarVersionFooter));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('sidebar-version-popover-go-plugins')),
-    );
+    await tester.tap(find.text(l10n.shellViewPluginUpdates));
     await tester.pumpAndSettle();
 
     expect(pluginUpdatesCount, 1);
@@ -150,27 +143,21 @@ void main() {
         ),
       );
 
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(SidebarVersionFooter)),
+      );
       expect(
         find.byKey(const Key('sidebar-version-update-dot')),
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const Key('sidebar-version-info')));
+      await tester.tap(find.byType(SidebarVersionFooter));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('sidebar-update-notice')), findsNothing);
-      expect(
-        find.byKey(const Key('version-release-link-frontend')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('version-release-link-backend')),
-        findsNothing,
-      );
-      expect(
-        find.byKey(const Key('sidebar-version-popover-go-plugins')),
-        findsNothing,
-      );
+      expect(find.text(l10n.shellClientReleasePage), findsNothing);
+      expect(find.text(l10n.shellServerReleasePage), findsNothing);
+      expect(find.text(l10n.shellViewPluginUpdates), findsNothing);
       expect(
         find.byKey(const Key('sidebar-announcements-section')),
         findsOneWidget,

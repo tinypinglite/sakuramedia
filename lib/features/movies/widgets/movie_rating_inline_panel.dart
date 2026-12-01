@@ -179,13 +179,11 @@ class _MovieRatingInlinePanelState
         ? Duration.zero
         : context.appMotion.fast;
     return Row(
-      key: Key('movie-rating-dimension-${dimension.id}'),
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
           child: Text(
             dimension.name,
-            key: Key('movie-rating-name-${dimension.id}'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.appText.caption.copyWith(
@@ -196,7 +194,6 @@ class _MovieRatingInlinePanelState
         SizedBox(width: context.appSpacing.xs),
         if (dimension.maxValue <= 5)
           Row(
-            key: Key('movie-rating-stars-${dimension.id}'),
             mainAxisSize: MainAxisSize.min,
             children: [
               for (
@@ -205,7 +202,6 @@ class _MovieRatingInlinePanelState
                 score++
               )
                 AppInteractiveSurface(
-                  key: Key('movie-rating-score-${dimension.id}-$score'),
                   onTap: () => _toggleScore(dimension, score),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
@@ -416,7 +412,6 @@ class _NumericScoreValueState extends State<_NumericScoreValue> {
     return Tooltip(
       message: AppLocalizations.of(context).commonEdit,
       child: AppInteractiveSurface(
-        key: Key('movie-rating-value-${widget.dimension.id}'),
         onTap: _startEditing,
         child: SizedBox(
           height: 28,
