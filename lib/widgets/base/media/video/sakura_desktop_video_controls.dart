@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' show NativePlayer;
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 
 /// 桌面播放器浮层可暂缓控制条自动隐藏。
 ///
@@ -294,6 +295,11 @@ class _SakuraDesktopVideoControlsState
   }
 
   void _toggleFullscreen() {
+    final appFullscreen = PlayerAppFullscreenScope.maybeRead(context);
+    if (appFullscreen != null) {
+      appFullscreen.onToggle();
+      return;
+    }
     toggleFullscreen(context);
   }
 
@@ -338,7 +344,7 @@ class _SakuraDesktopVideoControlsState
                     const Duration(seconds: 10);
                 _controller.player.seek(position);
               },
-              const SingleActivator(LogicalKeyboardKey.keyI): () {
+              const SingleActivator(LogicalKeyboardKey.keyL): () {
                 final position =
                     _controller.player.state.position +
                     const Duration(seconds: 10);

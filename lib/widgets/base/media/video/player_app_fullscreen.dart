@@ -32,6 +32,10 @@ class PlayerAppFullscreenScope extends InheritedWidget {
         .dependOnInheritedWidgetOfExactType<PlayerAppFullscreenScope>();
   }
 
+  static PlayerAppFullscreenScope? maybeRead(BuildContext context) {
+    return context.getInheritedWidgetOfExactType<PlayerAppFullscreenScope>();
+  }
+
   @override
   bool updateShouldNotify(PlayerAppFullscreenScope oldWidget) {
     return isFullscreen != oldWidget.isFullscreen;
