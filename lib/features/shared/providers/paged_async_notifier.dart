@@ -228,23 +228,6 @@ extension PagedListStatePatch<T> on PagedListState<T> {
     nextItems[index] = update(items[index]);
     return copyWith(items: nextItems);
   }
-
-  /// 命中则替换第一个匹配项；未命中则头部插入并 `total + 1`。
-  PagedListState<T> upsertFront(T item, {required bool Function(T) matches}) {
-    final index = items.indexWhere(matches);
-    if (index >= 0) {
-      final nextItems = List<T>.of(items);
-      nextItems[index] = item;
-      return copyWith(items: nextItems);
-    }
-    final nextItems = <T>[item, ...items];
-    final nextTotal = total + 1;
-    return copyWith(
-      items: nextItems,
-      total: nextTotal,
-      hasMore: nextItems.length < nextTotal,
-    );
-  }
 }
 
 /// 分页 `AsyncNotifier` mixin：首屏加载/失败由外层 [AsyncValue] 表达，

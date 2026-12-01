@@ -71,7 +71,7 @@ class _MediaTransferTargetDialogBodyState
                   child: Text(target.name),
                 ),
               )
-              .toList(growable: false),
+              .toList(),
           onChanged: (value) {
             if (value != null) setState(() => _targetLibraryId = value);
           },

@@ -165,7 +165,7 @@ class ThrottlingPlayer extends Player {
         retainedKeys.add(key);
       }
     }
-    for (final key in _activeProxies.keys.toList(growable: false)) {
+    for (final key in _activeProxies.keys.toList()) {
       if (!retainedKeys.contains(key)) {
         _activeProxies.remove(key)?.release(key);
       }

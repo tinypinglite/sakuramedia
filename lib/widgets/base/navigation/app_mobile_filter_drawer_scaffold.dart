@@ -60,8 +60,7 @@ class AppMobileFilterDrawerScaffold extends StatelessWidget {
 /// 移动端筛选抽屉的通用内容：持有筛选状态的本地副本、就地反映选中态并即时向外
 /// 应用（不是「等确定的草稿」），footer 里带重置。
 ///
-/// 各 feature 的 `showMobileXxxFilterDrawer` 只需负责弹层参数、Key 和内容构建，
-/// 不再各写一份同构的 StatefulWidget。
+/// 各 feature 的 `showMobileXxxFilterDrawer` 只需负责弹层参数、Key 和内容构建。
 class AppMobileFilterDrawer<T> extends StatefulWidget {
   const AppMobileFilterDrawer({
     super.key,

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -137,9 +135,8 @@ class _BlacklistedMoviesSectionState
               _scope,
             ).select((s) => pagedLoadMoreFooterSnapshot(s.value?.paged)),
           ),
-          onLoadMore: (ref) => unawaited(
-            ref.read(movieSummaryProvider(_scope).notifier).loadMore(),
-          ),
+          onLoadMore: (ref) =>
+              ref.read(movieSummaryProvider(_scope).notifier).loadMore(),
         ),
       ]);
     }

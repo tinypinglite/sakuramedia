@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,7 +96,7 @@ class MovieSubtitleSection extends ConsumerWidget {
             key: Key('movie-subtitle-item-${item.subtitleId}'),
             label: item.displayName(l10n),
             onTap: interactive
-                ? () => unawaited(showMovieSubtitleViewer(context, item: item))
+                ? () => showMovieSubtitleViewer(context, item: item)
                 : null,
           ),
       ],
@@ -138,7 +137,7 @@ class _MovieSubtitleViewerContentState
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    _load();
   }
 
   @override
@@ -243,6 +242,6 @@ class _MovieSubtitleViewerContentState
       _errorMessage = null;
       _isLoading = true;
     });
-    unawaited(_load());
+    _load();
   }
 }

@@ -72,12 +72,13 @@ void main() {
       );
     });
 
-    test('widgets/shell/ does not depend on features or routes', () {
+    test('widgets/shell/ does not depend on features, routes or app', () {
       _expectNoForbiddenImports(
         root: 'lib/widgets/shell',
         forbiddenPrefixes: const <String>[
           'package:sakuramedia/features/',
           'package:sakuramedia/routes/',
+          'package:sakuramedia/app/',
         ],
       );
     });

@@ -81,7 +81,7 @@ class MaskedImage extends ConsumerStatefulWidget {
   /// 给需要按图片**实际绘制矩形**对齐的场景用（如影片详情 hero 的左右羽化：
   /// `BoxFit.contain` 下图片居中、两侧留白宽度由图片宽高比决定，
   /// 按整条容器宽度算羽化会落空）。回调统一挪到帧后，调用方可直接 `setState`。
-  /// 不传时行为与之前完全一致（不挂监听、不多解码）。
+  /// 不传时不挂监听、不多解码。
   final ValueChanged<Size>? onImageSized;
 
   /// 交给 `Image` 的采样质量：默认 `FilterQuality.low`（与 `Image` 默认一致）。
@@ -107,7 +107,7 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
 
   /// 最近一次成功解出首帧的派生 provider。URL 切换、新图加载中
   /// （frame == null）时用它继续展示旧图；新图首帧到达后再淡入。
-  /// 首进（无旧帧）时为 null，走占位分支，与过去行为一致。
+  /// 首进（无旧帧）时为 null，走占位分支。
   ImageProvider<Object>? _lastCompletedProvider;
 
   /// [MaskedImage.onImageSized] 用的旁路监听：挂在同一个 provider 上，

@@ -46,7 +46,6 @@ const _videoListBatchOperations = <BatchOperationType>[
   BatchOperationType.videoDelete,
 ];
 
-/// PornBox 首页双端共享页：合集横滑区 + 吸顶视频瀑布流 + 单条/批量动作。
 class VideoListPage extends ConsumerStatefulWidget {
   const VideoListPage({super.key, required this.mobile});
 
@@ -178,7 +177,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       message: l10n.videoDeleteConfirmMessage(label),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      dialogKey: widget.mobile ? const Key('mobile-video-delete-drawer') : null,
       onConfirm: () => ref.read(videosApiProvider).deleteVideo(video.id),
       failureFallback: l10n.videoDeleteFailed,
     );
@@ -227,9 +225,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       message: l10n.videoBatchDeleteConfirmMessage(ids.length),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      dialogKey: widget.mobile
-          ? const Key('mobile-videos-batch-delete-drawer')
-          : null,
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(operation: BatchOperationType.videoDelete, ids: ids);
@@ -280,7 +275,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
         : false;
     final notifier = ref.read(videoSummaryProvider(_scope).notifier);
     final pinnedSection = AppPinnedSliverSection(
-      key: widget.mobile ? null : const Key('videos-page-list'),
       headerKey: _listHeaderKey,
       before: _buildBeforeSlivers(context, l10n),
       header: selectionMode
@@ -297,7 +291,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
                     onEnterSelection: paged.items.isNotEmpty
                         ? enterSelection
                         : null,
-                    totalKey: const Key('videos-page-total'),
                   )),
       headerBottomSpacing: widget.mobile
           ? context.appSpacing.md
@@ -422,7 +415,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       return <Widget>[
         SliverToBoxAdapter(
           child: AppMobilePageTitle(
-            key: const Key('mobile-pornbox-large-title'),
             title: l10n.routeVideosTitle,
           ),
         ),
@@ -432,7 +424,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     return <Widget>[
       SliverToBoxAdapter(
         child: Column(
-          key: const Key('videos-page'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             collectionsSection,
@@ -490,13 +481,11 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     final l10n = AppLocalizations.of(context);
     return AppMobileListHeader(
       leading: AppMobileHeaderText(
-        key: const Key('mobile-pornbox-total'),
         title: l10n.videoAllVideosTitle,
         countLabel: l10n.videoTotalCount(paged.total),
       ),
       actions: <Widget>[
         AppGlassFilterIconButton(
-          key: const Key('mobile-pornbox-filter-button'),
           summary: filter.triggerLabel(l10n),
           isActive: filter.hasActiveFilters,
           onPressed: () => showMobileVideoFilterDrawer(
@@ -511,7 +500,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           useDrawer: true,
         ),
         AppGlassIconButton(
-          key: const Key('mobile-pornbox-create-collection-button'),
           tooltip: l10n.videoNewCollection,
           icon: Icons.add_rounded,
           onPressed: _createCollection,
@@ -532,16 +520,13 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     final l10n = AppLocalizations.of(context);
     final enabled = selectedCount > 0 && !submitting;
     return AppSelectionBottomBar(
-      key: const Key('mobile-pornbox-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: const Key('mobile-pornbox-batch-add-collection-button'),
           label: l10n.videoAddToCollection,
           variant: AppButtonVariant.secondary,
           onPressed: enabled ? _batchAddToCollection : null,
         ),
         AppButton(
-          key: const Key('mobile-pornbox-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           onPressed: enabled ? _batchDelete : null,

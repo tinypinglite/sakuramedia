@@ -91,7 +91,7 @@ class ActivityApi {
     return response
         .map(JobMetadataDto.fromJson)
         .where((job) => !_hiddenJobTaskKeys.contains(job.taskKey))
-        .toList(growable: false);
+        .toList();
   }
 
   Future<ManualJobTriggerResponseDto> triggerJob({
@@ -107,7 +107,7 @@ class ActivityApi {
 
   Future<List<TaskRunDto>> getActiveTaskRuns() async {
     final response = await _apiClient.getList('/system/task-runs/active');
-    return response.map(TaskRunDto.fromJson).toList(growable: false);
+    return response.map(TaskRunDto.fromJson).toList();
   }
 
   /// 单条任务运行详情；导入页用它轮询最近一次提交的进度。

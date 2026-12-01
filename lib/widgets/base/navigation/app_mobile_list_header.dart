@@ -45,12 +45,13 @@ class AppMobileHeaderText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedTitle = title?.trim() ?? '';
-    final resolvedCount = countLabel?.trim() ?? '';
-    final resolvedSecondary = secondaryLabel?.trim() ?? '';
-    if (resolvedTitle.isEmpty &&
-        resolvedCount.isEmpty &&
-        resolvedSecondary.isEmpty) {
+    final title = this.title;
+    final countLabel = this.countLabel;
+    final secondaryLabel = this.secondaryLabel;
+    final hasTitle = title != null && title.isNotEmpty;
+    final hasCount = countLabel != null && countLabel.isNotEmpty;
+    final hasSecondary = secondaryLabel != null && secondaryLabel.isNotEmpty;
+    if (!hasTitle && !hasCount && !hasSecondary) {
       return const SizedBox.shrink();
     }
 
@@ -58,21 +59,21 @@ class AppMobileHeaderText extends StatelessWidget {
     final metaStyle = context.appText.captionMuted;
     final primary = Row(
       children: <Widget>[
-        if (resolvedTitle.isNotEmpty)
+        if (hasTitle)
           Flexible(
             child: Text(
-              resolvedTitle,
+              title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: titleStyle,
             ),
           ),
-        if (resolvedTitle.isNotEmpty && resolvedCount.isNotEmpty)
+        if (hasTitle && hasCount)
           SizedBox(width: context.appSpacing.xs),
-        if (resolvedCount.isNotEmpty)
+        if (hasCount)
           Flexible(
             child: Text(
-              resolvedCount,
+              countLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: metaStyle,
@@ -80,7 +81,7 @@ class AppMobileHeaderText extends StatelessWidget {
           ),
       ],
     );
-    if (resolvedSecondary.isEmpty) {
+    if (!hasSecondary) {
       return primary;
     }
     return Column(
@@ -89,7 +90,7 @@ class AppMobileHeaderText extends StatelessWidget {
       children: <Widget>[
         primary,
         Text(
-          resolvedSecondary,
+          secondaryLabel,
           key: secondaryKey,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

@@ -24,7 +24,6 @@ List<MediaListItemDto> mediaListItemPlaceholders({
       updatedAt: DateTime(2026, 1, 1),
       thumbnailGenerationState: MediaThumbnailGenerationState.succeeded,
     ),
-    growable: false,
   );
 }
 
@@ -43,7 +42,6 @@ List<InvalidMediaDto> invalidMediaPlaceholders({int count = 6}) {
       fileSizeBytes: 1024 * 1024 * 1024,
       updatedAt: DateTime(2026, 1, 1),
     ),
-    growable: false,
   );
 }
 
@@ -55,7 +53,6 @@ List<DuplicateMediaGroupDto> duplicateMediaGroupPlaceholders({int count = 2}) {
       mediaCount: 2,
       mediaItems: mediaListItemPlaceholders(count: 2, idOffset: index * 2),
     ),
-    growable: false,
   );
 }
 
@@ -67,7 +64,6 @@ List<MultiVersionMovieDto> multiVersionMoviePlaceholders({int count = 2}) {
       mediaCount: 2,
       mediaItems: mediaListItemPlaceholders(count: 2, idOffset: index * 2),
     ),
-    growable: false,
   );
 }
 
@@ -83,6 +79,5 @@ List<MediaPointListItemDto> mediaPointListItemPlaceholders({int count = 6}) {
       image: null,
       createdAt: null,
     ),
-    growable: false,
   );
 }

@@ -73,10 +73,7 @@ class SharedPreferencesAnnouncementStateStore
   Future<void> acknowledge(Iterable<String> ids) async {
     final merged = <String>{...acknowledgedIds, ...ids};
     try {
-      await _preferences.setStringList(
-        acknowledgedIdsKey,
-        merged.toList(growable: false),
-      );
+      await _preferences.setStringList(acknowledgedIdsKey, merged.toList());
     } catch (_) {
       // 确认失败时仍允许关闭弹窗，避免用户被无法关闭的界面卡住。
     }
@@ -97,7 +94,7 @@ class InMemoryAnnouncementStateStore implements AnnouncementStateStore {
   DateTime? get lastSeenAt => _lastSeenAt;
 
   @override
-  Set<String> get acknowledgedIds => Set<String>.unmodifiable(_acknowledgedIds);
+  Set<String> get acknowledgedIds => Set<String>.of(_acknowledgedIds);
 
   @override
   Future<void> markSeen(DateTime publishedAt) async {
@@ -198,6 +195,9 @@ class AnnouncementFeed extends Notifier<AnnouncementFeedState> {
   }
 
   Future<void> _load() async {
+    if (!ref.mounted) {
+      return;
+    }
     try {
       final session = ref.read(sessionStoreProvider);
       if (!session.hasSession) {
@@ -245,7 +245,7 @@ class AnnouncementFeed extends Notifier<AnnouncementFeedState> {
                     backendVersion: backendVersion,
                   ),
             )
-            .toList(growable: false)
+            .toList()
           ..sort(_compareAnnouncements);
 
     final store = ref.read(announcementStateStoreProvider);
@@ -256,7 +256,7 @@ class AnnouncementFeed extends Notifier<AnnouncementFeedState> {
               item.level == AnnouncementLevel.critical &&
               !acknowledgedIds.contains(item.id),
         )
-        .toList(growable: false);
+        .toList();
     final lastSeenAt = store.lastSeenAt;
     final unseenCount = active
         .where(
@@ -267,10 +267,8 @@ class AnnouncementFeed extends Notifier<AnnouncementFeedState> {
         .length;
 
     state = AnnouncementFeedState(
-      active: List<AnnouncementDto>.unmodifiable(active),
-      criticalUnacknowledged: List<AnnouncementDto>.unmodifiable(
-        criticalUnacknowledged,
-      ),
+      active: active,
+      criticalUnacknowledged: criticalUnacknowledged,
       hasUnseen: unseenCount > 0,
       unseenCount: unseenCount,
     );
@@ -302,7 +300,7 @@ class AnnouncementFeed extends Notifier<AnnouncementFeedState> {
     state = state.copyWith(
       criticalUnacknowledged: state.criticalUnacknowledged
           .where((item) => !acknowledged.contains(item.id))
-          .toList(growable: false),
+          .toList(),
     );
   }
 

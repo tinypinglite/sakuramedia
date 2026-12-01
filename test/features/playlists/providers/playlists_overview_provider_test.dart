@@ -5,10 +5,10 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
-import 'package:sakuramedia/features/playlists/data/playlist_order_store.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
 import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 
+import '../../../support/in_memory_playlist_order_store.dart';
 import '../../../support/test_api_bundle.dart';
 
 const _scopeWithOrder = PlaylistsOverviewScope(orderScopeKey: 'test');

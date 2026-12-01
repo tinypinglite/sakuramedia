@@ -26,9 +26,6 @@ class VideoCollectionSort {
     return f == null ? null : '${f.apiValue}:${direction.apiValue}';
   }
 
-  /// 当前是否为手动顺序：仅此模式下允许拖拽重排。
-  bool get isManual => field == null;
-
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

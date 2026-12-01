@@ -607,7 +607,7 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
         _moovCaptures.length <= _captureBudgetKeys) {
       return;
     }
-    for (final key in _moovCaptures.keys.toList(growable: false)) {
+    for (final key in _moovCaptures.keys.toList()) {
       if (key == keepKey) {
         continue;
       }
@@ -1120,13 +1120,17 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
   static void _resetResponse(HttpResponse response) {
     try {
       response.headers.clear();
-    } catch (_) {}
+    } catch (_) {
+      // 响应流可能已进入发送或关闭状态，忽略清理异常。
+    }
   }
 
   Future<void> _closeQuietly(HttpResponse response) async {
     try {
       await response.close();
-    } catch (_) {}
+    } catch (_) {
+      // 下游连接可能已断开，忽略关闭异常。
+    }
   }
 
   void _log(String message) => _onLog?.call(message);
@@ -1153,7 +1157,9 @@ class _LoopbackRangePlaybackProxyWorker implements PlaybackRangeProxy {
     _staticCaptureClosed.clear();
     try {
       await _server.close(force: true);
-    } catch (_) {}
+    } catch (_) {
+      // 释放阶段允许 server 已提前关闭。
+    }
   }
 }
 
@@ -1276,7 +1282,7 @@ Map<String, Object?> _policyToMap(PlaybackProxyPolicy policy) =>
       'defaultUpstreamHeaders': Map<String, String>.from(
         policy.defaultUpstreamHeaders,
       ),
-      'volatileQueryKeys': policy.volatileQueryKeys.toList(growable: false),
+      'volatileQueryKeys': policy.volatileQueryKeys.toList(),
     };
 
 PlaybackProxyPolicy _policyFromMap(Map<Object?, Object?> map) =>
@@ -1364,7 +1370,9 @@ class _StreamSession {
   void close() {
     try {
       client.close(force: true);
-    } catch (_) {}
+    } catch (_) {
+      // 连接可能已释放，忽略强关异常。
+    }
   }
 }
 

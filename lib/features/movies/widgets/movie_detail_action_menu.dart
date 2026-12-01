@@ -11,7 +11,6 @@ import 'package:sakuramedia/features/player/providers/cast_providers.dart';
 import 'package:sakuramedia/features/player/widgets/cast_movie_playback.dart';
 import 'package:sakuramedia/features/player/widgets/external_player_picker.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
-import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
@@ -401,14 +400,7 @@ Future<void> showAndExecuteMovieDetailActionMenu(
         isSubscribed: derived.isSubscribed,
       );
     case MovieDetailActionType.toggleFavorite:
-      await toggleMovieDetailFavorite(
-        context,
-        ref,
-        movie: movie,
-        isFavorite: movie.playlists.any(
-          (playlist) => playlist.kind == PlaylistKind.favorites,
-        ),
-      );
+      break;
     case MovieDetailActionType.toggleBlacklist:
       final blacklist = !derived.isBlacklisted;
       if (blacklist &&

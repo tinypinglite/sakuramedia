@@ -20,7 +20,6 @@ Future<void> showMobileMomentFilterDrawer(
   var previous = current;
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-moments-filter-drawer'),
     maxHeightFactor: 0.6,
     builder: (sheetContext) => AppMobileFilterDrawer<MomentsFilter>(
       current: current,

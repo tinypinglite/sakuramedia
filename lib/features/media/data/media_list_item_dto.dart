@@ -175,7 +175,7 @@ class MediaListItemDto with MovieCoverSelection {
       thumbnailGenerationState: thumbnailGenerationState,
       thumbnailLastErrorCode: thumbnailLastErrorCode,
       collections: collections,
-      tags: List<MediaTagRefDto>.unmodifiable(tags),
+      tags: tags,
       isMediaTagsManuallyManaged: isMediaTagsManuallyManaged,
     );
   }

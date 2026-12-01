@@ -22,8 +22,6 @@ Future<void> showAddClipsToCollectionDialog(
 }) {
   return showAppAdaptiveModal<void>(
     context: context,
-    dialogKey: const Key('add-clips-to-collection-dialog'),
-    drawerKey: const Key('add-clips-to-collection-bottom-sheet'),
     desktopWidth: context.appComponentTokens.playlistDialogWidth,
     mobileHeightFactor: 0.8,
     showDesktopCloseButton: true,

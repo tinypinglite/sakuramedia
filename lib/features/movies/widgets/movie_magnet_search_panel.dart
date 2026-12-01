@@ -136,7 +136,7 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
                     child: Text(value.labelWith(l10n)),
                   ),
                 )
-                .toList(growable: false),
+                .toList(),
             onChanged: (value) {
               if (value != null) controller.setSortField(value);
             },
@@ -432,7 +432,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                           child: Text(client.name),
                         ),
                       )
-                      .toList(growable: false),
+                      .toList(),
                   onChanged: widget.isSubmitting
                       ? null
                       : (value) {

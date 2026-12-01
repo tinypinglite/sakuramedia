@@ -20,6 +20,7 @@ class MobileOverviewDrawer extends StatelessWidget {
     required this.onSelected,
     required this.onLogout,
     this.unreadNotificationCount = 0,
+    this.appearanceMenu,
     this.versionFooter,
   });
 
@@ -30,6 +31,7 @@ class MobileOverviewDrawer extends StatelessWidget {
   final void Function(AppDrawerEntry entry) onSelected;
   final VoidCallback onLogout;
   final int unreadNotificationCount;
+  final Widget? appearanceMenu;
   final Widget? versionFooter;
 
   @override
@@ -43,7 +45,7 @@ class MobileOverviewDrawer extends StatelessWidget {
     for (final section in sections) {
       final entries = section.entries
           .where((entry) => entry.visible?.call() ?? true)
-          .toList(growable: false);
+          .toList();
       if (entries.isEmpty) {
         continue;
       }
@@ -56,7 +58,7 @@ class MobileOverviewDrawer extends StatelessWidget {
           header: section.header,
           items: entries
               .map((entry) => _buildMenuEntry(context: context, entry: entry))
-              .toList(growable: false),
+              .toList(),
         ),
       );
     }
@@ -96,6 +98,7 @@ class MobileOverviewDrawer extends StatelessWidget {
                   key: const Key('mobile-overview-drawer-account-card'),
                   logoutKey: const Key('mobile-overview-drawer-logout'),
                   onLogout: () => _closeThen(context, onLogout),
+                  appearanceMenu: appearanceMenu,
                   versionFooter: versionFooter,
                 ),
               ],

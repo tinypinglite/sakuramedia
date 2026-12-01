@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/format/file_size.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/media_technical.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -238,7 +238,7 @@ class _MovieMergePlaybackSelectorState
     var name = '';
     for (final group in groups) {
       if (group.libraryId == libraryId) {
-        name = group.mediaItems.first.libraryName?.trim() ?? '';
+        name = group.mediaItems.first.libraryName ?? '';
         break;
       }
     }

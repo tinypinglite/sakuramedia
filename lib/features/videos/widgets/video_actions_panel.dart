@@ -24,8 +24,6 @@ Future<void> showVideoActions(
   return showAppAdaptiveModal<void>(
     context: context,
     variant: variant,
-    dialogKey: const Key('desktop-video-actions-dialog'),
-    drawerKey: const Key('mobile-video-actions-sheet'),
     mobileMaxHeightFactor: 0.8,
     builder: (_) => Builder(
       builder: (modalContext) => VideoActionsPanel(
@@ -68,8 +66,6 @@ class VideoActionsPanel extends StatelessWidget {
   final List<VideoCollectionRef> collections;
   final ValueChanged<VideoCollectionRef>? onCollectionTap;
 
-  String get _keyPrefix => mobile ? 'mobile-video' : 'desktop-video';
-
   // 先关闭弹层再执行动作，避免播放弹窗 / 加入合集 / 删除确认叠在本层上。
   void _run(BuildContext context, VoidCallback action) {
     Navigator.of(context).pop();
@@ -106,7 +102,6 @@ class VideoActionsPanel extends StatelessWidget {
           SizedBox(height: spacing.lg),
           Text(
             l10n.videoBelongsToCollections,
-            key: Key('$_keyPrefix-actions-collections-title'),
             style: context.appText.body.copyWith(
               fontWeight: FontWeight.w500,
               color: context.appTextPalette.secondary,
@@ -124,7 +119,6 @@ class VideoActionsPanel extends StatelessWidget {
         if (mobile) ...[
           SizedBox(height: spacing.md),
           AppButton(
-            key: const Key('mobile-video-action-play'),
             label: l10n.videoPlay,
             variant: AppButtonVariant.primary,
             icon: const Icon(Icons.play_arrow_rounded),
@@ -141,35 +135,30 @@ class VideoActionsPanel extends StatelessWidget {
           actions: <MediaPreviewActionItem>[
             if (!mobile)
               MediaPreviewActionItem(
-                key: const Key('desktop-video-action-play'),
                 label: l10n.videoPlay,
                 icon: Icons.play_circle_outline_rounded,
                 onTap: video.canPlay ? () => _run(context, onPlay) : null,
               ),
             if (onThumbnails != null)
               MediaPreviewActionItem(
-                key: Key('$_keyPrefix-action-thumbnails'),
                 label: l10n.videoThumbnails,
                 icon: Icons.photo_library_outlined,
                 onTap: () => _run(context, onThumbnails!),
               ),
             if (onAddToCollection != null)
               MediaPreviewActionItem(
-                key: Key('$_keyPrefix-action-add-to-collection'),
                 label: l10n.videoAddToCollection,
                 icon: Icons.playlist_add_rounded,
                 onTap: () => _run(context, onAddToCollection!),
               ),
             if (onRemoveFromCollection != null)
               MediaPreviewActionItem(
-                key: Key('$_keyPrefix-action-remove-from-collection'),
                 label: l10n.videoRemoveFromCollection,
                 icon: Icons.playlist_remove_rounded,
                 onTap: () => _run(context, onRemoveFromCollection!),
               ),
             if (onDelete != null)
               MediaPreviewActionItem(
-                key: Key('$_keyPrefix-action-delete'),
                 label: l10n.commonDelete,
                 icon: Icons.delete_outline_rounded,
                 onTap: () => _run(context, onDelete!),

@@ -53,7 +53,7 @@ class MediaImportApi {
     final response = await _apiClient.getList(
       '/imports/$taskRunId/failed-items',
     );
-    return response.map(ImportFailedItemDto.fromJson).toList(growable: false);
+    return response.map(ImportFailedItemDto.fromJson).toList();
   }
 
   /// 按用户输入的番号搜索已启用元数据插件的候选。

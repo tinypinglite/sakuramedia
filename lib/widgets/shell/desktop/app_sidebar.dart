@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/shell/app_sidebar_account_card.dart';
@@ -13,25 +11,29 @@ import 'package:sakuramedia/widgets/shell/window/app_window_drag_area.dart';
 
 export 'app_sidebar_item.dart';
 
-class AppSidebar extends ConsumerWidget {
+class AppSidebar extends StatelessWidget {
   const AppSidebar({
     super.key,
     required this.currentPath,
     required this.navItems,
+    this.isCollapsed = false,
     this.unreadNotificationCount = 0,
     this.onLogout,
+    this.appearanceMenu,
     this.versionFooter,
   });
 
   final String currentPath;
   final List<AppNavItem> navItems;
+  final bool isCollapsed;
   final int unreadNotificationCount;
   final VoidCallback? onLogout;
+  final Widget? appearanceMenu;
   final Widget? versionFooter;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isCompact = ref.watch(appShellSidebarCollapsedProvider);
+  Widget build(BuildContext context) {
+    final isCompact = isCollapsed;
     final sidebarTokens = context.appSidebarTokens;
     final appColors = context.appColors;
     final chrome = DesktopChromePolicy.of(context);
@@ -149,6 +151,7 @@ class AppSidebar extends ConsumerWidget {
               padding: EdgeInsets.all(context.appSpacing.sm),
               child: AppSidebarAccountCard(
                 onLogout: onLogout ?? () {},
+                appearanceMenu: appearanceMenu,
                 versionFooter: versionFooter,
               ),
             ),

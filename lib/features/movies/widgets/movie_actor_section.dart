@@ -420,7 +420,7 @@ class MovieActorWrap extends StatelessWidget {
             ),
           );
         })
-        .toList(growable: false);
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

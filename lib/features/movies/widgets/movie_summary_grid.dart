@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
@@ -56,7 +54,7 @@ class MovieSummaryActions {
     final subscriptionTap = onSubscriptionTap != null
         ? () => onSubscriptionTap!(movie)
         : _usesDefaultSubscription
-        ? () => unawaited(_toggleDefaultMovieSubscription(ref, context, movie))
+        ? () => _toggleDefaultMovieSubscription(ref, context, movie)
         : null;
     final updating =
         isSubscriptionUpdating?.call(movie) ??

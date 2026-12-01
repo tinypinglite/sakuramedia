@@ -101,7 +101,6 @@ Future<int?> applyMoviePlayerSubtitleSelection({
       SubtitleTrack.data(
         subtitleText,
         title: selectedOption.title,
-        language: selectedOption.language,
       ),
     );
     return selectedOption.subtitleId;

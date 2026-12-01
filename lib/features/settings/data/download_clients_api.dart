@@ -15,8 +15,6 @@ class DownloadClientDto {
     required this.libraryId,
     this.providerConfig = const <String, dynamic>{},
     this.supportedSourceKinds = _defaultSupportedSourceKinds,
-    required this.createdAt,
-    required this.updatedAt,
   });
 
   final int id;
@@ -24,8 +22,6 @@ class DownloadClientDto {
   final int libraryId;
   final Map<String, dynamic> providerConfig;
   final Set<String> supportedSourceKinds;
-  final DateTime? createdAt;
-  final DateTime? updatedAt;
 
   factory DownloadClientDto.fromJson(Map<String, dynamic> json) {
     return DownloadClientDto(
@@ -38,8 +34,6 @@ class DownloadClientDto {
       supportedSourceKinds: _sourceKindsFromJson(
         json['supported_source_kinds'],
       ),
-      createdAt: asDateTime(json['created_at']),
-      updatedAt: asDateTime(json['updated_at']),
     );
   }
 }
@@ -108,24 +102,18 @@ class DownloadClientDiagnosticCheckDto {
   const DownloadClientDiagnosticCheckDto({
     required this.key,
     required this.status,
-    required this.code,
     required this.message,
-    this.details,
   });
 
   final String key;
   final String status;
-  final String code;
   final String message;
-  final Map<String, dynamic>? details;
 
   factory DownloadClientDiagnosticCheckDto.fromJson(Map<String, dynamic> json) {
     return DownloadClientDiagnosticCheckDto(
       key: json['key'] as String? ?? '',
       status: json['status'] as String? ?? '',
-      code: json['code'] as String? ?? '',
       message: json['message'] as String? ?? '',
-      details: asMapOrNull(json['details']),
     );
   }
 }
@@ -134,14 +122,10 @@ class DownloadClientDiagnosticReportDto {
   const DownloadClientDiagnosticReportDto({
     required this.status,
     required this.checks,
-    required this.checkedAt,
-    required this.elapsedMs,
   });
 
   final String status;
   final List<DownloadClientDiagnosticCheckDto> checks;
-  final DateTime? checkedAt;
-  final int elapsedMs;
 
   factory DownloadClientDiagnosticReportDto.fromJson(
     Map<String, dynamic> json,
@@ -152,8 +136,6 @@ class DownloadClientDiagnosticReportDto {
         json['checks'],
         DownloadClientDiagnosticCheckDto.fromJson,
       ),
-      checkedAt: asDateTime(json['checked_at']),
-      elapsedMs: asInt(json['elapsed_ms']),
     );
   }
 }

@@ -23,7 +23,6 @@ void main() {
     debugImageSearchDocumentsDirectoryProvider = null;
     debugImageSearchEnvironmentLookup = null;
     debugImageSearchDirectoryExists = null;
-    debugMobileImageSearchFilePicker = null;
   });
 
   test('pickMobileImageSearchFile reads selected file bytes', () async {

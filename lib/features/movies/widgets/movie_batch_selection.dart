@@ -193,7 +193,7 @@ Future<MovieSubscriptionBatchToggleResult?> runMovieSubscriptionBatch({
 ///       _controller.batchToggleSubscription;
 ///   @override
 ///   List<String> get batchSelectableNumbers =>
-///       _controller.items.map((movie) => movie.movieNumber).toList(growable: false);
+///       _controller.items.map((movie) => movie.movieNumber).toList();
 /// }
 /// ```
 /// build 里 `selectionMode ? buildGlassBatchSelectionToolbar() : <常规 header +

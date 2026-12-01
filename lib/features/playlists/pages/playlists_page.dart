@@ -68,7 +68,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
           fallback: l10n.playlistLoadFailed,
           l10n: l10n,
         ),
-        retryKey: const Key('playlists-error-retry'),
         onRetry: refresh,
       );
     } else {
@@ -83,7 +82,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
             trailing: AppGlassHeaderGroup(
               children: [
                 AppGlassHeaderButton(
-                  key: const Key('playlists-create-button'),
                   icon: Icons.add_rounded,
                   label: l10n.playlistCreateTooltip,
                   onTap: _openCreateDialog,
@@ -118,7 +116,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
     final spacing = context.appSpacing;
 
     return CustomScrollView(
-      key: const Key('desktop-playlists-scroll'),
       slivers: [
         if (systemPlaylists.isNotEmpty) ...[
           SliverToBoxAdapter(
@@ -151,7 +148,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
           ),
           SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
           SliverReorderableList(
-            key: const Key('desktop-playlists-reorderable-list'),
             itemCount: customPlaylists.length,
             onReorderItem: (oldIndex, newIndex) => ref
                 .read(playlistsOverviewProvider(_scope).notifier)
@@ -174,7 +170,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
           ).select((async) => async.value?.coverUrlFor(playlist.id)),
         );
         return PlaylistBannerCard(
-          key: Key('playlist-banner-card-${playlist.id}'),
           title: playlist.name,
           coverImageUrl: coverImageUrl,
           badgeLabel: playlist.isSmart
@@ -231,7 +226,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
                           padding: EdgeInsets.all(context.appSpacing.xs),
                           child: Icon(
                             Icons.unfold_more_rounded,
-                            key: Key('playlist-reorder-handle-${playlist.id}'),
                             size: context.appComponentTokens.iconSizeMd,
                             color: context.appTextPalette.primary,
                           ),
@@ -265,7 +259,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
           ),
           Expanded(
             child: ListView.separated(
-              key: const Key('playlists-page-loading'),
               itemCount: 6,
               separatorBuilder: (_, _) => SizedBox(height: spacing.sm),
               itemBuilder: (_, _) => PlaylistBannerCard(

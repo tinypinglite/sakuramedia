@@ -79,7 +79,7 @@ class CastDirector {
         final localDiscoverer = DeviceDiscoverer();
         discoverer = localDiscoverer;
         subscription = localDiscoverer.devices.listen((device) {
-          final castDevice = castDeviceFromRenderer(
+          final castDevice = _castDeviceFromRenderer(
             device,
             l10n: _localizations,
           );
@@ -139,8 +139,7 @@ class CastDirector {
 }
 
 /// 把 upnp_client 设备映射为投屏设备；非媒体渲染器或不带 AVTransport 时返回 null。
-@visibleForTesting
-CastDevice? castDeviceFromRenderer(
+CastDevice? _castDeviceFromRenderer(
   Device device, {
   required AppLocalizations l10n,
 }) {

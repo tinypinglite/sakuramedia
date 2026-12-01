@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
+import 'package:sakuramedia/app/providers/appearance_providers.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/activity/pages/activity_page.dart';
 import 'package:sakuramedia/features/activity/pages/notifications_page.dart';
@@ -49,6 +50,7 @@ import 'package:sakuramedia/widgets/shell/mobile/app_mobile_shell.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_overview_drawer.dart';
 import 'package:sakuramedia/widgets/shell/shell_models.dart';
+import 'package:sakuramedia/widgets/shell/sidebar_appearance_menu.dart';
 
 final GlobalKey<NavigatorState> mobileRootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'mobile-root-navigator');
@@ -699,30 +701,42 @@ class _MobileRootShellScope extends ConsumerWidget {
       currentIndex: navigationShell.currentIndex,
       drawer: enableOverviewDrawer
           ? Consumer(
-              builder: (drawerContext, drawerRef, _) => MobileOverviewDrawer(
-                hostContext: context,
-                sections: mobileDrawerSections(
-                  l10n,
-                  onClientProxyTap: () => showNetworkProxyDialog(context),
-                ),
-                unreadNotificationCount: drawerRef.watch(
-                  notificationCenterProvider.select(
-                    (value) => value.unreadCount,
+              builder: (drawerContext, drawerRef, _) {
+                final appearance = drawerRef.watch(appearanceProvider);
+                final appearanceController = drawerRef.read(
+                  appearanceProvider.notifier,
+                );
+                return MobileOverviewDrawer(
+                  hostContext: context,
+                  sections: mobileDrawerSections(
+                    l10n,
+                    onClientProxyTap: () => showNetworkProxyDialog(context),
                   ),
-                ),
-                onSelected: (entry) => context.push(entry.path!),
-                onLogout: () => context.logOut(),
-                versionFooter: SidebarVersionInfo(
-                  onOpenPluginUpdates: () {
-                    Navigator.of(drawerContext).pop();
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (context.mounted) {
-                        context.push(mobileSettingsPluginsPath);
-                      }
-                    });
-                  },
-                ),
-              ),
+                  unreadNotificationCount: drawerRef.watch(
+                    notificationCenterProvider.select(
+                      (value) => value.unreadCount,
+                    ),
+                  ),
+                  onSelected: (entry) => context.push(entry.path!),
+                  onLogout: () => context.logOut(),
+                  appearanceMenu: SidebarAppearanceMenu(
+                    themeMode: appearance.themeMode,
+                    themeColor: appearance.themeColor,
+                    onThemeModeChanged: appearanceController.setThemeMode,
+                    onThemeColorChanged: appearanceController.setThemeColor,
+                  ),
+                  versionFooter: SidebarVersionInfo(
+                    onOpenPluginUpdates: () {
+                      Navigator.of(drawerContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (context.mounted) {
+                          context.push(mobileSettingsPluginsPath);
+                        }
+                      });
+                    },
+                  ),
+                );
+              },
             )
           : null,
       drawerEnableOpenDragGesture: enableOverviewDrawerDrag,

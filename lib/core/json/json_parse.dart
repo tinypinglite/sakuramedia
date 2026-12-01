@@ -1,8 +1,6 @@
 /// 统一的 JSON 字段解析助手。
 ///
-/// 替代此前散落在各 DTO 内部、重复定义的 `_toInt` / `_tryInt` / `_parseDateTime`
-/// / `_toMap` / `_stringOrNull` 等私有函数。后端字段类型偶有漂移（数字以字符串
-/// 下发、空串当 null 等），这里集中做宽松解析，避免每个 DTO 各写一份。
+/// 后端字段类型偶有漂移（数字以字符串下发、空串当 null 等），集中做宽松解析。
 library;
 
 /// 宽松转 `int`：接受 `int` / `num` / 数字字符串；无法解析时返回 [fallback]（默认 0）。
@@ -46,8 +44,7 @@ DateTime? asDateTime(dynamic value) {
 
 /// 取字符串；非字符串返回 `null`。
 ///
-/// [trim] 为 `true` 时先 trim，且 trim 后为空字符串也返回 `null`（等价于此前各处的
-/// `_trimmedStringOrNull` / `_stringOrNull`）。
+/// [trim] 为 `true` 时先 trim，trim 后为空字符串也返回 `null`。
 String? asStringOrNull(dynamic value, {bool trim = false}) {
   if (value is! String) {
     return null;
@@ -89,7 +86,7 @@ List<T> asObjectList<T>(
       result.add(fromJson(map));
     }
   }
-  return List<T>.of(result, growable: false);
+  return result;
 }
 
 /// 解析可空对象；非 Map 返回 null。

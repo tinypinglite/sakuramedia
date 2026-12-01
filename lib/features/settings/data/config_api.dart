@@ -25,14 +25,12 @@ class ConfigResourceDto {
     this.optionalServices,
     required this.media,
     required this.scheduler,
-    required this.downloads,
     required this.logging,
   });
 
   final OptionalServicesConfigDto? optionalServices;
   final AdvancedMediaConfigDto media;
   final AdvancedSchedulerConfigDto scheduler;
-  final AdvancedDownloadsConfigDto downloads;
   final AdvancedLoggingConfigDto logging;
 
   factory ConfigResourceDto.fromJson(Map<String, dynamic> json) {
@@ -44,9 +42,6 @@ class ConfigResourceDto {
       ),
       scheduler: AdvancedSchedulerConfigDto.fromJson(
         _objectAt(values, 'scheduler', '/config values'),
-      ),
-      downloads: AdvancedDownloadsConfigDto.fromJson(
-        _objectAt(values, 'downloads', '/config values'),
       ),
       logging: AdvancedLoggingConfigDto.fromJson(
         _objectAt(values, 'logging', '/config values'),
@@ -81,12 +76,6 @@ class AdvancedMediaConfigDto {
     return AdvancedMediaConfigDto(
       allowedMinVideoFileSize: asInt(json['allowed_min_video_file_size']),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'allowed_min_video_file_size': allowedMinVideoFileSize,
-    };
   }
 }
 
@@ -127,42 +116,6 @@ class AdvancedSchedulerConfigDto {
       ),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'worker_default_concurrency': workerDefaultConcurrency,
-      for (final entry in crons.entries) '${entry.key}_cron': entry.value,
-    };
-  }
-}
-
-class AdvancedDownloadsConfigDto {
-  const AdvancedDownloadsConfigDto({
-    required this.subscriptionSearchFreshDays,
-    required this.subscriptionSearchStaleAttemptLimit,
-  });
-
-  final int subscriptionSearchFreshDays;
-  final int subscriptionSearchStaleAttemptLimit;
-
-  factory AdvancedDownloadsConfigDto.fromJson(Map<String, dynamic> json) {
-    return AdvancedDownloadsConfigDto(
-      subscriptionSearchFreshDays: asInt(
-        json['subscription_search_fresh_days'],
-      ),
-      subscriptionSearchStaleAttemptLimit: asInt(
-        json['subscription_search_stale_attempt_limit'],
-      ),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'subscription_search_fresh_days': subscriptionSearchFreshDays,
-      'subscription_search_stale_attempt_limit':
-          subscriptionSearchStaleAttemptLimit,
-    };
-  }
 }
 
 class AdvancedLoggingConfigDto {
@@ -175,8 +128,6 @@ class AdvancedLoggingConfigDto {
       level: asStringOrNull(json['level']) ?? 'INFO',
     );
   }
-
-  Map<String, dynamic> toJson() => <String, dynamic>{'level': level};
 }
 
 class OptionalServicesConfigDto {
@@ -222,21 +173,6 @@ class OptionalServicesConfigDto {
       inferenceUrl: asStringOrNull(image['inference_base_url']) ?? '',
       inferenceApiKey: asStringOrNull(image['inference_api_key']) ?? '',
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'qdrant': <String, dynamic>{
-        'enabled': qdrantEnabled,
-        'url': qdrantUrl,
-        'api_key': qdrantApiKey,
-      },
-      'image_search': <String, dynamic>{
-        'enabled': imageSearchEnabled,
-        'inference_base_url': inferenceUrl,
-        'inference_api_key': inferenceApiKey,
-      },
-    };
   }
 }
 

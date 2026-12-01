@@ -56,7 +56,7 @@ StaggeredLayoutResult computeStaggeredLayout({
   if (safeColumns == 0 || items.isEmpty || availableWidth <= 0) {
     return StaggeredLayoutResult(
       tiles: const <StaggeredTilePlacement>[],
-      columnHeights: List<double>.filled(safeColumns, 0, growable: false),
+      columnHeights: List<double>.filled(safeColumns, 0),
       tileWidth: 0,
     );
   }
@@ -65,11 +65,11 @@ StaggeredLayoutResult computeStaggeredLayout({
   if (tileWidth <= 0) {
     return StaggeredLayoutResult(
       tiles: const <StaggeredTilePlacement>[],
-      columnHeights: List<double>.filled(safeColumns, 0, growable: false),
+      columnHeights: List<double>.filled(safeColumns, 0),
       tileWidth: 0,
     );
   }
-  final columnHeights = List<double>.filled(safeColumns, 0, growable: false);
+  final columnHeights = List<double>.filled(safeColumns, 0);
   final tiles = <StaggeredTilePlacement>[];
   for (final item in items) {
     final w = item.width;

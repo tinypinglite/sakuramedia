@@ -404,7 +404,7 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       changes['birthplace'] = birthplace;
     }
     final bloodType = _nullableText(_bloodTypeController.text)?.toUpperCase();
-    final currentBloodType = _currentActor.bloodType?.trim().toUpperCase();
+    final currentBloodType = _currentActor.bloodType?.toUpperCase();
     if (bloodType != currentBloodType) {
       changes['blood_type'] = bloodType;
     }

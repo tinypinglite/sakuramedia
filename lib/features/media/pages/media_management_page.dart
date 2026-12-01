@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,25 +55,12 @@ class MediaManagementContent extends ConsumerStatefulWidget {
   const MediaManagementContent({
     super.key,
     String? keyPrefix,
-    Key? rootKey,
-    this.onOpenMovieDetail,
-    this.onOpenVideoCollectionDetail,
     this.mobile = false,
   }) : keyPrefix =
            keyPrefix ??
-           (mobile ? 'mobile-media-management' : 'media-management'),
-       rootKey =
-           rootKey ??
-           (mobile
-               ? const Key('mobile-media-management-page')
-               : const Key('desktop-media-management-page'));
+           (mobile ? 'mobile-media-management' : 'media-management');
 
   final String keyPrefix;
-  final Key rootKey;
-  final void Function(BuildContext context, String movieNumber)?
-  onOpenMovieDetail;
-  final void Function(BuildContext context, int collectionId)?
-  onOpenVideoCollectionDetail;
   final bool mobile;
 
   @override
@@ -133,20 +118,10 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
   void _onVersionsFilterChanged() => setState(() {});
 
   void _openMovieDetail(BuildContext context, String movieNumber) {
-    final override = widget.onOpenMovieDetail;
-    if (override != null) {
-      override(context, movieNumber);
-      return;
-    }
     context.push(AppPaths.movieDetail(movieNumber, mobile: widget.mobile));
   }
 
   void _openVideoCollectionDetail(BuildContext context, int collectionId) {
-    final override = widget.onOpenVideoCollectionDetail;
-    if (override != null) {
-      override(context, collectionId);
-      return;
-    }
     context.push(
       AppPaths.videoCollectionDetail(collectionId, mobile: widget.mobile),
     );
@@ -184,7 +159,11 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
     return AppPageRefreshScope(
       onRefresh: _refreshAll,
       child: Column(
-        key: widget.rootKey,
+        key: Key(
+          mobile
+              ? 'mobile-media-management-page'
+              : 'desktop-media-management-page',
+        ),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AppTabBar(
@@ -254,12 +233,10 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                         if (_duplicateKind == next) return;
                         setState(() => _duplicateKind = next);
                         if (_duplicateScrollController.hasClients) {
-                          unawaited(
-                            _duplicateScrollController.animateTo(
-                              0,
-                              duration: context.appMotion.fast,
-                              curve: context.appMotion.standard,
-                            ),
+                          _duplicateScrollController.animateTo(
+                            0,
+                            duration: context.appMotion.fast,
+                            curve: context.appMotion.standard,
                           );
                         }
                       },

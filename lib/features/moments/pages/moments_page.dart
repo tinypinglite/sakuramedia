@@ -50,7 +50,6 @@ const List<BatchOperationType> _momentBatchOperations = <BatchOperationType>[
   BatchOperationType.mediaPointDelete,
 ];
 
-/// 时刻列表双端共享页面（桌面页与移动概览「时刻」Tab）。
 class MomentsContent extends ConsumerStatefulWidget {
   const MomentsContent({super.key, required this.mobile, this.enabled = true});
 
@@ -69,7 +68,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
   final _scrollController = ScrollController();
 
   bool get _isMobile => widget.mobile;
-  String get _keyPrefix => _isMobile ? 'mobile-moments' : 'moments';
   String get _fallbackPath =>
       _isMobile ? mobileOverviewPath : desktopMomentsPath;
 
@@ -122,9 +120,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         : false;
 
     final sliver = AppPinnedSliverSection(
-      key: _isMobile
-          ? const Key('mobile-overview-moments-tab')
-          : const Key('moments-page'),
       headerKey: _listHeaderKey,
       before: [
         SliverToBoxAdapter(
@@ -184,13 +179,11 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
               AppSelectionBottomBar(
                 actions: [
                   AppButton(
-                    key: Key('$_keyPrefix-batch-add-collection-button'),
                     label: l10n.momentAddToCollection,
                     variant: AppButtonVariant.secondary,
                     onPressed: canSubmit ? _batchAddToCollection : null,
                   ),
                   AppButton(
-                    key: Key('$_keyPrefix-batch-delete-button'),
                     label: l10n.commonDelete,
                     variant: AppButtonVariant.danger,
                     onPressed: canSubmit ? _batchDelete : null,
@@ -228,7 +221,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             ),
             const Spacer(),
             AppTextButton(
-              key: Key('$_keyPrefix-create-collection-button'),
               label: l10n.momentNewAction,
               size: AppTextButtonSize.small,
               onPressed: _createCollection,
@@ -236,7 +228,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             if (collections.isNotEmpty) ...[
               SizedBox(width: spacing.xs),
               AppTextButton(
-                key: Key('$_keyPrefix-view-all-collections-button'),
                 label: l10n.momentViewAll,
                 size: AppTextButtonSize.small,
                 onPressed: () =>
@@ -284,7 +275,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       child: SizedBox(
         height: itemWidth * 9 / 16,
         child: ListView.separated(
-          key: Key('$_keyPrefix-collections-row'),
           scrollDirection: Axis.horizontal,
           itemCount: display.length,
           separatorBuilder: (_, _) =>
@@ -369,12 +359,10 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     if (_isMobile) {
       return AppMobileListHeader(
         leading: AppMobileHeaderText(
-          key: Key('$_keyPrefix-page-total'),
           countLabel: l10n.momentCountLabel(paged.total),
         ),
         actions: <Widget>[
           AppGlassFilterIconButton(
-            key: Key('$_keyPrefix-filter-trigger'),
             summary:
                 '${filter.kindFilter.label(l10n)} · '
                 '${filter.sortOrder.label(l10n)}',
@@ -391,7 +379,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           ),
           if (paged.items.isNotEmpty)
             AppGlassIconButton(
-              key: Key('$_keyPrefix-enter-selection-button'),
               tooltip: l10n.momentSelectAction,
               icon: Icons.check_circle_outline,
               onPressed: enterSelection,
@@ -410,7 +397,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         tooltip: l10n.baseFilterTooltip,
         info: <Widget>[
           AppGlassHeaderText(
-            key: Key('$_keyPrefix-page-total'),
             label: l10n.momentCountLabel(paged.total),
           ),
         ],
@@ -426,11 +412,9 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         ),
       ),
       trailing: AppGlassPopover(
-        panelKey: Key('$_keyPrefix-sort-panel'),
         triggerBuilder: (context, toggle) => AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: Key('$_keyPrefix-sort-trigger'),
               icon: Icons.swap_vert_rounded,
               label: filter.sortOrder.label(l10n),
               trailingIcon: Icons.expand_more_rounded,
@@ -439,7 +423,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             ),
             if (paged.items.isNotEmpty)
               AppGlassHeaderButton(
-                key: Key('$_keyPrefix-enter-selection-button'),
                 icon: Icons.check_circle_outline,
                 label: l10n.momentSelectAction,
                 onTap: enterSelection,
@@ -510,9 +493,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             context: context,
             item: item,
             fallbackPath: _fallbackPath,
-            drawerKey: _isMobile
-                ? const Key('mobile-moments-preview-bottom-sheet')
-                : null,
             onPointRemoved: _refreshAfterPointDelete,
           ),
         )(),
@@ -549,7 +529,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       ),
       confirmLabel: l10n.commonDelete,
       danger: true,
-      dialogKey: Key('$_keyPrefix-delete-dialog'),
     );
     if (!mounted || !confirmed) return;
     try {
@@ -595,7 +574,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       message: l10n.momentBatchDeleteMarkerConfirmMessage(ids.length),
       confirmLabel: l10n.commonDelete,
       danger: true,
-      dialogKey: Key('$_keyPrefix-batch-delete-dialog'),
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(

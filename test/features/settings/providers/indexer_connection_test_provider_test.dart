@@ -8,7 +8,6 @@ import 'package:sakuramedia/features/settings/providers/indexer_settings_provide
 IndexerConnectionTestResultDto _result({bool healthy = true}) =>
     IndexerConnectionTestResultDto(
       healthy: healthy,
-      checkedAt: DateTime.parse('2026-07-11T08:00:00Z'),
       query: 'SSNI-888',
       indexersChecked: 1,
       resultCount: 2,

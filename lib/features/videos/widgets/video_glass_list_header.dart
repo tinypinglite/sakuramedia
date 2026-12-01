@@ -21,7 +21,6 @@ class VideoGlassListHeader extends StatelessWidget {
     required this.onFilterChanged,
     required this.onRetryFilter,
     this.onEnterSelection,
-    this.totalKey,
   });
 
   final VideoFilterState filterState;
@@ -31,7 +30,6 @@ class VideoGlassListHeader extends StatelessWidget {
   final ValueChanged<VideoFilterState> onFilterChanged;
   final VoidCallback onRetryFilter;
   final VoidCallback? onEnterSelection;
-  final Key? totalKey;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +41,6 @@ class VideoGlassListHeader extends StatelessWidget {
         label: filterState.triggerLabel(l10n),
         info: <Widget>[
           AppGlassHeaderText(
-            key: totalKey ?? const Key('videos-page-total'),
             label: l10n.videoTotalCount(total),
           ),
         ],
@@ -99,7 +96,6 @@ Future<void> showMobileVideoFilterDrawer(
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-pornbox-filter-drawer'),
     maxHeightFactor: 0.55,
     builder: (sheetContext) => AppMobileFilterDrawer<VideoFilterState>(
       current: current,

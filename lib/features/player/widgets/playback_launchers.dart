@@ -186,9 +186,8 @@ Future<void> launchMoviePlayback(
               storedPositionSeconds: media.progress!.lastPositionSeconds,
               durationSeconds: media.durationSeconds,
             )?.inSeconds);
-  final title = detail.preferredTitle.isNotEmpty
-      ? detail.preferredTitle
-      : movieNumber;
+  final trimmedTitle = detail.title.trim();
+  final title = trimmedTitle.isNotEmpty ? trimmedTitle : movieNumber;
 
   final launched = await _externalPlayerChannel.launch(
     playerId: playerId,
@@ -251,7 +250,7 @@ Future<MovieMergePlaybackSubmission> prepareMovieMergedPlayback(
       l10n.movieActionMergedPlaybackSelectionMismatch,
     );
   }
-  final title = movie.preferredTitle.trim();
+  final title = movie.title.trim();
   return MovieMergePlaybackSubmission.external(
     selection: selection,
     externalUrl: resolvedUrl,

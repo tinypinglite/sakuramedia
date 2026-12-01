@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/app_version_info_state.dart';
@@ -50,22 +48,21 @@ class _SidebarVersionInfoState extends ConsumerState<SidebarVersionInfo> {
       updates: updates,
       announcements: announcements.active,
       hasUnseenAnnouncements: announcements.hasUnseen,
-      onOpenAnnouncement: (announcement) => unawaited(
-        showAnnouncementDetailDialog(
-          context: context,
-          announcement: announcement,
-        ),
+      onOpenAnnouncement: (announcement) => showAnnouncementDetailDialog(
+        context: context,
+        announcement: announcement,
       ),
-      onOpenFrontendRelease: () => unawaited(
-        openAnnouncementLink(context, ref, AppReleaseChannels.frontendPageUrl),
+      onOpenFrontendRelease: () => openAnnouncementLink(
+        context,
+        ref,
+        AppReleaseChannels.frontendPageUrl,
       ),
-      onOpenBackendRelease: () => unawaited(
-        openAnnouncementLink(context, ref, AppReleaseChannels.backendPageUrl),
-      ),
+      onOpenBackendRelease: () =>
+          openAnnouncementLink(context, ref, AppReleaseChannels.backendPageUrl),
       onOpenPluginUpdates: widget.onOpenPluginUpdates,
       onMenuOpened: () {
         _menuOpen = true;
-        unawaited(ref.read(announcementFeedProvider.notifier).markSeen());
+        ref.read(announcementFeedProvider.notifier).markSeen();
       },
       onMenuClosed: () => _menuOpen = false,
     );

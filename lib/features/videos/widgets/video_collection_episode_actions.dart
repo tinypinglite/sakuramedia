@@ -25,18 +25,15 @@ Future<VideoCollectionEpisodeAction?> showVideoCollectionEpisodeActions({
     context: context,
     globalPosition: position,
     presentation: presentation,
-    drawerKey: const Key('video-episode-actions'),
     title: isDrawer ? title : null,
     items: <AppMenuItem<VideoCollectionEpisodeAction>>[
       AppMenuItem(
-        key: const Key('video-episode-action-remove'),
         value: VideoCollectionEpisodeAction.remove,
         label: l10n.videoRemoveFromCollection,
         subtitle: l10n.videoEpisodeRemoveSubtitle,
         icon: Icons.playlist_remove_rounded,
       ),
       AppMenuItem(
-        key: const Key('video-episode-action-delete'),
         value: VideoCollectionEpisodeAction.delete,
         label: l10n.videoEpisodeDeleteTitle,
         subtitle: l10n.videoEpisodeDeleteSubtitle,
@@ -105,7 +102,6 @@ class VideoEpisodeQueueItem extends StatelessWidget {
       onTap: onPlay,
       trailing: Builder(
         builder: (buttonContext) => AppIconButton(
-          key: Key('video-episode-more-${video.id}'),
           size: AppIconButtonSize.regular,
           tooltip: l10n.videoEpisodeActionsTooltip,
           icon: isBusy

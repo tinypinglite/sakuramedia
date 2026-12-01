@@ -31,24 +31,23 @@ class _CriticalAnnouncementHostState
   late SessionStore _sessionStore;
   late bool _wasAuthenticated;
   Timer? _refreshTimer;
+  RouterDelegate<Object?>? _listenedRouterDelegate;
   bool _isShowing = false;
   bool _checkScheduled = false;
-  bool _loginRetryScheduled = false;
-  int _loginRetryCount = 0;
 
   @override
   void initState() {
     super.initState();
     _bindSessionStore();
     _refreshTimer = Timer.periodic(const Duration(minutes: 30), (_) {
-      unawaited(ref.read(announcementFeedProvider.notifier).load());
+      ref.read(announcementFeedProvider.notifier).load();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
       }
       if (_sessionStore.hasSession) {
-        unawaited(ref.read(announcementFeedProvider.notifier).load());
+        ref.read(announcementFeedProvider.notifier).load();
       }
       _scheduleCheck();
     });
@@ -67,6 +66,7 @@ class _CriticalAnnouncementHostState
   @override
   void dispose() {
     _refreshTimer?.cancel();
+    _clearRouteListener();
     _sessionStore.removeListener(_handleSessionChanged);
     super.dispose();
   }
@@ -80,9 +80,9 @@ class _CriticalAnnouncementHostState
   void _handleSessionChanged() {
     final isAuthenticated = _sessionStore.hasSession;
     if (isAuthenticated && !_wasAuthenticated) {
-      unawaited(ref.read(announcementFeedProvider.notifier).load());
+      ref.read(announcementFeedProvider.notifier).load();
     } else if (!isAuthenticated && _wasAuthenticated) {
-      _loginRetryCount = 0;
+      _clearRouteListener();
       ref.read(announcementFeedProvider.notifier).reset();
     }
     _wasAuthenticated = isAuthenticated;
@@ -96,44 +96,71 @@ class _CriticalAnnouncementHostState
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkScheduled = false;
       if (mounted) {
-        unawaited(_showCriticalIfNeeded());
+        _showCriticalIfNeeded();
       }
     });
+  }
+
+  void _listenForRouteExit(BuildContext overlayContext) {
+    RouterDelegate<Object?>? delegate;
+    overlayContext.visitAncestorElements((element) {
+      final ancestorWidget = element.widget;
+      if (ancestorWidget is Router) {
+        delegate = ancestorWidget.routerDelegate;
+        return false;
+      }
+      return true;
+    });
+    if (delegate == null || identical(_listenedRouterDelegate, delegate)) {
+      return;
+    }
+    _clearRouteListener();
+    _listenedRouterDelegate = delegate;
+    delegate!.addListener(_handleRouteChanged);
+  }
+
+  void _handleRouteChanged() {
+    if (!mounted) {
+      _clearRouteListener();
+      return;
+    }
+    if (widget.isLoginPage()) {
+      return;
+    }
+    _clearRouteListener();
+    if (_sessionStore.hasSession &&
+        ref.read(announcementFeedProvider).criticalUnacknowledged.isNotEmpty) {
+      _scheduleCheck();
+    }
+  }
+
+  void _clearRouteListener() {
+    _listenedRouterDelegate?.removeListener(_handleRouteChanged);
+    _listenedRouterDelegate = null;
   }
 
   Future<void> _showCriticalIfNeeded() async {
     if (_isShowing || !_sessionStore.hasSession || !mounted) {
       return;
     }
-    if (widget.isLoginPage()) {
-      if (_loginRetryCount >= 30 || _loginRetryScheduled) {
-        return;
-      }
-      _loginRetryCount += 1;
-      _loginRetryScheduled = true;
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      _loginRetryScheduled = false;
-      if (mounted) {
-        unawaited(_showCriticalIfNeeded());
-      }
+    final overlayContext = widget.navigatorKey.currentState?.overlay?.context;
+    if (overlayContext == null) {
       return;
     }
-    _loginRetryCount = 0;
+    if (widget.isLoginPage()) {
+      _listenForRouteExit(overlayContext);
+      return;
+    }
+    _clearRouteListener();
     final announcements = ref
         .read(announcementFeedProvider)
         .criticalUnacknowledged;
     if (announcements.isEmpty) {
       return;
     }
-    final overlayContext = widget.navigatorKey.currentState?.overlay?.context;
-    if (overlayContext == null) {
-      return;
-    }
 
     _isShowing = true;
-    final ids = announcements
-        .map((announcement) => announcement.id)
-        .toList(growable: false);
+    final ids = [for (final announcement in announcements) announcement.id];
     try {
       await showAppAdaptiveModal<void>(
         context: overlayContext,
@@ -169,10 +196,6 @@ class _CriticalAnnouncementHostState
         _scheduleCheck();
       }
     });
-    final feed = ref.watch(announcementFeedProvider);
-    if (feed.criticalUnacknowledged.isNotEmpty) {
-      _scheduleCheck();
-    }
     return widget.child;
   }
 }

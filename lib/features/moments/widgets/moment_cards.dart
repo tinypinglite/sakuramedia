@@ -47,7 +47,6 @@ class MomentCard extends StatelessWidget {
               : () => onSelectedChanged!(!isSelected)
         : onTap;
     return AppInteractiveSurface(
-      key: Key('moment-card-${item.pointId}'),
       onTap: handleTap,
       onLongPress: onLongPress,
       child: AppCoverCard(
@@ -65,14 +64,12 @@ class MomentCard extends StatelessWidget {
     // 与时刻预览的播放入口对齐：来源媒体已删除（mediaId <= 0）时不提供播放。
     return AppCoverHoverPanel(
       info: AppCoverHoverInfoRow(
-        key: Key('moment-card-info-${item.pointId}'),
         label: item.localizedDisplayLabel(l10n),
         meta: item.localizedHoverMeta(l10n),
       ),
       actions: [
         if (onPlay != null && item.mediaId > 0)
           AppCoverHoverActionButton(
-            key: Key('moment-card-play-${item.pointId}'),
             icon: Icons.play_arrow_rounded,
             onTap: onPlay,
             primary: true,
@@ -80,21 +77,18 @@ class MomentCard extends StatelessWidget {
           ),
         if (onOpenMovie != null)
           AppCoverHoverActionButton(
-            key: Key('moment-card-movie-${item.pointId}'),
             icon: Icons.movie_outlined,
             onTap: onOpenMovie,
             tooltip: l10n.widgetMomentActionMovie,
           ),
         if (onAddToCollection != null)
           AppCoverHoverActionButton(
-            key: Key('moment-card-add-collection-${item.pointId}'),
             icon: Icons.playlist_add_rounded,
             onTap: onAddToCollection,
             tooltip: l10n.widgetMomentActionAddToCollection,
           ),
         if (onDelete != null)
           AppCoverHoverActionButton(
-            key: Key('moment-card-delete-${item.pointId}'),
             icon: Icons.delete_outline_rounded,
             onTap: onDelete,
             tooltip: l10n.widgetMomentActionDelete,
@@ -188,7 +182,6 @@ class MomentRail extends StatelessWidget {
     return AppScrollRail(
       height: cardWidth / _cardAspectRatio,
       itemCount: items.length,
-      scrollViewKey: const Key('moment-rail'),
       itemBuilder: (context, index) {
         final item = items[index];
         return SizedBox(

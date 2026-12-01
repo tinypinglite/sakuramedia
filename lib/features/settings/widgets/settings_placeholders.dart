@@ -43,8 +43,6 @@ List<DownloadClientDto> downloadClientPlaceholders({int count = 3}) {
       id: -1 - index,
       name: BoneMock.words(2),
       libraryId: -1 - index,
-      createdAt: null,
-      updatedAt: null,
     ),
   );
 }

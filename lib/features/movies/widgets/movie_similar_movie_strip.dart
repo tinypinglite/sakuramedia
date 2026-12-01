@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,15 +93,14 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
                     isSubscribed: movie.isSubscribed,
                   ),
                   subscription: (
-                    onTap: () =>
-                        unawaited(_toggleSubscription(ref, context, movie)),
+                    onTap: () => _toggleSubscription(ref, context, movie),
                     updating: updatingMovieNumbers.contains(movie.movieNumber),
                   ),
                   enableFeatureActions: true,
                 ),
               ),
             )
-            .toList(growable: false),
+            .toList(),
       );
     }
 

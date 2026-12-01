@@ -7,8 +7,7 @@ import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 
-/// 我的切片列表的筛选值对象。目前只有排序字段，值对象化是为了套用
-/// `FilterablePagedAsyncNotifierMixin`（`F` 必须是不可变可 `==` 值对象）。
+/// 我的切片列表筛选参数。
 @immutable
 class ClipsFilter {
   const ClipsFilter({this.sort = defaultSort});
@@ -48,9 +47,6 @@ class ClipsOverviewState {
 }
 
 /// 我的切片首页分页列表（排序筛选驱动）。
-///
-/// 切排序时先更新控件并保留旧列表，防抖拉取的新结果成功后再原子替换。
-/// autoDispose：离开页面即释放。
 final clipsOverviewProvider =
     AsyncNotifierProvider.autoDispose<ClipsOverview, ClipsOverviewState>(
       ClipsOverview.new,

@@ -22,7 +22,6 @@ List<MovieListItemDto> movieListItemPlaceholders({int count = 8}) {
       isSubscribed: false,
       canPlay: false,
     ),
-    growable: false,
   );
 }
 
@@ -66,7 +65,6 @@ List<MovieReviewDto> movieReviewPlaceholders({int count = 3}) {
       likeCount: 3,
       watchCount: 12,
     ),
-    growable: false,
   );
 }
 
@@ -79,7 +77,6 @@ List<MovieSubtitleItemDto> movieSubtitlePlaceholders({int count = 3}) {
       createdAt: null,
       url: '',
     ),
-    growable: false,
   );
 }
 
@@ -99,6 +96,5 @@ List<MovieFilterYearOption> movieFilterYearPlaceholders({int count = 10}) {
   return List<MovieFilterYearOption>.generate(
     count,
     (index) => MovieFilterYearOption(year: latestYear - index, movieCount: 12),
-    growable: false,
   );
 }

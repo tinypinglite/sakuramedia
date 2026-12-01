@@ -153,16 +153,8 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    // 组合根（Riverpod 原生装配）。
-    //
-    // 各 API / Store / 广播源都在各自 provider 里原生构造（见
-    // `presentation/providers/` 与 `core/*/providers/`），这里只注入
-    // `sessionStoreProvider` 与 `appearanceStoreProvider` 两个组合根 override：
-    // 会话与外观偏好是应用输入（main 传入持久化实例、测试传 inMemory），
-    // 用 value override 接进容器。
-    //
-    // key 绑定会话实例：`didUpdateWidget` 换 sessionStore 时整个容器随之
-    // 重建，等价于旧 MultiProvider 时代的全量重挂。
+    // 组合根：将外部 Store 实例注入 ProviderScope；key 绑定会话实例，
+    // `didUpdateWidget` 换 sessionStore 时重建整棵容器树。
     return AppSurfaceRuntime.wrap(
       brightnessResolver: Theme.maybeBrightnessOf,
       child: ProviderScope(

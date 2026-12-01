@@ -1,5 +1,3 @@
-import 'dart:collection';
-
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,6 +37,7 @@ class SharedPreferencesPlaylistOrderStore implements PlaylistOrderStore {
       }
       return ids;
     } catch (_) {
+      // 存储读取失败时退回空顺序，不阻塞列表展示。
       return const <int>[];
     }
   }
@@ -55,28 +54,7 @@ class SharedPreferencesPlaylistOrderStore implements PlaylistOrderStore {
         playlistIds.map((id) => id.toString()).toList(),
       );
     } catch (_) {
-      // Ignore persistence failures so UI interactions stay responsive.
+      // 忽略持久化失败，保持界面交互可用。
     }
-  }
-}
-
-class InMemoryPlaylistOrderStore implements PlaylistOrderStore {
-  final Map<String, List<int>> _storage = <String, List<int>>{};
-
-  @override
-  Future<List<int>> readPlaylistOrder({required String scopeKey}) async {
-    return List<int>.from(_storage[scopeKey] ?? const <int>[]);
-  }
-
-  @override
-  Future<void> savePlaylistOrder({
-    required String scopeKey,
-    required List<int> playlistIds,
-  }) async {
-    _storage[scopeKey] = List<int>.from(playlistIds);
-  }
-
-  UnmodifiableMapView<String, List<int>> get snapshot {
-    return UnmodifiableMapView<String, List<int>>(_storage);
   }
 }

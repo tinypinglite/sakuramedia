@@ -14,16 +14,10 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
-/// 时刻合集列表共享内容：桌面网格页 / 移动子页两套壳共用同一份取数与卡片逻辑。
 class MomentCollectionsContent extends ConsumerStatefulWidget {
-  const MomentCollectionsContent({
-    super.key,
-    required this.isMobile,
-    this.onOpenDetail,
-  });
+  const MomentCollectionsContent({super.key, required this.isMobile});
 
   final bool isMobile;
-  final ValueChanged<int>? onOpenDetail;
 
   @override
   ConsumerState<MomentCollectionsContent> createState() =>
@@ -40,11 +34,6 @@ class _MomentCollectionsContentState
     BuildContext context,
     MomentCollectionDto collection,
   ) async {
-    final override = widget.onOpenDetail;
-    if (override != null) {
-      override(collection.id);
-      return;
-    }
     context.push(
       AppPaths.momentCollectionDetail(collection.id, mobile: widget.isMobile),
     );
@@ -77,9 +66,10 @@ class _MomentCollectionsContentState
     MomentCollectionDto collection,
   ) async {
     final l10n = AppLocalizations.of(context);
-    final name = collection.name.trim().isEmpty
+    final trimmedName = collection.name.trim();
+    final name = trimmedName.isEmpty
         ? l10n.momentCollectionUnnamed
-        : '“${collection.name.trim()}”';
+        : '“$trimmedName”';
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.momentCollectionDeleteTitle,

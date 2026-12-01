@@ -11,7 +11,7 @@ import 'package:sakuramedia/widgets/base/interaction/selection/selection_control
 ///     with MultiSelectStateMixin<MyPage, int> {
 ///   @override
 ///   List<int> get selectionOrderedIds =>
-///       _items.map((item) => item.id).toList(growable: false);
+///       _items.map((item) => item.id).toList();
 /// }
 /// ```
 mixin MultiSelectStateMixin<W extends StatefulWidget, ID> on State<W> {

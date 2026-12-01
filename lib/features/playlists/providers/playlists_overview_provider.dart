@@ -167,18 +167,6 @@ class PlaylistsOverview extends AsyncNotifier<PlaylistsOverviewState> {
     ]);
   }
 
-  /// 通过 API 创建新播放列表并前置插入到本地列表。
-  Future<PlaylistDto> createNewPlaylist({
-    required String name,
-    String? description,
-  }) async {
-    final playlist = await ref
-        .read(playlistsApiProvider)
-        .createPlaylist(name: name, description: description);
-    if (ref.mounted) insertPlaylist(playlist);
-    return playlist;
-  }
-
   /// 已由外部创建：前置插入本地列表 + 异步保存新顺序。
   void insertPlaylist(PlaylistDto playlist) {
     final current = state.value;

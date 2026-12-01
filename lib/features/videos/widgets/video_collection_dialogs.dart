@@ -50,7 +50,7 @@ Future<VideoCollectionDto?> showVideoCollectionDialog(
         return api.updateCollection(
           collectionId: existing.id,
           payload: VideoCollectionUpdatePayload(
-            name: name.trim(),
+            name: name,
             description: description.trim(),
           ),
         );
@@ -149,7 +149,6 @@ Future<VideoCollectionSelection?> showPickVideoCollectionSingleDialog(
 }) {
   return showAppAdaptiveModal<VideoCollectionSelection>(
     context: context,
-    drawerKey: const Key('pick-video-collection-single-drawer'),
     desktopWidth: 420,
     mobileMaxHeightFactor: 0.7,
     showDesktopCloseButton: true,

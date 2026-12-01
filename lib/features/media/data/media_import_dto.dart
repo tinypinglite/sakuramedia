@@ -64,9 +64,7 @@ class ImportBrowseEntryDto {
   factory ImportBrowseEntryDto.fromJson(Map<String, dynamic> json) {
     final sourceRef = asMapOrNull(json['source_ref']);
     return ImportBrowseEntryDto(
-      sourceRef: sourceRef == null
-          ? const <String, dynamic>{}
-          : Map<String, dynamic>.unmodifiable(sourceRef),
+      sourceRef: sourceRef ?? const <String, dynamic>{},
       name: json['name'] as String? ?? '',
       entryType: json['entry_type'] == 'directory'
           ? ImportBrowseEntryType.directory

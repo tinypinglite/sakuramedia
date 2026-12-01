@@ -6,9 +6,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sakuramedia/features/shared/providers/file_picker_with_bytes.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
-export 'package:sakuramedia/core/format/image_file_extension.dart'
-    show guessImageFileExtension;
-
 class ImageSearchPickedFile {
   const ImageSearchPickedFile({
     required this.bytes,
@@ -21,27 +18,17 @@ class ImageSearchPickedFile {
   final String? mimeType;
 }
 
-typedef ImageSearchFilePicker = Future<ImageSearchPickedFile?> Function();
 typedef LocalizedImageSearchFilePicker =
     Future<ImageSearchPickedFile?> Function(AppLocalizations l10n);
-typedef ImageSearchDirectoryProvider = Future<String?> Function();
-typedef ImageSearchDocumentsDirectoryProvider = Future<String?> Function();
-typedef ImageSearchEnvironmentLookup = String? Function(String name);
-typedef ImageSearchDirectoryExists = bool Function(String path);
 
 @visibleForTesting
-ImageSearchFilePicker? debugImageSearchFilePicker;
+Future<String?> Function()? debugImageSearchDownloadsDirectoryProvider;
 @visibleForTesting
-ImageSearchFilePicker? debugMobileImageSearchFilePicker;
+Future<String?> Function()? debugImageSearchDocumentsDirectoryProvider;
 @visibleForTesting
-ImageSearchDirectoryProvider? debugImageSearchDownloadsDirectoryProvider;
+String? Function(String name)? debugImageSearchEnvironmentLookup;
 @visibleForTesting
-ImageSearchDocumentsDirectoryProvider?
-debugImageSearchDocumentsDirectoryProvider;
-@visibleForTesting
-ImageSearchEnvironmentLookup? debugImageSearchEnvironmentLookup;
-@visibleForTesting
-ImageSearchDirectoryExists? debugImageSearchDirectoryExists;
+bool Function(String path)? debugImageSearchDirectoryExists;
 
 class ImageSearchFilePickerException implements Exception {
   const ImageSearchFilePickerException(this.message);
@@ -62,22 +49,16 @@ const _allowedImageExtensions = <String>[
 Future<ImageSearchPickedFile?> pickImageSearchFile({
   required AppLocalizations l10n,
 }) async {
-  if (debugImageSearchFilePicker case final override?) {
-    return override();
-  }
   return _pickWithBytes(
     l10n: l10n,
     allowedExtensions: _allowedImageExtensions,
-    initialDirectory: await resolveImageSearchInitialDirectory(),
+    initialDirectory: await _resolveImageSearchInitialDirectory(),
   );
 }
 
 Future<ImageSearchPickedFile?> pickMobileImageSearchFile({
   required AppLocalizations l10n,
 }) async {
-  if (debugMobileImageSearchFilePicker case final override?) {
-    return override();
-  }
   if (defaultTargetPlatform != TargetPlatform.android &&
       defaultTargetPlatform != TargetPlatform.iOS) {
     return pickImageSearchFile(l10n: l10n);
@@ -112,8 +93,7 @@ Future<ImageSearchPickedFile?> _pickWithBytes({
   }
 }
 
-@visibleForTesting
-Future<String?> resolveImageSearchInitialDirectory() async {
+Future<String?> _resolveImageSearchInitialDirectory() async {
   switch (defaultTargetPlatform) {
     case TargetPlatform.macOS:
     case TargetPlatform.windows:
@@ -148,7 +128,10 @@ String? guessImageMimeType(String fileName) {
   return null;
 }
 
-Future<String?> resolveDownloadsDirectoryPath() async {
+Future<String?> _resolveDownloadsDirectoryPath() async {
+  if (debugImageSearchDownloadsDirectoryProvider case final provider?) {
+    return provider();
+  }
   try {
     return (await getDownloadsDirectory())?.path;
   } on MissingPluginException {
@@ -160,7 +143,10 @@ Future<String?> resolveDownloadsDirectoryPath() async {
   }
 }
 
-Future<String?> resolveDocumentsDirectoryPath() async {
+Future<String?> _resolveDocumentsDirectoryPath() async {
+  if (debugImageSearchDocumentsDirectoryProvider case final provider?) {
+    return provider();
+  }
   try {
     return (await getApplicationDocumentsDirectory()).path;
   } on MissingPluginException {
@@ -172,29 +158,13 @@ Future<String?> resolveDocumentsDirectoryPath() async {
   }
 }
 
-String? readEnvironment(String name) => Platform.environment[name];
-
-bool directoryExists(String path) => Directory(path).existsSync();
-
-Future<String?> _resolveDownloadsDirectoryPath() {
-  final provider =
-      debugImageSearchDownloadsDirectoryProvider ??
-      resolveDownloadsDirectoryPath;
-  return provider();
-}
-
-Future<String?> _resolveDocumentsDirectoryPath() {
-  final provider =
-      debugImageSearchDocumentsDirectoryProvider ??
-      resolveDocumentsDirectoryPath;
-  return provider();
-}
-
 String? _resolveExistingDirectoryPath(
   String? primaryPath, {
   Iterable<String?> fallbackPaths = const <String?>[],
 }) {
-  final checkExists = debugImageSearchDirectoryExists ?? directoryExists;
+  final checkExists =
+      debugImageSearchDirectoryExists ??
+      (String path) => Directory(path).existsSync();
   for (final candidate in <String?>[primaryPath, ...fallbackPaths]) {
     final normalized = candidate?.trim();
     if (normalized != null &&
@@ -207,7 +177,10 @@ String? _resolveExistingDirectoryPath(
 }
 
 String? _lookupEnvironmentPath(String name) {
-  final path = (debugImageSearchEnvironmentLookup ?? readEnvironment)(name);
+  final path =
+      (debugImageSearchEnvironmentLookup ?? (key) => Platform.environment[key])(
+        name,
+      );
   final normalized = path?.trim();
   return normalized == null || normalized.isEmpty ? null : normalized;
 }

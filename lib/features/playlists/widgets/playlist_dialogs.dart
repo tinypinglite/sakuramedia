@@ -68,7 +68,6 @@ Future<PlaylistDto?> showPlaylistEditor(
 Future<String?> showPlaylistTypeChooser(BuildContext context) {
   return showAppAdaptiveModal<String>(
     context: context,
-    modalKey: const Key('playlist-type-chooser-modal'),
     desktopWidth: context.appLayoutTokens.dialogWidthSm,
     builder: (_) => const PlaylistTypeChooser(),
   );
@@ -90,7 +89,6 @@ class PlaylistTypeChooser extends StatelessWidget {
           Text(l10n.playlistCreateTitle, style: context.appText.subtitle),
           SizedBox(height: spacing.lg),
           _PlaylistTypeOption(
-            key: const Key('playlist-type-custom'),
             icon: Icons.playlist_add_rounded,
             title: l10n.playlistTypeCustomTitle,
             description: l10n.playlistTypeCustomDescription,
@@ -98,7 +96,6 @@ class PlaylistTypeChooser extends StatelessWidget {
           ),
           SizedBox(height: spacing.sm),
           _PlaylistTypeOption(
-            key: const Key('playlist-type-smart'),
             icon: Icons.auto_awesome_rounded,
             title: l10n.playlistTypeSmartTitle,
             description: l10n.playlistTypeSmartDescription,
@@ -113,7 +110,6 @@ class PlaylistTypeChooser extends StatelessWidget {
 
 class _PlaylistTypeOption extends StatelessWidget {
   const _PlaylistTypeOption({
-    super.key,
     required this.icon,
     required this.title,
     required this.description,
@@ -185,12 +181,10 @@ Future<PlaylistDetailActionType?> showPlaylistDetailActionMenu({
     context: context,
     globalPosition: position,
     presentation: presentation,
-    drawerKey: const Key('playlist-detail-actions-drawer'),
     title: isDrawer ? l10n.playlistActionsTooltip : null,
     items: <AppMenuItem<PlaylistDetailActionType>>[
       if (playlist.isMutable)
         AppMenuItem(
-          key: const Key('playlist-detail-action-edit'),
           value: PlaylistDetailActionType.edit,
           label: playlist.isSmart
               ? l10n.playlistEditSmartConditions
@@ -199,7 +193,6 @@ Future<PlaylistDetailActionType?> showPlaylistDetailActionMenu({
         ),
       if (playlist.isDeletable)
         AppMenuItem(
-          key: const Key('playlist-detail-action-delete'),
           value: PlaylistDetailActionType.delete,
           label: l10n.playlistDeleteTitle,
           icon: Icons.delete_outline_rounded,

@@ -18,7 +18,6 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_card.
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
-/// 视频合集列表共享内容：搜索、新建/编辑/删除、mutation 刷新和合集网格。
 class VideoCollectionsContent extends ConsumerStatefulWidget {
   const VideoCollectionsContent({super.key, required this.mobile});
 
@@ -92,9 +91,6 @@ class _VideoCollectionsContentState
           : l10n.videoDeleteCollectionConfirmMessage(collection.name),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      dialogKey: widget.mobile
-          ? const Key('mobile-video-collection-delete-drawer')
-          : null,
     );
     if (!mounted || !confirmed) {
       return;

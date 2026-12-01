@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_guard.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
@@ -24,12 +22,13 @@ import 'package:sakuramedia/widgets/shell/window/app_windows_caption.dart';
 ///
 /// 业务快捷操作（如搜索框）通过 [trailingActions] 由路由层注入，
 /// 排在刷新按钮左侧。
-class AppTopBar extends ConsumerWidget {
+class AppTopBar extends StatelessWidget {
   const AppTopBar({
     super.key,
     required this.currentPath,
     required this.config,
     this.shellNavigatorKey,
+    this.isSidebarCollapsed = false,
     this.onRefresh,
     this.isRefreshing = false,
     this.overlay = false,
@@ -42,6 +41,7 @@ class AppTopBar extends ConsumerWidget {
   final String currentPath;
   final DesktopTopBarConfig config;
   final GlobalKey<NavigatorState>? shellNavigatorKey;
+  final bool isSidebarCollapsed;
   final VoidCallback? onRefresh;
   final bool isRefreshing;
 
@@ -61,8 +61,7 @@ class AppTopBar extends ConsumerWidget {
   final Widget? trailingActions;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isSidebarCollapsed = ref.watch(appShellSidebarCollapsedProvider);
+  Widget build(BuildContext context) {
     // 收起态前导留白让出壳层固定的收起/展开按钮占位；与侧栏宽度
     // 用同款 180ms 线性动画，标题随之平滑滑动而不是跳变。
     final collapsedLeading =

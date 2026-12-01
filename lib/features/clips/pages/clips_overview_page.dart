@@ -51,7 +51,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart'
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
-/// 切片首页共享内容：合集横滑区 + 全部切片网格 + 单条/批量动作。
 class ClipsOverviewContent extends ConsumerStatefulWidget {
   const ClipsOverviewContent({super.key, required this.mobile});
 
@@ -74,8 +73,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   bool _railRefreshScheduled = false;
 
   bool get _mobile => widget.mobile;
-  String get _pageKeyPrefix => _mobile ? 'mobile-clips' : 'clips';
-  String get _clipKeyPrefix => _mobile ? 'mobile-clip' : 'clip';
   AppAdaptiveModalVariant get _modalVariant =>
       _mobile ? AppAdaptiveModalVariant.drawer : AppAdaptiveModalVariant.dialog;
 
@@ -146,7 +143,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             fallback: l10n.errorClipLoadFailed,
             l10n: l10n,
           ),
-          retryKey: const Key('clips-initial-error-retry'),
           onRetry: () => ref.read(clipsOverviewProvider.notifier).refresh(),
         ),
       );
@@ -229,7 +225,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         onLoadMore: () => ref.read(clipsOverviewProvider.notifier).loadMore(),
         child: _mobile
             ? AppAdaptiveRefreshScrollView(
-                key: const Key('mobile-clips-tab-scroll'),
                 controller: _scrollController,
                 onRefresh: _refresh,
                 slivers: slivers,
@@ -255,7 +250,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             Text(l10n.clipCollectionsTitle, style: context.appText.bodyBold),
             const Spacer(),
             AppTextButton(
-              key: Key('$_pageKeyPrefix-create-collection-button'),
               label: l10n.clipCollectionCreate,
               size: AppTextButtonSize.small,
               onPressed: _createCollection,
@@ -263,7 +257,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             if (collections.isNotEmpty) ...[
               SizedBox(width: spacing.xs),
               AppTextButton(
-                key: Key('$_pageKeyPrefix-view-all-collections-button'),
                 label: l10n.clipCollectionViewAll,
                 size: AppTextButtonSize.small,
                 onPressed: _viewAllCollections,
@@ -308,7 +301,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       child: SizedBox(
         height: itemWidth * 9 / 16,
         child: ListView.separated(
-          key: Key('$_pageKeyPrefix-collections-row'),
           scrollDirection: Axis.horizontal,
           itemCount: display.length,
           separatorBuilder: (_, _) =>
@@ -362,7 +354,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         ),
         actions: <Widget>[
           AppGlassIconButton(
-            key: const Key('mobile-clips-sort-trigger'),
             tooltip: sortLabel,
             icon: Icons.swap_vert_rounded,
             onPressed: () => _applySort(
@@ -373,7 +364,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           ),
           if (hasClips)
             AppGlassIconButton(
-              key: const Key('mobile-clips-enter-selection-button'),
               tooltip: l10n.clipEnterSelection,
               icon: Icons.check_circle_outline,
               onPressed: enterSelection,
@@ -387,11 +377,9 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
 
     return AppGlassListHeader(
       leading: AppGlassPopover(
-        panelKey: const Key('clips-sort-panel'),
         triggerBuilder: (context, toggle) => AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: const Key('clips-sort-trigger'),
               icon: Icons.swap_vert_rounded,
               label: sortLabel,
               trailingIcon: Icons.expand_more_rounded,
@@ -399,7 +387,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
               onTap: toggle,
             ),
             AppGlassHeaderText(
-              key: const Key('clips-page-total'),
               label: l10n.clipListTotalCount(headerView.total),
             ),
           ],
@@ -424,7 +411,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           ? AppGlassHeaderGroup(
               children: <Widget>[
                 AppGlassHeaderButton(
-                  key: const Key('clips-enter-selection-button'),
                   icon: Icons.check_circle_outline,
                   label: l10n.baseSelect,
                   onTap: enterSelection,
@@ -489,17 +475,14 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final l10n = AppLocalizations.of(context);
     final enabled = selectedCount > 0 && !submitting;
     return AppSelectionBottomBar(
-      key: const Key('mobile-clips-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: const Key('mobile-clips-batch-add-collection-button'),
           label: l10n.clipAddToCollection,
           variant: AppButtonVariant.secondary,
           isLoading: submitting,
           onPressed: enabled ? _batchAddToCollection : null,
         ),
         AppButton(
-          key: const Key('mobile-clips-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           isLoading: submitting,
@@ -530,7 +513,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
               l10n: l10n,
             ),
             variant: AppStatePanelVariant.section,
-            retryKey: const Key('clips-grid-error-retry'),
             onRetry: () => ref.read(clipsOverviewProvider.notifier).refresh(),
           ),
         );
@@ -552,7 +534,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         items: display,
         childAspectRatio: 16 / 9,
         itemBuilder: (context, clip, _) => ClipGridCard(
-          key: Key('$_clipKeyPrefix-grid-card-${clip.clipId}'),
           clip: clip,
           onTap: selectionAwareTap(clip.clipId, () => _openClipActions(clip)),
           onPlay: _mobile ? null : () => _playClip(clip),
@@ -723,7 +704,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       message: l10n.clipBatchDeleteMessage(ids.length),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      dialogKey: _mobile ? const Key('mobile-clips-batch-delete-drawer') : null,
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(operation: BatchOperationType.clipDelete, ids: ids);

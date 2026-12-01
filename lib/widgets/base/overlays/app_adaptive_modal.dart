@@ -63,8 +63,6 @@ class AppAdaptiveModalShellScope extends InheritedWidget {
 /// [desktopBackgroundColor] / [desktopOnClose] 则透传给
 /// [AppDesktopDialog]。[drawerIgnoreTopSafeArea] 透传给 [showAppBottomDrawer]。
 ///
-/// 收敛此前多处手写「`AppPlatform == mobile ? drawer : dialog`」dispatch
-/// （配置页的 Provider 表单 / directory_picker_dialog）。
 /// [showAppConfirmDialog] 走的是同类模式的专用版；一般表单/流程弹窗用这个。
 Future<T?> showAppAdaptiveModal<T>({
   required BuildContext context,

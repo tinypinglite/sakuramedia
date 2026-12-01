@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/format/file_size.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/media_technical.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
@@ -23,18 +23,16 @@ String buildMediaListItemMetaLabel(
   final libraryName = library?.name.trim();
   final libraryLabel = libraryName != null && libraryName.isNotEmpty
       ? library!.name
-      : item.libraryName?.trim().isNotEmpty == true
-      ? item.libraryName!
-      : item.libraryId == null
-      ? l10n.mediaLibraryDeleted
-      : l10n.mediaLibraryFallback(item.libraryId!);
-  final resolution = item.resolution?.trim();
+      : item.libraryName ??
+            (item.libraryId == null
+                ? l10n.mediaLibraryDeleted
+                : l10n.mediaLibraryFallback(item.libraryId!));
   return <String>[
     libraryLabel,
     formatFileSize(item.fileSizeBytes),
     if (item.durationSeconds > 0)
       formatMediaDurationLabel(item.durationSeconds, l10n: l10n),
-    if (resolution != null && resolution.isNotEmpty) resolution,
+    ?item.resolution,
   ].join(' · ');
 }
 

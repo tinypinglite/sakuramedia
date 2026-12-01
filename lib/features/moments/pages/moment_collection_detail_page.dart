@@ -38,7 +38,6 @@ const List<BatchOperationType> _detailBatchOperations = <BatchOperationType>[
   BatchOperationType.mediaPointDelete,
 ];
 
-/// 时刻合集详情共享实现：桌面 / 移动双端壳差异收在 [isMobile] 参数里。
 class MomentCollectionDetailContent extends ConsumerStatefulWidget {
   const MomentCollectionDetailContent({
     super.key,
@@ -58,9 +57,6 @@ class _MomentCollectionDetailContentState
     extends ConsumerState<MomentCollectionDetailContent>
     with MultiSelectStateMixin<MomentCollectionDetailContent, int> {
   bool get _isMobile => widget.isMobile;
-
-  String get _keyPrefix =>
-      _isMobile ? 'mobile-moment-collection' : 'moment-collection';
 
   String get _fallbackPath => _isMobile
       ? '$mobileMomentCollectionsPath/${widget.collectionId}'
@@ -106,7 +102,6 @@ class _MomentCollectionDetailContentState
       content = AppSkeletonizer(
         enabled: isLoading,
         child: Column(
-          key: Key('$_keyPrefix-detail-page-body'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!_isMobile) ...[
@@ -165,7 +160,6 @@ class _MomentCollectionDetailContentState
         if (!selectionMode) ...[
           SizedBox(width: context.appSpacing.xs),
           AppIconButton(
-            key: Key('$_keyPrefix-rename-button'),
             tooltip: l10n.momentCollectionEditTitle,
             onPressed: _editCollection,
             icon: Icon(
@@ -192,14 +186,12 @@ class _MomentCollectionDetailContentState
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: Key('$_keyPrefix-add-moments-button'),
               icon: Icons.bookmark_add_outlined,
               label: l10n.momentAddMomentsAction,
               onTap: _addMoments,
             ),
             if (state.points.isNotEmpty)
               AppGlassHeaderButton(
-                key: Key('$_keyPrefix-enter-selection-button'),
                 icon: Icons.check_circle_outline,
                 label: l10n.baseSelect,
                 onTap: enterSelection,
@@ -212,13 +204,11 @@ class _MomentCollectionDetailContentState
       leading: AppMobileHeaderText(title: l10n.momentCollectionAllMomentsTitle),
       actions: <Widget>[
         AppGlassIconButton(
-          key: Key('$_keyPrefix-add-moments-button'),
           tooltip: l10n.momentAddAction,
           icon: Icons.bookmark_add_outlined,
           onPressed: _addMoments,
         ),
         AppGlassIconButton(
-          key: Key('$_keyPrefix-rename-button'),
           tooltip: l10n.momentCollectionEditTitle,
           onPressed: _editCollection,
           icon: Icons.edit_outlined,
@@ -265,22 +255,18 @@ class _MomentCollectionDetailContentState
     final canSubmit = selectedCount > 0 && !submitting;
     final l10n = AppLocalizations.of(context);
     return AppSelectionBottomBar(
-      key: Key('$_keyPrefix-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: Key('$_keyPrefix-batch-add-collection-button'),
           label: l10n.momentAddToCollection,
           variant: AppButtonVariant.secondary,
           onPressed: canSubmit ? _batchAddToOtherCollection : null,
         ),
         AppButton(
-          key: Key('$_keyPrefix-batch-remove-button'),
           label: l10n.momentRemoveAction,
           variant: AppButtonVariant.secondary,
           onPressed: canSubmit ? _batchRemove : null,
         ),
         AppButton(
-          key: Key('$_keyPrefix-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           onPressed: canSubmit ? _batchDelete : null,
@@ -309,7 +295,6 @@ class _MomentCollectionDetailContentState
           orientation: AppCardGridOrientation.landscape,
         );
         return GridView.builder(
-          key: Key('$_keyPrefix-detail-grid'),
           padding: _isMobile
               ? EdgeInsets.only(
                   bottom: spacing.lg + MediaQuery.paddingOf(context).bottom,
@@ -391,9 +376,6 @@ class _MomentCollectionDetailContentState
       context: context,
       item: item,
       fallbackPath: _fallbackPath,
-      drawerKey: _isMobile
-          ? const Key('mobile-moment-collection-preview-bottom-sheet')
-          : null,
       onPointRemoved: () {
         ref.read(_providerRef.notifier).refresh();
         _mutationBroadcaster.reportChanged(widget.collectionId);
@@ -429,7 +411,6 @@ class _MomentCollectionDetailContentState
         point.toMomentListItem().localizedDisplayLabel(l10n),
       ),
       mobileConfirmLabel: l10n.commonDelete,
-      keySlug: 'delete',
       onConfirm: () =>
           ref.read(_providerRef.notifier).deletePoint(point.pointId),
     );
@@ -489,7 +470,6 @@ class _MomentCollectionDetailContentState
     required String title,
     required String Function(int count) messageBuilder,
     required String mobileConfirmLabel,
-    required String keySlug,
     required BatchOperationType operation,
     int? targetCollectionId,
   }) async {
@@ -499,7 +479,6 @@ class _MomentCollectionDetailContentState
       title: title,
       message: messageBuilder(ids.length),
       mobileConfirmLabel: mobileConfirmLabel,
-      keySlug: keySlug,
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(
@@ -515,7 +494,6 @@ class _MomentCollectionDetailContentState
       title: l10n.momentCollectionRemoveAction,
       messageBuilder: l10n.momentCollectionBatchRemoveMessage,
       mobileConfirmLabel: l10n.momentRemoveAction,
-      keySlug: 'batch-remove',
       operation: BatchOperationType.momentCollectionRemove,
       targetCollectionId: widget.collectionId,
     );
@@ -527,7 +505,6 @@ class _MomentCollectionDetailContentState
       title: l10n.momentDeleteTitle,
       messageBuilder: l10n.momentBatchDeleteConfirmMessage,
       mobileConfirmLabel: l10n.commonDelete,
-      keySlug: 'batch-delete',
       operation: BatchOperationType.mediaPointDelete,
     );
   }
@@ -551,7 +528,6 @@ class _MomentCollectionDetailContentState
     required String title,
     required String message,
     required String mobileConfirmLabel,
-    required String keySlug,
     Future<void> Function()? onConfirm,
   }) {
     final l10n = AppLocalizations.of(context);
@@ -561,7 +537,6 @@ class _MomentCollectionDetailContentState
       message: message,
       danger: true,
       confirmLabel: _isMobile ? mobileConfirmLabel : l10n.momentConfirm,
-      dialogKey: _isMobile ? Key('$_keyPrefix-$keySlug-drawer') : null,
       onConfirm: onConfirm,
       failureFallback: l10n.momentErrorDeleteFailed,
     );

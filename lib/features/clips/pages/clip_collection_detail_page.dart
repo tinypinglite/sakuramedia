@@ -40,7 +40,6 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// 切片合集详情双端共享页：平台差异收敛在单一 [mobile] 参数。
 class ClipCollectionDetailContent extends ConsumerStatefulWidget {
   const ClipCollectionDetailContent({
     super.key,
@@ -72,8 +71,6 @@ class _ClipCollectionDetailContentState
       ref.read(clipMutationEventsProvider.notifier);
 
   bool get _isMobile => widget.mobile;
-  String get _keyPrefix =>
-      _isMobile ? 'mobile-clip-collection' : 'clip-collection';
   AppAdaptiveModalVariant get _modalVariant => _isMobile
       ? AppAdaptiveModalVariant.drawer
       : AppAdaptiveModalVariant.dialog;
@@ -101,7 +98,6 @@ class _ClipCollectionDetailContentState
           fallback: l10n.clipCollectionDetailLoadFailed,
           l10n: l10n,
         ),
-        retryKey: const Key('clip-collection-detail-error-retry'),
         onRetry: ref.read(_providerRef.notifier).refresh,
       );
     } else {
@@ -113,7 +109,6 @@ class _ClipCollectionDetailContentState
       content = AppSkeletonizer(
         enabled: isLoading,
         child: Column(
-          key: Key('$_keyPrefix-detail-page-body'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!_isMobile) ...[
@@ -166,7 +161,6 @@ class _ClipCollectionDetailContentState
               if (!selectionMode) ...[
                 SizedBox(width: context.appSpacing.xs),
                 AppIconButton(
-                  key: Key('$_keyPrefix-rename-button'),
                   tooltip: l10n.clipCollectionEdit,
                   onPressed: _editCollection,
                   icon: Icon(
@@ -181,7 +175,6 @@ class _ClipCollectionDetailContentState
         if (!selectionMode)
           Skeleton.shade(
             child: AppButton(
-              key: const Key('clip-collection-play-all-button'),
               label: l10n.clipCollectionPlayAll,
               variant: AppButtonVariant.primary,
               onPressed: state.clips.isNotEmpty ? () => _playFrom(0) : null,
@@ -216,14 +209,12 @@ class _ClipCollectionDetailContentState
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(
-              key: Key('$_keyPrefix-add-clips-button'),
               icon: Icons.playlist_add_rounded,
               label: l10n.clipCollectionAddClips,
               onTap: _addClips,
             ),
             if (hasClips)
               AppGlassHeaderButton(
-                key: Key('$_keyPrefix-enter-selection-button'),
                 icon: Icons.check_circle_outline,
                 label: l10n.baseSelect,
                 onTap: enterSelection,
@@ -237,19 +228,16 @@ class _ClipCollectionDetailContentState
       actions: <Widget>[
         if (hasClips)
           AppGlassIconButton(
-            key: Key('$_keyPrefix-play-all-button'),
             tooltip: l10n.clipCollectionPlayAll,
             icon: Icons.play_arrow_rounded,
             onPressed: () => _playFrom(0),
           ),
         AppGlassIconButton(
-          key: Key('$_keyPrefix-add-clips-button'),
           tooltip: l10n.clipCollectionAdd,
           icon: Icons.playlist_add_rounded,
           onPressed: _addClips,
         ),
         AppGlassIconButton(
-          key: Key('$_keyPrefix-rename-button'),
           tooltip: l10n.clipCollectionEdit,
           onPressed: _editCollection,
           icon: Icons.edit_outlined,
@@ -298,24 +286,20 @@ class _ClipCollectionDetailContentState
     final enabled = selectedCount > 0 && !submitting;
     final l10n = AppLocalizations.of(context);
     return AppSelectionBottomBar(
-      key: Key('$_keyPrefix-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: Key('$_keyPrefix-batch-add-collection-button'),
           label: l10n.clipCollectionAddToCollection,
           variant: AppButtonVariant.secondary,
           isLoading: submitting,
           onPressed: enabled ? _batchAddToOtherCollection : null,
         ),
         AppButton(
-          key: Key('$_keyPrefix-batch-remove-button'),
           label: l10n.clipCollectionRemove,
           variant: AppButtonVariant.secondary,
           isLoading: submitting,
           onPressed: enabled ? _batchRemove : null,
         ),
         AppButton(
-          key: Key('$_keyPrefix-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           isLoading: submitting,
@@ -345,7 +329,6 @@ class _ClipCollectionDetailContentState
           orientation: AppCardGridOrientation.landscape,
         );
         return GridView.builder(
-          key: Key('$_keyPrefix-detail-grid'),
           padding: _isMobile
               ? EdgeInsets.only(
                   bottom: spacing.lg + MediaQuery.paddingOf(context).bottom,
@@ -492,7 +475,6 @@ class _ClipCollectionDetailContentState
         '“${clip.displayTitle(l10n)}”',
       ),
       confirmLabel: l10n.commonDelete,
-      drawerKey: Key('$_keyPrefix-delete-drawer'),
       onConfirm: () => notifier.deleteClip(clip.clipId),
     );
     if (!mounted || !confirmed) return;
@@ -504,7 +486,6 @@ class _ClipCollectionDetailContentState
     required String title,
     required String message,
     required String confirmLabel,
-    Key? drawerKey,
     Future<void> Function()? onConfirm,
   }) {
     return showAppConfirmDialog(
@@ -513,7 +494,6 @@ class _ClipCollectionDetailContentState
       message: message,
       danger: true,
       confirmLabel: confirmLabel,
-      dialogKey: _isMobile ? drawerKey : null,
       onConfirm: onConfirm,
       failureFallback: AppLocalizations.of(context).clipCollectionDeleteFailed,
     );
@@ -623,7 +603,6 @@ class _ClipCollectionDetailContentState
   }
 
   Future<void> _confirmAndSubmitBatch({
-    required String opKey,
     required String title,
     required String Function(int count) messageBuilder,
     required String mobileConfirmLabel,
@@ -637,7 +616,6 @@ class _ClipCollectionDetailContentState
       title: title,
       message: messageBuilder(ids.length),
       confirmLabel: _isMobile ? mobileConfirmLabel : l10n.clipCollectionConfirm,
-      drawerKey: Key('$_keyPrefix-batch-$opKey-drawer'),
     );
     if (!mounted || !confirmed) return;
     await _submitBatch(
@@ -650,7 +628,6 @@ class _ClipCollectionDetailContentState
   Future<void> _batchRemove() {
     final l10n = AppLocalizations.of(context);
     return _confirmAndSubmitBatch(
-      opKey: 'remove',
       title: l10n.clipCollectionRemoveFromCollection,
       messageBuilder: l10n.clipCollectionBatchRemoveMessage,
       mobileConfirmLabel: l10n.clipCollectionRemove,
@@ -662,7 +639,6 @@ class _ClipCollectionDetailContentState
   Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
     return _confirmAndSubmitBatch(
-      opKey: 'delete',
       title: l10n.clipCollectionDeleteClips,
       messageBuilder: l10n.clipCollectionBatchDeleteMessage,
       mobileConfirmLabel: l10n.commonDelete,

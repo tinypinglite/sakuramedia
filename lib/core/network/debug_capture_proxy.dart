@@ -31,8 +31,6 @@ bool get debugCaptureProxyActive {
   return uri != null && uri.host.isNotEmpty && uri.port > 0;
 }
 
-String get debugCaptureProxyUrl => _captureProxyUrl;
-
 /// 供 `stream-lavf-o` 使用的抓包代理选项；未开启代理时为空。
 ///
 /// 仅用于 libmpv 仍直连网络的媒体；Cloud115 loopback 流量由 Dart 侧

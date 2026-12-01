@@ -72,7 +72,9 @@ class AppUpdateCheck extends Notifier<AppUpdateCheckState> {
       if (backendVersion.isNotEmpty) {
         try {
           backendUpdate = await statusApi.checkBackendUpdate(backendVersion);
-        } catch (_) {}
+        } catch (_) {
+          // 静默：保留上一次结果，不因单次失败清空「有更新」标记。
+        }
       }
       if (!ref.mounted) {
         return;
@@ -94,7 +96,9 @@ class AppUpdateCheck extends Notifier<AppUpdateCheckState> {
           await ref.read(pluginsProvider.future);
         }
         await notifier.checkUpdates();
-      } catch (_) {}
+      } catch (_) {
+        // 静默：插件更新检查失败不阻塞定时轮询。
+      }
     } finally {
       _isChecking = false;
     }

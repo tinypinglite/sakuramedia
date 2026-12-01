@@ -4,9 +4,7 @@ import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 
-/// 切片合集接口：合集增删改查 + 成员增删与有序重排。
-///
-/// 对接后端 `/clip-collections` 系列接口，结构对称影片播放列表 `PlaylistsApi`。
+/// 切片合集接口：合集增删改查与成员管理。
 class ClipCollectionsApi {
   const ClipCollectionsApi({required ApiClient apiClient})
     : _apiClient = apiClient;
@@ -73,9 +71,7 @@ class ClipCollectionsApi {
     );
   }
 
-  /// 拉取合集**全部**切片：并发翻页（见 [fetchAllPagesConcurrently]）。详情页与连播页
-  /// 共用，替代各自手写的串行翻页循环，墙钟从 O(N) 降到 ~O(N/并发)。并发期间集合被并发
-  /// 增删导致页窗口错位时，按 `clipId` 去重避免重复切片进播放列表。
+  /// 并发翻页拉取合集全部切片，按 `clipId` 去重以防翻页期间增删导致重复。
   Future<List<MediaClipDto>> getAllCollectionClips({
     required int collectionId,
     int pageSize = 50,

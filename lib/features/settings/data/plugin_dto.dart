@@ -221,7 +221,6 @@ class PluginTestResultDto {
     this.metadata,
     this.stats,
     this.reviews,
-    this.errorType,
     this.errorMessage,
   });
 
@@ -232,7 +231,6 @@ class PluginTestResultDto {
   final PluginTestMetadataSummaryDto? metadata;
   final PluginTestStatsSummaryDto? stats;
   final PluginTestReviewsSummaryDto? reviews;
-  final String? errorType;
   final String? errorMessage;
 
   factory PluginTestResultDto.fromJson(Map<String, dynamic> json) {
@@ -257,7 +255,6 @@ class PluginTestResultDto {
         json['reviews'],
         PluginTestReviewsSummaryDto.fromJson,
       ),
-      errorType: asStringOrNull(json['error_type'], trim: true),
       errorMessage: asStringOrNull(json['error_message'], trim: true),
     );
   }
@@ -269,16 +266,12 @@ class PluginStatsFieldDto {
     required this.key,
     required this.label,
     required this.valueType,
-    this.min = 0,
-    this.max,
     this.unit,
   });
 
   final String key;
   final String label;
   final String valueType;
-  final num min;
-  final num? max;
   final String? unit;
 
   factory PluginStatsFieldDto.fromJson(Map<String, dynamic> json) {
@@ -286,8 +279,6 @@ class PluginStatsFieldDto {
       key: asStringOrNull(json['key'], trim: true) ?? '',
       label: asStringOrNull(json['label'], trim: true) ?? '',
       valueType: asStringOrNull(json['value_type'], trim: true) ?? 'int',
-      min: asDoubleOrNull(json['min']) ?? 0,
-      max: asDoubleOrNull(json['max']),
       unit: asStringOrNull(json['unit'], trim: true),
     );
   }
@@ -319,10 +310,8 @@ class PluginBindingsDto {
     this.statsSourceDisplayName,
     this.reviewSourceDisplayName,
     this.statsFields = const <PluginStatsFieldDto>[],
-    this.heatVersion,
     this.availableStatsSources = const <PluginBindingSourceDto>[],
     this.availableReviewSources = const <PluginBindingSourceDto>[],
-    this.pendingRestart = const <String>[],
   });
 
   final String? statsSource;
@@ -332,19 +321,8 @@ class PluginBindingsDto {
   final String? statsSourceDisplayName;
   final String? reviewSourceDisplayName;
   final List<PluginStatsFieldDto> statsFields;
-  final String? heatVersion;
   final List<PluginBindingSourceDto> availableStatsSources;
   final List<PluginBindingSourceDto> availableReviewSources;
-  final List<String> pendingRestart;
-
-  PluginStatsFieldDto? fieldForKey(String key) {
-    for (final field in statsFields) {
-      if (field.key == key) {
-        return field;
-      }
-    }
-    return null;
-  }
 
   factory PluginBindingsDto.fromJson(Map<String, dynamic> json) {
     return PluginBindingsDto(
@@ -364,7 +342,6 @@ class PluginBindingsDto {
         json['stats_fields'],
         PluginStatsFieldDto.fromJson,
       ),
-      heatVersion: asStringOrNull(json['heat_version'], trim: true),
       availableStatsSources: asObjectList(
         json['available_stats_sources'],
         PluginBindingSourceDto.fromJson,
@@ -373,7 +350,6 @@ class PluginBindingsDto {
         json['available_review_sources'],
         PluginBindingSourceDto.fromJson,
       ),
-      pendingRestart: asStringList(json['pending_restart']),
     );
   }
 }
@@ -382,18 +358,15 @@ class PluginBindingsDto {
 class PluginMarketCatalogDto {
   const PluginMarketCatalogDto({
     required this.schemaVersion,
-    this.updatedAt,
     required this.plugins,
   });
 
   final int schemaVersion;
-  final DateTime? updatedAt;
   final List<PluginMarketItemDto> plugins;
 
   factory PluginMarketCatalogDto.fromJson(Map<String, dynamic> json) {
     return PluginMarketCatalogDto(
       schemaVersion: asInt(json['schema_version']),
-      updatedAt: asDateTime(json['updated_at']),
       plugins: asObjectList(json['plugins'], PluginMarketItemDto.fromJson),
     );
   }
@@ -499,14 +472,12 @@ class PluginMarketReleaseDto {
     required this.hostApiVersion,
     required this.downloadUrl,
     this.sha256,
-    this.publishedAt,
   });
 
   final String version;
   final int hostApiVersion;
   final String downloadUrl;
   final String? sha256;
-  final DateTime? publishedAt;
 
   factory PluginMarketReleaseDto.fromJson(Map<String, dynamic> json) {
     return PluginMarketReleaseDto(
@@ -514,7 +485,6 @@ class PluginMarketReleaseDto {
       hostApiVersion: asInt(json['host_api_version']),
       downloadUrl: asStringOrNull(json['download_url'], trim: true) ?? '',
       sha256: asStringOrNull(json['sha256'], trim: true),
-      publishedAt: asDateTime(json['published_at']),
     );
   }
 }

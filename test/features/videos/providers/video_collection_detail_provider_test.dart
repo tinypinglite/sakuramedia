@@ -49,7 +49,7 @@ void main() {
 
   test('默认手动顺序不带 sort，applySort 在字段排序与手动顺序间切换', () async {
     final initial = await loadDetail();
-    expect(initial.sort.isManual, isTrue);
+    expect(initial.sort, VideoCollectionSort.manual);
     expect(initial.sort.apiValue, isNull);
     final firstItemsReq = bundle.adapter.requests.firstWhere(
       (r) => r.path == '/video-collections/3/videos',
@@ -66,7 +66,7 @@ void main() {
         .applySort(field: VideoSortField.duration, direction: SortDirection.desc);
 
     final sorted = container.read(videoCollectionDetailProvider(3)).requireValue;
-    expect(sorted.sort.isManual, isFalse);
+    expect(sorted.sort.field, VideoSortField.duration);
     expect(sorted.sort.apiValue, 'duration:desc');
     expect(bundle.adapter.requests.last.uri.queryParameters['sort'], 'duration:desc');
 
@@ -80,7 +80,7 @@ void main() {
         .applySort(field: null);
 
     final manual = container.read(videoCollectionDetailProvider(3)).requireValue;
-    expect(manual.sort.isManual, isTrue);
+    expect(manual.sort.field, isNull);
     expect(manual.sort.apiValue, isNull);
     expect(
       bundle.adapter.requests.last.uri.queryParameters.containsKey('sort'),

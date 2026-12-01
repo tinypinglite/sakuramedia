@@ -218,11 +218,6 @@ class MovieSubscriptionListItemDto with MovieCoverSelection {
   String displayStatusLabel(AppLocalizations l10n) => isImportedMediaRemoved
       ? l10n.subscriptionStatusMediaRemoved
       : status.label(l10n);
-
-  bool get canResetSearch =>
-      status == MovieSubscriptionStatus.missing ||
-      status == MovieSubscriptionStatus.exhausted ||
-      status == MovieSubscriptionStatus.failed;
 }
 
 /// `GET /movie-subscriptions/status-counts`：各互斥状态计数。

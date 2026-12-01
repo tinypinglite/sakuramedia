@@ -113,16 +113,14 @@ class MediaApi {
 
   Future<List<MediaPointDto>> getMediaPoints({required int mediaId}) async {
     final response = await _apiClient.getList('/media/$mediaId/points');
-    return response.map(MediaPointDto.fromJson).toList(growable: false);
+    return response.map(MediaPointDto.fromJson).toList();
   }
 
   Future<List<MovieMediaThumbnailDto>> getMediaThumbnails({
     required int mediaId,
   }) async {
     final response = await _apiClient.getList('/media/$mediaId/thumbnails');
-    return response
-        .map(MovieMediaThumbnailDto.fromJson)
-        .toList(growable: false);
+    return response.map(MovieMediaThumbnailDto.fromJson).toList();
   }
 
   Future<MovieMediaProgressDto> updateMediaProgress({
@@ -257,6 +255,6 @@ class MediaApi {
     final response = await _apiClient.getList(
       '/media-transfers/$taskRunId/files',
     );
-    return response.map(MediaTransferFileDto.fromJson).toList(growable: false);
+    return response.map(MediaTransferFileDto.fromJson).toList();
   }
 }

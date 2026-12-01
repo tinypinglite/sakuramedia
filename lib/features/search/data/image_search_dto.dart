@@ -94,7 +94,7 @@ class ImageSearchSessionDto {
       items: itemsValue is List
           ? itemsValue
                 .map((Object? item) => itemParser(asMap(item)))
-                .toList(growable: false)
+                .toList()
           : const <ImageSearchResultItemDto>[],
     );
   }

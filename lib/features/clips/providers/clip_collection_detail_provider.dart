@@ -8,9 +8,6 @@ import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/providers/optimistic_patch_mixin.dart';
 
 /// 切片合集详情 State：合集元信息 + 有序切片列表。
-///
-/// 合集切片量通常不大（后端 `_pageSize=50` 并发翻页拉全），本地始终持有完整
-/// 有序列表，拖序 / 移除 / 硬删都对全量列表打补丁。
 @immutable
 class ClipCollectionDetailState {
   const ClipCollectionDetailState({
@@ -32,10 +29,7 @@ class ClipCollectionDetailState {
   }
 }
 
-/// 切片合集详情：加载合集元信息 + 全量切片，支持移除、删除本体。
-///
-/// removeClip / deleteClip 两处共用 [_mutationKey] 经 [withOptimisticPatch]
-/// 串行乐观更新并自动回滚。family(collectionId) + autoDispose 随页面释放。
+/// 切片合集详情：加载合集元信息与全量切片，支持移除和删除本体。
 final clipCollectionDetailProvider = AsyncNotifierProvider.autoDispose
     .family<ClipCollectionDetail, ClipCollectionDetailState, int>(
       ClipCollectionDetail.new,

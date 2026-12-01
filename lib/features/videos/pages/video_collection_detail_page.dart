@@ -46,21 +46,14 @@ const _collectionDetailBatchOperations = <BatchOperationType>[
   BatchOperationType.videoDelete,
 ];
 
-/// 视频合集详情双端共享页。
 class VideoCollectionDetailContent extends ConsumerStatefulWidget {
   const VideoCollectionDetailContent({
     super.key,
     required this.collectionId,
     required this.mobile,
-    this.surfaceColor,
-    String? keyPrefix,
-  }) : keyPrefix =
-           keyPrefix ??
-           (mobile ? 'mobile-video-collection' : 'video-collection');
+  });
 
   final int collectionId;
-  final Color? surfaceColor;
-  final String keyPrefix;
   final bool mobile;
 
   @override
@@ -176,7 +169,6 @@ class _VideoCollectionDetailContentState
     }
 
     return Column(
-      key: Key('${widget.keyPrefix}-detail-page'),
       crossAxisAlignment: _isMobile
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.start,
@@ -199,15 +191,12 @@ class _VideoCollectionDetailContentState
         ],
         Expanded(
           child: AppFilterResultLoadingOverlay(
-            surfaceColor:
-                widget.surfaceColor ??
-                (_isMobile
-                    ? context.appColors.surfaceCard
-                    : context.appColors.surfaceElevated),
+            surfaceColor: _isMobile
+                ? context.appColors.surfaceCard
+                : context.appColors.surfaceElevated,
             isLoading: state.filterUpdate.isLoading,
             hasPreviousItems: state.items.isNotEmpty,
             child: CustomScrollView(
-              key: _isMobile ? Key('${widget.keyPrefix}-detail-scroll') : null,
               controller: _itemsScrollController,
               slivers: slivers,
             ),
@@ -243,20 +232,17 @@ class _VideoCollectionDetailContentState
     if (_isMobile) {
       return AppMobileListHeader(
         leading: AppMobileHeaderText(
-          key: Key('${widget.keyPrefix}-total'),
           countLabel: countLabel,
         ),
         actions: <Widget>[
           _buildSortMenuButton(context, state.sort),
           if (state.items.isNotEmpty)
             AppGlassIconButton(
-              key: const Key('mobile-video-collection-play-all-button'),
               tooltip: l10n.videoPlayAll,
               icon: Icons.play_arrow_rounded,
               onPressed: () => _playFrom(0),
             ),
           AppGlassIconButton(
-            key: Key('${widget.keyPrefix}-enter-selection-button'),
             tooltip: l10n.videoSelect,
             icon: Icons.check_circle_outline,
             onPressed: enterSelection,
@@ -292,7 +278,6 @@ class _VideoCollectionDetailContentState
             children: <Widget>[
               _buildSortMenuButton(context, state.sort),
               AppGlassHeaderText(
-                key: Key('${widget.keyPrefix}-total'),
                 label: countLabel,
               ),
             ],
@@ -302,7 +287,6 @@ class _VideoCollectionDetailContentState
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
           AppGlassHeaderButton(
-            key: const Key('video-collection-play-all-button'),
             icon: Icons.play_arrow_rounded,
             label: l10n.videoPlayAll,
             enabled: state.items.isNotEmpty,
@@ -310,7 +294,6 @@ class _VideoCollectionDetailContentState
             foregroundColor: Theme.of(context).colorScheme.primary,
           ),
           AppGlassHeaderButton(
-            key: Key('${widget.keyPrefix}-enter-selection-button'),
             icon: Icons.check_circle_outline,
             label: l10n.videoSelect,
             onTap: enterSelection,
@@ -406,22 +389,18 @@ class _VideoCollectionDetailContentState
     final l10n = AppLocalizations.of(context);
     final enabled = selectedCount > 0 && !submitting;
     return AppSelectionBottomBar(
-      key: Key('${widget.keyPrefix}-batch-bottom-bar'),
       actions: [
         AppButton(
-          key: Key('${widget.keyPrefix}-batch-add-collection-button'),
           label: l10n.videoAddToCollection,
           variant: AppButtonVariant.secondary,
           onPressed: enabled ? _batchAddToOtherCollection : null,
         ),
         AppButton(
-          key: Key('${widget.keyPrefix}-batch-remove-button'),
           label: l10n.videoRemove,
           variant: AppButtonVariant.secondary,
           onPressed: enabled ? _batchRemove : null,
         ),
         AppButton(
-          key: Key('${widget.keyPrefix}-batch-delete-button'),
           label: l10n.commonDelete,
           variant: AppButtonVariant.danger,
           onPressed: enabled ? _batchDelete : null,
@@ -527,12 +506,11 @@ class _VideoCollectionDetailContentState
   ) {
     final collection = state.collection;
     final description = collection.description.trim();
-    final coverUrl = collection.coverImage?.origin.trim();
+    final coverUrl = collection.coverImage?.origin;
     final spacing = context.appSpacing;
     final overlay = context.appColors.mediaOverlayStrong;
 
     return ClipRRect(
-      key: const Key('mobile-video-collection-hero'),
       borderRadius: context.appRadius.lgBorder,
       child: AspectRatio(
         aspectRatio: kVideoFallbackCoverAspect,
@@ -604,7 +582,6 @@ class _VideoCollectionDetailContentState
                   ),
                   SizedBox(width: spacing.md),
                   AppGlassIconButton(
-                    key: const Key('mobile-video-collection-hero-play-button'),
                     tooltip: AppLocalizations.of(context).videoPlayAll,
                     icon: Icons.play_arrow_rounded,
                     foregroundColor: Theme.of(context).colorScheme.primary,
@@ -684,7 +661,6 @@ class _VideoCollectionDetailContentState
       message: l10n.videoDeleteConfirmMessage(label),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      dialogKey: _isMobile ? Key('${widget.keyPrefix}-delete-drawer') : null,
       onConfirm: () => notifier.deleteVideo(video.id),
       failureFallback: l10n.videoDeleteFailed,
     );
@@ -782,7 +758,6 @@ class _VideoCollectionDetailContentState
   }
 
   Future<void> _confirmAndSubmitBatch({
-    required String opKey,
     required String title,
     required String Function(int count) messageBuilder,
     required String mobileConfirmLabel,
@@ -798,9 +773,6 @@ class _VideoCollectionDetailContentState
       message: messageBuilder(ids.length),
       danger: true,
       confirmLabel: _isMobile ? mobileConfirmLabel : l10n.videoConfirm,
-      dialogKey: _isMobile
-          ? Key('${widget.keyPrefix}-batch-$opKey-drawer')
-          : null,
       failureFallback: l10n.videoDeleteFailed,
     );
     if (!mounted || !confirmed) return;
@@ -814,7 +786,6 @@ class _VideoCollectionDetailContentState
   Future<void> _batchRemove() {
     final l10n = AppLocalizations.of(context);
     return _confirmAndSubmitBatch(
-      opKey: 'remove',
       title: l10n.videoRemoveFromCollectionTitle,
       messageBuilder: l10n.videoBatchRemoveConfirmMessage,
       mobileConfirmLabel: l10n.videoRemove,
@@ -826,7 +797,6 @@ class _VideoCollectionDetailContentState
   Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
     return _confirmAndSubmitBatch(
-      opKey: 'delete',
       title: l10n.videoDeleteTitle,
       messageBuilder: l10n.videoBatchDeleteConfirmMessage,
       mobileConfirmLabel: l10n.commonDelete,

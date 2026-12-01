@@ -18,10 +18,6 @@ class BatchOptimisticResult<K> {
   final Set<K> accepted;
   final Set<K> skipped;
   final String? errorMessage;
-
-  bool get isFullSuccess => errorMessage == null && skipped.isEmpty;
-  bool get isPartialSuccess => errorMessage == null && skipped.isNotEmpty;
-  bool get isTotalFailure => errorMessage != null;
 }
 
 /// 乐观更新 + 回滚 mixin：单条走 [withOptimisticPatch]（失败整体回滚并

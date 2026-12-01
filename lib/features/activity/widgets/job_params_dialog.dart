@@ -496,7 +496,7 @@ List<_JobParamOption> _parseOptions(Map<String, dynamic> schema) {
               : null,
           when: asStringList(
             entryMap['x-when'],
-          ).where((item) => item.isNotEmpty).toList(growable: false),
+          ).where((item) => item.isNotEmpty).toList(),
         ),
       );
     }

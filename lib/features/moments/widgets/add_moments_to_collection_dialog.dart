@@ -40,8 +40,6 @@ Future<void> showAddMomentsToCollectionDialog(
 }) {
   return showAppAdaptiveModal<void>(
     context: context,
-    dialogKey: const Key('add-moments-to-collection-dialog'),
-    drawerKey: const Key('add-moments-to-collection-bottom-sheet'),
     desktopWidth: context.appComponentTokens.playlistDialogWidth,
     mobileHeightFactor: 0.8,
     showDesktopCloseButton: true,

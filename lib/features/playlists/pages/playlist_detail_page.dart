@@ -144,16 +144,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
 
   @override
   Widget build(BuildContext context) {
-    final body = _buildBody(context);
-    if (!widget.mobile) return body;
-    return ColoredBox(
-      key: const Key('mobile-playlist-detail-page'),
-      color: Colors.transparent,
-      child: body,
-    );
-  }
-
-  Widget _buildBody(BuildContext context) {
     final detailAsync = ref.watch(playlistDetailProvider(widget.playlistId));
     final playlist = detailAsync.value;
     if (detailAsync.isLoading && playlist == null) {
@@ -164,7 +154,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       return AppErrorState(
         title: l10n.playlistLoadFailed,
         message: playlistDetailErrorMessage(detailAsync.error!, l10n: l10n),
-        retryKey: const Key('playlist-detail-error-retry'),
         onRetry: _retryInitialLoad,
       );
     }
@@ -324,7 +313,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             Stack(
               children: [
                 PlaylistBannerCard(
-                  key: Key('playlist-banner-card-${playlist.id}'),
                   title: playlist.name,
                   coverImageUrl: view.items.firstOrNull?.coverImage?.origin,
                   badgeLabel: playlist.isSmart ? l10n.playlistSmartBadge : null,
@@ -335,7 +323,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                     right: spacing.sm,
                     child: Builder(
                       builder: (buttonContext) => AppIconButton(
-                        key: const Key('playlist-detail-more-actions-button'),
                         size: AppIconButtonSize.mini,
                         tooltip: l10n.playlistActionsTooltip,
                         semanticLabel: l10n.playlistActionsTooltip,
@@ -361,7 +348,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             ),
             if (playlist.isSmart && playlist.smartFilter != null)
               Row(
-                key: const Key('playlist-detail-saved-conditions'),
                 children: [
                   Expanded(
                     child: Text(
@@ -373,7 +359,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                     ),
                   ),
                   AppTextButton(
-                    key: const Key('playlist-detail-edit-smart-conditions'),
                     label: l10n.playlistEditSmartConditions,
                     size: AppTextButtonSize.xSmall,
                     onPressed: () => _editPlaylist(playlist),
@@ -462,7 +447,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
       message: l10n.playlistDeleteMessage(playlist.name),
       danger: true,
       confirmLabel: l10n.commonDelete,
-      dialogKey: const Key('playlist-detail-delete-confirm'),
       failureFallback: l10n.playlistDeleteFailed,
       onConfirm: () =>
           ref.read(playlistsApiProvider).deletePlaylist(playlist.id),
@@ -505,12 +489,10 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     if (_isMobile) {
       return AppMobileListHeader(
         leading: AppMobileHeaderText(
-          key: const Key('playlist-detail-total'),
           countLabel: countLabel,
         ),
         actions: [
           AppGlassFilterIconButton(
-            key: const Key('playlist-detail-filter-trigger'),
             summary: filterLabel,
             isActive: hasTempChanges,
             onPressed: _openFilterDrawer,
@@ -521,7 +503,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             defaultOptionLabel: defaultSortLabel,
           ),
           AppGlassIconButton(
-            key: const Key('playlist-detail-enter-selection-button'),
             tooltip: l10n.baseSelect,
             icon: Icons.check_circle_outline,
             onPressed: batchSelectableNumbers.isEmpty ? null : enterSelection,
@@ -542,7 +523,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
         tooltip: l10n.baseFilterTooltip,
         info: [
           AppGlassHeaderText(
-            key: const Key('playlist-detail-total'),
             label: countLabel,
           ),
         ],
@@ -560,7 +540,6 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             defaultOptionLabel: defaultSortLabel,
           ),
           AppGlassHeaderButton(
-            key: const Key('playlist-detail-enter-selection-button'),
             icon: Icons.check_circle_outline,
             label: l10n.baseSelect,
             enabled: batchSelectableNumbers.isNotEmpty,
@@ -718,7 +697,6 @@ class PlaylistDetailLoadingContent extends StatelessWidget {
     return AppSkeletonizer(
       enabled: true,
       child: CustomScrollView(
-        key: const Key('playlist-detail-loading'),
         slivers: [
           SliverToBoxAdapter(
             child: PlaylistBannerCard(

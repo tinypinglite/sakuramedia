@@ -318,6 +318,7 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
     final current = state.value;
     if (current == null) {
       ref.invalidateSelf();
+      // 重建失败已由 Riverpod 的 AsyncError 状态承接，重试回调只需等本次刷新落地。
       try {
         await future;
       } catch (_) {}

@@ -89,10 +89,7 @@ JobMetadataDto _job(String taskKey, {String? pluginId}) {
   return JobMetadataDto(
     taskKey: taskKey,
     pluginId: pluginId,
-    logName: taskKey,
-    cliName: taskKey,
     cliHelp: taskKey,
-    cronSetting: '',
     cronExpr: '',
     manualTriggerAllowed: true,
     paramsSchema: null,

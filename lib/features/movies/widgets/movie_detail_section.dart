@@ -173,7 +173,7 @@ class MovieDetailPillWrap extends StatelessWidget {
       runSpacing: tokens.movieDetailPillGap,
       children: items
           .map((item) => _MovieDetailPill(key: item.key, item: item))
-          .toList(growable: false),
+          .toList(),
     );
   }
 }
@@ -266,7 +266,7 @@ class _MovieRankingChip extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final label = [
       ranking.boardName.trim(),
-      ranking.periodLabel(l10n).trim(),
+      ranking.periodLabel(l10n),
     ].where((part) => part.isNotEmpty).join(' · ');
 
     return AppPill.custom(

@@ -154,6 +154,6 @@ class AnnouncementsApi {
         items.add(announcement);
       }
     }
-    return List<AnnouncementDto>.unmodifiable(items);
+    return items;
   }
 }

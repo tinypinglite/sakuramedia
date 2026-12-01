@@ -8,9 +8,14 @@ import 'package:sakuramedia/widgets/shell/window/app_mac_traffic_lights.dart';
 ///
 /// 只负责窗口级控制，不参与页面布局；位置固定在窗口坐标系，不随侧栏宽度动画。
 class DesktopWindowControls extends StatelessWidget {
-  const DesktopWindowControls({super.key, required this.policy});
+  const DesktopWindowControls({
+    super.key,
+    required this.policy,
+    this.onToggleSidebar,
+  });
 
   final DesktopChromePolicy policy;
+  final VoidCallback? onToggleSidebar;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +31,7 @@ class DesktopWindowControls extends StatelessWidget {
         Positioned(
           left: policy.sidebarToggleLeft,
           top: (titleBarHeight - sidebarToggleButtonSize) / 2,
-          child: const AppSidebarToggleButton(),
+          child: AppSidebarToggleButton(onPressed: onToggleSidebar),
         ),
       ],
     );

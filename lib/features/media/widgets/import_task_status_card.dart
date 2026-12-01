@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -127,7 +125,7 @@ class ImportTaskStatusCard extends ConsumerWidget {
                 : l10n.activityViewSkippedFiles(run.skippedFileCount),
             size: AppTextButtonSize.small,
             emphasis: AppTextButtonEmphasis.accent,
-            onPressed: () => unawaited(_openFailedItems(context, ref)),
+            onPressed: () => _openFailedItems(context, ref),
           ),
         ],
         SizedBox(height: spacing.sm),

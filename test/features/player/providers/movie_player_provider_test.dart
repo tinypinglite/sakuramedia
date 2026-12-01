@@ -169,11 +169,11 @@ void main() {
     expect(state.thumbnails, hasLength(3));
     expect(p.thumbnailRequests, <int>[100]);
     expect(p.notifier.currentPlaybackSeconds, 0);
-    expect(p.notifier.activeThumbnailIndex, 0);
-    expect(state.subtitleFetchStatus, 'succeeded');
+    expect(p.notifier.activeThumbnailIndexListenable.value, 0);
+    expect(state.subtitleState.fetchStatus, 'succeeded');
     expect(state.selectedSubtitleId, isNull);
     expect(
-      state.subtitleOptions.single.resolvedUrl,
+      state.subtitleState.options.single.resolvedUrl,
       'https://api.example.com/files/subtitles/501?expires=1700000900&signature=subtitle',
     );
   });
@@ -204,9 +204,9 @@ void main() {
       subFailed.read().resolvedPlayUrl(subFailed.scope.baseUrl),
       'https://api.example.com/files/media/movies/ABC-001/video.mp4',
     );
-    expect(subFailed.read().subtitleFetchStatus, 'failed');
-    expect(subFailed.read().subtitleErrorMessage, '请稍后重试。');
-    expect(subFailed.read().subtitleOptions, isEmpty);
+    expect(subFailed.read().subtitleState.fetchStatus, 'failed');
+    expect(subFailed.read().subtitleState.errorMessage, '请稍后重试。');
+    expect(subFailed.read().subtitleState.options, isEmpty);
   });
 
   test('subtitle selection rejects unknown ids and survives subtitle reload', () async {
@@ -238,7 +238,7 @@ void main() {
     p.notifier.handlePlaybackPosition(const Duration(seconds: 35));
 
     expect(p.notifier.currentPlaybackSeconds, 35);
-    expect(p.notifier.activeThumbnailIndex, 2);
+    expect(p.notifier.activeThumbnailIndexListenable.value, 2);
     expect(activeIndexChanges, <int?>[1, 2]);
     expect(stateNotifications, 0);
   });

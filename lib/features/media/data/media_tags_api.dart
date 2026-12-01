@@ -10,7 +10,7 @@ class MediaTagsApi {
   /// 拉取全部媒体文件标签；排序沿用后端默认（媒体数倒序）。
   Future<List<MediaTagDto>> getTags() async {
     final response = await _apiClient.getList('/media-tags');
-    return response.map(MediaTagDto.fromJson).toList(growable: false);
+    return response.map(MediaTagDto.fromJson).toList();
   }
 
   Future<MediaTagDto> createTag(MediaTagUpsertPayload payload) async {
@@ -57,7 +57,7 @@ class MediaTagsApi {
         .map(asMapOrNull)
         .whereType<Map<String, dynamic>>()
         .map(MediaTagPreviewMatchDto.fromJson)
-        .toList(growable: false);
+        .toList();
   }
 
   Future<MediaTagAssignmentDto> getAssignment(int mediaId) async {

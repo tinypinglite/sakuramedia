@@ -89,7 +89,6 @@ void main() {
     expect(requests, [0, 2]);
     expect(controller.thumbnails.single.mediaId, 3);
     expect(controller.resolveTarget(0)?.episodeIndex, 0);
-    expect(controller.loadedEpisodeCount, 1);
     expect(controller.isLoading, false);
   });
 
@@ -108,7 +107,6 @@ void main() {
 
     // 3 + 2 + 4 = 9 帧，按 (集, offset) 顺序拼接。
     expect(controller.thumbnails, hasLength(9));
-    expect(controller.loadedEpisodeCount, 3);
     expect(controller.isLoading, isFalse);
 
     // 第 2 集（index 1）的两帧落在全局 3、4；第 3 集起始全局 5。
@@ -272,7 +270,6 @@ void main() {
     // 第 1 集抛错 → 仅第 2 集 2 帧。
     expect(controller.thumbnails, hasLength(2));
     expect(controller.resolveTarget(0)?.episodeIndex, 1);
-    expect(controller.loadedEpisodeCount, 2);
     expect(controller.isLoading, isFalse);
   });
 

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/actors/data/actors_api.dart';
@@ -162,7 +160,7 @@ class _MovieActorPickerSheetState extends State<MovieActorPickerSheet> {
           submitDisabled: !isCreate && selectedCount == 0,
           onSubmit: () {
             if (isCreate) {
-              unawaited(_submitCreate());
+              _submitCreate();
             } else {
               _submitPick();
             }

@@ -415,7 +415,7 @@ class _ImageSearchActorSelectorBodyState
     widget.onSelectionChanged(
       widget.actors
           .where((actor) => _selectedActorIds.contains(actor.id))
-          .toList(growable: false),
+          .toList(),
     );
   }
 }

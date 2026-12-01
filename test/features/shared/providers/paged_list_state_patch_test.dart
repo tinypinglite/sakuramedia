@@ -90,64 +90,16 @@ void main() {
     });
   });
 
-  group('upsertFront', () {
-    test('命中：原地替换，不改 total/hasMore', () {
-      final s = PagedListState<int>(
-        items: const [1, 2],
-        total: 5,
-        hasMore: true,
-      );
-      final next = s.upsertFront(9, matches: (item) => item == 2);
-      expect(next.items, [1, 9]);
-      expect(next.total, 5);
-      expect(next.hasMore, isTrue);
-    });
-
-    test('未命中：头部插入 + total+1 + 重算 hasMore', () {
-      final s = PagedListState<int>(
-        items: const [1, 2],
-        total: 2,
-        hasMore: false,
-      );
-      final next = s.upsertFront(0, matches: (item) => item == 99);
-      expect(next.items, [0, 1, 2]);
-      expect(next.total, 3);
-      expect(next.hasMore, isFalse);
-    });
-
-    test('未命中且还有更多页：hasMore 保持 true', () {
-      final s = PagedListState<int>(
-        items: const [1, 2],
-        total: 10,
-        hasMore: true,
-      );
-      final next = s.upsertFront(0, matches: (item) => item == 99);
-      expect(next.items, [0, 1, 2]);
-      expect(next.total, 11);
-      expect(next.hasMore, isTrue);
-    });
-
-    test('空列表未命中：插入唯一项 total=1 hasMore=false', () {
-      final s = PagedListState<int>(items: const [], total: 0);
-      final next = s.upsertFront(7, matches: (item) => item == 1);
-      expect(next.items, [7]);
-      expect(next.total, 1);
-      expect(next.hasMore, isFalse);
-    });
-  });
-
   group('不可变契约', () {
-    test('三个原语产出新列表而不原地修改原状态', () {
+    test('两个原语产出新列表而不原地修改原状态', () {
       final original = <int>[1, 2, 3];
       final s = PagedListState<int>(items: original, total: 5);
       final removed = s.removeWhere((item) => item == 1);
       final patched = s.patchWhere((item) => item == 1, (_) => 0);
-      final upserted = s.upsertFront(0, matches: (item) => false);
 
       expect(s.items, [1, 2, 3]);
       expect(identical(removed.items, original), isFalse);
       expect(identical(patched.items, original), isFalse);
-      expect(identical(upserted.items, original), isFalse);
     });
   });
 }

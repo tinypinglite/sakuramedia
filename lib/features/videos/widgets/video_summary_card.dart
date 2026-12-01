@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/format/file_size.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -44,27 +44,18 @@ class VideoSummaryCard extends StatelessWidget {
               : () => onSelectedChanged!(!isSelected))
         : onTap;
 
-    final coverUrl = video.coverImage?.origin.trim();
-    return KeyedSubtree(
-      key: Key('video-summary-card-${video.id}'),
-      child: AppInteractiveSurface(
-        key: selectionMode
-            ? Key('video-summary-card-select-${video.id}')
-            : Key('video-summary-card-tap-${video.id}'),
-        onTap: handleTap,
-        onLongPress: onLongPress,
-        child: AppCoverCard(
-          hoverEnabled: !selectionMode,
-          selectionMode: selectionMode,
-          isSelected: isSelected,
-          cover: coverUrl != null && coverUrl.isNotEmpty
-              ? MaskedImage(url: coverUrl, fit: BoxFit.cover)
-              : ColoredBox(
-                  key: Key('video-summary-card-placeholder-${video.id}'),
-                  color: context.appColors.surfaceMuted,
-                ),
-          infoBuilder: _buildHoverInfo,
-        ),
+    final coverUrl = video.coverImage?.origin;
+    return AppInteractiveSurface(
+      onTap: handleTap,
+      onLongPress: onLongPress,
+      child: AppCoverCard(
+        hoverEnabled: !selectionMode,
+        selectionMode: selectionMode,
+        isSelected: isSelected,
+        cover: coverUrl != null && coverUrl.isNotEmpty
+            ? MaskedImage(url: coverUrl, fit: BoxFit.cover)
+            : ColoredBox(color: context.appColors.surfaceMuted),
+        infoBuilder: _buildHoverInfo,
       ),
     );
   }
@@ -72,7 +63,6 @@ class VideoSummaryCard extends StatelessWidget {
   Widget _buildHoverInfo(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppCoverHoverPanel(
-      key: Key('video-summary-card-info-${video.id}'),
       info: AppCoverHoverInfoRow(
         label: video.displayTitle(l10n),
         meta: _metaLine(),
@@ -80,7 +70,6 @@ class VideoSummaryCard extends StatelessWidget {
       actions: [
         if (onPlay != null && video.canPlay)
           AppCoverHoverActionButton(
-            key: Key('video-summary-card-play-${video.id}'),
             icon: Icons.play_arrow_rounded,
             onTap: onPlay,
             primary: true,
@@ -88,21 +77,18 @@ class VideoSummaryCard extends StatelessWidget {
           ),
         if (onThumbnails != null)
           AppCoverHoverActionButton(
-            key: Key('video-summary-card-thumbnails-${video.id}'),
             icon: Icons.photo_library_outlined,
             onTap: onThumbnails,
             tooltip: l10n.videoThumbnails,
           ),
         if (onAddToCollection != null)
           AppCoverHoverActionButton(
-            key: Key('video-summary-card-add-collection-${video.id}'),
             icon: Icons.playlist_add_rounded,
             onTap: onAddToCollection,
             tooltip: l10n.videoAddToCollection,
           ),
         if (onDelete != null)
           AppCoverHoverActionButton(
-            key: Key('video-summary-card-delete-${video.id}'),
             icon: Icons.delete_outline_rounded,
             onTap: onDelete,
             tooltip: l10n.commonDelete,

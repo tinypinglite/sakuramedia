@@ -1,1 +1,13 @@
-export 'package:sakuramedia/widgets/shell/window/app_window_drag_area_desktop.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:window_manager/window_manager.dart';
+
+class AppWindowDragArea extends StatelessWidget {
+  const AppWindowDragArea({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DragToMoveArea(child: child);
+  }
+}

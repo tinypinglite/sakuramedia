@@ -120,7 +120,7 @@ class AppMobileShell extends StatelessWidget {
                 label: item.label,
               ),
             )
-            .toList(growable: false),
+            .toList(),
         selectedIndex: currentIndex,
         onTabSelected: (index) =>
             _handleDestinationTap(context, navItems, currentIndex, index),
@@ -170,7 +170,7 @@ class AppMobileShell extends StatelessWidget {
                   label: item.label,
                 ),
               )
-              .toList(growable: false),
+              .toList(),
           onTap: (index) =>
               _handleDestinationTap(context, navItems, currentIndex, index),
         ),

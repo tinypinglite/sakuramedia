@@ -43,6 +43,6 @@ class TagsApi {
       '/tags',
       queryParameters: queryParameters,
     );
-    return response.map(TagListItemDto.fromJson).toList(growable: false);
+    return response.map(TagListItemDto.fromJson).toList();
   }
 }

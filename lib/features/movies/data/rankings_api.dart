@@ -10,7 +10,7 @@ class RankingsApi {
 
   Future<List<RankingSourceDto>> getRankingSources() async {
     final response = await _apiClient.getList('/ranking-sources');
-    return response.map(RankingSourceDto.fromJson).toList(growable: false);
+    return response.map(RankingSourceDto.fromJson).toList();
   }
 
   Future<List<RankingBoardDto>> getRankingBoards({
@@ -19,7 +19,7 @@ class RankingsApi {
     final response = await _apiClient.getList(
       '/ranking-sources/$sourceKey/boards',
     );
-    return response.map(RankingBoardDto.fromJson).toList(growable: false);
+    return response.map(RankingBoardDto.fromJson).toList();
   }
 
   Future<PaginatedResponseDto<RankedMovieListItemDto>> getRankingItems({

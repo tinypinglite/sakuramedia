@@ -15,10 +15,6 @@ Widget wrapLiquidGlassRuntime({
   );
 }
 
-Widget buildLiquidGlassBackdropGroup({required Widget child}) {
-  return GlassBackdropGroup(child: child);
-}
-
 Widget buildLiquidGlassCustomButton(
   BuildContext context, {
   required Widget child,

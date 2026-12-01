@@ -18,7 +18,6 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_card.
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
-/// 切片合集列表共享实现：桌面 / 移动只保留入口壳差异。
 class ClipCollectionsContent extends ConsumerStatefulWidget {
   const ClipCollectionsContent({super.key, required this.mobile});
 
@@ -95,9 +94,6 @@ class _ClipCollectionsContentState
       title: l10n.clipCollectionDeleteTitle,
       message: l10n.clipCollectionDeleteMessage(name),
       danger: true,
-      dialogKey: widget.mobile
-          ? const Key('mobile-clip-collection-delete-drawer')
-          : null,
       confirmLabel: l10n.commonDelete,
     );
     if (!mounted || !confirmed) return;

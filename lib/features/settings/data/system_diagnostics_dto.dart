@@ -129,19 +129,6 @@ class DiagnosticItemState {
   /// blocked 态下用来告诉用户「被谁挡住」，例如 "媒体库"。
   final String? blockedByLabel;
 
-  factory DiagnosticItemState.notTested({
-    required DiagnosticItemKind kind,
-    required String itemKey,
-    required String displayName,
-  }) {
-    return DiagnosticItemState(
-      kind: kind,
-      itemKey: itemKey,
-      displayName: displayName,
-      status: DiagnosticItemStatus.notTested,
-    );
-  }
-
   factory DiagnosticItemState.probing({
     required DiagnosticItemKind kind,
     required String itemKey,
@@ -185,52 +172,6 @@ class DiagnosticItemState {
       status: DiagnosticItemStatus.healthy,
       elapsedMs: elapsedMs,
       summary: summary,
-    );
-  }
-
-  factory DiagnosticItemState.warning({
-    required DiagnosticItemKind kind,
-    required String itemKey,
-    required String displayName,
-    int? elapsedMs,
-    String? summary,
-    String? cause,
-    String? fixHint,
-    DiagnosticFixTarget? fixTarget,
-  }) {
-    return DiagnosticItemState(
-      kind: kind,
-      itemKey: itemKey,
-      displayName: displayName,
-      status: DiagnosticItemStatus.warning,
-      elapsedMs: elapsedMs,
-      summary: summary,
-      cause: cause,
-      fixHint: fixHint,
-      fixTarget: fixTarget,
-    );
-  }
-
-  factory DiagnosticItemState.unhealthy({
-    required DiagnosticItemKind kind,
-    required String itemKey,
-    required String displayName,
-    int? elapsedMs,
-    String? summary,
-    required String cause,
-    required String fixHint,
-    DiagnosticFixTarget? fixTarget,
-  }) {
-    return DiagnosticItemState(
-      kind: kind,
-      itemKey: itemKey,
-      displayName: displayName,
-      status: DiagnosticItemStatus.unhealthy,
-      elapsedMs: elapsedMs,
-      summary: summary,
-      cause: cause,
-      fixHint: fixHint,
-      fixTarget: fixTarget,
     );
   }
 

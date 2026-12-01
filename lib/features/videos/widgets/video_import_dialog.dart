@@ -32,7 +32,6 @@ class VideoImportRequest {
 Future<VideoImportRequest?> showVideoImportDialog(BuildContext context) {
   return showAppAdaptiveModal<VideoImportRequest>(
     context: context,
-    modalKey: const Key('video-import-modal'),
     desktopHeight: (MediaQuery.sizeOf(context).height - 48).clamp(640.0, 760.0),
     builder: (_) => const VideoImportDialog(),
   );
@@ -123,7 +122,6 @@ class _VideoImportDialogState extends ConsumerState<VideoImportDialog> {
       valueLabel: selectedName,
       onTap: _pickCollection,
       onCreate: _createCollection,
-      createButtonKey: const Key('video-import-create-collection-button'),
     );
   }
 }

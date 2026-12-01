@@ -58,28 +58,6 @@ void main() {
   group('MovieSubscriptionListItemDto rules', () {
     final zh = AppLocalizationsZh();
 
-    test('仅缺资源 / 已放弃 / 查询出错允许重置查询', () {
-      const expected = <String, bool>{
-        'imported': false,
-        'downloading': false,
-        // 文件已在盘上，重新找种子只会白下一遍。
-        'import_failed': false,
-        'exhausted': true,
-        // 待查由后端按 state_not_actionable 跳过，前端不给按钮。
-        'pending': false,
-        'missing': true,
-        'failed': true,
-      };
-
-      for (final entry in expected.entries) {
-        final item = MovieSubscriptionListItemDto.fromJson(<String, dynamic>{
-          'movie_number': 'A-1',
-          'status': entry.key,
-        });
-        expect(item.canResetSearch, entry.value, reason: entry.key);
-      }
-    });
-
     test('已导入但媒体被删除的 import_failed 行单独显示为媒体已删除', () {
       final removed = MovieSubscriptionListItemDto.fromJson(<String, dynamic>{
         'movie_number': 'A-3',

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,14 +81,14 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
         return;
       }
       final notifier = ref.read(movieSummaryProvider(_scope).notifier);
-      unawaited(
-        next.hasSelection
-            ? notifier.applyTagFilter(
-                tagIds: next.selectedTagIds,
-                tagMatch: next.matchMode,
-              )
-            : notifier.clearTagFilter(),
-      );
+      if (next.hasSelection) {
+        notifier.applyTagFilter(
+          tagIds: next.selectedTagIds,
+          tagMatch: next.matchMode,
+        );
+      } else {
+        notifier.clearTagFilter();
+      }
     });
 
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;

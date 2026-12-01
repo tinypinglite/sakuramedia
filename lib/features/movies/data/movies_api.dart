@@ -218,7 +218,7 @@ class MoviesApi {
 
   Future<List<RatingDimensionDto>> getRatingDimensions() async {
     final response = await _apiClient.getList('/movie-rating-dimensions');
-    return response.map(RatingDimensionDto.fromJson).toList(growable: false);
+    return response.map(RatingDimensionDto.fromJson).toList();
   }
 
   Future<RatingDimensionDto> createRatingDimension({
@@ -283,7 +283,7 @@ class MoviesApi {
       '/movies/$movieNumber/similar',
       queryParameters: <String, dynamic>{'limit': limit},
     );
-    return response.map(MovieListItemDto.fromJson).toList(growable: false);
+    return response.map(MovieListItemDto.fromJson).toList();
   }
 
   Future<List<MovieReviewDto>> getMovieReviews({
@@ -300,7 +300,7 @@ class MoviesApi {
         'sort': sort.apiValue,
       },
     );
-    return response.map(MovieReviewDto.fromJson).toList(growable: false);
+    return response.map(MovieReviewDto.fromJson).toList();
   }
 
   Future<MovieSubtitleListDto> getMovieSubtitles({
@@ -333,10 +333,10 @@ class MoviesApi {
   }) async {
     final response = await _apiClient.patch(
       '/movies/collection-type',
-      data: UpdateMovieCollectionTypePayload(
-        movieNumbers: movieNumbers,
-        collectionType: collectionType,
-      ).toJson(),
+      data: <String, dynamic>{
+        'movie_numbers': movieNumbers,
+        'collection_type': collectionType.apiValue,
+      },
     );
     return UpdateMovieCollectionTypeResultDto.fromJson(response);
   }

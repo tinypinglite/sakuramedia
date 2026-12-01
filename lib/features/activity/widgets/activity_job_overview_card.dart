@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_task_run_card.dart';
@@ -126,12 +124,10 @@ class ActivityJobOverviewCard extends StatelessWidget {
                   semanticLabel: l10n.activityTaskRunHistoryTitle,
                   icon: const Icon(Icons.history_rounded),
                   size: AppIconButtonSize.mini,
-                  onPressed: () => unawaited(
-                    showTaskRunHistorySheet(
-                      context,
-                      taskKey: job.taskKey,
-                      taskName: taskName,
-                    ),
+                  onPressed: () => showTaskRunHistorySheet(
+                    context,
+                    taskKey: job.taskKey,
+                    taskName: taskName,
                   ),
                 ),
               const Spacer(),

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
-import 'package:sakuramedia/core/format/file_size.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media/data/media_transfer_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -119,10 +119,10 @@ class _MediaTransferResultDialogBodyState
 
     final unsuccessful = files
         .where((item) => !item.status.isTransferred)
-        .toList(growable: false);
+        .toList();
     final successful = files
         .where((item) => item.status.isTransferred)
-        .toList(growable: false);
+        .toList();
     final entries = <({String? title, MediaTransferFileDto? file})>[
       if (unsuccessful.isNotEmpty)
         (
@@ -209,9 +209,9 @@ class _MediaTransferFileRow extends StatelessWidget {
       ),
     };
     final subtitleParts = <String>[
-      if ((file.movieNumber ?? '').trim().isNotEmpty) file.movieNumber!.trim(),
-      if ((file.reasonCode ?? '').trim().isNotEmpty)
-        describeMediaTransferReason(file.reasonCode!, l10n),
+      ?file.movieNumber,
+      if (file.reasonCode case final reasonCode?)
+        describeMediaTransferReason(reasonCode, l10n),
       if (file.sizeBytes > 0) formatFileSize(file.sizeBytes),
     ];
     final fileName = file.fileName.trim().isEmpty

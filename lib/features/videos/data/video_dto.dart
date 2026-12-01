@@ -168,25 +168,6 @@ class VideoItemDetailDto {
 
   String get preferredTitle => title.trim();
 
-  VideoItemListItemDto toListItem() {
-    return VideoItemListItemDto(
-      id: id,
-      title: title,
-      summary: summary,
-      coverImage: coverImage,
-      releaseDate: releaseDate,
-      durationSeconds: durationSeconds,
-      fileSizeBytes: fileSizeBytes,
-      coverWidth: coverWidth,
-      coverHeight: coverHeight,
-      mediaCount: mediaCount,
-      canPlay: canPlay,
-      collections: collections,
-      createdAt: createdAt,
-      updatedAt: updatedAt,
-    );
-  }
-
   factory VideoItemDetailDto.fromJson(Map<String, dynamic> json) {
     final summary = VideoItemListItemDto.fromJson(json);
     return VideoItemDetailDto(

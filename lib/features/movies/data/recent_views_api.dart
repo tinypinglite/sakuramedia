@@ -109,6 +109,6 @@ class RecentViewsApi {
         .whereType<Map<String, dynamic>>()
         .map(RecentViewEntryDto.tryFromJson)
         .whereType<RecentViewEntryDto>()
-        .toList(growable: false);
+        .toList();
   }
 }

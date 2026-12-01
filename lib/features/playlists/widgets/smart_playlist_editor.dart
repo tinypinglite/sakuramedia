@@ -34,7 +34,6 @@ Future<PlaylistDto?> showSmartPlaylistEditor(
 }) {
   return showAppAdaptiveModal<PlaylistDto>(
     context: context,
-    modalKey: const Key('smart-playlist-editor-modal'),
     desktopWidth: context.appLayoutTokens.dialogWidthMd,
     builder: (_) => SmartPlaylistEditor(playlist: playlist),
   );
@@ -240,14 +239,12 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         if (_errorMessage != null)
           Text(
             _errorMessage!,
-            key: const Key('smart-playlist-editor-error'),
             style: context.appText.captionError,
           ),
         _buildBasicsCard(context, l10n),
         _buildActorsCard(context, l10n),
         _buildMultiChoiceCard<MovieStatusFilter>(
           context,
-          cardKey: const Key('smart-playlist-status-card'),
           title: l10n.widgetMovieFilterStatusTitle,
           keyPrefix: 'smart-playlist-status',
           options: const [
@@ -270,7 +267,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         ),
         _buildMultiChoiceCard<MovieWatchStatusFilter>(
           context,
-          cardKey: const Key('smart-playlist-watch-status-card'),
           title: l10n.movieFilterWatchStatusTitle,
           keyPrefix: 'smart-playlist-watch-status',
           options: const [
@@ -292,7 +288,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         ),
         _buildMultiChoiceCard<int>(
           context,
-          cardKey: const Key('smart-playlist-years-card'),
           title: l10n.widgetMovieFilterYearTitle,
           keyPrefix: 'smart-playlist-year',
           options: [
@@ -308,7 +303,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         ),
         _buildMultiChoiceCard<PlaylistResolutionFilter>(
           context,
-          cardKey: const Key('smart-playlist-resolutions-card'),
           title: l10n.widgetMovieFilterResolutionTitle,
           keyPrefix: 'smart-playlist-resolution',
           options: PlaylistResolutionFilter.values,
@@ -325,14 +319,12 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           ),
         ),
         AppContentCard(
-          key: const Key('smart-playlist-tags-card'),
           child: TagFilterSection(
             scope: _tagSelectionScope,
             selectionStyle: AppFilterChipSelectionStyle.accent,
           ),
         ),
         AppContentCard(
-          key: const Key('smart-playlist-media-tags-card'),
           child: MediaTagFilterSection(
             selectionStyle: AppFilterChipSelectionStyle.accent,
             mediaTagIds: _draft.mediaTagIds,
@@ -352,7 +344,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   Widget _buildBasicsCard(BuildContext context, AppLocalizations l10n) {
     final spacing = context.appSpacing;
     return AppContentCard(
-      key: const Key('smart-playlist-basics-card'),
       title: l10n.smartPlaylistBasicInfoTitle,
       headerBottomSpacing: spacing.md,
       child: Column(
@@ -385,7 +376,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
     return AppContentCard(
-      key: const Key('smart-playlist-actors-card'),
       title: l10n.smartPlaylistActorsTitle,
       headerTrailing: _buildMatchToggle(
         mode: _draft.actorMatch,
@@ -423,7 +413,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               ],
             ),
           AppTextButton(
-            key: const Key('smart-playlist-add-actors'),
             label: l10n.smartPlaylistAddActorsAction,
             icon: const Icon(Icons.person_add_alt_1_rounded),
             emphasis: AppTextButtonEmphasis.accent,
@@ -437,7 +426,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   Widget _buildMultiChoiceCard<T>(
     BuildContext context, {
-    required Key cardKey,
     required String title,
     required String keyPrefix,
     required List<T> options,
@@ -478,7 +466,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     );
 
     return AppContentCard(
-      key: cardKey,
       title: title,
       headerTrailing: matchMode != null && onMatchChanged != null
           ? _buildMatchToggle(
@@ -503,7 +490,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   Widget _buildRangesCard(BuildContext context, {required bool statsEnabled}) {
     return AppContentCard(
-      key: const Key('smart-playlist-ranges-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: context.appSpacing.lg,
@@ -529,7 +515,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   Widget _buildTypeCard(BuildContext context, AppLocalizations l10n) {
     final spacing = context.appSpacing;
     return AppContentCard(
-      key: const Key('smart-playlist-type-card'),
       title: l10n.smartPlaylistTypeSectionTitle,
       headerBottomSpacing: spacing.md,
       child: Column(
@@ -573,7 +558,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   }) {
     final spacing = context.appSpacing;
     return AppContentCard(
-      key: const Key('smart-playlist-sort-card'),
       title: l10n.smartPlaylistSortTitle,
       headerBottomSpacing: spacing.md,
       child: Column(

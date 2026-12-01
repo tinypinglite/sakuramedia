@@ -215,8 +215,7 @@ class _MediaLibrarySelectorFieldState
         ),
         variant: AppStatePanelVariant.section,
         retryKey: const Key('media-import-library-retry-button'),
-        onRetry: () =>
-            unawaited(ref.read(mediaLibrariesProvider.notifier).reload()),
+        onRetry: () => ref.read(mediaLibrariesProvider.notifier).reload(),
       );
     }
     final libraries = librariesAsync.value ?? const <MediaLibraryDto>[];
@@ -234,7 +233,7 @@ class _MediaLibrarySelectorFieldState
               child: Text('${library.name} · ${library.providerKey}'),
             ),
           )
-          .toList(growable: false),
+          .toList(),
       onChanged: (value) {
         if (value == null || value == widget.selectedLibraryId) return;
         widget.onLibraryChanged(

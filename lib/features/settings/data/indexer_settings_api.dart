@@ -112,7 +112,6 @@ class IndexerConnectionTestErrorDto {
 class IndexerConnectionTestResultDto {
   const IndexerConnectionTestResultDto({
     required this.healthy,
-    required this.checkedAt,
     required this.query,
     required this.indexersChecked,
     required this.resultCount,
@@ -121,7 +120,6 @@ class IndexerConnectionTestResultDto {
   });
 
   final bool healthy;
-  final DateTime? checkedAt;
   final String query;
   final int indexersChecked;
   final int resultCount;
@@ -131,7 +129,6 @@ class IndexerConnectionTestResultDto {
   factory IndexerConnectionTestResultDto.fromJson(Map<String, dynamic> json) {
     return IndexerConnectionTestResultDto(
       healthy: json['healthy'] as bool? ?? false,
-      checkedAt: asDateTime(json['checked_at']),
       query: json['query'] as String? ?? '',
       indexersChecked: asInt(json['indexers_checked']),
       resultCount: asInt(json['result_count']),

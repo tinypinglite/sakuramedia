@@ -41,7 +41,7 @@ class PlaylistBannerCard extends StatelessWidget {
     final radius = context.appRadius.lgBorder;
     final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
     final Widget background;
-    if (coverImageUrl != null && coverImageUrl!.trim().isNotEmpty) {
+    if (coverImageUrl != null && coverImageUrl!.isNotEmpty) {
       final image = MaskedImage(
         url: coverImageUrl!,
         fit: BoxFit.cover,
@@ -57,7 +57,6 @@ class PlaylistBannerCard extends StatelessWidget {
             );
     } else {
       background = DecoratedBox(
-        key: const Key('playlist-banner-placeholder'),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -104,7 +103,6 @@ class PlaylistBannerCard extends StatelessWidget {
                 left: spacing.sm,
                 top: spacing.sm,
                 child: AppBadge(
-                  key: const Key('playlist-banner-smart-badge'),
                   label: label,
                   tone: AppBadgeTone.primary,
                   size: AppBadgeSize.compact,

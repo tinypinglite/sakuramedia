@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 
@@ -24,15 +22,17 @@ double sidebarToggleButtonLeft(BuildContext context) {
 ///
 /// 由桌面壳层渲染在窗口坐标系固定位置（红绿灯右侧），不随侧栏/顶栏
 /// 布局切换移动；收起态侧栏完全隐藏，按钮留在原地。
-class AppSidebarToggleButton extends ConsumerWidget {
-  const AppSidebarToggleButton({super.key});
+class AppSidebarToggleButton extends StatelessWidget {
+  const AppSidebarToggleButton({super.key, this.onPressed});
+
+  final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return AppIconButton(
       key: const Key('sidebar-toggle-button'),
       iconColor: context.appTextPalette.primary,
-      onPressed: ref.read(appShellSidebarCollapsedProvider.notifier).toggle,
+      onPressed: onPressed,
       icon: const Icon(Icons.vertical_split_rounded),
     );
   }

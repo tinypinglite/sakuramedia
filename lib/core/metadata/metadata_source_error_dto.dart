@@ -27,6 +27,6 @@ class MetadataSourceErrorDto {
     if (value is! List) return const <MetadataSourceErrorDto>[];
     return value
         .map((item) => MetadataSourceErrorDto.fromJson(asMap(item)))
-        .toList(growable: false);
+        .toList();
   }
 }

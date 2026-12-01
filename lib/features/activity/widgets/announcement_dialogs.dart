@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/activity/data/announcements_api.dart';
@@ -106,7 +104,7 @@ class _AnnouncementDetailBody extends ConsumerWidget {
               icon: const Icon(Icons.open_in_new_rounded),
               variant: AppButtonVariant.secondary,
               onPressed: () {
-                unawaited(openAnnouncementLink(context, ref, link));
+                openAnnouncementLink(context, ref, link);
               },
             ),
           ),

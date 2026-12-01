@@ -38,9 +38,8 @@ Future<void> launchMovieCast(
     );
     return;
   }
-  final title = movie.preferredTitle.isNotEmpty
-      ? movie.preferredTitle
-      : movie.movieNumber;
+  final trimmedTitle = movie.title.trim();
+  final title = trimmedTitle.isNotEmpty ? trimmedTitle : movie.movieNumber;
   final director = CastDirector(l10n: () => AppLocalizations.of(context));
   final casted = await showCastDevicePicker(
     context: context,

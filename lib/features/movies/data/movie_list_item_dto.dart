@@ -154,8 +154,6 @@ class MovieListItemDto
   /// 最近观看进度；没有播放记录时为 null。
   final MovieWatchProgressDto? watchProgress;
 
-  String get preferredTitle => title.trim();
-
   MovieListItemDto copyWith({
     String? movieNumber,
     String? title,
@@ -240,7 +238,7 @@ class MovieListItemDto
         result[dimensionId] = score;
       }
     });
-    return Map<int, int>.unmodifiable(result);
+    return result;
   }
 }
 
@@ -290,23 +288,6 @@ class MovieCollectionStatusDto {
       movieNumber: json['movie_number'] as String? ?? '',
       isCollection: asBool(json['is_collection']),
     );
-  }
-}
-
-class UpdateMovieCollectionTypePayload {
-  const UpdateMovieCollectionTypePayload({
-    required this.movieNumbers,
-    required this.collectionType,
-  });
-
-  final List<String> movieNumbers;
-  final MovieCollectionType collectionType;
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'movie_numbers': movieNumbers,
-      'collection_type': collectionType.apiValue,
-    };
   }
 }
 

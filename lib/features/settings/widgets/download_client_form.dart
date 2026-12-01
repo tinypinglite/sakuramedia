@@ -90,7 +90,6 @@ class DownloadClientFormFields extends StatelessWidget {
     this.nameFocusNode,
     this.libraryFocusNode,
     this.fieldSpacing,
-    this.onSubmitted,
   });
 
   final TextEditingController nameController;
@@ -104,7 +103,6 @@ class DownloadClientFormFields extends StatelessWidget {
   final FocusNode? nameFocusNode;
   final FocusNode? libraryFocusNode;
   final double? fieldSpacing;
-  final VoidCallback? onSubmitted;
 
   @override
   Widget build(BuildContext context) {

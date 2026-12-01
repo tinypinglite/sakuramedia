@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,14 +73,12 @@ class _TagsPageState extends ConsumerState<TagsPage> {
       if (!selection.hasSelection) {
         return;
       }
-      unawaited(
-        ref
-            .read(movieSummaryProvider(_movieScope).notifier)
-            .applyTagFilter(
-              tagIds: selection.selectedTagIds,
-              tagMatch: selection.matchMode,
-            ),
-      );
+      ref
+          .read(movieSummaryProvider(_movieScope).notifier)
+          .applyTagFilter(
+            tagIds: selection.selectedTagIds,
+            tagMatch: selection.matchMode,
+          );
     });
   }
 

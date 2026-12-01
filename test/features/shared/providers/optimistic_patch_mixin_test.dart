@@ -143,9 +143,9 @@ void main() {
     gate.complete(const <int>{1, 2});
     final result = await pending;
     expect(received, {1, 2});
-    expect(result.isFullSuccess, isTrue);
     expect(result.accepted, {1, 2});
     expect(result.skipped, isEmpty);
+    expect(result.errorMessage, isNull);
 
     var emptyActionCalls = 0;
     final empty = await notifier.withBatchOptimisticPatch<int, Set<int>>(
@@ -159,7 +159,9 @@ void main() {
       rollback: (current, _, __) => current,
     );
     expect(emptyActionCalls, 0);
-    expect(empty.isFullSuccess, isTrue);
+    expect(empty.accepted, isEmpty);
+    expect(empty.skipped, isEmpty);
+    expect(empty.errorMessage, isNull);
   });
 
   test('批量部分 skipped 精准回滚，整体失败全回滚且不抛异常', () async {
@@ -172,9 +174,9 @@ void main() {
       skippedFromResult: (_) => const <int>{2},
       rollback: (current, original, keys) => current.restoreFrom(original, keys),
     );
-    expect(partial.isPartialSuccess, isTrue);
     expect(partial.accepted, {1, 3});
     expect(partial.skipped, {2});
+    expect(partial.errorMessage, isNull);
     final afterPartial = container.read(_toggleProvider).requireValue;
     expect(afterPartial.onOf(1), isTrue);
     expect(afterPartial.onOf(2), isFalse);
@@ -189,9 +191,9 @@ void main() {
       rollback: (current, original, keys) => current.restoreFrom(original, keys),
       errorMessageOf: (_) => '网络错误',
     );
-    expect(failed.isTotalFailure, isTrue);
     expect(failed.errorMessage, '网络错误');
     expect(failed.accepted, isEmpty);
+    expect(failed.skipped, isEmpty);
     expect(container.read(_toggleProvider), beforeFailure);
   });
 }

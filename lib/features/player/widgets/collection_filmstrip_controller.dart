@@ -101,7 +101,6 @@ class CollectionFilmstripController extends ChangeNotifier {
   ];
 
   int get episodeCount => _episodeOrder.length;
-  int get loadedEpisodeCount => _attemptedCount;
   bool get isLoading => _frames.isEmpty && _attemptedCount < episodeCount;
   int? get columns => _columns;
   bool get usesAutoColumns => _usesAutoColumns;

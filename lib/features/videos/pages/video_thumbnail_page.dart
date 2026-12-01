@@ -231,18 +231,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      key: Key(
-        widget.mobile
-            ? 'mobile-video-thumbnail-page-surface'
-            : 'desktop-video-thumbnail-page-surface',
-      ),
-      color: Colors.transparent,
-      child: _buildBody(context),
-    );
-  }
-
-  Widget _buildBody(BuildContext context) {
     if (_isLoading) {
       return const Center(child: AppInlineSpinner());
     }
@@ -254,7 +242,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
           message: _errorMessage ?? l10n.videoDetailLoadFailed,
           onRetry: _load,
           retryLabel: l10n.videoReload,
-          retryKey: const Key('video-thumbnail-retry'),
         ),
       );
     }
@@ -267,7 +254,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
         l10n.videoMediaCount(video.mediaItems.length),
     ].join(' · ');
     return Column(
-      key: const Key('video-thumbnail-page'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -277,7 +263,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
             children: [
               Text(
                 video.displayTitle(l10n),
-                key: const Key('video-thumbnail-title'),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: widget.mobile
@@ -288,7 +273,6 @@ class _VideoThumbnailContentState extends ConsumerState<VideoThumbnailContent> {
                 SizedBox(height: context.appSpacing.xs),
                 Text(
                   metadata,
-                  key: const Key('video-thumbnail-metadata'),
                   style: context.appText.caption,
                 ),
               ],

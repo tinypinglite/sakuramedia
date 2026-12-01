@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
-import 'package:sakuramedia/core/format/file_size.dart' as legacy;
 
 void main() {
   group('formatAppCount', () {
@@ -63,10 +62,6 @@ void main() {
 
     test('可关闭 trim 保留固定小数位', () {
       expect(formatFileSize(1024, trimTrailingZeros: false), '1.0 KB');
-    });
-
-    test('file_size.dart 旧导入路径保持兼容', () {
-      expect(legacy.formatFileSize(1536), formatFileSize(1536));
     });
   });
 }

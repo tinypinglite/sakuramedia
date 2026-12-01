@@ -31,13 +31,6 @@ class ActorStatsDto {
       femaleSubscribed: asInt(json['female_subscribed']),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'female_total': femaleTotal,
-      'female_subscribed': femaleSubscribed,
-    };
-  }
 }
 
 class MovieStatsDto {
@@ -58,14 +51,6 @@ class MovieStatsDto {
       playable: asInt(json['playable']),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'total': total,
-      'subscribed': subscribed,
-      'playable': playable,
-    };
-  }
 }
 
 class MediaFileStatsDto {
@@ -80,13 +65,6 @@ class MediaFileStatsDto {
       totalSizeBytes: asInt(json['total_size_bytes']),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'total': total,
-      'total_size_bytes': totalSizeBytes,
-    };
-  }
 }
 
 class MediaLibraryStatsDto {
@@ -96,10 +74,6 @@ class MediaLibraryStatsDto {
 
   factory MediaLibraryStatsDto.fromJson(Map<String, dynamic> json) {
     return MediaLibraryStatsDto(total: asInt(json['total']));
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{'total': total};
   }
 }
 
@@ -120,14 +94,6 @@ class ThumbnailStatsDto {
       retryWaitMedia: asInt(json['retry_wait_media']),
       terminalFailedMedia: asInt(json['terminal_failed_media']),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'pending_media': pendingMedia,
-      'retry_wait_media': retryWaitMedia,
-      'terminal_failed_media': terminalFailedMedia,
-    };
   }
 }
 
@@ -282,19 +248,6 @@ class MediaLibraryUsageDto {
       spaceFreeBytes: asIntOrNull(json['space_free_bytes']),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'library_id': libraryId,
-      'name': name,
-      'provider_key': providerKey,
-      'file_count': fileCount,
-      'total_size_bytes': totalSizeBytes,
-      'space_total_bytes': spaceTotalBytes,
-      'space_used_bytes': spaceUsedBytes,
-      'space_free_bytes': spaceFreeBytes,
-    };
-  }
 }
 
 class CollectionSummaryDto {
@@ -308,10 +261,6 @@ class CollectionSummaryDto {
       count: asInt(json['count']),
       itemCount: asInt(json['item_count']),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{'count': count, 'item_count': itemCount};
   }
 }
 
@@ -352,15 +301,6 @@ class CollectionsStatsDto {
       ),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'playlists': playlists.toJson(),
-      'video_collections': videoCollections.toJson(),
-      'clip_collections': clipCollections.toJson(),
-      'moment_collections': momentCollections.toJson(),
-    };
-  }
 }
 
 /// 下载任务状态分布（当前任务快照，非历史累计）。
@@ -396,18 +336,6 @@ class StatusDownloadTaskSummaryDto {
       total: asInt(json['total']),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'downloading': downloading,
-      'importing': importing,
-      'imported': imported,
-      'import_failed': importFailed,
-      'skipped': skipped,
-      'download_failed': downloadFailed,
-      'total': total,
-    };
-  }
 }
 
 class StatusInsightsDto {
@@ -433,14 +361,6 @@ class StatusInsightsDto {
       ),
       collections: asObject(json['collections'], CollectionsStatsDto.fromJson),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'download_tasks': downloadTasks.toJson(),
-      'media_libraries': mediaLibraries.map((e) => e.toJson()).toList(),
-      'collections': collections.toJson(),
-    };
   }
 }
 
@@ -539,16 +459,5 @@ class StatusDto {
       ),
       thumbnails: asObject(json['thumbnails'], ThumbnailStatsDto.fromJson),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'backend_version': backendVersion,
-      'actors': actors.toJson(),
-      'movies': movies.toJson(),
-      'media_files': mediaFiles.toJson(),
-      'media_libraries': mediaLibraries.toJson(),
-      'thumbnails': thumbnails.toJson(),
-    };
   }
 }

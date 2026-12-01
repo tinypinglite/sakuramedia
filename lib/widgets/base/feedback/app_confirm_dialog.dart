@@ -9,7 +9,6 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 
 /// 统一的二次确认弹窗：标题 + 正文 + 「取消 / 确认」两个按钮。
 ///
-/// 取代此前各页面手写的同构 `AlertDialog` / `AppDesktopDialog` / 手撸删除抽屉。
 /// 确认返回 `true`，取消 / 点遮罩 / 下滑关闭返回 `false`（恒非空，调用方可直接
 /// `if (!confirmed) return;`）。
 ///
@@ -20,7 +19,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 /// - [variant] 决定壳体；默认 [AppAdaptiveModalVariant.auto]。
 /// - [onConfirm] 传了 → 点确认后内部把确认按钮置 `isLoading`、禁用取消，
 ///   `await onConfirm()` 成功后 pop(true)；抛异常时 toast 兜底 + 恢复按钮状态、
-///   **不 pop**。不传则保持旧行为：点确认立即 pop(true) 由 caller 自行调 API。
+///   **不 pop**。不传则点确认立即 pop(true) 由 caller 自行调 API。
 /// - [failureFallback] 是 [onConfirm] 异常时 toast 的兜底文案（默认取当前语言的
 ///   `baseActionFailed`），通过 `apiErrorMessage(error, fallback: failureFallback)`
 ///   解析后展示。

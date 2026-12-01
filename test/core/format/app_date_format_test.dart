@@ -10,7 +10,6 @@ void main() {
 
     expect(formatAppDate(value), '2026/01/02');
     expect(formatAppDateTime(value), '2026/01/02 03:04');
-    expect(formatAppDateCompact(value), '01/02');
     expect(formatAppDateTimeCompact(value), '01/02 03:04');
   });
 

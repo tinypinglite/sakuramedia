@@ -28,7 +28,6 @@ List<RankedMovieListItemDto> rankedMoviePlaceholders({int count = 8}) {
       isSubscribed: false,
       canPlay: false,
     ),
-    growable: false,
   );
 }
 
@@ -43,7 +42,6 @@ List<RankingBoardDto> rankingBoardPlaceholders({int count = 3}) {
       supportedPeriods: const <String>[],
       defaultPeriod: null,
     ),
-    growable: false,
   );
 }
 

@@ -1,10 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_focus_ring.dart';
@@ -37,9 +34,7 @@ void main() {
     await _pumpSidebar(
       tester,
       currentPath: '/desktop/library/movies',
-      overrides: <Override>[
-        appShellSidebarCollapsedProvider.overrideWith(_CollapsedSidebar.new),
-      ],
+      isCollapsed: true,
       versionFooter: Builder(
         builder: (_) {
           footerBuildCount += 1;
@@ -90,7 +85,7 @@ void main() {
   _testSidebar('compact sidebar keeps the navigation scroll offset', (
     tester,
   ) async {
-    final container = await _pumpSidebar(
+    await _pumpSidebar(
       tester,
       currentPath: '/desktop/library/movies',
       navItems: _manyNavItems,
@@ -105,10 +100,18 @@ void main() {
     final offsetBefore = controller.offset;
     expect(offsetBefore, greaterThan(0));
 
-    container.read(appShellSidebarCollapsedProvider.notifier).toggle();
-    await tester.pump();
-    container.read(appShellSidebarCollapsedProvider.notifier).toggle();
-    await tester.pump();
+    await _pumpSidebar(
+      tester,
+      currentPath: '/desktop/library/movies',
+      navItems: _manyNavItems,
+      isCollapsed: true,
+    );
+    await _pumpSidebar(
+      tester,
+      currentPath: '/desktop/library/movies',
+      navItems: _manyNavItems,
+      isCollapsed: false,
+    );
 
     expect(controller.offset, offsetBefore);
   });
@@ -174,52 +177,47 @@ void _testSidebar(
   });
 }
 
-Future<ProviderContainer> _pumpSidebar(
+Future<void> _pumpSidebar(
   WidgetTester tester, {
   required String currentPath,
   TargetPlatform platform = TargetPlatform.linux,
   List<AppNavItem> navItems = _navItems,
-  List<Override> overrides = const <Override>[],
+  bool isCollapsed = false,
   int unreadNotificationCount = 0,
   VoidCallback? onLogout,
   Widget? versionFooter,
 }) async {
   debugDefaultTargetPlatformOverride = platform;
-  final container = ProviderContainer(overrides: overrides);
-  addTearDown(container.dispose);
 
   tester.view.physicalSize = const Size(900, 700);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
 
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: sakuraDesktopThemeData,
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Row(
-            children: <Widget>[
-              AppSidebar(
-                currentPath: currentPath,
-                navItems: navItems,
-                unreadNotificationCount: unreadNotificationCount,
-                onLogout: onLogout,
-                versionFooter: versionFooter,
-              ),
-              const Expanded(child: SizedBox.shrink()),
-            ],
-          ),
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: sakuraDesktopThemeData,
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: Row(
+          children: <Widget>[
+            AppSidebar(
+              currentPath: currentPath,
+              navItems: navItems,
+              isCollapsed: isCollapsed,
+              unreadNotificationCount: unreadNotificationCount,
+              onLogout: onLogout,
+              versionFooter: versionFooter,
+            ),
+            const Expanded(child: SizedBox.shrink()),
+          ],
         ),
       ),
     ),
   );
   await tester.pump();
-  return container;
 }
 
 bool _isSelected(WidgetTester tester, String groupId) {
@@ -255,8 +253,3 @@ final List<AppNavItem> _manyNavItems = List<AppNavItem>.generate(
     sectionLabel: 'Browse',
   ),
 );
-
-class _CollapsedSidebar extends AppShellSidebarCollapsed {
-  @override
-  bool build() => true;
-}

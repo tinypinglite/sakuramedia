@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
@@ -63,7 +61,7 @@ class RecentViewCard extends ConsumerWidget {
           isSubscribed: movie.isSubscribed,
         ),
         subscription: (
-          onTap: () => unawaited(_toggleMovieSubscription(ref, context, movie)),
+          onTap: () => _toggleMovieSubscription(ref, context, movie),
           updating: ref
               .watch(movieSubscriptionToggleProvider)
               .contains(movie.movieNumber),
@@ -75,8 +73,7 @@ class RecentViewCard extends ConsumerWidget {
       key: keyFor(entry),
       actor: actor,
       onTap: () => onActorTap(actor.id),
-      onSubscriptionTap: () =>
-          unawaited(_toggleActorSubscription(ref, context, actor)),
+      onSubscriptionTap: () => _toggleActorSubscription(ref, context, actor),
       isSubscriptionUpdating: ref
           .watch(actorSubscriptionToggleProvider)
           .contains(actor.id),
@@ -267,7 +264,7 @@ class RecentViewsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final all =
         ref.watch(recentViewsProvider).value ?? const <RecentViewEntryDto>[];
-    final entries = all.take(previewLimit).toList(growable: false);
+    final entries = all.take(previewLimit).toList();
     if (entries.isEmpty) {
       return const SizedBox.shrink();
     }

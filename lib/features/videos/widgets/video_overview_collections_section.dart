@@ -46,13 +46,11 @@ class VideoOverviewCollectionsSection extends ConsumerWidget {
         if (collections.isNotEmpty)
           mobile
               ? AppGlassIconButton(
-                  key: const Key('mobile-pornbox-view-all-collections-button'),
                   tooltip: l10n.videoViewAll,
                   icon: Icons.chevron_right_rounded,
                   onPressed: onViewAll,
                 )
               : AppTextButton(
-                  key: const Key('videos-view-all-collections-button'),
                   label: l10n.videoViewAll,
                   size: AppTextButtonSize.small,
                   trailingIcon: const Icon(Icons.chevron_right_rounded),
@@ -64,7 +62,6 @@ class VideoOverviewCollectionsSection extends ConsumerWidget {
           AppGlassHeaderGroup(
             children: <Widget>[
               AppGlassHeaderButton(
-                key: const Key('videos-create-collection-button'),
                 icon: Icons.add_rounded,
                 label: l10n.videoNewCollection,
                 onTap: create,
@@ -120,11 +117,6 @@ class VideoOverviewCollectionsSection extends ConsumerWidget {
       child: SizedBox(
         height: cardHeight,
         child: ListView.separated(
-          key: Key(
-            mobile
-                ? 'mobile-pornbox-collections-row'
-                : 'videos-collections-row',
-          ),
           scrollDirection: Axis.horizontal,
           itemCount: display.length,
           separatorBuilder: (_, _) =>

@@ -37,8 +37,8 @@ class MediaTagDto {
     return MediaTagDto(
       id: asInt(json['id']),
       name: asStringOrNull(json['name'], trim: true) ?? '',
-      includeTerms: _stringList(json['include_terms']),
-      excludeTerms: _stringList(json['exclude_terms']),
+      includeTerms: asStringList(json['include_terms'], trim: true),
+      excludeTerms: asStringList(json['exclude_terms'], trim: true),
       enabled: json['enabled'] as bool? ?? true,
       mediaCount: asInt(json['media_count']),
     );
@@ -102,7 +102,7 @@ class MediaTagAssignmentDto {
   factory MediaTagAssignmentDto.fromJson(Map<String, dynamic> json) {
     return MediaTagAssignmentDto(
       mediaId: asInt(json['media_id']),
-      tags: _objectList(json['tags'], (item) => MediaTagRefDto.fromJson(item)),
+      tags: asObjectList(json['tags'], MediaTagRefDto.fromJson),
       isManuallyManaged:
           json['is_media_tags_manually_managed'] as bool? ?? false,
     );
@@ -110,18 +110,5 @@ class MediaTagAssignmentDto {
 }
 
 List<MediaTagRefDto> mediaTagRefsFromJson(dynamic value) {
-  return _objectList(value, MediaTagRefDto.fromJson);
-}
-
-List<String> _stringList(dynamic value) {
-  return List<String>.unmodifiable(asStringList(value, trim: true));
-}
-
-List<T> _objectList<T>(dynamic value, T Function(Map<String, dynamic>) parse) {
-  return List<T>.unmodifiable(
-    (value is List ? value : const <dynamic>[])
-        .map(asMapOrNull)
-        .whereType<Map<String, dynamic>>()
-        .map(parse),
-  );
+  return asObjectList(value, MediaTagRefDto.fromJson);
 }

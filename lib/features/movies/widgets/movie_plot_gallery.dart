@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -103,7 +101,7 @@ class MoviePlotGallery extends StatelessWidget {
             ),
             child: AppImageActionTrigger(
               key: Key('movie-plot-thumb-$index'),
-              onTap: () => unawaited(_openPreview(context, index)),
+              onTap: () => _openPreview(context, index),
               onRequestMenu: (globalPosition) =>
                   _showImageMenu(context, context, index, globalPosition),
               child: thumbnail,
@@ -217,21 +215,19 @@ Future<void> showMoviePlotImageActionMenu({
     case AppImageActionType.searchSimilar:
       if (closeCurrentRouteOnSearch && context.mounted) {
         Navigator.of(context).pop();
-        unawaited(
-          Future<void>.microtask(() async {
-            if (!hostContext.mounted) return;
-            await launchMovieImageSearch(
+        Future<void>.microtask(() async {
+          if (!hostContext.mounted) return;
+          await launchMovieImageSearch(
+            hostContext,
+            movieNumber: movieNumber,
+            imageUrl: imageUrl,
+            fileName: fileName,
+            mobile: isMobile,
+            fallbackError: AppLocalizations.of(
               hostContext,
-              movieNumber: movieNumber,
-              imageUrl: imageUrl,
-              fileName: fileName,
-              mobile: isMobile,
-              fallbackError: AppLocalizations.of(
-                hostContext,
-              ).movieActionReadImageFailed,
-            );
-          }),
-        );
+            ).movieActionReadImageFailed,
+          );
+        });
       } else if (hostContext.mounted) {
         await launchMovieImageSearch(
           hostContext,

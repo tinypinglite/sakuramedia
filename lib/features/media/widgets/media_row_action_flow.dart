@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +32,7 @@ Future<void> openMediaRowActions(
   void Function(BuildContext context, String movieNumber)? onOpenMovieDetail,
   bool previewWhenNoActions = false,
 }) async {
-  final movieNumber = item.movieNumber?.trim();
+  final movieNumber = item.movieNumber;
   if (item.isJav && movieNumber != null && movieNumber.isNotEmpty) {
     final action = await showMediaMovieActionsOverlay(
       context: context,
@@ -235,17 +233,15 @@ Future<void> _openPornboxActions(
   return showVideoActions(
     context,
     video: video,
-    onPlay: () => unawaited(_playVideo(context, video, mobile: mobile)),
+    onPlay: () => _playVideo(context, video, mobile: mobile),
     onThumbnails: () =>
         context.push(AppPaths.videoThumbnail(videoItemId, mobile: mobile)),
-    onAddToCollection: () => unawaited(
-      _addToCollection(
-        context,
-        ref,
-        videoItemId: videoItemId,
-        collections: item.collections,
-        mobile: mobile,
-      ),
+    onAddToCollection: () => _addToCollection(
+      context,
+      ref,
+      videoItemId: videoItemId,
+      collections: item.collections,
+      mobile: mobile,
     ),
     collections: item.collections,
     onCollectionTap: (collection) => context.push(

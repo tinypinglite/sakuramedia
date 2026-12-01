@@ -7,7 +7,6 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_collection_dialogs.dart';
-import 'package:sakuramedia/features/player/pages/video_player_page.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/player/widgets/quick_play_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -247,15 +246,8 @@ Future<void> playMomentItem({
   if (!context.mounted) {
     return;
   }
-  await Navigator.of(context, rootNavigator: true).push(
-    MaterialPageRoute<void>(
-      builder: (_) => VideoPlayerPage(
-        videoId: videoId,
-        initialTitle: title,
-        fallbackPath: mobilePornboxPath,
-        mobile: true,
-      ),
-    ),
+  await context.push<void>(
+    AppPaths.videoPlayer(videoId: videoId, mobile: true),
   );
 }
 

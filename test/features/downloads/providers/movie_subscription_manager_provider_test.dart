@@ -66,32 +66,6 @@ void main() {
     expect(adapter.requests.first.uri.queryParameters['status'], 'missing');
   });
 
-  test('resetSearch posts movie id and reloads the list', () async {
-    _enqueuePage(adapter, [_item('A-1', 'missing')]);
-    await container.read(provider.future);
-    adapter.enqueueJson(
-      method: 'POST',
-      path: '/movie-subscriptions/search/reset',
-      body: <String, dynamic>{'reset_count': 1},
-    );
-    _enqueuePage(adapter, [_item('A-1', 'pending')]);
-
-    final result = await container.read(provider.notifier).resetSearch('A-1');
-
-    expect(result.affectedCount, 1);
-    expect(result.hasError, isFalse);
-    expect(
-      container.read(provider).requireValue.paged.items.single.status,
-      MovieSubscriptionStatus.pending,
-    );
-    final request = adapter.requests.firstWhere(
-      (item) => item.path == '/movie-subscriptions/search/reset',
-    );
-    expect(request.body, <String, dynamic>{
-      'movie_ids': <int>[1],
-    });
-  });
-
   test(
     'resetAllExhausted uses the reset endpoint without legacy actions',
     () async {

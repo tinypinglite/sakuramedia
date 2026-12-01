@@ -12,11 +12,13 @@ class AppSidebarAccountCard extends StatelessWidget {
   const AppSidebarAccountCard({
     super.key = const Key('sidebar-account-card'),
     required this.onLogout,
+    this.appearanceMenu,
     this.versionFooter,
     this.logoutKey = const Key('sidebar-logout-button'),
   });
 
   final VoidCallback onLogout;
+  final Widget? appearanceMenu;
   final Widget? versionFooter;
   final Key logoutKey;
 
@@ -115,7 +117,7 @@ class AppSidebarAccountCard extends StatelessWidget {
                 ),
               ),
               SizedBox(width: spacing.xs),
-              const SidebarAppearanceMenu(),
+              appearanceMenu ?? const SidebarAppearanceMenu(),
             ],
           ),
           Row(

@@ -47,7 +47,6 @@ class AppOverlayTokens {
   final double playerBackOverlayTop = 24;
   final double playerBackOverlayLeft = 12;
 
-  BorderRadius get surfaceBorderRadius => BorderRadius.circular(surfaceRadius);
   BorderRadius get popoverBorderRadius => BorderRadius.circular(popoverRadius);
 }
 

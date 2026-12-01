@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
+import 'package:sakuramedia/app/providers/app_shell_providers.dart';
+import 'package:sakuramedia/app/providers/appearance_providers.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/activity/pages/activity_page.dart';
 import 'package:sakuramedia/features/activity/pages/notifications_page.dart';
@@ -38,6 +40,7 @@ import 'package:sakuramedia/routes/route_builders.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_desktop_shell.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
 import 'package:sakuramedia/widgets/shell/shell_models.dart';
+import 'package:sakuramedia/widgets/shell/sidebar_appearance_menu.dart';
 
 final GlobalKey<NavigatorState> desktopRootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'desktop-root-navigator');
@@ -538,6 +541,9 @@ class _DesktopShellScope extends ConsumerWidget {
     final unreadNotificationCount = ref.watch(
       notificationCenterProvider.select((value) => value.unreadCount),
     );
+    final sidebarCollapsed = ref.watch(appShellSidebarCollapsedProvider);
+    final appearance = ref.watch(appearanceProvider);
+    final appearanceController = ref.read(appearanceProvider.notifier);
     final chrome =
         state.topRoute?.metadata?[_desktopChromeKey] as _DesktopRouteChrome?;
     final layout = chrome?.layout ?? AppShellLayout.standard;
@@ -552,12 +558,21 @@ class _DesktopShellScope extends ConsumerWidget {
       shellNavigatorKey: desktopShellNavigatorKey,
       navItems: desktopNavItems(l10n),
       showTopBar: chrome?.showTopBar ?? true,
+      sidebarCollapsed: sidebarCollapsed,
+      onToggleSidebar: ref.read(appShellSidebarCollapsedProvider.notifier).toggle,
       topBarActions: TopBarSearchActions(
         currentPath: currentPath,
         glass: topBarGlass,
       ),
       unreadNotificationCount: unreadNotificationCount,
       onLogout: () => context.logOut(),
+      appearanceMenu: SidebarAppearanceMenu(
+        themeMode: appearance.themeMode,
+        themeColor: appearance.themeColor,
+        collapsed: sidebarCollapsed,
+        onThemeModeChanged: appearanceController.setThemeMode,
+        onThemeColorChanged: appearanceController.setThemeColor,
+      ),
       versionFooter: SidebarVersionInfo(
         onOpenPluginUpdates: () {
           ref

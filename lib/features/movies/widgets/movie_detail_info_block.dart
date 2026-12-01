@@ -667,7 +667,7 @@ MovieMediaProgressDto? _latestProgress(MovieDetailDto movie) {
 
 String _resolveOverlayTitle(MovieDetailDto movie) {
   final number = movie.movieNumber.trim();
-  final title = movie.preferredTitle.trim();
+  final title = movie.title.trim();
   return title.isEmpty || title == number ? '' : title;
 }
 

@@ -42,7 +42,6 @@ class SystemPlaylistPage extends ConsumerWidget {
             fallback: l10n.playlistLoadFailed,
             l10n: l10n,
           ),
-          retryKey: const Key('system-playlist-error-retry'),
           onRetry: () => ref.invalidate(systemPlaylistProvider(kind)),
         );
       }

@@ -49,13 +49,6 @@ class MovieSubscriptionFilterState {
   MovieSubscriptionSortField get sortField => sort.field;
   SortDirection get sortDirection => sort.direction;
 
-  MovieSubscriptionFilterState withSortField(
-    MovieSubscriptionSortField field,
-  ) => copyWith(sort: field.withDirection(sortDirection));
-
-  MovieSubscriptionFilterState withSortDirection(SortDirection direction) =>
-      copyWith(sort: sortField.withDirection(direction));
-
   bool get hasActiveFilters => hasSearch;
   bool get isPanelDefault => !hasActiveFilters;
 
@@ -266,43 +259,15 @@ class MovieSubscriptionManager
     return super.refresh();
   }
 
-  Future<MovieSubscriptionActionResult> resetSearch(String movieNumber) async {
-    _setPending(movieNumber, pending: true);
-    try {
-      final items =
-          state.value?.paged.items ?? const <MovieSubscriptionListItemDto>[];
-      final movieIds = <int>[
-        for (final item in items)
-          if (item.movieNumber == movieNumber && item.movieId > 0) item.movieId,
-      ];
-      if (movieIds.isEmpty) {
-        return const MovieSubscriptionActionResult.success(0);
-      }
-      return await _runResetSearches(movieIds: movieIds);
-    } finally {
-      _setPending(movieNumber, pending: false);
-    }
-  }
-
   Future<MovieSubscriptionActionResult> resetAllExhausted() async {
     if (state.value?.isBatchRunning ?? false) {
       return const MovieSubscriptionActionResult.success(0);
     }
     _setBatchAction(MovieSubscriptionBatchAction.resetAllExhausted);
     try {
-      return await _runResetSearches();
-    } finally {
-      _setBatchAction(null);
-    }
-  }
-
-  Future<MovieSubscriptionActionResult> _runResetSearches({
-    List<int>? movieIds,
-  }) async {
-    try {
       final response = await ref
           .read(movieSubscriptionsApiProvider)
-          .resetSearches(movieIds: movieIds);
+          .resetSearches();
       ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh();
       await reload();
       return MovieSubscriptionActionResult.success(response.resetCount);
@@ -315,6 +280,8 @@ class MovieSubscriptionManager
               .errorResetSubscriptionSearchFailed,
         ),
       );
+    } finally {
+      _setBatchAction(null);
     }
   }
 

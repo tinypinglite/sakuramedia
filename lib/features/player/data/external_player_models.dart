@@ -52,13 +52,6 @@ class ExternalPlayerApp {
       label: label is String && label.isNotEmpty ? label : id,
     );
   }
-
-  @override
-  bool operator ==(Object other) =>
-      other is ExternalPlayerApp && other.id == id && other.label == label;
-
-  @override
-  int get hashCode => Object.hash(id, label);
 }
 
 /// 「默认外部播放器」偏好的值对象。
@@ -82,16 +75,4 @@ class ExternalPlayerSelection {
   final ExternalPlaybackMode playbackMode;
 
   bool get hasExternalPlayer => playerId != null && playerId!.isNotEmpty;
-
-  @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is ExternalPlayerSelection &&
-        other.playerId == playerId &&
-        other.label == label &&
-        other.playbackMode == playbackMode;
-  }
-
-  @override
-  int get hashCode => Object.hash(playerId, label, playbackMode);
 }

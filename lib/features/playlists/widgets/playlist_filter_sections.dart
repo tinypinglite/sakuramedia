@@ -24,7 +24,6 @@ Future<void> showMobilePlaylistFilterDrawer(
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    drawerKey: const Key('mobile-playlist-filter-drawer'),
     maxHeightFactor: 0.6,
     builder: (sheetContext) => AppMobileFilterDrawer<PlaylistFilterState>(
       current: current,
@@ -75,8 +74,6 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           selected: filterState.statuses,
           matchMode: filterState.statusMatch,
           labelBuilder: (value) => value.labelWith(l10n),
-          keyBuilder: (value) => Key('playlist-filter-status-${value.name}'),
-          allKey: const Key('playlist-filter-status-all'),
           onChanged: (values) =>
               onChanged(filterState.copyWith(statuses: values)),
           onMatchModeChanged: (value) =>
@@ -91,9 +88,6 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           selected: filterState.watchStatuses,
           matchMode: filterState.watchMatch,
           labelBuilder: (value) => value.labelWith(l10n),
-          keyBuilder: (value) =>
-              Key('playlist-filter-watch-status-${value.name}'),
-          allKey: const Key('playlist-filter-watch-status-all'),
           onChanged: (values) =>
               onChanged(filterState.copyWith(watchStatuses: values)),
           onMatchModeChanged: (value) =>
@@ -104,9 +98,6 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           values: PlaylistResolutionFilter.values,
           selected: filterState.resolutions,
           labelBuilder: (value) => value.label,
-          keyBuilder: (value) =>
-              Key('playlist-filter-resolution-${value.apiValue}'),
-          allKey: const Key('playlist-filter-resolution-all'),
           onChanged: (values) =>
               onChanged(filterState.copyWith(resolutions: values)),
         ),
@@ -137,8 +128,6 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
     required this.values,
     required this.selected,
     required this.labelBuilder,
-    required this.keyBuilder,
-    required this.allKey,
     required this.onChanged,
     this.matchMode,
     this.onMatchModeChanged,
@@ -148,8 +137,6 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
   final List<T> values;
   final Set<T> selected;
   final String Function(T value) labelBuilder;
-  final Key Function(T value) keyBuilder;
-  final Key allKey;
   final ValueChanged<Set<T>> onChanged;
   final TagMatchMode? matchMode;
   final ValueChanged<TagMatchMode>? onMatchModeChanged;
@@ -186,14 +173,12 @@ class _PlaylistMultiChoiceSection<T> extends StatelessWidget {
           runSpacing: spacing.sm,
           children: [
             AppFilterChip(
-              key: allKey,
               label: l10n.playlistFilterAll,
               selected: selected.isEmpty,
               onPressed: selected.isEmpty ? null : () => onChanged(<T>{}),
             ),
             for (final value in values)
               AppFilterChip(
-                key: keyBuilder(value),
                 label: labelBuilder(value),
                 selected: selected.contains(value),
                 onPressed: () => _toggle(value),

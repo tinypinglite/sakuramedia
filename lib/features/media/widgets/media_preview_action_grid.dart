@@ -57,7 +57,6 @@ class MediaPreviewActionGrid extends StatelessWidget {
               label: BoneMock.words(1),
               icon: Icons.photo_library_outlined,
             ),
-            growable: false,
           ),
         ),
       );
@@ -65,7 +64,7 @@ class MediaPreviewActionGrid extends StatelessWidget {
 
     final visibleActions = actions
         .where((action) => action.visible)
-        .toList(growable: false);
+        .toList();
     if (visibleActions.isEmpty) return const SizedBox.shrink();
     return _buildLayout(context, resolvedSpacing, visibleActions);
   }

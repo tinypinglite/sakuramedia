@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -155,7 +153,7 @@ class _OpenProxyHost extends StatelessWidget {
       child: AppButton(
         key: const Key('open-network-proxy'),
         label: 'open',
-        onPressed: () => unawaited(showNetworkProxyDialog(context)),
+        onPressed: () => showNetworkProxyDialog(context),
       ),
     );
   }

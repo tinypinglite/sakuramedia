@@ -19,7 +19,6 @@ class MovieDetailDto with MovieCoverSelection {
     required this.durationMinutes,
     this.interactionStats,
     this.statsSource,
-    this.statsUpdatedAt,
     required this.heat,
     required this.isCollection,
     required this.isSubscribed,
@@ -59,7 +58,6 @@ class MovieDetailDto with MovieCoverSelection {
 
   /// 互动数来源：插件 ID 或 `legacy:host`。
   final String? statsSource;
-  final DateTime? statsUpdatedAt;
   final int heat;
   final bool isCollection;
   final bool isSubscribed;
@@ -87,13 +85,6 @@ class MovieDetailDto with MovieCoverSelection {
   /// 影片当前在外部榜单上的上榜记录；没有上榜时为空。
   final List<MovieRankingDto> rankings;
 
-  /// DMM 简介与翻译链路已下线，desc/desc_zh 随 API 移除（存量收拢进 [summary]），
-  /// 这里保留 getter 只做 trim。
-  String get preferredDescription => summary.trim();
-
-  /// DMM 中文标题已收拢进 [title]，保留 getter 只做 trim。
-  String get preferredTitle => title.trim();
-
   factory MovieDetailDto.fromJson(Map<String, dynamic> json) {
     return MovieDetailDto(
       id: asInt(json['id']),
@@ -110,7 +101,6 @@ class MovieDetailDto with MovieCoverSelection {
       durationMinutes: asInt(json['duration_minutes']),
       interactionStats: _interactionStatsFromJson(json['interaction_stats']),
       statsSource: json['stats_source'] as String?,
-      statsUpdatedAt: asDateTime(json['stats_updated_at']),
       heat: asInt(json['heat']),
       isCollection: json['is_collection'] as bool? ?? false,
       isSubscribed: json['is_subscribed'] as bool? ?? false,
@@ -143,20 +133,17 @@ class MovieMergePlaybackCandidateDto {
     required this.libraryId,
     required this.libraryName,
     required this.providerKey,
-    required this.segmentCount,
   });
 
   final int libraryId;
   final String libraryName;
   final String providerKey;
-  final int segmentCount;
 
   factory MovieMergePlaybackCandidateDto.fromJson(Map<String, dynamic> json) {
     return MovieMergePlaybackCandidateDto(
       libraryId: asInt(json['library_id']),
       libraryName: json['library_name'] as String? ?? '',
       providerKey: json['provider_key'] as String? ?? '',
-      segmentCount: asInt(json['segment_count']),
     );
   }
 }
@@ -418,20 +405,17 @@ class MovieMediaVideoInfoDto {
 
 class MovieMediaContainerInfoDto {
   const MovieMediaContainerInfoDto({
-    required this.formatName,
     required this.durationSeconds,
     required this.bitRate,
     required this.sizeBytes,
   });
 
-  final String formatName;
   final int? durationSeconds;
   final int? bitRate;
   final int? sizeBytes;
 
   factory MovieMediaContainerInfoDto.fromJson(Map<String, dynamic> json) {
     return MovieMediaContainerInfoDto(
-      formatName: json['format_name'] as String? ?? '',
       durationSeconds: asIntOrNull(json['duration_seconds']),
       bitRate: asIntOrNull(json['bit_rate']),
       sizeBytes: asIntOrNull(json['size_bytes']),
@@ -442,7 +426,6 @@ class MovieMediaContainerInfoDto {
 class MovieMediaVideoStreamInfoDto {
   const MovieMediaVideoStreamInfoDto({
     required this.codecName,
-    required this.codecLongName,
     required this.profile,
     required this.bitRate,
     required this.width,
@@ -452,7 +435,6 @@ class MovieMediaVideoStreamInfoDto {
   });
 
   final String codecName;
-  final String codecLongName;
   final String? profile;
   final int? bitRate;
   final int? width;
@@ -463,7 +445,6 @@ class MovieMediaVideoStreamInfoDto {
   factory MovieMediaVideoStreamInfoDto.fromJson(Map<String, dynamic> json) {
     return MovieMediaVideoStreamInfoDto(
       codecName: json['codec_name'] as String? ?? '',
-      codecLongName: json['codec_long_name'] as String? ?? '',
       profile: json['profile'] as String?,
       bitRate: asIntOrNull(json['bit_rate']),
       width: asIntOrNull(json['width']),
@@ -477,31 +458,25 @@ class MovieMediaVideoStreamInfoDto {
 class MovieMediaAudioStreamInfoDto {
   const MovieMediaAudioStreamInfoDto({
     required this.codecName,
-    required this.codecLongName,
     required this.profile,
     required this.bitRate,
     required this.sampleRate,
     required this.channels,
-    required this.channelLayout,
   });
 
   final String codecName;
-  final String codecLongName;
   final String? profile;
   final int? bitRate;
   final int? sampleRate;
   final int? channels;
-  final String channelLayout;
 
   factory MovieMediaAudioStreamInfoDto.fromJson(Map<String, dynamic> json) {
     return MovieMediaAudioStreamInfoDto(
       codecName: json['codec_name'] as String? ?? '',
-      codecLongName: json['codec_long_name'] as String? ?? '',
       profile: json['profile'] as String?,
       bitRate: asIntOrNull(json['bit_rate']),
       sampleRate: asIntOrNull(json['sample_rate']),
       channels: asIntOrNull(json['channels']),
-      channelLayout: json['channel_layout'] as String? ?? '',
     );
   }
 }
@@ -509,20 +484,17 @@ class MovieMediaAudioStreamInfoDto {
 class MovieMediaSubtitleInfoDto {
   const MovieMediaSubtitleInfoDto({
     required this.codecName,
-    required this.codecLongName,
     required this.language,
     required this.title,
   });
 
   final String codecName;
-  final String codecLongName;
   final String language;
   final String title;
 
   factory MovieMediaSubtitleInfoDto.fromJson(Map<String, dynamic> json) {
     return MovieMediaSubtitleInfoDto(
       codecName: json['codec_name'] as String? ?? '',
-      codecLongName: json['codec_long_name'] as String? ?? '',
       language: json['language'] as String? ?? '',
       title: json['title'] as String? ?? '',
     );
@@ -587,7 +559,7 @@ Map<String, num>? _interactionStatsFromJson(Object? value) {
       result[key.toString()] = data;
     }
   });
-  return result.isEmpty ? null : Map<String, num>.unmodifiable(result);
+  return result.isEmpty ? null : result;
 }
 
 class MovieMergePlaybackSelection {
@@ -597,8 +569,7 @@ class MovieMergePlaybackSelection {
 
   int get libraryId => mediaItems.first.libraryId!;
 
-  List<int> get mediaIds =>
-      mediaItems.map((media) => media.mediaId).toList(growable: false);
+  List<int> get mediaIds => mediaItems.map((media) => media.mediaId).toList();
 }
 
 class MovieMergePlaybackSubmission {

@@ -161,20 +161,6 @@ class AppSurfaceButtonGroup extends StatelessWidget {
   }
 }
 
-class AppSurfaceGroup extends StatelessWidget {
-  const AppSurfaceGroup({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    if (AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat) {
-      return child;
-    }
-    return buildLiquidGlassBackdropGroup(child: child);
-  }
-}
-
 abstract final class AppSurfaceRuntime {
   static Future<void>? _initialization;
 

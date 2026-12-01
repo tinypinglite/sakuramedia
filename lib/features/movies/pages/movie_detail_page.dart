@@ -186,13 +186,13 @@ class _MovieDetailBody extends StatelessWidget {
         ),
       ],
       SizedBox(height: context.appComponentTokens.movieDetailSectionGap),
-      if (movie.preferredDescription.isNotEmpty)
+      if (movie.summary.trim().isNotEmpty)
         Padding(
           padding: EdgeInsets.only(
             bottom: context.appComponentTokens.movieDetailSectionGap,
           ),
           child: Text(
-            movie.preferredDescription,
+            movie.summary.trim(),
             key: const Key('movie-detail-summary'),
             style: context.appText.bodySoft,
           ),

@@ -40,7 +40,7 @@ class RankingBoardDto {
               .whereType<Object>()
               .map((item) => item.toString())
               .where((item) => item.isNotEmpty)
-              .toList(growable: false)
+              .toList()
         : const <String>[];
     final defaultPeriod = json['default_period'] as String?;
     return RankingBoardDto(

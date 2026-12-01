@@ -18,9 +18,6 @@ class AppMotion {
   /// 面板/抽屉展开。
   final Duration slow = const Duration(milliseconds: 250);
 
-  /// 跨页面或较大区域的过渡。
-  final Duration slower = const Duration(milliseconds: 320);
-
   /// 默认缓动。
   final Curve standard = Curves.easeOutCubic;
 }

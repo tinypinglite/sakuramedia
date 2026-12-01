@@ -60,7 +60,7 @@ class SelectionState<ID> {
   bool isSelected(ID id) => selected.contains(id);
 
   bool isAllSelected(Iterable<ID> ids) {
-    final list = ids is List<ID> ? ids : ids.toList(growable: false);
+    final list = ids is List<ID> ? ids : ids.toList();
     return list.isNotEmpty && list.every(selected.contains);
   }
 
@@ -129,7 +129,7 @@ class SelectionState<ID> {
     Iterable<ID> ids, {
     SelectionPolicy<ID>? policy,
   }) {
-    final list = ids.toList(growable: false);
+    final list = ids.toList();
     final next = <ID>{...selected};
     final allSelected = list.isNotEmpty && list.every(next.contains);
     if (allSelected) {

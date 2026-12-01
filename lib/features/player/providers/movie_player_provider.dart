@@ -63,14 +63,12 @@ class MoviePlayerSubtitleOption {
     required this.label,
     required this.resolvedUrl,
     this.title,
-    this.language,
   });
 
   final int subtitleId;
   final String label;
   final String resolvedUrl;
   final String? title;
-  final String? language;
 }
 
 class MoviePlayerSubtitleState {
@@ -139,10 +137,6 @@ class MoviePlayerState {
   final Duration? resumePlaybackPosition;
   final bool isResumeDecisionPending;
 
-  bool get isSubtitleLoading => subtitleState.isLoading;
-  String? get subtitleErrorMessage => subtitleState.errorMessage;
-  String get subtitleFetchStatus => subtitleState.fetchStatus;
-  List<MoviePlayerSubtitleOption> get subtitleOptions => subtitleState.options;
   int? get selectedSubtitleId => subtitleState.selectedSubtitleId;
 
   bool get usesAutoThumbnailColumns => !hasManualThumbnailColumnOverride;
@@ -294,7 +288,6 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   }
 
   int get currentPlaybackSeconds => _progressController.currentPlaybackSeconds;
-  int? get activeThumbnailIndex => _activeThumbnailIndexNotifier.value;
   ValueListenable<int?> get activeThumbnailIndexListenable =>
       _activeThumbnailIndexNotifier;
 

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
@@ -27,7 +25,6 @@ List<TagListItemDto> tagListItemPlaceholders({int count = 10}) {
       name: BoneMock.words(1),
       movieCount: 12,
     ),
-    growable: false,
   );
 }
 
@@ -132,7 +129,7 @@ class TagFilterSection extends ConsumerWidget {
       onQueryChanged: notifier.setQuery,
       onToggleExpanded: notifier.toggleExpanded,
       onMatchModeChanged: notifier.setMatchMode,
-      onRetry: () => unawaited(notifier.retry()),
+      onRetry: notifier.retry,
     );
   }
 }

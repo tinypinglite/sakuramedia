@@ -4,9 +4,6 @@ import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 切片合集列表（一次性拉全，后端 `/clip-collections` 不分页）。
-///
-/// 补丁方法 [insertCollection] / [replaceCollection] / [removeCollection]
-/// 用于外部动作成功后就地更新，避免整页重拉；autoDispose 随页面释放。
 final clipCollectionsOverviewProvider =
     AsyncNotifierProvider.autoDispose<
       ClipCollectionsOverview,

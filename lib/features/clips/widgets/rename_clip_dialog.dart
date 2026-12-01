@@ -14,7 +14,6 @@ Future<String?> showRenameClipDialog(
   return showAppAdaptiveModal<String>(
     context: context,
     variant: presentation,
-    drawerKey: const Key('rename-clip-bottom-sheet'),
     desktopWidth: context.appComponentTokens.playlistDialogWidth,
     mobileMaxHeightFactor: 0.5,
     builder: (_) => RenameClipDialog(initialTitle: initialTitle),

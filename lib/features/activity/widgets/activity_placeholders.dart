@@ -19,18 +19,9 @@ List<ActivityNotificationDto> activityNotificationPlaceholders({
       category: 'task',
       title: BoneMock.words(2),
       content: BoneMock.words(8),
-      eventType: 'task_finished',
-      dedupeKey: null,
-      resourceType: null,
-      resourceId: null,
       isRead: true,
       createdAt: DateTime(2026, 1, 1),
-      updatedAt: DateTime(2026, 1, 1),
-      relatedTaskRunId: null,
-      relatedResourceType: null,
-      relatedResourceId: null,
     ),
-    growable: false,
   );
 }
 
@@ -41,16 +32,12 @@ List<JobMetadataDto> jobMetadataPlaceholders({int count = 3}) {
     count,
     (index) => JobMetadataDto(
       taskKey: 'job-placeholder-${index + 1}',
-      logName: BoneMock.words(2),
-      cliName: 'placeholder-${index + 1}',
       cliHelp: BoneMock.words(3),
-      cronSetting: '',
       cronExpr: '',
       manualTriggerAllowed: true,
       paramsSchema: null,
       lastTaskRun: null,
     ),
-    growable: false,
   );
 }
 
@@ -81,7 +68,6 @@ List<TaskRunDto> taskRunPlaceholders({
       createdAt: DateTime(2026, 1, 1),
       updatedAt: DateTime(2026, 1, 1),
     ),
-    growable: false,
   );
 }
 
@@ -114,11 +100,11 @@ enum ActivityJobSectionKind { common, system, plugin }
 
 @immutable
 class ActivityJobSection {
-  ActivityJobSection({
+  const ActivityJobSection({
     required this.kind,
-    required List<JobMetadataDto> jobs,
+    required this.jobs,
     this.pluginId,
-  }) : jobs = List<JobMetadataDto>.unmodifiable(jobs);
+  });
 
   final ActivityJobSectionKind kind;
   final String? pluginId;
@@ -131,7 +117,7 @@ class ActivityJobSection {
 List<ActivityJobSection> buildActivityJobSections(List<JobMetadataDto> jobs) {
   final systemJobs = jobs
       .where((job) => (job.pluginId ?? '').trim().isEmpty)
-      .toList(growable: false);
+      .toList();
   final systemJobsByKey = <String, JobMetadataDto>{
     for (final job in systemJobs) job.taskKey: job,
   };
@@ -142,7 +128,7 @@ List<ActivityJobSection> buildActivityJobSections(List<JobMetadataDto> jobs) {
   final commonKeys = {for (final job in commonJobs) job.taskKey};
   final remainingSystemJobs = systemJobs
       .where((job) => !commonKeys.contains(job.taskKey))
-      .toList(growable: false);
+      .toList();
   final pluginJobs = <String, List<JobMetadataDto>>{};
   for (final job in jobs) {
     final pluginId = (job.pluginId ?? '').trim();
@@ -206,27 +192,6 @@ StatusDto statusSummaryPlaceholder() {
   );
 }
 
-StatusInsightsDto statusInsightsPlaceholder() {
-  return StatusInsightsDto(
-    downloadTasks: const StatusDownloadTaskSummaryDto(
-      downloading: 3,
-      importing: 2,
-      imported: 64,
-      importFailed: 1,
-      skipped: 4,
-      downloadFailed: 1,
-      total: 75,
-    ),
-    mediaLibraries: mediaLibraryUsagePlaceholders(),
-    collections: const CollectionsStatsDto(
-      playlists: CollectionSummaryDto(count: 2, itemCount: 64),
-      videoCollections: CollectionSummaryDto(count: 2, itemCount: 48),
-      clipCollections: CollectionSummaryDto(count: 2, itemCount: 96),
-      momentCollections: CollectionSummaryDto(count: 2, itemCount: 128),
-    ),
-  );
-}
-
 List<MediaLibraryUsageDto> mediaLibraryUsagePlaceholders({int count = 4}) {
   return List<MediaLibraryUsageDto>.generate(
     count,
@@ -240,7 +205,6 @@ List<MediaLibraryUsageDto> mediaLibraryUsagePlaceholders({int count = 4}) {
       spaceUsedBytes: 1024 * 1024 * 1024,
       spaceFreeBytes: 1024 * 1024 * 1024,
     ),
-    growable: false,
   );
 }
 
@@ -254,7 +218,6 @@ StatusWatchTrendDto statusWatchTrendPlaceholder({
     buckets: List<WatchTrendBucketDto>.generate(
       12,
       (index) => WatchTrendBucketDto(period: '2026-01', count: 2 + index % 5),
-      growable: false,
     ),
   );
 }

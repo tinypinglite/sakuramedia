@@ -127,7 +127,7 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
     final resolvedHeight = tabHeight ?? spec.visualTabHeight;
     final resolvedTabs = tabs
         .map((tab) => SizedBox(height: resolvedHeight, child: tab))
-        .toList(growable: false);
+        .toList();
 
     return TabBar(
       controller: controller,
