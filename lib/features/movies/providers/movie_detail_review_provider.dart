@@ -81,7 +81,9 @@ class MovieDetailReview extends AsyncNotifier<MovieDetailReviewState> {
 
   @override
   Future<MovieDetailReviewState> build() async {
-    ref.onDispose(_filterRequests.dispose);
+    // invalidateSelf 重建复用同一 notifier 实例，必须用 cancel 而非 dispose，
+    // 否则协调器被永久标记为已销毁导致后续切换排序失效。
+    ref.onDispose(_filterRequests.cancel);
     final sort = _activeSort;
     final reviews = await _fetchPage(1, sort);
     return MovieDetailReviewState(

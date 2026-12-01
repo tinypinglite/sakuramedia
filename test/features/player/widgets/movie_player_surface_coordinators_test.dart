@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_surface.dart';
 
 void main() {
@@ -262,6 +265,41 @@ void main() {
         ]);
       },
     );
+  });
+
+  group('MoviePlayerSubtitleCoordinator', () {
+    test('does not touch notifiers or callback if disposed mid-apply', () async {
+      final fake = _FakePlaybackFunctions();
+      final completer = Completer<String>();
+      var appliedCalled = false;
+      const option = MoviePlayerSubtitleOption(
+        subtitleId: 501,
+        label: 'ABC-001.zh.srt',
+        resolvedUrl: 'https://example.com/subtitles/501.srt',
+      );
+      final coordinator = MoviePlayerSubtitleCoordinator(
+        initialState: const MoviePlayerSubtitleState(
+          options: <MoviePlayerSubtitleOption>[option],
+          selectedSubtitleId: null,
+          isLoading: false,
+          fetchStatus: 'ready',
+          errorMessage: null,
+        ),
+        setSubtitleTrack: fake.setSubtitleTrack,
+        loadSubtitleText: (_) => completer.future,
+        onError: () {},
+        onApplied: (_) => appliedCalled = true,
+      );
+
+      final pending = coordinator.select(501);
+      expect(coordinator.isApplyingListenable.value, isTrue);
+
+      coordinator.dispose();
+      completer.complete('1\n00:00:01,000 --> 00:00:02,000\nhello\n');
+      await pending;
+
+      expect(appliedCalled, isFalse);
+    });
   });
 }
 

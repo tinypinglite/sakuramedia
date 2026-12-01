@@ -243,4 +243,28 @@ void main() {
     expect(subscriptionChanges.single.fromBatch, isTrue);
     expect(bundle.adapter.requests.where((r) => r.method == 'DELETE'), isEmpty);
   });
+
+  test('请求失败前容器已销毁时返回 ignored 而不抛出 UnmountedRefException', () async {
+    final started = Completer<void>();
+    final finishError = Completer<void>();
+    bundle.adapter.enqueueResponder(
+      method: 'PUT',
+      path: '/movies/ABC-999/subscription',
+      responder: (_, _) async {
+        started.complete();
+        await finishError.future;
+        return ResponseBody.fromString('{"detail":"boom"}', 500);
+      },
+    );
+
+    final notifier = container.read(movieSubscriptionToggleProvider.notifier);
+    final pending = notifier.toggle(movieNumber: 'ABC-999', isSubscribed: false);
+    await started.future;
+
+    container.dispose();
+    finishError.complete();
+
+    final result = await pending;
+    expect(result.status, MovieSubscriptionToggleStatus.ignored);
+  });
 }

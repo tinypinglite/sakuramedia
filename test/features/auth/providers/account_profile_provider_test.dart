@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/auth/providers/account_profile_provider.dart';
@@ -136,6 +139,30 @@ void main() {
 
     expect(result.ok, isFalse);
     expect(result.message, '密码已修改，但新密码登录校验失败，请重新登录确认');
+  });
+
+  test('refresh returns null safely when disposed while failing', () async {
+    _enqueueAccount(bundle, username: 'account');
+    await container.read(accountProfileProvider.future);
+
+    final started = Completer<void>();
+    final finishError = Completer<void>();
+    bundle.adapter.enqueueResponder(
+      method: 'GET',
+      path: '/account',
+      responder: (_, _) async {
+        started.complete();
+        await finishError.future;
+        return ResponseBody.fromString('{"detail":"boom"}', 500);
+      },
+    );
+
+    final pending = container.read(accountProfileProvider.notifier).refresh();
+    await started.future;
+    container.dispose();
+    finishError.complete();
+
+    expect(await pending, isNull);
   });
 }
 

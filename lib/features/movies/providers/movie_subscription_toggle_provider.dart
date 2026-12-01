@@ -101,6 +101,9 @@ Future<MovieSubscriptionToggleResult> toggleMovieSubscriptionRequest(
         ? const MovieSubscriptionToggleResult.subscribed()
         : const MovieSubscriptionToggleResult.unsubscribed();
   } catch (error) {
+    if (!ref.mounted) {
+      return const MovieSubscriptionToggleResult.ignored();
+    }
     if (isMovieSubscriptionBlockedByMedia(error)) {
       return const MovieSubscriptionToggleResult.blockedByMedia();
     }

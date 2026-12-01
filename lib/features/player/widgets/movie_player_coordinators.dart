@@ -203,6 +203,7 @@ class MoviePlayerSubtitleCoordinator {
   final VoidCallback _onError;
   final void Function(int? subtitleId) _onApplied;
   int? _appliedSubtitleId;
+  bool _disposed = false;
 
   ValueListenable<MoviePlayerSubtitleState> get stateListenable =>
       _stateNotifier;
@@ -215,13 +216,13 @@ class MoviePlayerSubtitleCoordinator {
     MoviePlayerSubtitleState nextState, {
     required bool isSurfaceReady,
   }) {
-    if (identical(_stateNotifier.value, nextState)) return;
+    if (_disposed || identical(_stateNotifier.value, nextState)) return;
     _stateNotifier.value = nextState;
     maybeApplySelected(isSurfaceReady: isSurfaceReady);
   }
 
   void maybeApplySelected({required bool isSurfaceReady}) {
-    if (!isSurfaceReady || _isApplyingNotifier.value) return;
+    if (_disposed || !isSurfaceReady || _isApplyingNotifier.value) return;
     final selectedId = _stateNotifier.value.selectedSubtitleId;
     if (selectedId == null || selectedId == _appliedSubtitleId) return;
     if (_stateNotifier.value.options.any((o) => o.subtitleId == selectedId)) {
@@ -230,7 +231,7 @@ class MoviePlayerSubtitleCoordinator {
   }
 
   Future<void> select(int? subtitleId) async {
-    if (_isApplyingNotifier.value) return;
+    if (_disposed || _isApplyingNotifier.value) return;
     MoviePlayerSubtitleOption? selectedOption;
     if (subtitleId != null) {
       for (final option in _stateNotifier.value.options) {
@@ -249,14 +250,17 @@ class MoviePlayerSubtitleCoordinator {
         loadSubtitleText: _loadSubtitleText,
         onError: _onError,
       );
+      if (_disposed) return;
       _appliedSubtitleId = nextSubtitleId;
       _onApplied(nextSubtitleId);
     } finally {
-      _isApplyingNotifier.value = false;
+      if (!_disposed) _isApplyingNotifier.value = false;
     }
   }
 
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     _stateNotifier.dispose();
     _isApplyingNotifier.dispose();
   }

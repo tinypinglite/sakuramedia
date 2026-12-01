@@ -36,13 +36,13 @@ class AccountProfile extends AsyncNotifier<AccountDto> {
 
   /// 刷新资料时保留已展示内容；失败返回错误文案供调用方提示。
   Future<String?> refresh() async {
-    final fallback = ref
-        .read(appLocalizationsProvider)
-        .errorAccountProfileLoadFailed;
+    final l10n = ref.read(appLocalizationsProvider);
+    final fallback = l10n.errorAccountProfileLoadFailed;
     if (!state.hasValue) {
       await reload();
+      if (!ref.mounted) return null;
       return state.hasError
-          ? ref.apiErrorMessage(state.error!, fallback: fallback)
+          ? apiErrorMessage(state.error!, fallback: fallback, l10n: l10n)
           : null;
     }
     try {
@@ -50,7 +50,8 @@ class AccountProfile extends AsyncNotifier<AccountDto> {
       if (ref.mounted) state = AsyncData(account);
       return null;
     } catch (error) {
-      return ref.apiErrorMessage(error, fallback: fallback);
+      if (!ref.mounted) return null;
+      return apiErrorMessage(error, fallback: fallback, l10n: l10n);
     }
   }
 

@@ -451,6 +451,10 @@ mixin FilterablePagedAsyncNotifierMixin<S, T, F>
     return _filterRequests.runNow(_loadSelectedFilter);
   }
 
+  /// 取消尚在防抖窗口或飞行中的筛选请求（如外层执行整页重载前）。
+  @protected
+  void cancelPendingFilter() => _filterRequests.cancel();
+
   void _writePendingFilter(
     F next, {
     required FilterUpdateState filterUpdate,

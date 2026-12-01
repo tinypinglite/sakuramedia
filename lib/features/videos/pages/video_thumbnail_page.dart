@@ -170,9 +170,9 @@ class VideoThumbnailContent extends ConsumerWidget {
     final initialMediaId = detailAsync.value?.mediaItems.firstOrNull?.mediaId;
     if (initialMediaId != null) {
       final thumbState = ref.read(movieDetailThumbnailProvider(initialMediaId));
-      if (!thumbState.hasLoaded &&
-          !thumbState.isLoading &&
-          thumbState.errorMessage == null) {
+      // 初始态 thumbnailsAsync 为 AsyncLoading（isLoading 恒为 true），不能用
+      // !isLoading 拦住首次触发，幂等去重由 loadIfNeeded() 内部处理。
+      if (!thumbState.hasLoaded) {
         // 等首帧把 MediaThumbnailTab 挂上 ref.watch 后再发请求，避免 autoDispose 提前回收。
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (context.mounted) {

@@ -107,7 +107,9 @@ class VideoCollectionDetail extends AsyncNotifier<VideoCollectionDetailState>
         nextState.copyWith(filterUpdate: const FilterUpdateState.idle()),
       );
     });
-    ref.onDispose(_sortRequests.dispose);
+    // refresh() 在无数据时走 invalidateSelf()，重建复用同一 notifier 实例，
+    // 用 cancel 避免 _sortRequests 被永久标记为已销毁。
+    ref.onDispose(_sortRequests.cancel);
     final (collection, items) = await _fetchDetail(VideoCollectionSort.manual);
     return VideoCollectionDetailState(
       collection: collection,

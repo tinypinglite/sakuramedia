@@ -135,6 +135,54 @@ void main() {
     );
     expect(bundle.adapter.requests, hasLength(2));
   });
+
+  test('首屏失败后 refresh 重试成功，再切换排序仍能正常发请求', () async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/video-collections/3',
+      statusCode: 500,
+    );
+    final provider = videoCollectionDetailProvider(3);
+    container.listen(provider, (_, _) {});
+    await expectLater(container.read(provider.future), throwsA(anything));
+
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/video-collections/3',
+      body: const <String, dynamic>{
+        'id': 3,
+        'name': '连播合集',
+        'description': '',
+        'item_count': 2,
+        'created_at': '2026-01-02T03:04:05',
+        'updated_at': '2026-01-02T03:04:05',
+      },
+    );
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/video-collections/3/videos',
+      body: _itemsBody(),
+    );
+    await container.read(provider.notifier).refresh();
+    await container.read(provider.future);
+
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/video-collections/3/videos',
+      body: _itemsBody(),
+    );
+    await container
+        .read(provider.notifier)
+        .applySort(field: VideoSortField.duration, direction: SortDirection.desc);
+
+    final sorted = container.read(provider).requireValue;
+    expect(sorted.sort.apiValue, 'duration:desc');
+    expect(sorted.filterUpdate.isIdle, isTrue);
+    expect(
+      bundle.adapter.requests.last.uri.queryParameters['sort'],
+      'duration:desc',
+    );
+  });
 }
 
 Map<String, dynamic> _itemsBody() => const <String, dynamic>{

@@ -326,6 +326,7 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
         jobErrorMessage: jobsResult.errorMessage,
       );
     } catch (error) {
+      if (!ref.mounted) return base;
       return base.copyWith(
         isInitialLoading: false,
         isLoadingJobs: false,
@@ -367,6 +368,7 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   Future<void> reloadAll() async {
     _pollTimer?.cancel();
     _slowPollTimer?.cancel();
+    cancelPendingFilter();
     _filterEpoch++;
     invalidateInFlightLoadMore();
     state = AsyncData(
@@ -485,6 +487,9 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
     try {
       return (jobs: await _api.getJobs(), errorMessage: null);
     } catch (error) {
+      if (!ref.mounted) {
+        return (jobs: const <JobMetadataDto>[], errorMessage: null);
+      }
       return (
         jobs: const <JobMetadataDto>[],
         errorMessage: ref.apiErrorMessage(

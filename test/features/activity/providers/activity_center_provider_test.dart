@@ -318,6 +318,42 @@ void main() {
       'Movie stats and heat sync',
     );
   });
+
+  test('reloadAll cancels pending debounced task filter request', () async {
+    await boot();
+    final controller = container.read(activityCenterProvider.notifier);
+    controller.pausePolling();
+
+    final filterFuture = controller.applyTaskFilter(
+      container
+          .read(activityCenterProvider)
+          .requireValue
+          .taskFilter
+          .copyWith(state: 'failed'),
+    );
+
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/system/jobs',
+      body: const <Map<String, dynamic>>[],
+    );
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/system/activity/bootstrap',
+      body: <String, dynamic>{
+        'active_task_runs': const <Map<String, dynamic>>[],
+        'task_runs': _taskPage([_taskRunJson(id: 9, state: 'failed')]),
+        'notifications': _taskPage(const []),
+        'unread_notification_count': 0,
+      },
+    );
+
+    await controller.reloadAll();
+    await filterFuture;
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    expect(bundle.adapter.hitCount('GET', '/system/task-runs'), 0);
+  });
 }
 
 Map<String, dynamic> _taskPage(

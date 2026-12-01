@@ -145,8 +145,9 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           );
         }
       },
-      onApplied: (subtitleId) =>
-          _playerNotifier?.setSelectedSubtitleId(subtitleId),
+      onApplied: (subtitleId) {
+        if (mounted) _playerNotifier?.setSelectedSubtitleId(subtitleId);
+      },
     );
     _playbackRate = MoviePlayerPlaybackRateCoordinator(
       setRate: _player.setRate,
