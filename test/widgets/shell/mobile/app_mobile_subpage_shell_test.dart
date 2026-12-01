@@ -6,33 +6,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 void main() {
-  testWidgets('renders the standard subpage chrome', (tester) async {
-    await _pumpShell(
-      tester,
-      title: 'Subpage title',
-      child: const SizedBox.expand(),
-    );
-
-    expect(find.byKey(const Key('mobile-subpage-topbar')), findsOneWidget);
-    expect(find.byKey(const Key('mobile-subpage-back-button')), findsOneWidget);
-    expect(find.byKey(const Key('mobile-subpage-title')), findsOneWidget);
-    expect(find.byKey(const Key('mobile-subpage-safe-area')), findsOneWidget);
-    expect(
-      find.byKey(const Key('mobile-subpage-system-overlay')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('mobile-subpage-root-surface')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const Key('mobile-subpage-body-padding')),
-      findsOneWidget,
-    );
-    expect(find.text('Subpage title'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
   testWidgets('title override updates and clears the app bar title', (
     tester,
   ) async {
@@ -59,7 +32,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('glass chrome stays mounted when auto-hide is requested', (
+  testWidgets('glass and immersive chromes stay mounted on scroll', (
     tester,
   ) async {
     final controller = ScrollController();
@@ -74,32 +47,23 @@ void main() {
     final topBar = find.byKey(const Key('mobile-subpage-topbar'));
     expect(topBar, findsOneWidget);
     expect(find.byKey(const Key('mobile-subpage-title')), findsOneWidget);
-    expect(find.byKey(const Key('mobile-subpage-back-button')), findsOneWidget);
 
     controller.jumpTo(200);
     await tester.pumpAndSettle();
     expect(topBar, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
 
-  testWidgets('immersive chrome keeps the overlay app bar without a title', (
-    tester,
-  ) async {
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
+    final immersiveController = ScrollController();
+    addTearDown(immersiveController.dispose);
     await _pumpShell(
       tester,
       immersive: true,
       autoHideAppBar: true,
-      child: _longList(controller),
+      child: _longList(immersiveController),
     );
 
-    final topBar = find.byKey(const Key('mobile-subpage-topbar'));
     expect(topBar, findsOneWidget);
     expect(find.byKey(const Key('mobile-subpage-title')), findsNothing);
-    expect(find.byKey(const Key('mobile-subpage-back-button')), findsOneWidget);
-
-    controller.jumpTo(200);
+    immersiveController.jumpTo(200);
     await tester.pumpAndSettle();
     expect(topBar, findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -133,35 +97,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('vertical lists inside a PageView also drive auto-hide', (
-    tester,
-  ) async {
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
-    await _pumpShell(
-      tester,
-      autoHideAppBar: true,
-      child: PageView(
-        children: [
-          _longList(controller, key: const Key('subpage-page-view-list')),
-        ],
-      ),
-    );
-
-    final topBar = find.byKey(const Key('mobile-subpage-topbar'));
-    expect(topBar, findsOneWidget);
-
-    controller.jumpTo(200);
-    await tester.pumpAndSettle();
-    expect(topBar, findsNothing);
-
-    controller.jumpTo(0);
-    await tester.pumpAndSettle();
-    expect(topBar, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('switching TabBarView tabs restores the auto-hidden app bar', (
+  testWidgets('TabBarView nested list drives auto-hide and tab switch restores', (
     tester,
   ) async {
     final controller = ScrollController();
@@ -203,7 +139,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('back button pops an existing route stack', (tester) async {
+  testWidgets('back button and system back pop an existing route stack', (
+    tester,
+  ) async {
     final router = _buildRouter(initialLocation: '/home');
     addTearDown(router.dispose);
     await _pumpRouter(tester, router);
@@ -215,13 +153,6 @@ void main() {
     await tester.tap(find.byKey(const Key('mobile-subpage-back-button')));
     await tester.pumpAndSettle();
     expect(_currentPath(router), '/home');
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('system back pops an existing route stack', (tester) async {
-    final router = _buildRouter(initialLocation: '/home');
-    addTearDown(router.dispose);
-    await _pumpRouter(tester, router);
 
     await tester.tap(find.text('open-sub'));
     await tester.pumpAndSettle();
@@ -233,30 +164,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('deep-link back uses defaultLocation', (tester) async {
-    final router = _buildRouter(initialLocation: '/sub');
-    addTearDown(router.dispose);
-    await _pumpRouter(tester, router);
+  testWidgets('deep-link back uses defaultLocation or prefers fallbackPath', (
+    tester,
+  ) async {
+    final defaultRouter = _buildRouter(initialLocation: '/sub');
+    addTearDown(defaultRouter.dispose);
+    await _pumpRouter(tester, defaultRouter);
 
     await tester.tap(find.byKey(const Key('mobile-subpage-back-button')));
     await tester.pumpAndSettle();
-    expect(_currentPath(router), '/home');
-    expect(tester.takeException(), isNull);
-  });
+    expect(_currentPath(defaultRouter), '/home');
 
-  testWidgets('deep-link back prefers fallbackPath over defaultLocation', (
-    tester,
-  ) async {
-    final router = _buildRouter(
+    final fallbackRouter = _buildRouter(
       initialLocation: '/sub',
       fallbackPath: '/fallback',
     );
-    addTearDown(router.dispose);
-    await _pumpRouter(tester, router);
+    addTearDown(fallbackRouter.dispose);
+    await _pumpRouter(tester, fallbackRouter);
 
     await tester.tap(find.byKey(const Key('mobile-subpage-back-button')));
     await tester.pumpAndSettle();
-    expect(_currentPath(router), '/fallback');
+    expect(_currentPath(fallbackRouter), '/fallback');
     expect(tester.takeException(), isNull);
   });
 

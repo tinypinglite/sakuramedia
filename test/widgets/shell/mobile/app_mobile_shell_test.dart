@@ -11,128 +11,38 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../support/pump_with_providers.dart';
 
 void main() {
-  testWidgets('tapping a destination invokes the optional callback', (
+  testWidgets(
+    'tapping destinations preserves order with callback and is a no-op without callback',
+    (tester) async {
+      final selected = <int>[];
+      await _pumpShell(
+        tester,
+        navItems: _navItems(),
+        onDestinationSelected: selected.add,
+      );
+
+      await tester.tap(find.text('Actors'));
+      await tester.tap(find.text('Movies'));
+      expect(selected, <int>[2, 1]);
+
+      await _pumpShell(tester, navItems: _navItems());
+      await tester.tap(find.text('Movies'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('bottom navigation routes five destinations on a narrow screen', (
     tester,
   ) async {
     final selected = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: sakuraMobileThemeData,
-        home: MediaQuery(
-          data: const MediaQueryData(size: Size(390, 844), highContrast: true),
-          child: AppMobileShell(
-            currentPath: '/mobile/overview',
-            currentIndex: 0,
-            navItems: _navItems(),
-            onDestinationSelected: selected.add,
-            child: const SizedBox.shrink(),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('Movies'));
-    expect(selected, <int>[1]);
-  });
-
-  testWidgets('tapping without a callback is a no-op outside GoRouter', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: sakuraMobileThemeData,
-        home: MediaQuery(
-          data: const MediaQueryData(size: Size(390, 844), highContrast: true),
-          child: AppMobileShell(
-            currentPath: '/mobile/overview',
-            currentIndex: 0,
-            navItems: _navItems(),
-            child: const SizedBox.shrink(),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('Movies'));
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('keeps the flat destination order in the bottom bar', (
-    tester,
-  ) async {
-    final selected = <int>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: sakuraMobileThemeData,
-        home: MediaQuery(
-          data: const MediaQueryData(size: Size(390, 844), highContrast: true),
-          child: AppMobileShell(
-            currentPath: '/mobile/overview',
-            currentIndex: 0,
-            navItems: _navItems(),
-            onDestinationSelected: selected.add,
-            child: const SizedBox.shrink(),
-          ),
-        ),
-      ),
-    );
-
-    await tester.tap(find.text('Actors'));
-    await tester.tap(find.text('Movies'));
-    expect(selected, <int>[2, 1]);
-  });
-
-  testWidgets('liquid navigation routes five destinations on a narrow screen', (
-    tester,
-  ) async {
-    final selected = <int>[];
-    await tester.pumpWidget(
-      AppSurfaceRuntime.wrap(
-        brightnessResolver: Theme.maybeBrightnessOf,
-        child: MaterialApp(
-          theme: sakuraMobileThemeData,
-          home: MediaQuery(
-            data: const MediaQueryData(size: Size(320, 760)),
-            child: AppMobileShell(
-              currentPath: '/mobile/overview',
-              navItems: _fiveNavItems(),
-              onDestinationSelected: selected.add,
-              child: const SizedBox.shrink(),
-            ),
-          ),
-        ),
-      ),
+    await _pumpShell(
+      tester,
+      navItems: _fiveNavItems(),
+      size: const Size(320, 760),
+      highContrast: false,
+      onDestinationSelected: selected.add,
     );
     await tester.pump(const Duration(milliseconds: 300));
-
-    expect(tester.takeException(), isNull);
-    expect(find.byType(AppGlassTabBar), findsOneWidget);
-    await tester.tap(find.text('PornBox'));
-    expect(selected, <int>[4]);
-  });
-
-  testWidgets('flat navigation keeps the same five-destination geometry', (
-    tester,
-  ) async {
-    final selected = <int>[];
-    await tester.pumpWidget(
-      AppSurfaceStyleScope(
-        style: AppSurfaceStyle.flat,
-        child: MaterialApp(
-          theme: sakuraMobileThemeData,
-          home: MediaQuery(
-            data: const MediaQueryData(size: Size(320, 760)),
-            child: AppMobileShell(
-              currentPath: '/mobile/overview',
-              navItems: _fiveNavItems(),
-              onDestinationSelected: selected.add,
-              child: const SizedBox.shrink(),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
 
     expect(tester.takeException(), isNull);
     expect(find.byType(AppGlassTabBar), findsOneWidget);
@@ -207,6 +117,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(logoutCount, 1);
     },
+  );
+}
+
+Future<void> _pumpShell(
+  WidgetTester tester, {
+  required List<AppNavItem> navItems,
+  ValueChanged<int>? onDestinationSelected,
+  Size size = const Size(390, 844),
+  bool highContrast = true,
+}) {
+  return tester.pumpWidget(
+    AppSurfaceRuntime.wrap(
+      brightnessResolver: Theme.maybeBrightnessOf,
+      child: MaterialApp(
+        theme: sakuraMobileThemeData,
+        home: MediaQuery(
+          data: MediaQueryData(size: size, highContrast: highContrast),
+          child: AppMobileShell(
+            currentPath: '/mobile/overview',
+            currentIndex: 0,
+            navItems: navItems,
+            onDestinationSelected: onDestinationSelected,
+            child: const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    ),
   );
 }
 

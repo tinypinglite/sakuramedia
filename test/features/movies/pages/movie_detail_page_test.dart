@@ -1,0 +1,404 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
+import 'package:sakuramedia/features/player/data/external_player_models.dart';
+import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+
+import '../../../support/pump_with_providers.dart';
+import '../../../support/test_api_bundle.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late TestApiBundle bundle;
+
+  setUp(() async {
+    bundle = await createTestApiBundle();
+  });
+
+  tearDown(() => bundle.dispose());
+
+  testWidgets('merged playback waits for external player preference', (
+    tester,
+  ) async {
+    final preferenceGate = Completer<ExternalPlayerSelection>();
+    _primeSupportingRequests(bundle);
+    final movie = _movieJson()
+      ..['media_items'] = <Map<String, dynamic>>[
+        _mediaJson(mediaId: 10, fileName: 'movie-10.mp4'),
+        _mediaJson(mediaId: 11, fileName: 'movie-11.mp4'),
+      ];
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-001',
+      body: movie,
+    );
+    await _pumpPage(
+      tester,
+      bundle,
+      mobile: true,
+      overrides: <Override>[
+        externalPlayerPreferenceProvider.overrideWith(
+          () => _GatedExternalPlayerPreference(preferenceGate),
+        ),
+      ],
+    );
+
+    await tester.tap(
+      find.byKey(const Key('movie-detail-hero-more-actions-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('movie-detail-hero-action-mergePlayback')),
+      findsNothing,
+    );
+
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    preferenceGate.complete(const ExternalPlayerSelection());
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const Key('movie-detail-hero-more-actions-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('movie-detail-hero-action-mergePlayback')),
+      findsOneWidget,
+    );
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('loading renders skeleton before detail arrives', (tester) async {
+    final detailGate = Completer<ResponseBody>();
+    _primeSupportingRequests(bundle);
+    bundle.adapter.enqueueResponder(
+      method: 'GET',
+      path: '/movies/ABC-001',
+      responder: (_, _) => detailGate.future,
+    );
+
+    await _pumpPage(tester, bundle, mobile: true);
+
+    expect(find.byType(AppSkeletonizer), findsOneWidget);
+    expect(find.byType(MovieDetailErrorState), findsNothing);
+
+    detailGate.complete(
+      ResponseBody.fromString(
+        jsonEncode(_movieJson()),
+        200,
+        headers: const <String, List<String>>{
+          Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+        },
+      ),
+    );
+    await _pumpFrames(tester);
+    expect(find.byKey(const Key('movie-detail-page')), findsOneWidget);
+  });
+
+  testWidgets('detail failure renders the error state and retries', (
+    tester,
+  ) async {
+    _primeSupportingRequests(bundle);
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-001',
+      statusCode: 500,
+      body: const <String, dynamic>{'detail': 'boom'},
+    );
+
+    await _pumpPage(tester, bundle, mobile: true);
+
+    expect(find.byType(MovieDetailErrorState), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
+
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-001',
+      body: _movieJson(),
+    );
+    await tester.tap(find.text('重试'));
+    await _pumpFrames(tester);
+
+    expect(find.byType(MovieDetailErrorState), findsNothing);
+    expect(find.byKey(const Key('movie-detail-page')), findsOneWidget);
+  });
+
+  testWidgets('refresh metadata confirms and applies returned detail', (
+    tester,
+  ) async {
+    _primeContentRequests(bundle);
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/movies/ABC-001/metadata-refresh',
+      body: _movieJson(title: 'Refreshed movie'),
+    );
+    await _pumpPage(tester, bundle, mobile: false);
+
+    await tester.tap(
+      find.byKey(const Key('movie-detail-hero-more-actions-button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const Key('movie-detail-hero-action-refreshMetadata')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('movie-detail-refresh-metadata-dialog')),
+        matching: find.text('确认刷新'),
+      ),
+    );
+    await _pumpFrames(tester);
+
+    expect(
+      bundle.adapter.hitCount('POST', '/movies/ABC-001/metadata-refresh'),
+      1,
+    );
+    expect(find.text('Refreshed movie'), findsWidgets);
+    await _drainToast(tester);
+  });
+
+  testWidgets(
+    'blacklisted movie shows notice banner and allows unblacklisting',
+    (tester) async {
+      _primeBlacklistedMovie(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'DELETE',
+        path: '/movies/blacklist',
+        statusCode: 204,
+      );
+
+      await _pumpPage(tester, bundle, mobile: false);
+
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsOneWidget,
+      );
+      expect(find.text('该影片已被屏蔽'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key('movie-detail-unblacklist-button')),
+      );
+      await _pumpFrames(tester);
+
+      expect(bundle.adapter.hitCount('DELETE', '/movies/blacklist'), 1);
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsNothing,
+      );
+      await _drainToast(tester);
+    },
+  );
+
+  testWidgets(
+    'blacklisted movie can be subscribed directly and clears notice banner',
+    (tester) async {
+      _primeBlacklistedMovie(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/movies/ABC-001/subscription',
+        statusCode: 204,
+      );
+
+      await _pumpPage(tester, bundle, mobile: true);
+
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-subscription-icon')),
+      );
+      await _pumpFrames(tester);
+
+      expect(bundle.adapter.hitCount('PUT', '/movies/ABC-001/subscription'), 1);
+      expect(
+        find.byKey(const Key('movie-detail-blacklisted-notice')),
+        findsNothing,
+      );
+      await _drainToast(tester);
+    },
+  );
+
+  testWidgets(
+    'media delete confirmation cancels cleanly and deletes on confirm',
+    (tester) async {
+      _primeContentRequests(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'DELETE',
+        path: '/media/10',
+        statusCode: 204,
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson()..['media_items'] = const <Map<String, dynamic>>[],
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'POST',
+        path: '/view-history',
+        statusCode: 204,
+      );
+
+      await _pumpPage(tester, bundle, mobile: false);
+
+      final deleteButton = find.byKey(const Key('movie-media-delete-button'));
+      await tester.ensureVisible(deleteButton);
+      await tester.tap(deleteButton);
+      await tester.pumpAndSettle();
+
+      final confirmDialog = find.byKey(
+        const Key('movie-media-delete-confirm-dialog'),
+      );
+      expect(confirmDialog, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: confirmDialog, matching: find.text('取消')),
+      );
+      await tester.pumpAndSettle();
+      expect(bundle.adapter.hitCount('DELETE', '/media/10'), 0);
+
+      await tester.tap(deleteButton);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: confirmDialog, matching: find.text('删除')),
+      );
+      await _pumpFrames(tester);
+
+      expect(bundle.adapter.hitCount('DELETE', '/media/10'), 1);
+      expect(deleteButton, findsNothing);
+      await _drainToast(tester);
+    },
+  );
+}
+
+Future<void> _pumpPage(
+  WidgetTester tester,
+  TestApiBundle bundle, {
+  required bool mobile,
+  List<Override> overrides = const <Override>[],
+}) async {
+  await pumpWithProviders(
+    tester,
+    home: MovieDetailPage(movieNumber: 'ABC-001', mobile: mobile),
+    bundle: bundle,
+    mobile: mobile,
+    overrides: overrides,
+  );
+  await _pumpFrames(tester);
+}
+
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var index = 0; index < 10; index++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> _drainToast(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 4));
+  await tester.pumpAndSettle();
+}
+
+void _primeContentRequests(TestApiBundle bundle) {
+  _primeSupportingRequests(bundle);
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/movies/ABC-001',
+    body: _movieJson(),
+  );
+}
+
+void _primeBlacklistedMovie(TestApiBundle bundle) {
+  _primeSupportingRequests(bundle);
+  final movie = _movieJson()
+    ..['is_subscribed'] = false
+    ..['is_blacklisted'] = true
+    ..['can_play'] = false
+    ..['media_items'] = const <Map<String, dynamic>>[];
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/movies/ABC-001',
+    body: movie,
+  );
+}
+
+void _primeSupportingRequests(TestApiBundle bundle) {
+  final fallbacks = <String, Object>{
+    '/movies/ABC-001/similar': const <dynamic>[],
+    '/movies/ABC-001/subtitles': const {'movie_number': 'ABC-001', 'items': []},
+    '/movies/ABC-001/collection-status': const {
+      'movie_number': 'ABC-001',
+      'is_collection': false,
+    },
+    '/movies/ABC-001/rating': const {
+      'movie_number': 'ABC-001',
+      'rated': false,
+      'values': [],
+    },
+    '/movie-rating-dimensions': const <dynamic>[],
+  };
+  for (final entry in fallbacks.entries) {
+    bundle.adapter.setFallbackJson(
+      method: 'GET',
+      path: entry.key,
+      body: entry.value,
+    );
+  }
+}
+
+Map<String, dynamic> _movieJson({String title = 'Movie 1'}) {
+  return <String, dynamic>{
+    'id': 5,
+    'movie_number': 'ABC-001',
+    'title': title,
+    'release_date': '2024-01-02',
+    'duration_minutes': 120,
+    'is_collection': false,
+    'is_subscribed': true,
+    'can_play': true,
+    'summary': '',
+    'heat': 123,
+    'stats_source': 'legacy:host',
+    'interaction_stats': <String, dynamic>{'score': 4.5, 'comment_count': 3},
+    'actors': const <Map<String, dynamic>>[],
+    'tags': const <Map<String, dynamic>>[],
+    'plot_images': const <Map<String, dynamic>>[],
+    'media_items': <Map<String, dynamic>>[
+      _mediaJson(mediaId: 10, fileName: 'movie-10.mp4'),
+    ],
+    'playlists': const <Map<String, dynamic>>[],
+  };
+}
+
+Map<String, dynamic> _mediaJson({
+  required int mediaId,
+  required String fileName,
+}) {
+  return <String, dynamic>{
+    'media_id': mediaId,
+    'file_name': fileName,
+    'file_size_bytes': 1024,
+    'duration_seconds': 60,
+    'play_url': 'https://cdn.example.com/$fileName',
+    'valid': true,
+    'library_id': 7,
+    'library_name': '主媒体库',
+    'points': const <Map<String, dynamic>>[],
+  };
+}
+
+class _GatedExternalPlayerPreference extends ExternalPlayerPreference {
+  _GatedExternalPlayerPreference(this.gate);
+
+  final Completer<ExternalPlayerSelection> gate;
+
+  @override
+  Future<ExternalPlayerSelection> build() => gate.future;
+}

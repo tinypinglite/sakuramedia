@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -120,4 +121,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('desktop dialog keeps state through the dialog transition', (
+    tester,
+  ) async {
+    var initCount = 0;
+    await pumpWithProviders(
+      tester,
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              key: const Key('open-state-dialog'),
+              onPressed: () => showAppDialog<void>(
+                context: context,
+                builder: (_) => AppDesktopDialog(
+                  width: 320,
+                  child: _StateProbe(onInit: () => initCount++),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+      theme: sakuraDesktopThemeData,
+      physicalSize: const Size(1100, 760),
+    );
+
+    await tester.tap(find.byKey(const Key('open-state-dialog')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(_stateProbeKey), findsOneWidget);
+    expect(initCount, 1);
+  });
+}
+
+const _stateProbeKey = Key('modal-state-probe');
+
+class _StateProbe extends StatefulWidget {
+  const _StateProbe({required this.onInit});
+
+  final VoidCallback onInit;
+
+  @override
+  State<_StateProbe> createState() => _StateProbeState();
+}
+
+class _StateProbeState extends State<_StateProbe> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(key: _stateProbeKey, height: 80);
+  }
 }

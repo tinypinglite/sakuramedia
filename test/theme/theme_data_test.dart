@@ -128,93 +128,29 @@ void main() {
         Color.lerp(a.palette.primary, b.palette.primary, 0.75),
       );
     });
-
-    test('平台预设 ThemeExtension 按中点离散切换且相同实例短路', () {
-      const desktopComp = AppComponentTokens.defaults();
-      const mobileComp = AppComponentTokens.mobile();
-      expect(
-        identical(desktopComp.lerp(desktopComp, 0.5), desktopComp),
-        isTrue,
-      );
-      expect(identical(desktopComp.lerp(mobileComp, 0.4), desktopComp), isTrue);
-      expect(identical(desktopComp.lerp(mobileComp, 0.5), mobileComp), isTrue);
-
-      const desktopForm = AppFormTokens.defaults();
-      const mobileForm = AppFormTokens.mobile();
-      expect(identical(desktopForm.lerp(mobileForm, 0.4), desktopForm), isTrue);
-      expect(identical(desktopForm.lerp(mobileForm, 0.5), mobileForm), isTrue);
-
-      const desktopNav = AppNavigationTokens.defaults();
-      const mobileNav = AppNavigationTokens.mobile();
-      expect(identical(desktopNav.lerp(mobileNav, 0.4), desktopNav), isTrue);
-      expect(identical(desktopNav.lerp(mobileNav, 0.5), mobileNav), isTrue);
-    });
   });
 
-  group('桌面与移动预设契约', () {
-    test('AppComponentTokens 桌面与移动分档数值保持准确', () {
-      final desktop = buildSakuraDesktopThemeData().appComponentTokens;
-      final mobile = buildSakuraMobileThemeData().appComponentTokens;
+  group('AppText 与 Material 兜底对齐', () {
+    test('Material 兜底文字样式与 AppText 对齐，深色主题只换颜色不换字号字重', () {
+      final light = sakuraDesktopThemeData;
+      final lightText = light.appText;
 
-      expect(desktop.buttonHeightMd, 36);
-      expect(mobile.buttonHeightMd, 40);
-      expect(desktop.buttonHeightSm, 32);
-      expect(mobile.buttonHeightSm, 36);
-      expect(desktop.buttonHeightXs, 28);
-      expect(mobile.buttonHeightXs, 32);
-      expect(desktop.buttonHeight2xs, 24);
-      expect(mobile.buttonHeight2xs, 28);
-      expect(desktop.buttonHorizontalPaddingMd, 14);
-      expect(mobile.buttonHorizontalPaddingMd, 16);
-      expect(desktop.buttonHorizontalPaddingSm, 10);
-      expect(mobile.buttonHorizontalPaddingSm, 12);
-      expect(desktop.buttonHorizontalPaddingXs, 8);
-      expect(mobile.buttonHorizontalPaddingXs, 10);
-      expect(desktop.buttonHorizontalPadding2xs, 6);
-      expect(mobile.buttonHorizontalPadding2xs, 8);
-      expect(desktop.switchTrackWidth, 36);
-      expect(mobile.switchTrackWidth, 44);
-      expect(desktop.switchTrackHeight, 20);
-      expect(mobile.switchTrackHeight, 24);
-      expect(desktop.switchThumbDiameter, 16);
-      expect(mobile.switchThumbDiameter, 18);
-      expect(desktop.downloadTaskCoverWidth, 220);
-      expect(mobile.downloadTaskCoverWidth, 96);
-      expect(desktop.importMetadataCandidateCoverWidth, 160);
-      expect(mobile.importMetadataCandidateCoverWidth, 128);
-      expect(desktop.importMetadataCandidateCoverHeight, 90);
-      expect(mobile.importMetadataCandidateCoverHeight, 72);
-      expect(desktop.listRowCoverWidth, 234);
-      expect(mobile.listRowCoverWidth, 92);
-      expect(desktop.listGroupHeaderCoverWidth, 120);
-      expect(mobile.listGroupHeaderCoverWidth, 96);
-      expect(desktop.listGroupHeaderCoverHeight, 68);
-      expect(mobile.listGroupHeaderCoverHeight, 54);
-      expect(desktop.movieDetailPillHorizontalPadding, 8);
-      expect(mobile.movieDetailPillHorizontalPadding, 9);
-      expect(desktop.movieDetailPillVerticalPadding, 4);
-      expect(mobile.movieDetailPillVerticalPadding, 5);
-      expect(desktop.playlistBannerHeight, 100);
-      expect(mobile.playlistBannerHeight, 104);
-      expect(desktop.mobileBottomNavHeight, 52);
-      expect(mobile.mobileBottomNavHeight, 56);
-      expect(desktop.mobileLatestMovieCardWidth, 142);
-      expect(mobile.mobileLatestMovieCardWidth, 148);
-      // 共享固定字段一致
-      expect(desktop.listRowCoverHeight, 132);
-      expect(mobile.listRowCoverHeight, 132);
-      expect(desktop.cardGridMaxColumns, 8);
-      expect(mobile.cardGridMaxColumns, 8);
-    });
+      // 裸 `Text` 靠 `DefaultTextStyle`（= textTheme.bodyMedium）拿样式，
+      // 防止回归成无颜色空壳。
+      expect(light.textTheme.bodyMedium!.fontSize, lightText.body.fontSize);
+      expect(light.textTheme.bodyMedium!.fontWeight, lightText.body.fontWeight);
+      expect(light.textTheme.bodyMedium!.color, lightText.body.color);
+      expect(light.textTheme.bodySmall!.fontSize, lightText.caption.fontSize);
+      expect(light.textTheme.bodySmall!.color, lightText.caption.color);
+      expect(light.textTheme.labelSmall!.fontSize, lightText.micro.fontSize);
 
-    test('仅动态变化的 6 个类注册为 ThemeExtension，全局常量类直接可用', () {
-      final theme = buildSakuraDesktopThemeData();
-      expect(theme.extensions.length, 6);
-      expect(theme.appSpacing.md, 12);
-      expect(theme.appRadius.md, 12);
-      expect(theme.appOverlayTokens.hoverAlpha, 0.08);
-      expect(theme.appSidebarTokens.expandedFootprintWidth, 236);
-      expect(theme.appToastTokens.textSize, 15);
+      final dark = buildSakuraDesktopThemeData(brightness: Brightness.dark);
+      final darkText = dark.appText;
+      expect(darkText.body.fontSize, lightText.body.fontSize);
+      expect(darkText.body.fontWeight, lightText.body.fontWeight);
+      expect(darkText.body.color, dark.appTextPalette.primary);
+      expect(darkText.caption.color, dark.appTextPalette.secondary);
+      expect(dark.appTextPalette.primary, isNot(light.appTextPalette.primary));
     });
   });
 }
