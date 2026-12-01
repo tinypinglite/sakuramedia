@@ -20,45 +20,11 @@ final momentCollectionsOverviewProvider =
     >(MomentCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
 class MomentCollectionsOverview
-    extends AsyncNotifier<List<MomentCollectionDto>> {
+    extends CollectionOverviewNotifier<MomentCollectionDto> {
   @override
-  Future<List<MomentCollectionDto>> build() async {
-    return ref.read(momentCollectionsApiProvider).getCollections();
-  }
+  Future<List<MomentCollectionDto>> fetchCollections() =>
+      ref.read(momentCollectionsApiProvider).getCollections();
 
-  Future<void> refresh() async {
-    try {
-      final next = await ref
-          .read(momentCollectionsApiProvider)
-          .getCollections();
-      if (ref.mounted) state = AsyncData(next);
-    } catch (error, stack) {
-      if (ref.mounted) state = AsyncError(error, stack);
-    }
-  }
-
-  void insertCollection(MomentCollectionDto collection) {
-    final current = state.value;
-    if (current != null) {
-      state = AsyncData(<MomentCollectionDto>[collection, ...current]);
-    }
-  }
-
-  void replaceCollection(MomentCollectionDto collection) {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncData([
-      for (final item in current)
-        if (item.id == collection.id) collection else item,
-    ]);
-  }
-
-  void removeCollection(int collectionId) {
-    final current = state.value;
-    if (current != null) {
-      state = AsyncData(
-        current.where((item) => item.id != collectionId).toList(),
-      );
-    }
-  }
+  @override
+  int idOf(MomentCollectionDto item) => item.id;
 }

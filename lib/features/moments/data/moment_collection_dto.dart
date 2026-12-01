@@ -92,15 +92,3 @@ class MomentCollectionSummaryDto {
     );
   }
 }
-
-class UpdateMomentCollectionPayload {
-  const UpdateMomentCollectionPayload({this.name, this.description});
-
-  final String? name;
-  final String? description;
-
-  Map<String, dynamic> toJson() => <String, dynamic>{
-    if (name != null) 'name': name,
-    if (description != null) 'description': description,
-  };
-}

@@ -8,8 +8,6 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/media/media_playback_progress_controller.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/media/playback_resume_policy.dart';
-import 'package:sakuramedia/core/media/playback_source.dart';
-import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
@@ -20,6 +18,7 @@ import 'package:sakuramedia/features/player/widgets/media_playback_info_button.d
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
+import 'package:sakuramedia/features/player/widgets/single_media_player_host.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -57,12 +56,9 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
 
   late final MediaPlaybackProgressController _progressController;
   Player? _player;
-  VideoController? _controller;
   MovieMediaItemDto? _media;
   List<MovieMediaThumbnailDto> _thumbnails = const <MovieMediaThumbnailDto>[];
   String _title = '';
-  bool _isLoading = true;
-  String? _errorMessage;
   bool _isThumbnailLoading = false;
   String? _thumbnailErrorMessage;
   bool _isThumbnailScrollLocked = true;
@@ -93,7 +89,6 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       shouldDeferReport: () => _isResumeDecisionPending,
     );
     _title = widget.initialTitle?.trim() ?? '';
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
   @override
@@ -104,83 +99,52 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     _progressController.flush();
     _progressController.dispose();
     _activeThumbnailIndex.dispose();
-    _player?.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    if (!mounted) return;
+  Future<SingleMediaPlaybackTarget?> _resolveTarget(
+    BuildContext hostContext,
+  ) async {
     final videosApi = ref.read(videosApiProvider);
     final mediaApi = ref.read(mediaApiProvider);
     final baseUrl = ref.read(sessionStoreProvider).baseUrl;
-    try {
-      final detail = await videosApi.getVideoDetail(videoId: widget.videoId);
-      if (!mounted) return;
-      final playable = _resolvePlayableMedia(detail.mediaItems, baseUrl);
-      if (playable == null) {
-        setState(() {
-          _isLoading = false;
-          _errorMessage = AppLocalizations.of(context).videoNoPlayableMedia;
-        });
-        return;
-      }
+    final detail = await videosApi.getVideoDetail(videoId: widget.videoId);
+    if (!mounted || !hostContext.mounted) return null;
+    final playable = _resolvePlayableMedia(detail.mediaItems, baseUrl);
+    if (playable == null) return null;
 
-      final playback = createManagedVideoPlayback();
-      _media = playable.media;
-      _title = detail.displayTitle(AppLocalizations.of(context));
-      _progressController.reset();
-      final initialPositionSeconds = widget.initialPositionSeconds;
-      _resumePosition =
-          (initialPositionSeconds != null && initialPositionSeconds >= 0)
-          ? null
-          : resolvePlaybackResumePosition(
-              storedPositionSeconds:
-                  playable.media.progress?.lastPositionSeconds ?? 0,
-              durationSeconds: playable.media.durationSeconds,
-            );
-      _isResumeDecisionPending = _resumePosition != null;
-      _positionSubscription = playback.player.stream.position.listen(
-        _handlePlaybackPosition,
-      );
-      _playingSubscription = playback.player.stream.playing.listen(
-        _progressController.handlePlaybackPlayingChanged,
-      );
-      setState(() {
-        _isLoading = false;
-        _player = playback.player;
-        _controller = playback.videoController;
-      });
-      _loadThumbnails(mediaApi, playable.media.mediaId);
-      await _openMedia(
-        playback.player,
-        playable.url,
-        providerKey: playable.media.providerKey,
-      );
-    } catch (error) {
-      _showPlaybackError(error);
-    }
+    final l10n = AppLocalizations.of(hostContext);
+    _media = playable.media;
+    _title = detail.displayTitle(l10n);
+    _progressController.reset();
+    final initialPositionSeconds = widget.initialPositionSeconds;
+    _resumePosition =
+        (initialPositionSeconds != null && initialPositionSeconds >= 0)
+        ? null
+        : resolvePlaybackResumePosition(
+            storedPositionSeconds:
+                playable.media.progress?.lastPositionSeconds ?? 0,
+            durationSeconds: playable.media.durationSeconds,
+          );
+    _isResumeDecisionPending = _resumePosition != null;
+    _loadThumbnails(mediaApi, playable.media.mediaId);
+    return SingleMediaPlaybackTarget(
+      url: withPlaybackAttemptId(playable.url),
+      providerKey: playable.media.providerKey,
+      initialPositionSeconds: initialPositionSeconds,
+    );
   }
 
-  Future<void> _openMedia(
-    Player player,
-    String url, {
-    String? providerKey,
-  }) async {
-    try {
-      await player.open(
-        Media(
-          withPlaybackAttemptId(url),
-          extras: playbackExtrasForProvider(providerKey),
-          httpHeaders: playbackHttpHeadersForProvider(providerKey),
-        ),
-      );
-      final initialPositionSeconds = widget.initialPositionSeconds;
-      if (initialPositionSeconds != null && initialPositionSeconds > 0) {
-        await player.seek(Duration(seconds: initialPositionSeconds));
-      }
-    } catch (error) {
-      _showPlaybackError(error);
-    }
+  void _attachPlayer(Player player) {
+    _player = player;
+    _positionSubscription?.cancel();
+    _playingSubscription?.cancel();
+    _positionSubscription = player.stream.position.listen(
+      _handlePlaybackPosition,
+    );
+    _playingSubscription = player.stream.playing.listen(
+      _progressController.handlePlaybackPlayingChanged,
+    );
   }
 
   Future<void> _loadThumbnails(MediaApi mediaApi, int mediaId) async {
@@ -224,18 +188,6 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       if (url != null && url.isNotEmpty) return (media: media, url: url);
     }
     return null;
-  }
-
-  void _showPlaybackError(Object error) {
-    if (!mounted) return;
-    setState(() {
-      _isLoading = false;
-      _errorMessage = apiErrorMessage(
-        error,
-        fallback: AppLocalizations.of(context).videoLoadFailed,
-        l10n: AppLocalizations.of(context),
-      );
-    });
   }
 
   void _handlePlaybackPosition(Duration position) {
@@ -295,52 +247,50 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return PlayerPageShell(
       mobile: widget.mobile,
       onBack: _handleBack,
-      builder: (context, orientationLock, _, _) =>
-          _buildBody(context, orientationLock),
-    );
-  }
-
-  Widget _buildBody(
-    BuildContext context,
-    PlayerOrientationLock? orientationLock,
-  ) {
-    final controller = _controller;
-    if (_errorMessage != null || _isLoading || controller == null) {
-      return wrapWithMoviePlayerBackButton(
-        onBackPressed: _handleBack,
-        child: Center(
-          child: _errorMessage != null
-              ? AppErrorState(
-                  title: AppLocalizations.of(context).videoLoadFailed,
-                  message: _errorMessage!,
-                )
-              : const VideoLoadingIndicator(),
+      builder: (context, orientationLock, _, _) => SingleMediaPlayerHost(
+        resolveTarget: _resolveTarget,
+        noPlayableMessage: l10n.videoNoPlayableMedia,
+        errorFallback: l10n.videoLoadFailed,
+        onPlayerCreated: _attachPlayer,
+        loadingBuilder: (_) => wrapWithMoviePlayerBackButton(
+          onBackPressed: _handleBack,
+          child: const Center(child: VideoLoadingIndicator()),
         ),
-      );
-    }
-
-    return PlayerSplitLayout(
-      leftBackgroundColor: Colors.black,
-      collapsible: true,
-      collapseWhenPortrait: widget.mobile,
-      left: PlayerAppFullscreenDoubleTap(
-        enabled: !widget.mobile,
-        child: LayoutBuilder(
-          builder: (context, constraints) => _buildPlayerSurface(
-            context,
-            controller,
-            orientationLock: orientationLock,
-            isPortrait: isPortraitPlayerViewport(constraints),
-            compactTopControls: shouldUseCompactPlayerControls(
-              constraints: constraints,
+        errorBuilder: (context, errorMessage, _) =>
+            wrapWithMoviePlayerBackButton(
+              onBackPressed: _handleBack,
+              child: Center(
+                child: AppErrorState(
+                  title: l10n.videoLoadFailed,
+                  message: errorMessage,
+                ),
+              ),
+            ),
+        builder: (context, controller) => PlayerSplitLayout(
+          leftBackgroundColor: Colors.black,
+          collapsible: true,
+          collapseWhenPortrait: widget.mobile,
+          left: PlayerAppFullscreenDoubleTap(
+            enabled: !widget.mobile,
+            child: LayoutBuilder(
+              builder: (context, constraints) => _buildPlayerSurface(
+                context,
+                controller,
+                orientationLock: orientationLock,
+                isPortrait: isPortraitPlayerViewport(constraints),
+                compactTopControls: shouldUseCompactPlayerControls(
+                  constraints: constraints,
+                ),
+              ),
             ),
           ),
+          right: _buildThumbnailPanel(),
         ),
       ),
-      right: _buildThumbnailPanel(),
     );
   }
 

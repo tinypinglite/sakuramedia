@@ -1,21 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
-import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
 import 'package:sakuramedia/features/home/widgets/asset_summary_card.dart';
+import 'package:sakuramedia/features/home/widgets/overview_movie_rails.dart';
 import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
 import 'package:sakuramedia/features/home/widgets/overview_work_queue_card.dart';
 import 'package:sakuramedia/features/home/widgets/storage_usage_card.dart';
 import 'package:sakuramedia/features/home/widgets/watch_trend_card.dart';
-import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_detail_provider.dart';
@@ -25,9 +19,7 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
 
 final _recentlyPlayedPlaylistProvider = systemPlaylistProvider(
   PlaylistKind.recentlyPlayed,
@@ -45,41 +37,20 @@ class DesktopOverviewPage extends ConsumerStatefulWidget {
 }
 
 class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
-  static const _latestScope = MovieSummaryScope.latest();
-  static const _recentlySubscribedScope =
-      MovieSummaryScope.recentlySubscribed();
-  static const _continueWatchingFilter = MovieFilterState(
-    watchStatus: MovieWatchStatusFilter.watching,
-  );
-  static const int _previewItemCount = 12;
-
   bool _refreshFailed = false;
 
   Future<void> _refreshOverview(BuildContext context) async {
     final recentPlaylist = ref.read(_recentlyPlayedPlaylistProvider).value;
-    final futures = <Future<void>>[
-      ref.read(overviewSystemInfoProvider.notifier).load(),
-      ref.read(movieSummaryProvider(_latestScope).notifier).refresh(),
-      ref
-          .read(movieSummaryProvider(_recentlySubscribedScope).notifier)
-          .refresh(),
-      if (recentPlaylist != null)
-        ref
-            .read(
-              movieSummaryProvider(
-                MovieSummaryScope.playlist(
-                  playlistId: recentPlaylist.id,
-                  initialMovieFilter: _continueWatchingFilter,
-                ),
-              ).notifier,
-            )
-            .refresh(),
-    ];
     ref.invalidate(_recentlyPlayedPlaylistProvider);
     ref.invalidate(recentViewsProvider);
     try {
       await Future.wait<void>([
-        ...futures,
+        ref.read(overviewSystemInfoProvider.notifier).load(),
+        refreshOverviewPersonalMovieRails(
+          ref,
+          mobile: false,
+          continuePlaylistId: recentPlaylist?.id,
+        ),
         ref.read(_recentlyPlayedPlaylistProvider.future).then<void>((_) {}),
         ref.read(recentViewsProvider.future).then<void>((_) {}),
       ]);
@@ -91,37 +62,12 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
     }
   }
 
-  Future<void> _toggleMovieSubscription(
-    BuildContext context,
-    MovieSummaryScope scope,
-    String movieNumber,
-  ) async {
-    final result = await ref
-        .read(movieSummaryProvider(scope).notifier)
-        .toggleSubscription(movieNumber);
-    if (!context.mounted) return;
-    showMovieSubscriptionFeedback(result, l10n: AppLocalizations.of(context));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final systemInfo = ref.watch(overviewSystemInfoProvider);
     final systemInfoNotifier = ref.read(overviewSystemInfoProvider.notifier);
-    final latestAsync = ref.watch(movieSummaryProvider(_latestScope));
-    final recentlySubscribedAsync = ref.watch(
-      movieSummaryProvider(_recentlySubscribedScope),
-    );
     final recentPlaylist = ref.watch(_recentlyPlayedPlaylistProvider).value;
-    final recentScope = recentPlaylist == null
-        ? null
-        : MovieSummaryScope.playlist(
-            playlistId: recentPlaylist.id,
-            initialMovieFilter: _continueWatchingFilter,
-          );
-    final recentAsync = recentScope == null
-        ? null
-        : ref.watch(movieSummaryProvider(recentScope));
 
     return AppPageRefreshScope(
       onRefresh: () => _refreshOverview(context),
@@ -153,40 +99,11 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
           SliverToBoxAdapter(
             child: _buildInsightsBand(context, systemInfo, systemInfoNotifier),
           ),
-          ..._buildMovieSectionSlivers(
-            context,
-            title: l10n.overviewRecentlyAdded,
-            onMore: () => context.push(AppPaths.latestMovies()),
-            scope: _latestScope,
-            async: latestAsync,
-            emptyMessage: l10n.overviewNoLatestMovies,
-          ),
-          if (recentPlaylist != null &&
-              recentScope != null &&
-              recentAsync != null)
-            ..._buildMovieSectionSlivers(
-              context,
-              title: l10n.overviewContinueWatching,
-              trailingText: recentAsync.value == null
-                  ? null
-                  : l10n.overviewMovieCount(
-                      formatAppCount(recentAsync.value!.paged.total),
-                    ),
-              onMore: () => context.push(
-                AppPaths.playlistDetail(recentPlaylist.id),
-                extra: desktopOverviewPath,
-              ),
-              scope: recentScope,
-              async: recentAsync,
-              emptyMessage: l10n.overviewContinueWatchingEmpty,
+          SliverToBoxAdapter(
+            child: OverviewPersonalMovieRails(
+              mobile: false,
+              continuePlaylistId: recentPlaylist?.id,
             ),
-          ..._buildMovieSectionSlivers(
-            context,
-            title: l10n.overviewRecentlySubscribed,
-            onMore: () => context.push(AppPaths.recentlySubscribedMovies()),
-            scope: _recentlySubscribedScope,
-            async: recentlySubscribedAsync,
-            emptyMessage: l10n.overviewNoSubscribedMovies,
           ),
           SliverToBoxAdapter(
             child: RecentViewsSection(
@@ -205,65 +122,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
         ],
       ),
     );
-  }
-
-  List<Widget> _buildMovieSectionSlivers(
-    BuildContext context, {
-    required String title,
-    String? trailingText,
-    required VoidCallback onMore,
-    required MovieSummaryScope scope,
-    required AsyncValue<MovieSummaryState> async,
-    required String emptyMessage,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final summary = async.value;
-    final isLoading = async.isLoading && summary == null;
-    final errorMessage = async.hasError && summary == null
-        ? scope.errorText(l10n)
-        : null;
-    return <Widget>[
-      SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.xl)),
-      SliverToBoxAdapter(
-        child: AppSectionHeader(
-          title: title,
-          trailingText: trailingText,
-          actionLabel: l10n.overviewMore,
-          onActionTap: onMore,
-        ),
-      ),
-      SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.md)),
-      SliverToBoxAdapter(
-        child: AppSkeletonizer(
-          enabled: isLoading,
-          child: MovieSummaryRail(
-            items: isLoading
-                ? movieListItemPlaceholders(count: _previewItemCount)
-                : summary?.paged.items.take(_previewItemCount).toList() ??
-                      const [],
-            errorMessage: errorMessage,
-            emptyMessage: emptyMessage,
-            actions: MovieSummaryActions(
-              onTap: (movie) => context.push(
-                AppPaths.movieDetail(movie.movieNumber),
-                extra: desktopOverviewPath,
-              ),
-              onMenuRequest: (movie, globalPosition) =>
-                  requestMovieCollectionMenu(
-                    context,
-                    movie.movieNumber,
-                    globalPosition,
-                    isSubscribed: movie.isSubscribed,
-                  ),
-              onSubscriptionTap: (movie) =>
-                  _toggleMovieSubscription(context, scope, movie.movieNumber),
-              isSubscriptionUpdating: (movie) =>
-                  summary?.isSubscriptionUpdating(movie.movieNumber) ?? false,
-            ),
-          ),
-        ),
-      ),
-    ];
   }
 
   Widget _buildTopRow(

@@ -11,12 +11,12 @@ import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -25,12 +25,10 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 const List<BatchOperationType> _detailBatchOperations = <BatchOperationType>[
   BatchOperationType.momentCollectionAdd,
@@ -78,7 +76,7 @@ class _MomentCollectionDetailContentState
     final async = ref.watch(_providerRef);
     final state = async.value;
     if (_isMobile) {
-      _reportTitleToShell(state?.collection.name);
+      syncMobileSubpageTitle(context, state?.collection.name);
     }
 
     final Widget content;
@@ -119,7 +117,16 @@ class _MomentCollectionDetailContentState
             SizedBox(height: context.appSpacing.md),
             Expanded(child: _buildPoints(context, displayState)),
             if (_isMobile && selectionMode)
-              _buildBatchBar(context, submitting: submitting),
+              CollectionBatchBottomBar(
+                enabled: selectedCount > 0 && !submitting,
+                addToCollectionLabel:
+                    AppLocalizations.of(context).momentAddToCollection,
+                onAddToCollection: _batchAddToOtherCollection,
+                removeLabel: AppLocalizations.of(context).momentRemoveAction,
+                onRemove: _batchRemove,
+                deleteLabel: AppLocalizations.of(context).commonDelete,
+                onDelete: _batchDelete,
+              ),
           ],
         ),
       );
@@ -130,16 +137,6 @@ class _MomentCollectionDetailContentState
       onRefresh: ref.read(_providerRef.notifier).refresh,
       child: content,
     );
-  }
-
-  void _reportTitleToShell(String? rawName) {
-    final name = rawName?.trim() ?? '';
-    if (name.isEmpty) return;
-    final notifier = AppMobileSubpageTitle.read(context);
-    if (notifier == null || notifier.value == name) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) notifier.value = name;
-    });
   }
 
   Widget _buildTitleBlock(
@@ -232,44 +229,18 @@ class _MomentCollectionDetailContentState
           ? l10n.momentDeselectAll
           : l10n.momentSelectAll,
       onToggleAll: () => toggleSelectAll(pointIds),
-      actions: _isMobile
-          ? const <AppGlassSelectionAction>[]
-          : <AppGlassSelectionAction>[
-              AppGlassSelectionAction(
-                label: l10n.momentCollectionRemoveAction,
-                icon: Icons.playlist_remove_rounded,
-                onTap: canSubmit ? _batchRemove : null,
-              ),
-              AppGlassSelectionAction(
-                label: l10n.momentDeleteTitle,
-                icon: Icons.delete_outline_rounded,
-                foregroundColor: context.appTextPalette.error,
-                onTap: canSubmit ? _batchDelete : null,
-              ),
-            ],
       onExitSelection: exitSelection,
-    );
-  }
-
-  Widget _buildBatchBar(BuildContext context, {required bool submitting}) {
-    final canSubmit = selectedCount > 0 && !submitting;
-    final l10n = AppLocalizations.of(context);
-    return AppSelectionBottomBar(
-      actions: [
-        AppButton(
-          label: l10n.momentAddToCollection,
-          variant: AppButtonVariant.secondary,
-          onPressed: canSubmit ? _batchAddToOtherCollection : null,
+      actions: <AppGlassSelectionAction>[
+        AppGlassSelectionAction(
+          label: l10n.momentCollectionRemoveAction,
+          icon: Icons.playlist_remove_rounded,
+          onTap: canSubmit ? _batchRemove : null,
         ),
-        AppButton(
-          label: l10n.momentRemoveAction,
-          variant: AppButtonVariant.secondary,
-          onPressed: canSubmit ? _batchRemove : null,
-        ),
-        AppButton(
-          label: l10n.commonDelete,
-          variant: AppButtonVariant.danger,
-          onPressed: canSubmit ? _batchDelete : null,
+        AppGlassSelectionAction(
+          label: l10n.momentDeleteTitle,
+          icon: Icons.delete_outline_rounded,
+          foregroundColor: context.appTextPalette.error,
+          onTap: canSubmit ? _batchDelete : null,
         ),
       ],
     );
@@ -383,24 +354,15 @@ class _MomentCollectionDetailContentState
     );
   }
 
-  Future<void> _removePoint(MomentCollectionPointDto point) async {
+  Future<void> _removePoint(MomentCollectionPointDto point) {
     final l10n = AppLocalizations.of(context);
-    try {
-      await ref.read(_providerRef.notifier).removePoint(point.pointId);
-      if (!mounted) return;
-      _mutationBroadcaster.reportChanged(widget.collectionId);
-      showToast(l10n.momentCollectionRemovedToast, tone: AppToastTone.success);
-    } catch (error) {
-      if (!mounted) return;
-      showToast(
-        apiErrorMessage(
-          error,
-          fallback: l10n.momentErrorRemoveFromCollectionFailed,
-          l10n: l10n,
-        ),
-        tone: AppToastTone.error,
-      );
-    }
+    return runCollectionMutationWithToast(
+      context: context,
+      action: () => ref.read(_providerRef.notifier).removePoint(point.pointId),
+      successMessage: l10n.momentCollectionRemovedToast,
+      errorFallback: l10n.momentErrorRemoveFromCollectionFailed,
+      onSuccess: () => _mutationBroadcaster.reportChanged(widget.collectionId),
+    );
   }
 
   Future<void> _deletePoint(MomentCollectionPointDto point) async {
@@ -459,69 +421,47 @@ class _MomentCollectionDetailContentState
       excludedCollectionId: widget.collectionId,
     );
     if (!mounted || target == null) return;
-    await _submitBatch(
+    await submitCollectionBatch(
+      context: context,
+      ref: ref,
       operation: BatchOperationType.momentCollectionAdd,
       ids: ids,
       targetCollectionId: target.id,
-    );
-  }
-
-  Future<void> _confirmAndSubmitBatch({
-    required String title,
-    required String Function(int count) messageBuilder,
-    required String mobileConfirmLabel,
-    required BatchOperationType operation,
-    int? targetCollectionId,
-  }) async {
-    final ids = _selectedPointIds();
-    if (ids.isEmpty) return;
-    final confirmed = await _confirm(
-      title: title,
-      message: messageBuilder(ids.length),
-      mobileConfirmLabel: mobileConfirmLabel,
-    );
-    if (!mounted || !confirmed) return;
-    await _submitBatch(
-      operation: operation,
-      ids: ids,
-      targetCollectionId: targetCollectionId,
+      onSubmitted: exitSelection,
     );
   }
 
   Future<void> _batchRemove() {
     final l10n = AppLocalizations.of(context);
-    return _confirmAndSubmitBatch(
+    final ids = _selectedPointIds();
+    return confirmAndSubmitCollectionBatch(
+      context: context,
+      ref: ref,
+      ids: ids,
       title: l10n.momentCollectionRemoveAction,
-      messageBuilder: l10n.momentCollectionBatchRemoveMessage,
-      mobileConfirmLabel: l10n.momentRemoveAction,
+      message: l10n.momentCollectionBatchRemoveMessage(ids.length),
+      confirmLabel: _isMobile ? l10n.momentRemoveAction : l10n.momentConfirm,
+      failureFallback: l10n.momentErrorDeleteFailed,
       operation: BatchOperationType.momentCollectionRemove,
       targetCollectionId: widget.collectionId,
+      onSubmitted: exitSelection,
     );
   }
 
   Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
-    return _confirmAndSubmitBatch(
-      title: l10n.momentDeleteTitle,
-      messageBuilder: l10n.momentBatchDeleteConfirmMessage,
-      mobileConfirmLabel: l10n.commonDelete,
-      operation: BatchOperationType.mediaPointDelete,
-    );
-  }
-
-  Future<void> _submitBatch({
-    required BatchOperationType operation,
-    required List<int> ids,
-    int? targetCollectionId,
-  }) async {
-    final submitted = await submitBatchOperation(
-      context,
-      ref,
-      operation: operation,
-      targetCollectionId: targetCollectionId,
+    final ids = _selectedPointIds();
+    return confirmAndSubmitCollectionBatch(
+      context: context,
+      ref: ref,
       ids: ids,
+      title: l10n.momentDeleteTitle,
+      message: l10n.momentBatchDeleteConfirmMessage(ids.length),
+      confirmLabel: _isMobile ? l10n.commonDelete : l10n.momentConfirm,
+      failureFallback: l10n.momentErrorDeleteFailed,
+      operation: BatchOperationType.mediaPointDelete,
+      onSubmitted: exitSelection,
     );
-    if (mounted && submitted) exitSelection();
   }
 
   Future<bool> _confirm({

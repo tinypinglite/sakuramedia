@@ -73,12 +73,10 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     if (mounted) setState(() {});
   }
 
-  Future<void> _refresh() {
-    return Future.wait<void>([
-      ref.read(indexerSettingsProvider.notifier).reload(),
-      ref.read(downloadClientsProvider.notifier).reload(),
-    ]);
-  }
+  Future<void> _refresh() => Future.wait<void>([
+    ref.read(indexerSettingsProvider.notifier).reload(),
+    ref.read(downloadClientsProvider.notifier).reload(),
+  ]);
 
   Future<void> _testConnection() async {
     final result = await ref
@@ -137,11 +135,9 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
         title: l10n.indexerDeleteTitle,
         message: l10n.indexerDeleteMessage(entry.name),
         dialogKey: const Key('mobile-indexer-delete-drawer'),
-        onDelete: () async {
-          await ref
-              .read(indexerSettingsProvider.notifier)
-              .saveDraft(indexers: nextIndexers);
-        },
+        onDelete: () => ref
+            .read(indexerSettingsProvider.notifier)
+            .saveDraft(indexers: nextIndexers),
         successToast: l10n.indexerDeleted,
         failureFallback: l10n.indexerDeleteFailed,
       );
@@ -224,16 +220,17 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     );
   }
 
-  Widget _buildConnectionTestPanel(
+  Widget _buildConnectionTestCard(
     BuildContext context,
     _IndexersData data, {
     required bool mobile,
   }) {
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
     final connectionTest = ref.watch(
       indexerConnectionTestProvider(_connectionTestScope),
     );
-    return IndexerConnectionTestPanel(
+    final panel = IndexerConnectionTestPanel(
       isTesting: connectionTest.isTesting,
       isTestEnabled:
           !data.isSaving &&
@@ -246,6 +243,13 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
           ? l10n.indexerUnsavedTestHint
           : null,
     );
+    return mobile
+        ? AppContentCard(padding: EdgeInsets.all(spacing.md), child: panel)
+        : AppContentCard(
+            title: l10n.indexerTestPanelTitle,
+            headerBottomSpacing: spacing.md,
+            child: panel,
+          );
   }
 
   @override
@@ -304,11 +308,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppContentCard(
-          title: l10n.indexerTestPanelTitle,
-          headerBottomSpacing: spacing.md,
-          child: _buildConnectionTestPanel(context, data, mobile: false),
-        ),
+        _buildConnectionTestCard(context, data, mobile: false),
         SizedBox(height: spacing.lg),
         Row(
           children: [
@@ -389,7 +389,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     _IndexersData data,
   ) {
     final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: spacing.lg,
@@ -418,27 +417,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
                     IndexerKindBadge(kind: entry.kind),
                   ],
                 ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  entry.url,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.caption,
-                ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  l10n.indexerApiKeyLine(_apiKeyStatus(l10n, entry)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.captionMuted,
-                ),
-                SizedBox(height: spacing.xs),
-                Text(
-                  l10n.indexerDownloaderLine(entry.downloadClientNames),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.captionMuted,
-                ),
+                ..._buildIndexerMetaLines(context, entry, mobile: false),
               ],
             ),
           ),
@@ -533,10 +512,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
             ],
           ),
           SizedBox(height: spacing.md),
-          AppContentCard(
-            padding: EdgeInsets.all(spacing.md),
-            child: _buildConnectionTestPanel(context, data, mobile: true),
-          ),
+          _buildConnectionTestCard(context, data, mobile: true),
           SizedBox(height: spacing.md),
           if (!data.loading && data.clients.isEmpty) ...[
             MobileConfigOnboardingCard(
@@ -551,19 +527,10 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
           if (displayIndexers.isEmpty)
             MobileConfigEmptyCard(message: l10n.indexerEmpty)
           else
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (
-                  var index = 0;
-                  index < displayIndexers.length;
-                  index++
-                ) ...[
-                  if (index > 0) SizedBox(height: spacing.sm),
-                  _buildMobileCard(context, displayIndexers[index], data),
-                ],
-              ],
-            ),
+            for (var index = 0; index < displayIndexers.length; index++) ...[
+              if (index > 0) SizedBox(height: spacing.sm),
+              _buildMobileCard(context, displayIndexers[index], data),
+            ],
         ],
       ),
     );
@@ -574,8 +541,6 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     IndexerEntryDto entry,
     _IndexersData data,
   ) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
     final hasInvalidBinding =
         !data.loading && !_boundClientsStillExist(entry, data.clientIds);
     return MobileEntityListCard(
@@ -583,25 +548,53 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
       title: Text(entry.name, style: context.appText.bodyBold),
       titleTrailing: IndexerKindBadge(kind: entry.kind),
       body: [
-        SizedBox(height: spacing.xs),
-        Text(entry.url, style: context.appText.caption),
-        SizedBox(height: spacing.sm),
-        Text(
-          l10n.indexerApiKeyLine(_apiKeyStatus(l10n, entry)),
-          style: context.appText.caption,
-        ),
-        SizedBox(height: spacing.sm),
-        Text(
-          l10n.indexerBoundDownloadClientsLine(_boundClientsLabel(l10n, entry)),
-          style: context.appText.caption,
-        ),
+        ..._buildIndexerMetaLines(context, entry, mobile: true),
         if (hasInvalidBinding) ...[
-          SizedBox(height: spacing.sm),
+          SizedBox(height: context.appSpacing.sm),
           _buildInvalidBindingBanner(context),
         ],
       ],
       onTap: data.loading ? () {} : () => _handleMobileDetail(entry, data),
     );
+  }
+
+  List<Widget> _buildIndexerMetaLines(
+    BuildContext context,
+    IndexerEntryDto entry, {
+    required bool mobile,
+  }) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    final lineGap = mobile ? spacing.sm : spacing.xs;
+    final metaStyle = mobile
+        ? context.appText.caption
+        : context.appText.captionMuted;
+    final lines = [
+      (text: entry.url, style: context.appText.caption),
+      (
+        text: l10n.indexerApiKeyLine(_apiKeyStatus(l10n, entry)),
+        style: metaStyle,
+      ),
+      (
+        text: mobile
+            ? l10n.indexerBoundDownloadClientsLine(
+                _boundClientsLabel(l10n, entry),
+              )
+            : l10n.indexerDownloaderLine(entry.downloadClientNames),
+        style: metaStyle,
+      ),
+    ];
+    return [
+      for (var i = 0; i < lines.length; i++) ...[
+        SizedBox(height: i == 0 ? spacing.xs : lineGap),
+        Text(
+          lines[i].text,
+          maxLines: mobile ? null : 1,
+          overflow: mobile ? null : TextOverflow.ellipsis,
+          style: lines[i].style,
+        ),
+      ],
+    ];
   }
 
   Widget _buildMobileDetailDrawer(
@@ -611,6 +604,14 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
   ) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
+    final infoRows = [
+      (label: l10n.indexerKindLabel, value: entry.kind.toUpperCase()),
+      (label: l10n.commonApiKey, value: _apiKeyStatus(l10n, entry)),
+      (
+        label: l10n.indexerBoundDownloadClientLabel,
+        value: _boundClientsLabel(l10n, entry),
+      ),
+    ];
     return AppBottomDrawerScrollRegion(
       builder: (context, controller) => SingleChildScrollView(
         controller: controller,
@@ -634,20 +635,10 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
               ],
             ),
             SizedBox(height: spacing.lg),
-            AppInfoBlock(
-              label: l10n.indexerKindLabel,
-              value: entry.kind.toUpperCase(),
-            ),
-            SizedBox(height: spacing.sm),
-            AppInfoBlock(
-              label: l10n.commonApiKey,
-              value: _apiKeyStatus(l10n, entry),
-            ),
-            SizedBox(height: spacing.sm),
-            AppInfoBlock(
-              label: l10n.indexerBoundDownloadClientLabel,
-              value: _boundClientsLabel(l10n, entry),
-            ),
+            for (var i = 0; i < infoRows.length; i++) ...[
+              if (i > 0) SizedBox(height: spacing.sm),
+              AppInfoBlock(label: infoRows[i].label, value: infoRows[i].value),
+            ],
             if (hasInvalidBinding) ...[
               SizedBox(height: spacing.sm),
               _buildInvalidBindingBanner(context),

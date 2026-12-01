@@ -10,21 +10,15 @@ import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
-import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/features/player/widgets/collection_playback_page_mixin.dart';
-import 'package:sakuramedia/features/player/widgets/episode_selector_overlay.dart';
-import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
-import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
-import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
-import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
 
 /// 影片多段合并连续播放页（桌面 / 移动双端共用）。
 class MovieMergedPlayPage extends ConsumerStatefulWidget {
@@ -194,38 +188,28 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
   void _handleBack() =>
       popPlayerRoute(context, fallbackPath: widget.fallbackPath);
 
-  Future<void> _showEpisodes() async {
-    if (isEpisodePanelOpen) return;
-    isEpisodePanelOpen = true;
-    try {
-      await showAnchoredEpisodeSelectorDialog(
-        context: context,
-        videoKey: _videoKey,
-        player: player!,
-        itemCount: () => _medias.length,
-        currentIndex: () => player!.state.playlist.index,
-        titleBuilder: (panelContext) => AppLocalizations.of(
-          panelContext,
-        ).moviePageEpisodePickerTitle(_medias.length),
-        itemBuilder: (panelContext, index) => ListTile(
-          key: Key('movie-merged-episode-$index'),
-          selected: index == player!.state.playlist.index,
-          leading: Text('${index + 1}'),
-          title: Text(
-            _medias[index].fileName,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          onTap: () {
-            Navigator.of(panelContext).pop();
-            jumpTo(index);
-          },
-        ),
-      );
-    } finally {
-      isEpisodePanelOpen = false;
-    }
-  }
+  Future<void> _showEpisodes() => openAnchoredEpisodeSelector(
+    videoKey: _videoKey,
+    itemCount: () => _medias.length,
+    currentIndex: () => player!.state.playlist.index,
+    titleBuilder: (panelContext) => AppLocalizations.of(
+      panelContext,
+    ).moviePageEpisodePickerTitle(_medias.length),
+    itemBuilder: (panelContext, index) => ListTile(
+      key: Key('movie-merged-episode-$index'),
+      selected: index == player!.state.playlist.index,
+      leading: Text('${index + 1}'),
+      title: Text(
+        _medias[index].fileName,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      onTap: () {
+        Navigator.of(panelContext).pop();
+        jumpTo(index);
+      },
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -249,56 +233,22 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
             : MoviePlayerErrorState(message: _errorMessage!, onRetry: _load),
       );
     }
-    return PlayerSplitLayout(
-      leftBackgroundColor: Colors.black,
-      collapsible: true,
-      panelAvailable: filmstrip != null,
-      collapseWhenPortrait: widget.mobile,
+    return buildCollectionSplitView(
+      mobile: widget.mobile,
+      onThumbnailMenuRequested: _showThumbnailActions,
       left: PlayerAppFullscreenDoubleTap(
         enabled: !widget.mobile,
-        child: ThemedVideoPlayer(
-          videoStateKey: _videoKey,
-          videoController: videoController!,
-          useTouchOptimizedControls: widget.mobile,
-          guardInitialSeek: true,
-          hasRightPanel: true,
+        child: buildMergedThemedVideoPlayer(
+          context: context,
+          videoKey: _videoKey,
+          mobile: widget.mobile,
           orientationLock: orientationLock,
           playbackSessionKey: _medias[currentIndex].mediaId,
-          displaySeekBar: false,
-          topControls: [
-            ...buildMoviePlayerTopControls(
-              movieNumber: '',
-              onBackPressed: _handleBack,
-            ),
-            Expanded(
-              child: StreamBuilder<Playlist>(
-                stream: player!.stream.playlist,
-                builder: (context, _) => Text(
-                  '${widget.movieNumber} · ${_medias[player!.state.playlist.index].fileName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.body.copyWith(
-                    color: context.appTextPalette.onMedia,
-                  ),
-                ),
-              ),
-            ),
-            if (orientationLock != null)
-              MoviePlayerOrientationLockButton(lock: orientationLock),
-          ],
-          bottomControls: buildCollectionPlayBottomControls(
-            useTouchOptimizedControls: widget.mobile,
-            onOpenEpisodes: _showEpisodes,
-            progressIndicator: MergedPositionIndicator(
-              player: player!,
-              episodeDurationsSeconds: episodeDurationsSeconds,
-              onSeekGlobalSeconds: seekToGlobalSeconds,
-            ),
-          ),
+          onBackPressed: _handleBack,
+          titleBuilder: () =>
+              '${widget.movieNumber} · ${_medias[player!.state.playlist.index].fileName}',
+          onOpenEpisodes: _showEpisodes,
         ),
-      ),
-      right: buildFilmstripPanel(
-        onThumbnailMenuRequested: _showThumbnailActions,
       ),
     );
   }

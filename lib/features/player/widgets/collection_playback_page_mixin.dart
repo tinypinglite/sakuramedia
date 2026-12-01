@@ -1,12 +1,20 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
+import 'package:sakuramedia/features/player/widgets/episode_selector_overlay.dart';
+import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
-import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
+import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
+import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
 
 /// 合集连播底栏：含上一首 / 下一首 + 全屏左侧的「选集」按钮。
 List<Widget> buildCollectionPlayBottomControls({
@@ -280,6 +288,118 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
     _pendingSeek = null;
     _pendingSeekSub?.cancel();
     _pendingSeekSub = null;
+  }
+
+  Future<void> openAnchoredEpisodeSelector({
+    required GlobalKey<VideoState> videoKey,
+    required int Function() itemCount,
+    required int Function() currentIndex,
+    required String Function(BuildContext panelContext) titleBuilder,
+    required Widget Function(BuildContext panelContext, int index) itemBuilder,
+    ValueListenable<int>? revisionListenable,
+  }) async {
+    if (isEpisodePanelOpen) return;
+    isEpisodePanelOpen = true;
+    try {
+      await showAnchoredEpisodeSelectorDialog(
+        context: context,
+        videoKey: videoKey,
+        player: player!,
+        revisionListenable: revisionListenable,
+        itemCount: itemCount,
+        currentIndex: currentIndex,
+        titleBuilder: titleBuilder,
+        itemBuilder: itemBuilder,
+      );
+    } finally {
+      isEpisodePanelOpen = false;
+    }
+  }
+
+  Widget buildCollectionSplitView({
+    required bool mobile,
+    required Widget left,
+    void Function(int index, Offset globalPosition)? onThumbnailMenuRequested,
+    ThumbnailGridLayout filmstripLayout = ThumbnailGridLayout.uniform16x9,
+  }) {
+    return PlayerSplitLayout(
+      leftBackgroundColor: Colors.black,
+      collapsible: true,
+      panelAvailable: filmstrip != null,
+      collapseWhenPortrait: mobile,
+      left: left,
+      right: buildFilmstripPanel(
+        onThumbnailMenuRequested: onThumbnailMenuRequested,
+        layout: filmstripLayout,
+      ),
+    );
+  }
+
+  Widget buildMergedThemedVideoPlayer({
+    required BuildContext context,
+    required GlobalKey<VideoState> videoKey,
+    required bool mobile,
+    required PlayerOrientationLock? orientationLock,
+    required Object? playbackSessionKey,
+    required VoidCallback onBackPressed,
+    required String Function() titleBuilder,
+    required VoidCallback onOpenEpisodes,
+    List<Widget> trailingControls = const <Widget>[],
+    ValueListenable<int>? progressRevision,
+  }) {
+    Widget buildTitle() => StreamBuilder<Playlist>(
+      stream: player!.stream.playlist,
+      builder: (_, _) => Text(
+        titleBuilder(),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.appText.body.copyWith(
+          color: context.appTextPalette.onMedia,
+        ),
+      ),
+    );
+    Widget buildProgressIndicator() => MergedPositionIndicator(
+      player: player!,
+      episodeDurationsSeconds: episodeDurationsSeconds,
+      onSeekGlobalSeconds: seekToGlobalSeconds,
+    );
+    return ThemedVideoPlayer(
+      videoStateKey: videoKey,
+      videoController: videoController!,
+      useTouchOptimizedControls: mobile,
+      guardInitialSeek: true,
+      hasRightPanel: true,
+      orientationLock: orientationLock,
+      playbackSessionKey: playbackSessionKey,
+      displaySeekBar: false,
+      topControls: [
+        ...buildMoviePlayerTopControls(
+          movieNumber: '',
+          onBackPressed: onBackPressed,
+        ),
+        Expanded(
+          child: progressRevision == null
+              ? buildTitle()
+              : ValueListenableBuilder<int>(
+                  valueListenable: progressRevision,
+                  builder: (_, _, _) => buildTitle(),
+                ),
+        ),
+        ...trailingControls,
+        if (orientationLock != null)
+          MoviePlayerOrientationLockButton(lock: orientationLock),
+      ],
+      bottomControls: buildCollectionPlayBottomControls(
+        useTouchOptimizedControls: mobile,
+        onOpenEpisodes: onOpenEpisodes,
+        progressIndicator: progressRevision == null
+            ? buildProgressIndicator()
+            : ValueListenableBuilder<int>(
+                valueListenable: progressRevision,
+                builder: (_, _, _) => buildProgressIndicator(),
+              ),
+      ),
+    );
   }
 
   Widget buildFilmstripPanel({

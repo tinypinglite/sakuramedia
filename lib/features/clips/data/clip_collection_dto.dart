@@ -69,18 +69,3 @@ class ClipCollectionClipItemDto {
     );
   }
 }
-
-/// 合集编辑载荷：仅提交需要变更的字段。
-class UpdateClipCollectionPayload {
-  const UpdateClipCollectionPayload({this.name, this.description});
-
-  final String? name;
-  final String? description;
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      if (name != null) 'name': name,
-      if (description != null) 'description': description,
-    };
-  }
-}

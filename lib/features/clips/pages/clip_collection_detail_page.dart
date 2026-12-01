@@ -16,6 +16,7 @@ import 'package:sakuramedia/features/player/providers/collection_playback_handof
 import 'package:sakuramedia/features/player/widgets/clip_playback.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
@@ -31,13 +32,11 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class ClipCollectionDetailContent extends ConsumerStatefulWidget {
@@ -85,7 +84,7 @@ class _ClipCollectionDetailContentState
     final async = ref.watch(_providerRef);
     final state = async.value;
     if (_isMobile) {
-      _reportTitleToShell(state?.collection.name);
+      syncMobileSubpageTitle(context, state?.collection.name);
     }
 
     final Widget content;
@@ -126,7 +125,17 @@ class _ClipCollectionDetailContentState
             SizedBox(height: context.appSpacing.md),
             Expanded(child: _buildClips(context, displayState)),
             if (_isMobile && selectionMode)
-              _buildBatchBar(context, submitting: submitting),
+              CollectionBatchBottomBar(
+                enabled: selectedCount > 0 && !submitting,
+                submitting: submitting,
+                addToCollectionLabel:
+                    AppLocalizations.of(context).clipCollectionAddToCollection,
+                onAddToCollection: _batchAddToOtherCollection,
+                removeLabel: AppLocalizations.of(context).clipCollectionRemove,
+                onRemove: _batchRemove,
+                deleteLabel: AppLocalizations.of(context).commonDelete,
+                onDelete: _batchDelete,
+              ),
           ],
         ),
       );
@@ -182,16 +191,6 @@ class _ClipCollectionDetailContentState
           ),
       ],
     );
-  }
-
-  void _reportTitleToShell(String? rawName) {
-    final name = rawName?.trim() ?? '';
-    if (name.isEmpty) return;
-    final notifier = AppMobileSubpageTitle.read(context);
-    if (notifier == null || notifier.value == name) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) notifier.value = name;
-    });
   }
 
   Widget _buildListHeader(
@@ -261,49 +260,20 @@ class _ClipCollectionDetailContentState
           ? l10n.clipCollectionDeselectAll
           : l10n.clipCollectionSelectAll,
       onToggleAll: () => toggleSelectAll(clipIds),
-      actions: _isMobile
-          ? const <AppGlassSelectionAction>[]
-          : <AppGlassSelectionAction>[
-              AppGlassSelectionAction(
-                label: l10n.clipCollectionRemoveFromCollection,
-                icon: Icons.playlist_remove_rounded,
-                isLoading: submitting,
-                onTap: enabled ? _batchRemove : null,
-              ),
-              AppGlassSelectionAction(
-                label: l10n.clipCollectionDeleteClips,
-                icon: Icons.delete_outline_rounded,
-                foregroundColor: context.appTextPalette.error,
-                isLoading: submitting,
-                onTap: enabled ? _batchDelete : null,
-              ),
-            ],
       onExitSelection: exitSelection,
-    );
-  }
-
-  Widget _buildBatchBar(BuildContext context, {required bool submitting}) {
-    final enabled = selectedCount > 0 && !submitting;
-    final l10n = AppLocalizations.of(context);
-    return AppSelectionBottomBar(
-      actions: [
-        AppButton(
-          label: l10n.clipCollectionAddToCollection,
-          variant: AppButtonVariant.secondary,
+      actions: <AppGlassSelectionAction>[
+        AppGlassSelectionAction(
+          label: l10n.clipCollectionRemoveFromCollection,
+          icon: Icons.playlist_remove_rounded,
           isLoading: submitting,
-          onPressed: enabled ? _batchAddToOtherCollection : null,
+          onTap: enabled ? _batchRemove : null,
         ),
-        AppButton(
-          label: l10n.clipCollectionRemove,
-          variant: AppButtonVariant.secondary,
+        AppGlassSelectionAction(
+          label: l10n.clipCollectionDeleteClips,
+          icon: Icons.delete_outline_rounded,
+          foregroundColor: context.appTextPalette.error,
           isLoading: submitting,
-          onPressed: enabled ? _batchRemove : null,
-        ),
-        AppButton(
-          label: l10n.commonDelete,
-          variant: AppButtonVariant.danger,
-          isLoading: submitting,
-          onPressed: enabled ? _batchDelete : null,
+          onTap: enabled ? _batchDelete : null,
         ),
       ],
     );
@@ -507,30 +477,18 @@ class _ClipCollectionDetailContentState
       excludedCollectionId: widget.collectionId,
     );
     if (!mounted || target == null) return;
-    try {
-      await ref
+    await runCollectionMutationWithToast(
+      context: context,
+      action: () => ref
           .read(clipCollectionsApiProvider)
-          .addClipToCollection(collectionId: target.id, clipId: clip.clipId);
-      if (!mounted) return;
-      _mutationBroadcaster.reportCollectionMembershipChanged(
+          .addClipToCollection(collectionId: target.id, clipId: clip.clipId),
+      successMessage: l10n.clipCollectionAddedToToast(target.name),
+      errorFallback: l10n.clipCollectionAddFailedRetry,
+      onSuccess: () => _mutationBroadcaster.reportCollectionMembershipChanged(
         clipId: clip.clipId,
         collectionId: target.id,
-      );
-      showToast(
-        l10n.clipCollectionAddedToToast(target.name),
-        tone: AppToastTone.success,
-      );
-    } catch (error) {
-      if (!mounted) return;
-      showToast(
-        apiErrorMessage(
-          error,
-          fallback: l10n.clipCollectionAddFailedRetry,
-          l10n: l10n,
-        ),
-        tone: AppToastTone.error,
-      );
-    }
+      ),
+    );
   }
 
   Future<void> _editCollection() async {
@@ -571,21 +529,6 @@ class _ClipCollectionDetailContentState
   List<int> _selectedClipIds() =>
       selectionOrderedIds.where(isSelected).toList();
 
-  Future<void> _submitBatch({
-    required BatchOperationType operation,
-    required List<int> ids,
-    int? targetCollectionId,
-  }) async {
-    final submitted = await submitBatchOperation(
-      context,
-      ref,
-      operation: operation,
-      targetCollectionId: targetCollectionId,
-      ids: ids,
-    );
-    if (mounted && submitted) exitSelection();
-  }
-
   Future<void> _batchAddToOtherCollection() async {
     final ids = _selectedClipIds();
     if (ids.isEmpty) return;
@@ -595,54 +538,50 @@ class _ClipCollectionDetailContentState
       excludedCollectionId: widget.collectionId,
     );
     if (!mounted || target == null) return;
-    await _submitBatch(
+    await submitCollectionBatch(
+      context: context,
+      ref: ref,
       operation: BatchOperationType.clipCollectionAdd,
       targetCollectionId: target.id,
       ids: ids,
-    );
-  }
-
-  Future<void> _confirmAndSubmitBatch({
-    required String title,
-    required String Function(int count) messageBuilder,
-    required String mobileConfirmLabel,
-    required BatchOperationType operation,
-    int? targetCollectionId,
-  }) async {
-    final ids = _selectedClipIds();
-    if (ids.isEmpty) return;
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await _confirm(
-      title: title,
-      message: messageBuilder(ids.length),
-      confirmLabel: _isMobile ? mobileConfirmLabel : l10n.clipCollectionConfirm,
-    );
-    if (!mounted || !confirmed) return;
-    await _submitBatch(
-      operation: operation,
-      targetCollectionId: targetCollectionId,
-      ids: ids,
+      onSubmitted: exitSelection,
     );
   }
 
   Future<void> _batchRemove() {
     final l10n = AppLocalizations.of(context);
-    return _confirmAndSubmitBatch(
+    final ids = _selectedClipIds();
+    return confirmAndSubmitCollectionBatch(
+      context: context,
+      ref: ref,
+      ids: ids,
       title: l10n.clipCollectionRemoveFromCollection,
-      messageBuilder: l10n.clipCollectionBatchRemoveMessage,
-      mobileConfirmLabel: l10n.clipCollectionRemove,
+      message: l10n.clipCollectionBatchRemoveMessage(ids.length),
+      confirmLabel: _isMobile
+          ? l10n.clipCollectionRemove
+          : l10n.clipCollectionConfirm,
+      failureFallback: l10n.clipCollectionDeleteFailed,
       operation: BatchOperationType.clipCollectionRemove,
       targetCollectionId: widget.collectionId,
+      onSubmitted: exitSelection,
     );
   }
 
   Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
-    return _confirmAndSubmitBatch(
+    final ids = _selectedClipIds();
+    return confirmAndSubmitCollectionBatch(
+      context: context,
+      ref: ref,
+      ids: ids,
       title: l10n.clipCollectionDeleteClips,
-      messageBuilder: l10n.clipCollectionBatchDeleteMessage,
-      mobileConfirmLabel: l10n.commonDelete,
+      message: l10n.clipCollectionBatchDeleteMessage(ids.length),
+      confirmLabel: _isMobile
+          ? l10n.commonDelete
+          : l10n.clipCollectionConfirm,
+      failureFallback: l10n.clipCollectionDeleteFailed,
       operation: BatchOperationType.clipDelete,
+      onSubmitted: exitSelection,
     );
   }
 }

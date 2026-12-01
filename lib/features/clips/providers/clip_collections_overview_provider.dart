@@ -10,45 +10,12 @@ final clipCollectionsOverviewProvider =
       List<ClipCollectionDto>
     >(ClipCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
-class ClipCollectionsOverview extends AsyncNotifier<List<ClipCollectionDto>> {
+class ClipCollectionsOverview
+    extends CollectionOverviewNotifier<ClipCollectionDto> {
   @override
-  Future<List<ClipCollectionDto>> build() {
-    return ref.read(clipCollectionsApiProvider).getCollections();
-  }
+  Future<List<ClipCollectionDto>> fetchCollections() =>
+      ref.read(clipCollectionsApiProvider).getCollections();
 
-  /// 保留态刷新：不切 loading；失败写入 AsyncError。
-  Future<void> refresh() async {
-    try {
-      final next = await ref.read(clipCollectionsApiProvider).getCollections();
-      if (!ref.mounted) return;
-      state = AsyncData(next);
-    } catch (error, stack) {
-      if (!ref.mounted) return;
-      state = AsyncError(error, stack);
-    }
-  }
-
-  /// 新建合集后置顶插入（后端列表按更新时间倒序，新建即最新）。
-  void insertCollection(ClipCollectionDto collection) {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncData(<ClipCollectionDto>[collection, ...current]);
-  }
-
-  void replaceCollection(ClipCollectionDto collection) {
-    final current = state.value;
-    if (current == null) return;
-    state = AsyncData([
-      for (final item in current)
-        if (item.id == collection.id) collection else item,
-    ]);
-  }
-
-  void removeCollection(int collectionId) {
-    final current = state.value;
-    if (current == null) return;
-    final next = current.where((item) => item.id != collectionId).toList();
-    if (next.length == current.length) return;
-    state = AsyncData(next);
-  }
+  @override
+  int idOf(ClipCollectionDto item) => item.id;
 }

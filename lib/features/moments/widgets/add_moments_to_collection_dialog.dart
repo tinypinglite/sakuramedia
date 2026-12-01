@@ -75,9 +75,6 @@ class _AddMomentsToCollectionDialogState
   _MomentKindOption _kind = _MomentKindOption.all;
 
   @override
-  String get pickerKeyPrefix => 'add-moments';
-
-  @override
   String get pickerSearchHint =>
       AppLocalizations.of(context).momentPickerSearchHint;
 
@@ -108,7 +105,6 @@ class _AddMomentsToCollectionDialogState
       ),
       for (final kind in _MomentKindOption.values)
         AppPickerIosChip(
-          key: pickerKey('kind-${kind.apiValue}'),
           label: kind.label(l10n),
           selected: _kind == kind,
           onPressed: () => _selectKind(kind),
@@ -164,21 +160,18 @@ class _AddMomentsToCollectionDialogState
     final l10n = AppLocalizations.of(context);
     if (pickerKeyword.isNotEmpty) {
       return AppPickerIosState(
-        key: pickerKey('empty-search'),
         title: l10n.momentEmptyNoMatchTitle,
         message: l10n.momentEmptyNoMatchMessage,
       );
     }
     if (_kind != _MomentKindOption.all) {
       return AppPickerIosState(
-        key: pickerKey('empty-kind'),
         title: l10n.momentEmptyKindTitle,
         message: l10n.momentEmptyKindMessage,
       );
     }
     if (pickerOnlyUnadded) {
       return AppPickerIosState(
-        key: pickerKey('empty-all-added'),
         title: l10n.momentEmptyAllAddedTitle,
         message: l10n.momentEmptyAllAddedMessage,
         actionLabel: l10n.momentViewAll,
@@ -186,7 +179,6 @@ class _AddMomentsToCollectionDialogState
       );
     }
     return AppPickerIosState(
-      key: pickerKey('empty-library'),
       title: l10n.momentEmptyNoMomentsTitle,
       message: l10n.momentEmptyNoMomentsMessage,
     );

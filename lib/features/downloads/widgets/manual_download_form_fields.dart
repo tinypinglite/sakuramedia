@@ -12,9 +12,11 @@ import 'package:sakuramedia/features/videos/widgets/video_collection_picker_fiel
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
@@ -350,6 +352,144 @@ class ManualDownloadVideoCollectionField extends ConsumerWidget {
       onTap: onTap,
       onCreate: onCreate,
       enabled: enabled,
+    );
+  }
+}
+
+/// 手动下载弹窗顶部标题栏。
+class ManualDownloadDialogHeader extends StatelessWidget {
+  const ManualDownloadDialogHeader({
+    super.key,
+    required this.compact,
+    required this.isSubmitting,
+    required this.onClose,
+  });
+
+  final bool compact;
+  final bool isSubmitting;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                compact
+                    ? l10n.downloadLinkDialogTitle
+                    : l10n.downloadManualAddTitle,
+                style: context.appText.subtitle,
+              ),
+              if (compact) ...[
+                SizedBox(height: spacing.xs),
+                Text(
+                  l10n.downloadSourcePrefilledDescription,
+                  style: context.appText.caption,
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(width: spacing.sm),
+        AppIconButton(
+          key: const Key('manual-download-close-button'),
+          tooltip: l10n.downloadClose,
+          onPressed: isSubmitting ? null : onClose,
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ],
+    );
+  }
+}
+
+/// 媒体类型切换条（JAV / PornBox）。
+class ManualDownloadMediaKindSelector extends StatelessWidget {
+  const ManualDownloadMediaKindSelector({
+    super.key,
+    required this.selected,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final ManualDownloadMediaKind selected;
+  final bool enabled;
+  final ValueChanged<ManualDownloadMediaKind> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        for (final (kind, label) in <(ManualDownloadMediaKind, String)>[
+          (ManualDownloadMediaKind.jav, l10n.downloadMediaKindJav),
+          (ManualDownloadMediaKind.video, 'PornBox'),
+        ]) ...[
+          if (kind == ManualDownloadMediaKind.video)
+            SizedBox(width: context.appSpacing.sm),
+          Expanded(
+            child: AppButton(
+              key: Key('manual-download-kind-${kind.apiValue}'),
+              label: label,
+              size: AppButtonSize.small,
+              variant: AppButtonVariant.secondary,
+              isSelected: selected == kind,
+              onPressed: enabled ? () => onChanged(kind) : null,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+enum ManualDownloadSourceMode { link, torrent }
+
+/// 来源模式切换（链接 / 种子）。
+class ManualDownloadSourceModeControl extends StatelessWidget {
+  const ManualDownloadSourceModeControl({
+    super.key,
+    required this.available,
+    required this.selected,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final Set<ManualDownloadSourceMode> available;
+  final ManualDownloadSourceMode selected;
+  final bool enabled;
+  final ValueChanged<ManualDownloadSourceMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return IgnorePointer(
+      ignoring: !enabled,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: AppSegmentedControl<ManualDownloadSourceMode>(
+          key: const Key('manual-download-source-mode'),
+          items: [
+            for (final mode in ManualDownloadSourceMode.values)
+              if (available.contains(mode))
+                AppSegmentedItem<ManualDownloadSourceMode>(
+                  key: Key('manual-download-source-mode-${mode.name}'),
+                  value: mode,
+                  label: mode == ManualDownloadSourceMode.link
+                      ? l10n.downloadLinkModeLabel
+                      : l10n.downloadTorrentLabel,
+                ),
+          ],
+          selected: selected,
+          size: AppSegmentedSize.compact,
+          onChanged: onChanged,
+        ),
+      ),
     );
   }
 }

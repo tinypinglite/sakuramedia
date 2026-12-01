@@ -6,10 +6,42 @@ import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
+
+typedef MovieNumberParseResult = ({String? movieNumber, String? errorMessage});
+
+/// 解析用户输入番号；无法识别或请求失败时返回面向用户的错误文案。
+Future<MovieNumberParseResult> parseMovieNumberInput({
+  required MoviesApi moviesApi,
+  required String rawInput,
+  required AppLocalizations l10n,
+}) async {
+  try {
+    final parsed = await moviesApi.parseMovieNumber(query: rawInput);
+    final movieNumber = parsed.movieNumber?.trim() ?? '';
+    if (!parsed.parsed || movieNumber.isEmpty) {
+      return (
+        movieNumber: null,
+        errorMessage: l10n.downloadMovieNumberUnrecognized,
+      );
+    }
+    return (movieNumber: movieNumber, errorMessage: null);
+  } catch (error) {
+    return (
+      movieNumber: null,
+      errorMessage: apiErrorMessage(
+        error,
+        fallback: l10n.downloadMovieNumberQueryFailed,
+        l10n: l10n,
+      ),
+    );
+  }
+}
 
 enum ManualDownloadMovieSource { local, online, currentMovie }
 
@@ -134,14 +166,18 @@ class ManualDownloadMovieResolver extends ChangeNotifier {
       ),
     );
     try {
-      final parsed = await moviesApi.parseMovieNumber(query: raw);
+      final parsed = await parseMovieNumberInput(
+        moviesApi: moviesApi,
+        rawInput: raw,
+        l10n: l10n,
+      );
       if (!_isCurrent(version)) return;
-      final number = parsed.movieNumber?.trim() ?? '';
-      if (!parsed.parsed || number.isEmpty) {
+      final number = parsed.movieNumber;
+      if (number == null) {
         _setResolution(
           ManualDownloadMovieFailed(
             rawInput: raw,
-            message: l10n.downloadMovieNumberUnrecognized,
+            message: parsed.errorMessage!,
           ),
         );
         return;
@@ -316,6 +352,65 @@ class ManualDownloadMovieResolver extends ChangeNotifier {
     _disposed = true;
     _invalidate();
     super.dispose();
+  }
+}
+
+/// 手动下载弹窗内的 JAV 番号输入与解析查询区。
+class ManualDownloadMovieNumberField extends StatelessWidget {
+  const ManualDownloadMovieNumberField({
+    super.key,
+    required this.controller,
+    required this.resolver,
+    required this.enabled,
+    required this.onQuery,
+  });
+
+  final TextEditingController controller;
+  final ManualDownloadMovieResolver resolver;
+  final bool enabled;
+  final VoidCallback onQuery;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final canQueryMovie =
+        enabled && !resolver.isResolving && controller.text.trim().isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppTextField(
+          controller: controller,
+          label: l10n.downloadMovieNumberLabel,
+          hintText: l10n.downloadMovieNumberHint,
+          helperText: l10n.downloadMovieNumberHelper,
+          enabled: enabled,
+          textInputAction: TextInputAction.search,
+          onFieldSubmitted: (_) => onQuery(),
+          onChanged: resolver.onInputChanged,
+          validator: (value) => resolver.validate(value, l10n),
+          tightSuffix: true,
+          suffix: Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: spacing.xs,
+              end: spacing.sm,
+            ),
+            child: AppTextButton(
+              key: const Key('manual-download-movie-number-query-button'),
+              label: resolver.isResolving
+                  ? l10n.downloadQuerying
+                  : l10n.downloadQuery,
+              icon: const Icon(Icons.search_rounded),
+              size: AppTextButtonSize.small,
+              emphasis: AppTextButtonEmphasis.accent,
+              isLoading: resolver.isResolving,
+              onPressed: canQueryMovie ? onQuery : null,
+            ),
+          ),
+        ),
+        ManualDownloadMovieResolutionView(resolution: resolver.resolution),
+      ],
+    );
   }
 }
 

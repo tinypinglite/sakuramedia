@@ -3,6 +3,7 @@ import 'package:sakuramedia/core/network/fetch_all_pages.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/shared/data/collection_update_payload.dart';
 
 /// 切片合集接口：合集增删改查与成员管理。
 class ClipCollectionsApi {
@@ -42,7 +43,7 @@ class ClipCollectionsApi {
 
   Future<ClipCollectionDto> updateCollection({
     required int collectionId,
-    required UpdateClipCollectionPayload payload,
+    required CollectionUpdatePayload payload,
   }) async {
     final response = await _apiClient.patch(
       '/clip-collections/$collectionId',

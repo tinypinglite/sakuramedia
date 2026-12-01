@@ -7,6 +7,7 @@ import 'package:sakuramedia/features/videos/providers/video_collections_overview
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/forms/app_picker_layout.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/features/shared/data/collection_update_payload.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
@@ -40,8 +41,6 @@ Future<VideoCollectionDto?> showVideoCollectionDialog(
       ),
       initialName: existing?.name ?? '',
       initialDescription: existing?.description ?? '',
-      headerStyle: CollectionEditorHeaderStyle.strong,
-      dialogWidth: 420,
       onSubmit: (ref, name, description) {
         final api = ref.read(videoCollectionsApiProvider);
         if (existing == null) {
@@ -49,7 +48,7 @@ Future<VideoCollectionDto?> showVideoCollectionDialog(
         }
         return api.updateCollection(
           collectionId: existing.id,
-          payload: VideoCollectionUpdatePayload(
+          payload: CollectionUpdatePayload(
             name: name,
             description: description.trim(),
           ),

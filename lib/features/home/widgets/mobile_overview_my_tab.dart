@@ -5,10 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
-import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
-import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
-import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/features/home/widgets/overview_movie_rails.dart';
 import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
@@ -21,9 +19,7 @@ import 'package:sakuramedia/features/search/providers/image_search_provider.dart
 import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
-import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -35,7 +31,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class MobileOverviewMyTab extends ConsumerStatefulWidget {
@@ -47,16 +42,6 @@ class MobileOverviewMyTab extends ConsumerStatefulWidget {
 }
 
 class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
-  static const MovieSummaryScope _latestScope = MovieSummaryScope.latest(
-    pageSize: 12,
-  );
-  static const int _previewCount = 12;
-  static const MovieSummaryScope _recentlySubscribedScope =
-      MovieSummaryScope.recentlySubscribed();
-  static const _continueWatchingFilter = MovieFilterState(
-    watchStatus: MovieWatchStatusFilter.watching,
-  );
-
   late final TextEditingController _searchController;
   late final PlaylistsOverviewScope _playlistsScope;
   bool _refreshFailed = false;
@@ -76,35 +61,20 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
     super.dispose();
   }
 
-  MovieSummaryScope? _resolveContinueScope(List<PlaylistDto>? playlists) {
-    final continuePlaylist = playlists
-        ?.where((playlist) => playlist.kind == PlaylistKind.recentlyPlayed)
-        .firstOrNull;
-    return continuePlaylist == null
-        ? null
-        : MovieSummaryScope.playlist(
-            playlistId: continuePlaylist.id,
-            pageSize: _previewCount,
-            initialMovieFilter: _continueWatchingFilter,
-          );
-  }
+  int? _resolveContinuePlaylistId(List<PlaylistDto>? playlists) => playlists
+      ?.where((playlist) => playlist.kind == PlaylistKind.recentlyPlayed)
+      .firstOrNull
+      ?.id;
 
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final latestAsync = ref.watch(movieSummaryProvider(_latestScope));
-    final recentlySubscribedAsync = ref.watch(
-      movieSummaryProvider(_recentlySubscribedScope),
-    );
     final playlists = ref
         .watch(playlistsOverviewProvider(_playlistsScope))
         .value
         ?.playlists;
-    final continueScope = _resolveContinueScope(playlists);
-    final continueAsync = continueScope == null
-        ? null
-        : ref.watch(movieSummaryProvider(continueScope));
+    final continuePlaylistId = _resolveContinuePlaylistId(playlists);
     final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
 
     return AppAdaptiveRefreshScrollView(
@@ -148,38 +118,9 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 ),
                 SizedBox(height: spacing.sm),
               ],
-              _buildMovieRailSection(
-                context,
-                title: l10n.overviewRecentlyAdded,
-                onMore: () => context.push(AppPaths.latestMovies(mobile: true)),
-                async: latestAsync,
-                errorText: l10n.overviewLatestMoviesLoadFailed,
-                onErrorRetry: () => ref
-                    .read(movieSummaryProvider(_latestScope).notifier)
-                    .reload(),
-                emptyMessage: l10n.overviewNoLatestMovies,
-              ),
-              if (continueScope != null && continueAsync != null) ...[
-                SizedBox(height: spacing.sm),
-                _buildMovieRailSection(
-                  context,
-                  title: l10n.overviewContinueWatching,
-                  onMore: () => context.push(mobileRecentlyPlayedPath),
-                  async: continueAsync,
-                  errorText: continueScope.errorText(l10n),
-                  emptyMessage: l10n.overviewContinueWatchingEmpty,
-                ),
-              ],
-              SizedBox(height: spacing.sm),
-              _buildMovieRailSection(
-                context,
-                title: l10n.overviewRecentlySubscribed,
-                onMore: () => context.push(
-                  AppPaths.recentlySubscribedMovies(mobile: true),
-                ),
-                async: recentlySubscribedAsync,
-                errorText: _recentlySubscribedScope.errorText(l10n),
-                emptyMessage: l10n.overviewNoSubscribedMovies,
+              OverviewPersonalMovieRails(
+                mobile: true,
+                continuePlaylistId: continuePlaylistId,
               ),
               RecentViewsSection(
                 spacingBefore: spacing.sm,
@@ -210,49 +151,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
     );
   }
 
-  Widget _buildMovieRailSection(
-    BuildContext context, {
-    required String title,
-    required VoidCallback onMore,
-    required AsyncValue<MovieSummaryState> async,
-    required String errorText,
-    VoidCallback? onErrorRetry,
-    required String emptyMessage,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final summary = async.value;
-    final isLoading = async.isLoading && summary == null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppSectionHeader(
-          title: title,
-          actionLabel: l10n.overviewMore,
-          actionSize: AppTextButtonSize.xSmall,
-          onActionTap: onMore,
-        ),
-        SizedBox(height: context.appSpacing.xs),
-        AppSkeletonizer(
-          enabled: isLoading,
-          child: MovieSummaryRail(
-            items: isLoading
-                ? movieListItemPlaceholders(count: _previewCount)
-                : summary?.paged.items.take(_previewCount).toList() ??
-                      const <MovieListItemDto>[],
-            errorMessage: async.hasError && summary == null ? errorText : null,
-            onErrorRetry: onErrorRetry,
-            emptyMessage: emptyMessage,
-            actions: MovieSummaryActions(
-              onTap: (movie) => context.push(
-                AppPaths.movieDetail(movie.movieNumber, mobile: true),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Future<void> _openCreatePlaylist() async {
     final kind = await showPlaylistTypeChooser(context);
     if (!mounted || kind == null) return;
@@ -276,24 +174,23 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
         .read(playlistsOverviewProvider(_playlistsScope))
         .value
         ?.playlists;
-    final continueScope = _resolveContinueScope(playlists);
+    final continuePlaylistId = _resolveContinuePlaylistId(playlists);
     try {
-      final results = await Future.wait<Object?>([
-        ref.read(movieSummaryProvider(_latestScope).notifier).refresh(),
-        ref
-            .read(movieSummaryProvider(_recentlySubscribedScope).notifier)
-            .refresh(),
-        if (continueScope != null)
-          ref.read(movieSummaryProvider(continueScope).notifier).refresh(),
+      final results = await Future.wait<bool>([
+        refreshOverviewPersonalMovieRails(
+          ref,
+          mobile: true,
+          continuePlaylistId: continuePlaylistId,
+        ).then((errors) => errors.any((error) => error != null)),
         ref
             .read(playlistsOverviewProvider(_playlistsScope).notifier)
             .refresh()
-            .then<Object?>((_) => null),
-        ref.read(recentViewsProvider.future).then<Object?>((_) => null),
+            .then((_) => false),
+        ref.read(recentViewsProvider.future).then((_) => false),
       ]);
       if (!mounted) return;
       setState(() {
-        _refreshFailed = results.any((result) => result is String);
+        _refreshFailed = results.any((failed) => failed);
       });
     } catch (_) {
       if (mounted) setState(() => _refreshFailed = true);

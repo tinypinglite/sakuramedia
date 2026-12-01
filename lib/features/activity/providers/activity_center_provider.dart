@@ -102,18 +102,13 @@ class ActivityCenterState {
     this.isInitialLoading = false,
     this.initialErrorMessage,
     this.taskFilter = ActivityTaskFilterState.initial,
-    this.taskFilterUpdate = const FilterUpdateState.idle(),
+    this.taskPaged = const PagedListState<TaskRunDto>(),
     this.activeTaskRuns = const [],
-    this.taskRuns = const [],
     this.jobs = const [],
-    this.hasMoreTasks = true,
-    this.isLoadingMoreTasks = false,
     this.isLoadingJobs = false,
-    this.taskLoadMoreErrorMessage,
     this.jobErrorMessage,
     this.triggeringTaskKeys = const {},
     this.highlightedTaskRunId,
-    this.taskNextPage = 1,
   });
 
   static const initial = ActivityCenterState();
@@ -121,26 +116,25 @@ class ActivityCenterState {
   final bool isInitialLoading;
   final String? initialErrorMessage;
   final ActivityTaskFilterState taskFilter;
-  final FilterUpdateState taskFilterUpdate;
+  final PagedListState<TaskRunDto> taskPaged;
   final List<TaskRunDto> activeTaskRuns;
-  final List<TaskRunDto> taskRuns;
   final List<JobMetadataDto> jobs;
-  final bool hasMoreTasks;
-  final bool isLoadingMoreTasks;
   final bool isLoadingJobs;
-  final String? taskLoadMoreErrorMessage;
   final String? jobErrorMessage;
   final Set<String> triggeringTaskKeys;
   final int? highlightedTaskRunId;
-  final int taskNextPage;
+
+  FilterUpdateState get taskFilterUpdate => taskPaged.filterUpdate;
+  List<TaskRunDto> get taskRuns => taskPaged.items;
+  bool get hasMoreTasks => taskPaged.hasMore;
+  bool get isLoadingMoreTasks => taskPaged.isLoadingMore;
+  String? get taskLoadMoreErrorMessage => taskPaged.loadMoreErrorMessage;
+  int get taskNextPage => taskPaged.currentPage + 1;
 
   bool get canAutoLoadMoreTasks =>
       !isInitialLoading &&
       initialErrorMessage == null &&
-      taskFilterUpdate.isIdle &&
-      hasMoreTasks &&
-      !isLoadingMoreTasks &&
-      taskLoadMoreErrorMessage == null;
+      taskPaged.canAutoLoadMore;
 
   /// 任务 key → 展示名（优先运行记录名称，其次任务定义 cliHelp，最后回退 key）。
   Map<String, String> get knownTaskKeyLabels {
@@ -155,7 +149,7 @@ class ActivityCenterState {
       }
     }
 
-    for (final run in [...activeTaskRuns, ...taskRuns]) {
+    for (final run in activeTaskRuns.followedBy(taskRuns)) {
       register(run.taskKey, run.taskName);
     }
     for (final job in jobs) {
@@ -169,18 +163,13 @@ class ActivityCenterState {
     bool? isInitialLoading,
     Object? initialErrorMessage = _unset,
     ActivityTaskFilterState? taskFilter,
-    FilterUpdateState? taskFilterUpdate,
+    PagedListState<TaskRunDto>? taskPaged,
     List<TaskRunDto>? activeTaskRuns,
-    List<TaskRunDto>? taskRuns,
     List<JobMetadataDto>? jobs,
-    bool? hasMoreTasks,
-    bool? isLoadingMoreTasks,
     bool? isLoadingJobs,
-    Object? taskLoadMoreErrorMessage = _unset,
     Object? jobErrorMessage = _unset,
     Set<String>? triggeringTaskKeys,
     Object? highlightedTaskRunId = _unset,
-    int? taskNextPage,
   }) {
     return ActivityCenterState(
       isInitialLoading: isInitialLoading ?? this.isInitialLoading,
@@ -188,16 +177,10 @@ class ActivityCenterState {
           ? this.initialErrorMessage
           : initialErrorMessage as String?,
       taskFilter: taskFilter ?? this.taskFilter,
-      taskFilterUpdate: taskFilterUpdate ?? this.taskFilterUpdate,
+      taskPaged: taskPaged ?? this.taskPaged,
       activeTaskRuns: activeTaskRuns ?? this.activeTaskRuns,
-      taskRuns: taskRuns ?? this.taskRuns,
       jobs: jobs ?? this.jobs,
-      hasMoreTasks: hasMoreTasks ?? this.hasMoreTasks,
-      isLoadingMoreTasks: isLoadingMoreTasks ?? this.isLoadingMoreTasks,
       isLoadingJobs: isLoadingJobs ?? this.isLoadingJobs,
-      taskLoadMoreErrorMessage: identical(taskLoadMoreErrorMessage, _unset)
-          ? this.taskLoadMoreErrorMessage
-          : taskLoadMoreErrorMessage as String?,
       jobErrorMessage: identical(jobErrorMessage, _unset)
           ? this.jobErrorMessage
           : jobErrorMessage as String?,
@@ -205,7 +188,6 @@ class ActivityCenterState {
       highlightedTaskRunId: identical(highlightedTaskRunId, _unset)
           ? this.highlightedTaskRunId
           : highlightedTaskRunId as int?,
-      taskNextPage: taskNextPage ?? this.taskNextPage,
     );
   }
 
@@ -217,36 +199,26 @@ class ActivityCenterState {
           other.isInitialLoading == isInitialLoading &&
           other.initialErrorMessage == initialErrorMessage &&
           other.taskFilter == taskFilter &&
-          other.taskFilterUpdate == taskFilterUpdate &&
+          other.taskPaged == taskPaged &&
           listEquals(other.activeTaskRuns, activeTaskRuns) &&
-          listEquals(other.taskRuns, taskRuns) &&
           listEquals(other.jobs, jobs) &&
-          other.hasMoreTasks == hasMoreTasks &&
-          other.isLoadingMoreTasks == isLoadingMoreTasks &&
           other.isLoadingJobs == isLoadingJobs &&
-          other.taskLoadMoreErrorMessage == taskLoadMoreErrorMessage &&
           other.jobErrorMessage == jobErrorMessage &&
           setEquals(other.triggeringTaskKeys, triggeringTaskKeys) &&
-          other.highlightedTaskRunId == highlightedTaskRunId &&
-          other.taskNextPage == taskNextPage;
+          other.highlightedTaskRunId == highlightedTaskRunId;
 
   @override
   int get hashCode => Object.hashAll([
     isInitialLoading,
     initialErrorMessage,
     taskFilter,
-    taskFilterUpdate,
+    taskPaged,
     Object.hashAll(activeTaskRuns),
-    Object.hashAll(taskRuns),
     Object.hashAll(jobs),
-    hasMoreTasks,
-    isLoadingMoreTasks,
     isLoadingJobs,
-    taskLoadMoreErrorMessage,
     jobErrorMessage,
     Object.hashAllUnordered(triggeringTaskKeys),
     highlightedTaskRunId,
-    taskNextPage,
   ]);
 }
 
@@ -256,8 +228,14 @@ final activityCenterProvider =
       retry: kNoAsyncNotifierRetry,
     );
 
-class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
-  static const _pageSize = 20;
+class ActivityCenter extends AsyncNotifier<ActivityCenterState>
+    with
+        PagedAsyncNotifierMixin<ActivityCenterState, TaskRunDto>,
+        FilterablePagedAsyncNotifierMixin<
+          ActivityCenterState,
+          TaskRunDto,
+          ActivityTaskFilterState
+        > {
   static const _pollingInterval = Duration(seconds: 3);
   static const _slowPollingInterval = Duration(seconds: 30);
 
@@ -266,13 +244,46 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
   bool _isPolling = false;
   bool _isSlowPolling = false;
   bool _pollingEnabled = true;
-  final _filterRequests = DebouncedLatestRequest();
-  int _filterGeneration = 0;
+  int _filterEpoch = 0;
 
   ActivityCenterState get _current =>
       state.value ?? ActivityCenterState.initial;
   ActivityApi get _api => ref.read(activityApiProvider);
   AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
+
+  @override
+  int get pageSize => 20;
+
+  @override
+  ActivityTaskFilterState get initialFilter => ActivityTaskFilterState.initial;
+
+  @override
+  String get initialLoadErrorText => _l10n.errorTaskFilterRefreshFailed;
+
+  @override
+  String get loadMoreErrorText => _l10n.errorLoadMoreTasksFailed;
+
+  @override
+  String get filterUpdateErrorText => _l10n.errorTaskFilterRefreshFailed;
+
+  @override
+  PagedListState<TaskRunDto> pagedOf(ActivityCenterState state) =>
+      state.taskPaged;
+
+  @override
+  ActivityCenterState applyPaged(
+    ActivityCenterState state,
+    PagedListState<TaskRunDto> paged,
+  ) => state.copyWith(taskPaged: paged);
+
+  @override
+  ActivityCenterState applyFilterToState(
+    ActivityCenterState state,
+    ActivityTaskFilterState filter,
+  ) => state.copyWith(taskFilter: filter);
+
+  @override
+  Object? itemKeyOf(TaskRunDto item) => item.id;
 
   @override
   Future<ActivityCenterState> build() async {
@@ -284,7 +295,6 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
     ref.onDispose(() {
       _pollTimer?.cancel();
       _slowPollTimer?.cancel();
-      _filterRequests.dispose();
     });
 
     final initial = await _loadBootstrap(ActivityCenterState.initial);
@@ -293,6 +303,7 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
   }
 
   Future<ActivityCenterState> _loadBootstrap(ActivityCenterState base) async {
+    invalidateInFlightLoadMore();
     try {
       final jobsFuture = _fetchJobs();
       final filter = base.taskFilter;
@@ -310,11 +321,7 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
         isLoadingJobs: false,
         initialErrorMessage: null,
         activeTaskRuns: bootstrap.activeTaskRuns,
-        taskRuns: bootstrap.taskRuns.items,
-        taskNextPage: bootstrap.taskRuns.page + 1,
-        hasMoreTasks:
-            bootstrap.taskRuns.items.length < bootstrap.taskRuns.total,
-        taskLoadMoreErrorMessage: null,
+        taskPaged: PagedListState<TaskRunDto>.fromFirstPage(bootstrap.taskRuns),
         jobs: jobsResult.jobs,
         jobErrorMessage: jobsResult.errorMessage,
       );
@@ -360,15 +367,17 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
   Future<void> reloadAll() async {
     _pollTimer?.cancel();
     _slowPollTimer?.cancel();
-    _filterRequests.cancel();
-    _filterGeneration++;
+    _filterEpoch++;
+    invalidateInFlightLoadMore();
     state = AsyncData(
       _current.copyWith(
         isInitialLoading: true,
         isLoadingJobs: true,
         initialErrorMessage: null,
         jobErrorMessage: null,
-        taskFilterUpdate: const FilterUpdateState.idle(),
+        taskPaged: _current.taskPaged.copyWith(
+          filterUpdate: const FilterUpdateState.idle(),
+        ),
       ),
     );
     final next = await _loadBootstrap(_current);
@@ -378,61 +387,46 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
   }
 
   Future<void> applyTaskFilter(ActivityTaskFilterState next) {
-    if (_current.taskFilter == next) return Future.value();
-    _filterGeneration++;
-    state = AsyncData(
-      _current.copyWith(
-        taskFilter: next,
-        taskFilterUpdate: const FilterUpdateState.waiting(),
-        isLoadingMoreTasks: false,
-        taskLoadMoreErrorMessage: null,
-      ),
-    );
-    return _filterRequests.schedule(_refreshTaskHistory);
+    if (_current.taskFilter != next) _filterEpoch++;
+    return applyFilterState(next);
   }
 
   Future<void> refreshTaskHistory() {
-    _filterGeneration++;
-    state = AsyncData(
-      _current.copyWith(
-        isLoadingMoreTasks: false,
-        taskFilterUpdate: const FilterUpdateState.loading(),
-        taskLoadMoreErrorMessage: null,
-      ),
-    );
-    return _filterRequests.runNow(_refreshTaskHistory);
+    _filterEpoch++;
+    return retryFilter();
   }
 
-  Future<void> _refreshTaskHistory(int requestId) async {
-    if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
-    final filter = _current.taskFilter;
-    state = AsyncData(
-      _current.copyWith(taskFilterUpdate: const FilterUpdateState.loading()),
+  Future<void> loadMoreTasks() => loadMore();
+
+  @override
+  Future<PaginatedResponseDto<TaskRunDto>> fetchPage(
+    int page,
+    int pageSize,
+  ) async {
+    final filter = activeFilter;
+    final response = await _fetchTaskRunsPage(filter, page, pageSize);
+    return PaginatedResponseDto<TaskRunDto>(
+      items: page == 1 ? _sortTaskRuns(response.items, filter) : response.items,
+      page: response.page,
+      pageSize: response.pageSize,
+      total: response.total,
+      syncedAt: response.syncedAt,
     );
-    try {
-      final response = await _fetchTaskRunsPage(filter, page: 1);
-      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
-      final tasks = _sortTaskRuns(response.items, filter);
-      state = AsyncData(
-        _current.copyWith(
-          taskRuns: tasks,
-          taskNextPage: response.page + 1,
-          hasMoreTasks: tasks.length < response.total,
-          taskLoadMoreErrorMessage: null,
-          taskFilterUpdate: const FilterUpdateState.idle(),
-        ),
-      );
-    } catch (error) {
-      if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
-      final message = ref.apiErrorMessage(
-        error,
-        fallback: _l10n.errorTaskFilterRefreshFailed,
-      );
-      state = AsyncData(
-        _current.copyWith(taskFilterUpdate: FilterUpdateState.failed(message)),
-      );
-    }
   }
+
+  Future<PaginatedResponseDto<TaskRunDto>> _fetchTaskRunsPage(
+    ActivityTaskFilterState filter,
+    int page,
+    int size,
+  ) => _api.getTaskRuns(
+    page: page,
+    pageSize: size,
+    state: filter.state,
+    taskKey: filter.taskKey,
+    triggerType: filter.triggerType,
+    sort: filter.sortApiValue,
+    scope: filter.taskRunScope,
+  );
 
   Future<void> refreshJobs() async {
     if (_current.isLoadingJobs) return;
@@ -486,62 +480,6 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
     }
   }
 
-  Future<void> loadMoreTasks() async {
-    final now = _current;
-    if (now.isLoadingMoreTasks ||
-        !now.taskFilterUpdate.isIdle ||
-        !now.hasMoreTasks) {
-      return;
-    }
-    state = AsyncData(
-      now.copyWith(isLoadingMoreTasks: true, taskLoadMoreErrorMessage: null),
-    );
-    final generation = _filterGeneration;
-    final filter = now.taskFilter;
-    try {
-      final response = await _fetchTaskRunsPage(filter, page: now.taskNextPage);
-      if (!ref.mounted || generation != _filterGeneration) return;
-      final existingIds = {for (final item in _current.taskRuns) item.id};
-      final merged = _sortTaskRuns([
-        ..._current.taskRuns,
-        ...response.items.where((item) => existingIds.add(item.id)),
-      ], filter);
-      state = AsyncData(
-        _current.copyWith(
-          taskRuns: merged,
-          taskNextPage: response.page + 1,
-          hasMoreTasks: merged.length < response.total,
-          taskLoadMoreErrorMessage: null,
-          isLoadingMoreTasks: false,
-        ),
-      );
-    } catch (error) {
-      if (!ref.mounted || generation != _filterGeneration) return;
-      state = AsyncData(
-        _current.copyWith(
-          taskLoadMoreErrorMessage: ref.apiErrorMessage(
-            error,
-            fallback: _l10n.errorLoadMoreTasksFailed,
-          ),
-          isLoadingMoreTasks: false,
-        ),
-      );
-    }
-  }
-
-  Future<PaginatedResponseDto<TaskRunDto>> _fetchTaskRunsPage(
-    ActivityTaskFilterState filter, {
-    required int page,
-  }) => _api.getTaskRuns(
-    page: page,
-    pageSize: _pageSize,
-    state: filter.state,
-    taskKey: filter.taskKey,
-    triggerType: filter.triggerType,
-    sort: filter.sortApiValue,
-    scope: filter.taskRunScope,
-  );
-
   Future<({List<JobMetadataDto> jobs, String? errorMessage})>
   _fetchJobs() async {
     try {
@@ -584,40 +522,44 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
       return;
     }
     _isPolling = true;
-    final generation = _filterGeneration;
+    final epoch = _filterEpoch;
     try {
       final filter = _current.taskFilter;
       final (taskResponse, activeTaskRuns) = await (
-        _fetchTaskRunsPage(filter, page: 1),
+        _fetchTaskRunsPage(filter, 1, pageSize),
         _api.getActiveTaskRuns(),
       ).wait;
       if (!ref.mounted || !_pollingEnabled) return;
       final now = _current;
-      if (generation != _filterGeneration || !now.taskFilterUpdate.isIdle) {
+      if (epoch != _filterEpoch || !now.taskFilterUpdate.isIdle) {
         state = AsyncData(now.copyWith(activeTaskRuns: activeTaskRuns));
         return;
       }
-      if (now.taskNextPage > 2) {
+      final PagedListState<TaskRunDto> nextPaged;
+      if (now.taskPaged.currentPage > 1) {
         // 已翻页时只就地更新已加载条目，避免截断后续页导致滚动回弹。
         final freshById = {
           for (final item in taskResponse.items) item.id: item,
         };
-        final patched = freshById.isEmpty
-            ? now.taskRuns
-            : [for (final item in now.taskRuns) freshById[item.id] ?? item];
-        state = AsyncData(
-          now.copyWith(activeTaskRuns: activeTaskRuns, taskRuns: patched),
+        nextPaged = freshById.isEmpty
+            ? now.taskPaged
+            : now.taskPaged.copyWith(
+                items: [
+                  for (final item in now.taskRuns) freshById[item.id] ?? item,
+                ],
+              );
+      } else {
+        final sortedItems = _sortTaskRuns(taskResponse.items, filter);
+        nextPaged = now.taskPaged.copyWith(
+          items: sortedItems,
+          currentPage: taskResponse.page,
+          total: taskResponse.total,
+          hasMore: sortedItems.length < taskResponse.total,
+          loadMoreErrorMessage: null,
         );
-        return;
       }
       state = AsyncData(
-        now.copyWith(
-          activeTaskRuns: activeTaskRuns,
-          taskRuns: _sortTaskRuns(taskResponse.items, filter),
-          taskNextPage: taskResponse.page + 1,
-          hasMoreTasks: taskResponse.items.length < taskResponse.total,
-          taskLoadMoreErrorMessage: null,
-        ),
+        now.copyWith(activeTaskRuns: activeTaskRuns, taskPaged: nextPaged),
       );
     } catch (_) {
       // 轮询失败保持上次快照，等待下一周期重试。
@@ -651,109 +593,4 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState> {
     sorted.sort((a, b) => timestamp(a).compareTo(timestamp(b)) * factor);
     return sorted;
   }
-}
-
-/// 单个任务的全量运行记录（历史弹层）。
-@immutable
-class TaskRunHistoryState {
-  const TaskRunHistoryState({
-    required this.paged,
-    this.isRefreshing = false,
-    this.refreshErrorMessage,
-  });
-
-  final PagedListState<TaskRunDto> paged;
-  final bool isRefreshing;
-  final String? refreshErrorMessage;
-
-  List<TaskRunDto> get runs => paged.items;
-  int get nextPage => paged.currentPage + 1;
-  bool get hasMore => paged.hasMore;
-  bool get isLoadingMore => paged.isLoadingMore;
-  String? get loadMoreErrorMessage => paged.loadMoreErrorMessage;
-  bool get canAutoLoadMore => !isRefreshing && paged.canAutoLoadMore;
-
-  TaskRunHistoryState copyWith({
-    PagedListState<TaskRunDto>? paged,
-    bool? isRefreshing,
-    Object? refreshErrorMessage = _unset,
-  }) => TaskRunHistoryState(
-    paged: paged ?? this.paged,
-    isRefreshing: isRefreshing ?? this.isRefreshing,
-    refreshErrorMessage: identical(refreshErrorMessage, _unset)
-        ? this.refreshErrorMessage
-        : refreshErrorMessage as String?,
-  );
-}
-
-final taskRunHistoryProvider = AsyncNotifierProvider.autoDispose
-    .family<TaskRunHistory, TaskRunHistoryState, String>(
-      TaskRunHistory.new,
-      retry: kNoAsyncNotifierRetry,
-    );
-
-class TaskRunHistory extends AsyncNotifier<TaskRunHistoryState>
-    with PagedAsyncNotifierMixin<TaskRunHistoryState, TaskRunDto> {
-  TaskRunHistory(this.taskKey);
-
-  final String taskKey;
-
-  @override
-  int get pageSize => 20;
-
-  @override
-  String get initialLoadErrorText =>
-      ref.read(appLocalizationsProvider).errorTaskFilterRefreshFailed;
-
-  @override
-  String get loadMoreErrorText =>
-      ref.read(appLocalizationsProvider).errorLoadMoreTasksFailed;
-
-  @override
-  Future<TaskRunHistoryState> build() async {
-    return TaskRunHistoryState(paged: await loadInitialPage());
-  }
-
-  @override
-  PagedListState<TaskRunDto> pagedOf(TaskRunHistoryState state) => state.paged;
-
-  @override
-  TaskRunHistoryState applyPaged(
-    TaskRunHistoryState state,
-    PagedListState<TaskRunDto> paged,
-  ) => state.copyWith(paged: paged);
-
-  @override
-  Object? itemKeyOf(TaskRunDto item) => item.id;
-
-  @override
-  Future<String?> refresh() async {
-    final now = state.value;
-    if (now == null || now.isRefreshing || now.isLoadingMore) return null;
-    state = AsyncData(
-      now.copyWith(isRefreshing: true, refreshErrorMessage: null),
-    );
-    final errorMessage = await super.refresh();
-    if (ref.mounted && state.value != null) {
-      state = AsyncData(
-        state.value!.copyWith(
-          isRefreshing: false,
-          refreshErrorMessage: errorMessage,
-        ),
-      );
-    }
-    return errorMessage;
-  }
-
-  @override
-  Future<PaginatedResponseDto<TaskRunDto>> fetchPage(int page, int pageSize) =>
-      ref
-          .read(activityApiProvider)
-          .getTaskRuns(
-            page: page,
-            pageSize: pageSize,
-            taskKey: taskKey,
-            scope: ActivityTaskRunScope.all,
-            sort: 'started_at:desc',
-          );
 }

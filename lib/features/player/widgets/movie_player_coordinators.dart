@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_surface_support.dart';
 
 /// 倍速选择与播放器 rate 流同步协调器（单一状态源）。
 class MoviePlayerPlaybackRateCoordinator
@@ -174,5 +177,87 @@ class MoviePlayerStartupSeekCoordinator {
     if (elapsedMs < retryDelayMs || _retryCount >= maxRetries) return null;
     _retryCount++;
     return target;
+  }
+}
+
+/// 字幕状态与外部字幕加载应用协调器。
+class MoviePlayerSubtitleCoordinator {
+  MoviePlayerSubtitleCoordinator({
+    required MoviePlayerSubtitleState initialState,
+    required Future<void> Function(SubtitleTrack track) setSubtitleTrack,
+    required Future<String> Function(MoviePlayerSubtitleOption option)
+    loadSubtitleText,
+    required VoidCallback onError,
+    required void Function(int? subtitleId) onApplied,
+  }) : _stateNotifier = ValueNotifier<MoviePlayerSubtitleState>(initialState),
+       _setSubtitleTrack = setSubtitleTrack,
+       _loadSubtitleText = loadSubtitleText,
+       _onError = onError,
+       _onApplied = onApplied;
+
+  final ValueNotifier<MoviePlayerSubtitleState> _stateNotifier;
+  final ValueNotifier<bool> _isApplyingNotifier = ValueNotifier<bool>(false);
+  final Future<void> Function(SubtitleTrack track) _setSubtitleTrack;
+  final Future<String> Function(MoviePlayerSubtitleOption option)
+  _loadSubtitleText;
+  final VoidCallback _onError;
+  final void Function(int? subtitleId) _onApplied;
+  int? _appliedSubtitleId;
+
+  ValueListenable<MoviePlayerSubtitleState> get stateListenable =>
+      _stateNotifier;
+  ValueListenable<bool> get isApplyingListenable => _isApplyingNotifier;
+  MoviePlayerSubtitleState get currentState => _stateNotifier.value;
+
+  void resetApplied() => _appliedSubtitleId = null;
+
+  void updateState(
+    MoviePlayerSubtitleState nextState, {
+    required bool isSurfaceReady,
+  }) {
+    if (identical(_stateNotifier.value, nextState)) return;
+    _stateNotifier.value = nextState;
+    maybeApplySelected(isSurfaceReady: isSurfaceReady);
+  }
+
+  void maybeApplySelected({required bool isSurfaceReady}) {
+    if (!isSurfaceReady || _isApplyingNotifier.value) return;
+    final selectedId = _stateNotifier.value.selectedSubtitleId;
+    if (selectedId == null || selectedId == _appliedSubtitleId) return;
+    if (_stateNotifier.value.options.any((o) => o.subtitleId == selectedId)) {
+      select(selectedId);
+    }
+  }
+
+  Future<void> select(int? subtitleId) async {
+    if (_isApplyingNotifier.value) return;
+    MoviePlayerSubtitleOption? selectedOption;
+    if (subtitleId != null) {
+      for (final option in _stateNotifier.value.options) {
+        if (option.subtitleId == subtitleId) {
+          selectedOption = option;
+          break;
+        }
+      }
+      if (selectedOption == null) return;
+    }
+    _isApplyingNotifier.value = true;
+    try {
+      final nextSubtitleId = await applyMoviePlayerSubtitleSelection(
+        setSubtitleTrack: _setSubtitleTrack,
+        selectedOption: selectedOption,
+        loadSubtitleText: _loadSubtitleText,
+        onError: _onError,
+      );
+      _appliedSubtitleId = nextSubtitleId;
+      _onApplied(nextSubtitleId);
+    } finally {
+      _isApplyingNotifier.value = false;
+    }
+  }
+
+  void dispose() {
+    _stateNotifier.dispose();
+    _isApplyingNotifier.dispose();
   }
 }

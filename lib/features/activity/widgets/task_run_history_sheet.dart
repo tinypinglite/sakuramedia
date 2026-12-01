@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/features/activity/providers/activity_center_provider.dart';
+import 'package:sakuramedia/features/activity/providers/task_run_history_provider.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_task_run_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';

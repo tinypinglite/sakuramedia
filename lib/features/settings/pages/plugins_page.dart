@@ -166,12 +166,9 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
         ? asyncPlugins.isLoading && state == null
         : state == null;
     final display = isLoading ? pluginsPlaceholderState() : state;
-    final busy =
-        state?.isInstalling == true ||
-        state?.isCheckingUpdates == true ||
-        state?.busyPluginIds.isNotEmpty == true;
     final installBusy =
         state?.isInstalling == true || state?.busyPluginIds.isNotEmpty == true;
+    final busy = installBusy || state?.isCheckingUpdates == true;
     final actionUnavailable =
         mobile && (asyncPlugins.isLoading || asyncPlugins.hasError);
 
@@ -225,25 +222,14 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       onPressed: actionUnavailable || installBusy ? null : _actions.install,
     );
 
-    Widget buildEmptyState() {
-      final empty = AppEmptyState(
-        key: mobile ? null : const Key('plugins-empty-state'),
-        icon: Icons.extension_outlined,
-        title: l10n.pluginsEmptyTitle,
-        message: mobile
-            ? l10n.pluginsEmptyMessageMobile
-            : l10n.pluginsEmptyMessage,
-      );
-      if (!mobile) return empty;
-      return AppContentCard(
-        key: const Key('mobile-plugins-empty-state'),
-        padding: EdgeInsets.symmetric(
-          horizontal: spacing.md,
-          vertical: spacing.xl,
-        ),
-        child: empty,
-      );
-    }
+    final emptyState = AppEmptyState(
+      key: mobile ? null : const Key('plugins-empty-state'),
+      icon: Icons.extension_outlined,
+      title: l10n.pluginsEmptyTitle,
+      message: mobile
+          ? l10n.pluginsEmptyMessageMobile
+          : l10n.pluginsEmptyMessage,
+    );
 
     if (!mobile) {
       final loaded = display!;
@@ -269,7 +255,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
             ),
             SizedBox(height: spacing.lg),
             if (loaded.plugins.isEmpty)
-              buildEmptyState()
+              emptyState
             else
               AppContentCard(
                 key: const Key('plugins-list-card'),
@@ -302,7 +288,14 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
         retryButtonKey: const Key('mobile-plugins-retry-button'),
       );
     } else {
-      mobileBody = buildEmptyState();
+      mobileBody = AppContentCard(
+        key: const Key('mobile-plugins-empty-state'),
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.md,
+          vertical: spacing.xl,
+        ),
+        child: emptyState,
+      );
     }
 
     return ColoredBox(
@@ -378,6 +371,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
   Widget _buildPluginList(BuildContext context, PluginsState state) {
     final spacing = context.appSpacing;
     final actions = _actions;
+    final globalBusy = state.isInstalling || state.isCheckingUpdates;
     return Column(
       crossAxisAlignment: widget.mobile
           ? CrossAxisAlignment.stretch
@@ -392,17 +386,18 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
                     indent: spacing.xl,
                     color: context.appColors.borderSubtle,
                   ),
-          _buildPluginItem(
-            context,
-            plugin: state.plugins[i],
-            update: state.updates[state.plugins[i].pluginId],
-            busy: state.busyPluginIds.contains(state.plugins[i].pluginId),
-            disabled:
-                state.busyPluginIds.contains(state.plugins[i].pluginId) ||
-                state.isInstalling ||
-                state.isCheckingUpdates,
-            actions: actions,
-          ),
+          () {
+            final plugin = state.plugins[i];
+            final busy = state.busyPluginIds.contains(plugin.pluginId);
+            return _buildPluginItem(
+              context,
+              plugin: plugin,
+              update: state.updates[plugin.pluginId],
+              busy: busy,
+              disabled: busy || globalBusy,
+              actions: actions,
+            );
+          }(),
         ],
       ],
     );
@@ -428,10 +423,9 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       overflow: TextOverflow.ellipsis,
       style: context.appText.bodyMid,
     );
-    final loadError = plugin.loadStatus == 'error'
-        ? plugin.loadError?.trim()
-        : null;
-    final loadErrorChip = plugin.loadStatus == 'error'
+    final hasLoadError = plugin.loadStatus == 'error';
+    final loadError = hasLoadError ? plugin.loadError?.trim() : null;
+    final loadErrorChip = hasLoadError
         ? Tooltip(
             message: plugin.loadError ?? l10n.pluginsLoadErrorTooltip,
             child: AppStatusChip(
@@ -608,41 +602,36 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
       final spacing = drawerContext.appSpacing;
       final l10n = AppLocalizations.of(drawerContext);
       final palette = drawerContext.appTextPalette;
-
-      Widget actionRow({
-        required IconData icon,
-        required String label,
-        required _MobilePluginAction action,
-        bool danger = false,
-      }) {
-        final foreground = danger ? palette.error : palette.primary;
-        return Material(
-          color: Colors.transparent,
-          child: AppInteractiveSurface(
-            onTap: () => Navigator.of(drawerContext).pop(action),
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: spacing.md),
-              child: Row(
-                children: [
-                  Icon(icon, color: foreground),
-                  SizedBox(width: spacing.md),
-                  Expanded(
-                    child: Text(
-                      label,
-                      style: danger
-                          ? drawerContext.appText.body.copyWith(
-                              color: palette.error,
-                            )
-                          : drawerContext.appText.body,
-                    ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: palette.muted),
-                ],
-              ),
-            ),
+      final rows = [
+        (
+          icon: plugin.enabled
+              ? Icons.pause_circle_outline_rounded
+              : Icons.play_circle_outline_rounded,
+          label: plugin.enabled ? l10n.pluginsDisable : l10n.pluginsEnable,
+          action: _MobilePluginAction.toggle,
+          danger: false,
+        ),
+        if (update != null)
+          (
+            icon: Icons.system_update_outlined,
+            label: l10n.pluginsUpdateTo(update.version),
+            action: _MobilePluginAction.update,
+            danger: false,
           ),
-        );
-      }
+        if (_canTestPlugin(plugin))
+          (
+            icon: Icons.science_outlined,
+            label: l10n.pluginsTestCapabilities,
+            action: _MobilePluginAction.test,
+            danger: false,
+          ),
+        (
+          icon: Icons.delete_outline_rounded,
+          label: l10n.pluginDeleteTitle,
+          action: _MobilePluginAction.delete,
+          danger: true,
+        ),
+      ];
 
       return AppBottomDrawerScrollRegion(
         builder: (context, controller) => SingleChildScrollView(
@@ -655,33 +644,39 @@ Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
               SizedBox(height: spacing.xs),
               Text(l10n.pluginsActionsTitle, style: context.appText.caption),
               SizedBox(height: spacing.md),
-              actionRow(
-                icon: plugin.enabled
-                    ? Icons.pause_circle_outline_rounded
-                    : Icons.play_circle_outline_rounded,
-                label: plugin.enabled
-                    ? l10n.pluginsDisable
-                    : l10n.pluginsEnable,
-                action: _MobilePluginAction.toggle,
-              ),
-              if (update != null)
-                actionRow(
-                  icon: Icons.system_update_outlined,
-                  label: l10n.pluginsUpdateTo(update.version),
-                  action: _MobilePluginAction.update,
+              for (final row in rows)
+                Material(
+                  color: Colors.transparent,
+                  child: AppInteractiveSurface(
+                    onTap: () => Navigator.of(drawerContext).pop(row.action),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: spacing.md),
+                      child: Row(
+                        children: [
+                          Icon(
+                            row.icon,
+                            color: row.danger ? palette.error : palette.primary,
+                          ),
+                          SizedBox(width: spacing.md),
+                          Expanded(
+                            child: Text(
+                              row.label,
+                              style: row.danger
+                                  ? drawerContext.appText.body.copyWith(
+                                      color: palette.error,
+                                    )
+                                  : drawerContext.appText.body,
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: palette.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              if (_canTestPlugin(plugin))
-                actionRow(
-                  icon: Icons.science_outlined,
-                  label: l10n.pluginsTestCapabilities,
-                  action: _MobilePluginAction.test,
-                ),
-              actionRow(
-                icon: Icons.delete_outline_rounded,
-                label: l10n.pluginDeleteTitle,
-                action: _MobilePluginAction.delete,
-                danger: true,
-              ),
             ],
           ),
         ),

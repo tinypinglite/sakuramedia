@@ -7,20 +7,16 @@ import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dar
 import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_batch_selection.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_paged_list_shell.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 
 typedef MovieSummaryListHeaderBuilder =
@@ -166,78 +162,31 @@ class _MovieSummaryListContentState
     await _notifier.refresh();
   }
 
-  Widget _buildScrollView(
-    BuildContext context,
-    Widget sliver,
-    Future<void> Function()? onRefresh,
-  ) {
-    if (onRefresh != null) {
-      return AppAdaptiveRefreshScrollView(
-        key: widget.scrollStorageKey,
-        onRefresh: onRefresh,
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: <Widget>[sliver],
-      );
-    }
-    return CustomScrollView(
-      key: widget.scrollStorageKey,
-      controller: _scrollController,
-      slivers: <Widget>[sliver],
-    );
-  }
-
-  Widget _wrapLoadMoreAndScroll(BuildContext context, Widget sliver) {
-    return AppPagedLoadMoreScope(
-      canLoadMore: () =>
-          ref
-              .read(movieSummaryProvider(widget.scope))
-              .value
-              ?.paged
-              .canAutoLoadMore ??
-          false,
-      onLoadMore: _notifier.loadMore,
-      child: _buildScrollView(
-        context,
-        sliver,
-        widget.mobile ? _handleRefresh : null,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final paged = ref.watch(
+    final view = ref.watch(
       movieSummaryProvider(widget.scope).select(
-        (asyncState) => pagedViewSnapshot(asyncState, (state) => state.paged),
+        (asyncState) => (
+          paged: pagedViewSnapshot(asyncState, (state) => state.paged),
+          filter:
+              asyncState.value?.filter.movie ??
+              widget.scope.initialMovieFilter ??
+              MovieFilterState.initial,
+          currentPage: asyncState.value?.paged.currentPage ?? 0,
+          updating:
+              asyncState.value?.subscriptionUpdatingMovieNumbers ??
+              const <String>{},
+        ),
       ),
     );
-    final filter = ref.watch(
-      movieSummaryProvider(widget.scope).select(
-        (asyncState) =>
-            asyncState.value?.filter.movie ??
-            widget.scope.initialMovieFilter ??
-            MovieFilterState.initial,
-      ),
-    );
-    final currentPage = ref.watch(
-      movieSummaryProvider(
-        widget.scope,
-      ).select((asyncState) => asyncState.value?.paged.currentPage ?? 0),
-    );
-    final updating = ref.watch(
-      movieSummaryProvider(widget.scope).select(
-        (asyncState) =>
-            asyncState.value?.subscriptionUpdatingMovieNumbers ??
-            const <String>{},
-      ),
-    );
+    final paged = view.paged;
+    final filter = view.filter;
     final items = paged.items;
     final isInitialLoading =
         items.isEmpty &&
         paged.initialError == null &&
-        (paged.isInitialLoading || currentPage == 0);
+        (paged.isInitialLoading || view.currentPage == 0);
     final initialErrorMessage = paged.initialError != null
         ? widget.scope.errorText(l10n)
         : null;
@@ -288,7 +237,7 @@ class _MovieSummaryListContentState
           onSubscriptionTap: (movie) =>
               _toggleMovieSubscription(movie.movieNumber),
           isSubscriptionUpdating: (movie) =>
-              updating.contains(movie.movieNumber),
+              view.updating.contains(movie.movieNumber),
           enableFeatureActions: true,
           onBlacklisted: (movie) =>
               _notifier.removeMovies(<String>[movie.movieNumber]),
@@ -306,21 +255,6 @@ class _MovieSummaryListContentState
       ),
     );
 
-    final listSliver = SliverMainAxisGroup(
-      slivers: [
-        if (!paged.filterUpdate.hasFailed || items.isNotEmpty) moviesSliver,
-        PagedLoadMoreFooterSliver(
-          watchFooter: (ref) => ref.watch(
-            movieSummaryProvider(
-              widget.scope,
-            ).select((s) => pagedLoadMoreFooterSnapshot(s.value?.paged)),
-          ),
-          onLoadMore: (ref) =>
-              ref.read(movieSummaryProvider(widget.scope).notifier).loadMore(),
-        ),
-      ],
-    );
-
     final noHeaderErrorBanner = header == null && paged.filterUpdate.hasFailed
         ? AppInlineErrorBanner(
             message:
@@ -329,76 +263,57 @@ class _MovieSummaryListContentState
             onRetry: _notifier.retryFilter,
           )
         : null;
-    final surfaceColor =
-        widget.surfaceColor ??
-        (widget.mobile
-            ? context.appColors.surfaceCard
-            : context.appColors.surfaceElevated);
-    final sectionSpacing = widget.mobile
-        ? context.appSpacing.md
-        : context.appSpacing.lg;
     final headerConfig = widget.header;
     final showLeading =
         headerConfig?.leading != null &&
         (!selectionMode || headerConfig!.showLeadingInSelection);
-    final isFilterLoading = paged.filterUpdate.isLoading && !isInitialLoading;
 
-    final Widget body;
-    if (headerConfig?.pinned ?? false) {
-      body = AppFilterResultLoadingOverlay(
-        surfaceColor: surfaceColor,
-        protectedHeaderKey: _listHeaderKey,
-        scrollController: _scrollController,
-        isLoading: isFilterLoading,
-        hasPreviousItems: items.isNotEmpty,
-        child: _wrapLoadMoreAndScroll(
-          context,
-          AppPinnedSliverSection(
-            headerKey: _listHeaderKey,
-            before: <Widget>[
-              if (showLeading) SliverToBoxAdapter(child: headerConfig!.leading),
-            ],
-            header: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [?header, ?noHeaderErrorBanner],
+    return MoviePagedListShell(
+      mobile: widget.mobile,
+      pinned: headerConfig?.pinned ?? false,
+      scrollController: _scrollController,
+      headerKey: _listHeaderKey,
+      scrollStorageKey: widget.scrollStorageKey,
+      surfaceColor:
+          widget.surfaceColor ??
+          (widget.mobile
+              ? context.appColors.surfaceCard
+              : context.appColors.surfaceElevated),
+      leading: showLeading ? headerConfig!.leading : null,
+      header: header ?? noHeaderErrorBanner,
+      isFilterLoading: paged.filterUpdate.isLoading && !isInitialLoading,
+      hasPreviousItems: items.isNotEmpty,
+      canLoadMore: () =>
+          ref
+              .read(movieSummaryProvider(widget.scope))
+              .value
+              ?.paged
+              .canAutoLoadMore ??
+          false,
+      onLoadMore: _notifier.loadMore,
+      onRefresh: _handleRefresh,
+      registerPageRefresh: widget.registerPageRefresh,
+      bottomBar: widget.enableSelection && widget.mobile && selectionMode
+          ? buildMobileBatchSelectionBottomBar()
+          : null,
+      slivers: [
+        SliverMainAxisGroup(
+          slivers: [
+            if (!paged.filterUpdate.hasFailed || items.isNotEmpty) moviesSliver,
+            PagedLoadMoreFooterSliver(
+              watchFooter: (ref) => ref.watch(
+                movieSummaryProvider(
+                  widget.scope,
+                ).select((s) => pagedLoadMoreFooterSnapshot(s.value?.paged)),
+              ),
+              onLoadMore: (ref) => ref
+                  .read(movieSummaryProvider(widget.scope).notifier)
+                  .loadMore(),
             ),
-            headerBottomSpacing: sectionSpacing,
-            after: <Widget>[listSliver],
-          ),
-        ),
-      );
-    } else {
-      body = AppFixedHeaderLayout(
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (showLeading) headerConfig!.leading!,
-            ?header,
-            ?noHeaderErrorBanner,
-            SizedBox(height: sectionSpacing),
           ],
         ),
-        child: AppFilterResultLoadingOverlay(
-          surfaceColor: surfaceColor,
-          isLoading: isFilterLoading,
-          hasPreviousItems: items.isNotEmpty,
-          child: _wrapLoadMoreAndScroll(context, listSliver),
-        ),
-      );
-    }
-
-    final content = widget.enableSelection && widget.mobile
-        ? Column(
-            children: [
-              Expanded(child: body),
-              if (selectionMode) buildMobileBatchSelectionBottomBar(),
-            ],
-          )
-        : body;
-    final registerPageRefresh = widget.registerPageRefresh ?? !widget.mobile;
-    return registerPageRefresh
-        ? AppPageRefreshScope(onRefresh: _handleRefresh, child: content)
-        : content;
+      ],
+    );
   }
 
   Widget? _buildHeader(

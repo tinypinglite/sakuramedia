@@ -15,7 +15,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.d
 
 enum CollectionEditorPresentation { dialog, drawer, bottomFormSheet, adaptive }
 
-enum CollectionEditorHeaderStyle { plain, strong, edit }
+const double _drawerMaxHeightFactor = 0.62;
 
 class CollectionEditorCopy {
   const CollectionEditorCopy({
@@ -42,13 +42,6 @@ class CollectionEditorConfig<T> {
     required this.onSubmit,
     this.initialName = '',
     this.initialDescription = '',
-    this.headerStyle = CollectionEditorHeaderStyle.plain,
-    this.descriptionLines = 1,
-    this.autovalidateAfterSubmit = false,
-    this.unfocusOnSubmit = false,
-    this.dialogWidth,
-    this.drawerMaxHeightFactor = 0.62,
-    this.onSuccess,
   });
 
   final CollectionEditorPresentation presentation;
@@ -57,13 +50,6 @@ class CollectionEditorConfig<T> {
   onSubmit;
   final String initialName;
   final String initialDescription;
-  final CollectionEditorHeaderStyle headerStyle;
-  final int descriptionLines;
-  final bool autovalidateAfterSubmit;
-  final bool unfocusOnSubmit;
-  final double? dialogWidth;
-  final double drawerMaxHeightFactor;
-  final void Function(BuildContext context, T result)? onSuccess;
 }
 
 Future<T?> showCollectionEditor<T>(
@@ -82,18 +68,17 @@ Future<T?> showCollectionEditor<T>(
     ),
     CollectionEditorPresentation.drawer => showAppBottomDrawer<T>(
       context: context,
-      maxHeightFactor: config.drawerMaxHeightFactor,
+      maxHeightFactor: _drawerMaxHeightFactor,
       builder: (_) => scrollInDrawer(CollectionEditorDialog<T>(config: config)),
     ),
     CollectionEditorPresentation.bottomFormSheet => showAppBottomDrawer<T>(
       context: context,
-      maxHeightFactor: config.drawerMaxHeightFactor,
+      maxHeightFactor: _drawerMaxHeightFactor,
       builder: (_) => CollectionEditorDialog<T>(config: config),
     ),
     CollectionEditorPresentation.adaptive => showAppAdaptiveModal<T>(
       context: context,
-      desktopWidth: config.dialogWidth,
-      mobileMaxHeightFactor: config.drawerMaxHeightFactor,
+      mobileMaxHeightFactor: _drawerMaxHeightFactor,
       builder: (modalContext) {
         final child = CollectionEditorDialog<T>(config: config);
         return AppAdaptiveModalShellScope.maybeIsDrawer(modalContext)
@@ -137,8 +122,7 @@ class _CollectionEditorDialogState<T>
     return false;
   }
 
-  AutovalidateMode get _autovalidateMode =>
-      _config.autovalidateAfterSubmit && _hasAttemptedSubmit
+  AutovalidateMode get _autovalidateMode => _hasAttemptedSubmit
       ? AutovalidateMode.onUserInteraction
       : AutovalidateMode.disabled;
 
@@ -164,9 +148,7 @@ class _CollectionEditorDialogState<T>
     switch (_config.presentation) {
       case CollectionEditorPresentation.dialog:
         return AppDesktopDialog(
-          width:
-              _config.dialogWidth ??
-              context.appComponentTokens.playlistDialogWidth,
+          width: context.appComponentTokens.playlistDialogWidth,
           child: _buildForm(context),
         );
       case CollectionEditorPresentation.bottomFormSheet:
@@ -186,9 +168,6 @@ class _CollectionEditorDialogState<T>
 
   Widget _buildForm(BuildContext context) {
     final spacing = context.appSpacing;
-    final sectionGap = _config.headerStyle == CollectionEditorHeaderStyle.edit
-        ? spacing.lg
-        : spacing.md;
     return AppModalDismissScope(
       controller: _dismissController,
       child: Form(
@@ -197,10 +176,10 @@ class _CollectionEditorDialogState<T>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(context),
-            SizedBox(height: sectionGap),
+            Text(_config.copy.title, style: context.appText.subtitle),
+            SizedBox(height: spacing.md),
             _buildFields(context),
-            SizedBox(height: sectionGap),
+            SizedBox(height: spacing.md),
             AppModalActionRow(
               submitLabel: _config.copy.submitLabel,
               isSubmitting: _isSubmitting,
@@ -213,16 +192,6 @@ class _CollectionEditorDialogState<T>
       ),
     );
   }
-
-  Widget _buildHeader(BuildContext context) => Text(
-    _config.copy.title,
-    style: switch (_config.headerStyle) {
-      CollectionEditorHeaderStyle.plain => context.appText.bodySoft,
-      CollectionEditorHeaderStyle.strong => context.appText.subtitle,
-      CollectionEditorHeaderStyle.edit =>
-        _isDrawer ? context.appText.subtitle : context.appText.title,
-    },
-  );
 
   Widget _buildFields(BuildContext context) {
     final spacing = context.appSpacing;
@@ -245,8 +214,8 @@ class _CollectionEditorDialogState<T>
           hintText: _config.copy.descriptionHint,
           enabled: !_isSubmitting,
           autovalidateMode: _autovalidateMode,
-          maxLines: _config.descriptionLines,
-          minLines: _config.descriptionLines,
+          minLines: 1,
+          maxLines: 3,
         ),
       ],
     );
@@ -256,10 +225,8 @@ class _CollectionEditorDialogState<T>
     if (_isSubmitting) {
       return;
     }
-    if (_config.unfocusOnSubmit) {
-      FocusScope.of(context).unfocus();
-    }
-    if (_config.autovalidateAfterSubmit && !_hasAttemptedSubmit) {
+    FocusScope.of(context).unfocus();
+    if (!_hasAttemptedSubmit) {
       setState(() => _hasAttemptedSubmit = true);
     }
     if (!(_formKey.currentState?.validate() ?? false)) {
@@ -277,7 +244,6 @@ class _CollectionEditorDialogState<T>
       if (!mounted) {
         return;
       }
-      _config.onSuccess?.call(context, result);
       Navigator.of(context).pop(result);
     } catch (error) {
       if (!mounted) {

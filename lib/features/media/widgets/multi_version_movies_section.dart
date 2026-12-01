@@ -5,22 +5,16 @@ import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/providers/multi_version_movies_provider.dart';
 import 'package:sakuramedia/features/media/widgets/media_file_group_card.dart';
 import 'package:sakuramedia/features/media/widgets/media_group_batch_selection.dart';
+import 'package:sakuramedia/features/media/widgets/media_group_filter_header.dart';
 import 'package:sakuramedia/features/media/widgets/media_placeholders.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 class MultiVersionMoviesSection extends ConsumerStatefulWidget {
@@ -219,7 +213,7 @@ class _MultiVersionMoviesSectionState
     );
   }
 
-  Widget _filterFooter() => Consumer(
+  Widget _filterFooter(BuildContext context) => Consumer(
     builder: (context, ref, _) {
       final query = ref.watch(multiVersionMoviesQueryProvider);
       return AppGlassFilterFooter(
@@ -284,64 +278,6 @@ class _MultiVersionMoviesSectionState
       if (query.includeFc2) 'FC2',
       if (query.includeProcessed) l10n.mediaListVersionsIncludeProcessed,
     ];
-    final filterLabel = filterParts.isEmpty
-        ? l10n.mediaListFilterTooltip
-        : filterParts.join(' / ');
-    final totalLabel = l10n.mediaListTotalMovies(asyncState.value?.total ?? 0);
-
-    final filterHeader = mobile
-        ? AppMobileListHeader(
-            leading: AppMobileHeaderText(countLabel: totalLabel),
-            actions: <Widget>[
-              AppGlassFilterIconButton(
-                summary: filterLabel,
-                isActive: filterParts.isNotEmpty,
-                onPressed: () => showAppBottomDrawer(
-                  context: context,
-                  maxHeightFactor: 0.8,
-                  builder: (context) => AppMobileFilterDrawerScaffold(
-                    footer: _filterFooter(),
-                    child: _filterOptions(context),
-                  ),
-                ),
-              ),
-              AppGlassIconButton(
-                tooltip: l10n.baseSelect,
-                icon: Icons.check_circle_outline,
-                onPressed: groups.isEmpty ? null : _selection.enterSelection,
-              ),
-              AppGlassIconButton(
-                tooltip: l10n.commonRefresh,
-                icon: Icons.refresh_rounded,
-                onPressed: asyncState.isLoading ? null : _refresh,
-              ),
-            ],
-          )
-        : AppGlassListHeader(
-            leading: AppGlassFilterPopover(
-              footerBuilder: (context, close) => _filterFooter(),
-              label: filterLabel,
-              tooltip: l10n.mediaListVersionsFilterTitle,
-              info: <Widget>[AppGlassHeaderText(label: totalLabel)],
-              panelBuilder: _filterOptions,
-            ),
-            trailing: AppGlassHeaderGroup(
-              children: <Widget>[
-                AppGlassHeaderButton(
-                  icon: Icons.check_circle_outline,
-                  label: l10n.baseSelect,
-                  enabled: groups.isNotEmpty,
-                  onTap: groups.isEmpty ? () {} : _selection.enterSelection,
-                ),
-                AppGlassHeaderButton(
-                  icon: Icons.refresh_rounded,
-                  label: l10n.commonRefresh,
-                  enabled: !asyncState.isLoading,
-                  onTap: asyncState.isLoading ? () {} : _refresh,
-                ),
-              ],
-            ),
-          );
 
     final content = AppFixedHeaderLayout(
       header: _selection.selectionMode
@@ -351,19 +287,22 @@ class _MultiVersionMoviesSectionState
               selectedCount: selectedCount,
               onDeleteSelected: () => _deleteSelected(groups),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                filterHeader,
-                if (widget.refreshError case final message?)
-                  Padding(
-                    padding: EdgeInsets.only(top: context.appSpacing.sm),
-                    child: AppInlineErrorBanner(
-                      message: message,
-                      onRetry: _refresh,
-                    ),
-                  ),
-              ],
+          : MediaGroupFilterHeader(
+              mobile: mobile,
+              totalLabel: l10n.mediaListTotalMovies(
+                asyncState.value?.total ?? 0,
+              ),
+              filterLabel: filterParts.isEmpty
+                  ? l10n.mediaListFilterTooltip
+                  : filterParts.join(' / '),
+              filterTooltip: l10n.mediaListVersionsFilterTitle,
+              isFilterActive: filterParts.isNotEmpty,
+              filterPanelBuilder: _filterOptions,
+              filterFooterBuilder: _filterFooter,
+              onSelect: groups.isEmpty ? null : _selection.enterSelection,
+              onRefresh: _refresh,
+              isRefreshing: asyncState.isLoading,
+              refreshError: widget.refreshError,
             ),
       headerBottomSpacing: context.appSpacing.lg,
       child: CustomScrollView(

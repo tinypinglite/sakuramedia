@@ -9,6 +9,7 @@ import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_taste_recommendation_rail.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/home/providers/taste_profile_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_paged_list_shell.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -16,12 +17,7 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
@@ -157,11 +153,37 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     final summary = summaryAsync.value;
     final filter = summary?.filter ?? ActorFilterState.initial;
     final updatingIds = summary?.subscriptionUpdatingActorIds ?? const <int>{};
+    final mobile = widget.mobile;
 
-    if (widget.mobile) {
-      return _buildMobile(context, snapshot, filter, updatingIds);
-    }
-    return _buildDesktop(context, snapshot, filter, updatingIds);
+    return MoviePagedListShell(
+      mobile: mobile,
+      pinned: mobile,
+      scrollController: _scrollController,
+      headerKey: _listHeaderKey,
+      scrollStorageKey: PageStorageKey<String>(_scope),
+      surfaceColor: mobile
+          ? context.appColors.surfaceCard.withValues(alpha: 0.9)
+          : null,
+      leading: mobile
+          ? AppMobilePageTitle(
+              title: AppLocalizations.of(context).routeActorsTitle,
+            )
+          : null,
+      header: mobile
+          ? _buildMobileHeader(context, snapshot, filter)
+          : _buildDesktopHeader(context, snapshot, filter),
+      isFilterLoading: snapshot.filterUpdate.isLoading,
+      hasPreviousItems: snapshot.items.isNotEmpty,
+      canLoadMore: () => _canAutoLoadMore,
+      onLoadMore: _loadMore,
+      onRefresh: _refresh,
+      slivers: _buildListSlivers(
+        context,
+        snapshot: snapshot,
+        filter: filter,
+        updatingIds: updatingIds,
+      ),
+    );
   }
 
   Widget _buildSearchToggle(
@@ -175,89 +197,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
       semanticLabel: tooltip,
       foregroundColor: isActive ? Theme.of(context).colorScheme.primary : null,
       onPressed: _toggleSearch,
-    );
-  }
-
-  Widget _buildDesktop(
-    BuildContext context,
-    PagedViewSnapshot<ActorListItemDto> snapshot,
-    ActorFilterState filter,
-    Set<int> updatingIds,
-  ) {
-    return AppPageRefreshScope(
-      onRefresh: _refresh,
-      child: AppFixedHeaderLayout(
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildDesktopHeader(context, snapshot, filter),
-            SizedBox(height: context.appSpacing.lg),
-          ],
-        ),
-        child: AppFilterResultLoadingOverlay(
-          isLoading: snapshot.filterUpdate.isLoading,
-          hasPreviousItems: snapshot.items.isNotEmpty,
-          child: AppPagedLoadMoreScope(
-            canLoadMore: () => _canAutoLoadMore,
-            onLoadMore: _loadMore,
-            child: CustomScrollView(
-              key: const PageStorageKey<String>('desktop:actors:list'),
-              controller: _scrollController,
-              slivers: _buildListSlivers(
-                context,
-                snapshot: snapshot,
-                filter: filter,
-                updatingIds: updatingIds,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobile(
-    BuildContext context,
-    PagedViewSnapshot<ActorListItemDto> snapshot,
-    ActorFilterState filter,
-    Set<int> updatingIds,
-  ) {
-    return AppFilterResultLoadingOverlay(
-      surfaceColor: context.appColors.surfaceCard.withValues(alpha: 0.9),
-      protectedHeaderKey: _listHeaderKey,
-      scrollController: _scrollController,
-      isLoading: snapshot.filterUpdate.isLoading,
-      hasPreviousItems: snapshot.items.isNotEmpty,
-      child: AppPagedLoadMoreScope(
-        canLoadMore: () => _canAutoLoadMore,
-        onLoadMore: _loadMore,
-        child: AppAdaptiveRefreshScrollView(
-          key: const PageStorageKey<String>('mobile:actors:list'),
-          onRefresh: _refresh,
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: <Widget>[
-            AppPinnedSliverSection(
-              headerKey: _listHeaderKey,
-              before: <Widget>[
-                SliverToBoxAdapter(
-                  child: AppMobilePageTitle(
-                    title: AppLocalizations.of(context).routeActorsTitle,
-                  ),
-                ),
-              ],
-              header: _buildMobileHeader(context, snapshot, filter),
-              headerBottomSpacing: context.appSpacing.md,
-              after: _buildListSlivers(
-                context,
-                snapshot: snapshot,
-                filter: filter,
-                updatingIds: updatingIds,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

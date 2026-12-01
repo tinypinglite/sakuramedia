@@ -74,3 +74,52 @@ class StableSetSelection<T> {
   @override
   int get hashCode => Object.hashAllUnordered(values);
 }
+
+/// 合集概览（非分页全量列表）的公共基类：统一拉取、保留态刷新与本地列表补丁。
+abstract class CollectionOverviewNotifier<T> extends AsyncNotifier<List<T>> {
+  @protected
+  Future<List<T>> fetchCollections();
+
+  @protected
+  int idOf(T item);
+
+  @override
+  Future<List<T>> build() => fetchCollections();
+
+  /// 保留态刷新：不切 loading；失败置 [AsyncError] 由 UI 兜底展示。
+  Future<void> refresh() async {
+    try {
+      final next = await fetchCollections();
+      if (!ref.mounted) return;
+      state = AsyncData(next);
+    } catch (error, stack) {
+      if (!ref.mounted) return;
+      state = AsyncError(error, stack);
+    }
+  }
+
+  /// 新建合集后置顶插入（列表按更新时间倒序，新建即最新）。
+  void insertCollection(T collection) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(<T>[collection, ...current]);
+  }
+
+  void replaceCollection(T collection) {
+    final current = state.value;
+    if (current == null) return;
+    final targetId = idOf(collection);
+    state = AsyncData(<T>[
+      for (final item in current)
+        if (idOf(item) == targetId) collection else item,
+    ]);
+  }
+
+  void removeCollection(int collectionId) {
+    final current = state.value;
+    if (current == null) return;
+    final next = current.where((item) => idOf(item) != collectionId).toList();
+    if (next.length == current.length) return;
+    state = AsyncData(next);
+  }
+}

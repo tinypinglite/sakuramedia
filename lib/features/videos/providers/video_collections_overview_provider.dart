@@ -10,21 +10,12 @@ final videoCollectionsOverviewProvider =
       List<VideoCollectionDto>
     >(VideoCollectionsOverview.new, retry: kNoAsyncNotifierRetry);
 
-class VideoCollectionsOverview extends AsyncNotifier<List<VideoCollectionDto>> {
+class VideoCollectionsOverview
+    extends CollectionOverviewNotifier<VideoCollectionDto> {
   @override
-  Future<List<VideoCollectionDto>> build() async {
-    return ref.read(videoCollectionsApiProvider).getCollections();
-  }
+  Future<List<VideoCollectionDto>> fetchCollections() =>
+      ref.read(videoCollectionsApiProvider).getCollections();
 
-  /// 保留态刷新：不切 loading；失败置 [AsyncError] 由 UI 兜底展示。
-  Future<void> refresh() async {
-    try {
-      final next = await ref.read(videoCollectionsApiProvider).getCollections();
-      if (!ref.mounted) return;
-      state = AsyncData(next);
-    } catch (error, stack) {
-      if (!ref.mounted) return;
-      state = AsyncError(error, stack);
-    }
-  }
+  @override
+  int idOf(VideoCollectionDto item) => item.id;
 }

@@ -5,6 +5,7 @@ import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moments/providers/moment_collections_overview_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/features/shared/data/collection_update_payload.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
@@ -41,7 +42,7 @@ Future<MomentCollectionDto?> showMomentCollectionEditor(
         }
         return api.updateCollection(
           collectionId: collection.id,
-          payload: UpdateMomentCollectionPayload(
+          payload: CollectionUpdatePayload(
             name: name.trim(),
             description: description.trim(),
           ),

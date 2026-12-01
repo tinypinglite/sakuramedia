@@ -16,13 +16,14 @@ import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_overview_rail.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -34,7 +35,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
@@ -171,24 +171,16 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
               ),
       ),
     );
-    final canSubmit = selectedCount > 0 && !submitting;
     final body = _isMobile && selectionMode
         ? Column(
             children: [
               Expanded(child: page),
-              AppSelectionBottomBar(
-                actions: [
-                  AppButton(
-                    label: l10n.momentAddToCollection,
-                    variant: AppButtonVariant.secondary,
-                    onPressed: canSubmit ? _batchAddToCollection : null,
-                  ),
-                  AppButton(
-                    label: l10n.commonDelete,
-                    variant: AppButtonVariant.danger,
-                    onPressed: canSubmit ? _batchDelete : null,
-                  ),
-                ],
+              CollectionBatchBottomBar(
+                enabled: selectedCount > 0 && !submitting,
+                addToCollectionLabel: l10n.momentAddToCollection,
+                onAddToCollection: _batchAddToCollection,
+                deleteLabel: l10n.commonDelete,
+                onDelete: _batchDelete,
               ),
             ],
           )
@@ -206,98 +198,40 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     BuildContext context,
     AsyncValue<List<MomentCollectionDto>> collectionsAsync,
   ) {
-    final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final collections = collectionsAsync.value ?? const <MomentCollectionDto>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_isMobile) SizedBox(height: spacing.sm),
-        Row(
-          children: [
-            Text(
-              l10n.momentCollectionSectionTitle,
-              style: context.appText.bodyBold,
-            ),
-            const Spacer(),
-            AppTextButton(
-              label: l10n.momentNewAction,
-              size: AppTextButtonSize.small,
-              onPressed: _createCollection,
-            ),
-            if (collections.isNotEmpty) ...[
-              SizedBox(width: spacing.xs),
-              AppTextButton(
-                label: l10n.momentViewAll,
-                size: AppTextButtonSize.small,
-                onPressed: () =>
-                    context.push(AppPaths.momentCollections(mobile: _isMobile)),
-              ),
-            ],
-          ],
+    final hasCollections = collectionsAsync.value?.isNotEmpty == true;
+    return CollectionOverviewRail<MomentCollectionDto>(
+      mobile: _isMobile,
+      title: l10n.momentCollectionSectionTitle,
+      collections: collectionsAsync,
+      placeholders: momentCollectionPlaceholders(count: 4),
+      errorFallback: l10n.momentErrorCollectionLoadFailed,
+      emptyMessage: l10n.momentCollectionEmptyHint,
+      onRetry: ref.read(momentCollectionsOverviewProvider.notifier).refresh,
+      headerActions: <Widget>[
+        AppTextButton(
+          label: l10n.momentNewAction,
+          size: AppTextButtonSize.small,
+          onPressed: _createCollection,
         ),
-        SizedBox(height: spacing.sm),
-        _buildCollectionsRow(context, collectionsAsync, collections),
-        SizedBox(height: spacing.lg),
+        if (hasCollections) ...[
+          SizedBox(width: context.appSpacing.xs),
+          AppTextButton(
+            label: l10n.momentViewAll,
+            size: AppTextButtonSize.small,
+            onPressed: () =>
+                context.push(AppPaths.momentCollections(mobile: _isMobile)),
+          ),
+        ],
       ],
-    );
-  }
-
-  Widget _buildCollectionsRow(
-    BuildContext context,
-    AsyncValue<List<MomentCollectionDto>> collectionsAsync,
-    List<MomentCollectionDto> collections,
-  ) {
-    final spacing = context.appSpacing;
-    final itemWidth = _isMobile ? 168.0 : 210.0;
-    if (collectionsAsync.hasError && collections.isEmpty) {
-      final l10n = AppLocalizations.of(context);
-      return CollectionHintBox.error(
-        message: apiErrorMessage(
-          collectionsAsync.error!,
-          fallback: l10n.momentErrorCollectionLoadFailed,
-          l10n: l10n,
-        ),
-        onRetry: ref.read(momentCollectionsOverviewProvider.notifier).refresh,
-      );
-    }
-    final isLoading = collectionsAsync.isLoading && collections.isEmpty;
-    final display = isLoading
-        ? momentCollectionPlaceholders(count: 4)
-        : collections;
-    if (display.isEmpty) {
-      return CollectionHintBox(
-        message: AppLocalizations.of(context).momentCollectionEmptyHint,
-      );
-    }
-    return AppSkeletonizer(
-      enabled: isLoading,
-      child: SizedBox(
-        height: itemWidth * 9 / 16,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: display.length,
-          separatorBuilder: (_, _) =>
-              SizedBox(width: _isMobile ? spacing.sm : spacing.md),
-          itemBuilder: (context, index) {
-            final collection = display[index];
-            return SizedBox(
-              width: itemWidth,
-              child: CollectionCard(
-                title: collection.name,
-                count: collection.pointCount,
-                countIcon: Icons.bookmarks_rounded,
-                coverUrl: collection.coverImage?.origin,
-                placeholderIcon: Icons.bookmarks_outlined,
-                onTap: () => context.push(
-                  AppPaths.momentCollectionDetail(
-                    collection.id,
-                    mobile: _isMobile,
-                  ),
-                ),
-              ),
-            );
-          },
+      cardBuilder: (context, collection) => CollectionCard(
+        title: collection.name,
+        count: collection.pointCount,
+        countIcon: Icons.bookmarks_rounded,
+        coverUrl: collection.coverImage?.origin,
+        placeholderIcon: Icons.bookmarks_outlined,
+        onTap: () => context.push(
+          AppPaths.momentCollectionDetail(collection.id, mobile: _isMobile),
         ),
       ),
     );
@@ -552,44 +486,30 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     if (ids.isEmpty) return;
     final target = await showPickMomentCollectionDialog(context);
     if (!mounted || target == null) return;
-    await _submitBatch(
+    await submitCollectionBatch(
+      context: context,
+      ref: ref,
       operation: BatchOperationType.momentCollectionAdd,
       ids: ids,
       targetCollectionId: target.id,
+      onSubmitted: exitSelection,
     );
   }
 
-  Future<void> _batchDelete() async {
-    final ids = _selectedPointIds();
-    if (ids.isEmpty) return;
+  Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
+    final ids = _selectedPointIds();
+    return confirmAndSubmitCollectionBatch(
+      context: context,
+      ref: ref,
+      ids: ids,
       title: l10n.momentDeleteTitle,
       message: l10n.momentBatchDeleteMarkerConfirmMessage(ids.length),
       confirmLabel: l10n.commonDelete,
-      danger: true,
-    );
-    if (!mounted || !confirmed) return;
-    await _submitBatch(
+      failureFallback: l10n.momentErrorDeleteFailed,
       operation: BatchOperationType.mediaPointDelete,
-      ids: ids,
+      onSubmitted: exitSelection,
     );
-  }
-
-  Future<void> _submitBatch({
-    required BatchOperationType operation,
-    required List<int> ids,
-    int? targetCollectionId,
-  }) async {
-    final submitted = await submitBatchOperation(
-      context,
-      ref,
-      operation: operation,
-      targetCollectionId: targetCollectionId,
-      ids: ids,
-    );
-    if (mounted && submitted) exitSelection();
   }
 
   Future<void> _refreshAfterPointDelete() async {

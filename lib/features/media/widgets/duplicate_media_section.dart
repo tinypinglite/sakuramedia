@@ -4,24 +4,18 @@ import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/providers/duplicate_media_provider.dart';
 import 'package:sakuramedia/features/media/widgets/media_file_group_card.dart';
 import 'package:sakuramedia/features/media/widgets/media_group_batch_selection.dart';
+import 'package:sakuramedia/features/media/widgets/media_group_filter_header.dart';
 import 'package:sakuramedia/features/media/widgets/media_placeholders.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_chips.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 class DuplicateMediaSection extends ConsumerStatefulWidget {
@@ -56,6 +50,8 @@ class DuplicateMediaSection extends ConsumerStatefulWidget {
 class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
   late final MediaGroupBatchSelectionController<DuplicateMediaGroupDto>
   _selection;
+  late final ValueNotifier<MediaListItemKind> _selectedKind =
+      ValueNotifier<MediaListItemKind>(widget.kind);
 
   @override
   void initState() {
@@ -69,7 +65,16 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
   }
 
   @override
+  void didUpdateWidget(covariant DuplicateMediaSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.kind != widget.kind && _selectedKind.value != widget.kind) {
+      _selectedKind.value = widget.kind;
+    }
+  }
+
+  @override
   void dispose() {
+    _selectedKind.dispose();
     _selection
       ..removeListener(_onSelectionChanged)
       ..dispose();
@@ -77,6 +82,44 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
   }
 
   void _onSelectionChanged() => setState(() {});
+
+  void _applyKind(MediaListItemKind next) {
+    setState(() => _selectedKind.value = next);
+    _selection.exitSelection();
+    widget.onKindChanged(next);
+  }
+
+  Widget _filterSection(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ValueListenableBuilder<MediaListItemKind>(
+      valueListenable: _selectedKind,
+      builder: (context, selected, _) =>
+          AppFilterChoiceSection<MediaListItemKind>(
+            title: l10n.mediaListDuplicateKindTitle,
+            items: <AppSegmentedItem<MediaListItemKind>>[
+              for (final option in const [
+                MediaListItemKind.jav,
+                MediaListItemKind.video,
+              ])
+                AppSegmentedItem(
+                  value: option,
+                  label: option.labelWith(l10n: l10n),
+                ),
+            ],
+            selected: selected,
+            onChanged: _applyKind,
+          ),
+    );
+  }
+
+  Widget _filterFooter(BuildContext context) =>
+      ValueListenableBuilder<MediaListItemKind>(
+        valueListenable: _selectedKind,
+        builder: (context, selected, _) => AppGlassFilterFooter(
+          isDefault: selected == MediaListItemKind.jav,
+          onReset: () => _applyKind(MediaListItemKind.jav),
+        ),
+      );
 
   Future<void> _deleteSelected(List<DuplicateMediaGroupDto> groups) {
     final l10n = AppLocalizations.of(context);
@@ -186,6 +229,14 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
         (asyncValue) => asyncValue.whenData(withoutLoadMoreStatus),
       ),
     );
+    final header = ref.watch(
+      provider.select(
+        (asyncValue) => (
+          total: asyncValue.value?.total ?? 0,
+          isInitialLoading: asyncValue.isLoading && !asyncValue.hasValue,
+        ),
+      ),
+    );
     final groups = asyncState.value?.items ?? const <DuplicateMediaGroupDto>[];
     final selectedCount = _selection.selectedItems(groups).length;
 
@@ -197,28 +248,20 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
               selectedCount: selectedCount,
               onDeleteSelected: () => _deleteSelected(groups),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _DuplicateMediaHeader(
-                  mobile: mobile,
-                  kind: kind,
-                  onKindChanged: (next) {
-                    _selection.exitSelection();
-                    widget.onKindChanged(next);
-                  },
-                  onRefresh: widget.onRefresh,
-                  onSelect: groups.isEmpty ? null : _selection.enterSelection,
-                ),
-                if (widget.refreshError case final message?)
-                  Padding(
-                    padding: EdgeInsets.only(top: context.appSpacing.sm),
-                    child: AppInlineErrorBanner(
-                      message: message,
-                      onRetry: widget.onRefresh,
-                    ),
-                  ),
-              ],
+          : MediaGroupFilterHeader(
+              mobile: mobile,
+              totalLabel: l10n.mediaListTotalGroups(header.total),
+              filterLabel: _selectedKind.value.labelWith(l10n: l10n),
+              isFilterActive: _selectedKind.value != MediaListItemKind.jav,
+              filterPanelBuilder: _filterSection,
+              filterFooterBuilder: _filterFooter,
+              onSelect: groups.isEmpty ? null : _selection.enterSelection,
+              onRefresh: widget.onRefresh,
+              isRefreshing: header.isInitialLoading,
+              refreshLabel: header.isInitialLoading
+                  ? l10n.mediaListRefreshing
+                  : l10n.commonRefresh,
+              refreshError: widget.refreshError,
             ),
       headerBottomSpacing: context.appSpacing.lg,
       child: CustomScrollView(
@@ -254,153 +297,6 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
             selectedCount: selectedCount,
             onDeleteSelected: () => _deleteSelected(groups),
           ),
-      ],
-    );
-  }
-}
-
-class _DuplicateMediaHeader extends ConsumerStatefulWidget {
-  const _DuplicateMediaHeader({
-    required this.mobile,
-    required this.kind,
-    required this.onKindChanged,
-    required this.onRefresh,
-    required this.onSelect,
-  });
-
-  final bool mobile;
-  final MediaListItemKind kind;
-  final ValueChanged<MediaListItemKind> onKindChanged;
-  final Future<void> Function() onRefresh;
-  final VoidCallback? onSelect;
-
-  @override
-  ConsumerState<_DuplicateMediaHeader> createState() =>
-      _DuplicateMediaHeaderState();
-}
-
-class _DuplicateMediaHeaderState extends ConsumerState<_DuplicateMediaHeader> {
-  late final ValueNotifier<MediaListItemKind> _selectedKind =
-      ValueNotifier<MediaListItemKind>(widget.kind);
-
-  @override
-  void didUpdateWidget(covariant _DuplicateMediaHeader oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.kind != widget.kind && _selectedKind.value != widget.kind) {
-      _selectedKind.value = widget.kind;
-    }
-  }
-
-  @override
-  void dispose() {
-    _selectedKind.dispose();
-    super.dispose();
-  }
-
-  void _applyKind(MediaListItemKind next) {
-    setState(() => _selectedKind.value = next);
-    widget.onKindChanged(next);
-  }
-
-  Widget _filterSection(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return ValueListenableBuilder<MediaListItemKind>(
-      valueListenable: _selectedKind,
-      builder: (context, selected, _) =>
-          AppFilterChoiceSection<MediaListItemKind>(
-            title: l10n.mediaListDuplicateKindTitle,
-            items: <AppSegmentedItem<MediaListItemKind>>[
-              for (final option in const [
-                MediaListItemKind.jav,
-                MediaListItemKind.video,
-              ])
-                AppSegmentedItem(
-                  value: option,
-                  label: option.labelWith(l10n: l10n),
-                ),
-            ],
-            selected: selected,
-            onChanged: _applyKind,
-          ),
-    );
-  }
-
-  Widget _filterFooter() => ValueListenableBuilder<MediaListItemKind>(
-    valueListenable: _selectedKind,
-    builder: (context, selected, _) => AppGlassFilterFooter(
-      isDefault: selected == MediaListItemKind.jav,
-      onReset: () => _applyKind(MediaListItemKind.jav),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final header = ref.watch(
-      duplicateMediaProvider(widget.kind).select(
-        (asyncState) => (
-          total: asyncState.value?.total ?? 0,
-          isInitialLoading: asyncState.isLoading && !asyncState.hasValue,
-        ),
-      ),
-    );
-    final totalLabel = l10n.mediaListTotalGroups(header.total);
-    final refreshLabel = header.isInitialLoading
-        ? l10n.mediaListRefreshing
-        : l10n.commonRefresh;
-
-    if (!widget.mobile) {
-      return AppGlassListHeader(
-        leading: AppGlassFilterPopover(
-          footerBuilder: (context, close) => _filterFooter(),
-          label: _selectedKind.value.labelWith(l10n: l10n),
-          info: <Widget>[AppGlassHeaderText(label: totalLabel)],
-          panelBuilder: _filterSection,
-        ),
-        trailing: AppGlassHeaderGroup(
-          children: <Widget>[
-            AppGlassHeaderButton(
-              icon: Icons.check_circle_outline,
-              label: l10n.baseSelect,
-              enabled: widget.onSelect != null,
-              onTap: widget.onSelect ?? () {},
-            ),
-            AppGlassHeaderButton(
-              icon: Icons.refresh_rounded,
-              label: refreshLabel,
-              enabled: !header.isInitialLoading,
-              onTap: header.isInitialLoading ? () {} : widget.onRefresh,
-            ),
-          ],
-        ),
-      );
-    }
-
-    return AppMobileListHeader(
-      leading: AppMobileHeaderText(countLabel: totalLabel),
-      actions: <Widget>[
-        AppGlassFilterIconButton(
-          summary: _selectedKind.value.labelWith(l10n: l10n),
-          isActive: _selectedKind.value != MediaListItemKind.jav,
-          onPressed: () => showAppBottomDrawer(
-            context: context,
-            maxHeightFactor: 0.8,
-            builder: (context) => AppMobileFilterDrawerScaffold(
-              footer: _filterFooter(),
-              child: _filterSection(context),
-            ),
-          ),
-        ),
-        AppGlassIconButton(
-          tooltip: l10n.baseSelect,
-          icon: Icons.check_circle_outline,
-          onPressed: widget.onSelect,
-        ),
-        AppGlassIconButton(
-          tooltip: refreshLabel,
-          icon: Icons.refresh_rounded,
-          onPressed: header.isInitialLoading ? null : widget.onRefresh,
-        ),
       ],
     );
   }

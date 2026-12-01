@@ -259,18 +259,3 @@ class VideoCollectionItemDto {
     );
   }
 }
-
-/// `PATCH /video-collections/{id}` 的局部更新载荷；字段为 `null` 即不下发。
-class VideoCollectionUpdatePayload {
-  const VideoCollectionUpdatePayload({this.name, this.description});
-
-  final String? name;
-  final String? description;
-
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      if (name != null) 'name': name!.trim(),
-      if (description != null) 'description': description,
-    };
-  }
-}

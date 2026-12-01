@@ -5,6 +5,7 @@ import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/providers/clip_collections_overview_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/features/shared/data/collection_update_payload.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
@@ -43,7 +44,7 @@ Future<ClipCollectionDto?> showClipCollectionEditor(
         }
         return api.updateCollection(
           collectionId: collection.id,
-          payload: UpdateClipCollectionPayload(
+          payload: CollectionUpdatePayload(
             name: name.trim(),
             description: description.trim(),
           ),

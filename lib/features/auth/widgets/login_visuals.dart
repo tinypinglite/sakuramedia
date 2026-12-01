@@ -3,12 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/app_language.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/app/providers/appearance_providers.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/decor/app_ambient_backdrop.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 
 class LoginTopBar extends ConsumerWidget {
@@ -253,6 +259,174 @@ class LoginProtocolPrefix extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+AppNoticeCard _firstRunNoticeCard(AppLocalizations l10n) => AppNoticeCard(
+  leadingIcon: Icons.dns_outlined,
+  title: l10n.loginFirstRunTitle,
+  description: l10n.loginFirstRunDescription,
+);
+
+/// 宽屏登录页左侧品牌 Hero 与首次部署引导卡。
+class LoginHeroSection extends StatelessWidget {
+  const LoginHeroSection({
+    super.key,
+    required this.width,
+    required this.showFirstRunNotice,
+    required this.enabled,
+    required this.onOpenDeployGuide,
+    required this.onDismissFirstRun,
+  });
+
+  final double width;
+  final bool showFirstRunNotice;
+  final bool enabled;
+  final VoidCallback onOpenDeployGuide;
+  final VoidCallback onDismissFirstRun;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(
+        width: width,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.loginHeroEyebrow,
+              style: context.appText.micro.copyWith(
+                fontWeight: FontWeight.w500,
+                letterSpacing: 2.2,
+              ),
+            ),
+            SizedBox(height: spacing.lg),
+            Text(
+              l10n.loginHeroTitle,
+              style: context.appText.displayHuge.copyWith(
+                height: 1.16,
+                letterSpacing: -1,
+              ),
+            ),
+            SizedBox(height: spacing.lg),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Text(
+                l10n.loginHeroDescription,
+                style: context.appText.bodySoft.copyWith(height: 1.7),
+              ),
+            ),
+            if (showFirstRunNotice) ...[
+              SizedBox(height: spacing.xl),
+              _firstRunNoticeCard(l10n),
+              SizedBox(height: spacing.sm),
+              Wrap(
+                spacing: spacing.sm,
+                runSpacing: spacing.xs,
+                children: [
+                  AppTextButton(
+                    label: l10n.loginViewDeployGuide,
+                    icon: Icon(
+                      Icons.open_in_new_rounded,
+                      size: context.appComponentTokens.iconSizeSm,
+                    ),
+                    size: AppTextButtonSize.small,
+                    onPressed: enabled ? onOpenDeployGuide : null,
+                  ),
+                  AppTextButton(
+                    label: l10n.loginHaveServer,
+                    size: AppTextButtonSize.small,
+                    onPressed: enabled ? onDismissFirstRun : null,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 紧凑布局顶部的首次部署引导入口行，点击弹出详情弹窗/抽屉。
+class LoginCompactFirstRunEntry extends StatelessWidget {
+  const LoginCompactFirstRunEntry({
+    super.key,
+    required this.platform,
+    required this.enabled,
+    required this.onOpenDeployGuide,
+    required this.onDismiss,
+  });
+
+  final AppPlatform platform;
+  final bool enabled;
+  final VoidCallback onOpenDeployGuide;
+  final VoidCallback onDismiss;
+
+  Future<void> _showDetails(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return showAppAdaptiveModal<void>(
+      context: context,
+      desktopWidth: 440,
+      mobileMaxHeightFactor: 0.8,
+      variant: platform == AppPlatform.mobile
+          ? AppAdaptiveModalVariant.drawer
+          : AppAdaptiveModalVariant.dialog,
+      builder: (modalContext) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _firstRunNoticeCard(l10n),
+          SizedBox(height: modalContext.appSpacing.lg),
+          AppButton(
+            label: l10n.loginViewDeployGuide,
+            variant: AppButtonVariant.primary,
+            icon: const Icon(Icons.open_in_new_rounded),
+            onPressed: onOpenDeployGuide,
+          ),
+          SizedBox(height: modalContext.appSpacing.sm),
+          AppTextButton(
+            label: l10n.loginHaveServer,
+            onPressed: () {
+              Navigator.of(modalContext).pop();
+              onDismiss();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final iconSize = context.appComponentTokens.iconSizeSm;
+    return Row(
+      children: [
+        Expanded(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: AppTextButton(
+              label: l10n.loginFirstRunTitle,
+              icon: Icon(Icons.dns_outlined, size: iconSize),
+              trailingIcon: Icon(Icons.chevron_right_rounded, size: iconSize),
+              size: AppTextButtonSize.small,
+              emphasis: AppTextButtonEmphasis.accent,
+              onPressed: enabled ? () => _showDetails(context) : null,
+            ),
+          ),
+        ),
+        SizedBox(width: context.appSpacing.xs),
+        AppIconButton(
+          tooltip: l10n.commonClose,
+          icon: Icon(Icons.close_rounded, size: iconSize),
+          onPressed: enabled ? onDismiss : null,
+        ),
+      ],
     );
   }
 }

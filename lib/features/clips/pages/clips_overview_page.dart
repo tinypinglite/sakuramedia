@@ -19,14 +19,15 @@ import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_overview_rail.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -38,7 +39,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
@@ -153,7 +153,15 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         children: [
           Expanded(child: body),
           if (selectionMode)
-            _buildMobileBatchBar(context, submitting: submitting),
+            CollectionBatchBottomBar(
+              enabled: selectedCount > 0 && !submitting,
+              submitting: submitting,
+              addToCollectionLabel:
+                  AppLocalizations.of(context).clipAddToCollection,
+              onAddToCollection: _batchAddToCollection,
+              deleteLabel: AppLocalizations.of(context).commonDelete,
+              onDelete: _batchDelete,
+            ),
         ],
       );
     }
@@ -229,88 +237,38 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     AsyncValue<List<ClipCollectionDto>> collectionsAsync,
   ) {
     final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
-    final collections = collectionsAsync.value ?? const <ClipCollectionDto>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (_mobile) SizedBox(height: spacing.sm),
-        Row(
-          children: [
-            Text(l10n.clipCollectionsTitle, style: context.appText.bodyBold),
-            const Spacer(),
-            AppTextButton(
-              label: l10n.clipCollectionCreate,
-              size: AppTextButtonSize.small,
-              onPressed: _createCollection,
-            ),
-            if (collections.isNotEmpty) ...[
-              SizedBox(width: spacing.xs),
-              AppTextButton(
-                label: l10n.clipCollectionViewAll,
-                size: AppTextButtonSize.small,
-                onPressed: _viewAllCollections,
-              ),
-            ],
-          ],
+    final hasCollections = collectionsAsync.value?.isNotEmpty == true;
+    return CollectionOverviewRail<ClipCollectionDto>(
+      mobile: _mobile,
+      title: l10n.clipCollectionsTitle,
+      collections: collectionsAsync,
+      placeholders: clipCollectionPlaceholders(count: 4),
+      errorFallback: l10n.clipCollectionsLoadFailedFallback,
+      emptyMessage: l10n.clipCollectionsEmptyHint,
+      onRetry: ref.read(clipCollectionsOverviewProvider.notifier).refresh,
+      headerActions: <Widget>[
+        AppTextButton(
+          label: l10n.clipCollectionCreate,
+          size: AppTextButtonSize.small,
+          onPressed: _createCollection,
         ),
-        SizedBox(height: spacing.sm),
-        _buildCollectionsRow(context, collectionsAsync, collections),
-        SizedBox(height: spacing.lg),
+        if (hasCollections) ...[
+          SizedBox(width: context.appSpacing.xs),
+          AppTextButton(
+            label: l10n.clipCollectionViewAll,
+            size: AppTextButtonSize.small,
+            onPressed: _viewAllCollections,
+          ),
+        ],
       ],
-    );
-  }
-
-  Widget _buildCollectionsRow(
-    BuildContext context,
-    AsyncValue<List<ClipCollectionDto>> collectionsAsync,
-    List<ClipCollectionDto> collections,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    if (collectionsAsync.hasError && collections.isEmpty) {
-      return CollectionHintBox.error(
-        message: apiErrorMessage(
-          collectionsAsync.error!,
-          fallback: l10n.clipCollectionsLoadFailedFallback,
-          l10n: l10n,
-        ),
-        onRetry: ref.read(clipCollectionsOverviewProvider.notifier).refresh,
-      );
-    }
-    final isLoading = collectionsAsync.isLoading && collections.isEmpty;
-    final display = isLoading
-        ? clipCollectionPlaceholders(count: 4)
-        : collections;
-    if (display.isEmpty) {
-      return CollectionHintBox(message: l10n.clipCollectionsEmptyHint);
-    }
-    final spacing = context.appSpacing;
-    final itemWidth = _mobile ? 168.0 : 210.0;
-    return AppSkeletonizer(
-      enabled: isLoading,
-      child: SizedBox(
-        height: itemWidth * 9 / 16,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          itemCount: display.length,
-          separatorBuilder: (_, _) =>
-              SizedBox(width: _mobile ? spacing.sm : spacing.md),
-          itemBuilder: (context, index) {
-            final collection = display[index];
-            return SizedBox(
-              width: itemWidth,
-              child: CollectionCard(
-                title: collection.name,
-                count: collection.clipCount,
-                countIcon: Icons.video_library_rounded,
-                coverUrl: collection.coverImage?.origin,
-                placeholderIcon: Icons.video_library_outlined,
-                onTap: () => context.push(
-                  AppPaths.clipCollectionDetail(collection.id, mobile: _mobile),
-                ),
-              ),
-            );
-          },
+      cardBuilder: (context, collection) => CollectionCard(
+        title: collection.name,
+        count: collection.clipCount,
+        countIcon: Icons.video_library_rounded,
+        coverUrl: collection.coverImage?.origin,
+        placeholderIcon: Icons.video_library_outlined,
+        onTap: () => context.push(
+          AppPaths.clipCollectionDetail(collection.id, mobile: _mobile),
         ),
       ),
     );
@@ -455,30 +413,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
                 onTap: enabled ? _batchDelete : null,
               ),
             ],
-    );
-  }
-
-  Widget _buildMobileBatchBar(
-    BuildContext context, {
-    required bool submitting,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final enabled = selectedCount > 0 && !submitting;
-    return AppSelectionBottomBar(
-      actions: [
-        AppButton(
-          label: l10n.clipAddToCollection,
-          variant: AppButtonVariant.secondary,
-          isLoading: submitting,
-          onPressed: enabled ? _batchAddToCollection : null,
-        ),
-        AppButton(
-          label: l10n.commonDelete,
-          variant: AppButtonVariant.danger,
-          isLoading: submitting,
-          onPressed: enabled ? _batchDelete : null,
-        ),
-      ],
     );
   }
 
@@ -654,21 +588,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   List<int> _selectedClipIds() =>
       selectionOrderedIds.where(isSelected).toList();
 
-  Future<void> _submitBatch({
-    required BatchOperationType operation,
-    required List<int> ids,
-    int? targetCollectionId,
-  }) async {
-    final submitted = await submitBatchOperation(
-      context,
-      ref,
-      operation: operation,
-      targetCollectionId: targetCollectionId,
-      ids: ids,
-    );
-    if (mounted && submitted) exitSelection();
-  }
-
   Future<void> _batchAddToCollection() async {
     final ids = _selectedClipIds();
     if (ids.isEmpty) return;
@@ -677,25 +596,29 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       presentation: _modalVariant,
     );
     if (!mounted || target == null) return;
-    await _submitBatch(
+    await submitCollectionBatch(
+      context: context,
+      ref: ref,
       operation: BatchOperationType.clipCollectionAdd,
       targetCollectionId: target.id,
       ids: ids,
+      onSubmitted: exitSelection,
     );
   }
 
-  Future<void> _batchDelete() async {
-    final ids = _selectedClipIds();
-    if (ids.isEmpty) return;
+  Future<void> _batchDelete() {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showAppConfirmDialog(
-      context,
+    final ids = _selectedClipIds();
+    return confirmAndSubmitCollectionBatch(
+      context: context,
+      ref: ref,
+      ids: ids,
       title: l10n.clipDeleteTitle,
       message: l10n.clipBatchDeleteMessage(ids.length),
-      danger: true,
       confirmLabel: l10n.commonDelete,
+      failureFallback: l10n.clipDeleteFailed,
+      operation: BatchOperationType.clipDelete,
+      onSubmitted: exitSelection,
     );
-    if (!mounted || !confirmed) return;
-    await _submitBatch(operation: BatchOperationType.clipDelete, ids: ids);
   }
 }

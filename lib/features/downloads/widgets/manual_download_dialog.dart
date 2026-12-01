@@ -18,11 +18,7 @@ import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dar
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
-import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
-import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
@@ -74,10 +70,8 @@ Future<ManualDownloadResult?> showManualDownloadDialog(
   );
 }
 
-enum _SourceMode { link, torrent }
-
 typedef _ResolvedSource = ({
-  _SourceMode? mode,
+  ManualDownloadSourceMode? mode,
   DownloadSourceKind? kind,
   bool supported,
 });
@@ -100,7 +94,7 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
   final TextEditingController _displayNameController = TextEditingController();
   late final ManualDownloadMovieResolver _movieResolver;
 
-  _SourceMode _sourceMode = _SourceMode.link;
+  ManualDownloadSourceMode _sourceMode = ManualDownloadSourceMode.link;
   ManualDownloadMediaKind _mediaKind = ManualDownloadMediaKind.jav;
   int? _clientId;
   int? _collectionId;
@@ -113,7 +107,6 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
 
   bool get _isCompact => widget.prefill != null;
   bool get _isMobile => AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
-
   DownloadSourceLink? get _detectedLink =>
       parseDetectedDownloadSourceLink(_sourceController.text);
 
@@ -125,8 +118,8 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
       _sourceController.text = prefill.sourceUri;
       _movieNumberController.text = prefill.movieNumber;
       _sourceMode = prefill.sourceKind == DownloadSourceKind.torrent
-          ? _SourceMode.torrent
-          : _SourceMode.link;
+          ? ManualDownloadSourceMode.torrent
+          : ManualDownloadSourceMode.link;
       final coverUrl = prefill.movieCoverUrl?.trim() ?? '';
       _movieResolver = ManualDownloadMovieResolver(
         initial: ManualDownloadMovieResolved(
@@ -183,13 +176,15 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
   bool _supports(DownloadClientDto? client, DownloadSourceKind kind) =>
       client?.supportedSourceKinds.contains(kind.apiValue) ?? false;
 
-  Set<_SourceMode> _availableModes(DownloadClientDto? client) => <_SourceMode>{
-    if (_supports(client, DownloadSourceKind.magnet) ||
-        _supports(client, DownloadSourceKind.ed2k) ||
-        _supports(client, DownloadSourceKind.http))
-      _SourceMode.link,
-    if (_supports(client, DownloadSourceKind.torrent)) _SourceMode.torrent,
-  };
+  Set<ManualDownloadSourceMode> _availableModes(DownloadClientDto? client) =>
+      <ManualDownloadSourceMode>{
+        if (_supports(client, DownloadSourceKind.magnet) ||
+            _supports(client, DownloadSourceKind.ed2k) ||
+            _supports(client, DownloadSourceKind.http))
+          ManualDownloadSourceMode.link,
+        if (_supports(client, DownloadSourceKind.torrent))
+          ManualDownloadSourceMode.torrent,
+      };
 
   _ResolvedSource _resolveSource(DownloadClientDto? client) {
     final available = _availableModes(client);
@@ -200,8 +195,8 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
               : available.firstOrNull);
     final kind = switch (mode) {
       null => null,
-      _SourceMode.torrent => DownloadSourceKind.torrent,
-      _SourceMode.link =>
+      ManualDownloadSourceMode.torrent => DownloadSourceKind.torrent,
+      ManualDownloadSourceMode.link =>
         _detectedLink?.kind ?? (_isCompact ? widget.prefill?.sourceKind : null),
     };
     final supported =
@@ -308,6 +303,41 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
     }
   }
 
+  Future<DownloadRequestResponseDto> _sendManualRequest(
+    DownloadClientDto client,
+    ManualDownloadSourceMode mode,
+  ) {
+    final api = ref.read(downloadsApiProvider);
+    final movieNumber = _mediaKind == ManualDownloadMediaKind.jav
+        ? _movieResolver.resolvedMovieNumber
+        : null;
+    final collectionId = _mediaKind == ManualDownloadMediaKind.video
+        ? _collectionId
+        : null;
+    final displayName = _displayNameController.text.trim();
+    return mode == ManualDownloadSourceMode.link
+        ? api.createManualDownloadRequest(
+            clientId: client.id,
+            mediaKind: _mediaKind,
+            sourceUri: _sourceController.text.trim(),
+            sourceKind: _detectedLink!.kind.apiValue,
+            movieNumber: movieNumber,
+            collectionId: collectionId,
+            displayName: displayName,
+            deleteSourceAfterImport: _deleteSourceAfterImport,
+          )
+        : api.createManualTorrentDownloadRequest(
+            clientId: client.id,
+            mediaKind: _mediaKind,
+            torrentBytes: _torrentFile!.bytes,
+            fileName: _torrentFile!.fileName,
+            movieNumber: movieNumber,
+            collectionId: collectionId,
+            displayName: displayName,
+            deleteSourceAfterImport: _deleteSourceAfterImport,
+          );
+  }
+
   Future<void> _submit() async {
     if (_isSubmitting || _movieResolver.isResolving) return;
     final clients =
@@ -323,7 +353,8 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
 
     _hasAttemptedSubmit = true;
     final formValid = _formKey.currentState?.validate() ?? false;
-    if (source.mode == _SourceMode.torrent && _torrentFile == null) {
+    if (source.mode == ManualDownloadSourceMode.torrent &&
+        _torrentFile == null) {
       setState(() => _fileError = l10n.downloadTorrentFileRequired);
       return;
     }
@@ -334,38 +365,8 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
       _submitError = null;
       _fileError = null;
     });
-
-    final movieNumber = _mediaKind == ManualDownloadMediaKind.jav
-        ? _movieResolver.resolvedMovieNumber
-        : null;
-    final collectionId = _mediaKind == ManualDownloadMediaKind.video
-        ? _collectionId
-        : null;
-    final displayName = _displayNameController.text.trim();
-
     try {
-      final api = ref.read(downloadsApiProvider);
-      final response = source.mode == _SourceMode.link
-          ? await api.createManualDownloadRequest(
-              clientId: client.id,
-              mediaKind: _mediaKind,
-              sourceUri: _sourceController.text.trim(),
-              sourceKind: _detectedLink!.kind.apiValue,
-              movieNumber: movieNumber,
-              collectionId: collectionId,
-              displayName: displayName,
-              deleteSourceAfterImport: _deleteSourceAfterImport,
-            )
-          : await api.createManualTorrentDownloadRequest(
-              clientId: client.id,
-              mediaKind: _mediaKind,
-              torrentBytes: _torrentFile!.bytes,
-              fileName: _torrentFile!.fileName,
-              movieNumber: movieNumber,
-              collectionId: collectionId,
-              displayName: displayName,
-              deleteSourceAfterImport: _deleteSourceAfterImport,
-            );
+      final response = await _sendManualRequest(client, source.mode!);
       if (!mounted) return;
       Navigator.of(
         context,
@@ -404,39 +405,10 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _isCompact
-                            ? l10n.downloadLinkDialogTitle
-                            : l10n.downloadManualAddTitle,
-                        style: context.appText.subtitle,
-                      ),
-                      if (_isCompact) ...[
-                        SizedBox(height: spacing.xs),
-                        Text(
-                          l10n.downloadSourcePrefilledDescription,
-                          style: context.appText.caption,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                SizedBox(width: spacing.sm),
-                AppIconButton(
-                  key: const Key('manual-download-close-button'),
-                  tooltip: l10n.downloadClose,
-                  onPressed: _isSubmitting
-                      ? null
-                      : () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
+            ManualDownloadDialogHeader(
+              compact: _isCompact,
+              isSubmitting: _isSubmitting,
+              onClose: () => Navigator.of(context).pop(),
             ),
             SizedBox(height: spacing.lg),
             Flexible(
@@ -446,17 +418,11 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ...(_isCompact
-                          ? _buildCompactFormChildren(
-                              clientsAsync,
-                              selectedClient,
-                              source,
-                            )
-                          : _buildFullFormChildren(
-                              clientsAsync,
-                              selectedClient,
-                              source,
-                            )),
+                      ..._buildFormChildren(
+                        clientsAsync,
+                        selectedClient,
+                        source,
+                      ),
                       if (_submitError != null)
                         Padding(
                           padding: EdgeInsets.only(top: spacing.md),
@@ -486,48 +452,43 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
     );
   }
 
-  Widget _buildSourceInput(_ResolvedSource source, {bool compact = false}) {
-    if (source.mode == _SourceMode.torrent) {
-      return ManualDownloadTorrentField(
-        file: _torrentFile,
-        fileError: _fileError,
-        enabled: !_isSubmitting,
-        onPick: _pickTorrentFile,
-      );
-    }
-    return ManualDownloadLinkField(
-      controller: _sourceController,
-      detectedLink: _detectedLink,
-      enabled: !_isSubmitting,
-      onChanged: _onLinkChanged,
-      validator: _validateLink,
-      compact: compact,
-    );
-  }
-
-  List<Widget> _buildFullFormChildren(
+  List<Widget> _buildFormChildren(
     AsyncValue<List<DownloadClientDto>> clientsAsync,
     DownloadClientDto? selectedClient,
     _ResolvedSource source,
   ) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final availableModes = _availableModes(selectedClient);
-    final canQueryMovie =
-        !_isSubmitting &&
-        !_movieResolver.isResolving &&
-        _movieNumberController.text.trim().isNotEmpty;
+    final clientField = ManualDownloadClientField(
+      clientsAsync: clientsAsync,
+      selectedClient: selectedClient,
+      isSubmitting: _isSubmitting,
+      onClientChanged: _onClientChanged,
+      onConfigureClients: _goConfigureClients,
+      showLabel: !_isCompact,
+    );
 
+    if (_isCompact) {
+      return <Widget>[
+        clientField,
+        SizedBox(height: spacing.md),
+        if (selectedClient != null && !source.supported)
+          _unsupportedBanner(
+            const Key('manual-download-source-selected-unsupported'),
+          )
+        else if (selectedClient != null)
+          _buildSourceInput(source, compact: true),
+        ManualDownloadMovieResolutionView(
+          resolution: _movieResolver.resolution,
+        ),
+      ];
+    }
+
+    final availableModes = _availableModes(selectedClient);
     return <Widget>[
       Text(l10n.downloadSectionSettings, style: context.appText.captionMid),
       SizedBox(height: spacing.sm),
-      ManualDownloadClientField(
-        clientsAsync: clientsAsync,
-        selectedClient: selectedClient,
-        isSubmitting: _isSubmitting,
-        onClientChanged: _onClientChanged,
-        onConfigureClients: _goConfigureClients,
-      ),
+      clientField,
       SizedBox(height: spacing.xl),
       if (selectedClient != null) ...[
         Row(
@@ -535,7 +496,20 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
             Text(l10n.downloadSectionSource, style: context.appText.captionMid),
             if (availableModes.length > 1) ...[
               const Spacer(),
-              _buildSourceModeControl(availableModes, source.mode!),
+              ManualDownloadSourceModeControl(
+                available: availableModes,
+                selected: source.mode!,
+                enabled: !_isSubmitting,
+                onChanged: (value) {
+                  if (value == _sourceMode) return;
+                  setState(() {
+                    _sourceMode = value;
+                    _submitError = null;
+                    _fileError = null;
+                  });
+                  if (_hasAttemptedSubmit) _formKey.currentState?.validate();
+                },
+              ),
             ],
           ],
         ),
@@ -554,68 +528,24 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
         ],
         SizedBox(height: spacing.md),
       ],
-      Row(
-        children: [
-          for (final (kind, label) in <(ManualDownloadMediaKind, String)>[
-            (ManualDownloadMediaKind.jav, l10n.downloadMediaKindJav),
-            (ManualDownloadMediaKind.video, 'PornBox'),
-          ]) ...[
-            if (kind == ManualDownloadMediaKind.video)
-              SizedBox(width: spacing.sm),
-            Expanded(
-              child: AppButton(
-                key: Key('manual-download-kind-${kind.apiValue}'),
-                label: label,
-                size: AppButtonSize.small,
-                variant: AppButtonVariant.secondary,
-                isSelected: _mediaKind == kind,
-                onPressed: _isSubmitting
-                    ? null
-                    : () {
-                        if (kind == _mediaKind) return;
-                        _movieResolver.reset();
-                        setState(() => _mediaKind = kind);
-                      },
-              ),
-            ),
-          ],
-        ],
+      ManualDownloadMediaKindSelector(
+        selected: _mediaKind,
+        enabled: !_isSubmitting,
+        onChanged: (kind) {
+          if (kind == _mediaKind) return;
+          _movieResolver.reset();
+          setState(() => _mediaKind = kind);
+        },
       ),
       SizedBox(height: spacing.md),
-      if (_mediaKind == ManualDownloadMediaKind.jav) ...[
-        AppTextField(
+      if (_mediaKind == ManualDownloadMediaKind.jav)
+        ManualDownloadMovieNumberField(
           controller: _movieNumberController,
-          label: l10n.downloadMovieNumberLabel,
-          hintText: l10n.downloadMovieNumberHint,
-          helperText: l10n.downloadMovieNumberHelper,
+          resolver: _movieResolver,
           enabled: !_isSubmitting,
-          textInputAction: TextInputAction.search,
-          onFieldSubmitted: (_) => _resolveMovieNumber(),
-          onChanged: _movieResolver.onInputChanged,
-          validator: (value) => _movieResolver.validate(value, l10n),
-          tightSuffix: true,
-          suffix: Padding(
-            padding: EdgeInsetsDirectional.only(
-              start: spacing.xs,
-              end: spacing.sm,
-            ),
-            child: AppTextButton(
-              key: const Key('manual-download-movie-number-query-button'),
-              label: _movieResolver.isResolving
-                  ? l10n.downloadQuerying
-                  : l10n.downloadQuery,
-              icon: const Icon(Icons.search_rounded),
-              size: AppTextButtonSize.small,
-              emphasis: AppTextButtonEmphasis.accent,
-              isLoading: _movieResolver.isResolving,
-              onPressed: canQueryMovie ? _resolveMovieNumber : null,
-            ),
-          ),
-        ),
-        ManualDownloadMovieResolutionView(
-          resolution: _movieResolver.resolution,
-        ),
-      ] else
+          onQuery: _resolveMovieNumber,
+        )
+      else
         ManualDownloadVideoCollectionField(
           collectionId: _collectionId,
           onTap: _pickCollection,
@@ -638,29 +568,23 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
     ];
   }
 
-  List<Widget> _buildCompactFormChildren(
-    AsyncValue<List<DownloadClientDto>> clientsAsync,
-    DownloadClientDto? selectedClient,
-    _ResolvedSource source,
-  ) {
-    return <Widget>[
-      ManualDownloadClientField(
-        clientsAsync: clientsAsync,
-        selectedClient: selectedClient,
-        isSubmitting: _isSubmitting,
-        onClientChanged: _onClientChanged,
-        onConfigureClients: _goConfigureClients,
-        showLabel: false,
-      ),
-      SizedBox(height: context.appSpacing.md),
-      if (selectedClient != null && !source.supported)
-        _unsupportedBanner(
-          const Key('manual-download-source-selected-unsupported'),
-        )
-      else if (selectedClient != null)
-        _buildSourceInput(source, compact: true),
-      ManualDownloadMovieResolutionView(resolution: _movieResolver.resolution),
-    ];
+  Widget _buildSourceInput(_ResolvedSource source, {bool compact = false}) {
+    if (source.mode == ManualDownloadSourceMode.torrent) {
+      return ManualDownloadTorrentField(
+        file: _torrentFile,
+        fileError: _fileError,
+        enabled: !_isSubmitting,
+        onPick: _pickTorrentFile,
+      );
+    }
+    return ManualDownloadLinkField(
+      controller: _sourceController,
+      detectedLink: _detectedLink,
+      enabled: !_isSubmitting,
+      onChanged: _onLinkChanged,
+      validator: _validateLink,
+      compact: compact,
+    );
   }
 
   void _onLinkChanged(String _) {
@@ -673,42 +597,4 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
     message: AppLocalizations.of(context).downloadSourceUnsupported,
     tone: AppInlineErrorTone.error,
   );
-
-  Widget _buildSourceModeControl(
-    Set<_SourceMode> available,
-    _SourceMode selected,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    return IgnorePointer(
-      ignoring: _isSubmitting,
-      child: Opacity(
-        opacity: _isSubmitting ? 0.5 : 1,
-        child: AppSegmentedControl<_SourceMode>(
-          key: const Key('manual-download-source-mode'),
-          items: [
-            for (final mode in _SourceMode.values)
-              if (available.contains(mode))
-                AppSegmentedItem<_SourceMode>(
-                  key: Key('manual-download-source-mode-${mode.name}'),
-                  value: mode,
-                  label: mode == _SourceMode.link
-                      ? l10n.downloadLinkModeLabel
-                      : l10n.downloadTorrentLabel,
-                ),
-          ],
-          selected: selected,
-          size: AppSegmentedSize.compact,
-          onChanged: (value) {
-            if (value == _sourceMode) return;
-            setState(() {
-              _sourceMode = value;
-              _submitError = null;
-              _fileError = null;
-            });
-            if (_hasAttemptedSubmit) _formKey.currentState?.validate();
-          },
-        ),
-      ),
-    );
-  }
 }

@@ -2,6 +2,7 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/fetch_all_pages.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
+import 'package:sakuramedia/features/shared/data/collection_update_payload.dart';
 
 class MomentCollectionsApi {
   const MomentCollectionsApi({required ApiClient apiClient})
@@ -36,7 +37,7 @@ class MomentCollectionsApi {
 
   Future<MomentCollectionDto> updateCollection({
     required int collectionId,
-    required UpdateMomentCollectionPayload payload,
+    required CollectionUpdatePayload payload,
   }) async {
     final response = await _apiClient.patch(
       '/moment-collections/$collectionId',

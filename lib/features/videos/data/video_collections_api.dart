@@ -1,6 +1,7 @@
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/fetch_all_pages.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
+import 'package:sakuramedia/features/shared/data/collection_update_payload.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 
 /// 视频合集接口（`/video-collections`）。合集列表为非分页 `List`；成员端点分页拉取。
@@ -33,7 +34,7 @@ class VideoCollectionsApi {
 
   Future<VideoCollectionDto> updateCollection({
     required int collectionId,
-    required VideoCollectionUpdatePayload payload,
+    required CollectionUpdatePayload payload,
   }) async {
     final response = await _apiClient.patch(
       '/video-collections/$collectionId',

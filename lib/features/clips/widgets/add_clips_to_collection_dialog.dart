@@ -55,9 +55,6 @@ class _AddClipsToCollectionDialogState
           MediaClipDto
         > {
   @override
-  String get pickerKeyPrefix => 'add-clips';
-
-  @override
   String get pickerSearchHint =>
       AppLocalizations.of(context).clipCollectionSearchClipsHint;
 
@@ -107,14 +104,12 @@ class _AddClipsToCollectionDialogState
     final l10n = AppLocalizations.of(context);
     if (pickerKeyword.isNotEmpty) {
       return AppPickerIosState(
-        key: pickerKey('empty-search'),
         title: l10n.clipCollectionNoMatchingClips,
         message: l10n.clipCollectionTryAnotherKeyword,
       );
     }
     if (pickerOnlyUnadded) {
       return AppPickerIosState(
-        key: pickerKey('empty-all-added'),
         title: l10n.clipCollectionAllAdded,
         message: l10n.clipCollectionAllAddedHint,
         actionLabel: l10n.clipCollectionViewAll,
@@ -122,7 +117,6 @@ class _AddClipsToCollectionDialogState
       );
     }
     return AppPickerIosState(
-      key: pickerKey('empty-library'),
       title: l10n.clipCollectionNoClipsTitle,
       message: l10n.clipCollectionNoClipsHint,
     );

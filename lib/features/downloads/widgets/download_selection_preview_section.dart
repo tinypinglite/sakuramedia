@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
-import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_selection_policy_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_selection_policy_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_candidate_selection_summary.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_selection_policy_widgets.dart';
+import 'package:sakuramedia/features/downloads/widgets/manual_download_movie_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -83,14 +83,16 @@ class _DownloadSelectionPreviewSectionState
       _isParsing = true;
     });
     try {
-      final parsed = await ref
-          .read(moviesApiProvider)
-          .parseMovieNumber(query: rawMovieNumber);
+      final parsed = await parseMovieNumberInput(
+        moviesApi: ref.read(moviesApiProvider),
+        rawInput: rawMovieNumber,
+        l10n: l10n,
+      );
       if (!_isCurrentInput(version, rawMovieNumber)) return;
-      final movieNumber = parsed.movieNumber?.trim() ?? '';
-      if (!parsed.parsed || movieNumber.isEmpty) {
+      final movieNumber = parsed.movieNumber;
+      if (movieNumber == null) {
         setState(() {
-          _validationMessage = l10n.downloadMovieNumberUnrecognized;
+          _validationMessage = parsed.errorMessage;
         });
         return;
       }
@@ -101,15 +103,6 @@ class _DownloadSelectionPreviewSectionState
       await ref
           .read(downloadSelectionPolicyProvider.notifier)
           .preview(movieNumber, inputMovieNumber: rawMovieNumber);
-    } catch (error) {
-      if (!_isCurrentInput(version, rawMovieNumber)) return;
-      setState(() {
-        _validationMessage = apiErrorMessage(
-          error,
-          fallback: l10n.downloadMovieNumberQueryFailed,
-          l10n: l10n,
-        );
-      });
     } finally {
       if (mounted && _isParsing) {
         setState(() => _isParsing = false);

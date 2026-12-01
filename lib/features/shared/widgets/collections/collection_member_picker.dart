@@ -41,7 +41,6 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
   String? _loadMoreErrorMessage;
   int _requestSeq = 0;
 
-  String get pickerKeyPrefix;
   String get pickerSearchHint;
   String get pickerOnlyUnaddedLabel;
   String get pickerLoadErrorFallback;
@@ -56,8 +55,6 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
   String pickerMembershipErrorFallback(bool isMember);
   String pickerMembershipSuccessToast(bool isMember);
   Future<void> persistPickerMembership(T item, bool isMember);
-
-  Key pickerKey(String suffix) => Key('$pickerKeyPrefix-$suffix');
 
   bool get _hasMore => _nextOffset < _total;
 
@@ -178,7 +175,6 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
 
   Widget buildPickerOnlyUnaddedChip(BuildContext context) {
     return AppPickerIosChip(
-      key: pickerKey('only-unadded-chip'),
       label: pickerOnlyUnaddedLabel,
       selected: pickerOnlyUnadded,
       onPressed: () => setPickerOnlyUnadded(!pickerOnlyUnadded),
@@ -282,11 +278,10 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
 
   Widget _buildPickerBody(BuildContext context) {
     if (_isLoading && _items.isEmpty) {
-      return _buildPickerLoading(context, key: pickerKey('loading'));
+      return _buildPickerLoading(context);
     }
     if (_errorMessage != null) {
       return AppPickerIosState(
-        key: pickerKey('error'),
         message: _errorMessage!,
         onRetry: reloadPickerItems,
       );
@@ -310,7 +305,6 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
           _loadMoreErrorMessage == null,
       onLoadMore: _loadMore,
       child: SingleChildScrollView(
-        key: pickerKey('list'),
         controller: _scrollController,
         padding: EdgeInsets.only(bottom: context.appSpacing.xs),
         child: Column(
@@ -320,7 +314,6 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
               dividerIndent: 84,
               header: Text(
                 pickerCountLabel(_memberIds.length, _total),
-                key: pickerKey('count'),
                 style: context.appText.captionMuted,
               ),
               children: [
@@ -345,9 +338,8 @@ mixin CollectionMemberPickerStateMixin<W extends ConsumerStatefulWidget, T>
           );
   }
 
-  Widget _buildPickerLoading(BuildContext context, {Key? key}) {
+  Widget _buildPickerLoading(BuildContext context) {
     return AppSkeletonizer(
-      key: key,
       enabled: true,
       child: AppPickerIosSection(
         dividerIndent: 84,

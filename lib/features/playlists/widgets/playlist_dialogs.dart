@@ -15,10 +15,10 @@ Future<PlaylistDto?> showPlaylistEditor(
   PlaylistDto? playlist,
   CollectionEditorPresentation presentation =
       CollectionEditorPresentation.dialog,
-}) {
+}) async {
   final l10n = AppLocalizations.of(context);
   final isEditing = playlist != null;
-  return showCollectionEditor<PlaylistDto>(
+  final result = await showCollectionEditor<PlaylistDto>(
     context,
     config: CollectionEditorConfig<PlaylistDto>(
       presentation: presentation,
@@ -34,19 +34,6 @@ Future<PlaylistDto?> showPlaylistEditor(
       ),
       initialName: playlist?.name ?? '',
       initialDescription: playlist?.description ?? '',
-      headerStyle: isEditing
-          ? CollectionEditorHeaderStyle.edit
-          : CollectionEditorHeaderStyle.plain,
-      descriptionLines: isEditing ? 3 : 1,
-      autovalidateAfterSubmit: isEditing,
-      unfocusOnSubmit: isEditing,
-      drawerMaxHeightFactor: isEditing ? 0.62 : 0.7,
-      onSuccess: isEditing
-          ? (context, result) => showToast(
-              AppLocalizations.of(context).playlistUpdatedToast,
-              tone: AppToastTone.success,
-            )
-          : null,
       onSubmit: (ref, name, description) {
         final api = ref.read(playlistsApiProvider);
         if (!isEditing) {
@@ -62,6 +49,13 @@ Future<PlaylistDto?> showPlaylistEditor(
       },
     ),
   );
+  if (result != null && isEditing && context.mounted) {
+    showToast(
+      AppLocalizations.of(context).playlistUpdatedToast,
+      tone: AppToastTone.success,
+    );
+  }
+  return result;
 }
 
 /// 新建播放列表前的类型选择：普通列表 / 智能列表。返回 null 表示放弃创建。

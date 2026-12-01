@@ -20,12 +20,8 @@ class NotificationCenterState {
     this.initialErrorMessage,
     this.unreadCount = 0,
     this.category,
-    this.filterUpdate = const FilterUpdateState.idle(),
-    this.hasMore = true,
-    this.isLoadingMore = false,
-    this.loadMoreErrorMessage,
     this.isMarkingAllRead = false,
-    this.notifications = const [],
+    this.paged = const PagedListState<ActivityNotificationDto>(hasMore: true),
   });
 
   static const initial = NotificationCenterState();
@@ -35,21 +31,20 @@ class NotificationCenterState {
   final String? initialErrorMessage;
   final int unreadCount;
   final String? category;
-  final FilterUpdateState filterUpdate;
-  final bool hasMore;
-  final bool isLoadingMore;
-  final String? loadMoreErrorMessage;
   final bool isMarkingAllRead;
-  final List<ActivityNotificationDto> notifications;
+  final PagedListState<ActivityNotificationDto> paged;
+
+  FilterUpdateState get filterUpdate => paged.filterUpdate;
+  bool get hasMore => paged.hasMore;
+  bool get isLoadingMore => paged.isLoadingMore;
+  String? get loadMoreErrorMessage => paged.loadMoreErrorMessage;
+  List<ActivityNotificationDto> get notifications => paged.items;
 
   bool get canAutoLoadMore =>
       initialized &&
       !isInitialLoading &&
       initialErrorMessage == null &&
-      filterUpdate.isIdle &&
-      hasMore &&
-      !isLoadingMore &&
-      loadMoreErrorMessage == null;
+      paged.canAutoLoadMore;
 
   NotificationCenterState copyWith({
     bool? initialized,
@@ -57,12 +52,8 @@ class NotificationCenterState {
     Object? initialErrorMessage = _unset,
     int? unreadCount,
     Object? category = _unset,
-    FilterUpdateState? filterUpdate,
-    bool? hasMore,
-    bool? isLoadingMore,
-    Object? loadMoreErrorMessage = _unset,
     bool? isMarkingAllRead,
-    List<ActivityNotificationDto>? notifications,
+    PagedListState<ActivityNotificationDto>? paged,
   }) {
     return NotificationCenterState(
       initialized: initialized ?? this.initialized,
@@ -74,14 +65,8 @@ class NotificationCenterState {
       category: identical(category, _unset)
           ? this.category
           : category as String?,
-      filterUpdate: filterUpdate ?? this.filterUpdate,
-      hasMore: hasMore ?? this.hasMore,
-      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      loadMoreErrorMessage: identical(loadMoreErrorMessage, _unset)
-          ? this.loadMoreErrorMessage
-          : loadMoreErrorMessage as String?,
       isMarkingAllRead: isMarkingAllRead ?? this.isMarkingAllRead,
-      notifications: notifications ?? this.notifications,
+      paged: paged ?? this.paged,
     );
   }
 
@@ -95,12 +80,8 @@ class NotificationCenterState {
           other.initialErrorMessage == initialErrorMessage &&
           other.unreadCount == unreadCount &&
           other.category == category &&
-          other.filterUpdate == filterUpdate &&
-          other.hasMore == hasMore &&
-          other.isLoadingMore == isLoadingMore &&
-          other.loadMoreErrorMessage == loadMoreErrorMessage &&
           other.isMarkingAllRead == isMarkingAllRead &&
-          listEquals(other.notifications, notifications);
+          other.paged == paged;
 
   @override
   int get hashCode => Object.hash(
@@ -109,12 +90,8 @@ class NotificationCenterState {
     initialErrorMessage,
     unreadCount,
     category,
-    filterUpdate,
-    hasMore,
-    isLoadingMore,
-    loadMoreErrorMessage,
     isMarkingAllRead,
-    Object.hashAll(notifications),
+    paged,
   );
 }
 
@@ -131,7 +108,6 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
 
   Timer? _pollTimer;
   Timer? _readDebounce;
-  int _nextPage = 1;
   final _filterRequests = DebouncedLatestRequest();
   int _lifecycleGeneration = 0;
   int _filterGeneration = 0;
@@ -186,7 +162,7 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     state = state.copyWith(
       isInitialLoading: true,
       initialErrorMessage: null,
-      filterUpdate: const FilterUpdateState.idle(),
+      paged: state.paged.copyWith(filterUpdate: const FilterUpdateState.idle()),
     );
     try {
       final bootstrap = await _api.getBootstrap(
@@ -195,15 +171,18 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
       );
       if (!ref.mounted || generation != _lifecycleGeneration) return;
       final items = _preparePage(bootstrap.notifications.items);
-      _nextPage = bootstrap.notifications.page + 1;
       state = state.copyWith(
         initialized: true,
         isInitialLoading: false,
         initialErrorMessage: null,
-        notifications: items,
         unreadCount: bootstrap.unreadCount,
-        hasMore: items.length < bootstrap.notifications.total,
-        loadMoreErrorMessage: null,
+        paged:
+            PagedListState<ActivityNotificationDto>.fromFirstPage(
+              bootstrap.notifications,
+            ).copyWith(
+              items: items,
+              hasMore: items.length < bootstrap.notifications.total,
+            ),
       );
     } catch (error) {
       if (!ref.mounted || generation != _lifecycleGeneration) return;
@@ -231,9 +210,11 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     _failedReadIds.clear();
     state = state.copyWith(
       category: category,
-      filterUpdate: const FilterUpdateState.waiting(),
-      isLoadingMore: false,
-      loadMoreErrorMessage: null,
+      paged: state.paged.copyWith(
+        filterUpdate: const FilterUpdateState.waiting(),
+        isLoadingMore: false,
+        loadMoreErrorMessage: null,
+      ),
     );
     return _filterRequests.schedule(_refreshNotifications);
   }
@@ -242,9 +223,11 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     _filterGeneration++;
     _failedReadIds.clear();
     state = state.copyWith(
-      isLoadingMore: false,
-      filterUpdate: const FilterUpdateState.loading(),
-      loadMoreErrorMessage: null,
+      paged: state.paged.copyWith(
+        isLoadingMore: false,
+        filterUpdate: const FilterUpdateState.loading(),
+        loadMoreErrorMessage: null,
+      ),
     );
     return _filterRequests.runNow(_refreshNotifications);
   }
@@ -252,7 +235,11 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
   Future<void> _refreshNotifications(int requestId) async {
     if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
     final category = state.category;
-    state = state.copyWith(filterUpdate: const FilterUpdateState.loading());
+    state = state.copyWith(
+      paged: state.paged.copyWith(
+        filterUpdate: const FilterUpdateState.loading(),
+      ),
+    );
     try {
       final response = await _api.getNotifications(
         page: 1,
@@ -261,12 +248,10 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
       );
       if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
       final items = _preparePage(response.items);
-      _nextPage = response.page + 1;
       state = state.copyWith(
-        notifications: items,
-        hasMore: items.length < response.total,
-        loadMoreErrorMessage: null,
-        filterUpdate: const FilterUpdateState.idle(),
+        paged: PagedListState<ActivityNotificationDto>.fromFirstPage(
+          response,
+        ).copyWith(items: items, hasMore: items.length < response.total),
       );
     } catch (error) {
       if (!ref.mounted || !_filterRequests.isCurrent(requestId)) return;
@@ -274,43 +259,56 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
         error,
         fallback: _l10n.errorNotificationFilterRefreshFailed,
       );
-      state = state.copyWith(filterUpdate: FilterUpdateState.failed(message));
+      state = state.copyWith(
+        paged: state.paged.copyWith(
+          filterUpdate: FilterUpdateState.failed(message),
+        ),
+      );
     }
   }
 
   Future<void> loadMoreNotifications() async {
-    if (state.isLoadingMore || !state.filterUpdate.isIdle || !state.hasMore) {
+    final paged = state.paged;
+    if (paged.isLoadingMore || !paged.filterUpdate.isIdle || !paged.hasMore) {
       return;
     }
-    state = state.copyWith(isLoadingMore: true, loadMoreErrorMessage: null);
+    state = state.copyWith(
+      paged: paged.copyWith(isLoadingMore: true, loadMoreErrorMessage: null),
+    );
     final generation = _filterGeneration;
     try {
       final response = await _api.getNotifications(
-        page: _nextPage,
+        page: paged.currentPage + 1,
         pageSize: _pageSize,
         category: state.category,
       );
       if (!ref.mounted || generation != _filterGeneration) return;
-      final seen = {for (final item in state.notifications) item.id};
+      final current = state.paged;
+      final seen = {for (final item in current.items) item.id};
       final items = _withInFlightReads([
-        ...state.notifications,
+        ...current.items,
         ...response.items.where((item) => seen.add(item.id)),
       ]);
-      _nextPage = response.page + 1;
       state = state.copyWith(
-        notifications: items,
-        hasMore: items.length < response.total,
-        loadMoreErrorMessage: null,
-        isLoadingMore: false,
+        paged: current.copyWith(
+          items: items,
+          currentPage: response.page,
+          total: response.total,
+          hasMore: items.length < response.total,
+          loadMoreErrorMessage: null,
+          isLoadingMore: false,
+        ),
       );
     } catch (error) {
       if (!ref.mounted || generation != _filterGeneration) return;
       state = state.copyWith(
-        loadMoreErrorMessage: ref.apiErrorMessage(
-          error,
-          fallback: _l10n.errorLoadMoreNotificationsFailed,
+        paged: state.paged.copyWith(
+          loadMoreErrorMessage: ref.apiErrorMessage(
+            error,
+            fallback: _l10n.errorLoadMoreNotificationsFailed,
+          ),
+          isLoadingMore: false,
         ),
-        isLoadingMore: false,
       );
     }
   }
@@ -335,7 +333,9 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     _pendingReadIds.clear();
     _inFlightReadIds.addAll(ids);
     state = state.copyWith(
-      notifications: _setLocalRead(state.notifications, ids, isRead: true),
+      paged: state.paged.copyWith(
+        items: _setLocalRead(state.notifications, ids, isRead: true),
+      ),
     );
     try {
       final result = await _api.markNotificationsRead(ids);
@@ -344,7 +344,9 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
       _failedReadIds.addAll(ids);
       if (ref.mounted) {
         state = state.copyWith(
-          notifications: _setLocalRead(state.notifications, ids, isRead: false),
+          paged: state.paged.copyWith(
+            items: _setLocalRead(state.notifications, ids, isRead: false),
+          ),
         );
       }
     } finally {
@@ -361,10 +363,12 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     final previousUnread = state.unreadCount;
     state = state.copyWith(
       isMarkingAllRead: true,
-      notifications: [
-        for (final item in state.notifications)
-          item.isRead ? item : item.copyWith(isRead: true),
-      ],
+      paged: state.paged.copyWith(
+        items: [
+          for (final item in state.notifications)
+            item.isRead ? item : item.copyWith(isRead: true),
+        ],
+      ),
       unreadCount: 0,
     );
     try {
@@ -373,7 +377,7 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     } catch (_) {
       if (ref.mounted) {
         state = state.copyWith(
-          notifications: previous,
+          paged: state.paged.copyWith(items: previous),
           unreadCount: previousUnread,
         );
       }
@@ -390,29 +394,26 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
         _api.getNotifications(page: 1, pageSize: 1, isRead: false),
       ).wait;
       if (!ref.mounted) return;
+      var nextPaged = state.paged;
       if (state.category == category && state.filterUpdate.isIdle) {
         final items = _preparePage(notifications.items);
-        if (_nextPage > 2) {
+        if (nextPaged.currentPage > 1) {
           // 已翻页时只就地更新首页命中的条目，避免截断后续页导致滚动回弹。
           final freshById = {for (final item in items) item.id: item};
           if (freshById.isNotEmpty) {
-            state = state.copyWith(
-              notifications: _withInFlightReads([
-                for (final item in state.notifications)
-                  freshById[item.id] ?? item,
+            nextPaged = nextPaged.copyWith(
+              items: _withInFlightReads([
+                for (final item in nextPaged.items) freshById[item.id] ?? item,
               ]),
             );
           }
         } else {
-          _nextPage = notifications.page + 1;
-          state = state.copyWith(
-            notifications: items,
-            hasMore: items.length < notifications.total,
-            loadMoreErrorMessage: null,
-          );
+          nextPaged = PagedListState<ActivityNotificationDto>.fromFirstPage(
+            notifications,
+          ).copyWith(items: items, hasMore: items.length < notifications.total);
         }
       }
-      state = state.copyWith(unreadCount: unread.total);
+      state = state.copyWith(paged: nextPaged, unreadCount: unread.total);
     } catch (_) {
       // 轮询失败保持上次快照，等待下一周期重试。
     }
@@ -427,7 +428,6 @@ class NotificationCenter extends Notifier<NotificationCenterState> {
     _pendingReadIds.clear();
     _inFlightReadIds.clear();
     _failedReadIds.clear();
-    _nextPage = 1;
     state = NotificationCenterState.initial;
   }
 

@@ -107,6 +107,32 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('切片选择器空态可通过查看全部切换只看未加入筛选', (tester) async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/media-clips',
+      body: _emptyClipsPage(),
+    );
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/media-clips',
+      body: _clipsPage(),
+    );
+
+    await _pumpAndOpen(tester, bundle, _OpenClipPickerHost());
+
+    expect(find.byType(AppPickerIosState), findsOneWidget);
+    expect(find.text('可添加的都已加入'), findsOneWidget);
+    expect(find.widgetWithText(AppPickerIosChip, '仅看未加入'), findsOneWidget);
+
+    await tester.tap(find.text('查看全部'));
+    await _pumpFrames(tester);
+
+    expect(bundle.adapter.hitCount('GET', '/media-clips'), 2);
+    expect(find.widgetWithText(AppPickerIosRow, 'Preview clip'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _OpenClipPickerHost extends StatelessWidget {
@@ -189,6 +215,15 @@ Map<String, dynamic> _clipsPage() {
     'page': 1,
     'page_size': 24,
     'total': 1,
+  };
+}
+
+Map<String, dynamic> _emptyClipsPage() {
+  return <String, dynamic>{
+    'items': <Map<String, dynamic>>[],
+    'page': 1,
+    'page_size': 24,
+    'total': 0,
   };
 }
 

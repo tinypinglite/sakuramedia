@@ -11,14 +11,10 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
-import 'package:sakuramedia/features/player/widgets/collapsible_player_split_view.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/features/player/widgets/collection_playback_page_mixin.dart';
-import 'package:sakuramedia/features/player/widgets/episode_selector_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/media_playback_info_button.dart';
-import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
-import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
@@ -33,7 +29,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
-import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
@@ -211,25 +206,18 @@ class _VideoCollectionPlayPageState
     }
   }
 
-  Future<void> _showEpisodes() async {
-    if (isEpisodePanelOpen || _videos.isEmpty) return;
-    isEpisodePanelOpen = true;
-    try {
-      await showAnchoredEpisodeSelectorDialog(
-        context: context,
-        videoKey: _videoKey,
-        player: player!,
-        revisionListenable: _queueRevision,
-        itemCount: () => _videos.length,
-        currentIndex: () => currentIndex,
-        titleBuilder: (panelContext) => AppLocalizations.of(
-          panelContext,
-        ).videoEpisodePanelTitle(_videos.length),
-        itemBuilder: _buildEpisodeItem,
-      );
-    } finally {
-      isEpisodePanelOpen = false;
-    }
+  Future<void> _showEpisodes() {
+    if (_videos.isEmpty) return Future<void>.value();
+    return openAnchoredEpisodeSelector(
+      videoKey: _videoKey,
+      revisionListenable: _queueRevision,
+      itemCount: () => _videos.length,
+      currentIndex: () => currentIndex,
+      titleBuilder: (panelContext) => AppLocalizations.of(
+        panelContext,
+      ).videoEpisodePanelTitle(_videos.length),
+      itemBuilder: _buildEpisodeItem,
+    );
   }
 
   Widget _buildEpisodeItem(BuildContext panelContext, int index) {
@@ -449,16 +437,35 @@ class _VideoCollectionPlayPageState
       builder: (overlayContext) => Positioned.fill(
         child: PlayerAppFullscreenDoubleTap(
           enabled: !widget.mobile,
-          child: _buildPlayerSurface(overlayContext, videoController),
+          child: buildMergedThemedVideoPlayer(
+            context: overlayContext,
+            videoKey: _videoKey,
+            mobile: widget.mobile,
+            orientationLock: _orientationLock,
+            playbackSessionKey: _videos.isEmpty
+                ? null
+                : _videos[currentIndex.clamp(0, _videos.length - 1)].id,
+            onBackPressed: _handleBack,
+            titleBuilder: _currentVideoTitle,
+            onOpenEpisodes: _showEpisodes,
+            progressRevision: _queueRevision,
+            trailingControls: <Widget>[
+              Builder(
+                builder: (buttonContext) => MoviePlayerInfoButton(
+                  onPressed: () =>
+                      _playbackInfoController!.showLocal(buttonContext),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
     _playerOverlayEntry!.markNeedsBuild();
-    return PlayerSplitLayout(
-      leftBackgroundColor: Colors.black,
-      collapsible: true,
-      panelAvailable: filmstrip != null,
-      collapseWhenPortrait: widget.mobile,
+    return buildCollectionSplitView(
+      mobile: widget.mobile,
+      onThumbnailMenuRequested: _showThumbnailActions,
+      filmstripLayout: ThumbnailGridLayout.staggered,
       left: Stack(
         fit: StackFit.expand,
         children: [
@@ -485,72 +492,6 @@ class _VideoCollectionPlayPageState
               ),
             ),
         ],
-      ),
-      right: buildFilmstripPanel(
-        onThumbnailMenuRequested: _showThumbnailActions,
-        layout: ThumbnailGridLayout.staggered,
-      ),
-    );
-  }
-
-  Widget _buildPlayerSurface(
-    BuildContext context,
-    VideoController videoController,
-  ) {
-    final playbackInfoController = _playbackInfoController!;
-    final orientationLock = _orientationLock;
-    final progressIndicator = ValueListenableBuilder<int>(
-      valueListenable: _queueRevision,
-      builder: (_, _, _) => MergedPositionIndicator(
-        player: player!,
-        episodeDurationsSeconds: episodeDurationsSeconds,
-        onSeekGlobalSeconds: seekToGlobalSeconds,
-      ),
-    );
-    return ThemedVideoPlayer(
-      videoController: videoController,
-      useTouchOptimizedControls: widget.mobile,
-      guardInitialSeek: true,
-      hasRightPanel: true,
-      playbackSessionKey: _videos.isEmpty
-          ? null
-          : _videos[currentIndex.clamp(0, _videos.length - 1)].id,
-      videoStateKey: _videoKey,
-      displaySeekBar: false,
-      orientationLock: orientationLock,
-      topControls: [
-        ...buildMoviePlayerTopControls(
-          movieNumber: '',
-          onBackPressed: _handleBack,
-        ),
-        Expanded(
-          child: ValueListenableBuilder<int>(
-            valueListenable: _queueRevision,
-            builder: (_, _, _) => StreamBuilder<Playlist>(
-              stream: player!.stream.playlist,
-              builder: (_, _) => Text(
-                _currentVideoTitle(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.appText.body.copyWith(
-                  color: context.appTextPalette.onMedia,
-                ),
-              ),
-            ),
-          ),
-        ),
-        Builder(
-          builder: (buttonContext) => MoviePlayerInfoButton(
-            onPressed: () => playbackInfoController.showLocal(buttonContext),
-          ),
-        ),
-        if (orientationLock != null)
-          MoviePlayerOrientationLockButton(lock: orientationLock),
-      ],
-      bottomControls: buildCollectionPlayBottomControls(
-        useTouchOptimizedControls: widget.mobile,
-        onOpenEpisodes: _showEpisodes,
-        progressIndicator: progressIndicator,
       ),
     );
   }

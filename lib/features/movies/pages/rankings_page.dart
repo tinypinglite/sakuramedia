@@ -6,6 +6,7 @@ import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/providers/ranking_summary_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_paged_list_shell.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/ranking_filter_widgets.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
@@ -18,14 +19,9 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
@@ -156,6 +152,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final view = ref.watch(
       rankingSummaryProvider(_scope).select(
         (async) => (
@@ -168,107 +165,58 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
         ),
       ),
     );
-    return widget.mobile
-        ? _buildMobile(context, view)
-        : _buildDesktop(context, view);
-  }
-
-  Widget _buildDesktop(BuildContext context, _RankingsPageView view) {
+    final mobile = widget.mobile;
     final errorBanner = _buildFilterErrorBanner(view);
-    return AppPageRefreshScope(
-      onRefresh: _ranking.refresh,
-      child: AppFixedHeaderLayout(
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (selectionMode)
-              buildGlassBatchSelectionToolbar()
-            else
-              _buildDesktopHeader(context, view),
-            SizedBox(height: context.appSpacing.md),
-            if (errorBanner != null) ...[
-              errorBanner,
-              SizedBox(height: context.appSpacing.md),
-            ],
-            SizedBox(height: context.appSpacing.sm),
-          ],
-        ),
-        child: AppFilterResultLoadingOverlay(
-          isLoading: view.paged.filterUpdate.isLoading,
-          hasPreviousItems: view.paged.items.isNotEmpty,
-          child: AppPagedLoadMoreScope(
-            canLoadMore: () => _canAutoLoadMore,
-            onLoadMore: _ranking.loadMore,
-            child: CustomScrollView(
-              key: const PageStorageKey<String>('desktop:rankings:list'),
-              controller: _scrollController,
-              slivers: [
-                SliverMainAxisGroup(slivers: _buildListSlivers(context, view)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobile(BuildContext context, _RankingsPageView view) {
-    final l10n = AppLocalizations.of(context);
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
-    final errorBanner = _buildFilterErrorBanner(view);
-    return Column(
-      children: [
-        Expanded(
-          child: AppFilterResultLoadingOverlay(
-            surfaceColor: highContrast
+    final header = mobile
+        ? (selectionMode
+              ? buildMobileBatchSelectionHeader()
+              : _buildMobileHeader(context, view))
+        : (selectionMode
+              ? buildGlassBatchSelectionToolbar()
+              : _buildDesktopHeader(context, view));
+
+    return MoviePagedListShell(
+      mobile: mobile,
+      pinned: mobile,
+      scrollController: _scrollController,
+      headerKey: _headerKey,
+      scrollStorageKey: PageStorageKey<String>(_scope),
+      surfaceColor: mobile
+          ? (highContrast
                 ? context.appColors.surfacePage
-                : context.appColors.surfaceCard.withValues(alpha: 0.9),
-            protectedHeaderKey: _headerKey,
-            scrollController: _scrollController,
-            isLoading: view.paged.filterUpdate.isLoading,
-            hasPreviousItems: view.paged.items.isNotEmpty,
-            child: AppPagedLoadMoreScope(
-              canLoadMore: () => _canAutoLoadMore,
-              onLoadMore: _ranking.loadMore,
-              child: AppAdaptiveRefreshScrollView(
-                key: const PageStorageKey<String>('mobile:rankings:list'),
-                onRefresh: _ranking.refresh,
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: <Widget>[
-                  AppPinnedSliverSection(
-                    headerKey: _headerKey,
-                    before: <Widget>[
-                      SliverToBoxAdapter(
-                        child: AppMobilePageTitle(
-                          title: l10n.routeRankingsBoardTitle,
-                        ),
-                      ),
-                    ],
-                    header: selectionMode
-                        ? buildMobileBatchSelectionHeader()
-                        : _buildMobileHeader(context, view),
-                    headerBottomSpacing: context.appSpacing.md,
-                    after: <Widget>[
-                      if (errorBanner != null)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.only(
-                              bottom: context.appSpacing.md,
-                            ),
-                            child: errorBanner,
-                          ),
-                        ),
-                      ..._buildListSlivers(context, view),
-                    ],
-                  ),
-                ],
-              ),
+                : context.appColors.surfaceCard.withValues(alpha: 0.9))
+          : null,
+      leading: mobile
+          ? AppMobilePageTitle(title: l10n.routeRankingsBoardTitle)
+          : null,
+      header: !mobile && errorBanner != null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                header,
+                SizedBox(height: context.appSpacing.md),
+                errorBanner,
+              ],
+            )
+          : header,
+      isFilterLoading: view.paged.filterUpdate.isLoading,
+      hasPreviousItems: view.paged.items.isNotEmpty,
+      canLoadMore: () => _canAutoLoadMore,
+      onLoadMore: _ranking.loadMore,
+      onRefresh: _ranking.refresh,
+      bottomBar: mobile && selectionMode
+          ? buildMobileBatchSelectionBottomBar()
+          : null,
+      slivers: [
+        if (mobile && errorBanner != null)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: context.appSpacing.md),
+              child: errorBanner,
             ),
           ),
-        ),
-        // 多选态的批量动作贴底常驻，与影片列表 / PornBox 一致。
-        if (selectionMode) buildMobileBatchSelectionBottomBar(),
+        SliverMainAxisGroup(slivers: _buildListSlivers(context, view)),
       ],
     );
   }
