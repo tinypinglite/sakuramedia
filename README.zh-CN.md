@@ -4,10 +4,10 @@
 <h1 align="center">SakuraMedia</h1>
 
 <p align="center">
-  <strong>把本地和网盘里的影片，变成可搜索、可订阅、可续看的媒体库。</strong>
+  <strong>自建 JAV 媒体库：把本地磁盘和 115 / 光鸭网盘里的影片，变成可刮削、可订阅、可续看的多端私人影库。</strong>
 </p>
 <p align="center">
-  面向自建媒体库的用户：后端可部署在 NAS、迷你主机、服务器或 VPS 上；影片可以存本地，也可以存 115 网盘。
+  面向 NAS、迷你主机、服务器与 VPS 用户的 Docker 自建方案：集番号识别与元数据刮削、女优/影片订阅、qBittorrent / 网盘自动下载、以图搜图及 Windows / macOS / Linux / Android / iOS 客户端于一体，无需另配 Emby / Jellyfin / Plex。
 </p>
 
 > [!WARNING]

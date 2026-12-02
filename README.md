@@ -4,10 +4,10 @@
 <h1 align="center">SakuraMedia</h1>
 
 <p align="center">
-  <strong>Turn the movies on your disks and cloud drives into a searchable, subscribable library you can pick up where you left off.</strong>
+  <strong>Self-hosted JAV &amp; NSFW media library: metadata scraping, actor subscriptions, auto-download, image search, and cross-platform playback.</strong>
 </p>
 <p align="center">
-  Built for people running their own media library: the backend can run on a NAS, mini PC, server, or VPS, and movies can live on local disks or in a 115 cloud drive.
+  Built for NAS, mini PC, server, and VPS users with Docker: organize local disks, qBittorrent, 115 Cloud Drive, and Guangyapan into one searchable, resumable library with Windows, macOS, Linux (Beta), Android, and iOS Flutter clients — an all-in-one alternative that needs no Emby, Jellyfin, or Plex.
 </p>
 
 > [!WARNING]
@@ -29,7 +29,10 @@
 </p>
 
 <p align="center">
-  <sub><strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a></sub>
+  <sub><strong>English</strong> · <a href="./README.zh-CN.md"><strong>简体中文文档（完整介绍与安装说明）→</strong></a></sub>
+</p>
+<p align="center">
+  <sub><strong>自建 JAV / NSFW 媒体库（NAS / Docker 部署）</strong>：集番号识别与Jav刮削、女优/影片订阅、qBittorrent 与 115 / 光鸭网盘自动下载、以图搜图、缩略图时间轴切片及多端播放于一体，独立运行无需另配 Emby / Jellyfin / Plex。</sub>
 </p>
 
 <p align="center">
@@ -47,13 +50,13 @@
 
 ## Core features
 
-From finding and downloading movies to watching and organizing them, the current release covers the following.
+From JAV metadata scraping and automated downloading to watching and organizing, the current release covers the following in one self-hosted stack.
 
 ### Finding and acquiring
 
 - 🔍 **Discovery and subscriptions**: Search by movie number or look up an actor by name; browse tags, rankings, and recommendations; subscribe to an actor to keep up with new releases (her whole catalog isn't downloaded automatically).
-- 📥 **Automatic download and import**: Once a movie is subscribed, SakuraMedia keeps looking for sources and downloads it through qBittorrent or 115 offline download; finished downloads are imported into the media library automatically, and movies with no source stay on the subscription list.
-- 📦 **Import and metadata**: Import from a local disk or select cloud drives; the movie number is detected and the title, cast, cover, and other metadata are scraped and filled in; if detection fails you can match manually.
+- 📥 **Automatic download and import**: Once a movie is subscribed, SakuraMedia keeps looking for sources and downloads it through qBittorrent or 115 offline download / cloud drives; finished downloads are imported into the media library automatically, and movies with no source stay on the subscription list.
+- 📦 **Import and metadata scraping**: Import from a local disk or supported cloud drives (115 / Guangyapan); the JAV movie number is detected and the title, cast, cover, and other metadata are scraped and filled in; if detection fails you can match manually.
 
 ### Watching and keeping
 
@@ -195,7 +198,7 @@ The client is a Flutter app. Development uses Flutter 3.47.9; the release workfl
 
 ## Who it's for
 
-**A good fit**: you have a NAS, mini PC, server, or VPS that can run around the clock, and you want movie discovery, downloading, importing, and watching in one place.
+**A good fit**: you have a NAS (such as Synology, Unraid, or fnOS), mini PC, server, or VPS that can run Docker around the clock, and you want JAV movie discovery, metadata scraping, downloading, importing, and multi-device playback in one place — without setting up Emby, Jellyfin, or Plex separately.
 
 **Not a good fit**: you have no always-on machine, you expect to install an app and start watching, or you don't want to configure a backend or any plugins. SakuraMedia doesn't provide movies and bundles no source sites.
 
