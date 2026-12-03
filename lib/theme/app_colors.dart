@@ -35,6 +35,11 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.mediaOverlaySoft,
     required this.mediaOverlayStrong,
     required this.mediaOverlayBorder,
+    required this.mediaOverlayPlayableIcon,
+    required this.mediaOverlayResolutionText,
+    required this.mediaOverlayWatchedIcon,
+    required this.mediaOverlayHeartIcon,
+    required this.mediaOverlayHeartSurface,
     required this.movieCardPlayableBadgeBackground,
     required this.movieDetailEmptyBackground,
     required this.movieDetailHeroBackgroundStart,
@@ -76,6 +81,11 @@ class AppColors extends ThemeExtension<AppColors> {
       mediaOverlaySoft = const Color(0x14000000),
       mediaOverlayStrong = const Color(0x85000000),
       mediaOverlayBorder = const Color(0x6BE5E5E5),
+      mediaOverlayPlayableIcon = const Color(0xFF69B1FF),
+      mediaOverlayResolutionText = const Color(0xFF91CAFF),
+      mediaOverlayWatchedIcon = const Color(0xFF4CD08A),
+      mediaOverlayHeartIcon = const Color(0xFFFF6B7A),
+      mediaOverlayHeartSurface = const Color(0xA62B1217),
       movieCardPlayableBadgeBackground = const Color(0xFF1677FF),
       movieDetailEmptyBackground = const Color(0xFFF0ECEA),
       movieDetailHeroBackgroundStart = const Color(0xFF000000),
@@ -117,6 +127,11 @@ class AppColors extends ThemeExtension<AppColors> {
        mediaOverlaySoft = const Color(0x14000000),
        mediaOverlayStrong = const Color(0x85000000),
        mediaOverlayBorder = const Color(0x6BFFFFFF),
+       mediaOverlayPlayableIcon = const Color(0xFF69B1FF),
+       mediaOverlayResolutionText = const Color(0xFF91CAFF),
+       mediaOverlayWatchedIcon = const Color(0xFF4CD08A),
+       mediaOverlayHeartIcon = const Color(0xFFFF6B7A),
+       mediaOverlayHeartSurface = const Color(0xA62B1217),
        movieCardPlayableBadgeBackground = const Color(0xFF1677FF),
        movieDetailEmptyBackground = const Color(0xFF2A2725),
        movieDetailHeroBackgroundStart = const Color(0xFF000000),
@@ -175,6 +190,13 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// 媒体图上的胶囊/圆形角标描边：亮色用灰白、暗色用半透明白，保证在深色叠加层上可见。
   final Color mediaOverlayBorder;
+
+  /// 深色烟熏封面角标内的前景/底色（明暗主题均落在深色遮罩上，保持统一高对比度）。
+  final Color mediaOverlayPlayableIcon;
+  final Color mediaOverlayResolutionText;
+  final Color mediaOverlayWatchedIcon;
+  final Color mediaOverlayHeartIcon;
+  final Color mediaOverlayHeartSurface;
   final Color movieCardPlayableBadgeBackground;
   final Color movieDetailEmptyBackground;
   final Color movieDetailHeroBackgroundStart;
@@ -276,6 +298,31 @@ class AppColors extends ThemeExtension<AppColors> {
       mediaOverlayBorder: Color.lerp(
         mediaOverlayBorder,
         other.mediaOverlayBorder,
+        t,
+      )!,
+      mediaOverlayPlayableIcon: Color.lerp(
+        mediaOverlayPlayableIcon,
+        other.mediaOverlayPlayableIcon,
+        t,
+      )!,
+      mediaOverlayResolutionText: Color.lerp(
+        mediaOverlayResolutionText,
+        other.mediaOverlayResolutionText,
+        t,
+      )!,
+      mediaOverlayWatchedIcon: Color.lerp(
+        mediaOverlayWatchedIcon,
+        other.mediaOverlayWatchedIcon,
+        t,
+      )!,
+      mediaOverlayHeartIcon: Color.lerp(
+        mediaOverlayHeartIcon,
+        other.mediaOverlayHeartIcon,
+        t,
+      )!,
+      mediaOverlayHeartSurface: Color.lerp(
+        mediaOverlayHeartSurface,
+        other.mediaOverlayHeartSurface,
         t,
       )!,
       movieCardPlayableBadgeBackground: Color.lerp(

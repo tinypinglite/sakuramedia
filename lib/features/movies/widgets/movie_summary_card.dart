@@ -3,8 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
-import 'package:sakuramedia/core/platform/haptic_feedback.dart';
+import 'package:sakuramedia/core/format/media_technical.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
@@ -12,25 +13,22 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_cover_card.dart';
 import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_cover_card.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_cover_bottom_shade.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_cover_progress_bar.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 
-/// 影片摘要卡：整卡即封面，与全站封面卡片共用同一套悬停披露范式。
+/// 影片摘要卡：整卡即封面，采用三区语义分工 + 悬停披露范式。
 ///
-/// - 收起态：番号（+ 推荐理由）、排名徽标压在底部渐变上常显；触摸端没有
-///   hover，停留在这层；排名只在这层显示；
-/// - 桌面悬停：底部渐显压暗层（180ms ease-out），标题/时长/日期与整行动作
-///   （播放 / 订阅 / 标记合集-单体 / 屏蔽或取消屏蔽影片）淡入，收起态主键层（含排名徽标）
-///   淡出；系统开启
-///   「减弱动态效果」时退化为瞬时切换；
-/// - 参数与全站封面卡一致：`lg` 圆角、`surfaceCard` 底色、常驻 1px 边框与常驻
-///   卡片阴影；按下反馈与 [AppInteractiveSurface] 一致（整体变淡 0.7）。
+/// - 顶部左上（只读）：单颗烟熏合体胶囊按需展示可播放/4K/8K 与已看 ✓，无状态不占位；
+/// - 顶部右上（只读）：等高热度胶囊；
+/// - 收起态底部：左侧番号（含可选排名徽标、推荐理由/评分副行），右侧独立拇指区订阅按钮；
+/// - 桌面悬停：收起态底部层（含右下订阅按钮）淡出，底部浮起标题/元信息与完整动作栏
+///   （播放 / 订阅高亮 / 标记合集-单体 / 屏蔽），不与收起态出现重复心形；
+/// - 贴底进度条：仅在观看中显示，常驻卡底不随悬停消失。
 ///
-/// 右键与长按打开影片操作菜单。
+/// 右键与长按打开影片操作菜单（或进入移动端多选）。
 class MovieSummaryCard extends ConsumerWidget {
   const MovieSummaryCard({
     super.key,
@@ -52,7 +50,7 @@ class MovieSummaryCard extends ConsumerWidget {
   final int? rank;
   final String? secondaryLabel;
 
-  /// 收起态底部番号行右侧的补充文案（如「总分 4.0」）；null 时不显示。
+  /// 收起态底部补充文案（如「总分 4.0」）；null 时不显示。
   final String? trailingLabel;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -66,6 +64,13 @@ class MovieSummaryCard extends ConsumerWidget {
   /// 屏蔽 [onRequestMenu] / [subscription]，点击整卡触发 [onToggle]。
   final ({bool selected, VoidCallback? onToggle})? selection;
 
+  bool get _isWatched => movie.watchProgress?.finished ?? false;
+
+  bool get _showProgressBar {
+    final progress = movie.watchProgress;
+    return progress != null && !progress.finished && progress.ratio > 0;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final componentTokens = context.appComponentTokens;
@@ -73,13 +78,14 @@ class MovieSummaryCard extends ConsumerWidget {
     final selection = this.selection;
     final selectionMode = selection != null;
     final isSelected = selection?.selected ?? false;
-    final subscription = this.subscription;
-    final handlesSubscriptionTapAtCardLevel =
-        !selectionMode &&
-        subscription != null &&
-        (onTap != null || onRequestMenu != null);
-    final showCluster = !selectionMode;
     final showHeat = ref.watch(statsFeaturesEnabledProvider) && movie.heat > 0;
+    final statusPill = MovieStatusPill(
+      canPlay: movie.canPlay,
+      maxMediaWidth: movie.maxMediaWidth,
+      isWatched: _isWatched,
+    );
+    final showStatusPill = !selectionMode && statusPill.hasContent;
+    final topInset = spacing.xs + spacing.xs / 2;
 
     final card = AppCoverCard(
       coverAspectRatio: componentTokens.movieCardAspectRatio,
@@ -87,47 +93,37 @@ class MovieSummaryCard extends ConsumerWidget {
       selectionMode: selectionMode,
       isSelected: isSelected,
       cover: MoviePosterCover(movie: movie),
-      collapsedOverlay: _buildCollapsedOverlay(context),
+      collapsedOverlay: _buildCollapsedOverlay(
+        context,
+        selectionMode: selectionMode,
+      ),
       infoBuilder: (context) => _buildHoverInfo(context),
       overlaysBuilder: (context, constraints) {
         final wrapHeat =
-            showHeat && _shouldWrapHeat(context, constraints.maxWidth);
+            showHeat &&
+            showStatusPill &&
+            _shouldWrapHeat(context, constraints.maxWidth);
         return [
-          // 选择模式下屏蔽订阅心/播放态角标，避免手势冲突与信息噪音。
-          if (showCluster)
-            Positioned(
-              top: spacing.xs,
-              left: spacing.xs,
-              child: Wrap(
-                spacing: spacing.xs,
-                runSpacing: spacing.xs,
-                children: [
-                  IgnorePointer(
-                    ignoring: handlesSubscriptionTapAtCardLevel,
-                    child: SubscriptionHeartBadge(
-                      isSubscribed: movie.isSubscribed,
-                      isUpdating: subscription?.updating ?? false,
-                      onTap: handlesSubscriptionTapAtCardLevel
-                          ? null
-                          : subscription?.onTap,
-                    ),
-                  ),
-                  if (_showPlayableBadge(selectionMode))
-                    const MoviePlayableBadge(),
-                  if (_showResolutionBadge(selectionMode))
-                    MovieResolutionBadge(maxMediaWidth: movie.maxMediaWidth),
-                ],
-              ),
-            ),
-          // 卡片放不下时热度折到下一行，避免压住左上角角标。
+          if (showStatusPill)
+            Positioned(top: topInset, left: topInset, child: statusPill),
+          // 极窄卡放不下左右两颗胶囊时，热度折到下一行避免压住状态胶囊。
           if (showHeat)
             Positioned(
               top: wrapHeat
-                  ? spacing.xs * 2 + componentTokens.movieCardStatusBadgeSize
-                  : spacing.xs,
-              left: wrapHeat ? spacing.xs : null,
-              right: wrapHeat ? null : spacing.xs,
+                  ? topInset +
+                        componentTokens.movieCardOverlayPillHeight +
+                        spacing.xs
+                  : topInset,
+              left: wrapHeat ? topInset : null,
+              right: wrapHeat ? null : topInset,
               child: MovieHeatBadge(heat: movie.heat),
+            ),
+          if (_showProgressBar)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AppCoverProgressBar(ratio: movie.watchProgress!.ratio),
             ),
         ];
       },
@@ -144,120 +140,106 @@ class MovieSummaryCard extends ConsumerWidget {
       return card;
     }
     return AppImageActionTrigger(
-      onTap: handlesSubscriptionTapAtCardLevel ? null : onTap,
-      onTapAt: handlesSubscriptionTapAtCardLevel
-          ? (localPosition) {
-              final hitPadding =
-                  (componentTokens.subscriptionHeartHitSize -
-                      componentTokens.movieCardStatusBadgeSize) /
-                  2;
-              final hitExtent =
-                  spacing.xs +
-                  componentTokens.movieCardStatusBadgeSize +
-                  hitPadding;
-              if (localPosition.dx <= hitExtent &&
-                  localPosition.dy <= hitExtent) {
-                if (!subscription.updating) {
-                  triggerSelectionHaptic();
-                  subscription.onTap();
-                }
-              } else {
-                onTap?.call();
-              }
-            }
-          : null,
+      onTap: onTap,
       onRequestMenu: onRequestMenu,
       onLongPress: onLongPress,
       child: card,
     );
   }
 
-  /// 收起态主键层：番号（+ 推荐理由）、排名徽标压在底部渐变上常显；
-  /// 悬停展开时由 [AppCoverHoverInfo] 淡出，信息在悬停面板里继续提供。
-  Widget _buildCollapsedOverlay(BuildContext context) {
+  /// 收起态底部层：左侧番号（+ 排名 / 推荐理由或评分副行），右侧拇指区订阅按钮；
+  /// 桌面悬停展开时整层由 [AppCoverHoverInfo] 淡出并移除命中，避免与悬停动作栏重复。
+  Widget _buildCollapsedOverlay(
+    BuildContext context, {
+    required bool selectionMode,
+  }) {
     final spacing = context.appSpacing;
-    final number = Text(
-      movie.movieNumber,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: resolveCoverOverlayTextStyle(
-        context,
-        base: context.appText.captionStrong,
-      ),
-    );
-    final Widget info;
-    // 推荐理由（如「热门：某某女优」）在触摸端没有悬停可触发，常显为第二行，
-    // 否则移动端会彻底看不到它。
-    if (secondaryLabel case final label?) {
-      info = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          number,
-          SizedBox(height: spacing.xs / 2),
-          Text(
-            label,
+    final tokens = context.appComponentTokens;
+    final l10n = AppLocalizations.of(context);
+    final subscription = this.subscription;
+    final showSubscribeButton =
+        !selectionMode && (subscription != null || movie.isSubscribed);
+    final progressOffset = _showProgressBar
+        ? tokens.coverProgressBarHeight
+        : 0.0;
+    final subLine = _buildSecondaryLine();
+
+    final titleRow = Row(
+      children: [
+        if (rank case final rank?) ...[
+          AppMediaBadge(label: '#$rank'),
+          SizedBox(width: spacing.xs + spacing.xs / 2),
+        ],
+        Expanded(
+          child: Text(
+            movie.movieNumber,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: resolveCoverOverlayTextStyle(
               context,
-              base: context.appText.micro,
-              opacity: 0.72,
+              base: context.appText.captionStrong,
             ),
           ),
-        ],
-      );
-    } else {
-      info = number;
-    }
+        ),
+      ],
+    );
+
+    final Widget info = subLine == null
+        ? titleRow
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              titleRow,
+              SizedBox(height: spacing.xs / 2),
+              Text(
+                subLine,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: resolveCoverOverlayTextStyle(
+                  context,
+                  base: context.appText.micro,
+                  opacity: 0.76,
+                ),
+              ),
+            ],
+          );
+
     return Stack(
       fit: StackFit.expand,
       children: [
         const AppCoverBottomShade(),
         Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              spacing.md,
-              spacing.sm,
-              spacing.md,
-              spacing.sm + spacing.xs / 2,
-            ),
-            child: Row(
-              children: [
-                Expanded(child: info),
-                if (trailingLabel case final label?) ...[
-                  SizedBox(width: spacing.sm),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: resolveCoverOverlayTextStyle(
-                      context,
-                      base: context.appText.micro,
-                      opacity: 0.72,
-                    ),
-                  ),
-                ],
-                if (rank case final rank?) ...[
-                  SizedBox(width: spacing.sm),
-                  AppMediaBadge(label: '#$rank'),
-                ],
-              ],
-            ),
-          ),
+          left: spacing.md,
+          right: showSubscribeButton
+              ? tokens.subscriptionHeartHitSize
+              : spacing.md,
+          bottom: progressOffset + spacing.sm + spacing.xs / 2,
+          child: info,
         ),
-        if (movie.watchProgress case final progress? when !progress.finished)
+        if (showSubscribeButton)
           Positioned(
-            left: 0,
             right: 0,
-            bottom: 0,
-            child: AppCoverProgressBar(ratio: progress.ratio),
+            bottom: progressOffset,
+            child: MovieCardSubscribeButton(
+              isSubscribed: movie.isSubscribed,
+              isUpdating: subscription?.updating ?? false,
+              tooltip: movie.isSubscribed
+                  ? l10n.widgetMovieUnsubscribe
+                  : l10n.widgetMovieSubscribeMovie,
+              onTap: subscription?.onTap,
+            ),
           ),
       ],
     );
+  }
+
+  String? _buildSecondaryLine() {
+    final parts = <String>[
+      if (secondaryLabel?.trim() case final label? when label.isNotEmpty) label,
+      if (trailingLabel?.trim() case final label? when label.isNotEmpty) label,
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   /// 悬停面板：番号行（番号 + 行尾时长·日期）、推荐理由、标题（两行）
@@ -265,9 +247,11 @@ class MovieSummaryCard extends ConsumerWidget {
   /// 与全站封面卡片共用同一套底部披露层。
   Widget _buildHoverInfo(BuildContext context) {
     final spacing = context.appSpacing;
+    final colors = context.appColors;
     final l10n = AppLocalizations.of(context);
     final subscription = this.subscription;
     final showBadges = selection == null;
+    final subLine = _buildSecondaryLine();
     final actions = <Widget>[
       // 播放是这一层的主操作，用白底实心；选择模式与不可播放时不出。
       if (showBadges && movie.canPlay)
@@ -282,6 +266,10 @@ class MovieSummaryCard extends ConsumerWidget {
           icon: movie.isSubscribed
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
+          iconColor: movie.isSubscribed ? colors.mediaOverlayHeartIcon : null,
+          backgroundColor: movie.isSubscribed
+              ? colors.mediaOverlayHeartIcon.withValues(alpha: 0.24)
+              : null,
           tooltip: movie.isSubscribed
               ? l10n.widgetMovieUnsubscribe
               : l10n.widgetMovieSubscribeMovie,
@@ -350,10 +338,10 @@ class MovieSummaryCard extends ConsumerWidget {
             ),
           ],
         ),
-        if (secondaryLabel case final label?) ...[
+        if (subLine != null) ...[
           SizedBox(height: spacing.xs / 2),
           Text(
-            label,
+            subLine,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: resolveCoverOverlayTextStyle(
@@ -382,45 +370,77 @@ class MovieSummaryCard extends ConsumerWidget {
     );
   }
 
-  /// 顶部一行放不下左上角角标与右上角热度时，热度折到下一行。
+  /// 极窄卡顶部一行放不下左上合体胶囊与右上热度时，热度折到下一行。
   bool _shouldWrapHeat(BuildContext context, double cardWidth) {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
-    final selectionMode = selection != null;
-    final heatText = TextPainter(
+    final topInset = spacing.xs + spacing.xs / 2;
+    final pillHorizontalPadding = spacing.xs + spacing.xs / 2;
+    final hasResolution = movie.maxMediaWidth >= 3840;
+    final hasPlayable = movie.canPlay && !hasResolution;
+    final hasWatched = _isWatched;
+
+    final heatTextWidth = _measureMicroTextWidth(
+      context,
+      formatAppCompactCount(movie.heat),
+    );
+    final heatWidth =
+        pillHorizontalPadding * 2 +
+        tokens.iconSize3xs +
+        spacing.xs +
+        heatTextWidth +
+        2;
+
+    var statusContentWidth = 0.0;
+    var segmentCount = 0;
+    if (hasResolution) {
+      statusContentWidth += _measureMicroTextWidth(
+        context,
+        formatMovieResolutionLabel(movie.maxMediaWidth),
+        weight: FontWeight.w700,
+      );
+      segmentCount++;
+    } else if (hasPlayable) {
+      statusContentWidth += tokens.iconSize2xs;
+      segmentCount++;
+    }
+    if (hasWatched) {
+      statusContentWidth += tokens.iconSize3xs;
+      segmentCount++;
+    }
+    if (segmentCount > 1) {
+      statusContentWidth += spacing.xs * 2 + 1;
+    }
+    final statusPad = segmentCount == 1 && !hasResolution
+        ? spacing.xs
+        : pillHorizontalPadding;
+    final statusWidth = statusContentWidth + statusPad * 2 + 2;
+
+    return statusWidth + heatWidth + topInset * 2 + spacing.xs > cardWidth;
+  }
+
+  double _measureMicroTextWidth(
+    BuildContext context,
+    String text, {
+    FontWeight? weight,
+  }) {
+    final painter = TextPainter(
       text: TextSpan(
-        text: formatAppCompactCount(movie.heat),
+        text: text,
         style: resolveCoverOverlayTextStyle(
           context,
-          base: context.appText.micro,
+          base: weight == null
+              ? context.appText.micro
+              : context.appText.micro.copyWith(fontWeight: weight),
         ),
       ),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
-    final heatWidth =
-        spacing.sm * 2 + tokens.iconSize3xs + spacing.xs + heatText.width + 2;
-    heatText.dispose();
-    final statusWidth =
-        tokens.movieCardStatusBadgeSize +
-        (_showPlayableBadge(selectionMode)
-            ? spacing.xs + tokens.movieCardStatusBadgeSize
-            : 0) +
-        (_showResolutionBadge(selectionMode)
-            ? spacing.xs + spacing.sm + tokens.movieCardStatusBadgeSize
-            : 0);
-    return statusWidth + heatWidth + spacing.xs * 3 > cardWidth;
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
-
-  /// 可播放标：只有在没有清晰度标时才画。清晰度标只在存在有效媒体时出现，
-  /// 而有效媒体即 `canPlay`（见 `MovieListItemDto.maxMediaWidth` 的解析与后端
-  /// `playable_exists_expression`），4K/8K 卡上再画播放标是重复信息。
-  bool _showPlayableBadge(bool selectionMode) =>
-      !selectionMode && movie.canPlay && movie.maxMediaWidth < 3840;
-
-  /// 清晰度标：有效媒体最高宽度 ≥7680 为 8K、≥3840 为 4K 档。
-  bool _showResolutionBadge(bool selectionMode) =>
-      !selectionMode && movie.maxMediaWidth >= 3840;
 
   /// 播放：走统一播放入口，并把当前路由作为应用内播放页的返回落点。
   void _handlePlay(BuildContext context) {

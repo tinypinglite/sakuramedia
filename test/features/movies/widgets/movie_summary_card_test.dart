@@ -1,0 +1,339 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/media/images/app_cover_progress_bar.dart';
+
+void main() {
+  MovieListItemDto buildMovie({
+    String movieNumber = 'ABP-991',
+    String title = '测试影片标题',
+    int heat = 18500,
+    bool isSubscribed = false,
+    bool canPlay = false,
+    int maxMediaWidth = 0,
+    MovieWatchProgressDto? watchProgress,
+  }) {
+    return MovieListItemDto(
+      id: 1,
+      movieNumber: movieNumber,
+      title: title,
+      coverImage: null,
+      releaseDate: DateTime(2026, 10, 1),
+      durationMinutes: 120,
+      heat: heat,
+      isSubscribed: isSubscribed,
+      canPlay: canPlay,
+      maxMediaWidth: maxMediaWidth,
+      watchProgress: watchProgress,
+    );
+  }
+
+  Future<void> pumpCard(
+    WidgetTester tester, {
+    required MovieSummaryCard card,
+    double width = 196,
+    bool statsEnabled = true,
+    bool settle = true,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          statsFeaturesEnabledProvider.overrideWithValue(statsEnabled),
+        ],
+        child: MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          theme: buildSakuraDesktopThemeData(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(width: width, child: card),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
+  }
+
+  group('MovieSummaryCard 状态压缩与展示', () {
+    testWidgets('默认未订阅未入库未看时左上角无状态胶囊，右下角展示订阅按钮', (tester) async {
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(),
+          onTap: () {},
+          subscription: (onTap: () {}, updating: false),
+        ),
+      );
+
+      expect(find.byType(MovieStatusPill), findsNothing);
+      expect(find.byType(MovieHeatBadge), findsOneWidget);
+      expect(find.byType(MovieCardSubscribeButton), findsOneWidget);
+      expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
+      expect(find.byType(AppCoverProgressBar), findsNothing);
+    });
+
+    testWidgets('普通可播与观看中：左上显示播放三角，底部显示进度条，不显示已看勾', (tester) async {
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(
+            canPlay: true,
+            maxMediaWidth: 1920,
+            watchProgress: MovieWatchProgressDto(
+              mediaId: 1,
+              positionSeconds: 3600,
+              durationSeconds: 7200,
+              lastWatchedAt: DateTime(2026, 12, 1),
+              finished: false,
+            ),
+          ),
+          onTap: () {},
+          subscription: (onTap: () {}, updating: false),
+        ),
+      );
+
+      expect(find.byType(MovieStatusPill), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(MovieStatusPill),
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MovieStatusPill),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(AppCoverProgressBar), findsOneWidget);
+    });
+
+    testWidgets('4K/8K 与已看完合并在左上单颗胶囊中，且不再显示进度条', (tester) async {
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(
+            canPlay: true,
+            maxMediaWidth: 3840,
+            isSubscribed: true,
+            watchProgress: MovieWatchProgressDto(
+              mediaId: 2,
+              positionSeconds: 7200,
+              durationSeconds: 7200,
+              lastWatchedAt: DateTime(2026, 12, 1),
+              finished: true,
+            ),
+          ),
+          onTap: () {},
+          subscription: (onTap: () {}, updating: false),
+        ),
+      );
+
+      final pill = find.byType(MovieStatusPill);
+      expect(pill, findsOneWidget);
+      expect(
+        find.descendant(of: pill, matching: find.text('4K')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: pill, matching: find.byIcon(Icons.check_rounded)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: pill,
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsNothing,
+      );
+      expect(find.byType(AppCoverProgressBar), findsNothing);
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    });
+
+    testWidgets('移动端双列宽（172px）满载（8K + 已看 + 热度）顶部保持单行，极窄（110px）优雅折行不重叠', (
+      tester,
+    ) async {
+      final fullMovie = buildMovie(
+        canPlay: true,
+        maxMediaWidth: 7680,
+        heat: 96200,
+        watchProgress: MovieWatchProgressDto(
+          mediaId: 3,
+          positionSeconds: 7200,
+          durationSeconds: 7200,
+          lastWatchedAt: DateTime(2026, 12, 1),
+          finished: true,
+        ),
+      );
+      await pumpCard(
+        tester,
+        width: 172,
+        card: MovieSummaryCard(
+          movie: fullMovie,
+          rank: 1,
+          trailingLabel: '总分 4.5',
+          onTap: () {},
+          subscription: (onTap: () {}, updating: false),
+        ),
+      );
+
+      final statusTop = tester.getTopLeft(find.byType(MovieStatusPill)).dy;
+      final heatTop = tester.getTopLeft(find.byType(MovieHeatBadge)).dy;
+      expect(heatTop, statusTop);
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.text('总分 4.5'), findsOneWidget);
+
+      await pumpCard(
+        tester,
+        width: 110,
+        card: MovieSummaryCard(
+          movie: fullMovie,
+          onTap: () {},
+          subscription: (onTap: () {}, updating: false),
+        ),
+      );
+
+      final narrowStatusBottom = tester
+          .getBottomLeft(find.byType(MovieStatusPill))
+          .dy;
+      final narrowHeatTop = tester.getTopLeft(find.byType(MovieHeatBadge)).dy;
+      expect(narrowHeatTop, greaterThan(narrowStatusBottom));
+    });
+  });
+
+  group('MovieSummaryCard 交互与手势分流', () {
+    testWidgets('点击右下角订阅按钮只触发订阅回调，不误触整卡打开详情', (tester) async {
+      var cardTapped = 0;
+      var subscribeTapped = 0;
+
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(),
+          onTap: () => cardTapped++,
+          subscription: (onTap: () => subscribeTapped++, updating: false),
+        ),
+      );
+
+      await tester.tap(find.byType(MovieCardSubscribeButton));
+      await tester.pumpAndSettle();
+      expect(subscribeTapped, 1);
+      expect(cardTapped, 0);
+
+      // 点击卡片上半部正常触发整卡点击，不误触订阅。
+      final cardTopCenter =
+          tester.getTopLeft(find.byType(MovieSummaryCard)) +
+          const Offset(90, 80);
+      await tester.tapAt(cardTopCenter);
+      await tester.pumpAndSettle();
+      expect(cardTapped, 1);
+      expect(subscribeTapped, 1);
+    });
+
+    testWidgets('订阅更新中展示转圈并吸收点击，既不重复提交也不穿透进详情', (tester) async {
+      var cardTapped = 0;
+      var subscribeTapped = 0;
+
+      await pumpCard(
+        tester,
+        settle: false,
+        card: MovieSummaryCard(
+          movie: buildMovie(),
+          onTap: () => cardTapped++,
+          subscription: (onTap: () => subscribeTapped++, updating: true),
+        ),
+      );
+
+      expect(find.byType(AppInlineSpinner), findsOneWidget);
+      await tester.tap(find.byType(MovieCardSubscribeButton));
+      await tester.pump();
+      expect(subscribeTapped, 0);
+      expect(cardTapped, 0);
+    });
+
+    testWidgets('桌面悬停淡出右下按钮、只保留悬停动作栏单心，且进度条保持可见', (tester) async {
+      var cardTapped = 0;
+      var subscribeTapped = 0;
+
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(
+            canPlay: true,
+            isSubscribed: true,
+            watchProgress: MovieWatchProgressDto(
+              mediaId: 4,
+              positionSeconds: 2000,
+              durationSeconds: 7200,
+              lastWatchedAt: DateTime(2026, 12, 1),
+              finished: false,
+            ),
+          ),
+          onTap: () => cardTapped++,
+          subscription: (onTap: () => subscribeTapped++, updating: false),
+        ),
+      );
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+
+      await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
+      await tester.pumpAndSettle();
+
+      // 收起态右下订阅按钮已移除，悬停栏只剩一个心形图标。
+      expect(find.byType(MovieCardSubscribeButton), findsNothing);
+      expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(find.byType(AppCoverProgressBar), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.favorite_rounded));
+      await tester.pumpAndSettle();
+      expect(subscribeTapped, 1);
+      expect(cardTapped, 0);
+    });
+
+    testWidgets('多选模式隐藏左上状态胶囊与右下订阅按钮，点击整卡切换选中', (tester) async {
+      var toggled = 0;
+      var cardTapped = 0;
+      var subscribeTapped = 0;
+
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(canPlay: true, isSubscribed: true),
+          onTap: () => cardTapped++,
+          subscription: (onTap: () => subscribeTapped++, updating: false),
+          selection: (selected: false, onToggle: () => toggled++),
+        ),
+      );
+
+      expect(find.byType(MovieStatusPill), findsNothing);
+      expect(find.byType(MovieCardSubscribeButton), findsNothing);
+
+      await tester.tap(find.byType(MovieSummaryCard));
+      await tester.pumpAndSettle();
+      expect(toggled, 1);
+      expect(cardTapped, 0);
+      expect(subscribeTapped, 0);
+    });
+  });
+}

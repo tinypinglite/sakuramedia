@@ -111,7 +111,16 @@ class AppComponentTokens extends ThemeExtension<AppComponentTokens> {
   final double movieCardLoaderStrokeWidth = 2;
   final double movieCardStatusBadgeSize = 24;
 
-  /// 订阅心形等小图标的命中区尺寸：视觉图标保持 24，外层点击区扩大到该值。
+  /// 影片卡顶部烟熏胶囊高度（左上媒体/已看胶囊与右上热度胶囊等高对齐）。
+  final double movieCardOverlayPillHeight = 20;
+
+  /// 影片卡右下角订阅圆形按钮视觉直径（与悬停动作按钮同档，点击热区外扩至 [subscriptionHeartHitSize]）。
+  final double movieCardSubscribeButtonSize = 28;
+
+  /// 封面底部观看进度条高度。
+  final double coverProgressBarHeight = 3;
+
+  /// 订阅心形等小图标的命中区尺寸：视觉图标保持 24/28，外层点击区扩大到该值。
   final double subscriptionHeartHitSize = 44;
   final double downloadTaskCardMinHeight = 120;
   final double downloadTaskProgressHeight = 6;

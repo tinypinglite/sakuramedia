@@ -319,6 +319,8 @@ class AppCoverHoverActionButton extends StatelessWidget {
     required this.icon,
     this.onTap,
     this.primary = false,
+    this.iconColor,
+    this.backgroundColor,
     this.tooltip,
   });
 
@@ -327,6 +329,8 @@ class AppCoverHoverActionButton extends StatelessWidget {
 
   /// 主操作用白底实心（当前只有播放），次操作用半透明白底。
   final bool primary;
+  final Color? iconColor;
+  final Color? backgroundColor;
   final String? tooltip;
 
   @override
@@ -341,15 +345,19 @@ class AppCoverHoverActionButton extends StatelessWidget {
         height: _hoverActionDiameter,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: primary ? Colors.white : Colors.white.withValues(alpha: 0.16),
+          color:
+              backgroundColor ??
+              (primary ? Colors.white : Colors.white.withValues(alpha: 0.16)),
           shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
           size: tokens.iconSizeSm,
-          color: primary
-              ? context.appTextPalette.primary
-              : context.appTextPalette.onMedia,
+          color:
+              iconColor ??
+              (primary
+                  ? context.appTextPalette.primary
+                  : context.appTextPalette.onMedia),
         ),
       ),
     );
