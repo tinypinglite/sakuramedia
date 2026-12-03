@@ -96,6 +96,15 @@ class TestPlaylistPlayer extends PlatformPlayer {
   }
 
   @override
+  Future<void> playOrPause() async {
+    if (state.playing) {
+      await pause();
+    } else {
+      await play();
+    }
+  }
+
+  @override
   Future<void> seek(Duration position) async {
     calls.add('seek:${position.inSeconds}');
     state = state.copyWith(position: position);

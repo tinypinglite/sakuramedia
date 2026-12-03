@@ -104,6 +104,23 @@ class PlayerAppFullscreenDoubleTap extends StatelessWidget {
   }
 }
 
+/// 判断当前键盘焦点是否处于文本输入框或锚定浮层菜单内，避免全局播放快捷键抢占输入/收起操作。
+bool hasActiveTextInputOrAnchoredMenuFocus() {
+  for (
+    var node = FocusManager.instance.primaryFocus;
+    node != null;
+    node = node.parent
+  ) {
+    if (node.debugLabel == 'AppGlassAnchoredMenu') {
+      return true;
+    }
+    if (node.context?.widget is EditableText) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// 各播放页复用的全屏状态机：持标记 + 窗口全屏 + Esc 退出。
 ///
 /// Esc 用 [HardwareKeyboard] 全局 handler 而不用 [CallbackShortcuts]：
@@ -159,6 +176,16 @@ mixin PlayerAppFullscreenStateMixin<T extends StatefulWidget> on State<T> {
     if (event is KeyDownEvent &&
         event.logicalKey == LogicalKeyboardKey.escape &&
         isAppFullscreen) {
+      if (!mounted) {
+        return false;
+      }
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) {
+        return false;
+      }
+      if (hasActiveTextInputOrAnchoredMenuFocus()) {
+        return false;
+      }
       exitAppFullscreen();
       return true;
     }

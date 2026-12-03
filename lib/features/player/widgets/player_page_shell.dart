@@ -14,8 +14,10 @@ import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
 import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_route_observer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/features/media/widgets/media_thumbnail_action_support.dart';
 
@@ -52,8 +54,22 @@ class PlayerPageShell extends StatefulWidget {
 }
 
 class _PlayerPageShellState extends State<PlayerPageShell>
-    with PlayerAppFullscreenStateMixin<PlayerPageShell> {
+    with PlayerAppFullscreenStateMixin<PlayerPageShell>, RouteAware {
   PlayerOrientationLock? _orientationLock;
+  PageRoute<dynamic>? _subscribedRoute;
+  bool _landscapeSystemUiActive = false;
+  bool Function(KeyEvent event)? _desktopShortcutHandler;
+
+  VoidCallback _registerDesktopShortcutHandler(
+    bool Function(KeyEvent event) handler,
+  ) {
+    _desktopShortcutHandler = handler;
+    return () {
+      if (identical(_desktopShortcutHandler, handler)) {
+        _desktopShortcutHandler = null;
+      }
+    };
+  }
 
   @override
   bool get applySystemFullscreenForAppFullscreen => !widget.mobile;
@@ -63,17 +79,55 @@ class _PlayerPageShellState extends State<PlayerPageShell>
     super.initState();
     if (widget.mobile) {
       _orientationLock = PlayerOrientationLock();
+      _landscapeSystemUiActive = true;
       enterLandscapePlayerSystemUi();
     }
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.mobile) return;
+    final route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _subscribedRoute) {
+      if (_subscribedRoute != null) {
+        appPageRouteObserver.unsubscribe(this);
+      }
+      _subscribedRoute = route;
+      appPageRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPushNext() {
+    if (!widget.mobile || !_landscapeSystemUiActive) return;
+    _landscapeSystemUiActive = false;
+    restoreSystemUiAfterLandscapePlayer();
+  }
+
+  @override
+  void didPopNext() {
+    if (!widget.mobile || _landscapeSystemUiActive) return;
+    _landscapeSystemUiActive = true;
+    enterLandscapePlayerSystemUi(
+      lockLandscape: _orientationLock?.isLocked ?? true,
+    );
+  }
+
+  @override
   void dispose() {
+    if (_subscribedRoute != null) {
+      appPageRouteObserver.unsubscribe(this);
+      _subscribedRoute = null;
+    }
     disposePlayerAppFullscreen();
     final lock = _orientationLock;
     if (lock != null) {
       lock.dispose();
-      restoreSystemUiAfterLandscapePlayer();
+      if (_landscapeSystemUiActive) {
+        _landscapeSystemUiActive = false;
+        restoreSystemUiAfterLandscapePlayer();
+      }
     }
     super.dispose();
   }
@@ -86,6 +140,13 @@ class _PlayerPageShellState extends State<PlayerPageShell>
       isAppFullscreen,
       exitAppFullscreen,
     );
+    final body = widget.enableAppFullscreen
+        ? PlayerAppFullscreenScope(
+            isFullscreen: isAppFullscreen,
+            onToggle: toggleAppFullscreen,
+            child: child,
+          )
+        : child;
     final scaffold = PlayerSwipeBackGuard(
       enabled: widget.mobile,
       onBack: widget.onBack,
@@ -93,13 +154,19 @@ class _PlayerPageShellState extends State<PlayerPageShell>
         backgroundColor:
             widget.backgroundColorBuilder?.call(context, isAppFullscreen) ??
             Colors.black,
-        body: widget.enableAppFullscreen
-            ? PlayerAppFullscreenScope(
-                isFullscreen: isAppFullscreen,
-                onToggle: toggleAppFullscreen,
-                child: child,
-              )
-            : child,
+        body: widget.mobile
+            ? body
+            : SakuraDesktopVideoControlsShortcutHostScope(
+                registerHandler: _registerDesktopShortcutHandler,
+                child: Focus(
+                  canRequestFocus: false,
+                  onKeyEvent: (_, event) =>
+                      (_desktopShortcutHandler?.call(event) ?? false)
+                      ? KeyEventResult.handled
+                      : KeyEventResult.ignored,
+                  child: body,
+                ),
+              ),
       ),
     );
     return widget.mobile ? wrapWithPlayerImmersiveOverlay(scaffold) : scaffold;

@@ -14,6 +14,7 @@ import 'package:sakuramedia/features/activity/providers/server_capabilities_prov
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
+import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -21,6 +22,7 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
 import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_route_observer.dart';
 
 import '../../../support/test_api_bundle.dart';
 import '../../../support/test_playlist_player.dart';
@@ -480,4 +482,256 @@ void main() {
       expect(filmstrip.currentThumbnail?.thumbnailId, 102);
     },
   );
+
+  testWidgets('桌面端焦点移到右侧面板或底栏按钮后快捷键与空格播放仍生效', (tester) async {
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/media-points',
+      statusCode: 201,
+      body: _mediaPointPayload(),
+    );
+
+    final sidePanelFocus = FocusNode();
+    addTearDown(sidePanelFocus.dispose);
+    var sideButtonTaps = 0;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...bundle.riverpodOverrides(),
+          imageSearchEnabledProvider.overrideWithValue(false),
+        ],
+        child: MaterialApp(
+          theme: buildSakuraDesktopThemeData(),
+          locale: const Locale('zh'),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          builder: (context, child) =>
+              OKToast(child: child ?? const SizedBox.shrink()),
+          home: Consumer(
+            builder: (context, ref, _) {
+              void addMoment() {
+                quickActions.addCurrentMoment(
+                  context: context,
+                  ref: ref,
+                  resolveThumbnail: () => _sampleThumbnail,
+                );
+              }
+
+              return PlayerPageShell(
+                mobile: false,
+                onBack: () {},
+                builder: (_, _, _, _) => Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: MaterialDesktopVideoControlsTheme(
+                        normal: MaterialDesktopVideoControlsThemeData(
+                          visibleOnMount: true,
+                          bottomButtonBar: <Widget>[
+                            const Spacer(),
+                            ...buildDesktopPlayerQuickActionButtons(
+                              controller: quickActions,
+                              onAddMoment: addMoment,
+                            ),
+                          ],
+                        ),
+                        fullscreen:
+                            const MaterialDesktopVideoControlsThemeData(),
+                        child: SakuraDesktopVideoControlsExtraShortcutsScope(
+                          shortcuts: buildPlayerQuickActionShortcuts(
+                            onAddMoment: addMoment,
+                          ),
+                          child: Video(
+                            controller: videoController,
+                            controls: (state) =>
+                                SakuraDesktopVideoControls(state: state),
+                          ),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      focusNode: sidePanelFocus,
+                      onPressed: () => sideButtonTaps++,
+                      child: const Text('side-panel-btn'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // 焦点移到播放器外侧的右侧面板按钮后，Space 仍控制播放/暂停而非触发侧栏按钮。
+    sidePanelFocus.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(sideButtonTaps, 0);
+    expect(nativePlayer.calls, contains('pause'));
+
+    // 点击底栏「添加时刻」后焦点落在按钮上，再按 Space 只控制播放而不重复发 POST。
+    await tester.tap(find.byTooltip('添加时刻 (B)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(
+      bundle.adapter.requests.where((r) => r.path == '/media-points'),
+      hasLength(1),
+    );
+    expect(nativePlayer.calls, contains('play'));
+
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('桌面应用内全屏下有上层弹窗时 Escape 先关闭弹窗而不退出全屏', (tester) async {
+    late bool fullscreenState;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildSakuraDesktopThemeData(),
+        locale: const Locale('zh'),
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+        home: PlayerPageShell(
+          mobile: false,
+          onBack: () {},
+          builder: (context, _, isAppFullscreen, _) {
+            fullscreenState = isAppFullscreen;
+            return MaterialDesktopVideoControlsTheme(
+              normal: const MaterialDesktopVideoControlsThemeData(
+                visibleOnMount: true,
+                bottomButtonBar: <Widget>[],
+              ),
+              fullscreen: const MaterialDesktopVideoControlsThemeData(
+                bottomButtonBar: <Widget>[],
+              ),
+              child: Stack(
+                children: <Widget>[
+                  Video(
+                    controller: videoController,
+                    controls: (state) =>
+                        SakuraDesktopVideoControls(state: state),
+                  ),
+                  TextButton(
+                    onPressed: () => showDialog<void>(
+                      context: context,
+                      builder: (_) =>
+                          const AlertDialog(content: Text('clip-dialog-open')),
+                    ),
+                    child: const Text('open-dialog'),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // 按 F 进入应用内全屏。
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.pump();
+    expect(fullscreenState, isTrue);
+
+    // 打开上层弹窗后按 Escape：先关闭弹窗，仍保持应用内全屏。
+    await tester.tap(find.text('open-dialog'));
+    await tester.pumpAndSettle();
+    expect(find.text('clip-dialog-open'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('clip-dialog-open'), findsNothing);
+    expect(fullscreenState, isTrue);
+
+    // 无弹窗时再按 Escape：正常退出应用内全屏。
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(fullscreenState, isFalse);
+  });
+
+  testWidgets('移动端播放页被新页面压栈时恢复方向与系统栏，返回后再恢复横屏锁', (tester) async {
+    const immersiveChannel = MethodChannel('sakuramedia/immersive_system_ui');
+    final orientationCalls = <List<dynamic>>[];
+    final immersiveStates = <bool>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemChrome.setPreferredOrientations') {
+        orientationCalls.add(
+          List<dynamic>.from(call.arguments as List<dynamic>),
+        );
+      }
+      return null;
+    });
+    messenger.setMockMethodCallHandler(immersiveChannel, (call) async {
+      if (call.method == 'setImmersive') {
+        final args = call.arguments as Map<Object?, Object?>;
+        immersiveStates.add(args['enabled'] as bool);
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(SystemChannels.platform, null);
+      messenger.setMockMethodCallHandler(immersiveChannel, null);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildSakuraMobileThemeData(),
+        navigatorObservers: <NavigatorObserver>[appPageRouteObserver],
+        home: PlayerPageShell(
+          mobile: true,
+          onBack: () {},
+          builder: (context, _, _, _) => Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (pageContext) => Scaffold(
+                    body: TextButton(
+                      onPressed: () => Navigator.of(pageContext).pop(),
+                      child: const Text('back-to-player'),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('push-search'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(immersiveStates.last, isTrue);
+    expect(orientationCalls.last, isNotEmpty);
+
+    // 推入新页面：退出沉浸并解除横屏锁定（传空列表交还系统方向）。
+    orientationCalls.clear();
+    immersiveStates.clear();
+    await tester.tap(find.text('push-search'));
+    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(immersiveStates.last, isFalse);
+    expect(orientationCalls.last, isEmpty);
+
+    // 返回播放页：重新进入沉浸并恢复横屏锁定。
+    orientationCalls.clear();
+    immersiveStates.clear();
+    await tester.tap(find.text('back-to-player'));
+    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(immersiveStates.last, isTrue);
+    expect(orientationCalls.last, isNotEmpty);
+  });
 }

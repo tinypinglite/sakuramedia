@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/routes_desktop.dart';
 import 'package:sakuramedia/routes/routes_mobile.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_route_observer.dart';
 
 GoRouter buildAppRouter(AppPlatform platform, SessionStore sessionStore) =>
     switch (platform) {
@@ -41,7 +42,10 @@ GoRouter _buildRouter({
     navigatorKey: navigatorKey,
     initialLocation: '/',
     refreshListenable: sessionStore,
-    observers: <NavigatorObserver>[_AppTooltipNavigatorObserver()],
+    observers: <NavigatorObserver>[
+      _AppTooltipNavigatorObserver(),
+      appPageRouteObserver,
+    ],
     routes: routes,
     redirect: (context, state) {
       final path = state.uri.path;

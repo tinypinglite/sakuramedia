@@ -24,10 +24,10 @@ Widget wrapWithPlayerImmersiveOverlay(Widget child) {
   );
 }
 
-/// 进入播放页：锁横屏并隐藏系统栏。
-Future<void> enterLandscapePlayerSystemUi() async {
+/// 进入播放页：按方向锁状态应用屏幕方向并隐藏系统栏。
+Future<void> enterLandscapePlayerSystemUi({bool lockLandscape = true}) async {
   await setImmersiveSystemUi(enabled: true);
-  await lockPlayerPageLandscape();
+  await applyPlayerOrientationLock(locked: lockLandscape);
 }
 
 /// 退出播放页：恢复系统栏并解除方向锁定，交给系统默认。
