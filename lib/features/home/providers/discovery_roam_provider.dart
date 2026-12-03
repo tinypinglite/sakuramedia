@@ -13,43 +13,50 @@ import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 class DiscoveryRoamState {
   const DiscoveryRoamState({
     this.scope = RoamScope.all,
-    this.excludeWatched = true,
-    this.preferNewFaces = true,
-    this.shelves = const <RoamShelfDto>[],
-    this.isRerolling = false,
-    this.refreshingShelfKeys = const <String>{},
+    this.items = const <MovieListItemDto>[],
+    this.isRefreshing = false,
+    this.isLoadingMore = false,
+    this.hasMore = false,
     this.bannerError,
+    this.loadMoreError,
   });
 
   final RoamScope scope;
-  final bool excludeWatched;
-  final bool preferNewFaces;
-  final List<RoamShelfDto> shelves;
-  final bool isRerolling;
-  final Set<String> refreshingShelfKeys;
+  final List<MovieListItemDto> items;
+  final bool isRefreshing;
+  final bool isLoadingMore;
+  final bool hasMore;
   final String? bannerError;
+  final String? loadMoreError;
 
-  bool get hasActiveFilters =>
-      scope == RoamScope.playable || excludeWatched || preferNewFaces;
+  bool get canAutoLoadMore =>
+      items.isNotEmpty &&
+      hasMore &&
+      !isRefreshing &&
+      !isLoadingMore &&
+      loadMoreError == null;
 
   DiscoveryRoamState copyWith({
     RoamScope? scope,
-    bool? excludeWatched,
-    bool? preferNewFaces,
-    List<RoamShelfDto>? shelves,
-    bool? isRerolling,
-    Set<String>? refreshingShelfKeys,
+    List<MovieListItemDto>? items,
+    bool? isRefreshing,
+    bool? isLoadingMore,
+    bool? hasMore,
     String? bannerError,
     bool clearBannerError = false,
+    String? loadMoreError,
+    bool clearLoadMoreError = false,
   }) {
     return DiscoveryRoamState(
       scope: scope ?? this.scope,
-      excludeWatched: excludeWatched ?? this.excludeWatched,
-      preferNewFaces: preferNewFaces ?? this.preferNewFaces,
-      shelves: shelves ?? this.shelves,
-      isRerolling: isRerolling ?? this.isRerolling,
-      refreshingShelfKeys: refreshingShelfKeys ?? this.refreshingShelfKeys,
+      items: items ?? this.items,
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
       bannerError: clearBannerError ? null : (bannerError ?? this.bannerError),
+      loadMoreError: clearLoadMoreError
+          ? null
+          : (loadMoreError ?? this.loadMoreError),
     );
   }
 }
@@ -61,16 +68,16 @@ final discoveryRoamProvider =
     );
 
 class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
+  static const int _pageSize = 24;
   static const int _maxSeenMovieIds = 400;
 
   final LinkedHashSet<int> _seenMovieIds = LinkedHashSet<int>();
-  List<String> _lastShelfKeys = const <String>[];
   int _requestGeneration = 0;
 
   @override
   Future<DiscoveryRoamState> build() async {
     invalidateOnSessionChange(ref);
-    _clearSessionDedup();
+    _seenMovieIds.clear();
     final generation = ++_requestGeneration;
 
     ref.listen(movieSubscriptionEventsProvider, (_, next) {
@@ -79,7 +86,7 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       final byNumber = <String, bool>{
         for (final c in changes) c.movieNumber: c.isSubscribed,
       };
-      _patchShelves((movie) {
+      _patchItems((movie) {
         final nextSubscribed = byNumber[movie.movieNumber];
         return nextSubscribed != null && nextSubscribed != movie.isSubscribed
             ? movie.copyWithSubscriptionStatus(nextSubscribed)
@@ -92,7 +99,7 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       final byNumber = <String, bool>{
         for (final c in changes) c.movieNumber: c.isBlacklisted,
       };
-      _patchShelves((movie) {
+      _patchItems((movie) {
         final nextBlacklisted = byNumber[movie.movieNumber];
         return nextBlacklisted != null && nextBlacklisted != movie.isBlacklisted
             ? movie.copyWith(isBlacklisted: nextBlacklisted)
@@ -100,59 +107,26 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       });
     });
 
-    final response = await ref.read(discoveryApiProvider).roamDiscovery();
+    final response = await ref
+        .read(discoveryApiProvider)
+        .roamDiscovery(limit: _pageSize);
     if (ref.mounted && generation == _requestGeneration) {
-      _recordBoard(response.shelves);
+      _recordMovieIds(response.items);
     }
     return DiscoveryRoamState(
       scope: response.scope,
-      excludeWatched: response.excludeWatched,
-      preferNewFaces: response.preferNewFaces,
-      shelves: response.shelves,
+      items: response.items,
+      hasMore: response.hasMore,
     );
   }
 
   Future<void> setScope(RoamScope scope) async {
     final current = state.value ?? const DiscoveryRoamState();
     if (current.scope == scope && state.hasValue) return;
-    await _loadBoard(
-      scope: scope,
-      excludeWatched: current.excludeWatched,
-      preferNewFaces: current.preferNewFaces,
-      resetDedup: true,
-    );
+    await _loadFeed(scope: scope, resetDedup: true);
   }
 
-  Future<void> toggleExcludeWatched() async {
-    final current = state.value ?? const DiscoveryRoamState();
-    await _loadBoard(
-      scope: current.scope,
-      excludeWatched: !current.excludeWatched,
-      preferNewFaces: current.preferNewFaces,
-      resetDedup: true,
-    );
-  }
-
-  Future<void> togglePreferNewFaces() async {
-    final current = state.value ?? const DiscoveryRoamState();
-    await _loadBoard(
-      scope: current.scope,
-      excludeWatched: current.excludeWatched,
-      preferNewFaces: !current.preferNewFaces,
-      resetDedup: true,
-    );
-  }
-
-  Future<void> resetFilters() async {
-    await _loadBoard(
-      scope: RoamScope.all,
-      excludeWatched: false,
-      preferNewFaces: false,
-      resetDedup: true,
-    );
-  }
-
-  Future<void> rerollAll() async {
+  Future<void> refresh() async {
     if (state.isLoading && !state.hasValue) {
       await future.catchError((Object _) => const DiscoveryRoamState());
       return;
@@ -162,13 +136,8 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       await reload();
       return;
     }
-    if (current.isRerolling) return;
-    await _loadBoard(
-      scope: current.scope,
-      excludeWatched: current.excludeWatched,
-      preferNewFaces: current.preferNewFaces,
-      resetDedup: false,
-    );
+    if (current.isRefreshing) return;
+    await _loadFeed(scope: current.scope, resetDedup: false);
   }
 
   Future<void> reload() async {
@@ -177,63 +146,49 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       return;
     }
     final current = state.value ?? const DiscoveryRoamState();
-    await _loadBoard(
+    await _loadFeed(
       scope: current.scope,
-      excludeWatched: current.excludeWatched,
-      preferNewFaces: current.preferNewFaces,
       resetDedup: true,
       showFullLoading: true,
     );
   }
 
-  Future<void> refreshShelf(
-    RoamShelfDto shelf, {
-    bool changeAnchor = false,
-  }) async {
+  Future<void> loadMore() async {
     final current = state.value;
     if (current == null ||
-        current.isRerolling ||
-        current.refreshingShelfKeys.contains(shelf.shelfKey)) {
+        current.isRefreshing ||
+        current.isLoadingMore ||
+        !current.hasMore) {
       return;
     }
     final generation = _requestGeneration;
     state = AsyncData(
-      current.copyWith(
-        refreshingShelfKeys: <String>{
-          ...current.refreshingShelfKeys,
-          shelf.shelfKey,
-        },
-        clearBannerError: true,
-      ),
+      current.copyWith(isLoadingMore: true, clearLoadMoreError: true),
     );
 
     try {
-      final refreshed = await ref
+      final response = await ref
           .read(discoveryApiProvider)
-          .refreshRoamShelf(
-            shelfType: shelf.shelfType,
-            shelfKey: shelf.shelfKey,
-            changeAnchor: changeAnchor,
+          .roamDiscovery(
             scope: current.scope,
-            excludeWatched: current.excludeWatched,
-            preferNewFaces: current.preferNewFaces,
+            limit: _pageSize,
             excludeMovieIds: _seenMovieIds.toList(),
           );
       if (!ref.mounted || generation != _requestGeneration) return;
-      _recordMovieIds(refreshed.items);
       final latest = state.value;
       if (latest == null) return;
-      final nextShelves = <RoamShelfDto>[
-        for (final item in latest.shelves)
-          if (item.shelfKey == shelf.shelfKey) refreshed else item,
+      final existingIds = <int>{for (final movie in latest.items) movie.id};
+      final added = <MovieListItemDto>[
+        for (final movie in response.items)
+          if (existingIds.add(movie.id)) movie,
       ];
-      _lastShelfKeys = <String>[for (final item in nextShelves) item.shelfKey];
+      _recordMovieIds(added);
       state = AsyncData(
         latest.copyWith(
-          shelves: nextShelves,
-          refreshingShelfKeys: <String>{...latest.refreshingShelfKeys}
-            ..remove(shelf.shelfKey),
-          clearBannerError: true,
+          items: <MovieListItemDto>[...latest.items, ...added],
+          isLoadingMore: false,
+          hasMore: added.isNotEmpty && response.hasMore,
+          clearLoadMoreError: true,
         ),
       );
     } catch (error) {
@@ -242,33 +197,31 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       if (latest == null) return;
       state = AsyncData(
         latest.copyWith(
-          refreshingShelfKeys: <String>{...latest.refreshingShelfKeys}
-            ..remove(shelf.shelfKey),
-          bannerError: _loadErrorMessage(error),
+          isLoadingMore: false,
+          loadMoreError: _loadErrorMessage(error),
         ),
       );
     }
   }
 
-  Future<void> _loadBoard({
+  Future<void> _loadFeed({
     required RoamScope scope,
-    required bool excludeWatched,
-    required bool preferNewFaces,
     required bool resetDedup,
     bool showFullLoading = false,
   }) async {
     final previous = state.value;
     final generation = ++_requestGeneration;
 
-    // 保留旧筛选条件与去重池直到新请求成功，避免请求失败时筛选胶囊与旧货架内容错位。
+    // 保留旧筛选态与去重池直到新请求成功，避免切换失败时控件与列表错位。
     if (showFullLoading || previous == null) {
       state = const AsyncLoading<DiscoveryRoamState>();
     } else {
       state = AsyncData(
         previous.copyWith(
-          isRerolling: true,
-          refreshingShelfKeys: const <String>{},
+          isRefreshing: true,
+          isLoadingMore: false,
           clearBannerError: true,
+          clearLoadMoreError: true,
         ),
       );
     }
@@ -278,24 +231,21 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
           .read(discoveryApiProvider)
           .roamDiscovery(
             scope: scope,
-            excludeWatched: excludeWatched,
-            preferNewFaces: preferNewFaces,
+            limit: _pageSize,
             excludeMovieIds: resetDedup
                 ? const <int>[]
                 : _seenMovieIds.toList(),
-            excludeShelfKeys: resetDedup ? const <String>[] : _lastShelfKeys,
           );
       if (!ref.mounted || generation != _requestGeneration) return;
       if (resetDedup) {
-        _clearSessionDedup();
+        _seenMovieIds.clear();
       }
-      _recordBoard(response.shelves);
+      _recordMovieIds(response.items);
       state = AsyncData(
         DiscoveryRoamState(
           scope: scope,
-          excludeWatched: excludeWatched,
-          preferNewFaces: preferNewFaces,
-          shelves: response.shelves,
+          items: response.items,
+          hasMore: response.hasMore,
         ),
       );
     } catch (error, stackTrace) {
@@ -307,8 +257,7 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
       final latest = state.value ?? previous;
       state = AsyncData(
         latest.copyWith(
-          isRerolling: false,
-          refreshingShelfKeys: const <String>{},
+          isRefreshing: false,
           bannerError: _loadErrorMessage(error),
         ),
       );
@@ -320,52 +269,36 @@ class DiscoveryRoam extends AsyncNotifier<DiscoveryRoamState> {
     fallback: ref.read(appLocalizationsProvider).discoveryRoamLoadFailed,
   );
 
-  void _clearSessionDedup() {
-    _seenMovieIds.clear();
-    _lastShelfKeys = const <String>[];
-  }
-
-  void _recordBoard(List<RoamShelfDto> shelves) {
-    for (final shelf in shelves) {
-      _recordMovieIds(shelf.items);
-    }
-    _lastShelfKeys = <String>[for (final shelf in shelves) shelf.shelfKey];
-  }
-
   void _recordMovieIds(List<MovieListItemDto> items) {
     for (final movie in items) {
-      if (movie.id <= 0) continue;
-      // 保持最近曝光在队尾，超限时优先淘汰最早曝光的影片。
-      _seenMovieIds.remove(movie.id);
-      _seenMovieIds.add(movie.id);
+      final id = movie.id;
+      if (id <= 0) continue;
+      _seenMovieIds.remove(id);
+      _seenMovieIds.add(id);
     }
     while (_seenMovieIds.length > _maxSeenMovieIds) {
       _seenMovieIds.remove(_seenMovieIds.first);
     }
   }
 
-  void _patchShelves(
+  void _patchItems(
     MovieListItemDto Function(MovieListItemDto movie) transform,
   ) {
     final current = state.value;
-    if (current == null || current.shelves.isEmpty) return;
+    if (current == null || current.items.isEmpty) return;
     var didChange = false;
-    final nextShelves = <RoamShelfDto>[];
-    for (final shelf in current.shelves) {
-      var shelfChanged = false;
-      final nextItems = <MovieListItemDto>[];
-      for (final movie in shelf.items) {
-        final updated = transform(movie);
-        if (!identical(updated, movie)) {
-          shelfChanged = true;
-          didChange = true;
-        }
+    final nextItems = <MovieListItemDto>[];
+    for (final movie in current.items) {
+      final updated = transform(movie);
+      if (!identical(updated, movie)) {
+        didChange = true;
         nextItems.add(updated);
+      } else {
+        nextItems.add(movie);
       }
-      nextShelves.add(shelfChanged ? shelf.copyWith(items: nextItems) : shelf);
     }
     if (didChange) {
-      state = AsyncData(current.copyWith(shelves: nextShelves));
+      state = AsyncData(current.copyWith(items: nextItems));
     }
   }
 }

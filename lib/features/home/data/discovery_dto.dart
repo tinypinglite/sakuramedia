@@ -40,76 +40,25 @@ enum RoamScope {
   };
 }
 
-class RoamShelfDto {
-  const RoamShelfDto({
-    required this.shelfKey,
-    required this.shelfType,
-    required this.title,
-    required this.subtitle,
-    this.anchorType,
-    this.anchorId,
-    this.anchorLabel,
-    required this.items,
-  });
-
-  final String shelfKey;
-  final String shelfType;
-  final String title;
-  final String subtitle;
-  final String? anchorType;
-  final int? anchorId;
-  final String? anchorLabel;
-  final List<MovieListItemDto> items;
-
-  RoamShelfDto copyWith({List<MovieListItemDto>? items}) {
-    return RoamShelfDto(
-      shelfKey: shelfKey,
-      shelfType: shelfType,
-      title: title,
-      subtitle: subtitle,
-      anchorType: anchorType,
-      anchorId: anchorId,
-      anchorLabel: anchorLabel,
-      items: items ?? this.items,
-    );
-  }
-
-  factory RoamShelfDto.fromJson(Map<String, dynamic> json) {
-    return RoamShelfDto(
-      shelfKey: asStringOrNull(json['shelf_key']) ?? '',
-      shelfType: asStringOrNull(json['shelf_type']) ?? '',
-      title: asStringOrNull(json['title'], trim: true) ?? '',
-      subtitle: asStringOrNull(json['subtitle'], trim: true) ?? '',
-      anchorType: asStringOrNull(json['anchor_type'], trim: true),
-      anchorId: asIntOrNull(json['anchor_id']),
-      anchorLabel: asStringOrNull(json['anchor_label'], trim: true),
-      items: asObjectList(json['items'], MovieListItemDto.fromJson),
-    );
-  }
-}
-
 class RoamResponseDto {
   const RoamResponseDto({
     required this.seed,
     required this.scope,
-    required this.excludeWatched,
-    required this.preferNewFaces,
-    required this.shelves,
+    required this.items,
+    required this.hasMore,
   });
 
   final int seed;
   final RoamScope scope;
-  final bool excludeWatched;
-  final bool preferNewFaces;
-  final List<RoamShelfDto> shelves;
+  final List<MovieListItemDto> items;
+  final bool hasMore;
 
   factory RoamResponseDto.fromJson(Map<String, dynamic> json) {
     return RoamResponseDto(
       seed: asInt(json['seed']),
       scope: RoamScope.fromApiValue(asStringOrNull(json['scope'])),
-      excludeWatched: asBool(json['exclude_watched']),
-      preferNewFaces: asBool(json['prefer_new_faces']),
-      shelves: asObjectList(json['shelves'], RoamShelfDto.fromJson),
+      items: asObjectList(json['items'], MovieListItemDto.fromJson),
+      hasMore: asBool(json['has_more']),
     );
   }
 }

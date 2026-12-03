@@ -25,26 +25,14 @@ void main() {
   });
 
   test(
-    'initial load, rerollAll session dedup, filter reset of dedup pool, and refreshShelf',
+    'initial load, refresh session dedup, and scope switch clearing dedup pool',
     () async {
       bundle.adapter.enqueueJson(
         method: 'POST',
         path: '/discovery/roam',
         body: _roamBody(
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:1',
-              type: 'tag_deep_dive',
-              title: '标签一',
-              movieIds: const <int>[10, 11],
-            ),
-            _shelfJson(
-              key: 'series:2',
-              type: 'series_spotlight',
-              title: '系列二',
-              movieIds: const <int>[12],
-            ),
-          ],
+          items: <Map<String, dynamic>>[_roamItem(10), _roamItem(11)],
+          hasMore: true,
         ),
       );
 
@@ -53,84 +41,37 @@ void main() {
 
       final initial = await container.read(discoveryRoamProvider.future);
       expect(initial.scope, RoamScope.all);
-      expect(initial.excludeWatched, isTrue);
-      expect(initial.preferNewFaces, isTrue);
-      expect(initial.shelves.map((s) => s.shelfKey), <String>[
-        'tag:1',
-        'series:2',
-      ]);
+      expect(initial.items.map((e) => e.id), <int>[10, 11]);
+      expect(initial.hasMore, isTrue);
 
-      // rerollAll passes seen movie IDs and last shelf keys
+      // refresh passes accumulated seen movie IDs
       bundle.adapter.enqueueJson(
         method: 'POST',
         path: '/discovery/roam',
         body: _roamBody(
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:3',
-              type: 'tag_deep_dive',
-              title: '标签三',
-              movieIds: const <int>[20, 21],
-            ),
-          ],
+          items: <Map<String, dynamic>>[_roamItem(20)],
+          hasMore: false,
         ),
       );
       final notifier = container.read(discoveryRoamProvider.notifier);
-      await notifier.rerollAll();
+      await notifier.refresh();
 
-      final rerollReq =
+      final refreshReq =
           bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(rerollReq['exclude_movie_ids'], <int>[10, 11, 12]);
-      expect(rerollReq['exclude_shelf_keys'], <String>['tag:1', 'series:2']);
+      expect(refreshReq['exclude_movie_ids'], <int>[10, 11]);
       expect(
-        container
-            .read(discoveryRoamProvider)
-            .requireValue
-            .shelves
-            .single
-            .shelfKey,
-        'tag:3',
+        container.read(discoveryRoamProvider).requireValue.items.single.id,
+        20,
       );
 
-      // refreshShelf passes accumulated seen movie IDs and replaces only the target shelf
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam/shelf',
-        body: _shelfJson(
-          key: 'tag:3',
-          type: 'tag_deep_dive',
-          title: '标签三（已换一批）',
-          movieIds: const <int>[30],
-        ),
-      );
-      await notifier.refreshShelf(
-        container.read(discoveryRoamProvider).requireValue.shelves.single,
-      );
-
-      final shelfReq =
-          bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(shelfReq['shelf_type'], 'tag_deep_dive');
-      expect(shelfReq['shelf_key'], 'tag:3');
-      expect(shelfReq['exclude_movie_ids'], <int>[10, 11, 12, 20, 21]);
-      expect(
-        container.read(discoveryRoamProvider).requireValue.shelves.single.title,
-        '标签三（已换一批）',
-      );
-
-      // Changing filter clears session dedup pool
+      // setScope switches scope and clears session dedup pool
       bundle.adapter.enqueueJson(
         method: 'POST',
         path: '/discovery/roam',
         body: _roamBody(
           scope: 'playable',
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:9',
-              type: 'tag_deep_dive',
-              title: '可播放精选',
-              movieIds: const <int>[40],
-            ),
-          ],
+          items: <Map<String, dynamic>>[_roamItem(40)],
+          hasMore: false,
         ),
       );
       await notifier.setScope(RoamScope.playable);
@@ -139,59 +80,22 @@ void main() {
           bundle.adapter.requests.last.body as Map<String, dynamic>;
       expect(scopeReq['scope'], 'playable');
       expect(scopeReq['exclude_movie_ids'], isEmpty);
-      expect(scopeReq['exclude_shelf_keys'], isEmpty);
       expect(
         container.read(discoveryRoamProvider).requireValue.scope,
         RoamScope.playable,
       );
-
-      // Toggle filters update flags and clear dedup pool
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam',
-        body: _roamBody(
-          scope: 'playable',
-          excludeWatched: false,
-          shelves: const <Map<String, dynamic>>[],
-        ),
-      );
-      await notifier.toggleExcludeWatched();
-      final toggleWatchedReq =
-          bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(toggleWatchedReq['exclude_watched'], isFalse);
-      expect(toggleWatchedReq['exclude_movie_ids'], isEmpty);
-
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam',
-        body: _roamBody(
-          scope: 'playable',
-          excludeWatched: false,
-          preferNewFaces: false,
-          shelves: const <Map<String, dynamic>>[],
-        ),
-      );
-      await notifier.togglePreferNewFaces();
-      final toggleFacesReq =
-          bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(toggleFacesReq['prefer_new_faces'], isFalse);
-      expect(toggleFacesReq['exclude_movie_ids'], isEmpty);
     },
   );
 
-  test('rerollAll caps seen movie IDs at 400 keeping latest IDs', () async {
+  test('refresh caps seen movie IDs at 400 keeping latest IDs', () async {
     bundle.adapter.enqueueJson(
       method: 'POST',
       path: '/discovery/roam',
       body: _roamBody(
-        shelves: <Map<String, dynamic>>[
-          _shelfJson(
-            key: 'bulk:1',
-            type: 'bulk',
-            title: '批量一',
-            movieIds: List<int>.generate(300, (index) => index + 1),
-          ),
+        items: <Map<String, dynamic>>[
+          for (var i = 1; i <= 300; i++) _roamItem(i),
         ],
+        hasMore: true,
       ),
     );
     final sub = container.listen(discoveryRoamProvider, (_, _) {});
@@ -202,25 +106,21 @@ void main() {
       method: 'POST',
       path: '/discovery/roam',
       body: _roamBody(
-        shelves: <Map<String, dynamic>>[
-          _shelfJson(
-            key: 'bulk:2',
-            type: 'bulk',
-            title: '批量二',
-            movieIds: List<int>.generate(200, (index) => index + 301),
-          ),
+        items: <Map<String, dynamic>>[
+          for (var i = 301; i <= 500; i++) _roamItem(i),
         ],
+        hasMore: true,
       ),
     );
     final notifier = container.read(discoveryRoamProvider.notifier);
-    await notifier.rerollAll();
+    await notifier.refresh();
 
     bundle.adapter.enqueueJson(
       method: 'POST',
       path: '/discovery/roam',
-      body: _roamBody(shelves: const <Map<String, dynamic>>[]),
+      body: _roamBody(items: const <Map<String, dynamic>>[], hasMore: false),
     );
-    await notifier.rerollAll();
+    await notifier.refresh();
 
     final thirdReq = bundle.adapter.requests.last.body as Map<String, dynamic>;
     final excluded = (thirdReq['exclude_movie_ids'] as List<dynamic>)
@@ -231,25 +131,20 @@ void main() {
   });
 
   test(
-    'rerollAll error preserves shelves and sets bannerError; subscription events patch in place',
+    'loadMore appends unique items, handles error/retry, and stops when exhausted',
     () async {
       bundle.adapter.enqueueJson(
         method: 'POST',
         path: '/discovery/roam',
         body: _roamBody(
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:1',
-              type: 'tag_deep_dive',
-              title: '保留货架',
-              movieIds: const <int>[10],
-            ),
-          ],
+          items: <Map<String, dynamic>>[_roamItem(1), _roamItem(2)],
+          hasMore: true,
         ),
       );
       final sub = container.listen(discoveryRoamProvider, (_, _) {});
       addTearDown(sub.close);
-      await container.read(discoveryRoamProvider.future);
+      final initial = await container.read(discoveryRoamProvider.future);
+      expect(initial.canAutoLoadMore, isTrue);
 
       bundle.adapter.enqueueJson(
         method: 'POST',
@@ -258,63 +153,53 @@ void main() {
         body: const <String, dynamic>{
           'error': <String, dynamic>{
             'code': 'server_error',
-            'message': '漫游服务繁忙',
+            'message': '加载更多失败',
           },
         },
       );
-      await container.read(discoveryRoamProvider.notifier).rerollAll();
+      final notifier = container.read(discoveryRoamProvider.notifier);
+      await notifier.loadMore();
 
-      final failedState = container.read(discoveryRoamProvider).requireValue;
-      expect(failedState.shelves.single.title, '保留货架');
-      expect(failedState.bannerError, '漫游服务繁忙');
-      expect(failedState.isRerolling, isFalse);
+      final failedMore = container.read(discoveryRoamProvider).requireValue;
+      expect(failedMore.items, hasLength(2));
+      expect(failedMore.isLoadingMore, isFalse);
+      expect(failedMore.loadMoreError, '加载更多失败');
+      expect(failedMore.canAutoLoadMore, isFalse);
 
-      container
-          .read(movieSubscriptionEventsProvider.notifier)
-          .reportChange(movieNumber: 'ROAM-10', isSubscribed: true);
-      expect(
-        container
-            .read(discoveryRoamProvider)
-            .requireValue
-            .shelves
-            .single
-            .items
-            .single
-            .isSubscribed,
-        isTrue,
+      // Manual retry appends unique items (skipping duplicate ID 2) and ends when hasMore=false
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/discovery/roam',
+        body: _roamBody(
+          items: <Map<String, dynamic>>[_roamItem(2), _roamItem(3)],
+          hasMore: false,
+        ),
       );
-      container
-          .read(movieBlacklistEventsProvider.notifier)
-          .reportChange(movieNumber: 'ROAM-10', isBlacklisted: true);
-      expect(
-        container
-            .read(discoveryRoamProvider)
-            .requireValue
-            .shelves
-            .single
-            .items
-            .single
-            .isBlacklisted,
-        isTrue,
-      );
+      await notifier.loadMore();
+
+      final moreReq = bundle.adapter.requests.last.body as Map<String, dynamic>;
+      expect(moreReq['exclude_movie_ids'], <int>[1, 2]);
+      final afterMore = container.read(discoveryRoamProvider).requireValue;
+      expect(afterMore.items.map((e) => e.id), <int>[1, 2, 3]);
+      expect(afterMore.loadMoreError, isNull);
+      expect(afterMore.hasMore, isFalse);
+      expect(afterMore.canAutoLoadMore, isFalse);
+
+      final beforeCount = bundle.adapter.requests.length;
+      await notifier.loadMore();
+      expect(bundle.adapter.requests.length, beforeCount);
     },
   );
 
   test(
-    'failed filter change preserves previous filters, shelves, and dedup pool and allows retry',
+    'failed scope switch preserves committed scope, items, and dedup pool and allows retry; mutation events patch in place',
     () async {
       bundle.adapter.enqueueJson(
         method: 'POST',
         path: '/discovery/roam',
         body: _roamBody(
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:1',
-              type: 'tag_deep_dive',
-              title: '全库货架',
-              movieIds: const <int>[10, 11],
-            ),
-          ],
+          items: <Map<String, dynamic>>[_roamItem(10), _roamItem(11)],
+          hasMore: true,
         ),
       );
       final sub = container.listen(discoveryRoamProvider, (_, _) {});
@@ -328,7 +213,7 @@ void main() {
         body: const <String, dynamic>{
           'error': <String, dynamic>{
             'code': 'server_error',
-            'message': '切换筛选失败',
+            'message': '切换范围失败',
           },
         },
       );
@@ -337,57 +222,44 @@ void main() {
 
       final afterFail = container.read(discoveryRoamProvider).requireValue;
       expect(afterFail.scope, RoamScope.all);
-      expect(afterFail.shelves.single.title, '全库货架');
-      expect(afterFail.bannerError, '切换筛选失败');
-      expect(afterFail.isRerolling, isFalse);
+      expect(afterFail.items.map((e) => e.id), <int>[10, 11]);
+      expect(afterFail.bannerError, '切换范围失败');
+      expect(afterFail.isRefreshing, isFalse);
 
-      // Dedup pool was preserved because the filter change failed
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam',
-        body: _roamBody(
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:2',
-              type: 'tag_deep_dive',
-              title: '全库换一批',
-              movieIds: const <int>[12],
-            ),
-          ],
-        ),
-      );
-      await notifier.rerollAll();
-      final rerollReq =
-          bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(rerollReq['exclude_movie_ids'], <int>[10, 11]);
-      expect(rerollReq['exclude_shelf_keys'], <String>['tag:1']);
+      container
+          .read(movieSubscriptionEventsProvider.notifier)
+          .reportChange(movieNumber: 'ROAM-10', isSubscribed: true);
+      container
+          .read(movieBlacklistEventsProvider.notifier)
+          .reportChange(movieNumber: 'ROAM-10', isBlacklisted: true);
+      final patched = container
+          .read(discoveryRoamProvider)
+          .requireValue
+          .items
+          .first;
+      expect(patched.isSubscribed, isTrue);
+      expect(patched.isBlacklisted, isTrue);
 
-      // Retrying setScope(playable) works because committed scope stayed all
+      // Retrying setScope(playable) succeeds because committed scope remained all
       bundle.adapter.enqueueJson(
         method: 'POST',
         path: '/discovery/roam',
         body: _roamBody(
           scope: 'playable',
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:3',
-              type: 'tag_deep_dive',
-              title: '可播放货架',
-              movieIds: const <int>[20],
-            ),
-          ],
+          items: <Map<String, dynamic>>[_roamItem(20)],
+          hasMore: false,
         ),
       );
       await notifier.setScope(RoamScope.playable);
       final afterRetry = container.read(discoveryRoamProvider).requireValue;
       expect(afterRetry.scope, RoamScope.playable);
       expect(afterRetry.bannerError, isNull);
-      expect(afterRetry.shelves.single.title, '可播放货架');
+      expect(afterRetry.items.single.id, 20);
     },
   );
 
   test(
-    'rerollAll while initial build is in flight awaits initial build without racing',
+    'refresh while initial build is in flight awaits initial build without racing',
     () async {
       final gate = Completer<void>();
       bundle.adapter.enqueueResponder(
@@ -398,14 +270,8 @@ void main() {
           return ResponseBody.fromString(
             jsonEncode(
               _roamBody(
-                shelves: <Map<String, dynamic>>[
-                  _shelfJson(
-                    key: 'tag:init',
-                    type: 'tag_deep_dive',
-                    title: '首批货架',
-                    movieIds: const <int>[101],
-                  ),
-                ],
+                items: <Map<String, dynamic>>[_roamItem(101)],
+                hasMore: false,
               ),
             ),
             200,
@@ -420,129 +286,39 @@ void main() {
       addTearDown(sub.close);
 
       final notifier = container.read(discoveryRoamProvider.notifier);
-      final rerollFuture = notifier.rerollAll();
+      final refreshFuture = notifier.refresh();
       gate.complete();
-      await rerollFuture;
+      await refreshFuture;
 
       expect(bundle.adapter.hitCount('POST', '/discovery/roam'), 1);
-      final loaded = container.read(discoveryRoamProvider).requireValue;
-      expect(loaded.shelves.single.shelfKey, 'tag:init');
-
-      // Follow-up rerollAll sees dedup IDs recorded by initial build
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam',
-        body: _roamBody(shelves: const <Map<String, dynamic>>[]),
+      expect(
+        container.read(discoveryRoamProvider).requireValue.items.single.id,
+        101,
       );
-      await notifier.rerollAll();
-      final nextReq = bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(nextReq['exclude_movie_ids'], <int>[101]);
-      expect(nextReq['exclude_shelf_keys'], <String>['tag:init']);
-    },
-  );
-
-  test(
-    'refreshShelf error clears refreshing key and sets bannerError; resetFilters clears all filters',
-    () async {
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam',
-        body: _roamBody(
-          shelves: <Map<String, dynamic>>[
-            _shelfJson(
-              key: 'tag:1',
-              type: 'tag_deep_dive',
-              title: '原始货架',
-              movieIds: const <int>[5],
-            ),
-          ],
-        ),
-      );
-      final sub = container.listen(discoveryRoamProvider, (_, _) {});
-      addTearDown(sub.close);
-      final initial = await container.read(discoveryRoamProvider.future);
-
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam/shelf',
-        statusCode: 500,
-        body: const <String, dynamic>{
-          'error': <String, dynamic>{
-            'code': 'server_error',
-            'message': '货架刷新失败',
-          },
-        },
-      );
-      final notifier = container.read(discoveryRoamProvider.notifier);
-      await notifier.refreshShelf(initial.shelves.single, changeAnchor: true);
-
-      final failed = container.read(discoveryRoamProvider).requireValue;
-      expect(failed.refreshingShelfKeys, isEmpty);
-      expect(failed.bannerError, '货架刷新失败');
-      expect(failed.shelves.single.title, '原始货架');
-
-      bundle.adapter.enqueueJson(
-        method: 'POST',
-        path: '/discovery/roam',
-        body: _roamBody(
-          scope: 'all',
-          excludeWatched: false,
-          preferNewFaces: false,
-          shelves: const <Map<String, dynamic>>[],
-        ),
-      );
-      await notifier.resetFilters();
-      final resetReq =
-          bundle.adapter.requests.last.body as Map<String, dynamic>;
-      expect(resetReq['scope'], 'all');
-      expect(resetReq['exclude_watched'], isFalse);
-      expect(resetReq['prefer_new_faces'], isFalse);
-      expect(resetReq['exclude_movie_ids'], isEmpty);
-      final resetState = container.read(discoveryRoamProvider).requireValue;
-      expect(resetState.hasActiveFilters, isFalse);
-      expect(resetState.bannerError, isNull);
     },
   );
 }
 
 Map<String, dynamic> _roamBody({
   String scope = 'all',
-  bool excludeWatched = true,
-  bool preferNewFaces = true,
-  required List<Map<String, dynamic>> shelves,
+  required List<Map<String, dynamic>> items,
+  required bool hasMore,
 }) => <String, dynamic>{
   'seed': 42,
   'scope': scope,
-  'exclude_watched': excludeWatched,
-  'prefer_new_faces': preferNewFaces,
-  'shelves': shelves,
+  'items': items,
+  'has_more': hasMore,
 };
 
-Map<String, dynamic> _shelfJson({
-  required String key,
-  required String type,
-  required String title,
-  required List<int> movieIds,
-}) => <String, dynamic>{
-  'shelf_key': key,
-  'shelf_type': type,
-  'title': title,
-  'subtitle': '副标题',
-  'anchor_type': null,
-  'anchor_id': null,
-  'anchor_label': null,
-  'items': <Map<String, dynamic>>[
-    for (final id in movieIds)
-      <String, dynamic>{
-        'id': id,
-        'movie_number': 'ROAM-$id',
-        'title': '漫游影片 $id',
-        'cover_image': null,
-        'release_date': '2025-01-01',
-        'duration_minutes': 100,
-        'heat': 5,
-        'is_subscribed': false,
-        'can_play': true,
-      },
-  ],
+Map<String, dynamic> _roamItem(int id) => <String, dynamic>{
+  'id': id,
+  'movie_number': 'ROAM-$id',
+  'title': '漫游影片 $id',
+  'cover_image': null,
+  'release_date': '2025-01-01',
+  'duration_minutes': 100,
+  'heat': 5,
+  'is_subscribed': false,
+  'can_play': true,
+  'source_type': 'dusty_library',
 };
