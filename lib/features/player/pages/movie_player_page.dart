@@ -291,6 +291,7 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       fileName:
           'movie_player_${widget.movieNumber}_${thumbnail.thumbnailId}.webp',
       imageSearchRoutePath: _imageSearchRoutePath,
+      currentMovieNumber: widget.movieNumber,
       imageSearchFallbackPath: AppPaths.moviePlayer(
         movieNumber: widget.movieNumber,
         mediaId: _playerState.selectedMedia?.mediaId,

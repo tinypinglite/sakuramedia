@@ -106,6 +106,21 @@ class CollectionFilmstripController extends ChangeNotifier {
   bool get usesAutoColumns => _usesAutoColumns;
   bool get isScrollLocked => _isScrollLocked;
 
+  /// 当前播放位置对应的缩略图；若播放时间早于当前集首帧，则回落到当前集首帧。
+  MovieMediaThumbnailDto? get currentThumbnail {
+    final list = thumbnails;
+    final active = activeIndex.value;
+    if (active != null && active >= 0 && active < list.length) {
+      return list[active];
+    }
+    final ep = _currentEpisode;
+    if (ep == null || ep < 0 || ep >= _episodeCount) return null;
+    final bucket = _episodeFrames[ep];
+    if (bucket == null || bucket.isEmpty) return null;
+    final start = _episodeStartIndex[ep];
+    return (start >= 0 && start < list.length) ? list[start] : null;
+  }
+
   Future<void> start({int priorityEpisode = 0}) async {
     if (_started || _isDisposed || _episodeCount == 0) return;
     _started = true;

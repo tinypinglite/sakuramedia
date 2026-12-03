@@ -8,6 +8,7 @@ import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/player/providers/collection_playback_handoff.dart';
@@ -16,12 +17,14 @@ import 'package:sakuramedia/features/player/widgets/collection_playback_page_mix
 import 'package:sakuramedia/features/player/widgets/media_playback_info_button.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
+import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_episode_actions.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
@@ -60,6 +63,8 @@ class _VideoCollectionPlayPageState
   List<String?> _playProviderKeys = <String?>[];
   final _queueRevision = ValueNotifier<int>(0);
   final _videoKey = GlobalKey<VideoState>();
+  final PlayerQuickActionController _quickActions =
+      PlayerQuickActionController();
   OverlayEntry? _playerOverlayEntry;
   PlayerOrientationLock? _orientationLock;
   VoidCallback? _exitAppFullscreen;
@@ -84,6 +89,7 @@ class _VideoCollectionPlayPageState
     _playerOverlayEntry?.remove();
     _playerOverlayEntry?.dispose();
     _queueRevision.dispose();
+    _quickActions.dispose();
     _playbackInfoController?.dispose();
     disposePlayback();
     super.dispose();
@@ -366,6 +372,32 @@ class _VideoCollectionPlayPageState
 
   void _handleBack() => popPlayerRoute(context);
 
+  void _handleAddCurrentMoment() {
+    _quickActions.addCurrentMoment(
+      context: context,
+      ref: ref,
+      resolveThumbnail: () => filmstrip?.currentThumbnail,
+    );
+  }
+
+  void _handleSearchCurrentFrame() {
+    _quickActions.searchCurrentFrame(
+      context: context,
+      ref: ref,
+      resolvePlayer: () => player,
+      resolveFallbackThumbnail: () => filmstrip?.currentThumbnail,
+      routePath: _imageSearchRoutePath,
+      resolveFallbackPath: () => AppPaths.videoCollectionPlay(
+        collectionId: widget.collectionId,
+        startIndex: currentIndex,
+        sort: widget.sort,
+        mobile: widget.mobile,
+      ),
+      resolveFileNamePrefix: () =>
+          'video_collection_${widget.collectionId}_${player?.state.position.inSeconds ?? 0}s',
+    );
+  }
+
   String _currentVideoTitle() {
     final l10n = AppLocalizations.of(context);
     return (currentIndex < 0 || currentIndex >= _videos.length)
@@ -403,6 +435,8 @@ class _VideoCollectionPlayPageState
 
   @override
   Widget build(BuildContext context) {
+    // 订阅图搜能力，就绪或变更时推动 OverlayEntry 内按钮与快捷键同步刷新。
+    ref.watch(imageSearchEnabledProvider);
     return PlayerPageShell(
       mobile: widget.mobile,
       onBack: _handleBack,
@@ -434,32 +468,52 @@ class _VideoCollectionPlayPageState
       );
     }
     _playerOverlayEntry ??= OverlayEntry(
-      builder: (overlayContext) => Positioned.fill(
-        child: PlayerAppFullscreenDoubleTap(
-          enabled: !widget.mobile,
-          child: buildMergedThemedVideoPlayer(
-            context: overlayContext,
-            videoKey: _videoKey,
-            mobile: widget.mobile,
-            orientationLock: _orientationLock,
-            playbackSessionKey: _videos.isEmpty
-                ? null
-                : _videos[currentIndex.clamp(0, _videos.length - 1)].id,
-            onBackPressed: _handleBack,
-            titleBuilder: _currentVideoTitle,
-            onOpenEpisodes: _showEpisodes,
-            progressRevision: _queueRevision,
-            trailingControls: <Widget>[
-              Builder(
-                builder: (buttonContext) => MoviePlayerInfoButton(
-                  onPressed: () =>
-                      _playbackInfoController!.showLocal(buttonContext),
-                ),
+      builder: (overlayContext) {
+        final imageSearchEnabled = ref.read(imageSearchEnabledProvider);
+        final onSearchFrame = imageSearchEnabled
+            ? _handleSearchCurrentFrame
+            : null;
+        return Positioned.fill(
+          child: PlayerAppFullscreenDoubleTap(
+            enabled: !widget.mobile,
+            child: buildMergedThemedVideoPlayer(
+              context: overlayContext,
+              videoKey: _videoKey,
+              mobile: widget.mobile,
+              orientationLock: _orientationLock,
+              playbackSessionKey: _videos.isEmpty
+                  ? null
+                  : _videos[currentIndex.clamp(0, _videos.length - 1)].id,
+              onBackPressed: _handleBack,
+              titleBuilder: _currentVideoTitle,
+              onOpenEpisodes: _showEpisodes,
+              progressRevision: _queueRevision,
+              desktopQuickActions: buildDesktopPlayerQuickActionButtons(
+                controller: _quickActions,
+                onAddMoment: _handleAddCurrentMoment,
+                onSearchFrame: onSearchFrame,
               ),
-            ],
+              mobilePrimaryButtonBar: buildMobilePlayerPrimaryButtonBar(
+                controller: _quickActions,
+                onAddMoment: _handleAddCurrentMoment,
+                onSearchFrame: onSearchFrame,
+              ),
+              extraKeyboardShortcuts: buildPlayerQuickActionShortcuts(
+                onAddMoment: _handleAddCurrentMoment,
+                onSearchFrame: onSearchFrame,
+              ),
+              trailingControls: <Widget>[
+                Builder(
+                  builder: (buttonContext) => MoviePlayerInfoButton(
+                    onPressed: () =>
+                        _playbackInfoController!.showLocal(buttonContext),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
     _playerOverlayEntry!.markNeedsBuild();
     return buildCollectionSplitView(

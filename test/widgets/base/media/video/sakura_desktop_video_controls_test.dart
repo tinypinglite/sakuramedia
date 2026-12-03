@@ -34,7 +34,10 @@ void main() {
     controller = _FakeVideoController(player);
     await player.open(
       Playlist([
-        Media('https://example.test/video.mp4', start: const Duration(seconds: 30)),
+        Media(
+          'https://example.test/video.mp4',
+          start: const Duration(seconds: 30),
+        ),
       ]),
     );
     nativePlayer.reportDuration(const Duration(minutes: 10));
@@ -83,9 +86,7 @@ void main() {
     expect(nativePlayer.calls, <String>['seek:40', 'seek:30']);
   });
 
-  testWidgets('存在 PlayerAppFullscreenScope 时按 F 切换应用内全屏而非原生全屏', (
-    tester,
-  ) async {
+  testWidgets('存在 PlayerAppFullscreenScope 时按 F 切换应用内全屏而非原生全屏', (tester) async {
     var appFullscreenToggles = 0;
     var nativeFullscreenEntered = 0;
 
@@ -136,5 +137,88 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(nativeFullscreenExited, 1);
+  });
+
+  testWidgets(
+    'SakuraDesktopVideoControlsExtraShortcutsScope 合并注入额外快捷键且保留默认快捷键',
+    (tester) async {
+      var addMomentCount = 0;
+      var searchFrameCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SakuraDesktopVideoControlsExtraShortcutsScope(
+              shortcuts: <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.keyB): () =>
+                    addMomentCount++,
+                const SingleActivator(LogicalKeyboardKey.keyS): () =>
+                    searchFrameCount++,
+              },
+              child: buildVideo(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+      await tester.pump();
+
+      expect(addMomentCount, 1);
+      expect(searchFrameCount, 1);
+      expect(nativePlayer.calls, <String>['seek:40']);
+    },
+  );
+
+  testWidgets('焦点在弹窗输入框中时按 B/S 不触发播放器快捷键', (tester) async {
+    var addMomentCount = 0;
+    var searchFrameCount = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Stack(
+              children: [
+                SakuraDesktopVideoControlsExtraShortcutsScope(
+                  shortcuts: <ShortcutActivator, VoidCallback>{
+                    const SingleActivator(LogicalKeyboardKey.keyB): () =>
+                        addMomentCount++,
+                    const SingleActivator(LogicalKeyboardKey.keyS): () =>
+                        searchFrameCount++,
+                  },
+                  child: buildVideo(),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => const AlertDialog(
+                        content: TextField(autofocus: true),
+                      ),
+                    );
+                  },
+                  child: const Text('open'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await tester.pump();
+
+    expect(addMomentCount, 0);
+    expect(searchFrameCount, 0);
   });
 }

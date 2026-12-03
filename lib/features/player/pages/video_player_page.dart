@@ -10,6 +10,7 @@ import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/media/playback_resume_policy.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
@@ -18,11 +19,13 @@ import 'package:sakuramedia/features/player/widgets/media_playback_info_button.d
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
+import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/player/widgets/single_media_player_host.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
@@ -53,6 +56,8 @@ class VideoPlayerPage extends ConsumerStatefulWidget {
 
 class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
   final ValueNotifier<int?> _activeThumbnailIndex = ValueNotifier<int?>(null);
+  final PlayerQuickActionController _quickActions =
+      PlayerQuickActionController();
 
   late final MediaPlaybackProgressController _progressController;
   Player? _player;
@@ -98,6 +103,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     _playingSubscription?.cancel();
     _progressController.flush();
     _progressController.dispose();
+    _quickActions.dispose();
     _activeThumbnailIndex.dispose();
     super.dispose();
   }
@@ -245,6 +251,46 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     allowNavigatorFallback: true,
   );
 
+  int _currentPlaybackSeconds() {
+    final liveSeconds = _player?.state.position.inSeconds ?? 0;
+    if (liveSeconds > 0) return liveSeconds;
+    return _progressController.currentPlaybackSeconds;
+  }
+
+  MovieMediaThumbnailDto? _resolveCurrentThumbnail() {
+    if (_thumbnails.isEmpty) return null;
+    final index =
+        _activeThumbnailIndex.value ??
+        resolveActiveThumbnailIndex(_thumbnails, _currentPlaybackSeconds());
+    if (index == null || index < 0 || index >= _thumbnails.length) return null;
+    return _thumbnails[index];
+  }
+
+  void _handleAddCurrentMoment() {
+    _quickActions.addCurrentMoment(
+      context: context,
+      ref: ref,
+      resolveThumbnail: _resolveCurrentThumbnail,
+    );
+  }
+
+  void _handleSearchCurrentFrame() {
+    _quickActions.searchCurrentFrame(
+      context: context,
+      ref: ref,
+      resolvePlayer: () => _player,
+      resolveFallbackThumbnail: _resolveCurrentThumbnail,
+      routePath: _imageSearchRoutePath,
+      resolveFallbackPath: () => AppPaths.videoPlayer(
+        videoId: widget.videoId,
+        positionSeconds: _currentPlaybackSeconds(),
+        mobile: widget.mobile,
+      ),
+      resolveFileNamePrefix: () =>
+          'video_player_${widget.videoId}_${_currentPlaybackSeconds()}s',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -304,6 +350,8 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     final l10n = AppLocalizations.of(context);
     final title = _title.trim();
     final compactBottomControls = isPortrait || compactTopControls;
+    final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
+    final onSearchFrame = imageSearchEnabled ? _handleSearchCurrentFrame : null;
     return ThemedVideoPlayer(
       videoController: videoController,
       useTouchOptimizedControls: widget.mobile,
@@ -313,6 +361,15 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       onResumePromptResolved: _resolveResumePrompt,
       playbackSessionKey: widget.videoId,
       orientationLock: orientationLock,
+      mobilePrimaryButtonBar: buildMobilePlayerPrimaryButtonBar(
+        controller: _quickActions,
+        onAddMoment: _handleAddCurrentMoment,
+        onSearchFrame: onSearchFrame,
+      ),
+      extraKeyboardShortcuts: buildPlayerQuickActionShortcuts(
+        onAddMoment: _handleAddCurrentMoment,
+        onSearchFrame: onSearchFrame,
+      ),
       topControls: [
         ...buildMoviePlayerTopControls(
           movieNumber: title.isEmpty ? l10n.videoFallbackTitle : title,
@@ -330,7 +387,14 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
           const MaterialDesktopVolumeButton(),
         const MaterialPositionIndicator(),
         const Spacer(),
-        if (!widget.mobile) const PlayerAppFullscreenButton(),
+        if (!widget.mobile) ...[
+          ...buildDesktopPlayerQuickActionButtons(
+            controller: _quickActions,
+            onAddMoment: _handleAddCurrentMoment,
+            onSearchFrame: onSearchFrame,
+          ),
+          const PlayerAppFullscreenButton(),
+        ],
       ],
     );
   }

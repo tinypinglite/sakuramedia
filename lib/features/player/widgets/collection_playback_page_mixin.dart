@@ -22,6 +22,7 @@ List<Widget> buildCollectionPlayBottomControls({
   required VoidCallback onOpenEpisodes,
   bool includeEpisodeButton = true,
   Widget? progressIndicator,
+  List<Widget> desktopQuickActions = const <Widget>[],
 }) {
   final middle = progressIndicator != null
       ? <Widget>[progressIndicator]
@@ -45,6 +46,7 @@ List<Widget> buildCollectionPlayBottomControls({
     const MaterialDesktopSkipNextButton(),
     const MaterialDesktopVolumeButton(),
     ...middle,
+    ...desktopQuickActions,
     if (includeEpisodeButton)
       MaterialDesktopCustomButton(
         onPressed: onOpenEpisodes,
@@ -345,6 +347,9 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
     required String Function() titleBuilder,
     required VoidCallback onOpenEpisodes,
     List<Widget> trailingControls = const <Widget>[],
+    List<Widget> desktopQuickActions = const <Widget>[],
+    List<Widget>? mobilePrimaryButtonBar,
+    Map<ShortcutActivator, VoidCallback>? extraKeyboardShortcuts,
     ValueListenable<int>? progressRevision,
   }) {
     Widget buildTitle() => StreamBuilder<Playlist>(
@@ -372,6 +377,8 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
       orientationLock: orientationLock,
       playbackSessionKey: playbackSessionKey,
       displaySeekBar: false,
+      mobilePrimaryButtonBar: mobilePrimaryButtonBar,
+      extraKeyboardShortcuts: extraKeyboardShortcuts,
       topControls: [
         ...buildMoviePlayerTopControls(
           movieNumber: '',
@@ -392,6 +399,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
       bottomControls: buildCollectionPlayBottomControls(
         useTouchOptimizedControls: mobile,
         onOpenEpisodes: onOpenEpisodes,
+        desktopQuickActions: desktopQuickActions,
         progressIndicator: progressRevision == null
             ? buildProgressIndicator()
             : ValueListenableBuilder<int>(

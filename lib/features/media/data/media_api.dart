@@ -210,11 +210,26 @@ class MediaApi {
     required int mediaId,
     required int thumbnailId,
   }) async {
-    final response = await _apiClient.post(
+    final result = await createMediaPointWithStatus(
+      mediaId: mediaId,
+      thumbnailId: thumbnailId,
+    );
+    return result.point;
+  }
+
+  /// 创建时刻并区分幂等结果：后端新建返回 201、已存在返回 200。
+  Future<({MediaPointDto point, bool created})> createMediaPointWithStatus({
+    required int mediaId,
+    required int thumbnailId,
+  }) async {
+    final response = await _apiClient.postWithStatus(
       '/media-points',
       data: <String, dynamic>{'media_id': mediaId, 'thumbnail_id': thumbnailId},
     );
-    return MediaPointDto.fromJson(response);
+    return (
+      point: MediaPointDto.fromJson(response.data),
+      created: response.statusCode == 201,
+    );
   }
 
   Future<void> deleteMediaPoint({required int pointId}) {

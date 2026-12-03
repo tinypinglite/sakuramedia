@@ -1,0 +1,400 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/format/media_timecode.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+
+/// 播放页「添加时刻 / 搜索当前画面」共享控制器。
+///
+/// 统一收口并发防连点锁、截帧优先与缩略图降级、幂等 Toast 反馈；
+/// 由各播放页在 `State` 中持有并在 `dispose` 时释放。
+class PlayerQuickActionController {
+  final ValueNotifier<bool> isAddingMoment = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> isSearchingFrame = ValueNotifier<bool>(false);
+  bool _disposed = false;
+
+  Future<void> addCurrentMoment({
+    required BuildContext context,
+    required WidgetRef ref,
+    required MovieMediaThumbnailDto? Function() resolveThumbnail,
+  }) async {
+    if (_disposed || isAddingMoment.value) return;
+    final l10n = AppLocalizations.of(context);
+    final thumbnail = resolveThumbnail();
+    if (thumbnail == null ||
+        thumbnail.mediaId <= 0 ||
+        thumbnail.thumbnailId <= 0) {
+      showToast(
+        l10n.widgetMoviePlayerMomentThumbnailUnavailable,
+        tone: AppToastTone.info,
+      );
+      return;
+    }
+
+    isAddingMoment.value = true;
+    try {
+      final result = await ref
+          .read(mediaApiProvider)
+          .createMediaPointWithStatus(
+            mediaId: thumbnail.mediaId,
+            thumbnailId: thumbnail.thumbnailId,
+          );
+      if (!context.mounted) return;
+      final timecode = formatMediaTimecode(thumbnail.offsetSeconds);
+      if (result.created) {
+        showToast(
+          l10n.widgetMoviePlayerMomentAddedAt(timecode),
+          tone: AppToastTone.success,
+        );
+      } else {
+        showToast(
+          l10n.widgetMoviePlayerMomentAlreadyExistsAt(timecode),
+          tone: AppToastTone.info,
+        );
+      }
+    } catch (error) {
+      if (!context.mounted) return;
+      showToast(
+        apiErrorMessage(
+          error,
+          fallback: l10n.widgetMediaMarkUpdateFailed,
+          l10n: l10n,
+        ),
+        tone: AppToastTone.error,
+      );
+    } finally {
+      if (!_disposed) {
+        isAddingMoment.value = false;
+      }
+    }
+  }
+
+  Future<void> searchCurrentFrame({
+    required BuildContext context,
+    required WidgetRef ref,
+    required Player? Function() resolvePlayer,
+    required MovieMediaThumbnailDto? Function() resolveFallbackThumbnail,
+    required String routePath,
+    required String? Function() resolveFallbackPath,
+    required String Function() resolveFileNamePrefix,
+    String? Function()? resolveCurrentMovieNumber,
+  }) async {
+    if (_disposed || isSearchingFrame.value) return;
+    if (!ref.read(imageSearchEnabledProvider)) return;
+
+    isSearchingFrame.value = true;
+    try {
+      final player = resolvePlayer();
+      if (player != null && player.state.playing) {
+        try {
+          await player.pause();
+        } catch (_) {
+          // 播放器已释放或不支持暂停时继续尝试取帧，避免阻断用户搜图。
+        }
+      }
+      if (!context.mounted) return;
+
+      final frame = await _captureCurrentFrameOrFallback(
+        ref: ref,
+        player: player,
+        fallbackThumbnail: resolveFallbackThumbnail(),
+        fileNamePrefix: resolveFileNamePrefix(),
+      );
+      if (!context.mounted) return;
+      if (frame == null) {
+        showToast(
+          AppLocalizations.of(context).widgetMoviePlayerSearchFrameUnavailable,
+          tone: AppToastTone.error,
+        );
+        return;
+      }
+
+      launchImageSearchFromBytes(
+        context,
+        bytes: frame.bytes,
+        routePath: routePath,
+        fallbackPath: resolveFallbackPath(),
+        fileName: frame.fileName,
+        mimeType: frame.mimeType,
+        currentMovieNumber: resolveCurrentMovieNumber?.call(),
+        replaceRouteStack: routePath == desktopImageSearchPath,
+      );
+    } finally {
+      if (!_disposed) {
+        isSearchingFrame.value = false;
+      }
+    }
+  }
+
+  Future<({Uint8List bytes, String fileName, String mimeType})?>
+  _captureCurrentFrameOrFallback({
+    required WidgetRef ref,
+    required Player? player,
+    required MovieMediaThumbnailDto? fallbackThumbnail,
+    required String fileNamePrefix,
+  }) async {
+    if (player != null) {
+      try {
+        final captured = await player.screenshot(format: 'image/jpeg');
+        if (captured != null && captured.isNotEmpty) {
+          return (
+            bytes: captured,
+            fileName: '$fileNamePrefix.jpg',
+            mimeType: 'image/jpeg',
+          );
+        }
+      } catch (_) {
+        // 硬件解码或平台驱动偶发截帧失败时，回退到当前进度对应的缩略图。
+      }
+    }
+
+    final originUrl = fallbackThumbnail?.image.origin ?? '';
+    if (fallbackThumbnail == null || originUrl.isEmpty) {
+      return null;
+    }
+    try {
+      final bytes = await ref.read(apiClientProvider).getBytes(originUrl);
+      if (bytes.isEmpty) return null;
+      return (
+        bytes: bytes,
+        fileName: '${fileNamePrefix}_${fallbackThumbnail.thumbnailId}.webp',
+        mimeType: 'image/webp',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void dispose() {
+    _disposed = true;
+    isAddingMoment.dispose();
+    isSearchingFrame.dispose();
+  }
+}
+
+/// 播放页桌面端快捷动作快捷键：`B` 添加时刻，`S` 搜索当前画面（启用图搜时注册）。
+Map<ShortcutActivator, VoidCallback> buildPlayerQuickActionShortcuts({
+  required VoidCallback onAddMoment,
+  VoidCallback? onSearchFrame,
+}) {
+  return <ShortcutActivator, VoidCallback>{
+    const SingleActivator(LogicalKeyboardKey.keyB, includeRepeats: false):
+        onAddMoment,
+    const SingleActivator(LogicalKeyboardKey.keyS, includeRepeats: false):
+        ?onSearchFrame,
+  };
+}
+
+/// 桌面底栏快捷动作图标按钮（位于倍速/全屏按钮左侧）。
+List<Widget> buildDesktopPlayerQuickActionButtons({
+  required PlayerQuickActionController controller,
+  required VoidCallback onAddMoment,
+  VoidCallback? onSearchFrame,
+}) {
+  return <Widget>[
+    _DesktopPlayerQuickActionButton(
+      busyListenable: controller.isAddingMoment,
+      icon: Icons.bookmark_add_outlined,
+      tooltipBuilder: (l10n) => l10n.widgetMoviePlayerAddMomentShortcutTooltip,
+      onPressed: onAddMoment,
+    ),
+    if (onSearchFrame != null)
+      _DesktopPlayerQuickActionButton(
+        busyListenable: controller.isSearchingFrame,
+        icon: Icons.image_search_outlined,
+        tooltipBuilder: (l10n) =>
+            l10n.widgetMoviePlayerSearchFrameShortcutTooltip,
+        onPressed: onSearchFrame,
+      ),
+  ];
+}
+
+/// 移动端中间控制层：保留居中的播控，并在右侧中部垂直悬浮快捷动作按钮，
+/// 随 `MaterialVideoControls` 自动同步显隐且不遮挡空白区手势。
+List<Widget> buildMobilePlayerPrimaryButtonBar({
+  required PlayerQuickActionController controller,
+  required VoidCallback onAddMoment,
+  VoidCallback? onSearchFrame,
+}) {
+  return <Widget>[
+    Expanded(
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          const Row(
+            children: <Widget>[
+              Spacer(flex: 2),
+              MaterialSkipPreviousButton(),
+              Spacer(),
+              MaterialPlayOrPauseButton(iconSize: 48.0),
+              Spacer(),
+              MaterialSkipNextButton(),
+              Spacer(flex: 2),
+            ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: _MobilePlayerSideQuickActionRail(
+              controller: controller,
+              onAddMoment: onAddMoment,
+              onSearchFrame: onSearchFrame,
+            ),
+          ),
+        ],
+      ),
+    ),
+  ];
+}
+
+class _DesktopPlayerQuickActionButton extends StatelessWidget {
+  const _DesktopPlayerQuickActionButton({
+    required this.busyListenable,
+    required this.icon,
+    required this.tooltipBuilder,
+    required this.onPressed,
+  });
+
+  final ValueNotifier<bool> busyListenable;
+  final IconData icon;
+  final String Function(AppLocalizations l10n) tooltipBuilder;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tooltip = tooltipBuilder(AppLocalizations.of(context));
+    return ValueListenableBuilder<bool>(
+      valueListenable: busyListenable,
+      builder: (context, isBusy, _) {
+        final iconSize = context.appComponentTokens.iconSizeSm;
+        final child = isBusy
+            ? SizedBox(
+                width: iconSize,
+                height: iconSize,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.appTextPalette.onMedia,
+                ),
+              )
+            : Icon(icon);
+        return MaterialDesktopCustomButton(
+          onPressed: isBusy ? () {} : onPressed,
+          icon: Tooltip(message: tooltip, child: child),
+        );
+      },
+    );
+  }
+}
+
+class _MobilePlayerSideQuickActionRail extends StatelessWidget {
+  const _MobilePlayerSideQuickActionRail({
+    required this.controller,
+    required this.onAddMoment,
+    this.onSearchFrame,
+  });
+
+  final PlayerQuickActionController controller;
+  final VoidCallback onAddMoment;
+  final VoidCallback? onSearchFrame;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final overlayTokens = context.appOverlayTokens;
+    return Padding(
+      padding: EdgeInsets.only(
+        right: overlayTokens.playerControlBarHorizontalInset,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _MobilePlayerFloatingActionButton(
+            busyListenable: controller.isAddingMoment,
+            icon: Icons.bookmark_add_outlined,
+            tooltipBuilder: (l10n) => l10n.widgetMoviePlayerAddMomentTooltip,
+            onPressed: onAddMoment,
+          ),
+          if (onSearchFrame != null) ...[
+            SizedBox(height: spacing.sm),
+            _MobilePlayerFloatingActionButton(
+              busyListenable: controller.isSearchingFrame,
+              icon: Icons.image_search_outlined,
+              tooltipBuilder: (l10n) =>
+                  l10n.widgetMoviePlayerSearchFrameTooltip,
+              onPressed: onSearchFrame!,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MobilePlayerFloatingActionButton extends StatelessWidget {
+  const _MobilePlayerFloatingActionButton({
+    required this.busyListenable,
+    required this.icon,
+    required this.tooltipBuilder,
+    required this.onPressed,
+  });
+
+  final ValueNotifier<bool> busyListenable;
+  final IconData icon;
+  final String Function(AppLocalizations l10n) tooltipBuilder;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tooltip = tooltipBuilder(AppLocalizations.of(context));
+    final size = context.appOverlayTokens.playerBackBadgeMinHeight;
+    final iconSize = context.appComponentTokens.iconSizeSm;
+    final onMedia = context.appTextPalette.onMedia;
+    return ValueListenableBuilder<bool>(
+      valueListenable: busyListenable,
+      builder: (context, isBusy, _) {
+        final content = Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.black.withValues(alpha: 0.45),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+          ),
+          alignment: Alignment.center,
+          child: isBusy
+              ? SizedBox(
+                  width: iconSize,
+                  height: iconSize,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: onMedia,
+                  ),
+                )
+              : Icon(icon, size: iconSize, color: onMedia),
+        );
+        return Tooltip(
+          message: tooltip,
+          child: Semantics(
+            button: true,
+            label: tooltip,
+            child: AppInteractiveSurface(
+              enabled: !isBusy,
+              onTap: isBusy ? null : onPressed,
+              child: content,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

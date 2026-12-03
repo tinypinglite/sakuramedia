@@ -1,9 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:media_kit/media_kit.dart';
 
 class TestPlaylistPlayer extends PlatformPlayer {
   TestPlaylistPlayer() : super(configuration: const PlayerConfiguration());
   final calls = <String>[];
   final properties = <String, String>{};
+  Future<Uint8List?> Function({String? format, bool includeLibassSubtitles})?
+  screenshotHandler;
 
   Future<void> setProperty(
     String property,
@@ -103,5 +107,21 @@ class TestPlaylistPlayer extends PlatformPlayer {
     calls.add('audio:${track.id}');
     state = state.copyWith(track: state.track.copyWith(audio: track));
     trackController.add(state.track);
+  }
+
+  @override
+  Future<Uint8List?> screenshot({
+    String? format = 'image/jpeg',
+    bool includeLibassSubtitles = false,
+  }) async {
+    calls.add('screenshot:$format');
+    final handler = screenshotHandler;
+    if (handler != null) {
+      return handler(
+        format: format,
+        includeLibassSubtitles: includeLibassSubtitles,
+      );
+    }
+    return null;
   }
 }

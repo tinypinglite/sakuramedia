@@ -51,8 +51,36 @@ Future<void> launchImageSearchFromUrl(
   ).read(apiClientProvider);
   final bytes = await apiClient.getBytes(imageUrl);
   if (!context.mounted) return;
-  if (routePath != desktopImageSearchPath &&
-      routePath != mobileImageSearchPath) {
+  launchImageSearchFromBytes(
+    context,
+    bytes: bytes,
+    routePath: routePath,
+    fallbackPath: fallbackPath,
+    fileName: fileName,
+    mimeType: guessImageMimeType(fileName),
+    currentMovieNumber: currentMovieNumber,
+    initialCurrentMovieScope: initialCurrentMovieScope,
+    replaceCurrent: replaceCurrent,
+    replaceRouteStack: replaceRouteStack,
+  );
+}
+
+void launchImageSearchFromBytes(
+  BuildContext context, {
+  required Uint8List bytes,
+  required String routePath,
+  String? fallbackPath,
+  required String fileName,
+  String? mimeType,
+  String? currentMovieNumber,
+  ImageSearchCurrentMovieScope initialCurrentMovieScope =
+      ImageSearchCurrentMovieScope.all,
+  bool replaceCurrent = false,
+  bool replaceRouteStack = false,
+}) {
+  if (bytes.isEmpty ||
+      (routePath != desktopImageSearchPath &&
+          routePath != mobileImageSearchPath)) {
     return;
   }
 
@@ -60,7 +88,7 @@ Future<void> launchImageSearchFromUrl(
     context,
     fileName: fileName,
     bytes: bytes,
-    mimeType: guessImageMimeType(fileName),
+    mimeType: mimeType ?? guessImageMimeType(fileName),
   );
   final isDesktop = routePath == desktopImageSearchPath;
   final location = AppPaths.imageSearch(

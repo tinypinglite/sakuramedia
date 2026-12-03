@@ -5745,6 +5745,28 @@
   "widgetTagNoMatch": "未找到匹配的标签",
   "widgetTagEmpty": "暂无标签",
   "widgetMoviePlayerInfoTooltip": "播放信息",
+  "widgetMoviePlayerAddMomentTooltip": "添加时刻",
+  "widgetMoviePlayerAddMomentShortcutTooltip": "添加时刻 (B)",
+  "widgetMoviePlayerSearchFrameTooltip": "搜索当前画面",
+  "widgetMoviePlayerSearchFrameShortcutTooltip": "搜索当前画面 (S)",
+  "widgetMoviePlayerMomentAddedAt": "已添加时刻 {timecode}",
+  "@widgetMoviePlayerMomentAddedAt": {
+    "placeholders": {
+      "timecode": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetMoviePlayerMomentAlreadyExistsAt": "该时刻已存在 {timecode}",
+  "@widgetMoviePlayerMomentAlreadyExistsAt": {
+    "placeholders": {
+      "timecode": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetMoviePlayerMomentThumbnailUnavailable": "当前暂无可用缩略图，无法添加时刻",
+  "widgetMoviePlayerSearchFrameUnavailable": "未能获取当前画面，请稍后重试",
   "widgetMoviePlayerLockOrientation": "锁定横屏",
   "widgetMoviePlayerUnlockOrientation": "跟随系统方向",
   "widgetMoviePlayerPlaybackUnavailable": "暂时无法播放此媒体。",

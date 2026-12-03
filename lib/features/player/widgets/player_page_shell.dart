@@ -169,6 +169,7 @@ Future<void> showPlayerThumbnailActionMenu({
   required String fileName,
   required String imageSearchRoutePath,
   required Future<void> Function() onPlay,
+  String? currentMovieNumber,
   String? imageSearchFallbackPath,
   bool Function()? isStillValid,
 }) async {
@@ -210,6 +211,7 @@ Future<void> showPlayerThumbnailActionMenu({
       routePath: imageSearchRoutePath,
       fallbackPath: imageSearchFallbackPath,
       fileName: fileName,
+      currentMovieNumber: currentMovieNumber,
       replaceRouteStack: true,
     ),
     onPlay: onPlay,

@@ -47,6 +47,7 @@ MaterialVideoControlsThemeData buildMoviePlayerMobileControlsThemeData({
   required PlayerSystemControls systemControls,
   required List<Widget> topControls,
   required List<Widget> bottomControls,
+  List<Widget>? primaryButtonBar,
   bool displaySeekBar = true,
   bool seekEnabled = true,
   bool showBufferingIndicator = true,
@@ -85,6 +86,9 @@ MaterialVideoControlsThemeData buildMoviePlayerMobileControlsThemeData({
     seekBarThumbSize: 14,
     // 初始化 seek 保护期只禁用交互，不隐藏进度条，避免完整媒体看起来没有进度。
     displaySeekBar: displaySeekBar,
+    primaryButtonBar:
+        primaryButtonBar ??
+        kDefaultMaterialVideoControlsThemeData.primaryButtonBar,
     topButtonBar: topControls,
     topButtonBarMargin: EdgeInsets.fromLTRB(
       overlayTokens.playerControlBarHorizontalInset,

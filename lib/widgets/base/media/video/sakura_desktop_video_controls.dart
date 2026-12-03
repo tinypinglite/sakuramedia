@@ -39,6 +39,32 @@ class SakuraDesktopVideoControlsOverlayLockScope extends InheritedWidget {
   }
 }
 
+/// 业务播放页向桌面播放器合并注入额外快捷键，不覆盖默认播控快捷键。
+class SakuraDesktopVideoControlsExtraShortcutsScope extends InheritedWidget {
+  const SakuraDesktopVideoControlsExtraShortcutsScope({
+    super.key,
+    required this.shortcuts,
+    required super.child,
+  });
+
+  final Map<ShortcutActivator, VoidCallback> shortcuts;
+
+  static Map<ShortcutActivator, VoidCallback>? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<
+          SakuraDesktopVideoControlsExtraShortcutsScope
+        >()
+        ?.shortcuts;
+  }
+
+  @override
+  bool updateShouldNotify(
+    SakuraDesktopVideoControlsExtraShortcutsScope oldWidget,
+  ) {
+    return shortcuts != oldWidget.shortcuts;
+  }
+}
+
 /// Desktop controls with seek-aware auto-hide handling.
 ///
 /// media_kit_video 2.0.1 only cancels its auto-hide timer for the seek bar it
@@ -319,74 +345,77 @@ class _SakuraDesktopVideoControlsState
         highlightColor: Colors.transparent,
       ),
       child: CallbackShortcuts(
-        bindings:
-            theme.keyboardShortcuts ??
-            <ShortcutActivator, VoidCallback>{
-              const SingleActivator(LogicalKeyboardKey.mediaPlay): () =>
-                  _controller.player.play(),
-              const SingleActivator(LogicalKeyboardKey.mediaPause): () =>
-                  _controller.player.pause(),
-              const SingleActivator(LogicalKeyboardKey.mediaPlayPause): () =>
-                  _controller.player.playOrPause(),
-              const SingleActivator(LogicalKeyboardKey.mediaTrackNext): () =>
-                  _controller.player.next(),
-              const SingleActivator(
-                LogicalKeyboardKey.mediaTrackPrevious,
-              ): () =>
-                  _controller.player.previous(),
-              const SingleActivator(LogicalKeyboardKey.space): () =>
-                  _controller.player.playOrPause(),
-              const SingleActivator(LogicalKeyboardKey.select): () =>
-                  _controller.player.playOrPause(),
-              const SingleActivator(LogicalKeyboardKey.keyJ): () {
-                final position =
-                    _controller.player.state.position -
-                    const Duration(seconds: 10);
-                _controller.player.seek(position);
-              },
-              const SingleActivator(LogicalKeyboardKey.keyL): () {
-                final position =
-                    _controller.player.state.position +
-                    const Duration(seconds: 10);
-                _controller.player.seek(position);
-              },
-              const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
-                final position =
-                    _controller.player.state.position -
-                    const Duration(seconds: 2);
-                _controller.player.seek(position);
-              },
-              const SingleActivator(LogicalKeyboardKey.arrowRight): () {
-                final position =
-                    _controller.player.state.position +
-                    const Duration(seconds: 2);
-                _controller.player.seek(position);
-              },
-              const SingleActivator(LogicalKeyboardKey.arrowUp): () {
-                final volume = _controller.player.state.volume + 5.0;
-                _controller.player.setVolume(volume.clamp(0.0, 100.0));
-              },
-              const SingleActivator(LogicalKeyboardKey.arrowDown): () {
-                final volume = _controller.player.state.volume - 5.0;
-                _controller.player.setVolume(volume.clamp(0.0, 100.0));
-              },
-              // 0–9 跳到 0%–90%；M 静音；[ ] 调速；, . 逐帧。
-              for (var digit = 0; digit < _digitKeys.length; digit++)
-                SingleActivator(_digitKeys[digit]): () =>
-                    _seekToFraction(digit / 10),
-              const SingleActivator(LogicalKeyboardKey.keyM): _toggleMute,
-              const SingleActivator(LogicalKeyboardKey.bracketLeft): () =>
-                  _changeRate(-0.25),
-              const SingleActivator(LogicalKeyboardKey.bracketRight): () =>
-                  _changeRate(0.25),
-              const SingleActivator(LogicalKeyboardKey.comma): () =>
-                  _stepFrame(forward: false),
-              const SingleActivator(LogicalKeyboardKey.period): () =>
-                  _stepFrame(forward: true),
-              const SingleActivator(LogicalKeyboardKey.keyF): _toggleFullscreen,
-              const SingleActivator(LogicalKeyboardKey.escape): () =>
-                  exitFullscreen(context),
-            },
+        bindings: <ShortcutActivator, VoidCallback>{
+          ...(theme.keyboardShortcuts ??
+              <ShortcutActivator, VoidCallback>{
+                const SingleActivator(LogicalKeyboardKey.mediaPlay): () =>
+                    _controller.player.play(),
+                const SingleActivator(LogicalKeyboardKey.mediaPause): () =>
+                    _controller.player.pause(),
+                const SingleActivator(LogicalKeyboardKey.mediaPlayPause): () =>
+                    _controller.player.playOrPause(),
+                const SingleActivator(LogicalKeyboardKey.mediaTrackNext): () =>
+                    _controller.player.next(),
+                const SingleActivator(
+                  LogicalKeyboardKey.mediaTrackPrevious,
+                ): () =>
+                    _controller.player.previous(),
+                const SingleActivator(LogicalKeyboardKey.space): () =>
+                    _controller.player.playOrPause(),
+                const SingleActivator(LogicalKeyboardKey.select): () =>
+                    _controller.player.playOrPause(),
+                const SingleActivator(LogicalKeyboardKey.keyJ): () {
+                  final position =
+                      _controller.player.state.position -
+                      const Duration(seconds: 10);
+                  _controller.player.seek(position);
+                },
+                const SingleActivator(LogicalKeyboardKey.keyL): () {
+                  final position =
+                      _controller.player.state.position +
+                      const Duration(seconds: 10);
+                  _controller.player.seek(position);
+                },
+                const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+                  final position =
+                      _controller.player.state.position -
+                      const Duration(seconds: 2);
+                  _controller.player.seek(position);
+                },
+                const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+                  final position =
+                      _controller.player.state.position +
+                      const Duration(seconds: 2);
+                  _controller.player.seek(position);
+                },
+                const SingleActivator(LogicalKeyboardKey.arrowUp): () {
+                  final volume = _controller.player.state.volume + 5.0;
+                  _controller.player.setVolume(volume.clamp(0.0, 100.0));
+                },
+                const SingleActivator(LogicalKeyboardKey.arrowDown): () {
+                  final volume = _controller.player.state.volume - 5.0;
+                  _controller.player.setVolume(volume.clamp(0.0, 100.0));
+                },
+                // 0–9 跳到 0%–90%；M 静音；[ ] 调速；, . 逐帧。
+                for (var digit = 0; digit < _digitKeys.length; digit++)
+                  SingleActivator(_digitKeys[digit]): () =>
+                      _seekToFraction(digit / 10),
+                const SingleActivator(LogicalKeyboardKey.keyM): _toggleMute,
+                const SingleActivator(LogicalKeyboardKey.bracketLeft): () =>
+                    _changeRate(-0.25),
+                const SingleActivator(LogicalKeyboardKey.bracketRight): () =>
+                    _changeRate(0.25),
+                const SingleActivator(LogicalKeyboardKey.comma): () =>
+                    _stepFrame(forward: false),
+                const SingleActivator(LogicalKeyboardKey.period): () =>
+                    _stepFrame(forward: true),
+                const SingleActivator(LogicalKeyboardKey.keyF):
+                    _toggleFullscreen,
+                const SingleActivator(LogicalKeyboardKey.escape): () =>
+                    exitFullscreen(context),
+              }),
+          ...?SakuraDesktopVideoControlsExtraShortcutsScope.maybeOf(context),
+        },
         child: Directionality(
           textDirection: TextDirection.ltr,
           child: Focus(

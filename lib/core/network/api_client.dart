@@ -212,6 +212,23 @@ class ApiClient {
     bool requiresAuth = true,
     Duration? receiveTimeout,
   }) async {
+    final result = await postWithStatus(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      requiresAuth: requiresAuth,
+      receiveTimeout: receiveTimeout,
+    );
+    return result.data;
+  }
+
+  Future<({Map<String, dynamic> data, int? statusCode})> postWithStatus(
+    String path, {
+    dynamic data,
+    Map<String, dynamic>? queryParameters,
+    bool requiresAuth = true,
+    Duration? receiveTimeout,
+  }) async {
     final response = await _request<Map<String, dynamic>>(
       method: 'POST',
       path: path,
@@ -220,7 +237,7 @@ class ApiClient {
       requiresAuth: requiresAuth,
       receiveTimeout: receiveTimeout,
     );
-    return _asJsonMap(response.data);
+    return (data: _asJsonMap(response.data), statusCode: response.statusCode);
   }
 
   Stream<ApiSseEvent> postSse(
@@ -637,10 +654,7 @@ class ApiClient {
 
   List<Map<String, dynamic>> _asJsonList(dynamic data) {
     if (data is List) {
-      return data
-          .whereType<Object?>()
-          .map((item) => _asJsonMap(item))
-          .toList();
+      return data.whereType<Object?>().map((item) => _asJsonMap(item)).toList();
     }
     throw const ApiException(
       message: 'Expected JSON array response but got unsupported data shape',

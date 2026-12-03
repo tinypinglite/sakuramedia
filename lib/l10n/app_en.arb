@@ -5592,6 +5592,28 @@
   "widgetTagNoMatch": "No matching tags found",
   "widgetTagEmpty": "No tags yet",
   "widgetMoviePlayerInfoTooltip": "Playback info",
+  "widgetMoviePlayerAddMomentTooltip": "Add moment",
+  "widgetMoviePlayerAddMomentShortcutTooltip": "Add moment (B)",
+  "widgetMoviePlayerSearchFrameTooltip": "Search current frame",
+  "widgetMoviePlayerSearchFrameShortcutTooltip": "Search current frame (S)",
+  "widgetMoviePlayerMomentAddedAt": "Moment added at {timecode}",
+  "@widgetMoviePlayerMomentAddedAt": {
+    "placeholders": {
+      "timecode": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetMoviePlayerMomentAlreadyExistsAt": "Moment already exists at {timecode}",
+  "@widgetMoviePlayerMomentAlreadyExistsAt": {
+    "placeholders": {
+      "timecode": {
+        "type": "String"
+      }
+    }
+  },
+  "widgetMoviePlayerMomentThumbnailUnavailable": "No thumbnail available to add a moment",
+  "widgetMoviePlayerSearchFrameUnavailable": "Failed to capture the current frame, please try again later",
   "widgetMoviePlayerLockOrientation": "Lock landscape",
   "widgetMoviePlayerUnlockOrientation": "Follow device orientation",
   "widgetMoviePlayerPlaybackUnavailable": "This media cannot be played right now.",

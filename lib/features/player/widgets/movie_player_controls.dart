@@ -89,12 +89,14 @@ List<Widget> buildMoviePlayerDesktopBottomControls({
   required ValueListenable<MoviePlayerSubtitleState> subtitleStateListenable,
   required ValueListenable<bool> isApplyingListenable,
   required Future<void> Function(int? subtitleId) onSubtitleSelected,
+  List<Widget> quickActions = const <Widget>[],
 }) {
   return <Widget>[
     const MaterialPlayOrPauseButton(),
     const MaterialDesktopVolumeButton(),
     const MaterialPositionIndicator(),
     const Spacer(),
+    ...quickActions,
     MoviePlayerSpeedButton(
       currentRate: currentRate,
       hasExplicitSelection: hasExplicitSelection,
