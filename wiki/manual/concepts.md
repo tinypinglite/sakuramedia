@@ -37,7 +37,7 @@ For example: you subscribe to an actor and find she has three new releases, but 
 3. The system looks for resources and submits a download.
 4. When the download completes, the system imports the file into the media library.
 5. Open the movie details, choose a media item and start playback.
-6. Organize the content you like with playlists, moments or clips.
+6. Organize the content you like with lists, moments or clips.
 
 If you already have files, you can start from step 4 and read [Import existing files](./import).
 

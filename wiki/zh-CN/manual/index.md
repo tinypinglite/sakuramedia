@@ -39,7 +39,7 @@
 - [发现影片，关注喜欢的女优](./discover)
 - [订阅与下载进度](./subscriptions)
 - [开始观看](./playback)
-- [收藏与整理：播放列表、时刻和切片](./collections)
+- [收藏与整理：片单、时刻和切片](./collections)
 
 ## 进阶使用
 

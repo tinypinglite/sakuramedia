@@ -194,7 +194,7 @@ Future<void> _selectAndBatchAdd(
   await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-001'));
   await tester.tap(find.widgetWithText(MovieSummaryCard, 'ABC-002'));
   await _pumpFrames(tester);
-  await tester.tap(find.widgetWithText(AppGlassHeaderButton, '加入播放列表'));
+  await tester.tap(find.widgetWithText(AppGlassHeaderButton, '加入片单'));
   await _pumpFrames(tester);
   await tester.tap(find.widgetWithText(AppPickerIosRow, 'Later'));
   await _pumpFrames(tester);

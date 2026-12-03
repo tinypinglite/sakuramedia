@@ -226,7 +226,7 @@ void main() {
         },
       );
 
-      await tester.tap(find.widgetWithText(AppPickerIosRow, '新建播放列表并加入'));
+      await tester.tap(find.widgetWithText(AppPickerIosRow, '新建片单并加入'));
       await _pumpFrames(tester);
       await tester.enterText(
         find

@@ -28,7 +28,7 @@ When you find a frame you like, you can also use "Similar Images" to find relate
 
 ### A whole movie, a single moment, or a clip — each has its own way to be kept
 
-Organize movies with playlists, mark the frames and positions you want to revisit with moments, and save the ranges you like as standalone videos with clips. Moments and clips can each be added to their own collections, and clip collections support continuous playback.
+Organize movies with lists, mark the frames and positions you want to revisit with moments, and save the ranges you like as standalone videos with clips. Moments and clips can each be added to their own collections, and clip collections support continuous playback.
 
 Generated clips remain after you delete the source media; moments depend on the source media. Choose the approach based on what you want to keep.
 

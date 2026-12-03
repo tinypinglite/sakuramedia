@@ -87,7 +87,7 @@ void main() {
       );
       await _pumpFrames(tester);
 
-      expect(find.widgetWithText(Tab, '主页'), findsOneWidget);
+      expect(find.widgetWithText(Tab, '我的'), findsOneWidget);
       expect(find.widgetWithText(Tab, '片单'), findsOneWidget);
       expect(find.widgetWithText(Tab, '时刻'), findsOneWidget);
       expect(find.widgetWithText(Tab, '切片'), findsOneWidget);

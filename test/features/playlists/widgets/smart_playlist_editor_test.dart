@@ -141,7 +141,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('smart-playlist-editor-form')), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(AppTextField, '列表名称'), '高分未看');
+    await tester.enterText(find.widgetWithText(AppTextField, '片单名称'), '高分未看');
     for (final key in const <String>[
       'smart-playlist-status-playable',
       'smart-playlist-resolution-k4k',

@@ -1,20 +1,20 @@
-# Collections and organizing: playlists, moments and clips
+# Collections and organizing: lists, moments and clips
 
 After watching a movie, choose how to organize it depending on what you want to keep.
 
 | What you want to keep | What to use | How to come back to it |
 | --- | --- | --- |
-| A group of movies | Playlist | Open movies from the list |
+| A group of movies | List | Open movies from the list |
 | A particular frame and position | Moment, moment collection | Jump back into the movie at that position when a usable source exists |
 | An actual stretch of video | Clip, clip collection | Play the generated standalone file |
 
-Each of these ways of organizing serves a different purpose than subscriptions. Subscriptions express the intent to obtain and keep movies, while playlists are for sorting; adding a movie to a playlist should not be treated as a substitute for subscribing.
+Each of these ways of organizing serves a different purpose than subscriptions. Subscriptions express the intent to obtain and keep movies, while lists are for sorting; adding a movie to a list should not be treated as a substitute for subscribing.
 
-## Organize movies with playlists
+## Organize movies with lists
 
-1. Create a playlist on the "Playlists" page and give it a name.
-2. From a movie's playlist action, choose which lists to add it to.
-3. Go back to the playlist details to confirm the members and keep browsing.
+1. Create a list on the "Lists" page and give it a name.
+2. From a movie's list action, choose which lists to add it to.
+3. Go back to the list details to confirm the members and keep browsing.
 
 Name lists by genre, actor or your own viewing plan. Adding to a list organizes the relationship between movies; it does not copy the video for each list.
 
@@ -47,7 +47,7 @@ A successfully generated clip is a standalone video file that you can add to a c
 
 ## Organizing and backup
 
-Playlists, moment collections and clip collections organize different kinds of content, so name them however you like — there is no need to turn every moment into a clip.
+Movie lists, moment collections and clip collections organize different kinds of content, so name them however you like — there is no need to turn every moment into a clip.
 
 To keep standalone clips, you must back up the clip files; to keep collections and preview frames, you also need the corresponding database and image files. Copying only the original movie directory does not preserve all of your organizing.
 

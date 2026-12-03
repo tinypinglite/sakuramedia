@@ -39,7 +39,7 @@ The tutorials follow the page names and entry points of the desktop client. Mobi
 - [Discover movies and follow actors](./discover)
 - [Subscriptions and download progress](./subscriptions)
 - [Start watching](./playback)
-- [Collections and organizing: playlists, moments and clips](./collections)
+- [Collections and organizing: lists, moments and clips](./collections)
 
 ## Advanced use
 

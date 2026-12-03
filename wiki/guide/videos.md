@@ -41,7 +41,7 @@ Create a collection from the collections entry in PornBox, add the relevant vide
 - A collection stores member relationships and order; it does not copy files for each collection.
 - Deleting a collection does not delete the videos; deleting a video removes its membership from collections.
 
-Video collections manage different objects than movie playlists, moment collections and clip collections — choose according to what you want to organize.
+Video collections manage different objects than movie lists, moment collections and clip collections — choose according to what you want to organize.
 
 <Screenshot variant="narrow" src="/images/readme-en/pornbox-timeline.png" alt="PornBox collection playback thumbnails" caption="During continuous collection playback, the thumbnails on the right stitch the key frames of each episode into a single timeline." />
 
