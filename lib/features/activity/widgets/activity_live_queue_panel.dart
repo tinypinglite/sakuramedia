@@ -133,7 +133,12 @@ class _LiveQueueHeader extends StatelessWidget {
           ),
         ),
         SizedBox(width: spacing.sm),
-        Text(l10n.activityLiveQueueTitle, style: context.appText.bodyBold),
+        Text(
+          l10n.activityLiveQueueTitle,
+          style: context.appText.captionStrong.copyWith(
+            color: context.appTextPalette.primary,
+          ),
+        ),
         if (countSummary.isNotEmpty) ...[
           SizedBox(width: spacing.sm),
           Expanded(
@@ -151,7 +156,7 @@ class _LiveQueueHeader extends StatelessWidget {
             key: const Key('activity-live-queue-view-history'),
             label: l10n.activityViewHistoryAction,
             trailingIcon: const Icon(Icons.chevron_right_rounded),
-            size: AppTextButtonSize.small,
+            size: AppTextButtonSize.xSmall,
             emphasis: AppTextButtonEmphasis.secondary,
             onPressed: onViewHistory,
           ),
@@ -172,7 +177,7 @@ class _RunningTaskItem extends StatelessWidget {
     final spacing = context.appSpacing;
     final colors = context.appColors;
     final scheme = Theme.of(context).colorScheme;
-    final iconTileSize = spacing.xxxl;
+    final iconTileSize = spacing.xxl;
     final startClock = activityFormatCompactTime(
       taskRun.startedAt ?? taskRun.createdAt,
     );
@@ -196,7 +201,7 @@ class _RunningTaskItem extends StatelessWidget {
               runSpacing: spacing.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(taskRun.taskName, style: context.appText.subtitle),
+                Text(taskRun.taskName, style: context.appText.bodyBold),
                 AppBadge(
                   label: activityTriggerTypeLabel(taskRun.triggerType, l10n),
                   size: AppBadgeSize.compact,
@@ -231,7 +236,7 @@ class _RunningTaskItem extends StatelessWidget {
                   if (percentLabel != null)
                     Text(
                       percentLabel,
-                      style: context.appText.headline.copyWith(
+                      style: context.appText.bodyBold.copyWith(
                         color: context.appTextPalette.accent,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -268,7 +273,7 @@ class _RunningTaskItem extends StatelessWidget {
                   ),
                   child: Icon(
                     activityJobIcon(taskRun.taskKey),
-                    size: context.appComponentTokens.iconSizeMd,
+                    size: context.appComponentTokens.iconSizeSm,
                     color: context.appTextPalette.accent,
                   ),
                 ),
@@ -288,7 +293,7 @@ class _RunningTaskItem extends StatelessWidget {
                   if (percentLabel != null)
                     Text(
                       percentLabel,
-                      style: context.appText.subtitle.copyWith(
+                      style: context.appText.bodyBold.copyWith(
                         color: context.appTextPalette.accent,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -336,7 +341,7 @@ class _QueuedTaskItem extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final colors = context.appColors;
-    final iconTileSize = spacing.xxl + spacing.xs;
+    final iconTileSize = spacing.xxl;
     final queuedClock = activityFormatCompactTime(taskRun.createdAt);
     final reason = (taskRun.progressText ?? '').trim();
 

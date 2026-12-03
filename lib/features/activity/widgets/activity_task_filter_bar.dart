@@ -60,10 +60,7 @@ class ActivityTaskFilterBar extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppMobileListHeader(
-            leading: AppMobileHeaderText(
-              title: l10n.activityTaskRunHistoryTitle,
-              countLabel: fullSummary,
-            ),
+            leading: AppMobileHeaderText(countLabel: fullSummary),
             actions: [
               AppGlassFilterIconButton(
                 key: const Key('mobile-activity-task-filter-button'),
@@ -166,7 +163,10 @@ class ActivityTaskFilterBar extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.activityTaskFilterTitle, style: context.appText.title),
+              Text(
+                l10n.activityTaskFilterTitle,
+                style: context.appText.subtitle,
+              ),
               SizedBox(height: context.appSpacing.lg),
               ..._buildFilterSections(
                 context,

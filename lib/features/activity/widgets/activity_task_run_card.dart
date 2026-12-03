@@ -121,7 +121,7 @@ class _TaskRunRowBody extends StatelessWidget {
           runSpacing: spacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(taskRun.taskName, style: context.appText.bodyBold),
+            Text(taskRun.taskName, style: context.appText.bodyMid),
             AppBadge(
               label: activityTriggerTypeLabel(taskRun.triggerType, l10n),
               size: AppBadgeSize.compact,
@@ -139,7 +139,7 @@ class _TaskRunRowBody extends StatelessWidget {
                   if (timeLabel != null)
                     Text(
                       timeLabel,
-                      style: context.appText.bodyMid.copyWith(
+                      style: context.appText.captionMid.copyWith(
                         color: context.appTextPalette.secondary,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),

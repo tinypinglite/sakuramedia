@@ -273,7 +273,7 @@ class _ActivitySectionHeader extends StatelessWidget {
         if (icon != null) ...[
           Icon(
             icon,
-            size: context.appComponentTokens.iconSizeXs,
+            size: context.appComponentTokens.iconSize2xs,
             color: context.appTextPalette.muted,
           ),
           SizedBox(width: spacing.sm),
@@ -290,7 +290,7 @@ class _ActivitySectionHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.appText.subtitle,
+                  style: context.appText.captionStrong,
                 ),
               ),
               if (subtitle != null && subtitle!.isNotEmpty)

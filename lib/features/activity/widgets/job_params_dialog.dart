@@ -134,7 +134,7 @@ class _JobParamsDialogState extends State<_JobParamsDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.activityJobParamsTitle, style: context.appText.title),
+          Text(l10n.activityJobParamsTitle, style: context.appText.subtitle),
           SizedBox(height: spacing.xs),
           Text(
             widget.job.cliHelp.isEmpty

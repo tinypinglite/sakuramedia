@@ -96,7 +96,7 @@ class TaskRunHistorySheet extends ConsumerWidget {
                   children: [
                     Text(
                       l10n.activityTaskRunHistoryTitle,
-                      style: context.appText.title,
+                      style: context.appText.subtitle,
                     ),
                     SizedBox(height: spacing.xs),
                     Text(
@@ -113,7 +113,7 @@ class TaskRunHistorySheet extends ConsumerWidget {
                 key: const Key('activity-history-refresh'),
                 label: l10n.commonRefresh,
                 icon: const Icon(Icons.refresh_rounded),
-                size: AppTextButtonSize.small,
+                size: AppTextButtonSize.xSmall,
                 isLoading:
                     async.isLoading || (async.value?.isRefreshing ?? false),
                 onPressed: notifier.refresh,
