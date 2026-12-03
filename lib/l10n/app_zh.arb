@@ -2842,40 +2842,17 @@
   "activityTaskRunHistoryTitle": "运行记录",
   "activityHistoryEmpty": "该任务还没有运行记录",
   "activityRunCompletedWithWarning": "有警告",
-  "activityActiveTasks": "活动任务",
   "activityEmptyTasksFiltered": "当前筛选下暂无任务记录",
   "activityJobSubmitted": "任务已提交",
   "activityJobAlreadyRunning": "任务已在运行中",
   "activityJobSubmitFailed": "任务提交失败，请重试",
   "activityJobsLoading": "加载中",
-  "activityJobsLoadFailed": "加载失败",
-  "activityJobsEmpty": "暂无任务",
-  "activityJobsCount": "{count} 个任务",
-  "@activityJobsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "activityExecutableJobsTitle": "可执行任务",
   "activityCommonTasks": "常用任务",
   "activityJobDisabled": "未启用",
   "activityJobSubmitting": "提交中",
-  "activityJobRunNow": "立即执行",
-  "activityJobFillParams": "填写参数",
   "activityJobNotManual": "不可手动执行",
-  "activityJobScheduled": "定时任务",
   "activityJobManualTask": "手动任务",
   "activityJobNoRuns": "暂无运行记录",
-  "activityJobLastRun": "最近运行：{time}",
-  "@activityJobLastRun": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "activityFilterAllTasks": "全部任务",
   "activityFilterSystemTasks": "系统任务",
   "activityExecutableJobsEmpty": "暂无可执行任务",
@@ -3032,6 +3009,224 @@
   },
   "activitySummaryUnexecuted": "未执行 {count} 项",
   "@activitySummaryUnexecuted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityStatusRunningCount": "{count} 进行中",
+  "@activityStatusRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityStatusAttentionCount": "{count} 需关注",
+  "@activityStatusAttentionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityTotalJobsCount": "共 {count} 个任务",
+  "@activityTotalJobsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityLiveQueueTitle": "实时队列",
+  "activityLiveQueueRunningCount": "运行中 {count}",
+  "@activityLiveQueueRunningCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityLiveQueueQueuedCount": "排队中 {count}",
+  "@activityLiveQueueQueuedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityViewHistoryAction": "查看历史",
+  "activityStartedClock": "{time} 开始",
+  "@activityStartedClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityQueuedClock": "{time} 入队",
+  "@activityQueuedClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCommonTasksSubtitle": "高频手动操作与核心后台调度",
+  "activitySectionItemCount": "{count} 项",
+  "@activitySectionItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityJobLastFailed": "上次失败",
+  "activityJobActionRun": "执行",
+  "activityJobActionRetry": "重试",
+  "activityJobActionConfigureAndRun": "配置并执行",
+  "activityJobHistoryShort": "历史",
+  "activityJobConfigureFirst": "需先配置",
+  "activityJobLastClock": "上次 {time}",
+  "@activityJobLastClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityPluginSectionTitle": "插件 · {name}",
+  "@activityPluginSectionTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCronEveryMinutes": "每 {minutes} 分钟",
+  "@activityCronEveryMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "activityCronEveryHours": "每 {hours} 小时",
+  "@activityCronEveryHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "activityCronHourlyAt": "每小时 :{minute}",
+  "@activityCronHourlyAt": {
+    "placeholders": {
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCronDailyAt": "每日 {time}",
+  "@activityCronDailyAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCronWeeklyAt": "每周{weekday} {time}",
+  "@activityCronWeeklyAt": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWeekdaySun": "日",
+  "activityWeekdayMon": "一",
+  "activityWeekdayTue": "二",
+  "activityWeekdayWed": "三",
+  "activityWeekdayThu": "四",
+  "activityWeekdayFri": "五",
+  "activityWeekdaySat": "六",
+  "activityDateToday": "今天",
+  "activityDateYesterday": "昨天",
+  "activityDateFull": "{year} 年 {month} 月 {day} 日",
+  "@activityDateFull": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      },
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "activityHistoryDuration": "耗时 {duration}",
+  "@activityHistoryDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDurationSeconds": "{seconds}秒",
+  "@activityDurationSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "activityDurationMinutesSeconds": "{minutes}分{seconds}秒",
+  "@activityDurationMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDurationHoursMinutes": "{hours}小时{minutes}分",
+  "@activityDurationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "activityHistoryFilterMore": "任务类型 / 来源",
+  "activityHistoryGroupCount": "共 {count} 条",
+  "@activityHistoryGroupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityHistoryFailedCount": "{count} 失败",
+  "@activityHistoryFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activityHistoryWarningCount": "{count} 警告",
+  "@activityHistoryWarningCount": {
     "placeholders": {
       "count": {
         "type": "int"

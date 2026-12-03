@@ -7,6 +7,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
@@ -14,7 +15,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
-/// 「任务历史」筛选与排序栏：桌面端用浮层，移动端用底部抽屉。
+/// 「任务历史」筛选与排序栏：快捷状态胶囊 + 任务类型/来源浮层（移动抽屉） + 排序。
 class ActivityTaskFilterBar extends ConsumerWidget {
   const ActivityTaskFilterBar({super.key});
 
@@ -29,62 +30,94 @@ class ActivityTaskFilterBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final filter = ref.watch(
-      activityCenterProvider.select(
-        (v) => v.value?.taskFilter ?? ActivityTaskFilterState.initial,
-      ),
+    final view = ref.watch(
+      activityCenterProvider.select((v) {
+        final s = v.value;
+        return (
+          filter: s?.taskFilter ?? ActivityTaskFilterState.initial,
+          taskKeyLabels: s?.knownTaskKeyLabels ?? const <String, String>{},
+          totalCount: s?.taskPaged.total,
+        );
+      }),
     );
-    final taskKeyLabels = ref.watch(
-      activityCenterProvider.select(
-        (v) => v.value?.knownTaskKeyLabels ?? const <String, String>{},
-      ),
-    );
+    final filter = view.filter;
+    final taskKeyLabels = view.taskKeyLabels;
     final l10n = AppLocalizations.of(context);
-    final summary = _summary(filter, taskKeyLabels, l10n);
+    final spacing = context.appSpacing;
+    final fullSummary = _summary(filter, taskKeyLabels, l10n);
+    final secondarySummary = _secondarySummary(filter, taskKeyLabels, l10n);
     void apply(ActivityTaskFilterState next) =>
         ref.read(activityCenterProvider.notifier).applyTaskFilter(next);
 
+    final statePills = _QuickStateFilterStrip(
+      selectedState: filter.state,
+      totalCount: !filter.hasActiveFilters ? view.totalCount : null,
+      onSelected: (state) => apply(filter.copyWith(state: state)),
+    );
+
     if (AppPlatformScope.maybeOf(context) == AppPlatform.mobile) {
-      return AppMobileListHeader(
-        leading: AppMobileHeaderText(
-          title: l10n.activityTaskRunHistoryTitle,
-          countLabel: summary,
-        ),
-        actions: [
-          AppGlassFilterIconButton(
-            key: const Key('mobile-activity-task-filter-button'),
-            summary: summary,
-            isActive: filter.hasActiveFilters,
-            onPressed: () => _openMobileFilterDrawer(
-              context,
-              current: filter,
-              taskKeyLabels: taskKeyLabels,
-              onChanged: apply,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppMobileListHeader(
+            leading: AppMobileHeaderText(
+              title: l10n.activityTaskRunHistoryTitle,
+              countLabel: fullSummary,
             ),
+            actions: [
+              AppGlassFilterIconButton(
+                key: const Key('mobile-activity-task-filter-button'),
+                summary: fullSummary,
+                isActive: filter.hasActiveFilters,
+                onPressed: () => _openMobileFilterDrawer(
+                  context,
+                  current: filter,
+                  taskKeyLabels: taskKeyLabels,
+                  onChanged: apply,
+                ),
+              ),
+              _sortButton(
+                context,
+                filter: filter,
+                onChanged: apply,
+                mobile: true,
+              ),
+            ],
           ),
-          _sortButton(context, filter: filter, onChanged: apply, mobile: true),
+          SizedBox(height: spacing.sm),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: statePills,
+          ),
         ],
       );
     }
 
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !filter.hasActiveFilters,
-        onReset: () => apply(filter.resetFilters()),
-        label: summary,
-        tooltip: l10n.activityTaskFilterTitle,
-        panelBuilder: (context) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _buildFilterSections(
-            context,
-            filter: filter,
-            taskKeyLabels: taskKeyLabels,
-            allTriggersLabel: l10n.activityAll,
-            onChanged: apply,
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          statePills,
+          SizedBox(width: spacing.sm),
+          AppGlassFilterPopover(
+            scrollable: true,
+            isDefault: !filter.hasActiveFilters,
+            onReset: () => apply(filter.resetFilters()),
+            label: secondarySummary,
+            tooltip: l10n.activityTaskFilterTitle,
+            panelBuilder: (context) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _buildFilterSections(
+                context,
+                filter: filter,
+                taskKeyLabels: taskKeyLabels,
+                allTriggersLabel: l10n.activityAll,
+                onChanged: apply,
+              ),
+            ),
           ),
-        ),
+        ],
       ),
       trailing: _sortButton(
         context,
@@ -106,8 +139,9 @@ class ActivityTaskFilterBar extends ConsumerWidget {
       selectedField: filter.sortField,
       fieldLabelBuilder: (v) => v.label(AppLocalizations.of(context)),
       selectedDirection: filter.sortDirection,
-      onSortChanged: (field, direction, _) =>
-          onChanged(filter.copyWith(sortField: field!, sortDirection: direction)),
+      onSortChanged: (field, direction, _) => onChanged(
+        filter.copyWith(sortField: field!, sortDirection: direction),
+      ),
       useDrawer: mobile,
     );
   }
@@ -205,6 +239,20 @@ class ActivityTaskFilterBar extends ConsumerWidget {
     ];
   }
 
+  String _secondarySummary(
+    ActivityTaskFilterState filter,
+    Map<String, String> taskKeyLabels,
+    AppLocalizations l10n,
+  ) {
+    final parts = [
+      if (filter.taskKey != null)
+        taskKeyLabels[filter.taskKey] ?? filter.taskKey!,
+      if (filter.triggerType != null)
+        activityTriggerTypeLabel(filter.triggerType!, l10n),
+    ];
+    return parts.isEmpty ? l10n.activityHistoryFilterMore : parts.join(' · ');
+  }
+
   String _summary(
     ActivityTaskFilterState filter,
     Map<String, String> taskKeyLabels,
@@ -218,5 +266,68 @@ class ActivityTaskFilterBar extends ConsumerWidget {
         activityTriggerTypeLabel(filter.triggerType!, l10n),
     ];
     return parts.isEmpty ? l10n.activityFilterAllTasks : parts.join(' · ');
+  }
+}
+
+class _QuickStateFilterStrip extends StatelessWidget {
+  const _QuickStateFilterStrip({
+    required this.selectedState,
+    required this.totalCount,
+    required this.onSelected,
+  });
+
+  final String? selectedState;
+  final int? totalCount;
+  final ValueChanged<String?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final items = <(String?, String, int?)>[
+      (null, l10n.activityAll, totalCount),
+      ('running', l10n.activityTaskStateRunning, null),
+      ('completed', l10n.activityTaskStateCompleted, null),
+      ('failed', l10n.activityTaskStateFailed, null),
+    ];
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) SizedBox(width: spacing.sm),
+          Builder(
+            builder: (context) {
+              final (value, label, count) = items[i];
+              final selected = selectedState == value;
+              final tone = selected
+                  ? (value == 'failed'
+                        ? AppPillTone.error
+                        : AppPillTone.primary)
+                  : AppPillTone.neutral;
+              return AppPillButton(
+                key: Key('activity-filter-state-${value ?? 'all'}'),
+                label: label,
+                tone: tone,
+                size: AppPillSize.prominent,
+                emphasis: selected
+                    ? AppPillEmphasis.semibold
+                    : AppPillEmphasis.regular,
+                isSelected: selected,
+                trailing: count != null && count > 0
+                    ? Text(
+                        '$count',
+                        style: context.appText.captionMuted.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      )
+                    : null,
+                onTap: () => onSelected(value),
+              );
+            },
+          ),
+        ],
+      ],
+    );
   }
 }

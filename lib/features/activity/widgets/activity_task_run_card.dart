@@ -1,159 +1,347 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
+import 'package:sakuramedia/features/activity/widgets/activity_task_format.dart';
 import 'package:sakuramedia/features/media/widgets/import_failed_items_dialog.dart';
 import 'package:sakuramedia/features/media/widgets/media_transfer_result_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 
-/// 单条任务运行记录卡：活动区、任务历史列表与单个任务的历史弹层共用。
+/// 单条任务运行记录：支持历史时间线分组内嵌行（[embedded]）与独立卡片（单任务历史弹窗）。
 class ActivityTaskRunCard extends StatelessWidget {
   const ActivityTaskRunCard({
     super.key,
     required this.taskRun,
     this.highlighted = false,
     this.backgroundColor,
+    this.embedded = false,
   });
 
   final TaskRunDto taskRun;
   final bool highlighted;
   final Color? backgroundColor;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
     final colors = context.appColors;
-    final progressValue = taskRun.progressValue;
-    final summary = taskRun.displaySummary(l10n);
+    final content = _TaskRunRowBody(taskRun: taskRun, embedded: embedded);
+
+    if (embedded) {
+      return Container(
+        key: Key('activity-task-${taskRun.id}'),
+        color: highlighted
+            ? colors.selectionSurface.withValues(alpha: 0.45)
+            : backgroundColor,
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.lg,
+          vertical: spacing.md,
+        ),
+        child: content,
+      );
+    }
 
     return AppContentCard(
       key: Key('activity-task-${taskRun.id}'),
       backgroundColor: backgroundColor,
-      borderColor: highlighted ? Theme.of(context).colorScheme.primary : null,
-      borderRadius: context.appRadius.mdBorder,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(taskRun.taskName, style: context.appText.bodySoft),
-                    if ((taskRun.progressText ?? '').trim().isNotEmpty) ...[
-                      SizedBox(height: context.appSpacing.xs),
-                      Text(
-                        taskRun.progressText!,
-                        style: context.appText.bodySoft,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              SizedBox(width: context.appSpacing.md),
-              AppStatusChip(
-                label: activityTaskStateLabel(taskRun.state, l10n),
-                palette: AppStatusChipPalette.forSemantic(
-                  activityTaskStateSemantic(taskRun.state),
-                ),
-                dense: true,
-              ),
-            ],
-          ),
-          if (taskRun.isActive) ...[
-            SizedBox(height: context.appSpacing.md),
-            // 仅在有确定进度时渲染带动画的进度条；否则用静态灰条占位。
-            // value 为 null 时 LinearProgressIndicator 是无限循环动画，
-            // 会让 GPU 持续光栅化（核显吃满）。
-            if (taskRun.hasDeterminateProgress)
-              ClipRRect(
-                borderRadius: context.appRadius.pillBorder,
-                child: LinearProgressIndicator(
-                  minHeight: 6,
-                  value: progressValue,
-                  backgroundColor: colors.surfaceMuted,
-                ),
-              )
-            else
-              ClipRRect(
-                borderRadius: context.appRadius.pillBorder,
-                child: Container(height: 6, color: colors.surfaceMuted),
-              ),
-          ],
-          SizedBox(height: context.appSpacing.md),
-          Wrap(
-            spacing: context.appSpacing.sm,
-            runSpacing: context.appSpacing.sm,
-            children: [
-              AppBadge(
-                label: activityTriggerTypeLabel(taskRun.triggerType, l10n),
-                tone: AppBadgeTone.neutral,
-              ),
-              if (taskRun.hasWarning)
-                AppBadge(
-                  label: l10n.activityRunCompletedWithWarning,
-                  tone: AppBadgeTone.warning,
-                ),
-              Text(
-                activityTaskTimeSummary(taskRun, l10n),
-                style: context.appText.captionMuted,
-              ),
-            ],
-          ),
-          if ((summary ?? '').trim().isNotEmpty) ...[
-            SizedBox(height: context.appSpacing.md),
-            Text(summary!, style: context.appText.bodySoft),
-          ],
-          if ((taskRun.unresolvedFailedFileCount > 0 ||
-                  taskRun.skippedFileCount > 0) &&
-              !taskRun.isActive) ...[
-            SizedBox(height: context.appSpacing.sm),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppTextButton(
-                key: Key('activity-task-failed-items-${taskRun.id}'),
-                label: taskRun.unresolvedFailedFileCount > 0
-                    ? l10n.activityHandleFailedFiles(
-                        taskRun.unresolvedFailedFileCount,
-                      )
-                    : l10n.activityViewSkippedFiles(taskRun.skippedFileCount),
-                size: AppTextButtonSize.small,
-                emphasis: AppTextButtonEmphasis.accent,
-                onPressed: () => showImportFailedItemsDialog(
-                  context: context,
-                  taskRunId: taskRun.id,
-                  taskName: taskRun.taskName,
-                ),
-              ),
-            ),
-          ],
-          if (taskRun.canViewMediaTransferFiles) ...[
-            SizedBox(height: context.appSpacing.sm),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppTextButton(
-                key: Key('activity-task-transfer-result-${taskRun.id}'),
-                label: l10n.activityViewMediaTransferResult(
-                  taskRun.mediaTransferFileCount,
-                ),
-                size: AppTextButtonSize.small,
-                emphasis: AppTextButtonEmphasis.accent,
-                onPressed: () => showMediaTransferResultDialog(
-                  context: context,
-                  taskRunId: taskRun.id,
-                  taskName: taskRun.taskName,
-                ),
-              ),
-            ),
-          ],
-        ],
+      borderColor: highlighted
+          ? Theme.of(context).colorScheme.primary
+          : colors.borderSubtle,
+      borderRadius: context.appRadius.lgBorder,
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.lg,
+        vertical: spacing.md,
       ),
+      child: content,
+    );
+  }
+}
+
+class _TaskRunRowBody extends StatelessWidget {
+  const _TaskRunRowBody({required this.taskRun, required this.embedded});
+
+  final TaskRunDto taskRun;
+  final bool embedded;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    final timestamp = activityTaskRunTimestamp(taskRun);
+    final timeLabel = embedded
+        ? activityFormatClockTime(timestamp)
+        : activityFormatCompactTime(timestamp);
+    final duration = activityFormatDuration(
+      taskRun.startedAt,
+      taskRun.finishedAt,
+      l10n,
+    );
+    final summaryText = taskRun.isActive
+        ? activityCleanProgressText(taskRun)
+        : (taskRun.displaySummary(l10n) ?? '').trim();
+    final hasFailedFilesAction =
+        !taskRun.isActive &&
+        (taskRun.unresolvedFailedFileCount > 0 || taskRun.skippedFileCount > 0);
+    final hasTransferAction = taskRun.canViewMediaTransferFiles;
+
+    final String? subMetric;
+    final TextStyle subMetricStyle;
+    if (taskRun.isActive && taskRun.hasDeterminateProgress) {
+      final percent = formatAppPercent(taskRun.progressValue!, decimals: 0);
+      subMetric =
+          '${taskRun.progressCurrent}/${taskRun.progressTotal} · $percent';
+      subMetricStyle = context.appText.captionStrong.copyWith(
+        color: context.appTextPalette.info,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+    } else if (duration != null) {
+      subMetric = l10n.activityHistoryDuration(duration);
+      subMetricStyle = context.appText.captionMuted.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+    } else {
+      subMetric = null;
+      subMetricStyle = context.appText.captionMuted;
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isNarrow = constraints.maxWidth < 420;
+        final statusBadge = _buildStatusBadge(l10n);
+
+        final titleLine = Wrap(
+          spacing: spacing.sm,
+          runSpacing: spacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(taskRun.taskName, style: context.appText.bodyBold),
+            AppBadge(
+              label: activityTriggerTypeLabel(taskRun.triggerType, l10n),
+              size: AppBadgeSize.compact,
+              tone: AppBadgeTone.neutral,
+            ),
+            ?statusBadge,
+          ],
+        );
+
+        final trailingTime = (timeLabel != null || subMetric != null)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (timeLabel != null)
+                    Text(
+                      timeLabel,
+                      style: context.appText.bodyMid.copyWith(
+                        color: context.appTextPalette.secondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  if (subMetric != null) ...[
+                    SizedBox(height: spacing.xs / 2),
+                    Text(subMetric, style: subMetricStyle),
+                  ],
+                ],
+              )
+            : null;
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _StatusSquircleIcon(taskRun: taskRun),
+            SizedBox(width: spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  titleLine,
+                  if (summaryText.isNotEmpty) ...[
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      summaryText,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: taskRun.state == 'failed'
+                          ? context.appText.captionError
+                          : context.appText.caption,
+                    ),
+                  ],
+                  if (taskRun.isActive) ...[
+                    SizedBox(height: spacing.sm),
+                    // 仅在有确定进度时绘制确定进度条；无确定进度用静态轨道，避免无限动画持续吃 GPU。
+                    ClipRRect(
+                      borderRadius: context.appRadius.pillBorder,
+                      child: taskRun.hasDeterminateProgress
+                          ? LinearProgressIndicator(
+                              minHeight: context
+                                  .appComponentTokens
+                                  .downloadTaskProgressHeight,
+                              value: taskRun.progressValue,
+                              backgroundColor: colors.surfaceMuted,
+                            )
+                          : Container(
+                              height: context
+                                  .appComponentTokens
+                                  .downloadTaskProgressHeight,
+                              color: colors.surfaceMuted,
+                            ),
+                    ),
+                  ],
+                  if (isNarrow && (timeLabel != null || subMetric != null)) ...[
+                    SizedBox(height: spacing.xs),
+                    Wrap(
+                      spacing: spacing.sm,
+                      runSpacing: spacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (timeLabel != null)
+                          Text(
+                            timeLabel,
+                            style: context.appText.captionMuted.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        if (subMetric != null)
+                          Text(subMetric, style: subMetricStyle),
+                      ],
+                    ),
+                  ],
+                  if (hasFailedFilesAction || hasTransferAction) ...[
+                    SizedBox(height: spacing.sm),
+                    Wrap(
+                      spacing: spacing.sm,
+                      runSpacing: spacing.xs,
+                      children: [
+                        if (hasFailedFilesAction)
+                          AppPillButton(
+                            key: Key(
+                              'activity-task-failed-items-${taskRun.id}',
+                            ),
+                            label: taskRun.unresolvedFailedFileCount > 0
+                                ? l10n.activityHandleFailedFiles(
+                                    taskRun.unresolvedFailedFileCount,
+                                  )
+                                : l10n.activityViewSkippedFiles(
+                                    taskRun.skippedFileCount,
+                                  ),
+                            tone: taskRun.unresolvedFailedFileCount > 0
+                                ? AppPillTone.warning
+                                : AppPillTone.neutral,
+                            size: AppPillSize.prominent,
+                            emphasis: AppPillEmphasis.medium,
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => showImportFailedItemsDialog(
+                              context: context,
+                              taskRunId: taskRun.id,
+                              taskName: taskRun.taskName,
+                            ),
+                          ),
+                        if (hasTransferAction)
+                          AppPillButton(
+                            key: Key(
+                              'activity-task-transfer-result-${taskRun.id}',
+                            ),
+                            label: l10n.activityViewMediaTransferResult(
+                              taskRun.mediaTransferFileCount,
+                            ),
+                            tone: AppPillTone.primary,
+                            size: AppPillSize.prominent,
+                            emphasis: AppPillEmphasis.medium,
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap: () => showMediaTransferResultDialog(
+                              context: context,
+                              taskRunId: taskRun.id,
+                              taskName: taskRun.taskName,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (!isNarrow && trailingTime != null) ...[
+              SizedBox(width: spacing.lg),
+              trailingTime,
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  Widget? _buildStatusBadge(AppLocalizations l10n) {
+    if (taskRun.state == 'failed') {
+      return AppBadge(
+        label: activityTaskStateLabel(taskRun.state, l10n),
+        size: AppBadgeSize.compact,
+        tone: AppBadgeTone.error,
+      );
+    }
+    if (taskRun.hasWarning) {
+      return AppBadge(
+        label: l10n.activityRunCompletedWithWarning,
+        size: AppBadgeSize.compact,
+        tone: AppBadgeTone.warning,
+      );
+    }
+    if (taskRun.isActive) {
+      return AppBadge(
+        label: activityTaskStateLabel(taskRun.state, l10n),
+        size: AppBadgeSize.compact,
+        tone: taskRun.state == 'running'
+            ? AppBadgeTone.info
+            : AppBadgeTone.neutral,
+      );
+    }
+    return null;
+  }
+}
+
+class _StatusSquircleIcon extends StatelessWidget {
+  const _StatusSquircleIcon({required this.taskRun});
+
+  final TaskRunDto taskRun;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final palette = context.appTextPalette;
+    final size = context.appSpacing.xxl;
+    final (Color bg, Color fg, IconData icon) = switch (taskRun.state) {
+      'failed' => (colors.errorSurface, palette.error, Icons.close_rounded),
+      'completed' when taskRun.hasWarning => (
+        colors.warningSurface,
+        palette.warning,
+        Icons.warning_amber_rounded,
+      ),
+      'completed' => (
+        colors.successSurface,
+        palette.success,
+        Icons.check_rounded,
+      ),
+      'running' => (colors.infoSurface, palette.info, Icons.autorenew_rounded),
+      _ => (colors.surfaceMuted, palette.secondary, Icons.schedule_rounded),
+    };
+
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: context.appRadius.mdBorder,
+      ),
+      child: Icon(icon, size: context.appComponentTokens.iconSizeSm, color: fg),
     );
   }
 }

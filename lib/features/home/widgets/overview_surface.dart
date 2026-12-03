@@ -3,11 +3,12 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_tinted_surface.dart';
 
 /// 概览页两级主题面：主行品牌 tint 略高，下方洞察行略低一档。
 enum OverviewSurfaceTone { primary, insight }
 
-/// 主题色推导的概览视觉面：连续曲率圆角，不引入固定卡片色。
+/// 概览页主题色视觉面：直接复用基础层 [AppTintedSurface]。
 class OverviewSurface extends StatelessWidget {
   const OverviewSurface({
     super.key,
@@ -24,94 +25,13 @@ class OverviewSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final base = context.appColors.surfaceCard;
-    final isPrimary = tone == OverviewSurfaceTone.primary;
-    final start = Color.alphaBlend(
-      scheme.primary.withValues(alpha: isPrimary ? 0.075 : 0.045),
-      base,
-    );
-    final end = Color.alphaBlend(
-      scheme.secondary.withValues(alpha: isPrimary ? 0.115 : 0.075),
-      base,
-    );
-    final borderColor = scheme.primary.withValues(alpha: 0.16);
-    final glowColor = scheme.primary.withValues(alpha: isPrimary ? 0.10 : 0.06);
-    final spacing = context.appSpacing;
-    final radius = context.appRadius.lgBorder;
-    final glowSize = spacing.xxxl * 9;
-    final highlight = context.appColors.overviewSurfaceHighlight;
-
-    return Container(
-      width: double.infinity,
-      constraints: minHeight == null
-          ? null
-          : BoxConstraints(minHeight: minHeight!),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[start, Color.lerp(start, end, 0.58)!, end],
-          ),
-          shape: RoundedSuperellipseBorder(
-            borderRadius: radius,
-            side: BorderSide(color: borderColor),
-          ),
-        ),
-        child: ClipRSuperellipse(
-          borderRadius: radius,
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                top: -glowSize * 0.44,
-                right: -glowSize * 0.20,
-                child: IgnorePointer(
-                  child: SizedBox(
-                    width: glowSize,
-                    height: glowSize,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: <Color>[
-                            glowColor,
-                            glowColor.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: spacing.xxl * 2,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[
-                          highlight,
-                          highlight.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: padding ?? EdgeInsets.all(spacing.xl),
-                child: child,
-              ),
-            ],
-          ),
-        ),
-      ),
+    return AppTintedSurface(
+      padding: padding,
+      minHeight: minHeight,
+      tone: tone == OverviewSurfaceTone.primary
+          ? AppTintedSurfaceTone.primary
+          : AppTintedSurfaceTone.subtle,
+      child: child,
     );
   }
 }
