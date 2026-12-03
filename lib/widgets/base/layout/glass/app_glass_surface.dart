@@ -213,6 +213,8 @@ class AppGlassSurface extends StatelessWidget {
         ),
       ),
       child: Stack(
+        // 透传容器约束，与 GlassContainer / _buildSolid 保持一致。
+        fit: StackFit.passthrough,
         children: <Widget>[
           Positioned(
             top: 0,

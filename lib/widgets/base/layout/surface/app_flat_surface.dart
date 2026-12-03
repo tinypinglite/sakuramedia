@@ -36,6 +36,8 @@ class AppFlatSurface extends StatelessWidget {
         border: Border.all(color: recipe.border),
       ),
       child: Stack(
+        // 透传容器约束，避免默认的 StackFit.loose 丢掉固定高度并把子级顶到左上角。
+        fit: StackFit.passthrough,
         children: <Widget>[
           if (!recipe.highContrast)
             Positioned(
