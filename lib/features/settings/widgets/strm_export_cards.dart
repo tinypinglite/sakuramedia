@@ -74,14 +74,12 @@ class StrmExportSyncCard extends StatelessWidget {
                 color: context.appTextPalette.muted,
               ),
               SizedBox(width: spacing.sm),
-              Expanded(
-                child: Text(
-                  l10n.strmExportSyncScheduleLabel,
-                  style: context.appText.bodySoft,
-                ),
+              Text(
+                l10n.strmExportSyncScheduleLabel,
+                style: context.appText.bodySoft,
               ),
               SizedBox(width: spacing.md),
-              Flexible(
+              Expanded(
                 child: Text(
                   activityHumanizeCron(settings.cronExpr, l10n),
                   textAlign: TextAlign.end,

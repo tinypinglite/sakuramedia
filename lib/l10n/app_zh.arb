@@ -6333,6 +6333,8 @@
   "strmExportBasicConfigTitle": "基础配置",
   "strmExportEnabledTitle": "启用 STRM 导出",
   "strmExportEnabledSubtitle": "生成 .strm、movie.nfo 与封面/字幕，播放统一走后端代理",
+  "strmExportThirdPartyNoticeTitle": "接入第三方媒体服务器提醒",
+  "strmExportThirdPartyNoticeBody": "在 Emby、Jellyfin、飞牛影视等工具扫描导出目录时，请关闭「入库批量生成章节/视频预览缩略图」「扫库强制探测远程媒体信息」及在线刮削（优先读取本地 NFO 与封面），避免并发拉流触发 115 等网盘风控。",
   "strmExportRootPathLabel": "导出根目录",
   "strmExportRootPathHelper": "服务端绝对路径（如 /data/strm），用于存放导出目录与状态清单",
   "strmExportRootPathRequired": "启用 STRM 导出时必须填写导出根目录",

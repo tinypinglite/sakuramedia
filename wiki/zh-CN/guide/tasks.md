@@ -17,6 +17,7 @@ SakuraMedia 宿主内置定时任务，插件也可以注册自己的任务。�
 | 已完成下载自动导入 | 使用 `completed_source_ref` 将完成任务交给导入流程 | 每分钟 |
 | 媒体文件哈希补齐 | 为缺少哈希的媒体文件计算哈希值 | 每天 03:00 |
 | 媒体缩略图生成 | 为可播放媒体生成缩略图 | 每 30 分钟 |
+| STRM 导出同步 | 按配置增量导出 `.strm`、`movie.nfo`、封面与外挂字幕 | 每 30 分钟 |
 | 以图搜图索引 | 为媒体缩略图和剧情图生成向量 | 每 5 分钟 |
 | 影片相似度重算 | 计算影片相似结果 | 每天 03:30 |
 | 推荐时刻生成 | 生成推荐时刻候选 | 每天 04:00 |
@@ -74,6 +75,7 @@ download_task_auto_import_cron = "* * * * *"
 movie_stats_sync_cron = "0 5 * * *"
 media_file_hash_backfill_cron = "0 3 * * *"
 media_thumbnail_cron = "*/30 * * * *"
+strm_export_sync_cron = "*/30 * * * *"
 image_search_index_cron = "*/5 * * * *"
 movie_similarity_recompute_cron = "30 3 * * *"
 moment_recommendation_generate_cron = "0 4 * * *"

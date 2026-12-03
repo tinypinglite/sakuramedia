@@ -6180,6 +6180,8 @@
   "strmExportBasicConfigTitle": "Basic configuration",
   "strmExportEnabledTitle": "Enable STRM export",
   "strmExportEnabledSubtitle": "Export .strm, movie.nfo, artwork and subtitles via proxy playback",
+  "strmExportThirdPartyNoticeTitle": "Before scanning in Emby / Jellyfin / fnOS",
+  "strmExportThirdPartyNoticeBody": "When scanning the export folder in third-party media servers, disable batch chapter/trickplay thumbnail extraction, forced remote media probing on scan, and online scrapers (prefer local NFO and artwork) to avoid concurrent streaming bursts that may trigger cloud storage rate limits such as 115.",
   "strmExportRootPathLabel": "Export root path",
   "strmExportRootPathHelper": "Absolute server path (e.g. /data/strm) for exported files and state manifest",
   "strmExportRootPathRequired": "Export root path is required when STRM export is enabled",

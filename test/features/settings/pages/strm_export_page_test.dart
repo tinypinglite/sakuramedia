@@ -74,6 +74,8 @@ void main() {
       await _pumpDesktop(tester, bundle);
 
       expect(find.text('基础配置'), findsOneWidget);
+      expect(find.text('接入第三方媒体服务器提醒'), findsOneWidget);
+      expect(find.textContaining('请关闭「入库批量生成章节/视频预览缩略图」'), findsOneWidget);
       expect(find.text('增量同步'), findsOneWidget);
       expect(find.text('签名密钥与安全'), findsOneWidget);
       expect(find.text('每 30 分钟'), findsOneWidget);

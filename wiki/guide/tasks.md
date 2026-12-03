@@ -17,6 +17,7 @@ The SakuraMedia host includes built-in scheduled tasks, and plugins can register
 | Auto-import completed downloads | Hands completed tasks to the import flow using `completed_source_ref` | Every minute |
 | Media file hash backfill | Computes hashes for media files that lack them | Daily at 03:00 |
 | Media thumbnail generation | Generates thumbnails for playable media | Every 30 minutes |
+| STRM export sync | Incrementally exports `.strm`, `movie.nfo`, artwork, and subtitles | Every 30 minutes |
 | Image search indexing | Generates vectors for media thumbnails and scene images | Every 5 minutes |
 | Movie similarity recalculation | Computes similar movie results | Daily at 03:30 |
 | Recommended moment generation | Generates candidate recommended moments | Daily at 04:00 |
@@ -74,6 +75,7 @@ download_task_auto_import_cron = "* * * * *"
 movie_stats_sync_cron = "0 5 * * *"
 media_file_hash_backfill_cron = "0 3 * * *"
 media_thumbnail_cron = "*/30 * * * *"
+strm_export_sync_cron = "*/30 * * * *"
 image_search_index_cron = "*/5 * * * *"
 movie_similarity_recompute_cron = "30 3 * * *"
 moment_recommendation_generate_cron = "0 4 * * *"

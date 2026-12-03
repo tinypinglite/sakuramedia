@@ -145,6 +145,7 @@ download_task_auto_import_cron = "* * * * *"
 movie_stats_sync_cron = "0 5 * * *"
 media_file_hash_backfill_cron = "0 3 * * *"
 media_thumbnail_cron = "*/30 * * * *"
+strm_export_sync_cron = "*/30 * * * *"
 image_search_index_cron = "*/5 * * * *"
 movie_similarity_recompute_cron = "30 3 * * *"
 moment_recommendation_generate_cron = "0 4 * * *"
@@ -166,6 +167,7 @@ activity_notification_read_retention_days = 3
 | `movie_stats_sync_cron` | 通过绑定插件刷新影片互动数与热度。 |
 | `media_file_hash_backfill_cron` | 补齐缺少哈希的媒体文件。 |
 | `media_thumbnail_cron` | 媒体缩略图生成。 |
+| `strm_export_sync_cron` | STRM 导出增量同步（未启用 STRM 导出时定时触发会自动跳过）。 |
 | `image_search_index_cron` | 媒体缩略图和剧情图向量索引。 |
 | `movie_similarity_recompute_cron` | 影片相似度重算。 |
 | `moment_recommendation_generate_cron` | 推荐时刻生成。 |

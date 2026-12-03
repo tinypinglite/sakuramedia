@@ -170,3 +170,22 @@ A single clip's duration is limited by `media_clip_max_duration_seconds`. See [C
 
 Yes. A collection stores its video members and their order, and the client plays them in order; the same video can belong to several collections.
 
+## STRM export and third-party media servers
+
+### Where are STRM files generated, and can I manage them from the app?
+
+You set the directory manually under **System Settings → STRM Export → Export root path** using an absolute path inside the backend container (empty by default). With the quick-start mount `./sakuramedia-data:/data`, setting `/data/strm` writes to `./sakuramedia-data/strm` on the host in a `<export_root>/<library_name>/<movie_number>/` layout containing `.strm`, `movie.nfo`, artwork, and external subtitles.
+
+You can configure all options (enable toggle, export root path, Base URL, library selection, plot images), click **Sync now** to trigger an incremental sync manually, inspect the latest sync summary, and rotate the signing secret directly from the app; the schedule (`strm_export_sync_cron`) can also be adjusted under **System Settings → Advanced Settings**. The exported `.strm` directory is for external tools such as Emby, Jellyfin, or fnOS Video—the SakuraMedia client itself plays through its native playback API.
+
+### What restrictions apply when scanning the export folder in Emby, Jellyfin, or fnOS Video?
+
+When scanning the exported STRM folder in third-party media servers, **disable** the following options and prefer local NFO and artwork:
+
+- **Batch chapter / video preview thumbnail extraction (Trickplay / BIF)** during library scans;
+- **Forced bulk remote media probing (`ffprobe`)** during library scans;
+- **Third-party online metadata scrapers**.
+
+Those features trigger heavy concurrent remote streaming or probing across every `.strm` entry and can easily hit cloud storage rate limits (such as 115) or saturate your bandwidth. See [STRM export](/guide/strm-export) for details.
+
+

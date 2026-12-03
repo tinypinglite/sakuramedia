@@ -145,6 +145,7 @@ download_task_auto_import_cron = "* * * * *"
 movie_stats_sync_cron = "0 5 * * *"
 media_file_hash_backfill_cron = "0 3 * * *"
 media_thumbnail_cron = "*/30 * * * *"
+strm_export_sync_cron = "*/30 * * * *"
 image_search_index_cron = "*/5 * * * *"
 movie_similarity_recompute_cron = "30 3 * * *"
 moment_recommendation_generate_cron = "0 4 * * *"
@@ -166,6 +167,7 @@ activity_notification_read_retention_days = 3
 | `movie_stats_sync_cron` | Refreshes interaction stats and heat through the bound plugin. |
 | `media_file_hash_backfill_cron` | Fills in hashes for media files that lack them. |
 | `media_thumbnail_cron` | Media thumbnail generation. |
+| `strm_export_sync_cron` | Incremental STRM export sync (scheduled runs skip automatically while STRM export is disabled). |
 | `image_search_index_cron` | Vector indexing of media thumbnails and scene images. |
 | `movie_similarity_recompute_cron` | Movie similarity recalculation. |
 | `moment_recommendation_generate_cron` | Recommended moment generation. |

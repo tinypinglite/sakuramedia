@@ -23,6 +23,7 @@ import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
@@ -270,6 +271,12 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
                     ? null
                     : (value) => _setEnabled(value, settings),
               ),
+            ),
+            SizedBox(height: spacing.sm),
+            AppNoticeCard(
+              leadingIcon: Icons.info_outline_rounded,
+              title: l10n.strmExportThirdPartyNoticeTitle,
+              description: l10n.strmExportThirdPartyNoticeBody,
             ),
             SizedBox(height: spacing.md),
             AppTextField(
