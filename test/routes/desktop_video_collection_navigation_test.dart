@@ -45,12 +45,9 @@ void main() {
 
       await tester.tap(find.widgetWithText(CollectionCard, '测试合集'));
       await tester.pumpAndSettle();
-      await _tapRankingsSidebar(tester);
+      await _tapMoviesSidebar(tester);
 
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        desktopRankingsPath,
-      );
+      expect(router.routeInformationProvider.value.uri.path, desktopMoviesPath);
       expect(tester.hasRunningAnimations, isFalse);
       await tester.pumpAndSettle();
     },
@@ -64,12 +61,9 @@ void main() {
         initialLocation: desktopVideoCollectionsPath,
       );
 
-      await _tapRankingsSidebar(tester);
+      await _tapMoviesSidebar(tester);
 
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        desktopRankingsPath,
-      );
+      expect(router.routeInformationProvider.value.uri.path, desktopMoviesPath);
       expect(tester.hasRunningAnimations, isFalse);
       await tester.pumpAndSettle();
     },
@@ -165,16 +159,21 @@ void _enqueueNavigationResponses(TestApiBundle bundle) {
   );
   bundle.adapter.enqueueJson(
     method: 'GET',
-    path: '/ranking-sources',
-    body: <dynamic>[],
+    path: '/movies',
+    body: <String, dynamic>{
+      'items': <dynamic>[],
+      'page': 1,
+      'page_size': 24,
+      'total': 0,
+    },
   );
 }
 
-Future<void> _tapRankingsSidebar(WidgetTester tester) async {
-  final rankingsNav = find.byKey(const Key('nav-group-rankings'));
-  await tester.ensureVisible(rankingsNav);
+Future<void> _tapMoviesSidebar(WidgetTester tester) async {
+  final moviesNav = find.byKey(const Key('nav-group-movies'));
+  await tester.ensureVisible(moviesNav);
   await tester.pumpAndSettle();
-  await tester.tap(rankingsNav);
+  await tester.tap(moviesNav);
   await tester.pump();
   // 侧栏选中态本身有 120ms 的容器动画，等它结束后不应再有页面转场。
   await tester.pump(const Duration(milliseconds: 150));

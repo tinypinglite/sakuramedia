@@ -29,6 +29,7 @@ const String desktopClipCollectionsPath = '/desktop/library/clip-collections';
 const String desktopVideosPath = '/desktop/library/videos';
 const String desktopVideoCollectionsPath = '/desktop/library/video-collections';
 const String desktopRankingsPath = '/desktop/library/rankings';
+const String desktopSystemOverviewPath = '/desktop/system/overview';
 const String desktopActivityPath = '/desktop/system/activity';
 const String desktopDownloadTasksPath = '/desktop/system/download-tasks';
 const String desktopMediaPath = '/desktop/system/media';
@@ -42,11 +43,12 @@ const String desktopSystemDiagnosticsPath = '/desktop/system/diagnostics';
 const String desktopCastRemotePath = '/desktop/cast/remote';
 
 const String mobileOverviewPath = '/mobile/overview';
-const String mobileFollowPath = '$mobileOverviewPath/discover/follow';
-const String mobileDiscoverMoviesPath = '$mobileOverviewPath/discover/movies';
-const String mobileDiscoverMomentsPath = '$mobileOverviewPath/discover/moments';
+const String mobileDiscoverPath = '/mobile/discover';
+const String mobileFollowPath = '$mobileDiscoverPath/follow';
+const String mobileDiscoverMoviesPath = '$mobileDiscoverPath/movies';
+const String mobileDiscoverMomentsPath = '$mobileDiscoverPath/moments';
 const String mobileHotActressReleasesPath =
-    '$mobileOverviewPath/discover/hot-actress-releases';
+    '$mobileDiscoverPath/hot-actress-releases';
 const String mobileSystemOverviewPath = '/mobile/system/overview';
 const String mobileActivityPath = '/mobile/system/activity';
 const String mobileDownloadTasksPath = '/mobile/system/download-tasks';

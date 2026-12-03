@@ -7,7 +7,6 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/home/widgets/overview_movie_rails.dart';
-import 'package:sakuramedia/features/movies/providers/recent_views_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
@@ -33,6 +32,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_s
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
+/// 移动端「我的 → 主页」Tab：搜索栏 + 个人影片横向轨 + 最近浏览。
 class MobileOverviewMyTab extends ConsumerStatefulWidget {
   const MobileOverviewMyTab({super.key});
 
@@ -43,16 +43,12 @@ class MobileOverviewMyTab extends ConsumerStatefulWidget {
 
 class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
   late final TextEditingController _searchController;
-  late final PlaylistsOverviewScope _playlistsScope;
   bool _refreshFailed = false;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
-    _playlistsScope = PlaylistsOverviewScope(
-      orderScopeKey: ref.read(sessionStoreProvider).baseUrl,
-    );
   }
 
   @override
@@ -61,20 +57,14 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
     super.dispose();
   }
 
-  int? _resolveContinuePlaylistId(List<PlaylistDto>? playlists) => playlists
-      ?.where((playlist) => playlist.kind == PlaylistKind.recentlyPlayed)
-      .firstOrNull
-      ?.id;
-
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final playlists = ref
-        .watch(playlistsOverviewProvider(_playlistsScope))
+    final continuePlaylistId = ref
+        .watch(overviewRecentlyPlayedPlaylistProvider)
         .value
-        ?.playlists;
-    final continuePlaylistId = _resolveContinuePlaylistId(playlists);
+        ?.id;
     final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
 
     return AppAdaptiveRefreshScrollView(
@@ -137,63 +127,14 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
             ],
           ),
         ),
-        SliverToBoxAdapter(
-          child: AppSectionHeader(
-            title: l10n.overviewPlaylists,
-            actionLabel: l10n.playlistCreateAction,
-            actionSize: AppTextButtonSize.xSmall,
-            onActionTap: _openCreatePlaylist,
-          ),
-        ),
-        MobileOverviewPlaylistsSliver(scope: _playlistsScope),
-        SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
       ],
     );
   }
 
-  Future<void> _openCreatePlaylist() async {
-    final kind = await showPlaylistTypeChooser(context);
-    if (!mounted || kind == null) return;
-    final playlist = kind == PlaylistKind.smart
-        ? await showSmartPlaylistEditor(context)
-        : await showPlaylistEditor(context);
-    if (!mounted || playlist == null) return;
-    ref.read(playlistMutationEventsProvider.notifier).reportCreated(playlist);
-    final l10n = AppLocalizations.of(context);
-    showToast(
-      kind == PlaylistKind.smart
-          ? l10n.smartPlaylistCreatedToast
-          : l10n.playlistCreatedToast,
-      tone: AppToastTone.success,
-    );
-  }
-
   Future<void> _handleRefresh() async {
-    ref.invalidate(recentViewsProvider);
-    final playlists = ref
-        .read(playlistsOverviewProvider(_playlistsScope))
-        .value
-        ?.playlists;
-    final continuePlaylistId = _resolveContinuePlaylistId(playlists);
-    try {
-      final results = await Future.wait<bool>([
-        refreshOverviewPersonalMovieRails(
-          ref,
-          mobile: true,
-          continuePlaylistId: continuePlaylistId,
-        ).then((errors) => errors.any((error) => error != null)),
-        ref
-            .read(playlistsOverviewProvider(_playlistsScope).notifier)
-            .refresh()
-            .then((_) => false),
-        ref.read(recentViewsProvider.future).then((_) => false),
-      ]);
-      if (!mounted) return;
-      setState(() {
-        _refreshFailed = results.any((failed) => failed);
-      });
-    } catch (_) {
-      if (mounted) setState(() => _refreshFailed = true);
+    final failed = await refreshOverviewPersonalHome(ref, mobile: true);
+    if (mounted && _refreshFailed != failed) {
+      setState(() => _refreshFailed = failed);
     }
   }
 
@@ -232,6 +173,97 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
         );
       }
     }
+  }
+}
+
+/// 移动端「我的 → 片单」Tab：播放列表头部（含新建入口）与可拖拽排序列表。
+class MobileOverviewPlaylistsTab extends ConsumerStatefulWidget {
+  const MobileOverviewPlaylistsTab({super.key});
+
+  @override
+  ConsumerState<MobileOverviewPlaylistsTab> createState() =>
+      _MobileOverviewPlaylistsTabState();
+}
+
+class _MobileOverviewPlaylistsTabState
+    extends ConsumerState<MobileOverviewPlaylistsTab> {
+  late final PlaylistsOverviewScope _playlistsScope;
+  bool _refreshFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _playlistsScope = PlaylistsOverviewScope(
+      orderScopeKey: ref.read(sessionStoreProvider).baseUrl,
+    );
+  }
+
+  Future<void> _openCreatePlaylist() async {
+    final kind = await showPlaylistTypeChooser(context);
+    if (!mounted || kind == null) return;
+    final playlist = kind == PlaylistKind.smart
+        ? await showSmartPlaylistEditor(context)
+        : await showPlaylistEditor(context);
+    if (!mounted || playlist == null) return;
+    ref.read(playlistMutationEventsProvider.notifier).reportCreated(playlist);
+    final l10n = AppLocalizations.of(context);
+    showToast(
+      kind == PlaylistKind.smart
+          ? l10n.smartPlaylistCreatedToast
+          : l10n.playlistCreatedToast,
+      tone: AppToastTone.success,
+    );
+  }
+
+  Future<void> _handleRefresh() async {
+    try {
+      await ref
+          .read(playlistsOverviewProvider(_playlistsScope).notifier)
+          .refresh();
+      if (mounted && _refreshFailed) {
+        setState(() => _refreshFailed = false);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _refreshFailed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+
+    return AppAdaptiveRefreshScrollView(
+      onRefresh: _handleRefresh,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: <Widget>[
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (_refreshFailed) ...<Widget>[
+                  AppInlineErrorBanner(
+                    message: l10n.overviewRefreshFailed,
+                    onRetry: _handleRefresh,
+                  ),
+                  SizedBox(height: spacing.sm),
+                ],
+                AppSectionHeader(
+                  title: l10n.overviewPlaylists,
+                  actionLabel: l10n.playlistCreateAction,
+                  actionSize: AppTextButtonSize.xSmall,
+                  onActionTap: _openCreatePlaylist,
+                ),
+              ],
+            ),
+          ),
+        ),
+        MobileOverviewPlaylistsSliver(scope: _playlistsScope),
+        SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
+      ],
+    );
   }
 }
 

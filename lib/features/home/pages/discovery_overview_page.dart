@@ -5,15 +5,19 @@ import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dar
 import 'package:sakuramedia/features/home/data/discovery_dto.dart';
 import 'package:sakuramedia/features/home/providers/discovery_recommendation_feeds_provider.dart';
 import 'package:sakuramedia/features/home/providers/taste_profile_provider.dart';
+import 'package:sakuramedia/features/home/widgets/discovery_roam_tab.dart';
+import 'package:sakuramedia/features/home/widgets/home_top_tab_scaffold.dart';
 import 'package:sakuramedia/features/home/widgets/taste_profile_section.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_cards.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_placeholders.dart';
 import 'package:sakuramedia/features/moments/widgets/moment_preview_flow.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
+import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
-import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -26,9 +30,64 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 
-/// 发现首页共享内容：移动 tab 与桌面独立页只在壳和路由上不同。
+/// 发现中心双端统一入口：精选 | 漫游 | 榜单 三标签页。
+class DiscoveryHubPage extends StatefulWidget {
+  const DiscoveryHubPage({super.key, required this.mobile});
+
+  final bool mobile;
+
+  @override
+  State<DiscoveryHubPage> createState() => _DiscoveryHubPageState();
+}
+
+class _DiscoveryHubPageState extends State<DiscoveryHubPage>
+    with SingleTickerProviderStateMixin {
+  static const int _tabCount = 3;
+
+  late final TabController _tabController = TabController(
+    length: _tabCount,
+    vsync: this,
+  )..addListener(_onTabChange);
+  int _selectedTabIndex = 0;
+
+  void _onTabChange() {
+    if (_tabController.index != _selectedTabIndex && mounted) {
+      setState(() => _selectedTabIndex = _tabController.index);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabController
+      ..removeListener(_onTabChange)
+      ..dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final mobile = widget.mobile;
+    return HomeTopTabScaffold(
+      mobile: mobile,
+      controller: _tabController,
+      selectedIndex: _selectedTabIndex,
+      tabs: <Widget>[
+        Tab(text: l10n.discoveryTabFeatured),
+        Tab(text: l10n.discoveryTabRoam),
+        Tab(text: l10n.discoveryTabRankings),
+      ],
+      children: <Widget>[
+        DiscoveryOverviewContent(mobile: mobile, previewSize: mobile ? 10 : 12),
+        DiscoveryRoamTab(mobile: mobile),
+        RankingsPage(mobile: mobile, embedded: true),
+      ],
+    );
+  }
+}
+
+/// 发现「精选」Tab 共享内容：桌面与移动仅在壳层滚动和路由上不同。
 class DiscoveryOverviewContent extends ConsumerStatefulWidget {
   const DiscoveryOverviewContent({
     super.key,
@@ -49,7 +108,7 @@ class _DiscoveryOverviewContentState
   String? _refreshError;
 
   String get _fallbackPath =>
-      widget.mobile ? mobileOverviewPath : desktopDiscoverPath;
+      widget.mobile ? mobileDiscoverPath : desktopDiscoverPath;
 
   Future<void> _handleRefresh() async {
     final previewSize = widget.previewSize;
@@ -116,7 +175,30 @@ class _DiscoveryOverviewContentState
           AppInlineErrorBanner(message: message, onRetry: _handleRefresh),
           SizedBox(height: sectionGap),
         ],
-        TasteProfileSection(onTagTap: _openTag, onActorTap: _openActor),
+        _buildMovieRailSection(
+          context,
+          title: l10n.discoveryDailyTitle,
+          sectionId: 'daily',
+          morePath: mobile
+              ? mobileDiscoverMoviesPath
+              : desktopDiscoverMoviesPath,
+          total: dailyPaged?.total ?? 0,
+          isLoading: daily.isLoading && daily.value == null,
+          items:
+              dailyPaged?.items
+                  .take(previewSize)
+                  .map((item) => item.movie)
+                  .toList() ??
+              const <MovieListItemDto>[],
+          errorMessage: daily.hasError && daily.value == null
+              ? l10n.discoveryDailyLoadFailed
+              : null,
+          emptyMessage: l10n.discoveryDailyEmpty,
+          onRetry: () => ref
+              .read(dailyRecommendationFeedProvider(previewSize).notifier)
+              .reload(),
+          enableFeatureActions: enableFeatureActions,
+        ),
         SizedBox(height: sectionGap),
         _buildMovieRailSection(
           context,
@@ -170,31 +252,6 @@ class _DiscoveryOverviewContentState
           enableFeatureActions: enableFeatureActions,
         ),
         SizedBox(height: sectionGap),
-        _buildMovieRailSection(
-          context,
-          title: l10n.discoveryDailyTitle,
-          sectionId: 'daily',
-          morePath: mobile
-              ? mobileDiscoverMoviesPath
-              : desktopDiscoverMoviesPath,
-          total: dailyPaged?.total ?? 0,
-          isLoading: daily.isLoading && daily.value == null,
-          items:
-              dailyPaged?.items
-                  .take(previewSize)
-                  .map((item) => item.movie)
-                  .toList() ??
-              const <MovieListItemDto>[],
-          errorMessage: daily.hasError && daily.value == null
-              ? l10n.discoveryDailyLoadFailed
-              : null,
-          emptyMessage: l10n.discoveryDailyEmpty,
-          onRetry: () => ref
-              .read(dailyRecommendationFeedProvider(previewSize).notifier)
-              .reload(),
-          enableFeatureActions: enableFeatureActions,
-        ),
-        SizedBox(height: sectionGap),
         _buildMomentSection(
           context,
           total: momentPaged?.total ?? 0,
@@ -204,6 +261,8 @@ class _DiscoveryOverviewContentState
               ? l10n.errorRecommendedMomentLoadFailed
               : null,
         ),
+        SizedBox(height: sectionGap),
+        TasteProfileSection(onTagTap: _openTag, onActorTap: _openActor),
         if (mobile) SizedBox(height: context.appSpacing.lg),
       ],
     );
@@ -373,7 +432,10 @@ class _DiscoveryOverviewContentState
   }
 
   void _openTag(int tagId) {
-    context.push(AppPaths.tagMovies(tagId, mobile: widget.mobile));
+    context.push(
+      AppPaths.tagMovies(tagId, mobile: widget.mobile),
+      extra: widget.mobile ? null : desktopDiscoverPath,
+    );
   }
 
   void _openActor(int actorId) {

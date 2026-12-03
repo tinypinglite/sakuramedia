@@ -1,15 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
-import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_provider.dart';
+import 'package:sakuramedia/features/home/widgets/home_top_tab_scaffold.dart';
 import 'package:sakuramedia/features/home/widgets/mobile_overview_my_tab.dart';
 import 'package:sakuramedia/features/moments/pages/moments_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
-import 'package:sakuramedia/widgets/base/layout/keep_alive_page.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
 
 class MobileOverviewPage extends ConsumerStatefulWidget {
   const MobileOverviewPage({super.key});
@@ -24,6 +21,7 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
 
   late final TabController _tabController;
   late final MobileOverviewTabIndex _tabIndex;
+  int _selectedTabIndex = 0;
 
   @override
   void initState() {
@@ -44,86 +42,45 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
     super.dispose();
   }
 
-  void _reportTab() => _tabIndex.report(_tabController.index);
+  void _reportTab() {
+    final nextIndex = _tabController.index;
+    _tabIndex.report(nextIndex);
+    if (nextIndex != _selectedTabIndex && mounted) {
+      setState(() => _selectedTabIndex = nextIndex);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(mobileOverviewTabIndexProvider.notifier);
-    final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final tabPages = <Widget>[
-      const MobileOverviewMyTab(),
-      const ClipsOverviewContent(mobile: true),
-      const DiscoveryOverviewContent(mobile: true, previewSize: 10),
-      Consumer(
-        builder: (context, ref, _) => MomentsContent(
-          mobile: true,
-          enabled: ref.watch(mobileOverviewTabIndexProvider) == 3,
-        ),
+    return HomeTopTabScaffold(
+      mobile: true,
+      controller: _tabController,
+      selectedIndex: _selectedTabIndex,
+      mobileLeading: AppGlassIconButton(
+        key: const Key('mobile-overview-menu-button'),
+        tooltip: l10n.overviewOpenMenu,
+        semanticLabel: l10n.overviewOpenMenu,
+        icon: Icons.menu_rounded,
+        onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
       ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(top: spacing.xs, bottom: spacing.sm),
-          child: SizedBox(
-            height: context.appComponentTokens.mobileTopTabHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: AppGlassIconButton(
-                    key: const Key('mobile-overview-menu-button'),
-                    tooltip: l10n.overviewOpenMenu,
-                    semanticLabel: l10n.overviewOpenMenu,
-                    icon: Icons.menu_rounded,
-                    onPressed: () => Scaffold.maybeOf(context)?.openDrawer(),
-                  ),
-                ),
-                SizedBox(width: spacing.xs),
-                Expanded(
-                  child: AppTabBar(
-                    variant: AppTabBarVariant.mobileTop,
-                    controller: _tabController,
-                    tabs: [
-                      Tab(text: l10n.overviewTabMine),
-                      Tab(text: l10n.overviewTabClips),
-                      Tab(text: l10n.overviewTabDiscover),
-                      Tab(text: l10n.overviewTabMoments),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+      tabs: <Widget>[
+        Tab(text: l10n.overviewTabHome),
+        Tab(text: l10n.overviewTabPlaylists),
+        Tab(text: l10n.overviewTabMoments),
+        Tab(text: l10n.overviewTabClips),
+      ],
+      children: <Widget>[
+        const MobileOverviewMyTab(),
+        const MobileOverviewPlaylistsTab(),
+        Consumer(
+          builder: (context, ref, _) => MomentsContent(
+            mobile: true,
+            enabled: ref.watch(mobileOverviewTabIndexProvider) == 2,
           ),
         ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final viewportWidth =
-                  constraints.maxWidth +
-                  AppPageInsets.compactHorizontal.horizontal;
-              return OverflowBox(
-                minWidth: viewportWidth,
-                maxWidth: viewportWidth,
-                child: TabBarView(
-                  key: const Key('mobile-overview-tab-view'),
-                  controller: _tabController,
-                  children: [
-                    for (final child in tabPages)
-                      AppKeepAlive(
-                        child: Padding(
-                          padding: AppPageInsets.compactHorizontal,
-                          child: child,
-                        ),
-                      ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
+        const ClipsOverviewContent(mobile: true),
       ],
     );
   }

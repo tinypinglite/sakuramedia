@@ -139,7 +139,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     }
 
     final autoLoadEnabled =
-        !_mobile || ref.watch(mobileOverviewTabIndexProvider) == 1;
+        !_mobile || ref.watch(mobileOverviewTabIndexProvider) == 3;
     final body = _buildFilterableBody(
       context: context,
       clipsView: clipsView,
@@ -156,8 +156,9 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
             CollectionBatchBottomBar(
               enabled: selectedCount > 0 && !submitting,
               submitting: submitting,
-              addToCollectionLabel:
-                  AppLocalizations.of(context).clipAddToCollection,
+              addToCollectionLabel: AppLocalizations.of(
+                context,
+              ).clipAddToCollection,
               onAddToCollection: _batchAddToCollection,
               deleteLabel: AppLocalizations.of(context).commonDelete,
               onDelete: _batchDelete,

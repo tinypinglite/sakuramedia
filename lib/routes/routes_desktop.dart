@@ -17,6 +17,7 @@ import 'package:sakuramedia/features/clips/pages/clips_overview_page.dart';
 import 'package:sakuramedia/features/downloads/pages/movie_subscriptions_page.dart';
 import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/overview_page.dart';
+import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/moments/pages/moments_page.dart';
@@ -82,14 +83,37 @@ DesktopTopBarConfig resolveDesktopTopBarConfig({
 }
 
 List<AppNavItem> desktopNavItems(AppLocalizations l10n) {
+  final mine = l10n.routeNavMineSectionLabel;
   final browse = l10n.routeNavBrowseSectionLabel;
   final manage = l10n.routeNavManageSectionLabel;
   return <AppNavItem>[
     AppNavItem(
       name: 'overview',
-      label: l10n.routeOverviewTitle,
+      label: l10n.routeMyHomeTitle,
       path: desktopOverviewPath,
-      icon: Icons.space_dashboard_outlined,
+      icon: Icons.home_outlined,
+      sectionLabel: mine,
+    ),
+    AppNavItem(
+      name: 'playlists',
+      label: l10n.routePlaylistsTitle,
+      path: desktopPlaylistsPath,
+      icon: Icons.playlist_play_outlined,
+      sectionLabel: mine,
+    ),
+    AppNavItem(
+      name: 'moments',
+      label: l10n.routeMomentsTitle,
+      path: desktopMomentsPath,
+      icon: Icons.auto_awesome_motion_outlined,
+      sectionLabel: mine,
+    ),
+    AppNavItem(
+      name: 'clips',
+      label: l10n.routeClipsTitle,
+      path: desktopClipsPath,
+      icon: Icons.content_cut_outlined,
+      sectionLabel: mine,
     ),
     AppNavItem(
       name: 'discover',
@@ -120,58 +144,6 @@ List<AppNavItem> desktopNavItems(AppLocalizations l10n) {
       sectionLabel: browse,
     ),
     AppNavItem(
-      name: 'moments',
-      label: l10n.routeMomentsTitle,
-      path: desktopMomentsPath,
-      icon: Icons.auto_awesome_motion_outlined,
-      sectionLabel: browse,
-    ),
-    AppNavItem(
-      name: 'clips',
-      label: l10n.routeClipsTitle,
-      path: desktopClipsPath,
-      icon: Icons.content_cut_outlined,
-      sectionLabel: browse,
-    ),
-    AppNavItem(
-      name: 'playlists',
-      label: l10n.routePlaylistsTitle,
-      path: desktopPlaylistsPath,
-      icon: Icons.playlist_play_outlined,
-      sectionLabel: browse,
-    ),
-    AppNavItem(
-      name: 'favorites',
-      label: l10n.routeFavoritesTitle,
-      path: desktopFavoritesPath,
-      icon: Icons.favorite_border_rounded,
-      sectionLabel: browse,
-      pushMode: true,
-    ),
-    AppNavItem(
-      name: 'recently-played',
-      label: l10n.routeRecentlyPlayedTitle,
-      path: desktopRecentlyPlayedPath,
-      icon: Icons.play_circle_outline_rounded,
-      sectionLabel: browse,
-      pushMode: true,
-    ),
-    AppNavItem(
-      name: 'recent-views',
-      label: l10n.routeRecentViewsTitle,
-      path: desktopRecentViewsPath,
-      icon: Icons.visibility_outlined,
-      sectionLabel: browse,
-      pushMode: true,
-    ),
-    AppNavItem(
-      name: 'ratings',
-      label: l10n.routeRatingsTitle,
-      path: desktopRatingsPath,
-      icon: Icons.star_outline_rounded,
-      sectionLabel: browse,
-    ),
-    AppNavItem(
       name: 'videos',
       label: l10n.routeVideosTitle,
       path: desktopVideosPath,
@@ -179,11 +151,11 @@ List<AppNavItem> desktopNavItems(AppLocalizations l10n) {
       sectionLabel: browse,
     ),
     AppNavItem(
-      name: 'rankings',
-      label: l10n.routeRankingsTitle,
-      path: desktopRankingsPath,
-      icon: Icons.local_fire_department_outlined,
-      sectionLabel: browse,
+      name: 'system-overview',
+      label: l10n.routeSystemOverviewTitle,
+      path: desktopSystemOverviewPath,
+      icon: Icons.space_dashboard_outlined,
+      sectionLabel: manage,
     ),
     AppNavItem(
       name: 'media',
@@ -255,7 +227,7 @@ List<RouteBase> buildDesktopRouteTree() {
     ),
     ...buildFullscreenPlayerRoutes(mobile: false, buildRoute: _desktopRoute),
 
-    // 桌面主壳：19 个常驻保活分支 + 25 个壳内详情/子页
+    // 桌面主壳：18 个常驻保活分支 + 壳内详情/子页
     ShellRoute(
       navigatorKey: desktopShellNavigatorKey,
       pageBuilder: (context, state, navigator) => NoTransitionPage<void>(
@@ -269,17 +241,32 @@ List<RouteBase> buildDesktopRouteTree() {
             _desktopBranch(
               path: desktopOverviewPath,
               name: 'desktop-overview',
-              title: (l10n) => l10n.routeOverviewTitle,
+              title: (l10n) => l10n.routeMyHomeTitle,
               builder: (_, _) => const DesktopOverviewPage(),
+            ),
+            _desktopBranch(
+              path: desktopPlaylistsPath,
+              name: 'desktop-playlists',
+              title: (l10n) => l10n.routePlaylistsTitle,
+              builder: (_, _) => const DesktopPlaylistsPage(),
+            ),
+            _desktopBranch(
+              path: desktopMomentsPath,
+              name: 'desktop-moments',
+              title: (l10n) => l10n.routeMomentsTitle,
+              builder: (_, _) => const MomentsContent(mobile: false),
+            ),
+            _desktopBranch(
+              path: desktopClipsPath,
+              name: 'desktop-clips',
+              title: (l10n) => l10n.routeClipsTitle,
+              builder: (_, _) => const ClipsOverviewContent(mobile: false),
             ),
             _desktopBranch(
               path: desktopDiscoverPath,
               name: 'desktop-discover',
               title: (l10n) => l10n.routeDiscoverTitle,
-              builder: (_, _) => const DiscoveryOverviewContent(
-                mobile: false,
-                previewSize: 12,
-              ),
+              builder: (_, _) => const DiscoveryHubPage(mobile: false),
             ),
             _desktopBranch(
               path: desktopMoviesPath,
@@ -301,46 +288,28 @@ List<RouteBase> buildDesktopRouteTree() {
               builder: (_, _) => const TagsPage(mobile: false),
             ),
             _desktopBranch(
-              path: desktopMomentsPath,
-              name: 'desktop-moments',
-              title: (l10n) => l10n.routeMomentsTitle,
-              builder: (_, _) => const MomentsContent(mobile: false),
-            ),
-            _desktopBranch(
-              path: desktopPlaylistsPath,
-              name: 'desktop-playlists',
-              title: (l10n) => l10n.routePlaylistsTitle,
-              builder: (_, _) => const DesktopPlaylistsPage(),
-            ),
-            _desktopBranch(
-              path: desktopRatingsPath,
-              name: 'desktop-rated-movies',
-              title: (l10n) => l10n.routeRatingsTitle,
-              builder: (_, _) => const RatedMoviesPage(mobile: false),
-            ),
-            _desktopBranch(
-              path: desktopClipsPath,
-              name: 'desktop-clips',
-              title: (l10n) => l10n.routeClipsTitle,
-              builder: (_, _) => const ClipsOverviewContent(mobile: false),
-            ),
-            _desktopBranch(
               path: desktopVideosPath,
               name: 'desktop-videos',
               title: (l10n) => l10n.routeVideosTitle,
               builder: (_, _) => const VideoListPage(mobile: false),
             ),
             _desktopBranch(
-              path: desktopRankingsPath,
-              name: 'desktop-rankings',
-              title: (l10n) => l10n.routeRankingsTitle,
-              builder: (_, _) => const RankingsPage(mobile: false),
+              path: desktopSystemOverviewPath,
+              name: 'desktop-system-overview',
+              title: (l10n) => l10n.routeSystemOverviewTitle,
+              builder: (_, _) => const SystemOverviewPage(mobile: false),
             ),
             _desktopBranch(
-              path: desktopActivityPath,
-              name: 'desktop-activity',
-              title: (l10n) => l10n.routeTaskCenterTitle,
-              builder: (_, _) => const DesktopActivityPage(),
+              path: desktopMediaPath,
+              name: 'desktop-media',
+              title: (l10n) => l10n.routeMediaManagementTitle,
+              builder: (_, _) => const MediaManagementContent(mobile: false),
+            ),
+            _desktopBranch(
+              path: desktopMediaImportPath,
+              name: 'desktop-media-import',
+              title: (l10n) => l10n.routeMediaImportTitle,
+              builder: (_, _) => const MediaImportPage(),
             ),
             _desktopBranch(
               path: desktopDownloadTasksPath,
@@ -349,10 +318,16 @@ List<RouteBase> buildDesktopRouteTree() {
               builder: (_, state) => buildDownloadTasksPage(state),
             ),
             _desktopBranch(
-              path: desktopMediaPath,
-              name: 'desktop-media',
-              title: (l10n) => l10n.routeMediaManagementTitle,
-              builder: (_, _) => const MediaManagementContent(mobile: false),
+              path: desktopActivityPath,
+              name: 'desktop-activity',
+              title: (l10n) => l10n.routeTaskCenterTitle,
+              builder: (_, _) => const DesktopActivityPage(),
+            ),
+            _desktopBranch(
+              path: desktopMovieSubscriptionsPath,
+              name: 'desktop-movie-subscriptions',
+              title: (l10n) => l10n.routeSubscriptionManagementTitle,
+              builder: (_, _) => const MovieSubscriptionsPage(mobile: false),
             ),
             _desktopBranch(
               path: desktopNotificationsPath,
@@ -375,18 +350,6 @@ List<RouteBase> buildDesktopRouteTree() {
               title: (l10n) => l10n.routeConfigurationTitle,
               builder: (_, _) => const DesktopConfigurationPage(),
             ),
-            _desktopBranch(
-              path: desktopMediaImportPath,
-              name: 'desktop-media-import',
-              title: (l10n) => l10n.routeMediaImportTitle,
-              builder: (_, _) => const MediaImportPage(),
-            ),
-            _desktopBranch(
-              path: desktopMovieSubscriptionsPath,
-              name: 'desktop-movie-subscriptions',
-              title: (l10n) => l10n.routeSubscriptionManagementTitle,
-              builder: (_, _) => const MovieSubscriptionsPage(mobile: false),
-            ),
           ],
           navigatorContainerBuilder: (context, navigationShell, children) =>
               DesktopBranchCache(
@@ -407,10 +370,24 @@ List<RouteBase> buildDesktopRouteTree() {
           buildRoute: _desktopShellRoute,
         ),
         _desktopShellRoute(
+          path: desktopRatingsPath,
+          name: 'desktop-rated-movies',
+          title: (l10n, _) => l10n.routeRatingsTitle,
+          backTarget: desktopOverviewPath,
+          builder: (_, _) => const RatedMoviesPage(mobile: false),
+        ),
+        _desktopShellRoute(
+          path: desktopRankingsPath,
+          name: 'desktop-rankings',
+          title: (l10n, _) => l10n.routeRankingsTitle,
+          backTarget: desktopDiscoverPath,
+          builder: (_, _) => const RankingsPage(mobile: false),
+        ),
+        _desktopShellRoute(
           path: desktopSystemDiagnosticsPath,
           name: 'desktop-system-diagnostics',
           title: (l10n, _) => l10n.systemDiagnosticsComponentTitle,
-          backTarget: desktopOverviewPath,
+          backTarget: desktopSystemOverviewPath,
           builder: (_, _) => const DesktopSystemDiagnosticsPage(),
         ),
         ...buildSharedSearchRoutes(
@@ -559,7 +536,9 @@ class _DesktopShellScope extends ConsumerWidget {
       navItems: desktopNavItems(l10n),
       showTopBar: chrome?.showTopBar ?? true,
       sidebarCollapsed: sidebarCollapsed,
-      onToggleSidebar: ref.read(appShellSidebarCollapsedProvider.notifier).toggle,
+      onToggleSidebar: ref
+          .read(appShellSidebarCollapsedProvider.notifier)
+          .toggle,
       topBarActions: TopBarSearchActions(
         currentPath: currentPath,
         glass: topBarGlass,

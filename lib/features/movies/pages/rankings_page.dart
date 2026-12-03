@@ -39,9 +39,12 @@ typedef _RankingsPageView = ({
 
 /// 榜单双端共享页：桌面固定顶栏+浮层筛选，移动吸顶顶栏+底部抽屉筛选+贴底批量栏。
 class RankingsPage extends ConsumerStatefulWidget {
-  const RankingsPage({super.key, required this.mobile});
+  const RankingsPage({super.key, required this.mobile, this.embedded = false});
 
   final bool mobile;
+
+  /// 嵌在「发现 → 榜单」Tab 或移动二级壳时隐藏重复页面标题，桌面返回落点指向发现页。
+  final bool embedded;
 
   @override
   ConsumerState<RankingsPage> createState() => _RankingsPageState();
@@ -130,7 +133,9 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
   void _openMovie(String movieNumber) {
     context.push(
       AppPaths.movieDetail(movieNumber, mobile: widget.mobile),
-      extra: widget.mobile ? null : desktopRankingsPath,
+      extra: widget.mobile
+          ? null
+          : (widget.embedded ? desktopDiscoverPath : desktopRankingsPath),
     );
   }
 
@@ -187,7 +192,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
                 ? context.appColors.surfacePage
                 : context.appColors.surfaceCard.withValues(alpha: 0.9))
           : null,
-      leading: mobile
+      leading: mobile && !widget.embedded
           ? AppMobilePageTitle(title: l10n.routeRankingsBoardTitle)
           : null,
       header: !mobile && errorBanner != null

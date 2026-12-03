@@ -1,87 +1,238 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/activity/data/status_dto.dart';
+import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
 import 'package:sakuramedia/features/home/providers/overview_system_info_provider.dart';
 import 'package:sakuramedia/features/home/widgets/asset_summary_card.dart';
 import 'package:sakuramedia/features/home/widgets/overview_surface.dart';
+import 'package:sakuramedia/features/home/widgets/overview_work_queue_card.dart';
 import 'package:sakuramedia/features/home/widgets/storage_usage_card.dart';
 import 'package:sakuramedia/features/home/widgets/watch_trend_card.dart';
-import 'package:sakuramedia/features/activity/data/status_dto.dart';
-import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
+import 'package:sakuramedia/features/settings/widgets/system_diagnostics_strip.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 
-class MobileSystemOverviewPage extends ConsumerWidget {
-  const MobileSystemOverviewPage({super.key});
+const double _wideTopRowMinHeight = 220;
+const double _wideTopRowMinWidth = 1000;
+
+/// 双端共享「系统概览」页：媒体资产、观看趋势、存储分布，以及桌面工作台队列 / 移动服务健康。
+class SystemOverviewPage extends ConsumerWidget {
+  const SystemOverviewPage({super.key, required this.mobile});
+
+  final bool mobile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final spacing = context.appSpacing;
     final state = ref.watch(overviewSystemInfoProvider);
     final notifier = ref.read(overviewSystemInfoProvider.notifier);
-    return AppAdaptiveRefreshScrollView(
+    final pendingIndex = pendingIndexCount(state.imageSearchStatus.value);
+
+    final assetCard = AssetSummaryCard(
+      status: state.status.value,
+      pendingIndexCount: pendingIndex,
+      isLoading: state.status.isLoading,
+      errorMessage: overviewLegErrorMessage(state.status),
+      onRetry: notifier.loadStatus,
+    );
+    final trendCard = OverviewSurface(
+      tone: OverviewSurfaceTone.insight,
+      padding: EdgeInsets.all(spacing.lg),
+      child: WatchTrendCard(
+        trend: state.watchTrend.value,
+        range: state.watchTrendRange,
+        onRangeChanged: notifier.setWatchTrendRange,
+        compactSelector: mobile,
+        isLoading: state.watchTrend.isLoading,
+        errorMessage: overviewLegErrorMessage(state.watchTrend),
+        onRetry: notifier.loadWatchTrend,
+        embedded: true,
+      ),
+    );
+    final storageCard = OverviewSurface(
+      tone: OverviewSurfaceTone.insight,
+      padding: EdgeInsets.all(spacing.lg),
+      child: StorageUsageCard(
+        libraries: state.insights.value?.mediaLibraries,
+        isLoading: state.insights.isLoading,
+        errorMessage: overviewLegErrorMessage(state.insights),
+        onRetry: notifier.loadInsights,
+        embedded: true,
+      ),
+    );
+
+    if (mobile) {
+      return AppAdaptiveRefreshScrollView(
+        onRefresh: notifier.refresh,
+        slivers: <Widget>[
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                assetCard,
+                SizedBox(height: spacing.lg),
+                trendCard,
+                SizedBox(height: spacing.lg),
+                storageCard,
+                SizedBox(height: spacing.lg),
+                ServiceHealthCard(
+                  imageSearchStatus: state.imageSearchStatus.value,
+                  isLoading: state.imageSearchStatus.isLoading,
+                  isRebuildingIndex: state.isResettingImageSearch,
+                  onRebuildIndex: () => _confirmImageSearchReset(
+                    context,
+                    notifier,
+                    state.imageSearchStatus.value?.indexSpace.indexedSpaceId,
+                    state.imageSearchStatus.value?.indexSpace.currentSpaceId,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return AppPageRefreshScope(
       onRefresh: notifier.refresh,
-      slivers: <Widget>[
-        SliverToBoxAdapter(
-          child: Column(
+      child: CustomScrollView(
+        slivers: <Widget>[
+          SliverToBoxAdapter(
+            child: OverviewPageHeader(
+              isConnected:
+                  state.status.value != null && !state.status.hasError,
+              onImportTap: () => context.go(desktopMediaImportPath),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+          SliverToBoxAdapter(
+            child: _buildDesktopTopRow(
+              context,
+              state: state,
+              notifier: notifier,
+              pendingIndex: pendingIndex,
+              assetCard: assetCard,
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(height: spacing.xl)),
+          SliverToBoxAdapter(
+            child: _buildDesktopInsightsBand(
+              context,
+              trendCard: trendCard,
+              storageCard: storageCard,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDesktopTopRow(
+    BuildContext context, {
+    required OverviewSystemInfoState state,
+    required OverviewSystemInfo notifier,
+    required int pendingIndex,
+    required Widget assetCard,
+  }) {
+    final insights = state.insights.value;
+    final downloadTasks =
+        insights?.downloadTasks ?? const StatusDownloadTaskSummaryDto();
+    Widget buildWorkbench({double? minHeight}) => OverviewWorkQueueCard(
+      downloading: downloadTasks.downloading,
+      importing: downloadTasks.importing,
+      imported: downloadTasks.imported,
+      pendingIndexCount: pendingIndex,
+      diagnostics: const SystemDiagnosticsStrip(),
+      onAllTasksTap: () => context.go(desktopDownloadTasksPath),
+      isLoading: state.insights.isLoading && insights == null,
+      errorMessage: overviewLegErrorMessage(state.insights),
+      onRetry: notifier.loadInsights,
+      minHeight: minHeight,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = context.appSpacing.lg;
+        if (constraints.maxWidth < _wideTopRowMinWidth) {
+          return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              AssetSummaryCard(
-                status: state.status.value,
-                pendingIndexCount: pendingIndexCount(
-                  state.imageSearchStatus.value,
+              assetCard,
+              SizedBox(height: gap),
+              buildWorkbench(),
+            ],
+          );
+        }
+        final availableWidth = constraints.maxWidth - gap;
+        final assetWidth = availableWidth * 7 / 12;
+        return Table(
+          columnWidths: <int, TableColumnWidth>{
+            0: FixedColumnWidth(assetWidth),
+            1: FixedColumnWidth(gap),
+            2: FixedColumnWidth(availableWidth - assetWidth),
+          },
+          children: <TableRow>[
+            TableRow(
+              children: <Widget>[
+                TableCell(
+                  verticalAlignment: TableCellVerticalAlignment.intrinsicHeight,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minHeight: _wideTopRowMinHeight,
+                    ),
+                    child: assetCard,
+                  ),
                 ),
-                isLoading: state.status.isLoading,
-                errorMessage: overviewLegErrorMessage(state.status),
-                onRetry: notifier.loadStatus,
-              ),
-              SizedBox(height: context.appSpacing.lg),
-              OverviewSurface(
-                tone: OverviewSurfaceTone.insight,
-                padding: EdgeInsets.all(context.appSpacing.lg),
-                child: WatchTrendCard(
-                  trend: state.watchTrend.value,
-                  range: state.watchTrendRange,
-                  onRangeChanged: notifier.setWatchTrendRange,
-                  compactSelector: true,
-                  isLoading: state.watchTrend.isLoading,
-                  errorMessage: overviewLegErrorMessage(state.watchTrend),
-                  onRetry: notifier.loadWatchTrend,
-                  embedded: true,
+                const TableCell(
+                  verticalAlignment: TableCellVerticalAlignment.top,
+                  child: SizedBox.shrink(),
                 ),
-              ),
-              SizedBox(height: context.appSpacing.lg),
-              OverviewSurface(
-                tone: OverviewSurfaceTone.insight,
-                padding: EdgeInsets.all(context.appSpacing.lg),
-                child: StorageUsageCard(
-                  libraries: state.insights.value?.mediaLibraries,
-                  isLoading: state.insights.isLoading,
-                  errorMessage: overviewLegErrorMessage(state.insights),
-                  onRetry: notifier.loadInsights,
-                  embedded: true,
+                TableCell(
+                  verticalAlignment: TableCellVerticalAlignment.fill,
+                  child: buildWorkbench(minHeight: _wideTopRowMinHeight),
                 ),
-              ),
-              SizedBox(height: context.appSpacing.lg),
-              ServiceHealthCard(
-                imageSearchStatus: state.imageSearchStatus.value,
-                isLoading: state.imageSearchStatus.isLoading,
-                isRebuildingIndex: state.isResettingImageSearch,
-                onRebuildIndex: () => _confirmImageSearchReset(
-                  context,
-                  notifier,
-                  state.imageSearchStatus.value?.indexSpace.indexedSpaceId,
-                  state.imageSearchStatus.value?.indexSpace.currentSpaceId,
-                ),
-              ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildDesktopInsightsBand(
+    BuildContext context, {
+    required Widget trendCard,
+    required Widget storageCard,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = context.appSpacing.lg;
+        if (constraints.maxWidth < 960) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[trendCard, SizedBox(height: gap), storageCard],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(flex: 7, child: trendCard),
+              SizedBox(width: gap),
+              Expanded(flex: 5, child: storageCard),
             ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 

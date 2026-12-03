@@ -30,10 +30,7 @@ void main() {
       _collectGoRoutes(buildDesktopRouteTree()),
       _collectGoRoutes(buildMobileRouteTree()),
     ]) {
-      expect(
-        routes.map((route) => route.name).toSet().length,
-        routes.length,
-      );
+      expect(routes.map((route) => route.name).toSet().length, routes.length);
     }
   });
 
@@ -58,10 +55,112 @@ void main() {
       }
     }
 
-    drawerEntries
-        .singleWhere((entry) => entry.key == 'client-proxy')
-        .onTap!();
+    drawerEntries.singleWhere((entry) => entry.key == 'client-proxy').onTap!();
     expect(clientProxyTaps, 1);
+
+    final drawerKeys = drawerEntries.map((entry) => entry.key).toSet();
+    expect(
+      drawerKeys,
+      containsAll(<String>['overview', 'notifications', 'ratings', 'tags']),
+    );
+    expect(drawerKeys, isNot(contains('favorites')));
+    expect(drawerKeys, isNot(contains('recently-played')));
+    expect(drawerKeys, isNot(contains('recent-views')));
+  });
+
+  test('desktop sidebar converges into mine, browse, and manage sections', () {
+    final items = desktopNavItems(l10n);
+    final names = items.map((item) => item.name).toList();
+    expect(names, <String>[
+      'overview',
+      'playlists',
+      'moments',
+      'clips',
+      'discover',
+      'movies',
+      'actors',
+      'tags',
+      'videos',
+      'system-overview',
+      'media',
+      'media-import',
+      'download-tasks',
+      'activity',
+      'movie-subscriptions',
+      'notifications',
+      'agent-connect',
+      'configuration',
+    ]);
+
+    expect(
+      items
+          .where((item) => item.sectionLabel == l10n.routeNavMineSectionLabel)
+          .map((item) => item.name),
+      <String>['overview', 'playlists', 'moments', 'clips'],
+    );
+    expect(
+      items
+          .where((item) => item.sectionLabel == l10n.routeNavBrowseSectionLabel)
+          .map((item) => item.name),
+      <String>['discover', 'movies', 'actors', 'tags', 'videos'],
+    );
+    expect(
+      items
+          .where((item) => item.sectionLabel == l10n.routeNavManageSectionLabel)
+          .first
+          .name,
+      'system-overview',
+    );
+
+    final desktopPaths = _collectGoRoutes(
+      buildDesktopRouteTree(),
+    ).map((route) => route.path).toSet();
+    expect(
+      desktopPaths,
+      containsAll(<String>[
+        desktopOverviewPath,
+        desktopSystemOverviewPath,
+        desktopFavoritesPath,
+        desktopRecentlyPlayedPath,
+        desktopRecentViewsPath,
+        desktopRatingsPath,
+        desktopRankingsPath,
+      ]),
+    );
+  });
+
+  test('mobile bottom nav promotes discover and keeps rankings route', () {
+    final items = mobileNavItems(l10n);
+    expect(items.map((item) => item.name), <String>[
+      'overview',
+      'discover',
+      'movies',
+      'actors',
+      'pornbox',
+    ]);
+    expect(items.map((item) => item.path), <String>[
+      mobileOverviewPath,
+      mobileDiscoverPath,
+      mobileMoviesPath,
+      mobileActorsPath,
+      mobilePornboxPath,
+    ]);
+    expect(items.first.label, l10n.overviewTabMine);
+
+    final mobilePaths = _collectGoRoutes(
+      buildMobileRouteTree(),
+    ).map((route) => route.path).toSet();
+    expect(
+      mobilePaths,
+      containsAll(<String>[
+        mobileOverviewPath,
+        mobileDiscoverPath,
+        mobileRankingsPath,
+        mobileFavoritesPath,
+        mobileRecentlyPlayedPath,
+        mobileRecentViewsPath,
+      ]),
+    );
   });
 
   testWidgets('desktop shell resolves top bar title, back target, and layout', (
