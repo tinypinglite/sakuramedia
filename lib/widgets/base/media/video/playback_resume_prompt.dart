@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -185,5 +186,97 @@ class PlaybackResumePromptOverlay extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// 续播提示状态机：surface 就绪后询问是否回到历史位置，用户拖动进度条时自动收起。
+class PlaybackResumePromptCoordinator extends ChangeNotifier {
+  PlaybackResumePromptCoordinator({DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
+  bool _visible = false;
+  bool _resolved = true;
+  Duration? _lastPosition;
+  DateTime? _lastPositionAt;
+
+  bool get isVisible => _visible;
+  bool get isResolved => _resolved;
+
+  void beginSession({required bool hasResumePosition}) {
+    _visible = false;
+    _resolved = !hasResumePosition;
+    _lastPosition = null;
+    _lastPositionAt = null;
+    notifyListeners();
+  }
+
+  void cancel() {
+    _visible = false;
+    _resolved = true;
+    notifyListeners();
+  }
+
+  void rearm({required bool surfaceReady, required Duration currentPosition}) {
+    _resolved = false;
+    if (surfaceReady) {
+      show(currentPosition);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void show(Duration currentPosition) {
+    _lastPosition = currentPosition;
+    _lastPositionAt = _now();
+    _visible = true;
+    notifyListeners();
+  }
+
+  /// 位置推进超容差时自动收起并返回 `true`。
+  bool onPosition(Duration position, {double playbackRate = 1.0}) {
+    if (!_visible || _resolved) return false;
+    final previousPosition = _lastPosition;
+    final previousAt = _lastPositionAt;
+    final now = _now();
+    _lastPosition = position;
+    _lastPositionAt = now;
+    if (previousPosition == null || previousAt == null) return false;
+    final elapsedMs = now.difference(previousAt).inMilliseconds;
+    final expectedForwardMs = (elapsedMs * playbackRate).round() + 2000;
+    final deltaMs = position.inMilliseconds - previousPosition.inMilliseconds;
+    if (deltaMs < -2000 || deltaMs > expectedForwardMs) {
+      return resolve();
+    }
+    return false;
+  }
+
+  bool resolve() {
+    if (_resolved) return false;
+    _resolved = true;
+    _visible = false;
+    notifyListeners();
+    return true;
+  }
+
+  void markResumed() {
+    _resolved = true;
+    _visible = false;
+    notifyListeners();
+  }
+}
+
+/// 执行续播跳转并恢复播放；不论成功与否，结束后若仍有效则回调 [onResolved]。
+Future<void> resumePlaybackToPosition({
+  required Player player,
+  required Duration position,
+  required VoidCallback onResolved,
+  required bool Function() isActive,
+}) async {
+  try {
+    await player.seek(position);
+    await player.play();
+  } finally {
+    if (isActive()) onResolved();
   }
 }

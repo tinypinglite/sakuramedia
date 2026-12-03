@@ -176,11 +176,49 @@ class PlayerQuickActionController {
     }
   }
 
+  /// 按图搜开关一次组装桌面底栏按钮、移动悬浮按钮层与桌面快捷键。
+  PlayerQuickActionControls buildControls({
+    required bool imageSearchEnabled,
+    required VoidCallback onAddMoment,
+    required VoidCallback onSearchFrame,
+  }) {
+    final effectiveSearchFrame = imageSearchEnabled ? onSearchFrame : null;
+    return PlayerQuickActionControls(
+      desktopButtons: buildDesktopPlayerQuickActionButtons(
+        controller: this,
+        onAddMoment: onAddMoment,
+        onSearchFrame: effectiveSearchFrame,
+      ),
+      mobilePrimaryButtonBar: buildMobilePlayerPrimaryButtonBar(
+        controller: this,
+        onAddMoment: onAddMoment,
+        onSearchFrame: effectiveSearchFrame,
+      ),
+      shortcuts: buildPlayerQuickActionShortcuts(
+        onAddMoment: onAddMoment,
+        onSearchFrame: effectiveSearchFrame,
+      ),
+    );
+  }
+
   void dispose() {
     _disposed = true;
     isAddingMoment.dispose();
     isSearchingFrame.dispose();
   }
+}
+
+/// 播放页快捷动作三件套：桌面底栏按钮、移动中央悬浮层、桌面快捷键。
+class PlayerQuickActionControls {
+  const PlayerQuickActionControls({
+    required this.desktopButtons,
+    required this.mobilePrimaryButtonBar,
+    required this.shortcuts,
+  });
+
+  final List<Widget> desktopButtons;
+  final List<Widget> mobilePrimaryButtonBar;
+  final Map<ShortcutActivator, VoidCallback> shortcuts;
 }
 
 /// 播放页桌面端快捷动作快捷键：`B` 添加时刻，`S` 搜索当前画面（启用图搜时注册）。

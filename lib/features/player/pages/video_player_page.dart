@@ -350,8 +350,11 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
     final l10n = AppLocalizations.of(context);
     final title = _title.trim();
     final compactBottomControls = isPortrait || compactTopControls;
-    final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
-    final onSearchFrame = imageSearchEnabled ? _handleSearchCurrentFrame : null;
+    final quickActionControls = _quickActions.buildControls(
+      imageSearchEnabled: ref.watch(imageSearchEnabledProvider),
+      onAddMoment: _handleAddCurrentMoment,
+      onSearchFrame: _handleSearchCurrentFrame,
+    );
     return ThemedVideoPlayer(
       videoController: videoController,
       useTouchOptimizedControls: widget.mobile,
@@ -361,15 +364,8 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       onResumePromptResolved: _resolveResumePrompt,
       playbackSessionKey: widget.videoId,
       orientationLock: orientationLock,
-      mobilePrimaryButtonBar: buildMobilePlayerPrimaryButtonBar(
-        controller: _quickActions,
-        onAddMoment: _handleAddCurrentMoment,
-        onSearchFrame: onSearchFrame,
-      ),
-      extraKeyboardShortcuts: buildPlayerQuickActionShortcuts(
-        onAddMoment: _handleAddCurrentMoment,
-        onSearchFrame: onSearchFrame,
-      ),
+      mobilePrimaryButtonBar: quickActionControls.mobilePrimaryButtonBar,
+      extraKeyboardShortcuts: quickActionControls.shortcuts,
       topControls: [
         ...buildMoviePlayerTopControls(
           movieNumber: title.isEmpty ? l10n.videoFallbackTitle : title,
@@ -388,11 +384,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
         const MaterialPositionIndicator(),
         const Spacer(),
         if (!widget.mobile) ...[
-          ...buildDesktopPlayerQuickActionButtons(
-            controller: _quickActions,
-            onAddMoment: _handleAddCurrentMoment,
-            onSearchFrame: onSearchFrame,
-          ),
+          ...quickActionControls.desktopButtons,
           const PlayerAppFullscreenButton(),
         ],
       ],

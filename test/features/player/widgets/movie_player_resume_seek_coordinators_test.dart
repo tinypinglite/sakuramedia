@@ -1,13 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
+import 'package:sakuramedia/widgets/base/media/video/playback_resume_prompt.dart';
 
 void main() {
-  group('MoviePlayerResumePromptCoordinator', () {
+  group('PlaybackResumePromptCoordinator', () {
     late DateTime now;
 
-    MoviePlayerResumePromptCoordinator build() {
+    PlaybackResumePromptCoordinator build() {
       now = DateTime(2026, 1, 1);
-      return MoviePlayerResumePromptCoordinator(now: () => now);
+      return PlaybackResumePromptCoordinator(now: () => now);
     }
 
     test('beginSession 有历史位置时进入待询问,无则视为已解决', () {

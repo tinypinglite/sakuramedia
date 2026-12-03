@@ -9,6 +9,7 @@ import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_native_stats_sampler.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_surface_support.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// 播放信息的稳定状态与展示入口。
@@ -71,11 +72,11 @@ class MediaPlaybackInfoController {
     final generation = ++_generation;
     _sampler.reset();
     _sampler.updateContext(originalUrl: url);
-    _sampler.updatePlaybackModeLabel(_l10n.widgetMediaPlaybackModeUnknown);
+    _sampler.updatePlaybackModeLabel(_l10n.widgetMoviePlayerModeUnconfirmed);
     final uri = Uri.tryParse(url);
     if (uri == null) return;
     if (RegExp(r'/media-clips/\d+/stream$').hasMatch(uri.path)) {
-      _sampler.updatePlaybackModeLabel(_l10n.widgetMediaPlaybackModeProxy);
+      _sampler.updatePlaybackModeLabel(_l10n.widgetMoviePlayerModeProxy);
       return;
     }
     final attemptId = uri.queryParameters['playback_attempt_id'];
@@ -85,27 +86,16 @@ class MediaPlaybackInfoController {
   }
 
   Future<void> _confirmMode(String attemptId, int generation) async {
-    for (var attempt = 0; attempt < 3; attempt++) {
-      await Future<void>.delayed(const Duration(seconds: 1));
-      if (_isDisposed || generation != _generation) return;
-      try {
-        final response = await _readApiClient().get(
-          '/media/playback-attempts/$attemptId',
-          receiveTimeout: const Duration(seconds: 5),
-        );
-        if (_isDisposed || generation != _generation) return;
-        final label = switch (response['mode']) {
-          'direct' => _l10n.widgetMediaPlaybackModeDirect,
-          'proxy' => _l10n.widgetMediaPlaybackModeProxy,
-          _ => null,
-        };
-        if (label != null) {
-          _sampler.updatePlaybackModeLabel(label);
-          return;
-        }
-      } catch (_) {
-        return;
-      }
+    final label = await resolvePlaybackAttemptModeLabel(
+      apiClient: _readApiClient(),
+      attemptId: attemptId,
+      l10n: _l10n,
+      shouldContinue: () => !_isDisposed && generation == _generation,
+      maxAttempts: 3,
+      retryDelay: const Duration(seconds: 1),
+    );
+    if (label != null && !_isDisposed && generation == _generation) {
+      _sampler.updatePlaybackModeLabel(label);
     }
   }
 

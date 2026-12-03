@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -10,6 +11,7 @@ import 'package:sakuramedia/features/player/widgets/episode_selector_overlay.dar
 import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
+import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
@@ -58,6 +60,8 @@ List<Widget> buildCollectionPlayBottomControls({
 
 /// 合集连播与影片合播共享的播放装配与「整部合集」关键帧面板接线。
 mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
+  final PlayerQuickActionController quickActions =
+      PlayerQuickActionController();
   bool playbackMutationInProgress = false;
 
   Player? player;
@@ -106,6 +110,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
   }
 
   void disposePlayback() {
+    quickActions.dispose();
     _playlistSub?.cancel();
     _positionSub?.cancel();
     _pendingSeekSub?.cancel();
@@ -114,6 +119,14 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
     player = null;
     videoController = null;
     filmstrip = null;
+  }
+
+  void addCurrentFilmstripMoment(WidgetRef ref) {
+    quickActions.addCurrentMoment(
+      context: context,
+      ref: ref,
+      resolveThumbnail: () => filmstrip?.currentThumbnail,
+    );
   }
 
   Future<void> jumpTo(int index) async {
@@ -347,9 +360,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
     required String Function() titleBuilder,
     required VoidCallback onOpenEpisodes,
     List<Widget> trailingControls = const <Widget>[],
-    List<Widget> desktopQuickActions = const <Widget>[],
-    List<Widget>? mobilePrimaryButtonBar,
-    Map<ShortcutActivator, VoidCallback>? extraKeyboardShortcuts,
+    PlayerQuickActionControls? quickActionControls,
     ValueListenable<int>? progressRevision,
   }) {
     Widget buildTitle() => StreamBuilder<Playlist>(
@@ -377,8 +388,8 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
       orientationLock: orientationLock,
       playbackSessionKey: playbackSessionKey,
       displaySeekBar: false,
-      mobilePrimaryButtonBar: mobilePrimaryButtonBar,
-      extraKeyboardShortcuts: extraKeyboardShortcuts,
+      mobilePrimaryButtonBar: quickActionControls?.mobilePrimaryButtonBar,
+      extraKeyboardShortcuts: quickActionControls?.shortcuts,
       topControls: [
         ...buildMoviePlayerTopControls(
           movieNumber: '',
@@ -399,7 +410,8 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
       bottomControls: buildCollectionPlayBottomControls(
         useTouchOptimizedControls: mobile,
         onOpenEpisodes: onOpenEpisodes,
-        desktopQuickActions: desktopQuickActions,
+        desktopQuickActions:
+            quickActionControls?.desktopButtons ?? const <Widget>[],
         progressIndicator: progressRevision == null
             ? buildProgressIndicator()
             : ValueListenableBuilder<int>(

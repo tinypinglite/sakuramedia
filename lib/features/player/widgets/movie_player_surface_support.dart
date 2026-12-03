@@ -5,7 +5,9 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
+import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
 
 const String moviePlayerUserAgent = defaultPlaybackUserAgent;
@@ -124,4 +126,39 @@ Future<void> openMoviePlayerSurface({
     if (!shouldContinue()) return;
   }
   markReady();
+}
+
+/// 查询 `/media/playback-attempts/{attemptId}` 确认播放模式（直连 / 后端代理）。
+///
+/// 超过 [maxAttempts] 仍未确定或请求异常时返回 `null`；若 [shouldContinue] 变为 `false` 立即中止。
+Future<String?> resolvePlaybackAttemptModeLabel({
+  required ApiClient apiClient,
+  required String attemptId,
+  required AppLocalizations l10n,
+  required bool Function() shouldContinue,
+  int maxAttempts = 1,
+  Duration retryDelay = Duration.zero,
+}) async {
+  for (var attempt = 0; attempt < maxAttempts; attempt++) {
+    if (retryDelay > Duration.zero) {
+      await Future<void>.delayed(retryDelay);
+      if (!shouldContinue()) return null;
+    }
+    try {
+      final response = await apiClient.get(
+        '/media/playback-attempts/$attemptId',
+        receiveTimeout: const Duration(seconds: 5),
+      );
+      if (!shouldContinue()) return null;
+      final label = switch (response['mode']) {
+        'direct' => l10n.widgetMoviePlayerModeDirect,
+        'proxy' => l10n.widgetMoviePlayerModeProxy,
+        _ => null,
+      };
+      if (label != null) return label;
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
 }

@@ -15,7 +15,6 @@ import 'package:sakuramedia/features/player/widgets/collection_filmstrip_control
 import 'package:sakuramedia/features/player/widgets/collection_playback_page_mixin.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
-import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/shared/providers/merged_playback_factory_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -47,8 +46,6 @@ class MovieMergedPlayPage extends ConsumerStatefulWidget {
 class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
     with CollectionPlaybackPageMixin<MovieMergedPlayPage> {
   final _videoKey = GlobalKey<VideoState>();
-  final PlayerQuickActionController _quickActions =
-      PlayerQuickActionController();
   List<MovieMediaItemDto> _medias = const <MovieMediaItemDto>[];
   bool _isLoading = true;
   String? _errorMessage;
@@ -64,7 +61,6 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
 
   @override
   void dispose() {
-    _quickActions.dispose();
     disposePlayback();
     super.dispose();
   }
@@ -194,16 +190,8 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
   void _handleBack() =>
       popPlayerRoute(context, fallbackPath: widget.fallbackPath);
 
-  void _handleAddCurrentMoment() {
-    _quickActions.addCurrentMoment(
-      context: context,
-      ref: ref,
-      resolveThumbnail: () => filmstrip?.currentThumbnail,
-    );
-  }
-
   void _handleSearchCurrentFrame() {
-    _quickActions.searchCurrentFrame(
+    quickActions.searchCurrentFrame(
       context: context,
       ref: ref,
       resolvePlayer: () => player,
@@ -261,8 +249,11 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
             : MoviePlayerErrorState(message: _errorMessage!, onRetry: _load),
       );
     }
-    final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
-    final onSearchFrame = imageSearchEnabled ? _handleSearchCurrentFrame : null;
+    final quickActionControls = quickActions.buildControls(
+      imageSearchEnabled: ref.watch(imageSearchEnabledProvider),
+      onAddMoment: () => addCurrentFilmstripMoment(ref),
+      onSearchFrame: _handleSearchCurrentFrame,
+    );
     return buildCollectionSplitView(
       mobile: widget.mobile,
       onThumbnailMenuRequested: _showThumbnailActions,
@@ -278,20 +269,7 @@ class _MovieMergedPlayPageState extends ConsumerState<MovieMergedPlayPage>
           titleBuilder: () =>
               '${widget.movieNumber} · ${_medias[player!.state.playlist.index].fileName}',
           onOpenEpisodes: _showEpisodes,
-          desktopQuickActions: buildDesktopPlayerQuickActionButtons(
-            controller: _quickActions,
-            onAddMoment: _handleAddCurrentMoment,
-            onSearchFrame: onSearchFrame,
-          ),
-          mobilePrimaryButtonBar: buildMobilePlayerPrimaryButtonBar(
-            controller: _quickActions,
-            onAddMoment: _handleAddCurrentMoment,
-            onSearchFrame: onSearchFrame,
-          ),
-          extraKeyboardShortcuts: buildPlayerQuickActionShortcuts(
-            onAddMoment: _handleAddCurrentMoment,
-            onSearchFrame: onSearchFrame,
-          ),
+          quickActionControls: quickActionControls,
         ),
       ),
     );
