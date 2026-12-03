@@ -64,23 +64,22 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     });
 
     final selectedLanguage = ref.read(appLanguageControllerProvider);
+    final accountApi = ref.read(accountApiProvider);
+    final languageController = ref.read(appLanguageControllerProvider.notifier);
     try {
       await ref.read(sessionStoreProvider).saveBaseUrl(baseUrl);
       final tokens = await ref
           .read(authApiProvider)
           .createToken(username: username, password: password);
 
+      // saveTokens 会同步触发 GoRouter 重定向并可能卸载 LoginPage，必须使用提前捕获的依赖完成语言同步。
       if (_languageTouched) {
         // 登录页的显式选择优先；保存失败不阻塞进入应用，设置页可重试。
         try {
-          await ref
-              .read(accountApiProvider)
-              .updateLanguage(selectedLanguage.apiTag);
+          await accountApi.updateLanguage(selectedLanguage.apiTag);
         } catch (_) {}
       } else {
-        await ref
-            .read(appLanguageControllerProvider.notifier)
-            .applyServerLanguage(tokens.user.language);
+        await languageController.applyServerLanguage(tokens.user.language);
       }
 
       if (!mounted) return;

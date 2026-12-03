@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/language/app_language.dart';
+import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/auth/pages/login_page.dart';
@@ -103,6 +105,83 @@ void main() {
     expect(sessionStore.refreshToken, 'refresh-456');
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'redirecting immediately on saveTokens still applies server language',
+    (tester) async {
+      final sessionStore = SessionStore.inMemory();
+      final bundle = await createTestApiBundle(sessionStore);
+      addTearDown(bundle.dispose);
+      addTearDown(sessionStore.dispose);
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/auth/tokens',
+        body: <String, dynamic>{
+          'access_token': 'access-123',
+          'refresh_token': 'refresh-456',
+          'token_type': 'Bearer',
+          'expires_in': 3600,
+          'expires_at': DateTime.utc(2099).toIso8601String(),
+          'refresh_expires_at': DateTime.utc(2099).toIso8601String(),
+          'user': <String, dynamic>{'username': 'account', 'language': 'en'},
+        },
+      );
+
+      final router = GoRouter(
+        initialLocation: loginPath,
+        refreshListenable: sessionStore,
+        redirect: (_, state) =>
+            sessionStore.hasSession && state.uri.path == loginPath
+            ? desktopOverviewPath
+            : null,
+        routes: <RouteBase>[
+          GoRoute(
+            path: loginPath,
+            pageBuilder: (_, _) => const NoTransitionPage<void>(
+              child: LoginPage(platform: AppPlatform.desktop),
+            ),
+          ),
+          GoRoute(
+            path: desktopOverviewPath,
+            pageBuilder: (_, _) => const NoTransitionPage<void>(
+              child: Scaffold(body: Text('overview-ready')),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: bundle.riverpodOverrides(),
+          child: MaterialApp.router(
+            theme: buildSakuraDesktopThemeData(),
+            locale: const Locale('zh'),
+            localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _submitCredentials(tester, password: 'secret');
+
+      expect(find.text('overview-ready'), findsOneWidget);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(Scaffold)),
+        listen: false,
+      );
+      expect(container.read(appLanguageControllerProvider), AppLanguage.en);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('login failure stays on the page and shows an inline error', (
     tester,
