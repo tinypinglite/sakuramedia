@@ -20,14 +20,20 @@ class MovieHeatBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
+    final colors = context.appColors;
+    // 亮色主题的 movieDetailHeatIcon 是面向白底详情页调暗的红；压在深色角标上时提亮一档。
+    final flameColor = Theme.of(context).brightness == Brightness.dark
+        ? colors.movieDetailHeatIcon
+        : Color.lerp(
+            colors.movieDetailHeatIcon,
+            context.appTextPalette.onMedia,
+            0.24,
+          )!;
     return AppMediaBadge(
       label: formatAppCompactCount(heat),
       height: tokens.movieCardOverlayPillHeight,
       padding: EdgeInsets.symmetric(horizontal: spacing.xs + spacing.xs / 2),
-      leading: Icon(
-        Icons.local_fire_department_rounded,
-        color: context.appColors.movieDetailHeatIcon,
-      ),
+      leading: Icon(Icons.local_fire_department_rounded, color: flameColor),
     );
   }
 }
@@ -58,7 +64,6 @@ class MovieStatusPill extends StatelessWidget {
     if (!hasContent) {
       return const SizedBox.shrink();
     }
-    final colors = context.appColors;
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
     final onMedia = context.appTextPalette.onMedia;
@@ -107,20 +112,9 @@ class MovieStatusPill extends StatelessWidget {
         : spacing.xs + spacing.xs / 2;
 
     return IgnorePointer(
-      child: Container(
+      child: AppMediaBadgeSurface(
         height: tokens.movieCardOverlayPillHeight,
         padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-        decoration: BoxDecoration(
-          borderRadius: context.appRadius.pillBorder,
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: <Color>[
-              colors.mediaOverlayStrong.withValues(alpha: 0.80),
-              colors.mediaOverlayStrong.withValues(alpha: 0.68),
-            ],
-          ),
-        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -157,23 +151,13 @@ class MovieCardSubscribeButton extends StatelessWidget {
     final heartColor = colors.subscriptionHeartIcon;
     final hitSize = tokens.subscriptionHeartHitSize;
     final visualSize = tokens.movieCardSubscribeButtonSize;
+    final subscribedRim = Color.lerp(heartColor, onMedia, 0.28)!;
 
-    final circle = Container(
+    final circle = AppMediaBadgeSurface(
       width: visualSize,
       height: visualSize,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: colors.mediaOverlayStrong.withValues(
-          alpha: isSubscribed ? 0.68 : 0.36,
-        ),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isSubscribed
-              ? heartColor.withValues(alpha: 0.50)
-              : onMedia.withValues(alpha: 0.22),
-          width: 0.8,
-        ),
-      ),
+      subtle: !isSubscribed,
+      rimColor: isSubscribed ? subscribedRim : onMedia,
       child: isUpdating
           ? AppInlineSpinner(color: isSubscribed ? heartColor : onMedia)
           : Icon(

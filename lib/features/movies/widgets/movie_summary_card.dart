@@ -380,7 +380,7 @@ class MovieSummaryCard extends ConsumerWidget {
     final hasPlayable = movie.canPlay && !hasResolution;
     final hasWatched = _isWatched;
 
-    final heatTextWidth = _measureMicroTextWidth(
+    final heatTextWidth = _estimateMicroTextWidth(
       context,
       formatAppCompactCount(movie.heat),
     );
@@ -394,10 +394,10 @@ class MovieSummaryCard extends ConsumerWidget {
     var statusContentWidth = 0.0;
     var segmentCount = 0;
     if (hasResolution) {
-      statusContentWidth += _measureMicroTextWidth(
+      statusContentWidth += _estimateMicroTextWidth(
         context,
         formatMovieResolutionLabel(movie.maxMediaWidth),
-        weight: FontWeight.w700,
+        bold: true,
       );
       segmentCount++;
     } else if (hasPlayable) {
@@ -419,26 +419,19 @@ class MovieSummaryCard extends ConsumerWidget {
     return statusWidth + heatWidth + topInset * 2 + spacing.xs > cardWidth;
   }
 
-  double _measureMicroTextWidth(
+  /// 用字符宽度估算替代 layout 阶段同步 `TextPainter.layout()`，避免滚动时每卡触发文字排版。
+  double _estimateMicroTextWidth(
     BuildContext context,
     String text, {
-    FontWeight? weight,
+    bool bold = false,
   }) {
-    final painter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: resolveCoverOverlayTextStyle(
-          context,
-          base: weight == null
-              ? context.appText.micro
-              : context.appText.micro.copyWith(fontWeight: weight),
-        ),
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
+    final fontSize = context.appText.micro.fontSize ?? 10.0;
+    final scaledSize = MediaQuery.textScalerOf(context).scale(fontSize);
+    final asciiFactor = bold ? 0.68 : 0.62;
+    var width = 0.0;
+    for (final rune in text.runes) {
+      width += rune > 0x7F ? scaledSize * 1.05 : scaledSize * asciiFactor;
+    }
     return width;
   }
 

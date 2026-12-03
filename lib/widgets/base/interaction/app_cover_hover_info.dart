@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart'
     show appCompactIconButtonSize;
@@ -52,45 +53,61 @@ class _AppCoverHoverInfoState extends State<AppCoverHoverInfo> {
     if (_hovered == value) {
       return;
     }
+    // 桌面快速滚动掠过卡片时不触发悬停展开，避免滚动帧内密集重绘动画。
+    if (value && Scrollable.recommendDeferredLoadingForContext(context)) {
+      return;
+    }
     setState(() => _hovered = value);
   }
 
   @override
   Widget build(BuildContext context) {
+    final collapsed = widget.collapsedOverlay;
+    final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+    // 触摸端或禁用悬停时跳过 MouseRegion、AnimatedScale 与双 AnimatedSwitcher，减轻卡片树开销。
+    if (isMobile || !widget.enabled) {
+      if (collapsed == null) {
+        return widget.cover;
+      }
+      return Stack(
+        fit: StackFit.expand,
+        children: <Widget>[widget.cover, Positioned.fill(child: collapsed)],
+      );
+    }
+
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final duration = reduceMotion ? Duration.zero : AppCoverHoverInfo._duration;
     final expanded = _expanded;
-    final collapsed = widget.collapsedOverlay;
-    final panel = _CoverHoverPanel(child: widget.infoBuilder(context));
+    // 仅在展开态按需构建悬停面板；收起过渡期间由 AnimatedSwitcher 复用旧节点淡出。
+    final Widget overlayChild = expanded
+        ? KeyedSubtree(
+            key: const ValueKey<bool>(true),
+            child: _CoverHoverPanel(child: widget.infoBuilder(context)),
+          )
+        : const SizedBox.shrink(key: ValueKey<bool>(false));
 
-    final Widget overlay;
-    if (reduceMotion) {
-      overlay = expanded ? panel : const SizedBox.shrink();
-    } else {
-      overlay = AnimatedSwitcher(
-        duration: duration,
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, 0.12),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        ),
-        layoutBuilder: (currentChild, previousChildren) => Stack(
-          alignment: Alignment.bottomLeft,
-          children: <Widget>[...previousChildren, ?currentChild],
-        ),
-        child: KeyedSubtree(
-          key: ValueKey<bool>(expanded),
-          child: expanded ? panel : const SizedBox.shrink(),
-        ),
-      );
-    }
+    final Widget overlay = reduceMotion
+        ? overlayChild
+        : AnimatedSwitcher(
+            duration: duration,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 0.12),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.bottomLeft,
+              children: <Widget>[...previousChildren, ?currentChild],
+            ),
+            child: overlayChild,
+          );
 
     return MouseRegion(
       onEnter: (_) => _setHovered(true),

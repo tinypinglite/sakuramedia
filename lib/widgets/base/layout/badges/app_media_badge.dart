@@ -1,13 +1,175 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/theme.dart';
 
 enum AppMediaBadgeSize { compact, prominent }
 
-/// 视频/封面上的烟熏角标：4K/8K、热度、排名共用同一份静态材质。
+/// 封面/视频角标的无模糊光学玻璃表面（0 BackdropFilter / 0 saveLayer / 0 ClipRRect）。
 ///
-/// 只绘制深色渐变，不读取背景、不做模糊、不描边；文字/图标仍由这里控制，
-/// 保证小尺寸下的可读性。需要固定尺寸时传 [width] / [height]。
+/// 通过单次 [CustomPainter] 绘制三层轻量矢量：
+/// 1. 半透深底（微顺顶光渐变）；
+/// 2. 顶部镜面洗光 + 底部厚度暗边；
+/// 3. 顶部中央主光、两侧衰减、底部微反光的环绕高光描边。
+///
+/// 供 [AppMediaBadge]、影片状态胶囊与订阅圆标共用，保证列表滚动性能与统一材质。
+class AppMediaBadgeSurface extends StatelessWidget {
+  const AppMediaBadgeSurface({
+    super.key,
+    required this.child,
+    this.width,
+    this.height,
+    this.padding,
+    this.rimColor,
+    this.subtle = false,
+  });
+
+  final Widget child;
+  final double? width;
+  final double? height;
+  final EdgeInsetsGeometry? padding;
+
+  /// 环绕边光色；为空时使用纯白 `onMedia`。
+  final Color? rimColor;
+
+  /// 更轻透的次级底色（如未订阅圆标），降低常驻存在感。
+  final bool subtle;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = context.appRadius.pillBorder;
+    final onMedia = context.appTextPalette.onMedia;
+    final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
+
+    Widget content = Center(
+      widthFactor: width == null ? 1 : null,
+      heightFactor: height == null ? 1 : null,
+      child: child,
+    );
+    if (padding != null) {
+      content = Padding(padding: padding!, child: content);
+    }
+
+    Widget surface = CustomPaint(
+      painter: _MediaBadgeSurfacePainter(
+        borderRadius: radius,
+        baseColor: context.appColors.mediaOverlayStrong,
+        highlightColor: onMedia,
+        rimColor: rimColor ?? onMedia,
+        subtle: subtle,
+        highContrast: highContrast,
+      ),
+      child: content,
+    );
+    if (width != null || height != null) {
+      surface = SizedBox(width: width, height: height, child: surface);
+    }
+    return surface;
+  }
+}
+
+class _MediaBadgeSurfacePainter extends CustomPainter {
+  const _MediaBadgeSurfacePainter({
+    required this.borderRadius,
+    required this.baseColor,
+    required this.highlightColor,
+    required this.rimColor,
+    required this.subtle,
+    required this.highContrast,
+  });
+
+  final BorderRadius borderRadius;
+  final Color baseColor;
+  final Color highlightColor;
+  final Color rimColor;
+  final bool subtle;
+  final bool highContrast;
+
+  static const double _strokeWidth = 1.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) {
+      return;
+    }
+    final rect = Offset.zero & size;
+    final outer = borderRadius.toRRect(rect).scaleRadii();
+    final strokeRRect = outer.deflate(_strokeWidth / 2);
+
+    if (highContrast) {
+      final fillPaint = Paint()
+        ..color = baseColor.withValues(alpha: subtle ? 0.68 : 0.88);
+      canvas.drawRRect(outer, fillPaint);
+
+      final rimPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = _strokeWidth
+        ..color = rimColor.withValues(alpha: 0.48);
+      canvas.drawRRect(strokeRRect, rimPaint);
+      return;
+    }
+
+    // 1. 半透深底：保留轻微透色，同时保证纯白海报角上的可读对比度。
+    final bodyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          baseColor.withValues(alpha: subtle ? 0.34 : 0.60),
+          baseColor.withValues(alpha: subtle ? 0.44 : 0.66),
+        ],
+      ).createShader(rect);
+    canvas.drawRRect(outer, bodyPaint);
+
+    // 2. 顶部镜面洗光 + 底部暗厚边，单次绘制模拟薄玻璃体积感。
+    final sheenPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          highlightColor.withValues(alpha: subtle ? 0.14 : 0.18),
+          highlightColor.withValues(alpha: subtle ? 0.02 : 0.03),
+          baseColor.withValues(alpha: 0),
+          baseColor.withValues(alpha: subtle ? 0.14 : 0.22),
+        ],
+        stops: const <double>[0.0, 0.44, 0.56, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(outer.deflate(_strokeWidth), sheenPaint);
+
+    // 3. 顶光环绕边：以胶囊中心为圆心从正上方起扫，上缘最亮、两侧柔衰、底缘微反光。
+    final top = rimColor.withValues(alpha: subtle ? 0.42 : 0.52);
+    final side = rimColor.withValues(alpha: subtle ? 0.14 : 0.18);
+    final low = rimColor.withValues(alpha: subtle ? 0.06 : 0.08);
+    final bottom = rimColor.withValues(alpha: subtle ? 0.16 : 0.22);
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _strokeWidth
+      ..shader = SweepGradient(
+        center: Alignment.center,
+        startAngle: -math.pi / 2,
+        endAngle: 3 * math.pi / 2,
+        colors: <Color>[top, side, low, bottom, low, side, top],
+        stops: const <double>[0.0, 0.24, 0.40, 0.50, 0.60, 0.76, 1.0],
+      ).createShader(rect);
+    canvas.drawRRect(strokeRRect, rimPaint);
+  }
+
+  @override
+  bool shouldRepaint(_MediaBadgeSurfacePainter oldDelegate) {
+    return oldDelegate.borderRadius != borderRadius ||
+        oldDelegate.baseColor != baseColor ||
+        oldDelegate.highlightColor != highlightColor ||
+        oldDelegate.rimColor != rimColor ||
+        oldDelegate.subtle != subtle ||
+        oldDelegate.highContrast != highContrast;
+  }
+}
+
+/// 视频/封面上的无模糊光学玻璃角标：4K/8K、热度、排名、时长共用同一份静态材质。
+///
+/// 不读取背景、不做模糊，只靠 [AppMediaBadgeSurface] 的矢量边光与顶部光泽呈现通透感；
+/// 需要固定尺寸时传 [width] / [height]。
 class AppMediaBadge extends StatelessWidget {
   const AppMediaBadge({
     super.key,
@@ -19,7 +181,7 @@ class AppMediaBadge extends StatelessWidget {
     this.size = AppMediaBadgeSize.compact,
   });
 
-  /// 媒体时长角标；与 4K/热度/排名共用同一份烟熏材质。
+  /// 媒体时长角标；与 4K/热度/排名共用同一份光学玻璃材质。
   factory AppMediaBadge.duration({
     Key? key,
     required int seconds,
@@ -68,52 +230,35 @@ class AppMediaBadge extends StatelessWidget {
             leadingDistribution: TextLeadingDistribution.even,
           );
 
-    Widget surface = DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: context.appRadius.pillBorder,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            context.appColors.mediaOverlayStrong.withValues(alpha: 0.80),
-            context.appColors.mediaOverlayStrong.withValues(alpha: 0.68),
-          ],
-        ),
-      ),
-      child: Padding(
-        padding:
-            padding ??
-            EdgeInsets.symmetric(horizontal: spacing.sm, vertical: spacing.xs),
-        child: Center(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (leading != null) ...[
-                IconTheme(
-                  data: IconThemeData(
-                    size: iconSize,
-                    color: context.appTextPalette.onMedia,
-                  ),
-                  child: leading!,
-                ),
-                SizedBox(width: spacing.xs),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textStyle,
-                ),
+    return AppMediaBadgeSurface(
+      width: width,
+      height: height,
+      padding:
+          padding ??
+          EdgeInsets.symmetric(horizontal: spacing.sm, vertical: spacing.xs),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (leading != null) ...[
+            IconTheme(
+              data: IconThemeData(
+                size: iconSize,
+                color: context.appTextPalette.onMedia,
               ),
-            ],
+              child: leading!,
+            ),
+            SizedBox(width: spacing.xs),
+          ],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textStyle,
+            ),
           ),
-        ),
+        ],
       ),
     );
-    if (width != null || height != null) {
-      surface = SizedBox(width: width, height: height, child: surface);
-    }
-    return surface;
   }
 }

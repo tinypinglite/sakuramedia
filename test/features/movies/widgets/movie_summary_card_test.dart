@@ -335,5 +335,25 @@ void main() {
       expect(cardTapped, 0);
       expect(subscribeTapped, 0);
     });
+
+    testWidgets('收起态不预构造悬停面板文字，悬停展开后才按需构造', (tester) async {
+      await pumpCard(
+        tester,
+        card: MovieSummaryCard(
+          movie: buildMovie(title: '仅悬停可见的长标题'),
+          onTap: () {},
+        ),
+      );
+
+      expect(find.text('仅悬停可见的长标题'), findsNothing);
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+
+      await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
+      await tester.pumpAndSettle();
+      expect(find.text('仅悬停可见的长标题'), findsOneWidget);
+    });
   });
 }
