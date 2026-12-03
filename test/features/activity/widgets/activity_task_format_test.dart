@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_task_format.dart';
 import 'package:sakuramedia/l10n/app_localizations_en.dart';
@@ -7,6 +8,16 @@ import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 void main() {
   final zh = AppLocalizationsZh();
   final en = AppLocalizationsEn();
+
+  group('activityJobIcon', () {
+    test('maps strm_export_sync to dedicated export icon', () {
+      expect(activityJobIcon('strm_export_sync'), Icons.output_rounded);
+      expect(
+        activityJobIcon('strm_export_sync', isPlugin: true),
+        Icons.extension_outlined,
+      );
+    });
+  });
 
   group('activityHumanizeCron', () {
     test('formats common cron schedules in Chinese and English', () {

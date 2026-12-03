@@ -276,14 +276,23 @@ class AdvancedSchedulerFields extends StatelessWidget {
     required this.workerConcurrencyController,
     required this.cronControllers,
     required this.onChanged,
+    this.optionalEmptyCronKeys = const <String>{},
   });
 
   final TextEditingController workerConcurrencyController;
   final Map<String, TextEditingController> cronControllers;
   final VoidCallback onChanged;
 
-  String? _cronError(AppLocalizations l10n, String? value) {
+  /// 旧版后端未下发的新增 Cron 键；留空时不触发必填校验，避免阻塞保存其他字段。
+  final Set<String> optionalEmptyCronKeys;
+
+  String? _cronError(
+    AppLocalizations l10n,
+    String? value, {
+    bool allowEmpty = false,
+  }) {
     final trimmed = value?.trim() ?? '';
+    if (allowEmpty && trimmed.isEmpty) return null;
     final count = trimmed.isEmpty ? 0 : trimmed.split(RegExp(r'\s+')).length;
     return count == _cronPartCount ? null : l10n.configCronRequired;
   }
@@ -339,7 +348,11 @@ class AdvancedSchedulerFields extends StatelessWidget {
                   label: field.label,
                   hintText: '0 2 * * *',
                   helperText: field.helper,
-                  validator: (value) => _cronError(l10n, value),
+                  validator: (value) => _cronError(
+                    l10n,
+                    value,
+                    allowEmpty: optionalEmptyCronKeys.contains(field.key),
+                  ),
                   onChanged: (_) => onChanged(),
                 ),
             ],
@@ -444,6 +457,11 @@ _buildCronGroups(AppLocalizations l10n) => [
         key: 'activity_cleanup',
         label: l10n.taskNameActivityRecordCleanup,
         helper: l10n.taskHelpActivityRecordCleanup,
+      ),
+      (
+        key: 'strm_export_sync',
+        label: l10n.taskNameStrmExportSync,
+        helper: l10n.taskHelpStrmExportSync,
       ),
     ],
   ),

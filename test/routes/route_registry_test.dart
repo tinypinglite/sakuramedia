@@ -66,6 +66,11 @@ void main() {
     expect(drawerKeys, isNot(contains('favorites')));
     expect(drawerKeys, isNot(contains('recently-played')));
     expect(drawerKeys, isNot(contains('recent-views')));
+
+    final strmExportEntry = drawerEntries.singleWhere(
+      (entry) => entry.key == 'strm-export',
+    );
+    expect(strmExportEntry.path, mobileSettingsStrmExportPath);
   });
 
   test('desktop sidebar converges into mine, browse, and manage sections', () {

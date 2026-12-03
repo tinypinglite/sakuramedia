@@ -93,6 +93,7 @@ class AppSettingCell extends StatelessWidget {
     this.iconColor,
     required this.title,
     this.subtitle,
+    this.subtitleMaxLines = 1,
     this.trailing,
     this.onTap,
     this.titleTone = AppTextTone.primary,
@@ -104,6 +105,7 @@ class AppSettingCell extends StatelessWidget {
   final Color? iconColor;
   final String title;
   final String? subtitle;
+  final int? subtitleMaxLines;
   final Widget? trailing;
   final VoidCallback? onTap;
   final AppTextTone titleTone;
@@ -147,8 +149,10 @@ class AppSettingCell extends StatelessWidget {
                   SizedBox(height: spacing.xs),
                   Text(
                     subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: subtitleMaxLines,
+                    overflow: subtitleMaxLines == null
+                        ? null
+                        : TextOverflow.ellipsis,
                     style: context.appText.captionMuted,
                   ),
                 ],

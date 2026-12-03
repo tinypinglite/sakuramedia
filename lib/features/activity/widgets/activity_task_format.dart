@@ -20,6 +20,7 @@ IconData activityJobIcon(String taskKey, {bool isPlugin = false}) {
     'daily_recommendations' ||
     'movie_recommendation_refresh' => Icons.auto_awesome_outlined,
     'movie_similarity_recompute' => Icons.hub_outlined,
+    'strm_export_sync' => Icons.output_rounded,
     _ => Icons.tune_rounded,
   };
 }

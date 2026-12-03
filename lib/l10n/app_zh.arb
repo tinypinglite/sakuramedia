@@ -6322,5 +6322,99 @@
         "type": "int"
       }
     }
-  }
+  },
+  "configTabStrmExport": "STRM 导出",
+  "taskNameStrmExportSync": "STRM 导出同步",
+  "taskHelpStrmExportSync": "按配置增量导出影片 .strm、movie.nfo、封面与外挂字幕。",
+  "strmExportLoadFailed": "STRM 导出配置加载失败",
+  "strmExportLoadFailedFallback": "STRM 导出配置加载失败，请稍后重试。",
+  "strmExportSaved": "STRM 导出配置已保存",
+  "strmExportSaveFailed": "保存 STRM 导出配置失败",
+  "strmExportBasicConfigTitle": "基础配置",
+  "strmExportEnabledTitle": "启用 STRM 导出",
+  "strmExportEnabledSubtitle": "生成 .strm、movie.nfo 与封面/字幕，播放统一走后端代理",
+  "strmExportRootPathLabel": "导出根目录",
+  "strmExportRootPathHelper": "服务端绝对路径（如 /data/strm），用于存放导出目录与状态清单",
+  "strmExportRootPathRequired": "启用 STRM 导出时必须填写导出根目录",
+  "strmExportRootPathMustBeAbsolute": "导出根目录必须是以 / 开头的绝对路径",
+  "strmExportRootPathInvalid": "导出根目录必须是合法的绝对路径，不能为 / 或包含 ..",
+  "strmExportBaseUrlLabel": "外部访问地址 (Base URL)",
+  "strmExportBaseUrlHelper": "写入 .strm 与演员头像链接，需确保 Emby / Jellyfin 与播放器可直接访问",
+  "strmExportBaseUrlRequired": "启用 STRM 导出时必须填写外部访问地址",
+  "strmExportBaseUrlInvalid": "请输入合法的 HTTP / HTTPS 地址，不能包含查询参数、片段或账号密码",
+  "strmExportLibrariesLabel": "导出媒体库",
+  "strmExportLibrariesHelper": "默认导出全部媒体库；也可按需选择一个或多个媒体库",
+  "strmExportAllLibraries": "全部媒体库",
+  "strmExportLibrariesLoadFailed": "媒体库列表加载失败",
+  "strmExportUnavailableLibrariesWarning": "包含已删除的媒体库，点击告警标签可移除",
+  "strmExportExtrafanartTitle": "导出剧情剧照 (extrafanart/)",
+  "strmExportExtrafanartSubtitle": "会展开大量散图文件，占用更多机械盘 inode",
+  "strmExportSyncTitle": "增量同步",
+  "strmExportSyncScheduleLabel": "定时计划",
+  "strmExportLastRunLabel": "最近同步",
+  "strmExportSyncAction": "立即同步",
+  "strmExportSyncingAction": "正在提交...",
+  "strmExportSyncDisabledHint": "请先启用并保存 STRM 导出后再执行同步",
+  "strmExportSyncDisabledUnsavedHint": "存在未保存的修改，请先保存后再执行同步",
+  "strmExportSyncTriggered": "已触发 STRM 导出增量同步，可在任务中心查看进度",
+  "strmExportSyncRunning": "STRM 导出同步正在运行中，请稍候",
+  "strmExportSyncTriggerFailed": "触发 STRM 导出同步失败",
+  "strmExportSyncSkippedDisabled": "已跳过（未启用）",
+  "strmExportSummaryCreated": "新建 {count}",
+  "@strmExportSummaryCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryUpdated": "更新 {count}",
+  "@strmExportSummaryUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryUnchanged": "未变 {count}",
+  "@strmExportSummaryUnchanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryRemoved": "移除 {count}",
+  "@strmExportSummaryRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryFailed": "失败 {count}",
+  "@strmExportSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSecurityTitle": "签名密钥与安全",
+  "strmExportSecurityDescription": "所有 .strm 媒体流与演员头像链接均使用独立只读签名，与账号密码和 API Key 完全隔离；单条链接泄露不会暴露其他资源。",
+  "strmExportSecretRotatedAt": "上次轮换时间：{time}",
+  "@strmExportSecretRotatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "strmExportResetSecretAction": "重置签名密钥",
+  "strmExportResetSecretDialogTitle": "重置 STRM 签名密钥",
+  "strmExportResetSecretDialogMessage": "重置后，之前导出的所有 .strm 媒体链接与演员头像链接将立即失效。重置完成后需要重新执行一次增量同步以刷新链接，是否继续？",
+  "strmExportResetSecretConfirm": "确认重置",
+  "strmExportResetSecretSuccess": "签名密钥已重置，旧链接已失效，请重新执行同步",
+  "strmExportResetSecretFailed": "重置签名密钥失败",
+  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？"
 }

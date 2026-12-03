@@ -36,6 +36,7 @@ import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
 import 'package:sakuramedia/features/settings/pages/media_libraries_page.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
 import 'package:sakuramedia/features/settings/pages/plugins_page.dart';
+import 'package:sakuramedia/features/settings/pages/strm_export_page.dart';
 import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/settings/widgets/appearance_settings_content.dart';
 import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
@@ -209,6 +210,12 @@ List<AppDrawerSection> mobileDrawerSections(
           icon: Icons.cloud_sync_outlined,
         ),
         AppDrawerEntry(
+          key: 'strm-export',
+          path: mobileSettingsStrmExportPath,
+          label: l10n.configTabStrmExport,
+          icon: Icons.output_rounded,
+        ),
+        AppDrawerEntry(
           key: 'downloaders',
           path: mobileSettingsDownloadersPath,
           label: l10n.shellNavDownloaders,
@@ -319,6 +326,12 @@ List<RouteBase> buildMobileRouteTree() {
       name: 'mobile-settings-metadata-sources',
       title: (l10n, _) => l10n.configTabMetadataSources,
       builder: (_, _) => const MetadataSourcesPage(active: true, mobile: true),
+    ),
+    _mobileSubpage(
+      path: mobileSettingsStrmExportPath,
+      name: 'mobile-settings-strm-export',
+      title: (l10n, _) => l10n.configTabStrmExport,
+      builder: (_, _) => const StrmExportPage(mobile: true),
     ),
     _mobileSubpage(
       path: mobileSettingsPluginsPath,

@@ -6169,5 +6169,99 @@
         "type": "int"
       }
     }
-  }
+  },
+  "configTabStrmExport": "STRM export",
+  "taskNameStrmExportSync": "STRM export sync",
+  "taskHelpStrmExportSync": "Incrementally export movie .strm, movie.nfo, artwork, and external subtitles.",
+  "strmExportLoadFailed": "Failed to load STRM export settings",
+  "strmExportLoadFailedFallback": "Failed to load STRM export settings. Please try again later.",
+  "strmExportSaved": "STRM export settings saved",
+  "strmExportSaveFailed": "Failed to save STRM export settings",
+  "strmExportBasicConfigTitle": "Basic configuration",
+  "strmExportEnabledTitle": "Enable STRM export",
+  "strmExportEnabledSubtitle": "Export .strm, movie.nfo, artwork and subtitles via proxy playback",
+  "strmExportRootPathLabel": "Export root path",
+  "strmExportRootPathHelper": "Absolute server path (e.g. /data/strm) for exported files and state manifest",
+  "strmExportRootPathRequired": "Export root path is required when STRM export is enabled",
+  "strmExportRootPathMustBeAbsolute": "Export root path must be an absolute path starting with /",
+  "strmExportRootPathInvalid": "Export root path must be a valid absolute path and cannot be / or contain ..",
+  "strmExportBaseUrlLabel": "External Base URL",
+  "strmExportBaseUrlHelper": "Written into .strm and actor avatar URLs; must be reachable by media servers and players",
+  "strmExportBaseUrlRequired": "External Base URL is required when STRM export is enabled",
+  "strmExportBaseUrlInvalid": "Enter a valid HTTP/HTTPS URL without query, fragment, or credentials",
+  "strmExportLibrariesLabel": "Media libraries",
+  "strmExportLibrariesHelper": "Exports all libraries by default, or select one or more specific libraries",
+  "strmExportAllLibraries": "All libraries",
+  "strmExportLibrariesLoadFailed": "Failed to load media libraries",
+  "strmExportUnavailableLibrariesWarning": "Includes deleted libraries; tap warning chips to remove",
+  "strmExportExtrafanartTitle": "Export plot images (extrafanart/)",
+  "strmExportExtrafanartSubtitle": "Extracts many loose image files and uses more HDD inodes",
+  "strmExportSyncTitle": "Incremental sync",
+  "strmExportSyncScheduleLabel": "Schedule",
+  "strmExportLastRunLabel": "Last sync",
+  "strmExportSyncAction": "Sync now",
+  "strmExportSyncingAction": "Submitting...",
+  "strmExportSyncDisabledHint": "Enable and save STRM export before running a sync",
+  "strmExportSyncDisabledUnsavedHint": "Save your pending changes before running a sync",
+  "strmExportSyncTriggered": "STRM export sync started; check Task Center for progress",
+  "strmExportSyncRunning": "STRM export sync is already running",
+  "strmExportSyncTriggerFailed": "Failed to trigger STRM export sync",
+  "strmExportSyncSkippedDisabled": "Skipped (disabled)",
+  "strmExportSummaryCreated": "Created {count}",
+  "@strmExportSummaryCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryUpdated": "Updated {count}",
+  "@strmExportSummaryUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryUnchanged": "Unchanged {count}",
+  "@strmExportSummaryUnchanged": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryRemoved": "Removed {count}",
+  "@strmExportSummaryRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSummaryFailed": "Failed {count}",
+  "@strmExportSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "strmExportSecurityTitle": "Signing secret & security",
+  "strmExportSecurityDescription": "All .strm stream and actor avatar links use an independent read-only signature isolated from account credentials and API keys; leaking one link cannot access other resources.",
+  "strmExportSecretRotatedAt": "Last rotated: {time}",
+  "@strmExportSecretRotatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "strmExportResetSecretAction": "Reset signing secret",
+  "strmExportResetSecretDialogTitle": "Reset STRM signing secret",
+  "strmExportResetSecretDialogMessage": "Resetting immediately invalidates all previously exported .strm media and actor avatar links. You will need to run an incremental sync afterward to refresh them. Continue?",
+  "strmExportResetSecretConfirm": "Reset secret",
+  "strmExportResetSecretSuccess": "Signing secret reset; previous links are invalidated, please sync again",
+  "strmExportResetSecretFailed": "Failed to reset signing secret",
+  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?"
 }

@@ -280,31 +280,49 @@ class _TaskRunRowBody extends StatelessWidget {
   }
 
   Widget? _buildStatusBadge(AppLocalizations l10n) {
-    if (taskRun.state == 'failed') {
-      return AppBadge(
-        label: activityTaskStateLabel(taskRun.state, l10n),
-        size: AppBadgeSize.compact,
-        tone: AppBadgeTone.error,
-      );
-    }
-    if (taskRun.hasWarning) {
-      return AppBadge(
-        label: l10n.activityRunCompletedWithWarning,
-        size: AppBadgeSize.compact,
-        tone: AppBadgeTone.warning,
-      );
-    }
-    if (taskRun.isActive) {
-      return AppBadge(
-        label: activityTaskStateLabel(taskRun.state, l10n),
-        size: AppBadgeSize.compact,
-        tone: taskRun.state == 'running'
-            ? AppBadgeTone.info
-            : AppBadgeTone.neutral,
-      );
-    }
-    return null;
+    return buildActivityTaskStatusBadge(taskRun, l10n);
   }
+}
+
+/// 统一渲染任务运行状态紧凑徽标，供任务中心列表与设置页同步状态卡片复用。
+Widget? buildActivityTaskStatusBadge(
+  TaskRunDto taskRun,
+  AppLocalizations l10n, {
+  bool showCompleted = false,
+}) {
+  if (taskRun.state == 'failed') {
+    return AppBadge(
+      label: activityTaskStateLabel(taskRun.state, l10n),
+      size: AppBadgeSize.compact,
+      tone: AppBadgeTone.error,
+    );
+  }
+  if (taskRun.hasWarning) {
+    return AppBadge(
+      label: l10n.activityRunCompletedWithWarning,
+      size: AppBadgeSize.compact,
+      tone: AppBadgeTone.warning,
+    );
+  }
+  if (taskRun.isActive) {
+    return AppBadge(
+      label: activityTaskStateLabel(taskRun.state, l10n),
+      size: AppBadgeSize.compact,
+      tone: taskRun.state == 'running'
+          ? AppBadgeTone.info
+          : AppBadgeTone.neutral,
+    );
+  }
+  if (showCompleted) {
+    return AppBadge(
+      label: activityTaskStateLabel(taskRun.state, l10n),
+      size: AppBadgeSize.compact,
+      tone: taskRun.state == 'completed'
+          ? AppBadgeTone.success
+          : AppBadgeTone.neutral,
+    );
+  }
+  return null;
 }
 
 class _StatusSquircleIcon extends StatelessWidget {

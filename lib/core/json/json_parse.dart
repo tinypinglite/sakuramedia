@@ -102,6 +102,14 @@ T? asObjectOrNull<T>(
 T asObject<T>(dynamic value, T Function(Map<String, dynamic> json) fromJson) =>
     fromJson(asMap(value));
 
+/// 宽松转 `List<int>`：非 List 返回空列表；只保留可转成整数的项。
+List<int> asIntList(dynamic value) {
+  if (value is! List) {
+    return const <int>[];
+  }
+  return <int>[for (final item in value) ?asIntOrNull(item)];
+}
+
 /// 宽松转 `List<String>`：非 List 返回空列表；只保留可转成字符串的项。
 ///
 /// [trim] 为 `true` 时逐项 trim，trim 后为空字符串的项会被丢弃。

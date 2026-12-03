@@ -57,6 +57,7 @@ class _DesktopAdvancedSettingsSectionState
 
   final _dirtyCards = <_AdvancedCardKind>{};
   final _savingCards = <_AdvancedCardKind>{};
+  final _presentOptionalCronKeys = <String>{};
 
   bool _activated = false;
   bool _hasHydrated = false;
@@ -252,7 +253,11 @@ class _DesktopAdvancedSettingsSectionState
                     _workerConcurrencyController.text.trim(),
                   ),
                   for (final key in AdvancedSchedulerConfigDto.cronKeys)
-                    '${key}_cron': _cronControllers[key]!.text.trim(),
+                    if (!AdvancedSchedulerConfigDto.optionalCronKeys.contains(
+                          key,
+                        ) ||
+                        _cronControllers[key]!.text.trim().isNotEmpty)
+                      '${key}_cron': _cronControllers[key]!.text.trim(),
                 },
               },
               (values) => _applyScheduler(values.scheduler),
@@ -261,6 +266,10 @@ class _DesktopAdvancedSettingsSectionState
               AdvancedSchedulerFields(
                 workerConcurrencyController: _workerConcurrencyController,
                 cronControllers: _cronControllers,
+                optionalEmptyCronKeys: <String>{
+                  for (final key in AdvancedSchedulerConfigDto.optionalCronKeys)
+                    if (!_presentOptionalCronKeys.contains(key)) key,
+                },
                 onChanged: () => _markDirty(_AdvancedCardKind.scheduler),
               ),
             ],
@@ -448,8 +457,14 @@ class _DesktopAdvancedSettingsSectionState
   void _applyScheduler(AdvancedSchedulerConfigDto scheduler) {
     _workerConcurrencyController.text = scheduler.workerDefaultConcurrency
         .toString();
+    _presentOptionalCronKeys.clear();
     for (final key in AdvancedSchedulerConfigDto.cronKeys) {
-      _cronControllers[key]!.text = scheduler.crons[key]!;
+      final value = scheduler.crons[key] ?? '';
+      _cronControllers[key]!.text = value;
+      if (AdvancedSchedulerConfigDto.optionalCronKeys.contains(key) &&
+          value.trim().isNotEmpty) {
+        _presentOptionalCronKeys.add(key);
+      }
     }
   }
 

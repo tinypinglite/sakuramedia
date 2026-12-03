@@ -12,6 +12,7 @@ import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
 import 'package:sakuramedia/features/settings/pages/media_libraries_page.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
 import 'package:sakuramedia/features/settings/pages/plugins_page.dart';
+import 'package:sakuramedia/features/settings/pages/strm_export_page.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/advanced_settings_section.dart';
 import 'package:sakuramedia/features/settings/widgets/appearance_settings_content.dart';
@@ -39,6 +40,7 @@ class _DesktopConfigurationPageState
   AppBackGuardController? _backGuard;
   AppBackGuardRegistration? _backGuardRegistration;
   bool _isConfirmingBack = false;
+  int _strmExportDiscardRevision = 0;
 
   // 顺序即右侧 IndexedStack 的索引。
   List<_ConfigurationTab> _buildTabs(AppLocalizations l10n) {
@@ -80,6 +82,19 @@ class _DesktopConfigurationPageState
             _ConfigurationTabId.metadataSources,
             dirty,
           ),
+        ),
+      ),
+      _ConfigurationTab(
+        id: _ConfigurationTabId.strmExport,
+        label: l10n.configTabStrmExport,
+        icon: Icons.output_rounded,
+        keepAlive: false,
+        builder: (active) => StrmExportPage(
+          key: ValueKey<int>(_strmExportDiscardRevision),
+          mobile: false,
+          active: active,
+          onDirtyChanged: (dirty) =>
+              _handleTabDirtyChanged(_ConfigurationTabId.strmExport, dirty),
         ),
       ),
       _ConfigurationTab(
@@ -269,7 +284,15 @@ class _DesktopConfigurationPageState
       if (_dirtyTabs.contains(_ConfigurationTabId.downloadSelection)) {
         ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
       }
-      setState(_dirtyTabs.clear);
+      final discardStrmExport = _dirtyTabs.contains(
+        _ConfigurationTabId.strmExport,
+      );
+      setState(() {
+        if (discardStrmExport) {
+          _strmExportDiscardRevision += 1;
+        }
+        _dirtyTabs.clear();
+      });
       _syncBackGuard();
       return true;
     } finally {
@@ -359,6 +382,7 @@ enum _ConfigurationTabId {
   mediaLibraries('configuration-tab-media-libraries'),
   mediaTags('configuration-tab-media-tags'),
   metadataSources('configuration-tab-metadata-sources'),
+  strmExport('configuration-tab-strm-export'),
   downloads('configuration-tab-downloads'),
   indexers('configuration-tab-indexers'),
   downloadSelection('configuration-tab-download-selection'),

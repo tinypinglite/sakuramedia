@@ -28,6 +28,7 @@ import 'package:sakuramedia/features/moments/data/moment_collections_api.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/playlists/data/playlists_api.dart';
 import 'package:sakuramedia/features/settings/data/plugins_api.dart';
+import 'package:sakuramedia/features/settings/data/strm_export_api.dart';
 import 'package:sakuramedia/features/movies/data/rankings_api.dart';
 import 'package:sakuramedia/features/movies/data/recent_views_api.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
@@ -182,6 +183,10 @@ final recentViewsApiProvider = Provider<RecentViewsApi>(
 
 final statusApiProvider = Provider<StatusApi>(
   (ref) => StatusApi(apiClient: ref.watch(apiClientProvider)),
+);
+
+final strmExportApiProvider = Provider<StrmExportApi>(
+  (ref) => StrmExportApi(apiClient: ref.watch(apiClientProvider)),
 );
 
 final systemLogsApiProvider = Provider<SystemLogsApi>(

@@ -81,6 +81,7 @@ const String mobileSettingsMediaLibrariesPath =
 const String mobileSettingsMediaTagsPath = '/mobile/settings/media-tags';
 const String mobileSettingsMetadataSourcesPath =
     '/mobile/settings/metadata-sources';
+const String mobileSettingsStrmExportPath = '/mobile/settings/strm-export';
 const String mobileSettingsPluginsPath = '/mobile/settings/plugins';
 const String mobileSettingsPluginMarketPath = '/mobile/settings/plugins/market';
 const String mobileSettingsDownloadersPath = '/mobile/settings/downloaders';

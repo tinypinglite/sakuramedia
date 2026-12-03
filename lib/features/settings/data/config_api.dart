@@ -100,7 +100,11 @@ class AdvancedSchedulerConfigDto {
     'daily_recommendation_generate',
     'activity_cleanup',
     'gfriends_filetree_refresh',
+    'strm_export_sync',
   ];
+
+  /// 较晚新增、旧版后端可能不下发的 Cron 键；解析缺失时回退为空串。
+  static const Set<String> optionalCronKeys = <String>{'strm_export_sync'};
 
   final Map<String, String> crons;
   final int workerDefaultConcurrency;
@@ -108,7 +112,10 @@ class AdvancedSchedulerConfigDto {
   factory AdvancedSchedulerConfigDto.fromJson(Map<String, dynamic> json) {
     return AdvancedSchedulerConfigDto(
       crons: <String, String>{
-        for (final key in cronKeys) key: json['${key}_cron'] as String,
+        for (final key in cronKeys)
+          key: optionalCronKeys.contains(key)
+              ? (asStringOrNull(json['${key}_cron']) ?? '')
+              : json['${key}_cron'] as String,
       },
       workerDefaultConcurrency: asInt(
         json['worker_default_concurrency'],
