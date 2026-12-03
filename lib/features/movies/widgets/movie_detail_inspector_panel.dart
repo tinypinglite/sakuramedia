@@ -396,10 +396,10 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
                 ),
             ],
           ),
-          if (state != null && state.filterUpdate.hasFailed)
+          if (state != null && state.paged.filterUpdate.hasFailed)
             AppInlineErrorBanner(
               message:
-                  state.filterUpdate.errorMessage ??
+                  state.paged.filterUpdate.errorMessage ??
                   l10n.baseFilterUpdateFailedMessage,
               onRetry: _controller.retrySort,
             ),
@@ -407,8 +407,8 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
           Expanded(
             child: AppFilterResultLoadingOverlay(
               surfaceColor: context.appColors.surfaceCard,
-              isLoading: state?.filterUpdate.isLoading ?? false,
-              hasPreviousItems: state?.items.isNotEmpty ?? false,
+              isLoading: state?.paged.filterUpdate.isLoading ?? false,
+              hasPreviousItems: state?.paged.items.isNotEmpty ?? false,
               child: _buildContent(context, reviewAsync),
             ),
           ),
@@ -438,10 +438,11 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
       );
     }
     final state = reviewAsync.requireValue;
-    if (state.filterUpdate.hasFailed && state.items.isEmpty) {
+    final paged = state.paged;
+    if (paged.filterUpdate.hasFailed && paged.items.isEmpty) {
       return const SizedBox.shrink();
     }
-    if (state.items.isEmpty) {
+    if (paged.items.isEmpty) {
       return Center(
         child: AppEmptyState.section(
           message: AppLocalizations.of(context).movieWidgetNoReviews,
@@ -454,17 +455,17 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
       enabled: AppAdaptiveModalShellScope.maybeIsDrawer(context),
       builder: (context, controller) => AppSelectableTextScrollConfiguration(
         child: AppPagedLoadMoreScope(
-          canLoadMore: () => _state?.canAutoLoadMore ?? false,
+          canLoadMore: () => _state?.paged.canAutoLoadMore ?? false,
           onLoadMore: _controller.loadMore,
           child: ListView.separated(
             controller: controller,
-            itemCount: state.items.length + 1,
+            itemCount: paged.items.length + 1,
             separatorBuilder: (context, index) =>
                 SizedBox(height: context.appSpacing.sm),
             itemBuilder: (context, index) {
-              if (index < state.items.length) {
+              if (index < paged.items.length) {
                 return _MovieDetailReviewCard(
-                  review: state.items[index],
+                  review: paged.items[index],
                   onAddDownload: _addDownloadFromReview,
                   onSearchSelection: widget.onSearchSelection,
                 );
@@ -478,15 +479,16 @@ class _MovieDetailReviewTabState extends ConsumerState<_MovieDetailReviewTab> {
   }
 
   Widget _buildFooter(BuildContext context, MovieDetailReviewState state) {
-    if (state.isLoadingMore) {
+    final paged = state.paged;
+    if (paged.isLoadingMore) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: context.appSpacing.sm),
         child: const Center(child: AppInlineSpinner()),
       );
     }
-    if (state.loadMoreErrorMessage != null) {
+    if (paged.loadMoreErrorMessage != null) {
       return AppErrorState.inline(
-        message: state.loadMoreErrorMessage!,
+        message: paged.loadMoreErrorMessage!,
         retryLabel: AppLocalizations.of(context).movieWidgetRetryLoadMore,
         onRetry: _controller.loadMore,
       );

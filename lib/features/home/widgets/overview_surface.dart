@@ -3,38 +3,6 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_tinted_surface.dart';
-
-/// 概览页两级主题面：主行品牌 tint 略高，下方洞察行略低一档。
-enum OverviewSurfaceTone { primary, insight }
-
-/// 概览页主题色视觉面：直接复用基础层 [AppTintedSurface]。
-class OverviewSurface extends StatelessWidget {
-  const OverviewSurface({
-    super.key,
-    required this.child,
-    this.padding,
-    this.tone = OverviewSurfaceTone.primary,
-    this.minHeight,
-  });
-
-  final Widget child;
-  final EdgeInsetsGeometry? padding;
-  final OverviewSurfaceTone tone;
-  final double? minHeight;
-
-  @override
-  Widget build(BuildContext context) {
-    return AppTintedSurface(
-      padding: padding,
-      minHeight: minHeight,
-      tone: tone == OverviewSurfaceTone.primary
-          ? AppTintedSurfaceTone.primary
-          : AppTintedSurfaceTone.subtle,
-      child: child,
-    );
-  }
-}
 
 /// 概览主卡的标题图标：品牌色实心渐变块。
 class OverviewHeroIcon extends StatelessWidget {

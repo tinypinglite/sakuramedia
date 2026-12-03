@@ -143,7 +143,8 @@ class TaskRunHistorySheet extends ConsumerWidget {
     required bool isDrawer,
   }) {
     final l10n = AppLocalizations.of(context);
-    if (state.runs.isEmpty) {
+    final paged = state.paged;
+    if (paged.items.isEmpty) {
       return AppEmptyState(
         key: const Key('activity-history-empty'),
         message: l10n.activityHistoryEmpty,
@@ -155,18 +156,18 @@ class TaskRunHistorySheet extends ConsumerWidget {
       child: ListView.separated(
         key: const Key('activity-history-list'),
         shrinkWrap: !isDrawer,
-        itemCount: state.runs.length + (state.hasMore ? 1 : 0),
+        itemCount: paged.items.length + (paged.hasMore ? 1 : 0),
         separatorBuilder: (_, _) => SizedBox(height: context.appSpacing.md),
         itemBuilder: (context, index) {
-          if (index >= state.runs.length) {
+          if (index >= paged.items.length) {
             return AppPagedLoadMoreFooter(
-              isLoading: state.isLoadingMore,
-              errorMessage: state.loadMoreErrorMessage,
+              isLoading: paged.isLoadingMore,
+              errorMessage: paged.loadMoreErrorMessage,
               onRetry: notifier.loadMore,
             );
           }
           return RepaintBoundary(
-            child: ActivityTaskRunCard(taskRun: state.runs[index]),
+            child: ActivityTaskRunCard(taskRun: paged.items[index]),
           );
         },
       ),

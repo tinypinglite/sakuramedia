@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/features/activity/providers/activity_center_provider.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_executable_jobs_section.dart';
+import 'package:sakuramedia/features/activity/widgets/activity_job_trigger.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_live_queue_panel.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_task_filter_bar.dart';
@@ -20,7 +20,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_update_bar.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
@@ -94,33 +93,18 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
 
   Future<void> _triggerJob(JobMetadataDto job) async {
     final l10n = AppLocalizations.of(context);
-    try {
-      Map<String, dynamic>? params;
-      if (job.paramsSchema != null) {
-        params = await showJobParamsDialog(context, job: job);
-        if (!mounted || params == null) return;
-      }
-      await _notifier.triggerJob(job.taskKey, params: params);
-      if (mounted) {
-        showToast(l10n.activityJobSubmitted, tone: AppToastTone.success);
-      }
-    } catch (error) {
-      if (!mounted) return;
-      if (error is ApiException &&
-          error.statusCode == 409 &&
-          error.error?.code == 'task_conflict') {
-        showToast(l10n.activityJobAlreadyRunning, tone: AppToastTone.info);
-        return;
-      }
-      showToast(
-        apiErrorMessage(
-          error,
-          fallback: l10n.activityJobSubmitFailed,
-          l10n: l10n,
-        ),
-        tone: AppToastTone.error,
-      );
+    Map<String, dynamic>? params;
+    if (job.paramsSchema != null) {
+      params = await showJobParamsDialog(context, job: job);
+      if (!mounted || params == null) return;
     }
+    await triggerActivityJobWithToast(
+      context,
+      trigger: () => _notifier.triggerJob(job.taskKey, params: params),
+      successMessage: l10n.activityJobSubmitted,
+      conflictMessage: l10n.activityJobAlreadyRunning,
+      failureFallback: l10n.activityJobSubmitFailed,
+    );
   }
 
   @override
@@ -129,10 +113,11 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
       activityCenterProvider.select((async) {
         final s = async.value;
         return (
-          filterUpdate: s?.taskFilterUpdate ?? const FilterUpdateState.idle(),
-          hasTaskItems: s?.taskRuns.isNotEmpty ?? false,
-          isInitialLoading: async.isLoading || (s?.isInitialLoading ?? false),
-          initialError: s?.initialErrorMessage,
+          filterUpdate:
+              s?.taskPaged.filterUpdate ?? const FilterUpdateState.idle(),
+          hasTaskItems: s?.taskPaged.items.isNotEmpty ?? false,
+          isInitialLoading: async.isLoading && !async.hasValue,
+          initialError: async.hasError && !async.hasValue ? async.error : null,
         );
       }),
     );
@@ -191,7 +176,7 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
   Widget _buildOverviewTab(
     BuildContext context, {
     required bool isInitialLoading,
-    required String? initialError,
+    required Object? initialError,
   }) {
     return AppKeepAlive(
       child: CustomScrollView(
@@ -219,7 +204,7 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
   Widget _buildHistoryTab(
     BuildContext context, {
     required bool isInitialLoading,
-    required String? initialError,
+    required Object? initialError,
     required FilterUpdateState filterUpdate,
     required bool hasTaskItems,
   }) {
@@ -245,7 +230,11 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
           hasPreviousItems: hasTaskItems,
           child: AppPagedLoadMoreScope(
             canLoadMore: () =>
-                ref.read(activityCenterProvider).value?.canAutoLoadMoreTasks ??
+                ref
+                    .read(activityCenterProvider)
+                    .value
+                    ?.taskPaged
+                    .canAutoLoadMore ??
                 false,
             onLoadMore: _notifier.loadMoreTasks,
             child: CustomScrollView(
@@ -267,7 +256,7 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
     );
   }
 
-  Widget _buildInitialErrorSliver(BuildContext context, String message) {
+  Widget _buildInitialErrorSliver(BuildContext context, Object error) {
     final l10n = AppLocalizations.of(context);
     return SliverToBoxAdapter(
       child: Column(
@@ -278,7 +267,11 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
           AppErrorState(
             key: const Key('activity-initial-error'),
             title: l10n.baseActionFailed,
-            message: message,
+            message: apiErrorMessage(
+              error,
+              fallback: l10n.errorActivityLoadFailed,
+              l10n: l10n,
+            ),
             onRetry: _notifier.reloadAll,
             retryKey: const Key('activity-initial-retry-button'),
           ),
@@ -307,7 +300,7 @@ class _ActivityCommandBar extends ConsumerWidget {
     final telemetry = ref.watch(
       activityCenterProvider.select((async) {
         final s = async.value;
-        if (s == null || s.initialErrorMessage != null) {
+        if (s == null) {
           return (activeCount: 0, attentionCount: 0, totalJobs: 0);
         }
         final jobs = visibleActivityJobs(s.jobs, statsEnabled: statsEnabled);
@@ -439,9 +432,9 @@ class _HistoryRunsSliver extends ConsumerWidget {
       activityCenterProvider.select((v) {
         final s = v.value;
         return (
-          runs: s?.taskRuns ?? const <TaskRunDto>[],
+          runs: s?.taskPaged.items ?? const <TaskRunDto>[],
           highlightedId: s?.highlightedTaskRunId,
-          filterFailed: s?.taskFilterUpdate.hasFailed ?? false,
+          filterFailed: s?.taskPaged.filterUpdate.hasFailed ?? false,
         );
       }),
     );
@@ -574,14 +567,14 @@ class _HistoryLoadMoreFooterSliver extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final footer = ref.watch(
       activityCenterProvider.select((v) {
-        final s = v.value;
-        if ((s?.taskRuns.isEmpty ?? true) &&
-            (s?.taskFilterUpdate.hasFailed ?? false)) {
+        final paged = v.value?.taskPaged;
+        if ((paged?.items.isEmpty ?? true) &&
+            (paged?.filterUpdate.hasFailed ?? false)) {
           return null;
         }
         return (
-          isLoading: s?.isLoadingMoreTasks ?? false,
-          errorMessage: s?.taskLoadMoreErrorMessage,
+          isLoading: paged?.isLoadingMore ?? false,
+          errorMessage: paged?.loadMoreErrorMessage,
         );
       }),
     );

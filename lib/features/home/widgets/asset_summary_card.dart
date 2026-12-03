@@ -7,6 +7,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_tinted_surface.dart';
 
 typedef _AssetMetric = ({
   String id,
@@ -40,7 +41,7 @@ class AssetSummaryCard extends StatelessWidget {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
     final libraryCount = status?.mediaLibraries.total;
-    return OverviewSurface(
+    return AppTintedSurface(
       padding: EdgeInsets.all(spacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

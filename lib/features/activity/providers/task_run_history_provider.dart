@@ -23,11 +23,6 @@ class TaskRunHistoryState {
   final bool isRefreshing;
   final String? refreshErrorMessage;
 
-  List<TaskRunDto> get runs => paged.items;
-  int get nextPage => paged.currentPage + 1;
-  bool get hasMore => paged.hasMore;
-  bool get isLoadingMore => paged.isLoadingMore;
-  String? get loadMoreErrorMessage => paged.loadMoreErrorMessage;
   bool get canAutoLoadMore => !isRefreshing && paged.canAutoLoadMore;
 
   TaskRunHistoryState copyWith({
@@ -86,7 +81,7 @@ class TaskRunHistory extends AsyncNotifier<TaskRunHistoryState>
   @override
   Future<String?> refresh() async {
     final now = state.value;
-    if (now == null || now.isRefreshing || now.isLoadingMore) return null;
+    if (now == null || now.isRefreshing || now.paged.isLoadingMore) return null;
     state = AsyncData(
       now.copyWith(isRefreshing: true, refreshErrorMessage: null),
     );

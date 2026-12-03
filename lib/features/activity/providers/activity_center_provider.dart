@@ -99,8 +99,6 @@ class ActivityTaskFilterState {
 @immutable
 class ActivityCenterState {
   const ActivityCenterState({
-    this.isInitialLoading = false,
-    this.initialErrorMessage,
     this.taskFilter = ActivityTaskFilterState.initial,
     this.taskPaged = const PagedListState<TaskRunDto>(),
     this.activeTaskRuns = const [],
@@ -113,8 +111,6 @@ class ActivityCenterState {
 
   static const initial = ActivityCenterState();
 
-  final bool isInitialLoading;
-  final String? initialErrorMessage;
   final ActivityTaskFilterState taskFilter;
   final PagedListState<TaskRunDto> taskPaged;
   final List<TaskRunDto> activeTaskRuns;
@@ -123,18 +119,6 @@ class ActivityCenterState {
   final String? jobErrorMessage;
   final Set<String> triggeringTaskKeys;
   final int? highlightedTaskRunId;
-
-  FilterUpdateState get taskFilterUpdate => taskPaged.filterUpdate;
-  List<TaskRunDto> get taskRuns => taskPaged.items;
-  bool get hasMoreTasks => taskPaged.hasMore;
-  bool get isLoadingMoreTasks => taskPaged.isLoadingMore;
-  String? get taskLoadMoreErrorMessage => taskPaged.loadMoreErrorMessage;
-  int get taskNextPage => taskPaged.currentPage + 1;
-
-  bool get canAutoLoadMoreTasks =>
-      !isInitialLoading &&
-      initialErrorMessage == null &&
-      taskPaged.canAutoLoadMore;
 
   /// 任务 key → 展示名（优先运行记录名称，其次任务定义 cliHelp，最后回退 key）。
   Map<String, String> get knownTaskKeyLabels {
@@ -149,7 +133,7 @@ class ActivityCenterState {
       }
     }
 
-    for (final run in activeTaskRuns.followedBy(taskRuns)) {
+    for (final run in activeTaskRuns.followedBy(taskPaged.items)) {
       register(run.taskKey, run.taskName);
     }
     for (final job in jobs) {
@@ -160,8 +144,6 @@ class ActivityCenterState {
   }
 
   ActivityCenterState copyWith({
-    bool? isInitialLoading,
-    Object? initialErrorMessage = _unset,
     ActivityTaskFilterState? taskFilter,
     PagedListState<TaskRunDto>? taskPaged,
     List<TaskRunDto>? activeTaskRuns,
@@ -172,10 +154,6 @@ class ActivityCenterState {
     Object? highlightedTaskRunId = _unset,
   }) {
     return ActivityCenterState(
-      isInitialLoading: isInitialLoading ?? this.isInitialLoading,
-      initialErrorMessage: identical(initialErrorMessage, _unset)
-          ? this.initialErrorMessage
-          : initialErrorMessage as String?,
       taskFilter: taskFilter ?? this.taskFilter,
       taskPaged: taskPaged ?? this.taskPaged,
       activeTaskRuns: activeTaskRuns ?? this.activeTaskRuns,
@@ -196,8 +174,6 @@ class ActivityCenterState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ActivityCenterState &&
-          other.isInitialLoading == isInitialLoading &&
-          other.initialErrorMessage == initialErrorMessage &&
           other.taskFilter == taskFilter &&
           other.taskPaged == taskPaged &&
           listEquals(other.activeTaskRuns, activeTaskRuns) &&
@@ -209,8 +185,6 @@ class ActivityCenterState {
 
   @override
   int get hashCode => Object.hashAll([
-    isInitialLoading,
-    initialErrorMessage,
     taskFilter,
     taskPaged,
     Object.hashAll(activeTaskRuns),
@@ -246,8 +220,6 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   bool _pollingEnabled = true;
   int _filterEpoch = 0;
 
-  ActivityCenterState get _current =>
-      state.value ?? ActivityCenterState.initial;
   ActivityApi get _api => ref.read(activityApiProvider);
   AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
 
@@ -297,45 +269,33 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
       _slowPollTimer?.cancel();
     });
 
-    final initial = await _loadBootstrap(ActivityCenterState.initial);
+    final initial = await _loadBootstrap(
+      ActivityCenterState(taskFilter: activeFilter),
+    );
     if (ref.mounted) _startPolling();
     return initial;
   }
 
   Future<ActivityCenterState> _loadBootstrap(ActivityCenterState base) async {
     invalidateInFlightLoadMore();
-    try {
-      final jobsFuture = _fetchJobs();
-      final filter = base.taskFilter;
-      final bootstrap = await _api.getBootstrap(
-        taskState: filter.state,
-        taskKey: filter.taskKey,
-        taskTriggerType: filter.triggerType,
-        taskSort: filter.sortApiValue,
-        taskScope: filter.taskRunScope,
-      );
-      final jobsResult = await jobsFuture;
-      if (!ref.mounted) return base;
-      return base.copyWith(
-        isInitialLoading: false,
-        isLoadingJobs: false,
-        initialErrorMessage: null,
-        activeTaskRuns: bootstrap.activeTaskRuns,
-        taskPaged: PagedListState<TaskRunDto>.fromFirstPage(bootstrap.taskRuns),
-        jobs: jobsResult.jobs,
-        jobErrorMessage: jobsResult.errorMessage,
-      );
-    } catch (error) {
-      if (!ref.mounted) return base;
-      return base.copyWith(
-        isInitialLoading: false,
-        isLoadingJobs: false,
-        initialErrorMessage: ref.apiErrorMessage(
-          error,
-          fallback: _l10n.errorActivityLoadFailed,
-        ),
-      );
-    }
+    final jobsFuture = _fetchJobs();
+    final filter = base.taskFilter;
+    final bootstrap = await _api.getBootstrap(
+      taskState: filter.state,
+      taskKey: filter.taskKey,
+      taskTriggerType: filter.triggerType,
+      taskSort: filter.sortApiValue,
+      taskScope: filter.taskRunScope,
+    );
+    final jobsResult = await jobsFuture;
+    if (!ref.mounted) return base;
+    return base.copyWith(
+      isLoadingJobs: false,
+      activeTaskRuns: bootstrap.activeTaskRuns,
+      taskPaged: PagedListState<TaskRunDto>.fromFirstPage(bootstrap.taskRuns),
+      jobs: jobsResult.jobs,
+      jobErrorMessage: jobsResult.errorMessage,
+    );
   }
 
   void _startPolling() {
@@ -371,25 +331,20 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
     cancelPendingFilter();
     _filterEpoch++;
     invalidateInFlightLoadMore();
-    state = AsyncData(
-      _current.copyWith(
-        isInitialLoading: true,
-        isLoadingJobs: true,
-        initialErrorMessage: null,
-        jobErrorMessage: null,
-        taskPaged: _current.taskPaged.copyWith(
-          filterUpdate: const FilterUpdateState.idle(),
-        ),
-      ),
+    final base = ActivityCenterState(taskFilter: activeFilter);
+    state = const AsyncLoading<ActivityCenterState>();
+    final next = await AsyncValue.guard<ActivityCenterState>(
+      () => _loadBootstrap(base),
     );
-    final next = await _loadBootstrap(_current);
     if (!ref.mounted) return;
-    state = AsyncData(next);
-    _startPolling();
+    state = next;
+    if (next.hasValue) {
+      _startPolling();
+    }
   }
 
   Future<void> applyTaskFilter(ActivityTaskFilterState next) {
-    if (_current.taskFilter != next) _filterEpoch++;
+    if (activeFilter != next) _filterEpoch++;
     return applyFilterState(next);
   }
 
@@ -431,14 +386,16 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   );
 
   Future<void> refreshJobs() async {
-    if (_current.isLoadingJobs) return;
+    final current = state.value;
+    if (current == null || current.isLoadingJobs) return;
     state = AsyncData(
-      _current.copyWith(isLoadingJobs: true, jobErrorMessage: null),
+      current.copyWith(isLoadingJobs: true, jobErrorMessage: null),
     );
     final result = await _fetchJobs();
-    if (!ref.mounted) return;
+    final latest = state.value;
+    if (!ref.mounted || latest == null) return;
     state = AsyncData(
-      _current.copyWith(
+      latest.copyWith(
         jobs: result.jobs,
         jobErrorMessage: result.errorMessage,
         isLoadingJobs: false,
@@ -446,36 +403,43 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
     );
   }
 
-  Future<void> refreshAll() =>
-      Future.wait([refreshTaskHistory(), refreshJobs()]);
+  Future<void> refreshAll() {
+    if (!state.hasValue) return reloadAll();
+    return Future.wait([refreshTaskHistory(), refreshJobs()]);
+  }
 
   Future<ManualJobTriggerResponseDto> triggerJob(
     String taskKey, {
     Map<String, dynamic>? params,
   }) async {
-    if (_current.triggeringTaskKeys.contains(taskKey)) {
+    final current = state.value;
+    if (current == null) {
+      throw StateError('activity center not loaded');
+    }
+    if (current.triggeringTaskKeys.contains(taskKey)) {
       throw StateError('job trigger already running');
     }
     state = AsyncData(
-      _current.copyWith(
-        triggeringTaskKeys: {..._current.triggeringTaskKeys, taskKey},
+      current.copyWith(
+        triggeringTaskKeys: {...current.triggeringTaskKeys, taskKey},
       ),
     );
     try {
       final response = await _api.triggerJob(taskKey: taskKey, params: params);
-      if (ref.mounted) {
+      final latest = state.value;
+      if (ref.mounted && latest != null) {
         state = AsyncData(
-          _current.copyWith(highlightedTaskRunId: response.taskRunId),
+          latest.copyWith(highlightedTaskRunId: response.taskRunId),
         );
         await _refreshFromPolling();
       }
       return response;
     } finally {
-      if (ref.mounted) {
+      final latest = state.value;
+      if (ref.mounted && latest != null) {
         state = AsyncData(
-          _current.copyWith(
-            triggeringTaskKeys: {..._current.triggeringTaskKeys}
-              ..remove(taskKey),
+          latest.copyWith(
+            triggeringTaskKeys: {...latest.triggeringTaskKeys}..remove(taskKey),
           ),
         );
       }
@@ -507,8 +471,8 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
     _isSlowPolling = true;
     try {
       final result = await _fetchJobs();
-      if (!ref.mounted || !_pollingEnabled) return;
-      final now = _current;
+      final now = state.value;
+      if (!ref.mounted || !_pollingEnabled || now == null) return;
       state = AsyncData(
         now.copyWith(
           jobs: result.jobs.isEmpty && result.errorMessage != null
@@ -523,20 +487,21 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   }
 
   Future<void> _refreshFromPolling() async {
-    if (!ref.mounted || !_pollingEnabled || !state.hasValue || _isPolling) {
+    final current = state.value;
+    if (!ref.mounted || !_pollingEnabled || current == null || _isPolling) {
       return;
     }
     _isPolling = true;
     final epoch = _filterEpoch;
     try {
-      final filter = _current.taskFilter;
+      final filter = current.taskFilter;
       final (taskResponse, activeTaskRuns) = await (
         _fetchTaskRunsPage(filter, 1, pageSize),
         _api.getActiveTaskRuns(),
       ).wait;
-      if (!ref.mounted || !_pollingEnabled) return;
-      final now = _current;
-      if (epoch != _filterEpoch || !now.taskFilterUpdate.isIdle) {
+      final now = state.value;
+      if (!ref.mounted || !_pollingEnabled || now == null) return;
+      if (epoch != _filterEpoch || !now.taskPaged.filterUpdate.isIdle) {
         state = AsyncData(now.copyWith(activeTaskRuns: activeTaskRuns));
         return;
       }
@@ -550,7 +515,8 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
             ? now.taskPaged
             : now.taskPaged.copyWith(
                 items: [
-                  for (final item in now.taskRuns) freshById[item.id] ?? item,
+                  for (final item in now.taskPaged.items)
+                    freshById[item.id] ?? item,
                 ],
               );
       } else {

@@ -6,6 +6,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_tinted_surface.dart';
 
 /// 桌面概览工作台：当前下载 / 导入 / 已导入 / 待索引，以及组件诊断入口。
 class OverviewWorkQueueCard extends StatelessWidget {
@@ -42,7 +43,7 @@ class OverviewWorkQueueCard extends StatelessWidget {
     final isEmpty = activeCount == 0 && imported == 0 && pendingIndexCount == 0;
     final accent = Theme.of(context).colorScheme.primary;
 
-    return OverviewSurface(
+    return AppTintedSurface(
       minHeight: minHeight,
       padding: EdgeInsets.all(spacing.lg),
       child: Column(

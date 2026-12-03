@@ -47,7 +47,10 @@ void main() {
       ],
     );
     await container.read(provider.notifier).reload();
-    expect(container.read(provider).requireValue.items.single.content, '最热评论');
+    expect(
+      container.read(provider).requireValue.paged.items.single.content,
+      '最热评论',
+    );
 
     bundle.adapter.enqueueJson(
       method: 'GET',
@@ -61,17 +64,66 @@ void main() {
         },
       ],
     );
-    await container
-        .read(provider.notifier)
-        .setSort(MovieReviewSort.recently);
+    await container.read(provider.notifier).setSort(MovieReviewSort.recently);
 
     final sorted = container.read(provider).requireValue;
     expect(sorted.sort, MovieReviewSort.recently);
-    expect(sorted.filterUpdate.isIdle, isTrue);
-    expect(sorted.items.single.content, '最新评论');
+    expect(sorted.paged.filterUpdate.isIdle, isTrue);
+    expect(sorted.paged.items.single.content, '最新评论');
     expect(
       bundle.adapter.requests.last.uri.queryParameters['sort'],
       MovieReviewSort.recently.apiValue,
     );
+  });
+
+  test('无 total 评论分页：满页继续翻页、失败保留重试、不足一页结束', () async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-002/reviews',
+      body: <Map<String, dynamic>>[
+        for (var i = 1; i <= 20; i++)
+          <String, dynamic>{
+            'id': i,
+            'score': 5,
+            'content': '评论 $i',
+            'username': 'u$i',
+          },
+      ],
+    );
+    final provider = movieDetailReviewProvider('ABC-002');
+    container.listen(provider, (_, _) {});
+    final first = await container.read(provider.future);
+    expect(first.paged.items, hasLength(20));
+    expect(first.paged.hasMore, isTrue);
+    expect(first.paged.canAutoLoadMore, isTrue);
+
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-002/reviews',
+      statusCode: 500,
+    );
+    await container.read(provider.notifier).loadMore();
+    final failed = container.read(provider).requireValue;
+    expect(failed.paged.hasMore, isTrue);
+    expect(failed.paged.loadMoreErrorMessage, isNotNull);
+    expect(failed.paged.canAutoLoadMore, isFalse);
+
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-002/reviews',
+      body: const <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 21,
+          'score': 4,
+          'content': '尾页评论',
+          'username': 'u21',
+        },
+      ],
+    );
+    await container.read(provider.notifier).loadMore();
+    final done = container.read(provider).requireValue;
+    expect(done.paged.items, hasLength(21));
+    expect(done.paged.hasMore, isFalse);
+    expect(done.paged.loadMoreErrorMessage, isNull);
   });
 }

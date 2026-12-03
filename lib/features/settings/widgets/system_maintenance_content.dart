@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
+import 'package:sakuramedia/features/activity/widgets/activity_job_trigger.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
@@ -268,32 +268,17 @@ class _SystemMaintenanceContentState
       if (!confirmed || !mounted) return;
     }
     if (_submittingTaskKey != null) return;
+    final l10n = AppLocalizations.of(context);
     setState(() => _submittingTaskKey = task.taskKey);
     try {
-      await ref.read(activityApiProvider).triggerJob(taskKey: task.taskKey);
-      if (mounted) {
-        showToast(task.successMessage, tone: AppToastTone.success);
-      }
-    } catch (error) {
-      if (!mounted) return;
-      if (error is ApiException &&
-          error.statusCode == 409 &&
-          error.error?.code == 'task_conflict') {
-        showToast(
-          AppLocalizations.of(context).systemMaintenanceTaskRunning,
-          tone: AppToastTone.info,
-        );
-      } else {
-        final l10n = AppLocalizations.of(context);
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.systemMaintenanceSubmitFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
-        );
-      }
+      await triggerActivityJobWithToast(
+        context,
+        trigger: () =>
+            ref.read(activityApiProvider).triggerJob(taskKey: task.taskKey),
+        successMessage: task.successMessage,
+        conflictMessage: l10n.systemMaintenanceTaskRunning,
+        failureFallback: l10n.systemMaintenanceSubmitFailed,
+      );
     } finally {
       if (mounted && _submittingTaskKey == task.taskKey) {
         setState(() => _submittingTaskKey = null);

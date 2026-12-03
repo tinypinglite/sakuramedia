@@ -51,8 +51,13 @@ class _VideoCollectionsContentState
     if (!mounted || saved == null) {
       return;
     }
-    await _refresh();
-    if (!mounted || !widget.mobile) {
+    final notifier = ref.read(videoCollectionsOverviewProvider.notifier);
+    if (existing == null) {
+      notifier.insertCollection(saved);
+    } else {
+      notifier.replaceCollection(saved);
+    }
+    if (!widget.mobile) {
       return;
     }
     final l10n = AppLocalizations.of(this.context);
@@ -86,10 +91,13 @@ class _VideoCollectionsContentState
       await ref
           .read(videoCollectionsApiProvider)
           .deleteCollection(collection.id);
-      await _refresh();
-      if (mounted) {
-        showToast(l10n.videoCollectionDeleted, tone: AppToastTone.success);
+      if (!mounted) {
+        return;
       }
+      ref
+          .read(videoCollectionsOverviewProvider.notifier)
+          .removeCollection(collection.id);
+      showToast(l10n.videoCollectionDeleted, tone: AppToastTone.success);
     } catch (error) {
       if (!mounted) {
         return;

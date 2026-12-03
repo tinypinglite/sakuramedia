@@ -19,6 +19,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_tinted_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 
 const double _wideTopRowMinHeight = 220;
@@ -44,8 +45,8 @@ class SystemOverviewPage extends ConsumerWidget {
       errorMessage: overviewLegErrorMessage(state.status),
       onRetry: notifier.loadStatus,
     );
-    final trendCard = OverviewSurface(
-      tone: OverviewSurfaceTone.insight,
+    final trendCard = AppTintedSurface(
+      tone: AppTintedSurfaceTone.subtle,
       padding: EdgeInsets.all(spacing.lg),
       child: WatchTrendCard(
         trend: state.watchTrend.value,
@@ -58,8 +59,8 @@ class SystemOverviewPage extends ConsumerWidget {
         embedded: true,
       ),
     );
-    final storageCard = OverviewSurface(
-      tone: OverviewSurfaceTone.insight,
+    final storageCard = AppTintedSurface(
+      tone: AppTintedSurfaceTone.subtle,
       padding: EdgeInsets.all(spacing.lg),
       child: StorageUsageCard(
         libraries: state.insights.value?.mediaLibraries,
@@ -108,8 +109,7 @@ class SystemOverviewPage extends ConsumerWidget {
         slivers: <Widget>[
           SliverToBoxAdapter(
             child: OverviewPageHeader(
-              isConnected:
-                  state.status.value != null && !state.status.hasError,
+              isConnected: state.status.value != null && !state.status.hasError,
               onImportTap: () => context.go(desktopMediaImportPath),
             ),
           ),
@@ -219,7 +219,11 @@ class SystemOverviewPage extends ConsumerWidget {
         if (constraints.maxWidth < 960) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[trendCard, SizedBox(height: gap), storageCard],
+            children: <Widget>[
+              trendCard,
+              SizedBox(height: gap),
+              storageCard,
+            ],
           );
         }
         return IntrinsicHeight(

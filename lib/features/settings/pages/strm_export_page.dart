@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/core/validation/url_validators.dart';
+import 'package:sakuramedia/features/activity/widgets/activity_job_trigger.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/settings/data/strm_export_api.dart';
 import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
@@ -325,7 +325,10 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
               ),
             ),
             SizedBox(height: spacing.lg),
-            buildStrmExportCardAction(mobile: widget.mobile, button: saveButton),
+            buildStrmExportCardAction(
+              mobile: widget.mobile,
+              button: saveButton,
+            ),
           ],
         ),
       ),
@@ -605,34 +608,19 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
 
   Future<void> _triggerSync() async {
     if (_isTriggeringSync) return;
+    final l10n = AppLocalizations.of(context);
     setState(() => _isTriggeringSync = true);
     try {
-      await ref
-          .read(activityApiProvider)
-          .triggerJob(taskKey: 'strm_export_sync');
-      if (!mounted) return;
-      showToast(
-        AppLocalizations.of(context).strmExportSyncTriggered,
-        tone: AppToastTone.success,
+      final ok = await triggerActivityJobWithToast(
+        context,
+        trigger: () => ref
+            .read(activityApiProvider)
+            .triggerJob(taskKey: 'strm_export_sync'),
+        successMessage: l10n.strmExportSyncTriggered,
+        conflictMessage: l10n.strmExportSyncRunning,
+        failureFallback: l10n.strmExportSyncTriggerFailed,
       );
-      await _reload();
-    } catch (error) {
-      if (!mounted) return;
-      final l10n = AppLocalizations.of(context);
-      if (error is ApiException &&
-          error.statusCode == 409 &&
-          error.error?.code == 'task_conflict') {
-        showToast(l10n.strmExportSyncRunning, tone: AppToastTone.info);
-      } else {
-        showToast(
-          apiErrorMessage(
-            error,
-            fallback: l10n.strmExportSyncTriggerFailed,
-            l10n: l10n,
-          ),
-          tone: AppToastTone.error,
-        );
-      }
+      if (ok && mounted) await _reload();
     } finally {
       if (mounted) {
         setState(() => _isTriggeringSync = false);

@@ -214,8 +214,10 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           : CollectionEditorPresentation.dialog,
     );
     if (!mounted || created == null) return;
-    await ref.read(videoCollectionsOverviewProvider.notifier).refresh();
-    if (widget.mobile && mounted) {
+    ref
+        .read(videoCollectionsOverviewProvider.notifier)
+        .insertCollection(created);
+    if (widget.mobile) {
       showToast(
         AppLocalizations.of(context).videoCollectionCreated,
         tone: AppToastTone.success,

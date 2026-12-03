@@ -42,7 +42,8 @@ void main() {
           'total': 0,
         },
         'unread_count': 0,
-        'active_task_runs': activeTaskRuns ?? [_taskRunJson(id: 8, state: 'running')],
+        'active_task_runs':
+            activeTaskRuns ?? [_taskRunJson(id: 8, state: 'running')],
         'task_runs': _taskPage(
           historyItems ?? [_taskRunJson(id: 9, state: 'completed')],
           total: historyTotal,
@@ -88,9 +89,9 @@ void main() {
       ],
     );
 
-    expect(state.initialErrorMessage, isNull);
+    expect(container.read(activityCenterProvider).hasError, isFalse);
     expect(state.activeTaskRuns.single.id, 8);
-    expect(state.taskRuns.single.id, 9);
+    expect(state.taskPaged.items.single.id, 9);
     expect(
       bundle.adapter.requests.where(
         (r) =>
@@ -105,47 +106,62 @@ void main() {
     });
   });
 
-  test('refreshTaskHistory, resumePolling and refreshAll update snapshot', () async {
-    await boot(
-      activeTaskRuns: [_taskRunJson(id: 1, state: 'running')],
-      historyItems: [_taskRunJson(id: 2, state: 'completed')],
-    );
-    final controller = container.read(activityCenterProvider.notifier);
+  test(
+    'refreshTaskHistory, resumePolling and refreshAll update snapshot',
+    () async {
+      await boot(
+        activeTaskRuns: [_taskRunJson(id: 1, state: 'running')],
+        historyItems: [_taskRunJson(id: 2, state: 'completed')],
+      );
+      final controller = container.read(activityCenterProvider.notifier);
 
-    enqueueTaskRuns([_taskRunJson(id: 10, state: 'completed')]);
-    await controller.refreshTaskHistory();
-    expect(container.read(activityCenterProvider).requireValue.taskRuns.single.id, 10);
+      enqueueTaskRuns([_taskRunJson(id: 10, state: 'completed')]);
+      await controller.refreshTaskHistory();
+      expect(
+        container
+            .read(activityCenterProvider)
+            .requireValue
+            .taskPaged
+            .items
+            .single
+            .id,
+        10,
+      );
 
-    controller.pausePolling();
-    enqueueTaskRuns([_taskRunJson(id: 12, state: 'completed')]);
-    enqueueActive([_taskRunJson(id: 11, state: 'running')]);
-    await controller.resumePolling();
-    var state = container.read(activityCenterProvider).requireValue;
-    expect(state.activeTaskRuns.single.id, 11);
-    expect(state.taskRuns.single.id, 12);
+      controller.pausePolling();
+      enqueueTaskRuns([_taskRunJson(id: 12, state: 'completed')]);
+      enqueueActive([_taskRunJson(id: 11, state: 'running')]);
+      await controller.resumePolling();
+      var state = container.read(activityCenterProvider).requireValue;
+      expect(state.activeTaskRuns.single.id, 11);
+      expect(state.taskPaged.items.single.id, 12);
 
-    enqueueTaskRuns([_taskRunJson(id: 44, state: 'completed')]);
-    bundle.adapter.enqueueJson(
-      method: 'GET',
-      path: '/system/jobs',
-      body: const <Map<String, dynamic>>[
-        {
-          'task_key': 'media_import',
-          'cli_help': '执行一次媒体库导入',
-          'cron_expr': '0 3 * * *',
-          'manual_trigger_allowed': true,
-        },
-      ],
-    );
-    final before = bundle.adapter.requests.length;
-    await controller.refreshAll();
-    state = container.read(activityCenterProvider).requireValue;
-    expect(state.taskRuns.single.id, 44);
-    expect(state.jobs.single.taskKey, 'media_import');
-    final paths = bundle.adapter.requests.skip(before).map((r) => r.path).toSet();
-    expect(paths, containsAll(<String>['/system/task-runs', '/system/jobs']));
-    expect(paths, isNot(contains('/system/task-runs/attention')));
-  });
+      enqueueTaskRuns([_taskRunJson(id: 44, state: 'completed')]);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/jobs',
+        body: const <Map<String, dynamic>>[
+          {
+            'task_key': 'media_import',
+            'cli_help': '执行一次媒体库导入',
+            'cron_expr': '0 3 * * *',
+            'manual_trigger_allowed': true,
+          },
+        ],
+      );
+      final before = bundle.adapter.requests.length;
+      await controller.refreshAll();
+      state = container.read(activityCenterProvider).requireValue;
+      expect(state.taskPaged.items.single.id, 44);
+      expect(state.jobs.single.taskKey, 'media_import');
+      final paths = bundle.adapter.requests
+          .skip(before)
+          .map((r) => r.path)
+          .toSet();
+      expect(paths, containsAll(<String>['/system/task-runs', '/system/jobs']));
+      expect(paths, isNot(contains('/system/task-runs/attention')));
+    },
+  );
 
   test('polling keeps loaded pages and patches rows in place', () async {
     final firstPage = [
@@ -156,7 +172,11 @@ void main() {
       for (var id = 21; id <= 40; id++)
         _taskRunJson(id: id, state: 'completed', progressCurrent: 1),
     ];
-    await boot(activeTaskRuns: const [], historyItems: firstPage, historyTotal: 40);
+    await boot(
+      activeTaskRuns: const [],
+      historyItems: firstPage,
+      historyTotal: 40,
+    );
 
     final controller = container.read(activityCenterProvider.notifier);
     controller.pausePolling();
@@ -164,9 +184,9 @@ void main() {
     await controller.loadMoreTasks();
 
     var state = container.read(activityCenterProvider).requireValue;
-    expect(state.taskRuns, hasLength(40));
-    expect(state.taskNextPage, 3);
-    expect(state.hasMoreTasks, isFalse);
+    expect(state.taskPaged.items, hasLength(40));
+    expect(state.taskPaged.currentPage + 1, 3);
+    expect(state.taskPaged.hasMore, isFalse);
 
     enqueueTaskRuns([
       for (var id = 1; id <= 20; id++)
@@ -180,118 +200,142 @@ void main() {
     await controller.resumePolling();
 
     state = container.read(activityCenterProvider).requireValue;
-    expect(state.taskRuns, hasLength(40));
-    expect(state.taskRuns.map((t) => t.id).toSet(), {
+    expect(state.taskPaged.items, hasLength(40));
+    expect(state.taskPaged.items.map((t) => t.id).toSet(), {
       for (var id = 1; id <= 40; id++) id,
     });
-    expect(state.taskNextPage, 3);
-    expect(state.hasMoreTasks, isFalse);
-    expect(state.taskRuns.firstWhere((t) => t.id == 1).progressCurrent, 99);
-  });
-
-  test('triggerJob keeps a long-running active task outside the history page', () async {
-    await boot();
-
-    bundle.adapter.enqueueJson(
-      method: 'POST',
-      path: '/system/jobs/media_import/runs',
-      body: const <String, dynamic>{
-        'task_run_id': 10,
-        'task_key': 'media_import',
-        'state': 'pending',
-      },
-    );
-    enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
-    enqueueActive([
-      _taskRunJson(id: 8, state: 'running', progressCurrent: 7),
-      _taskRunJson(id: 10, state: 'pending'),
-    ]);
-
-    await container.read(activityCenterProvider.notifier).triggerJob('media_import');
-
-    final activeTask = container
-        .read(activityCenterProvider)
-        .requireValue
-        .activeTaskRuns
-        .firstWhere((task) => task.id == 8);
-    expect(activeTask.progressCurrent, 7);
-    expect(bundle.adapter.hitCount('GET', '/system/task-runs/active'), 1);
-  });
-
-  test('polling skips notification on identical snapshot and notifies on progress change', () async {
-    var notifications = 0;
-    container.listen(activityCenterProvider, (_, __) => notifications++);
-    await boot();
-
-    final controller = container.read(activityCenterProvider.notifier);
-    controller.pausePolling();
-    final afterPause = notifications;
-    expect(afterPause, greaterThan(0));
-
-    enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
-    enqueueActive([_taskRunJson(id: 8, state: 'running')]);
-    await controller.resumePolling();
-    expect(notifications, afterPause);
-
-    controller.pausePolling();
-    final afterSecondPause = notifications;
-    enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
-    enqueueActive([_taskRunJson(id: 8, state: 'running', progressCurrent: 7)]);
-    await controller.resumePolling();
-    expect(notifications, greaterThan(afterSecondPause));
+    expect(state.taskPaged.currentPage + 1, 3);
+    expect(state.taskPaged.hasMore, isFalse);
     expect(
-      container
+      state.taskPaged.items.firstWhere((t) => t.id == 1).progressCurrent,
+      99,
+    );
+  });
+
+  test(
+    'triggerJob keeps a long-running active task outside the history page',
+    () async {
+      await boot();
+
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/jobs/media_import/runs',
+        body: const <String, dynamic>{
+          'task_run_id': 10,
+          'task_key': 'media_import',
+          'state': 'pending',
+        },
+      );
+      enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
+      enqueueActive([
+        _taskRunJson(id: 8, state: 'running', progressCurrent: 7),
+        _taskRunJson(id: 10, state: 'pending'),
+      ]);
+
+      await container
+          .read(activityCenterProvider.notifier)
+          .triggerJob('media_import');
+
+      final activeTask = container
           .read(activityCenterProvider)
           .requireValue
           .activeTaskRuns
-          .single
-          .progressCurrent,
-      7,
-    );
-  });
+          .firstWhere((task) => task.id == 8);
+      expect(activeTask.progressCurrent, 7);
+      expect(bundle.adapter.hitCount('GET', '/system/task-runs/active'), 1);
+    },
+  );
 
-  test('run scope defaults to operations, switches to all under filters and persists across polling', () async {
-    await boot();
-    expect(
-      bundle.adapter.requests
-          .lastWhere((r) => r.path == '/system/activity/bootstrap')
-          .uri
-          .queryParameters['task_scope'],
-      'operations',
-    );
+  test(
+    'polling skips notification on identical snapshot and notifies on progress change',
+    () async {
+      var notifications = 0;
+      container.listen(activityCenterProvider, (_, __) => notifications++);
+      await boot();
 
-    final controller = container.read(activityCenterProvider.notifier);
-    enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
-    await controller.applyTaskFilter(
-      container
-          .read(activityCenterProvider)
-          .requireValue
-          .taskFilter
-          .copyWith(taskKey: 'media_import', triggerType: 'scheduled'),
-    );
-    var lastRuns = bundle.adapter.requests.lastWhere((r) => r.path == '/system/task-runs');
-    expect(lastRuns.uri.queryParameters['task_key'], 'media_import');
-    expect(lastRuns.uri.queryParameters['scope'], 'all');
+      final controller = container.read(activityCenterProvider.notifier);
+      controller.pausePolling();
+      final afterPause = notifications;
+      expect(afterPause, greaterThan(0));
 
-    enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
-    enqueueActive([_taskRunJson(id: 8, state: 'running')]);
-    await controller.resumePolling();
-    lastRuns = bundle.adapter.requests.lastWhere((r) => r.path == '/system/task-runs');
-    expect(lastRuns.uri.queryParameters['scope'], 'all');
-    expect(lastRuns.uri.queryParameters['trigger_type'], 'scheduled');
+      enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
+      enqueueActive([_taskRunJson(id: 8, state: 'running')]);
+      await controller.resumePolling();
+      expect(notifications, afterPause);
 
-    enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
-    await controller.applyTaskFilter(
-      container.read(activityCenterProvider).requireValue.taskFilter.resetFilters(),
-    );
-    expect(
-      bundle.adapter.requests
-          .lastWhere((r) => r.path == '/system/task-runs')
-          .uri
-          .queryParameters['scope'],
-      'operations',
-    );
-  });
+      controller.pausePolling();
+      final afterSecondPause = notifications;
+      enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
+      enqueueActive([
+        _taskRunJson(id: 8, state: 'running', progressCurrent: 7),
+      ]);
+      await controller.resumePolling();
+      expect(notifications, greaterThan(afterSecondPause));
+      expect(
+        container
+            .read(activityCenterProvider)
+            .requireValue
+            .activeTaskRuns
+            .single
+            .progressCurrent,
+        7,
+      );
+    },
+  );
+
+  test(
+    'run scope defaults to operations, switches to all under filters and persists across polling',
+    () async {
+      await boot();
+      expect(
+        bundle.adapter.requests
+            .lastWhere((r) => r.path == '/system/activity/bootstrap')
+            .uri
+            .queryParameters['task_scope'],
+        'operations',
+      );
+
+      final controller = container.read(activityCenterProvider.notifier);
+      enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
+      await controller.applyTaskFilter(
+        container
+            .read(activityCenterProvider)
+            .requireValue
+            .taskFilter
+            .copyWith(taskKey: 'media_import', triggerType: 'scheduled'),
+      );
+      var lastRuns = bundle.adapter.requests.lastWhere(
+        (r) => r.path == '/system/task-runs',
+      );
+      expect(lastRuns.uri.queryParameters['task_key'], 'media_import');
+      expect(lastRuns.uri.queryParameters['scope'], 'all');
+
+      enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
+      enqueueActive([_taskRunJson(id: 8, state: 'running')]);
+      await controller.resumePolling();
+      lastRuns = bundle.adapter.requests.lastWhere(
+        (r) => r.path == '/system/task-runs',
+      );
+      expect(lastRuns.uri.queryParameters['scope'], 'all');
+      expect(lastRuns.uri.queryParameters['trigger_type'], 'scheduled');
+
+      enqueueTaskRuns([_taskRunJson(id: 9, state: 'completed')]);
+      await controller.applyTaskFilter(
+        container
+            .read(activityCenterProvider)
+            .requireValue
+            .taskFilter
+            .resetFilters(),
+      );
+      expect(
+        bundle.adapter.requests
+            .lastWhere((r) => r.path == '/system/task-runs')
+            .uri
+            .queryParameters['scope'],
+        'operations',
+      );
+    },
+  );
 
   test('refreshes job definitions when interface language changes', () async {
     await boot();
@@ -354,6 +398,51 @@ void main() {
 
     expect(bundle.adapter.hitCount('GET', '/system/task-runs'), 0);
   });
+
+  test(
+    'bootstrap failure exposes AsyncError and refreshAll recovers cleanly',
+    () async {
+      container.listen(activityCenterProvider, (_, __) {});
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/jobs',
+        body: const [],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/activity/bootstrap',
+        statusCode: 500,
+      );
+
+      await expectLater(
+        container.read(activityCenterProvider.future),
+        throwsA(anything),
+      );
+      expect(container.read(activityCenterProvider).hasError, isTrue);
+
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/jobs',
+        body: const [],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/activity/bootstrap',
+        body: <String, dynamic>{
+          'notifications': _taskPage(const []),
+          'unread_count': 0,
+          'active_task_runs': [_taskRunJson(id: 8, state: 'running')],
+          'task_runs': _taskPage([_taskRunJson(id: 9, state: 'completed')]),
+        },
+      );
+      await container.read(activityCenterProvider.notifier).refreshAll();
+
+      final recovered = container.read(activityCenterProvider);
+      expect(recovered.hasError, isFalse);
+      expect(recovered.requireValue.activeTaskRuns.single.id, 8);
+      expect(recovered.requireValue.taskPaged.items.single.id, 9);
+    },
+  );
 }
 
 Map<String, dynamic> _taskPage(
