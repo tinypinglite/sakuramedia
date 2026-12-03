@@ -68,24 +68,20 @@ class MovieStatusPill extends StatelessWidget {
         Icon(
           Icons.play_arrow_rounded,
           size: tokens.iconSize2xs,
-          color: colors.mediaOverlayPlayableIcon,
+          color: onMedia,
         ),
       if (_hasResolution)
         Text(
           formatMovieResolutionLabel(maxMediaWidth),
           style: context.appText.micro.copyWith(
-            color: colors.mediaOverlayResolutionText,
+            color: onMedia,
             fontWeight: FontWeight.w700,
             height: 1,
             letterSpacing: 0.2,
           ),
         ),
       if (isWatched)
-        Icon(
-          Icons.check_rounded,
-          size: tokens.iconSize3xs,
-          color: colors.mediaOverlayWatchedIcon,
-        ),
+        Icon(Icons.check_rounded, size: tokens.iconSize3xs, color: onMedia),
     ];
 
     final children = <Widget>[];
@@ -124,10 +120,6 @@ class MovieStatusPill extends StatelessWidget {
               colors.mediaOverlayStrong.withValues(alpha: 0.68),
             ],
           ),
-          border: Border.all(
-            color: onMedia.withValues(alpha: 0.14),
-            width: 0.5,
-          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -162,6 +154,7 @@ class MovieCardSubscribeButton extends StatelessWidget {
     final colors = context.appColors;
     final tokens = context.appComponentTokens;
     final onMedia = context.appTextPalette.onMedia;
+    final heartColor = colors.subscriptionHeartIcon;
     final hitSize = tokens.subscriptionHeartHitSize;
     final visualSize = tokens.movieCardSubscribeButtonSize;
 
@@ -170,26 +163,26 @@ class MovieCardSubscribeButton extends StatelessWidget {
       height: visualSize,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: isSubscribed
-            ? colors.mediaOverlayHeartSurface
-            : colors.mediaOverlayStrong.withValues(alpha: 0.36),
+        color: colors.mediaOverlayStrong.withValues(
+          alpha: isSubscribed ? 0.68 : 0.36,
+        ),
         shape: BoxShape.circle,
         border: Border.all(
           color: isSubscribed
-              ? colors.mediaOverlayHeartIcon.withValues(alpha: 0.55)
+              ? heartColor.withValues(alpha: 0.50)
               : onMedia.withValues(alpha: 0.22),
           width: 0.8,
         ),
       ),
       child: isUpdating
-          ? AppInlineSpinner(color: colors.mediaOverlayHeartIcon)
+          ? AppInlineSpinner(color: isSubscribed ? heartColor : onMedia)
           : Icon(
               isSubscribed
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
               size: tokens.iconSizeXs,
               color: isSubscribed
-                  ? colors.mediaOverlayHeartIcon
+                  ? heartColor
                   : onMedia.withValues(alpha: 0.85),
             ),
     );

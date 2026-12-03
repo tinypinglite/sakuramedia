@@ -335,8 +335,15 @@ class AppCoverHoverActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final tokens = context.appComponentTokens;
     final tooltipText = tooltip;
+    // 白底实心主操作按钮上的图标使用深色品牌色：浅色取 primary，深色取
+    // inversePrimary（深色模式下配浅底的品牌色），避免 appTextPalette.primary
+    // 在深色主题翻成近白色导致白底白图标。
+    final primaryIconColor = theme.brightness == Brightness.dark
+        ? theme.colorScheme.inversePrimary
+        : theme.colorScheme.primary;
     final button = AppInteractiveSurface(
       enabled: onTap != null,
       onTap: onTap,
@@ -355,9 +362,7 @@ class AppCoverHoverActionButton extends StatelessWidget {
           size: tokens.iconSizeSm,
           color:
               iconColor ??
-              (primary
-                  ? context.appTextPalette.primary
-                  : context.appTextPalette.onMedia),
+              (primary ? primaryIconColor : context.appTextPalette.onMedia),
         ),
       ),
     );

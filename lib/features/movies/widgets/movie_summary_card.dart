@@ -266,9 +266,9 @@ class MovieSummaryCard extends ConsumerWidget {
           icon: movie.isSubscribed
               ? Icons.favorite_rounded
               : Icons.favorite_border_rounded,
-          iconColor: movie.isSubscribed ? colors.mediaOverlayHeartIcon : null,
+          iconColor: movie.isSubscribed ? colors.subscriptionHeartIcon : null,
           backgroundColor: movie.isSubscribed
-              ? colors.mediaOverlayHeartIcon.withValues(alpha: 0.24)
+              ? colors.mediaOverlayStrong.withValues(alpha: 0.68)
               : null,
           tooltip: movie.isSubscribed
               ? l10n.widgetMovieUnsubscribe

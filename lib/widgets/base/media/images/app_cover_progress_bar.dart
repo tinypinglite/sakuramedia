@@ -12,13 +12,8 @@ class AppCoverProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final trackColor = context.appTextPalette.onMedia.withValues(alpha: 0.28);
-    // 进度条压在深色底部遮罩上：浅色主题用 inversePrimary、深色主题用 primary，
-    // 保证各套品牌色在暗底上都清晰可辨。
-    final fillColor = theme.brightness == Brightness.dark
-        ? theme.colorScheme.primary
-        : theme.colorScheme.inversePrimary;
+    final fillColor = Theme.of(context).colorScheme.primary;
     return IgnorePointer(
       child: SizedBox(
         height: height ?? context.appComponentTokens.coverProgressBarHeight,
