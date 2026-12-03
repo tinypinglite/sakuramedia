@@ -4,13 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/app/providers/app_update_check_provider.dart';
+import 'package:sakuramedia/config/app_release_channels.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/activity/data/status_api.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
-import 'package:sakuramedia/app/providers/api_providers.dart';
 
 import '../support/fake_http_client_adapter.dart';
 
@@ -19,6 +20,7 @@ void main() {
 
   late SessionStore sessionStore;
   late ApiClient apiClient;
+  late FakeHttpClientAdapter adapter;
 
   setUp(() async {
     sessionStore = SessionStore.inMemory();
@@ -29,7 +31,7 @@ void main() {
       expiresAt: DateTime.parse('2026-03-08T10:00:00Z'),
     );
     apiClient = ApiClient(sessionStore: sessionStore);
-    final adapter = FakeHttpClientAdapter();
+    adapter = FakeHttpClientAdapter();
     apiClient.rawDio.httpClientAdapter = adapter;
     apiClient.rawRefreshDio.httpClientAdapter = adapter;
   });
@@ -38,9 +40,15 @@ void main() {
     apiClient.dispose();
   });
 
-  List<Override> overrides({required Future<PackageInfo> packageInfo}) {
+  List<Override> overrides({
+    required Future<PackageInfo> packageInfo,
+    StatusApi? statusApi,
+  }) {
     return <Override>[
-      statusApiProvider.overrideWithValue(_FakeStatusApi(apiClient)),
+      apiClientProvider.overrideWithValue(apiClient),
+      statusApiProvider.overrideWithValue(
+        statusApi ?? _FakeStatusApi(apiClient),
+      ),
       appPackageInfoLoaderProvider.overrideWithValue(() => packageInfo),
     ];
   }
@@ -94,6 +102,60 @@ void main() {
     final second = container.read(appUpdateCheckProvider.notifier);
     expect(identical(first, second), isTrue);
   });
+
+  test(
+    'updates both versions from a single release feed and preserves state on failure',
+    () async {
+      expect(AppUpdateCheck.checkInterval, const Duration(hours: 6));
+
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/status',
+        body: _statusJson(backendVersion: 'v0.2.0'),
+      );
+      adapter.enqueueJson(
+        method: 'GET',
+        path: AppReleaseChannels.releaseFeedUrl,
+        body: <String, dynamic>{
+          'schema_version': 1,
+          'updated_at': '2026-12-03T15:00:00Z',
+          'frontend': <String, dynamic>{'tag_name': 'v0.2.4'},
+          'backend': <String, dynamic>{'tag_name': 'v0.2.1'},
+        },
+      );
+      adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/plugins',
+        body: const <dynamic>[],
+      );
+
+      final container = ProviderContainer(
+        overrides: overrides(
+          packageInfo: Future<PackageInfo>.value(_packageInfo()),
+          statusApi: StatusApi(apiClient: apiClient),
+        ),
+      );
+      addTearDown(container.dispose);
+
+      await container.read(appUpdateCheckProvider.notifier).check();
+      var state = container.read(appUpdateCheckProvider);
+      expect(state.frontendUpdateVersion, 'v0.2.4');
+      expect(state.backendUpdateVersion, 'v0.2.1');
+      expect(adapter.hitCount('GET', AppReleaseChannels.releaseFeedUrl), 1);
+
+      // 再次检查时版本清单失败，应静默保留上一次发现的更新状态。
+      adapter.enqueueJson(
+        method: 'GET',
+        path: AppReleaseChannels.releaseFeedUrl,
+        statusCode: 500,
+        body: const <String, dynamic>{},
+      );
+      await container.read(appUpdateCheckProvider.notifier).check();
+      state = container.read(appUpdateCheckProvider);
+      expect(state.frontendUpdateVersion, 'v0.2.4');
+      expect(state.backendUpdateVersion, 'v0.2.1');
+    },
+  );
 }
 
 /// 只实现本测试用到的 [StatusApi.getStatus]：其余请求不应发生。

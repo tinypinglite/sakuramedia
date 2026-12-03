@@ -125,7 +125,7 @@ class PluginMarket extends AsyncNotifier<PluginMarketState> {
     return _runMarketReleaseAction(plugin, (release, fileBytes) {
       return _api.install(
         fileBytes: fileBytes,
-        fileName: _zipFileName(release.downloadUrl),
+        fileName: release.zipFileName,
         sha256: release.sha256,
       );
     });
@@ -136,13 +136,7 @@ class PluginMarket extends AsyncNotifier<PluginMarketState> {
     return _runMarketReleaseAction(plugin, (release, fileBytes) {
       return _api.upgrade(
         pluginId: plugin.pluginId,
-        update: PluginReleaseUpdate(
-          version: release.version,
-          notes: '',
-          assetUrl: release.downloadUrl,
-          assetFileName: _zipFileName(release.downloadUrl),
-          sha256: release.sha256,
-        ),
+        update: release.toReleaseUpdate(),
         fileBytes: fileBytes,
       );
     });
@@ -187,13 +181,4 @@ class PluginMarket extends AsyncNotifier<PluginMarketState> {
     }
     state = AsyncData(current.copyWith(busyPluginIds: busyPluginIds));
   }
-}
-
-String _zipFileName(String downloadUrl) {
-  final segments = Uri.tryParse(downloadUrl)?.pathSegments;
-  final name = (segments == null || segments.isEmpty) ? null : segments.last;
-  if (name != null && name.toLowerCase().endsWith('.zip')) {
-    return name;
-  }
-  return 'plugin.zip';
 }

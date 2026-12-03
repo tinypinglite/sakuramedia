@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/format/release_version.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/data/plugins_api.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
@@ -27,7 +28,7 @@ class PluginsState {
   /// 是否正在上传安装插件包；安装期间禁用其它写操作。
   final bool isInstalling;
 
-  /// 是否正在逐个查询已声明 Release 地址的插件。
+  /// 是否正在检查已安装插件的可用更新。
   final bool isCheckingUpdates;
 
   PluginsState copyWith({
@@ -133,9 +134,12 @@ class Plugins extends AsyncNotifier<PluginsState> {
     }
   }
 
-  /// 按各插件 manifest 声明的 Release API 查询可用更新。
+  /// 检查已安装插件的可用更新。
   ///
-  /// 单个 GitHub 请求失败不影响其他插件，返回值用于让页面提示部分失败。
+  /// 优先拉取一次插件市场 `index.json` 批量比对版本，避免逐个插件串行请求；
+  /// 仅对确实有新版本的市场插件按需补拉 `releaseApiUrl` 获取更新说明，
+  /// 不在市场索引中的第三方插件仍通过各自 `releaseApiUrl` 并发查询。
+  /// 单个请求失败不影响其他插件，返回值用于让页面提示部分失败。
   Future<bool> checkUpdates() async {
     final current = state.value;
     if (current == null ||
@@ -144,26 +148,101 @@ class Plugins extends AsyncNotifier<PluginsState> {
         current.busyPluginIds.isNotEmpty) {
       return false;
     }
+    if (current.plugins.isEmpty) {
+      return true;
+    }
     state = AsyncData(current.copyWith(isCheckingUpdates: true));
     final checkedVersions = <String, String>{
       for (final plugin in current.plugins) plugin.pluginId: plugin.version,
     };
     final results = <String, PluginReleaseUpdate?>{};
     var allChecksSucceeded = true;
+
+    Map<String, PluginMarketItemDto>? marketById;
+    try {
+      final catalog = await _api.fetchMarketCatalog(kPluginMarketIndexUrl);
+      marketById = <String, PluginMarketItemDto>{
+        for (final item in catalog.plugins)
+          if (item.pluginId.isNotEmpty) item.pluginId: item,
+      };
+    } catch (_) {
+      allChecksSucceeded = false;
+    }
+    if (!ref.mounted) {
+      return allChecksSucceeded;
+    }
+
+    final notesEnrichTargets = <(PluginSummaryDto, PluginReleaseUpdate)>[];
+    final directCheckTargets = <PluginSummaryDto>[];
+
     for (final plugin in current.plugins) {
-      if (plugin.releaseApiUrl == null) {
-        continue;
+      if (marketById != null) {
+        final marketItem = marketById[plugin.pluginId];
+        if (marketItem != null) {
+          final marketUpdate = _resolveMarketUpdate(plugin, marketItem);
+          if (marketUpdate == null) {
+            results[plugin.pluginId] = null;
+          } else if (plugin.releaseApiUrl != null) {
+            notesEnrichTargets.add((plugin, marketUpdate));
+          } else {
+            results[plugin.pluginId] = marketUpdate;
+          }
+          continue;
+        }
+        if (plugin.releaseApiUrl != null) {
+          directCheckTargets.add(plugin);
+        }
+      } else {
+        // 市场索引不可达时跳过同源 Pages 托管插件，避免向同一故障源发起 N 次超时；
+        // 独立第三方 releaseApiUrl 仍照常检查。
+        final url = plugin.releaseApiUrl;
+        if (url != null && !_isMarketHostedUrl(url)) {
+          directCheckTargets.add(plugin);
+        }
       }
+    }
+
+    await _runBounded(notesEnrichTargets, (target) async {
+      final (plugin, fallbackUpdate) = target;
+      results[plugin.pluginId] = await _enrichUpdateNotes(
+        plugin,
+        fallbackUpdate,
+      );
+    });
+
+    await _runBounded(directCheckTargets, (plugin) async {
       try {
         results[plugin.pluginId] = await _api.checkForUpdate(plugin);
       } catch (_) {
         allChecksSucceeded = false;
       }
-    }
+    });
+
     if (ref.mounted) {
       _applyUpdateResults(results, checkedVersions);
     }
     return allChecksSucceeded;
+  }
+
+  Future<PluginReleaseUpdate> _enrichUpdateNotes(
+    PluginSummaryDto plugin,
+    PluginReleaseUpdate fallback,
+  ) async {
+    try {
+      final detailed = await _api.checkForUpdate(plugin);
+      if (detailed != null) {
+        final detailedVersion = ReleaseVersion.tryParse(detailed.version);
+        final fallbackVersion = ReleaseVersion.tryParse(fallback.version);
+        if (detailedVersion != null &&
+            fallbackVersion != null &&
+            detailedVersion.compareTo(fallbackVersion) >= 0) {
+          return detailed;
+        }
+      }
+    } catch (_) {
+      // 补拉更新说明失败不阻塞升级，回退市场索引里的版本与校验信息。
+    }
+    return fallback;
   }
 
   /// 下载 Release zip 并交给后端替换已安装插件；生效时机仍由用户手动重启容器决定。
@@ -352,4 +431,47 @@ class Plugins extends AsyncNotifier<PluginsState> {
       ),
     );
   }
+}
+
+const int _maxConcurrentUpdateChecks = 4;
+
+bool _isMarketHostedUrl(String url) => url.startsWith('$kPluginMarketBaseUrl/');
+
+PluginReleaseUpdate? _resolveMarketUpdate(
+  PluginSummaryDto plugin,
+  PluginMarketItemDto marketItem,
+) {
+  final installedVersion = ReleaseVersion.tryParse(plugin.version);
+  final release = marketItem.latest;
+  if (installedVersion == null ||
+      release == null ||
+      release.downloadUrl.isEmpty) {
+    return null;
+  }
+  final latestVersion = ReleaseVersion.tryParse(release.version);
+  if (latestVersion == null || latestVersion.compareTo(installedVersion) <= 0) {
+    return null;
+  }
+  return release.toReleaseUpdate();
+}
+
+Future<void> _runBounded<T>(
+  List<T> items,
+  Future<void> Function(T item) task,
+) async {
+  if (items.isEmpty) {
+    return;
+  }
+  var nextIndex = 0;
+  final workerCount = items.length < _maxConcurrentUpdateChecks
+      ? items.length
+      : _maxConcurrentUpdateChecks;
+  await Future.wait(
+    List<Future<void>>.generate(workerCount, (_) async {
+      while (nextIndex < items.length) {
+        final item = items[nextIndex++];
+        await task(item);
+      }
+    }),
+  );
 }

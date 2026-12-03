@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:sakuramedia/config/app_release_channels.dart';
 import 'package:sakuramedia/core/format/release_version.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
@@ -39,27 +41,48 @@ class StatusApi {
 
   Future<void> resetImageSearch() => _apiClient.post('/image-search/reset');
 
-  Future<String?> checkFrontendUpdate(String currentVersion) =>
-      _checkReleaseUpdate(currentVersion, AppReleaseChannels.frontendApiUrl);
-
-  Future<String?> checkBackendUpdate(String currentVersion) =>
-      _checkReleaseUpdate(currentVersion, AppReleaseChannels.backendApiUrl);
-
-  Future<String?> _checkReleaseUpdate(
-    String currentVersion,
-    String releaseApiUrl,
-  ) async {
-    final installedVersion = ReleaseVersion.tryParse(currentVersion);
-    if (installedVersion == null) {
-      return null;
+  /// 从静态版本清单一次性检查前后端最新正式版；本地开发版本号（无法解析）
+  /// 对应的通道返回 `null`，两者均不可解析时不发网络请求。
+  Future<({String? frontendUpdateVersion, String? backendUpdateVersion})>
+  checkAppUpdates({
+    required String frontendVersion,
+    required String backendVersion,
+  }) async {
+    final installedFrontend = ReleaseVersion.tryParse(frontendVersion);
+    final installedBackend = ReleaseVersion.tryParse(backendVersion);
+    if (installedFrontend == null && installedBackend == null) {
+      return (frontendUpdateVersion: null, backendUpdateVersion: null);
     }
-    final release = await _apiClient.get(
-      releaseApiUrl,
+    final raw = await _apiClient.getText(
+      AppReleaseChannels.releaseFeedUrl,
       requiresAuth: false,
       connectTimeout: _releaseCheckTimeout,
       receiveTimeout: _releaseCheckTimeout,
     );
-    final latestTag = asStringOrNull(release['tag_name'], trim: true);
+    final feed = asMapOrNull(jsonDecode(raw));
+    if (feed == null) {
+      throw const FormatException('应用版本清单不是 JSON 对象');
+    }
+    return (
+      frontendUpdateVersion: _resolveReleaseUpdate(
+        installedFrontend,
+        asMapOrNull(feed['frontend']),
+      ),
+      backendUpdateVersion: _resolveReleaseUpdate(
+        installedBackend,
+        asMapOrNull(feed['backend']),
+      ),
+    );
+  }
+
+  String? _resolveReleaseUpdate(
+    ReleaseVersion? installedVersion,
+    Map<String, dynamic>? channel,
+  ) {
+    if (installedVersion == null || channel == null) {
+      return null;
+    }
+    final latestTag = asStringOrNull(channel['tag_name'], trim: true);
     final latestVersion = ReleaseVersion.tryParse(latestTag ?? '');
     if (latestVersion == null ||
         latestVersion.compareTo(installedVersion) <= 0) {

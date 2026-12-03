@@ -2,6 +2,7 @@ import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 
 /// 插件列表项的 JSON 夹具，字段与后端 `GET /system/plugins` 对齐。
 Map<String, dynamic> pluginSummaryJson({
+  String pluginId = 'demo_plugin',
   bool enabled = true,
   String? releaseApiUrl,
   String version = '1.0.0',
@@ -9,7 +10,7 @@ Map<String, dynamic> pluginSummaryJson({
   String? testMovieNumber,
 }) {
   return <String, dynamic>{
-    'plugin_id': 'demo_plugin',
+    'plugin_id': pluginId,
     'display_name': '演示插件',
     'version': version,
     'host_api_version': 1,

@@ -23,7 +23,7 @@ class AppUpdateCheckState {
   bool get hasBackendUpdate => backendUpdateVersion != null;
 }
 
-/// 版本更新检查：每小时轮询一次，失败静默（单项失败保留上一次结果）。
+/// 版本更新检查：每 6 小时轮询一次，失败静默（保留上一次结果）。
 ///
 /// 桌面侧栏与移动抽屉共用这一份状态，避免两处各写一份 Timer + 检查流程。
 ///
@@ -32,11 +32,13 @@ class AppUpdateCheckState {
 /// 开关保留。不要改成 autoDispose——那会让移动端每次开抽屉都重跑全量
 /// 检查并清空「有更新」标记。
 class AppUpdateCheck extends Notifier<AppUpdateCheckState> {
+  static const Duration checkInterval = Duration(hours: 6);
+
   bool _isChecking = false;
 
   @override
   AppUpdateCheckState build() {
-    final timer = Timer.periodic(const Duration(hours: 1), (_) {
+    final timer = Timer.periodic(checkInterval, (_) {
       unawaited(check());
     });
     ref.onDispose(timer.cancel);
@@ -62,16 +64,18 @@ class AppUpdateCheck extends Notifier<AppUpdateCheckState> {
       final statusApi = ref.read(statusApiProvider);
       var frontendUpdate = state.frontendUpdateVersion;
       var backendUpdate = state.backendUpdateVersion;
-      if (frontendVersion.isNotEmpty) {
+      if (frontendVersion.isNotEmpty || backendVersion.isNotEmpty) {
         try {
-          frontendUpdate = await statusApi.checkFrontendUpdate(frontendVersion);
-        } catch (_) {
-          // 静默：保留上一次结果，不因一次失败清空「有更新」标记。
-        }
-      }
-      if (backendVersion.isNotEmpty) {
-        try {
-          backendUpdate = await statusApi.checkBackendUpdate(backendVersion);
+          final result = await statusApi.checkAppUpdates(
+            frontendVersion: frontendVersion,
+            backendVersion: backendVersion,
+          );
+          if (frontendVersion.isNotEmpty) {
+            frontendUpdate = result.frontendUpdateVersion;
+          }
+          if (backendVersion.isNotEmpty) {
+            backendUpdate = result.backendUpdateVersion;
+          }
         } catch (_) {
           // 静默：保留上一次结果，不因单次失败清空「有更新」标记。
         }

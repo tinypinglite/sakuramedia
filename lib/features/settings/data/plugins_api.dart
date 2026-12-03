@@ -7,9 +7,12 @@ import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 
-/// 官方插件市场索引地址（sakuramedia-plugin-market 仓库的 index.json）。
-const String kPluginMarketIndexUrl =
-    'https://raw.githubusercontent.com/tinypinglite/sakuramedia-plugin-market/main/index.json';
+/// 官方插件市场静态托管根地址（GitHub Pages）。
+const String kPluginMarketBaseUrl =
+    'https://tinypinglite.github.io/sakuramedia-plugin-market';
+
+/// 官方插件市场索引地址（sakuramedia-plugin-market 托管的 index.json）。
+const String kPluginMarketIndexUrl = '$kPluginMarketBaseUrl/index.json';
 
 /// `/system/plugins` 管理接口与插件私有配置读写。
 class PluginsApi {
@@ -58,10 +61,10 @@ class PluginsApi {
     await _apiClient.post('/system/plugins', data: formData);
   }
 
-  /// 拉取插件市场索引；直连索引仓库，不携带 SakuraMedia 登录令牌。
+  /// 拉取插件市场索引；直连静态索引地址，不携带 SakuraMedia 登录令牌。
   ///
-  /// GitHub raw 返回的是 `text/plain` 而非 JSON content-type，dio 不会
-  /// 自动解析，这里取原始文本后自行解码。
+  /// 读取原始文本后自行 JSON 解码，同时兼容 GitHub Pages（`application/json`）
+  /// 与 raw / 自定义镜像（`text/plain`）。
   Future<PluginMarketCatalogDto> fetchMarketCatalog(String indexUrl) async {
     final text = await _apiClient.getText(
       indexUrl,

@@ -479,6 +479,25 @@ class PluginMarketReleaseDto {
   final String downloadUrl;
   final String? sha256;
 
+  String get zipFileName {
+    final segments = Uri.tryParse(downloadUrl)?.pathSegments;
+    final name = (segments == null || segments.isEmpty) ? null : segments.last;
+    if (name != null && name.toLowerCase().endsWith('.zip')) {
+      return name;
+    }
+    return 'plugin.zip';
+  }
+
+  PluginReleaseUpdate toReleaseUpdate({String notes = ''}) {
+    return PluginReleaseUpdate(
+      version: version,
+      notes: notes,
+      assetUrl: downloadUrl,
+      assetFileName: zipFileName,
+      sha256: sha256,
+    );
+  }
+
   factory PluginMarketReleaseDto.fromJson(Map<String, dynamic> json) {
     return PluginMarketReleaseDto(
       version: asStringOrNull(json['version'], trim: true) ?? '',

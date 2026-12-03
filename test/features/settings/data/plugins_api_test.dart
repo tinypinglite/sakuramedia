@@ -170,10 +170,13 @@ void main() {
     );
 
     test(
-      'fetches the market catalog from a text/plain raw response without sending the SakuraMedia token',
+      'fetches the market catalog from GitHub Pages even on text/plain responses without sending the SakuraMedia token',
       () async {
-        // GitHub raw 返回 text/plain，dio 不会自动按 JSON 解析；
-        // 用真实 content-type 复现，防止再次退化为类型转换错误。
+        expect(
+          kPluginMarketIndexUrl,
+          'https://tinypinglite.github.io/sakuramedia-plugin-market/index.json',
+        );
+        // 兼容 text/plain（如 raw 或自定义镜像），验证不会退化为类型转换错误。
         bundle.adapter.enqueueResponder(
           method: 'GET',
           path: kPluginMarketIndexUrl,
