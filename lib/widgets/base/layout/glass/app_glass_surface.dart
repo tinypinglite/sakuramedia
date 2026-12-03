@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/layout/glass/app_glass_style.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_glass_entrance.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
@@ -299,20 +300,16 @@ class AppGlassSurface extends StatelessWidget {
   Widget _buildSolid(BuildContext context, BorderRadius radius) {
     final media = role == AppSurfaceRole.mediaOverlay;
     return _wrapSize(
-      DecoratedBox(
-        decoration: BoxDecoration(
-          color:
-              tintOverride ??
-              (media
-                  ? context.appColors.mediaOverlayStrong
-                  : context.appColors.surfaceElevated),
-          borderRadius: radius,
-          border: Border.all(
-            color: media
-                ? context.appColors.highlight.withValues(alpha: 0.38)
-                : context.appColors.borderStrong,
-          ),
-        ),
+      AppBorderedClip(
+        borderRadius: radius,
+        backgroundColor:
+            tintOverride ??
+            (media
+                ? context.appColors.mediaOverlayStrong
+                : context.appColors.surfaceElevated),
+        borderColor: media
+            ? context.appColors.highlight.withValues(alpha: 0.38)
+            : context.appColors.borderStrong,
         child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
       ),
     );

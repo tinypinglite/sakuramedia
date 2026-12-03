@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
@@ -105,15 +106,13 @@ class AppPickerIosSection extends StatelessWidget {
         : flat
         ? colors.borderSubtle
         : null;
-    final section = Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.surfaceElevated,
-        borderRadius: flat
-            ? context.appRadius.xlBorder
-            : BorderRadius.circular(surfaceRadius),
-        border: borderColor == null ? null : Border.all(color: borderColor),
-      ),
+    final radius = flat
+        ? context.appRadius.xlBorder
+        : BorderRadius.circular(surfaceRadius);
+    final section = AppBorderedClip(
+      borderRadius: radius,
+      backgroundColor: colors.surfaceElevated,
+      borderColor: borderColor,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -195,10 +194,7 @@ class AppPickerIosRow extends StatelessWidget {
     }
     if (busy) {
       trailing.add(
-        cupertino.CupertinoActivityIndicator(
-          radius: 8,
-          color: mutedColor,
-        ),
+        cupertino.CupertinoActivityIndicator(radius: 8, color: mutedColor),
       );
     } else if (showCheckmark) {
       trailing.add(

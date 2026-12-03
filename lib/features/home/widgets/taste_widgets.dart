@@ -4,6 +4,7 @@ import 'package:sakuramedia/features/home/data/discovery_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 
 /// 口味画像的渐变外壳：品牌色光晕 + 斜向底色 + 头部。
@@ -30,60 +31,51 @@ class TastePanel extends StatelessWidget {
     final spacing = context.appSpacing;
     final radius = context.appRadius.lgBorder;
 
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: colors.primary.withValues(alpha: 0.16)),
+    return AppBorderedClip(
+      borderRadius: radius,
+      borderColor: colors.primary.withValues(alpha: 0.16),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[
+          appColors.surfaceCard,
+          Color.alphaBlend(
+            colors.primary.withValues(alpha: 0.10),
+            appColors.surfaceCard,
+          ),
+          Color.alphaBlend(
+            colors.secondary.withValues(alpha: 0.16),
+            appColors.surfaceCard,
+          ),
+        ],
       ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[
-                appColors.surfaceCard,
-                Color.alphaBlend(
-                  colors.primary.withValues(alpha: 0.10),
-                  appColors.surfaceCard,
-                ),
-                Color.alphaBlend(
-                  colors.secondary.withValues(alpha: 0.16),
-                  appColors.surfaceCard,
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            top: spacing.sm,
+            right: spacing.lg,
+            child: Icon(
+              icon,
+              size: compact ? spacing.xxxl * 2 : spacing.xxxl * 3,
+              color: colors.primary.withValues(alpha: 0.06),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(compact ? spacing.md : spacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _buildHeader(context),
+                SizedBox(height: compact ? spacing.md : spacing.lg),
+                DefaultTextStyle.merge(
+                  style: context.appText.body,
+                  child: child,
                 ),
               ],
             ),
           ),
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                top: spacing.sm,
-                right: spacing.lg,
-                child: Icon(
-                  icon,
-                  size: compact ? spacing.xxxl * 2 : spacing.xxxl * 3,
-                  color: colors.primary.withValues(alpha: 0.06),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(compact ? spacing.md : spacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _buildHeader(context),
-                    SizedBox(height: compact ? spacing.md : spacing.lg),
-                    DefaultTextStyle.merge(
-                      style: context.appText.body,
-                      child: child,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }

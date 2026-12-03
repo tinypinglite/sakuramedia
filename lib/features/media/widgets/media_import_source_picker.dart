@@ -18,6 +18,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 
 typedef _BrowseSegment = ({String name, Map<String, dynamic> parentRef});
@@ -275,16 +276,13 @@ class _MediaImportSourcePickerState
       children: [
         _buildPathBar(context, l10n),
         SizedBox(height: context.appSpacing.sm),
-        Container(
+        AppBorderedClip(
           height:
               widget.browserHeight ??
               context.appLayoutTokens.directoryBrowserHeight,
-          decoration: BoxDecoration(
-            color: context.appColors.surfaceMuted,
-            borderRadius: context.appRadius.mdBorder,
-            border: Border.all(color: context.appColors.borderSubtle),
-          ),
-          clipBehavior: Clip.antiAlias,
+          borderRadius: context.appRadius.mdBorder,
+          backgroundColor: context.appColors.surfaceMuted,
+          borderColor: context.appColors.borderSubtle,
           child: _buildBrowserBody(context, l10n),
         ),
         SizedBox(height: context.appSpacing.lg),

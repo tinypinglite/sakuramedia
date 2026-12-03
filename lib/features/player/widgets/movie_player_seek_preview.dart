@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
 const double _cardWidth = 176;
@@ -140,50 +141,43 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
     MovieMediaThumbnailDto thumbnail,
   ) {
     final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: theme.appRadius.mdBorder,
-        border: Border.all(color: Colors.white24),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(color: Colors.black54, blurRadius: 12),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: theme.appRadius.mdBorder,
-        child: SizedBox(
-          width: _cardWidth,
-          height: _cardHeight,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              MaskedImage(
-                url: thumbnail.image.origin,
-                fit: BoxFit.cover,
-                memCacheWidth: (_cardWidth * 2).round(),
+    return AppBorderedClip(
+      width: _cardWidth,
+      height: _cardHeight,
+      borderRadius: theme.appRadius.mdBorder,
+      borderColor: Colors.white24,
+      boxShadow: const <BoxShadow>[
+        BoxShadow(color: Colors.black54, blurRadius: 12),
+      ],
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          MaskedImage(
+            url: thumbnail.image.origin,
+            fit: BoxFit.cover,
+            memCacheWidth: (_cardWidth * 2).round(),
+          ),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: Container(
+              margin: EdgeInsets.all(context.appSpacing.xs),
+              padding: EdgeInsets.symmetric(
+                horizontal: context.appSpacing.xs,
+                vertical: context.appSpacing.xs / 2,
               ),
-              Align(
-                alignment: Alignment.bottomRight,
-                child: Container(
-                  margin: EdgeInsets.all(context.appSpacing.xs),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: context.appSpacing.xs,
-                    vertical: context.appSpacing.xs / 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.66),
-                    borderRadius: theme.appRadius.xsBorder,
-                  ),
-                  child: Text(
-                    formatMediaTimecode(thumbnail.offsetSeconds),
-                    style: context.appText.micro.copyWith(
-                      color: context.appTextPalette.onMedia,
-                    ),
-                  ),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.66),
+                borderRadius: theme.appRadius.xsBorder,
+              ),
+              child: Text(
+                formatMediaTimecode(thumbnail.offsetSeconds),
+                style: context.appText.micro.copyWith(
+                  color: context.appTextPalette.onMedia,
                 ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

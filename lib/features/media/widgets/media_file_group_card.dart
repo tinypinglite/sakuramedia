@@ -10,6 +10,7 @@ import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_left_cover_card.dart';
 
 /// 「同一影片的多个文件」组卡：组头 + 组内文件行，整卡只有一层。
@@ -52,13 +53,10 @@ class MediaFileGroupCard extends ConsumerWidget {
         items.where((item) => selectedIds?.contains(item.id) ?? false).length >=
         items.length - 1;
     final libraries = ref.watch(mediaLibrariesProvider).value?.librariesById;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: colors.surfaceCard,
-        borderRadius: context.appRadius.mdBorder,
-        border: Border.all(color: colors.borderSubtle),
-      ),
+    return AppBorderedClip(
+      borderRadius: context.appRadius.mdBorder,
+      backgroundColor: colors.surfaceCard,
+      borderColor: colors.borderSubtle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -317,10 +315,7 @@ class _FileRow extends StatelessWidget {
 
 /// 文件行首行：文件名（Tooltip 看全名）+ 附加信息（限 50% 宽横向滚动）+ 失效徽标。
 class _FileTitleLine extends StatelessWidget {
-  const _FileTitleLine({
-    required this.item,
-    required this.itemSupplement,
-  });
+  const _FileTitleLine({required this.item, required this.itemSupplement});
 
   final MediaListItemDto item;
   final Widget? itemSupplement;

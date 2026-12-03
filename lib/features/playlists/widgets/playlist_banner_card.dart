@@ -5,6 +5,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
@@ -71,13 +72,10 @@ class PlaylistBannerCard extends StatelessWidget {
       );
     }
 
-    final card = Container(
+    final card = AppBorderedClip(
       height: context.appComponentTokens.playlistBannerHeight,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: colors.borderSubtle),
-      ),
-      clipBehavior: Clip.antiAlias,
+      borderRadius: radius,
+      borderColor: colors.borderSubtle,
       child: AppSkeletonUnite(
         borderRadius: radius,
         child: Stack(

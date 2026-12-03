@@ -8,6 +8,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
@@ -81,7 +82,6 @@ class MovieMediaThumbnailTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isClipEndpoint = isClipStart || isClipEnd;
-    final isHighlighted = isActive || isClipEndpoint || isInClipBand;
     final primary = Theme.of(context).colorScheme.primary;
     final (tileColor, borderColor, borderWidth) = isActive
         ? (primary.withValues(alpha: 0.12), primary, 3.0)
@@ -122,13 +122,13 @@ class MovieMediaThumbnailTile extends StatelessWidget {
             child: const Center(),
           );
 
-    Widget tileContent = ClipRRect(
-      borderRadius: context.appRadius.xsBorder,
-      child: isClipEndpoint
-          ? Stack(
-              fit: StackFit.expand,
-              children: [
-                image,
+    final radius = context.appRadius.xsBorder;
+    final Widget tileContent = isClipEndpoint || isActive
+        ? Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              if (isClipEndpoint)
                 Positioned(
                   top: 4,
                   left: 4,
@@ -138,56 +138,36 @@ class MovieMediaThumbnailTile extends StatelessWidget {
                         : AppLocalizations.of(context).widgetMediaClipEndBadge,
                   ),
                 ),
-              ],
-            )
-          : image,
-    );
-
-    if (isHighlighted) {
-      final highlightBorder = DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: context.appRadius.xsBorder,
-          border: Border.all(
-            color: isActive ? context.appTextPalette.onMedia : borderColor,
-            width: isActive ? 1 : borderWidth,
-          ),
-        ),
-        child: isActive
-            ? Padding(
-                padding: EdgeInsets.all(context.appSpacing.xs / 4),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: context.appRadius.xsBorder,
-                    border: Border.all(color: borderColor, width: 3),
+              if (isActive) ...[
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Padding(
+                      padding: EdgeInsets.all(context.appSpacing.xs / 4),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: radius,
+                          border: Border.all(color: borderColor, width: 3),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              )
-            : null,
-      );
-      tileContent = Stack(
-        fit: StackFit.expand,
-        children: [
-          tileContent,
-          Positioned.fill(child: IgnorePointer(child: highlightBorder)),
-          if (isActive)
-            Positioned(
-              top: context.appSpacing.xs,
-              right: context.appSpacing.xs,
-              child: IgnorePointer(child: _ActiveThumbnailBadge()),
-            ),
-        ],
-      );
-    }
+                Positioned(
+                  top: context.appSpacing.xs,
+                  right: context.appSpacing.xs,
+                  child: IgnorePointer(child: _ActiveThumbnailBadge()),
+                ),
+              ],
+            ],
+          )
+        : image;
 
-    final child = DecoratedBox(
-      decoration: BoxDecoration(
-        color: tileColor,
-        borderRadius: context.appRadius.xsBorder,
-        border: Border.all(color: borderColor, width: borderWidth),
-        boxShadow: isActive || isClipEndpoint
-            ? context.appShadows.panel
-            : null,
-      ),
+    final child = AppBorderedClip(
+      borderRadius: radius,
+      backgroundColor: tileColor,
+      borderColor: isActive ? context.appTextPalette.onMedia : borderColor,
+      borderWidth: isActive ? 1 : borderWidth,
+      boxShadow: isActive || isClipEndpoint ? context.appShadows.panel : null,
       child: tileContent,
     );
 
@@ -229,20 +209,15 @@ class MovieMediaThumbnailGridSkeleton extends StatelessWidget {
         itemCount: columns * 4,
         itemBuilder: (context, index) {
           final radius = context.appRadius.xsBorder;
-          return DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.appColors.surfaceCard,
+          return AppBorderedClip(
+            borderRadius: radius,
+            backgroundColor: context.appColors.surfaceCard,
+            borderColor: context.appColors.borderSubtle,
+            child: AppSkeletonUnite(
               borderRadius: radius,
-              border: Border.all(color: context.appColors.borderSubtle),
-            ),
-            child: ClipRRect(
-              borderRadius: radius,
-              child: AppSkeletonUnite(
-                borderRadius: radius,
-                child: ColoredBox(
-                  color: context.appColors.surfaceMuted,
-                  child: const Center(),
-                ),
+              child: ColoredBox(
+                color: context.appColors.surfaceMuted,
+                child: const Center(),
               ),
             ),
           );

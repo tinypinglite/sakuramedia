@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 
 /// 「封面贴左」样式的白底列表卡片外壳，供跨 feature 复用。
 ///
@@ -90,19 +91,11 @@ class AppLeftCoverCard extends StatelessWidget {
 
     Widget layout = Stack(children: [rightContent, leftCover]);
     if (shell) {
-      layout = Container(
+      layout = AppBorderedClip(
         width: double.infinity,
-        // clipAntiAlias 让内容按 borderRadius 裁剪：封面直接贴到左边框内侧，无缝隙。
-        // border 由 decoration 绘制在容器外围，clip 区域是 border 内侧——封面不会
-        // 覆盖 border。
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: colors.surfaceCard,
-          borderRadius: radius,
-          border: Border.all(
-            color: selected ? colors.selectionBorder : colors.borderSubtle,
-          ),
-        ),
+        borderRadius: radius,
+        backgroundColor: colors.surfaceCard,
+        borderColor: selected ? colors.selectionBorder : colors.borderSubtle,
         child: layout,
       );
     }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 
 /// 无模糊、无 shader 的扁平玻璃表面。
@@ -26,15 +27,12 @@ class AppFlatSurface extends StatelessWidget {
     final radius = borderRadius ?? context.appRadius.mdBorder;
     final recipe = _flatRecipeFor(context, role);
 
-    return Container(
+    return AppBorderedClip(
       width: width,
       height: height,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: recipe.fill, borderRadius: radius),
-      foregroundDecoration: BoxDecoration(
-        borderRadius: radius,
-        border: Border.all(color: recipe.border),
-      ),
+      borderRadius: radius,
+      backgroundColor: recipe.fill,
+      borderColor: recipe.border,
       child: Stack(
         // 透传容器约束，避免默认的 StackFit.loose 丢掉固定高度并把子级顶到左上角。
         fit: StackFit.passthrough,

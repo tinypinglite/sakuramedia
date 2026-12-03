@@ -46,69 +46,70 @@ class AppTintedSurface extends StatelessWidget {
       constraints: minHeight == null
           ? null
           : BoxConstraints(minHeight: minHeight!),
-      child: DecoratedBox(
-        decoration: ShapeDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[start, Color.lerp(start, end, 0.58)!, end],
-          ),
-          shape: RoundedSuperellipseBorder(
-            borderRadius: radius,
-            side: BorderSide(color: borderColor),
-          ),
+      decoration: ShapeDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[start, Color.lerp(start, end, 0.58)!, end],
         ),
-        child: ClipRSuperellipse(
+        shape: RoundedSuperellipseBorder(borderRadius: radius),
+      ),
+      foregroundDecoration: ShapeDecoration(
+        shape: RoundedSuperellipseBorder(
           borderRadius: radius,
-          child: Stack(
-            children: <Widget>[
-              Positioned(
-                top: -glowSize * 0.44,
-                right: -glowSize * 0.20,
-                child: IgnorePointer(
-                  child: SizedBox(
-                    width: glowSize,
-                    height: glowSize,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: <Color>[
-                            glowColor,
-                            glowColor.withValues(alpha: 0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: spacing.xxl * 2,
-                child: IgnorePointer(
+          side: BorderSide(color: borderColor),
+        ),
+      ),
+      child: ClipRSuperellipse(
+        borderRadius: radius,
+        child: Stack(
+          children: <Widget>[
+            Positioned(
+              top: -glowSize * 0.44,
+              right: -glowSize * 0.20,
+              child: IgnorePointer(
+                child: SizedBox(
+                  width: glowSize,
+                  height: glowSize,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
                         colors: <Color>[
-                          highlight,
-                          highlight.withValues(alpha: 0),
+                          glowColor,
+                          glowColor.withValues(alpha: 0),
                         ],
                       ),
                     ),
                   ),
                 ),
               ),
-              Padding(
-                padding: padding ?? EdgeInsets.all(spacing.xl),
-                child: child,
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: spacing.xxl * 2,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        highlight,
+                        highlight.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: padding ?? EdgeInsets.all(spacing.xl),
+              child: child,
+            ),
+          ],
         ),
       ),
     );
