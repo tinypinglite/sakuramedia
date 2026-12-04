@@ -39,7 +39,7 @@ Open **System Settings → STRM Export** (available on both desktop and mobile):
 3. Set **External Base URL** (e.g. `http://192.168.1.10:38000` or `https://media.example.com`) so media servers and players can reach SakuraMedia directly.
 4. Choose **Media libraries** (defaults to all libraries, or pick one or more specific libraries).
 5. Optionally enable **Export plot images (`extrafanart/`)** (off by default to avoid extra loose image files on HDDs).
-6. Click **Save** (takes effect immediately without restarting the backend), then click **Sync now** to run the initial export. Afterward, the built-in **STRM export sync** task runs incrementally every 30 minutes by default (`scheduler.strm_export_sync_cron`, configurable under Advanced Settings or `config.toml`).
+6. Click **Save** (takes effect immediately without restarting the backend), then click **Sync now** to run the initial export. Afterward, the built-in **STRM export sync** task runs incrementally daily at 06:00 by default (`scheduler.strm_export_sync_cron`, configurable under Advanced Settings or `config.toml`).
 
 ## Important restrictions for third-party media servers
 
