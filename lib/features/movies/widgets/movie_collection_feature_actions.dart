@@ -2,20 +2,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
+import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/providers/movie_detail_provider.dart';
 import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel.dart';
+import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
+import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
 enum _MovieCollectionFeatureMenuAction {
   enterSelection,
   toggleSubscription,
+  managePlaylists,
+  toggleWatchState,
+  openMagnetSearch,
   toggleCollectionType,
   blacklist,
   unblacklist,
@@ -36,6 +46,10 @@ void requestMovieCollectionMenu(
   Offset globalPosition, {
   bool? isSubscribed,
   bool isBlacklisted = false,
+  bool? isWatched,
+  String? movieTitle,
+  String? movieCoverUrl,
+  bool? mobile,
   VoidCallback? onEnterSelection,
   VoidCallback? onBlacklisted,
   VoidCallback? onUnblacklisted,
@@ -46,6 +60,10 @@ void requestMovieCollectionMenu(
     globalPosition: globalPosition,
     isSubscribed: isSubscribed,
     isBlacklisted: isBlacklisted,
+    isWatched: isWatched,
+    movieTitle: movieTitle,
+    movieCoverUrl: movieCoverUrl,
+    mobile: mobile,
     onEnterSelection: onEnterSelection,
     onBlacklisted: onBlacklisted,
     onUnblacklisted: onUnblacklisted,
@@ -63,15 +81,19 @@ Future<void> showMovieCollectionFeatureActionMenu({
   required Offset globalPosition,
   bool? isSubscribed,
   bool isBlacklisted = false,
+  bool? isWatched,
+  String? movieTitle,
+  String? movieCoverUrl,
+  bool? mobile,
   VoidCallback? onEnterSelection,
   VoidCallback? onBlacklisted,
   VoidCallback? onUnblacklisted,
 }) async {
-  final moviesApi = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(moviesApiProvider);
+  final container = ProviderScope.containerOf(context, listen: false);
+  final moviesApi = container.read(moviesApiProvider);
   final l10n = AppLocalizations.of(context);
+  final isMobile =
+      mobile ?? (AppPlatformScope.maybeOf(context) == AppPlatform.mobile);
   final deferLookup = onEnterSelection != null;
 
   _MovieCollectionStatusLookupResult? statusResult;
@@ -91,6 +113,7 @@ Future<void> showMovieCollectionFeatureActionMenu({
     isCollection: statusResult?.status?.isCollection,
     isSubscribed: isSubscribed,
     isBlacklisted: isBlacklisted,
+    isWatched: isWatched,
     globalPosition: globalPosition,
     canEnterSelection: onEnterSelection != null,
   );
@@ -110,6 +133,77 @@ Future<void> showMovieCollectionFeatureActionMenu({
         context: context,
         movieNumber: movieNumber,
         isSubscribed: isSubscribed,
+      );
+      return;
+    case _MovieCollectionFeatureMenuAction.managePlaylists:
+      await showMoviePlaylistPickerDialog(
+        context,
+        movieNumber: movieNumber,
+        presentation: isMobile
+            ? AppAdaptiveModalVariant.drawer
+            : AppAdaptiveModalVariant.dialog,
+      );
+      if (context.mounted) {
+        final targetContainer = ProviderScope.containerOf(
+          context,
+          listen: false,
+        );
+        targetContainer.invalidate(movieDetailProvider(movieNumber));
+        targetContainer.invalidate(playlistsOverviewProvider);
+      }
+      return;
+    case _MovieCollectionFeatureMenuAction.toggleWatchState:
+      if (isWatched == null) {
+        return;
+      }
+      final targetWatched = !isWatched;
+      try {
+        await moviesApi.setMovieWatchState(
+          movieNumber: movieNumber,
+          state: targetWatched
+              ? MovieWatchStatusFilter.watched
+              : MovieWatchStatusFilter.unwatched,
+        );
+        if (!context.mounted) {
+          return;
+        }
+        final targetContainer = ProviderScope.containerOf(
+          context,
+          listen: false,
+        );
+        targetContainer
+            .read(movieWatchStateEventsProvider.notifier)
+            .reportChange(movieNumber: movieNumber, isWatched: targetWatched);
+        targetContainer.invalidate(movieDetailProvider(movieNumber));
+        showToast(
+          targetWatched
+              ? l10n.movieWatchStateMarkedWatched
+              : l10n.movieWatchStateMarkedUnwatched,
+          tone: AppToastTone.success,
+        );
+      } catch (error) {
+        if (!context.mounted) {
+          return;
+        }
+        showToast(
+          apiErrorMessage(
+            error,
+            fallback: l10n.movieWatchStateUpdateFailed,
+            l10n: l10n,
+          ),
+          tone: AppToastTone.error,
+        );
+      }
+      return;
+    case _MovieCollectionFeatureMenuAction.openMagnetSearch:
+      await showMovieDetailInspector(
+        context: context,
+        movieNumber: movieNumber,
+        selectedMedia: null,
+        pane: MovieDetailInspectorPane.magnetSearch,
+        mobile: isMobile,
+        movieTitle: movieTitle,
+        movieCoverUrl: movieCoverUrl,
       );
       return;
     case _MovieCollectionFeatureMenuAction.toggleCollectionType:
@@ -347,6 +441,7 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
   required bool? isCollection,
   required bool? isSubscribed,
   required bool isBlacklisted,
+  required bool? isWatched,
   required Offset globalPosition,
   required bool canEnterSelection,
 }) {
@@ -373,6 +468,24 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
           tone: isSubscribed ? AppTextTone.error : AppTextTone.primary,
         ),
       AppMenuItem(
+        value: _MovieCollectionFeatureMenuAction.managePlaylists,
+        label: l10n.moviePagePlaylistAddAction,
+        icon: Icons.playlist_add_rounded,
+      ),
+      if (isWatched != null)
+        AppMenuItem(
+          value: _MovieCollectionFeatureMenuAction.toggleWatchState,
+          label: isWatched
+              ? l10n.movieActionMarkUnwatched
+              : l10n.movieActionMarkWatched,
+          icon: isWatched ? Icons.remove_done_rounded : Icons.done_all_rounded,
+        ),
+      AppMenuItem(
+        value: _MovieCollectionFeatureMenuAction.openMagnetSearch,
+        label: l10n.widgetMovieMagnetSearchResources,
+        icon: Icons.search_rounded,
+      ),
+      AppMenuItem(
         value: _MovieCollectionFeatureMenuAction.toggleCollectionType,
         label: isCollection == null
             ? l10n.movieActionMarkAsCollectionOrSingle
@@ -380,6 +493,7 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
                   ? l10n.movieActionMarkAsSingle
                   : l10n.movieActionMarkAsCollection),
         icon: Icons.category_outlined,
+        showDividerBefore: true,
       ),
       if (isBlacklisted)
         AppMenuItem(

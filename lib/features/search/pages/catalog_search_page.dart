@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
@@ -11,8 +12,11 @@ import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/search/providers/catalog_search_provider.dart';
+import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
 import 'package:sakuramedia/features/search/widgets/actor_candidate_sliver.dart';
 import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -25,6 +29,8 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_footer.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
@@ -124,6 +130,7 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
     });
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
+    final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
 
     return Material(
       color: Colors.transparent,
@@ -137,6 +144,22 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
               onSubmitted: (_) => _submitSearch(),
               onSearchTap: _submitSearch,
               extraActions: <Widget>[
+                if (imageSearchEnabled) ...<Widget>[
+                  AppIconButton(
+                    key: const Key('catalog-search-text-image-button'),
+                    tooltip: l10n.widgetSearchTextImageTooltip,
+                    semanticLabel: l10n.widgetSearchTextImageTooltip,
+                    icon: const Icon(Icons.text_fields_rounded),
+                    onPressed: _openTextImageSearch,
+                  ),
+                  AppIconButton(
+                    key: const Key('catalog-search-image-button'),
+                    tooltip: l10n.widgetSearchImageSearchTooltip,
+                    semanticLabel: l10n.widgetSearchImageSearchTooltip,
+                    icon: const Icon(Icons.image_search_outlined),
+                    onPressed: _openImageSearch,
+                  ),
+                ],
                 AppIconButton(
                   tooltip: l10n.widgetSearchOnlineToggleTooltip,
                   semanticLabel: l10n.widgetSearchOnlineToggleTooltip,
@@ -152,32 +175,72 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
             SizedBox(height: spacing.lg),
           ],
         ),
-        child: CustomScrollView(
-          slivers: [
-            if (state.streamStatus != null)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: spacing.md),
-                  child: CatalogSearchStreamStatusCard(
-                    status: state.streamStatus!,
-                  ),
-                ),
-              ),
-            if (state.sourceErrors.isNotEmpty)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: spacing.md),
-                  child: AppNoticeCard(
-                    leadingIcon: Icons.warning_amber_rounded,
-                    description: l10n.searchSourceErrors(
-                      state.sourceErrors.map((e) => e.sourceName).join(', '),
+        child: AppPagedLoadMoreScope(
+          canLoadMore: () {
+            final current = ref.read(catalogSearchProvider(_scopeKey));
+            return switch (current.activeKind) {
+              CatalogSearchKind.movies =>
+                current.hasMoreMovies &&
+                    !current.isLoadingMoreMovies &&
+                    current.movieLoadMoreError == null,
+              CatalogSearchKind.actors =>
+                current.hasMoreActors &&
+                    !current.isLoadingMoreActors &&
+                    current.actorLoadMoreError == null,
+            };
+          },
+          onLoadMore: () {
+            final current = ref.read(catalogSearchProvider(_scopeKey));
+            return switch (current.activeKind) {
+              CatalogSearchKind.movies => _notifier.loadMoreMovies(),
+              CatalogSearchKind.actors => _notifier.loadMoreActors(),
+            };
+          },
+          child: CustomScrollView(
+            slivers: [
+              if (state.streamStatus != null)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: spacing.md),
+                    child: CatalogSearchStreamStatusCard(
+                      status: state.streamStatus!,
                     ),
                   ),
                 ),
-              ),
-            _buildBodySliver(context, state),
-            ...bottomSafeAreaSliver(context),
-          ],
+              if (state.sourceErrors.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(bottom: spacing.md),
+                    child: AppNoticeCard(
+                      leadingIcon: Icons.warning_amber_rounded,
+                      description: l10n.searchSourceErrors(
+                        state.sourceErrors.map((e) => e.sourceName).join(', '),
+                      ),
+                    ),
+                  ),
+                ),
+              _buildBodySliver(context, state),
+              if (!state.isOnlineSearchActive &&
+                  state.query.isNotEmpty &&
+                  !state.isLoading &&
+                  state.errorMessage == null)
+                SliverToBoxAdapter(
+                  child: switch (state.activeKind) {
+                    CatalogSearchKind.movies => AppPagedLoadMoreFooter(
+                      isLoading: state.isLoadingMoreMovies,
+                      errorMessage: state.movieLoadMoreError,
+                      onRetry: _notifier.loadMoreMovies,
+                    ),
+                    CatalogSearchKind.actors => AppPagedLoadMoreFooter(
+                      isLoading: state.isLoadingMoreActors,
+                      errorMessage: state.actorLoadMoreError,
+                      onRetry: _notifier.loadMoreActors,
+                    ),
+                  },
+                ),
+              ...bottomSafeAreaSliver(context),
+            ],
+          ),
         ),
       ),
     );
@@ -228,6 +291,10 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
                 pos,
                 isSubscribed: movie.isSubscribed,
                 isBlacklisted: movie.isBlacklisted,
+                isWatched: movie.watchProgress?.finished ?? false,
+                movieTitle: movie.title,
+                movieCoverUrl: movie.preferredCoverUrl,
+                mobile: widget.mobile,
               ),
               onSubscriptionTap: (movie) =>
                   _toggleMovieSubscription(movie.movieNumber),
@@ -290,6 +357,12 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
     CatalogSearchState state,
     AppLocalizations l10n,
   ) {
+    final showCounts =
+        !state.isOnlineSearchActive &&
+        !state.useOnlineSearch &&
+        state.query.isNotEmpty &&
+        !state.isLoading &&
+        state.errorMessage == null;
     final tabs = AppTabBar(
       controller: _tabController,
       tabAlignment: widget.mobile ? TabAlignment.start : null,
@@ -297,8 +370,16 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
         index == 0 ? CatalogSearchKind.movies : CatalogSearchKind.actors,
       ),
       tabs: [
-        Tab(text: l10n.widgetSearchTabMovies),
-        Tab(text: l10n.widgetSearchTabActors),
+        Tab(
+          text: showCounts
+              ? l10n.widgetSearchTabMoviesCount(state.movieTotal)
+              : l10n.widgetSearchTabMovies,
+        ),
+        Tab(
+          text: showCounts
+              ? l10n.widgetSearchTabActorsCount(state.actorTotal)
+              : l10n.widgetSearchTabActors,
+        ),
       ],
     );
     final showMovieControls =
@@ -418,6 +499,43 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
         retryLabel: AppLocalizations.of(context).widgetSearchFetchExternal,
       ),
     );
+  }
+
+  void _openTextImageSearch() {
+    context.push(
+      AppPaths.imageSearch(
+        mode: ImageSearchInputKind.text.name,
+        mobile: widget.mobile,
+      ),
+    );
+  }
+
+  Future<void> _openImageSearch() async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      final pickedFile = widget.mobile
+          ? await pickMobileImageSearchFile(l10n: l10n)
+          : await pickImageSearchFile(l10n: l10n);
+      if (pickedFile == null || !mounted) return;
+      final draftId = saveImageSearchDraft(
+        context,
+        fileName: pickedFile.fileName,
+        bytes: pickedFile.bytes,
+        mimeType: pickedFile.mimeType,
+      );
+      context.push(
+        AppPaths.imageSearch(draftId: draftId, mobile: widget.mobile),
+      );
+    } on ImageSearchFilePickerException catch (error) {
+      if (mounted) showToast(error.message, tone: AppToastTone.error);
+    } catch (_) {
+      if (mounted) {
+        showToast(
+          widget.mobile ? l10n.overviewImagePickFailed : l10n.shellImagePickFailed,
+          tone: AppToastTone.error,
+        );
+      }
+    }
   }
 
   void _openActor(int actorId) {

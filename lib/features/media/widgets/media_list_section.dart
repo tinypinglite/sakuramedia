@@ -156,11 +156,21 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
   }
 
   Future<void> _openBatchTransferDialog() async {
-    if (_selection.selectedIds.isEmpty) return;
-    await _submitTransfer(
-      mediaIds: _selection.selectedIds.toList(),
-      clearSelectionOnSuccess: true,
-    );
+    final selectedIds = _selection.selectedIds.toList();
+    if (selectedIds.isEmpty) return;
+    if (selectedIds.length > maxBatchItems) {
+      final l10n = AppLocalizations.of(context);
+      showToast(
+        l10n.sharedBatchTooManyItems(
+          l10n.mediaListActionTransfer,
+          maxBatchItems,
+          selectedIds.length,
+        ),
+        tone: AppToastTone.warning,
+      );
+      return;
+    }
+    await _submitTransfer(mediaIds: selectedIds, clearSelectionOnSuccess: true);
   }
 
   /// 单条与批量共用的迁移：取候选 → 选目标库 → 提交任务。
@@ -247,6 +257,19 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final force =
         filter.thumbnailGenerationState ==
         MediaBrowseThumbnailGenerationFilter.succeeded;
+    if (selectedIds.length > maxBatchItems) {
+      showToast(
+        l10n.sharedBatchTooManyItems(
+          force
+              ? l10n.mediaListActionRegenerateThumbnails
+              : l10n.mediaListActionRetryThumbnails,
+          maxBatchItems,
+          selectedIds.length,
+        ),
+        tone: AppToastTone.warning,
+      );
+      return;
+    }
 
     final confirmed = await showAppConfirmDialog(
       context,

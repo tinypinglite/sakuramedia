@@ -231,6 +231,12 @@ class MediaBrowse extends AsyncNotifier<MediaBrowseState>
   int get pageSize => 30;
 
   @override
+  int get loadAllPageSize => 90;
+
+  @override
+  Object? itemKeyOf(MediaListItemDto item) => item.id;
+
+  @override
   String get initialLoadErrorText =>
       ref.read(appLocalizationsProvider).errorMediaListLoadFailed;
 

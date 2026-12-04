@@ -365,6 +365,11 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
                     movie.movieNumber,
                     globalPosition,
                     isSubscribed: movie.isSubscribed,
+                    isBlacklisted: movie.isBlacklisted,
+                    isWatched: movie.watchProgress?.finished ?? false,
+                    movieTitle: movie.title,
+                    movieCoverUrl: movie.preferredCoverUrl,
+                    mobile: widget.mobile,
                     onEnterSelection: widget.mobile
                         ? () => enterSelection(initial: movie.movieNumber)
                         : null,

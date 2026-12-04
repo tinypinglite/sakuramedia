@@ -116,6 +116,58 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'mobile home tab mounts onboarding quickstart when latest and subscribed are empty and dismisses on close',
+    (tester) async {
+      _enqueueMyTabResponses(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/status',
+        body: const <String, dynamic>{
+          'actors': <String, dynamic>{
+            'female_total': 0,
+            'female_subscribed': 0,
+          },
+          'movies': <String, dynamic>{
+            'total': 0,
+            'subscribed': 0,
+            'playable': 0,
+          },
+          'media_files': <String, dynamic>{'total': 0, 'total_size_bytes': 0},
+          'media_libraries': <String, dynamic>{'total': 0},
+          'thumbnails': <String, dynamic>{
+            'pending_media': 0,
+            'retry_wait_media': 0,
+            'terminal_failed_media': 0,
+          },
+        },
+      );
+
+      await pumpWithProviders(
+        tester,
+        home: const MobileOverviewMyTab(),
+        bundle: bundle,
+        mobile: true,
+        overrides: [playlistOrderStoreProvider.overrideWithValue(orderStore)],
+      );
+      await _pumpFrames(tester);
+
+      expect(
+        find.byKey(const Key('onboarding-quickstart-card')),
+        findsOneWidget,
+      );
+      expect(bundle.adapter.hitCount('GET', '/status'), 1);
+
+      await tester.tap(
+        find.byKey(const Key('onboarding-quickstart-dismiss-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('onboarding-quickstart-card')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpFrames(WidgetTester tester) async {

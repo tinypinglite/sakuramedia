@@ -39,6 +39,8 @@ class MoviesApi {
     int? actorAgeMin,
     int? actorAgeMax,
     String? resolution,
+    String? makerName,
+    String? directorName,
     bool? blacklisted,
     bool? includeBlacklisted,
     bool? rated,
@@ -79,6 +81,14 @@ class MoviesApi {
     interaction?.addQueryParameters(queryParameters);
     if (resolution != null) {
       queryParameters['resolution'] = resolution;
+    }
+    final normalizedMakerName = makerName?.trim();
+    if (normalizedMakerName != null && normalizedMakerName.isNotEmpty) {
+      queryParameters['maker_name'] = normalizedMakerName;
+    }
+    final normalizedDirectorName = directorName?.trim();
+    if (normalizedDirectorName != null && normalizedDirectorName.isNotEmpty) {
+      queryParameters['director_name'] = normalizedDirectorName;
     }
     if (actorAgeMin != null) {
       queryParameters['actor_age_min'] = actorAgeMin;

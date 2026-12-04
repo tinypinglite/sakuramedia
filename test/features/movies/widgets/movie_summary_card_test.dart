@@ -7,10 +7,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/media/app_image_provider.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/providers/mutation_events_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
@@ -21,6 +24,9 @@ import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
 import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_cover_progress_bar.dart';
 
+import '../../../support/pump_with_providers.dart';
+import '../../../support/test_api_bundle.dart';
+
 void main() {
   MovieListItemDto buildMovie({
     String movieNumber = 'ABP-991',
@@ -30,6 +36,7 @@ void main() {
     bool canPlay = false,
     int maxMediaWidth = 0,
     MovieWatchProgressDto? watchProgress,
+    List<String> actorNames = const <String>[],
   }) {
     return MovieListItemDto(
       id: 1,
@@ -43,6 +50,7 @@ void main() {
       canPlay: canPlay,
       maxMediaWidth: maxMediaWidth,
       watchProgress: watchProgress,
+      actorNames: actorNames,
     );
   }
 
@@ -53,23 +61,27 @@ void main() {
     bool statsEnabled = true,
     bool settle = true,
     ThemeData? theme,
+    AppPlatform platform = AppPlatform.desktop,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           statsFeaturesEnabledProvider.overrideWithValue(statsEnabled),
         ],
-        child: MaterialApp(
-          locale: const Locale('zh'),
-          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-            AppLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
-          theme: theme ?? buildSakuraDesktopThemeData(),
-          home: Scaffold(
-            body: Center(
-              child: SizedBox(width: width, child: card),
+        child: AppPlatformScope(
+          platform: platform,
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+            theme: theme ?? buildSakuraDesktopThemeData(),
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(width: width, child: card),
+              ),
             ),
           ),
         ),
@@ -638,6 +650,149 @@ void main() {
         tester.widget<RawImage>(find.byType(RawImage)).image?.width,
         imageA.width,
       );
+    });
+  });
+
+  group('MovieSummaryCard actorNames 与右键操作菜单', () {
+    test('MovieListItemDto.fromJson 解析 actor_names 且 clearWatchProgress 可清空进度', () {
+      final parsed = MovieListItemDto.fromJson(const <String, dynamic>{
+        'id': 1,
+        'movie_number': 'ACT-001',
+        'title': 'Actor Test',
+        'actor_names': <String>[' 女优A ', '女优B'],
+        'watch_progress': <String, dynamic>{
+          'media_id': 1,
+          'position_seconds': 60,
+          'duration_seconds': 120,
+          'finished': true,
+        },
+      });
+      expect(parsed.actorNames, <String>['女优A', '女优B']);
+      expect(parsed.watchProgress?.finished, isTrue);
+      expect(parsed.copyWith(clearWatchProgress: true).watchProgress, isNull);
+    });
+
+    testWidgets('桌面端收起态不展示演员名、悬停后展示；移动端收起态展示且受 secondaryLabel 与 showActorNames 约束', (
+      tester,
+    ) async {
+      final movie = buildMovie(actorNames: const <String>['女优甲', '女优乙']);
+
+      await pumpCard(
+        tester,
+        platform: AppPlatform.desktop,
+        card: MovieSummaryCard(movie: movie, onTap: () {}),
+      );
+      expect(find.text('女优甲、女优乙'), findsNothing);
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
+      await tester.pumpAndSettle();
+      expect(find.text('女优甲、女优乙'), findsOneWidget);
+
+      await pumpCard(
+        tester,
+        platform: AppPlatform.mobile,
+        card: MovieSummaryCard(movie: movie, onTap: () {}),
+      );
+      expect(find.text('女优甲、女优乙'), findsOneWidget);
+
+      await pumpCard(
+        tester,
+        platform: AppPlatform.mobile,
+        card: MovieSummaryCard(
+          movie: movie,
+          secondaryLabel: '自定义副文案',
+          onTap: () {},
+        ),
+      );
+      expect(find.text('女优甲、女优乙'), findsNothing);
+      expect(find.text('自定义副文案'), findsOneWidget);
+
+      await pumpCard(
+        tester,
+        platform: AppPlatform.mobile,
+        card: MovieSummaryCard(
+          movie: movie,
+          showActorNames: false,
+          onTap: () {},
+        ),
+      );
+      expect(find.text('女优甲、女优乙'), findsNothing);
+    });
+
+    testWidgets('右键操作菜单展示片单/已看/磁力并保持订阅心形与已看事件广播', (tester) async {
+      final bundle = await createTestApiBundle();
+      addTearDown(bundle.dispose);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABP-991/collection-status',
+        body: const <String, dynamic>{
+          'movie_number': 'ABP-991',
+          'is_collection': false,
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/movies/ABP-991/watch-state',
+        statusCode: 200,
+        body: const <String, dynamic>{
+          'movie_number': 'ABP-991',
+          'state': 'watched',
+        },
+      );
+
+      final receivedWatchEvents = <MovieWatchStateChange>[];
+      await pumpWithProviders(
+        tester,
+        bundle: bundle,
+        mobile: false,
+        home: Builder(
+          builder: (context) {
+            return Consumer(
+              builder: (context, ref, _) {
+                ref.listen(movieWatchStateEventsProvider, (_, next) {
+                  if (next.value case final change?) {
+                    receivedWatchEvents.add(change);
+                  }
+                });
+                return ElevatedButton(
+                  onPressed: () => requestMovieCollectionMenu(
+                    context,
+                    'ABP-991',
+                    const Offset(100, 100),
+                    isSubscribed: false,
+                    isBlacklisted: false,
+                    isWatched: false,
+                    movieTitle: '测试影片',
+                    mobile: false,
+                  ),
+                  child: const Text('open-menu'),
+                );
+              },
+            );
+          },
+        ),
+      );
+
+      await tester.tap(find.text('open-menu'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('订阅影片'), findsOneWidget);
+      expect(find.text('加入片单'), findsOneWidget);
+      expect(find.text('标记为已看'), findsOneWidget);
+      expect(find.text('搜索资源'), findsOneWidget);
+
+      await tester.tap(find.text('标记为已看'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(bundle.adapter.hitCount('PUT', '/movies/ABP-991/watch-state'), 1);
+      expect(receivedWatchEvents, hasLength(1));
+      expect(receivedWatchEvents.single.movieNumber, 'ABP-991');
+      expect(receivedWatchEvents.single.isWatched, isTrue);
     });
   });
 }

@@ -1,22 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
+import 'package:sakuramedia/features/media/providers/media_import_providers.dart';
 import 'package:sakuramedia/features/media/widgets/directory_picker_dialog.dart';
-import 'package:sakuramedia/features/media/widgets/import_task_status_card.dart';
+import 'package:sakuramedia/features/media/widgets/import_task_sections.dart';
 import 'package:sakuramedia/features/videos/widgets/video_import_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
 
-/// 媒体导入入口。提交后任务进度和结果统一在任务中心通过 `/system/task-runs`
-/// 轮询展示；本页只负责创建导入任务。
+/// 媒体导入入口：创建手动导入任务，并在下方展示设计理念与进行中/历史导入记录。
 class MediaImportPage extends ConsumerStatefulWidget {
   const MediaImportPage({super.key});
 
@@ -31,10 +36,10 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
   late final TabController _tabController;
   bool _isCreating = false;
   bool _isSubmitting = false;
+  bool? _isPageVisible;
 
-  /// 最近一次提交的导入任务；桌面 branch cache 会跨导航保留，重启后清空。
-  int? _lastTaskRunId;
-  String? _lastTaskName;
+  MediaImportHistory get _historyNotifier =>
+      ref.read(mediaImportHistoryProvider.notifier);
 
   @override
   void initState() {
@@ -43,6 +48,22 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
       length: _ImportTab.values.length,
       vsync: this,
     )..addListener(() => setState(() {}));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final isVisible = TickerMode.valuesOf(context).enabled;
+    if (_isPageVisible == isVisible) return;
+    _isPageVisible = isVisible;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _isPageVisible != isVisible) return;
+      if (isVisible) {
+        unawaited(_historyNotifier.resumePolling());
+      } else {
+        _historyNotifier.pausePolling();
+      }
+    });
   }
 
   @override
@@ -59,7 +80,6 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
     setState(() => _isCreating = true);
     try {
       final int taskRunId;
-      final String taskName;
       final String toastMessage;
       switch (_activeTab) {
         case _ImportTab.javMovie:
@@ -75,7 +95,6 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
                 sourceDisposition: request.sourceDisposition,
               );
           taskRunId = accepted.taskRunId;
-          taskName = l10n.mediaImportTitleJav;
           toastMessage = l10n.mediaImportTaskSubmitted(taskRunId);
         case _ImportTab.video:
           final request = await showVideoImportDialog(context);
@@ -91,15 +110,11 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
                 collectionId: request.collectionId,
               );
           taskRunId = accepted.taskRunId;
-          taskName = l10n.mediaImportTitleVideo;
           toastMessage = l10n.mediaImportVideoTaskSubmitted(taskRunId);
       }
       if (!mounted) return;
-      setState(() {
-        _lastTaskRunId = taskRunId;
-        _lastTaskName = taskName;
-      });
       showToast(toastMessage, tone: AppToastTone.success);
+      await _historyNotifier.refresh();
     } catch (error) {
       if (mounted) {
         showToast(
@@ -143,82 +158,98 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
     final description = Text(
-      '${_description(l10n)} ${l10n.mediaImportDescriptionSuffix}',
+      _description(l10n),
       style: isMobile ? context.appText.bodySoft : context.appText.caption,
     );
-    final content = CustomScrollView(
-      key: const Key('media-import-page'),
-      slivers: [
-        SliverToBoxAdapter(
-          child: AppTabBar(
-            controller: _tabController,
-            tabs: [
-              Tab(
-                key: const Key('media-import-tab-jav'),
-                text: l10n.mediaImportTabJav,
-              ),
-              Tab(
-                key: const Key('media-import-tab-video'),
-                text: l10n.mediaImportTabVideo,
-              ),
-            ],
-          ),
-        ),
-        SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.lg)),
-        SliverToBoxAdapter(
-          child: AppContentCard(
-            title: _title(l10n),
-            titleStyle: isMobile
-                ? context.appText.subtitle
-                : context.appText.bodyBold,
-            child: isMobile
-                ? description
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: description),
-                      SizedBox(width: context.appSpacing.lg),
-                      _buildCreateButton(l10n),
-                    ],
-                  ),
-          ),
-        ),
-        if (_lastTaskRunId case final taskRunId?) ...[
-          SliverToBoxAdapter(child: SizedBox(height: context.appSpacing.lg)),
-          SliverToBoxAdapter(
-            child: ImportTaskStatusCard(
-              key: const Key('media-import-last-task-status'),
-              taskRunId: taskRunId,
-              taskName: _lastTaskName ?? '',
+
+    final slivers = <Widget>[
+      SliverToBoxAdapter(
+        child: AppTabBar(
+          controller: _tabController,
+          tabs: [
+            Tab(
+              key: const Key('media-import-tab-jav'),
+              text: l10n.mediaImportTabJav,
             ),
-          ),
-        ],
-        if (isMobile)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.only(top: context.appSpacing.md),
-              child: AppButton(
-                key: const Key('media-import-task-center-button'),
-                label: l10n.mediaImportViewTasksAction,
-                icon: const Icon(Icons.task_alt_outlined),
-                trailingIcon: const Icon(Icons.chevron_right_rounded),
-                onPressed: () => context.push(mobileActivityPath),
-              ),
+            Tab(
+              key: const Key('media-import-tab-video'),
+              text: l10n.mediaImportTabVideo,
             ),
-          ),
-      ],
+          ],
+        ),
+      ),
+      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+      SliverToBoxAdapter(
+        child: AppContentCard(
+          title: _title(l10n),
+          titleStyle: isMobile
+              ? context.appText.subtitle
+              : context.appText.bodyBold,
+          child: isMobile
+              ? description
+              : Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: description),
+                    SizedBox(width: spacing.lg),
+                    _buildCreateButton(l10n),
+                  ],
+                ),
+        ),
+      ),
+      const SliverToBoxAdapter(child: ImportActiveTasksSection()),
+      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+      SliverToBoxAdapter(
+        child: AppNoticeCard(
+          key: const Key('media-import-philosophy-notice'),
+          leadingIcon: Icons.lightbulb_outline_rounded,
+          title: l10n.mediaImportPhilosophyTitle,
+          description: l10n.mediaImportPhilosophyDescription,
+        ),
+      ),
+      SliverToBoxAdapter(child: ImportHistorySection(isMobile: isMobile)),
+      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+    ];
+
+    final pagedScroll = AppPagedLoadMoreScope(
+      canLoadMore: () =>
+          ref.read(mediaImportHistoryProvider).value?.canAutoLoadMore ?? false,
+      onLoadMore: _historyNotifier.loadMore,
+      child: isMobile
+          ? AppAdaptiveRefreshScrollView(
+              key: const Key('media-import-page'),
+              onRefresh: _historyNotifier.refresh,
+              slivers: slivers,
+            )
+          : CustomScrollView(
+              key: const Key('media-import-page'),
+              slivers: <Widget>[...slivers, ...bottomSafeAreaSliver(context)],
+            ),
     );
-    if (!isMobile) return content;
+
+    final body = AppPageRefreshScope(
+      onRefresh: _historyNotifier.refresh,
+      child: pagedScroll,
+    );
+
+    if (!isMobile) return body;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: content),
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeBottom: true,
+            child: body,
+          ),
+        ),
         SafeArea(
           top: false,
           child: Padding(
-            padding: EdgeInsets.only(top: context.appSpacing.lg),
+            padding: EdgeInsets.only(top: spacing.lg),
             child: _buildCreateButton(l10n),
           ),
         ),

@@ -66,8 +66,7 @@ class AppMobileHeaderText extends StatelessWidget {
               style: titleStyle,
             ),
           ),
-        if (hasTitle && hasCount)
-          SizedBox(width: context.appSpacing.xs),
+        if (hasTitle && hasCount) SizedBox(width: context.appSpacing.xs),
         if (hasCount)
           Flexible(
             child: Text(
@@ -163,12 +162,14 @@ class AppMobileSelectionHeader extends StatelessWidget {
     required this.onExitSelection,
     required this.onToggleAll,
     this.selectAllTooltip,
+    this.extraActions = const <Widget>[],
   });
 
   final String selectionLabel;
   final VoidCallback? onExitSelection;
   final VoidCallback? onToggleAll;
   final String? selectAllTooltip;
+  final List<Widget> extraActions;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +192,10 @@ class AppMobileSelectionHeader extends StatelessWidget {
               style: context.appText.bodyMid,
             ),
           ),
+          for (final action in extraActions) ...[
+            action,
+            SizedBox(width: context.appSpacing.xs),
+          ],
           AppGlassIconButton(
             tooltip: selectAllTooltip ?? l10n.baseSelect,
             icon: Icons.select_all_rounded,

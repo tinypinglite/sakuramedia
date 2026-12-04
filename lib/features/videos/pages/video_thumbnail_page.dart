@@ -198,8 +198,8 @@ class VideoThumbnailContent extends ConsumerWidget {
         ),
       ),
       data: (video) {
-        final mediaId = video.mediaItems.firstOrNull?.mediaId;
-        if (mediaId == null) {
+        final media = video.mediaItems.firstOrNull;
+        if (media == null) {
           return Center(
             child: AppErrorState(
               title: l10n.videoLoadFailed,
@@ -209,6 +209,7 @@ class VideoThumbnailContent extends ConsumerWidget {
             ),
           );
         }
+        final mediaId = media.mediaId;
         final metadata = <String>[
           if (video.durationSeconds > 0)
             formatMediaTimecode(video.durationSeconds),
@@ -242,6 +243,7 @@ class VideoThumbnailContent extends ConsumerWidget {
               child: MediaThumbnailTab(
                 mediaId: mediaId,
                 glassChrome: mobile,
+                thumbnailGenerationState: media.thumbnailGenerationState,
                 thumbnailPreviewPresentation: mobile
                     ? AppAdaptiveModalVariant.drawer
                     : AppAdaptiveModalVariant.dialog,

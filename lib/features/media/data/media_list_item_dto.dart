@@ -1,8 +1,11 @@
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/media/data/media_tag_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+
+export 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 
 /// 媒体列表展示所需的技术信息子集。
 ///
@@ -50,25 +53,6 @@ extension MediaListItemKindX on MediaListItemKind {
     'video' => MediaListItemKind.video,
     _ => MediaListItemKind.unknown,
   };
-}
-
-enum MediaThumbnailGenerationState {
-  pending,
-  retryWait,
-  terminal,
-  succeeded,
-  unknown,
-}
-
-extension MediaThumbnailGenerationStateX on MediaThumbnailGenerationState {
-  static MediaThumbnailGenerationState fromWire(dynamic value) =>
-      switch (value) {
-        'pending' => MediaThumbnailGenerationState.pending,
-        'retry_wait' => MediaThumbnailGenerationState.retryWait,
-        'terminal' => MediaThumbnailGenerationState.terminal,
-        'succeeded' => MediaThumbnailGenerationState.succeeded,
-        _ => MediaThumbnailGenerationState.unknown,
-      };
 }
 
 class MediaListItemDto with MovieCoverSelection {

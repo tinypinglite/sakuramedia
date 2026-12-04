@@ -4,17 +4,31 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 
 /// Provider-owned opaque source reference selected from the browse response.
 class MediaImportSource {
-  const MediaImportSource({required this.sourceRef});
+  const MediaImportSource({required this.sourceRef, this.label});
 
   final Map<String, dynamic> sourceRef;
+  final String? label;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'source_ref': sourceRef};
+  Map<String, dynamic> toJson() {
+    final trimmedLabel = label?.trim();
+    return <String, dynamic>{
+      'source_ref': sourceRef,
+      if (trimmedLabel != null && trimmedLabel.isNotEmpty)
+        'source_label': trimmedLabel,
+    };
+  }
 }
 
 /// How the storage provider should handle the source after a successful import.
 enum SourceDisposition { keep, deleteAfterCommit, inPlace }
 
 extension SourceDispositionX on SourceDisposition {
+  static SourceDisposition fromWire(String? value) => switch (value) {
+    'delete_after_commit' => SourceDisposition.deleteAfterCommit,
+    'in_place' => SourceDisposition.inPlace,
+    _ => SourceDisposition.keep,
+  };
+
   String get wireValue => switch (this) {
     SourceDisposition.keep => 'keep',
     SourceDisposition.deleteAfterCommit => 'delete_after_commit',
@@ -258,4 +272,169 @@ class ImportMetadataSearchResponseDto {
       sourceErrors: MetadataSourceErrorDto.listFromJson(json['source_errors']),
     );
   }
+}
+
+/// `GET /imports` 返回的手动资源导入任务记录。
+class ImportTaskRunDto {
+  const ImportTaskRunDto({
+    required this.id,
+    required this.taskName,
+    required this.mediaKind,
+    required this.libraryId,
+    required this.libraryName,
+    required this.sourceLabel,
+    required this.sourceDisposition,
+    required this.state,
+    required this.progressCurrent,
+    required this.progressTotal,
+    required this.progressText,
+    required this.resultText,
+    required this.importedCount,
+    required this.skippedCount,
+    required this.failedCount,
+    required this.unresolvedFailedFileCount,
+    required this.skippedFileCount,
+    required this.hasWarning,
+    required this.errorMessage,
+    required this.startedAt,
+    required this.finishedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final int id;
+  final String taskName;
+  final String mediaKind;
+  final int? libraryId;
+  final String? libraryName;
+  final String? sourceLabel;
+  final SourceDisposition sourceDisposition;
+  final String state;
+  final int? progressCurrent;
+  final int? progressTotal;
+  final String? progressText;
+  final String? resultText;
+  final int importedCount;
+  final int skippedCount;
+  final int failedCount;
+  final int unresolvedFailedFileCount;
+  final int skippedFileCount;
+  final bool hasWarning;
+  final String? errorMessage;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  bool get isActive => state == 'pending' || state == 'running';
+
+  bool get isJav => mediaKind == 'jav';
+
+  bool get hasDeterminateProgress =>
+      progressCurrent != null && progressTotal != null && progressTotal! > 0;
+
+  double? get progressValue => hasDeterminateProgress
+      ? (progressCurrent! / progressTotal!).clamp(0.0, 1.0)
+      : null;
+
+  bool get canViewFailedOrSkippedFiles =>
+      !isActive && (unresolvedFailedFileCount > 0 || skippedFileCount > 0);
+
+  DateTime? get primaryTimestamp => finishedAt ?? startedAt ?? createdAt;
+
+  String resultSummaryLabel(AppLocalizations l10n) {
+    final parts = <String>[
+      if (importedCount > 0) l10n.mediaImportSummaryImported(importedCount),
+      if (skippedCount > 0) l10n.mediaImportSummarySkipped(skippedCount),
+      if (failedCount > 0) l10n.mediaImportSummaryFailed(failedCount),
+    ];
+    return parts.isEmpty ? l10n.mediaImportSummaryEmpty : parts.join(' · ');
+  }
+
+  factory ImportTaskRunDto.fromJson(Map<String, dynamic> json) {
+    return ImportTaskRunDto(
+      id: asInt(json['id']),
+      taskName: json['task_name'] as String? ?? '',
+      mediaKind: json['media_kind'] as String? ?? 'jav',
+      libraryId: asIntOrNull(json['library_id']),
+      libraryName: asStringOrNull(json['library_name'], trim: true),
+      sourceLabel: asStringOrNull(json['source_label'], trim: true),
+      sourceDisposition: SourceDispositionX.fromWire(
+        json['source_disposition'] as String?,
+      ),
+      state: json['state'] as String? ?? '',
+      progressCurrent: asIntOrNull(json['progress_current']),
+      progressTotal: asIntOrNull(json['progress_total']),
+      progressText: asStringOrNull(json['progress_text'], trim: true),
+      resultText: asStringOrNull(json['result_text'], trim: true),
+      importedCount: asInt(json['imported_count']),
+      skippedCount: asInt(json['skipped_count']),
+      failedCount: asInt(json['failed_count']),
+      unresolvedFailedFileCount: asInt(json['unresolved_failed_file_count']),
+      skippedFileCount: asInt(json['skipped_file_count']),
+      hasWarning: asBool(json['has_warning']),
+      errorMessage: asStringOrNull(json['error_message'], trim: true),
+      startedAt: asDateTime(json['started_at']),
+      finishedAt: asDateTime(json['finished_at']),
+      createdAt: asDateTime(json['created_at']),
+      updatedAt: asDateTime(json['updated_at']),
+    );
+  }
+
+  /// 值相等：3 秒轮询刷新快照时用于跳过无变化重建。
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is ImportTaskRunDto &&
+        other.id == id &&
+        other.taskName == taskName &&
+        other.mediaKind == mediaKind &&
+        other.libraryId == libraryId &&
+        other.libraryName == libraryName &&
+        other.sourceLabel == sourceLabel &&
+        other.sourceDisposition == sourceDisposition &&
+        other.state == state &&
+        other.progressCurrent == progressCurrent &&
+        other.progressTotal == progressTotal &&
+        other.progressText == progressText &&
+        other.resultText == resultText &&
+        other.importedCount == importedCount &&
+        other.skippedCount == skippedCount &&
+        other.failedCount == failedCount &&
+        other.unresolvedFailedFileCount == unresolvedFailedFileCount &&
+        other.skippedFileCount == skippedFileCount &&
+        other.hasWarning == hasWarning &&
+        other.errorMessage == errorMessage &&
+        other.startedAt == startedAt &&
+        other.finishedAt == finishedAt &&
+        other.createdAt == createdAt &&
+        other.updatedAt == updatedAt;
+  }
+
+  @override
+  int get hashCode => Object.hashAll([
+    id,
+    taskName,
+    mediaKind,
+    libraryId,
+    libraryName,
+    sourceLabel,
+    sourceDisposition,
+    state,
+    progressCurrent,
+    progressTotal,
+    progressText,
+    resultText,
+    importedCount,
+    skippedCount,
+    failedCount,
+    unresolvedFailedFileCount,
+    skippedFileCount,
+    hasWarning,
+    errorMessage,
+    startedAt,
+    finishedAt,
+    createdAt,
+    updatedAt,
+  ]);
 }

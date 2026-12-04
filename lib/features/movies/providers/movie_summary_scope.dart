@@ -14,6 +14,8 @@ enum MovieSummarySource {
   actor,
   playlist,
   series,
+  maker,
+  director,
   rated,
 }
 
@@ -25,6 +27,7 @@ class MovieSummaryScope {
     this.initialLoadErrorTextOverride,
     this.resourceId,
     this.instanceKey,
+    this.filterText,
     this.initialTagIds = const <int>[],
     this.initialTagMatch = TagMatchMode.or,
     this.initialMovieFilter,
@@ -100,6 +103,22 @@ class MovieSummaryScope {
         pageSize: pageSize,
       );
 
+  const MovieSummaryScope.maker({required String makerName, int pageSize = 24})
+    : this._(
+        source: MovieSummarySource.maker,
+        filterText: makerName,
+        pageSize: pageSize,
+      );
+
+  const MovieSummaryScope.director({
+    required String directorName,
+    int pageSize = 24,
+  }) : this._(
+         source: MovieSummarySource.director,
+         filterText: directorName,
+         pageSize: pageSize,
+       );
+
   const MovieSummaryScope.rated({int pageSize = 24})
     : this._(
         source: MovieSummarySource.rated,
@@ -115,6 +134,7 @@ class MovieSummaryScope {
   final MovieSummarySource source;
   final int? resourceId;
   final String? instanceKey;
+  final String? filterText;
   final int pageSize;
   final String? initialLoadErrorTextOverride;
   final List<int> initialTagIds;
@@ -128,6 +148,7 @@ class MovieSummaryScope {
         other.source == source &&
         other.resourceId == resourceId &&
         other.instanceKey == instanceKey &&
+        other.filterText == filterText &&
         other.pageSize == pageSize &&
         other.initialLoadErrorTextOverride == initialLoadErrorTextOverride &&
         listEquals(other.initialTagIds, initialTagIds) &&
@@ -146,6 +167,7 @@ class MovieSummaryScope {
     source,
     resourceId,
     instanceKey,
+    filterText,
     pageSize,
     initialLoadErrorTextOverride,
     Object.hashAll(initialTagIds),
@@ -175,6 +197,8 @@ extension MovieSummaryScopeX on MovieSummaryScope {
       MovieSummarySource.blacklisted =>
         l10n.errorBlacklistedMovieListLoadFailed,
       MovieSummarySource.series => l10n.errorSeriesMovieListLoadFailed,
+      MovieSummarySource.maker => l10n.errorMakerMovieListLoadFailed,
+      MovieSummarySource.director => l10n.errorDirectorMovieListLoadFailed,
       MovieSummarySource.rated => l10n.errorMyRatingMovieListLoadFailed,
     };
   }

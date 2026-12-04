@@ -329,6 +329,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       content = MovieSummaryListContent(
         scope: _scope,
         mobile: mobile,
+        showActorNames: false,
         surfaceColor: mobile
             ? context.appColors.surfaceCard
             : context.appColors.surfacePage,

@@ -74,6 +74,7 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
     this.registerPageRefresh,
     this.onRefresh,
     this.enableSelection = true,
+    this.showActorNames = true,
     this.trailingLabelForMovie,
   });
 
@@ -87,6 +88,7 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
   final bool? registerPageRefresh;
   final Future<void> Function()? onRefresh;
   final bool enableSelection;
+  final bool showActorNames;
   final String? Function(MovieListItemDto movie)? trailingLabelForMovie;
 
   @override
@@ -210,6 +212,7 @@ class _MovieSummaryListContentState
         items: isInitialLoading ? movieListItemPlaceholders(count: 24) : items,
         errorMessage: initialErrorMessage,
         onErrorRetry: _notifier.reload,
+        showActorNames: widget.showActorNames,
         trailingLabelForMovie: widget.trailingLabelForMovie,
         emptyMessage:
             widget.emptyMessage ??
@@ -228,6 +231,10 @@ class _MovieSummaryListContentState
                 globalPosition: globalPosition,
                 isSubscribed: movie.isSubscribed,
                 isBlacklisted: movie.isBlacklisted,
+                isWatched: movie.watchProgress?.finished ?? false,
+                movieTitle: movie.title,
+                movieCoverUrl: movie.preferredCoverUrl,
+                mobile: widget.mobile,
                 onBlacklisted: () =>
                     _notifier.removeMovies(<String>[movie.movieNumber]),
                 onEnterSelection: widget.enableSelection && widget.mobile

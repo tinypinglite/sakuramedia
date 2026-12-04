@@ -6,6 +6,7 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
 
 /// 在途批量操作的登记表（键 = 操作类型 + 目标合集 + 整批 id）。
 ///
@@ -155,4 +156,45 @@ Future<bool> submitBatchOperation(
     );
   }
   return true;
+}
+
+/// 已加载条目是否已全选（超过 [limit] 时仅看前 [limit] 条是否全部在选中集合内）。
+bool isCappedAllSelected<ID>(
+  SelectionController<ID> selection,
+  List<ID> loadedIds, {
+  int limit = maxBatchItems,
+}) {
+  if (loadedIds.isEmpty) {
+    return false;
+  }
+  final targetCount = loadedIds.length > limit ? limit : loadedIds.length;
+  return loadedIds.take(targetCount).every(selection.isSelected);
+}
+
+/// 切换「全选」：未超 [limit] 时常规全选/清空；超过 [limit] 时仅选前 [limit] 条并提示上限。
+void toggleCappedSelectAll<ID>(
+  BuildContext context,
+  SelectionController<ID> selection,
+  List<ID> loadedIds, {
+  int limit = maxBatchItems,
+}) {
+  if (loadedIds.isEmpty) {
+    return;
+  }
+  if (loadedIds.length <= limit) {
+    selection.toggleSelectAll(loadedIds);
+    return;
+  }
+  final capped = loadedIds.sublist(0, limit);
+  if (selection.isAllSelected(capped)) {
+    selection.clearSelection();
+    return;
+  }
+  selection.replaceSelected(capped);
+  showToast(
+    AppLocalizations.of(
+      context,
+    ).sharedBatchSelectAllCapped(limit, loadedIds.length),
+    tone: AppToastTone.info,
+  );
 }

@@ -19,6 +19,7 @@ import 'package:sakuramedia/features/movies/providers/movie_detail_thumbnail_pro
 import 'package:sakuramedia/features/movies/widgets/movie_magnet_search_panel.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
@@ -289,6 +290,9 @@ class _MovieDetailInspectorPanelState
         thumbnailPreviewPresentation: widget.thumbnailPreviewPresentation,
         onThumbnailMenuRequested: _showThumbnailActions,
         onCreateClip: _handleCreateClip,
+        thumbnailGenerationState:
+            widget.selectedMedia?.thumbnailGenerationState ??
+            MediaThumbnailGenerationState.unknown,
       ),
     };
     return Column(

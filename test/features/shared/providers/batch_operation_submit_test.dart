@@ -6,6 +6,7 @@ import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
 
 import '../../../support/test_api_bundle.dart';
 
@@ -108,4 +109,71 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 3));
   });
+
+  testWidgets(
+    'isCappedAllSelected 与 toggleCappedSelectAll 在超过上限时仅选前 1000 项并提示',
+    (tester) async {
+      final ids = List<int>.generate(1200, (index) => index + 1);
+      final selection = SelectionController<int>(orderedIds: () => ids);
+      addTearDown(selection.dispose);
+      selection.enterSelection(initial: 1100);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          builder: (context, child) =>
+              OKToast(child: child ?? const SizedBox.shrink()),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  TextButton(
+                    onPressed: () =>
+                        toggleCappedSelectAll(context, selection, ids),
+                    child: const Text('toggle-all'),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        toggleCappedSelectAll(context, selection, const [1, 2]),
+                    child: const Text('toggle-small'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(isCappedAllSelected(selection, ids), isFalse);
+
+      await tester.tap(find.text('toggle-all'));
+      await tester.pump();
+
+      expect(selection.selectedCount, maxBatchItems);
+      expect(selection.selectedIds, containsAll(ids.take(maxBatchItems)));
+      expect(selection.isSelected(1100), isFalse);
+      expect(isCappedAllSelected(selection, ids), isTrue);
+      expect(find.textContaining('已全选前 1000 项'), findsOneWidget);
+
+      await tester.tap(find.text('toggle-all'));
+      await tester.pump();
+      expect(selection.selectedCount, 0);
+      expect(isCappedAllSelected(selection, ids), isFalse);
+
+      await tester.tap(find.text('toggle-small'));
+      await tester.pump();
+      expect(selection.selectedIds, {1, 2});
+
+      await tester.tap(find.text('toggle-small'));
+      await tester.pump();
+      expect(selection.selectedIds, isEmpty);
+
+      await tester.pump(const Duration(seconds: 3));
+    },
+  );
 }

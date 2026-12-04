@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_thumbnail_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_plot_preview_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
@@ -31,6 +32,7 @@ class MediaThumbnailTab extends ConsumerWidget {
     this.onThumbnailMenuRequested,
     this.onCreateClip,
     this.glassChrome = false,
+    this.thumbnailGenerationState = MediaThumbnailGenerationState.unknown,
   });
 
   final int? mediaId;
@@ -39,6 +41,7 @@ class MediaThumbnailTab extends ConsumerWidget {
   onThumbnailMenuRequested;
   final VoidCallback? onCreateClip;
   final bool glassChrome;
+  final MediaThumbnailGenerationState thumbnailGenerationState;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -55,6 +58,7 @@ class MediaThumbnailTab extends ConsumerWidget {
         columns: state.columns,
         usesAutoColumns: state.usesAutoColumns,
         activeIndex: state.activeIndex,
+        thumbnailGenerationState: thumbnailGenerationState,
       ),
       style: ThumbnailSectionStyle(
         padding: EdgeInsets.only(

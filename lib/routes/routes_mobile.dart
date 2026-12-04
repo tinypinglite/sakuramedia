@@ -24,6 +24,7 @@ import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_pr
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/media/pages/media_tags_page.dart';
+import 'package:sakuramedia/features/movies/pages/creator_movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
 import 'package:sakuramedia/features/movies/pages/movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
@@ -523,7 +524,7 @@ List<RouteBase> buildMobileRouteTree() {
           name: 'mobile-movies',
           child: const MoviesPage(mobile: true),
           routes: <RouteBase>[
-            // series/:seriesId 必须排在 :movieNumber 之前
+            // series/:seriesId、makers、directors 必须排在 :movieNumber 之前
             _mobileSubpage(
               path: 'series/:seriesId',
               name: 'mobile-movie-series',
@@ -532,6 +533,32 @@ List<RouteBase> buildMobileRouteTree() {
               backTarget: mobileMoviesPath,
               glassChrome: true,
               builder: (_, state) => buildSeriesMoviesPage(state, mobile: true),
+            ),
+            _mobileSubpage(
+              path: 'makers',
+              name: 'mobile-movie-maker',
+              parentNavigatorKey: mobileRootNavigatorKey,
+              title: (l10n, _) => l10n.routeMakerMoviesTitle,
+              backTarget: mobileMoviesPath,
+              glassChrome: true,
+              builder: (_, state) => buildCreatorMoviesPage(
+                state,
+                kind: CreatorMoviesKind.maker,
+                mobile: true,
+              ),
+            ),
+            _mobileSubpage(
+              path: 'directors',
+              name: 'mobile-movie-director',
+              parentNavigatorKey: mobileRootNavigatorKey,
+              title: (l10n, _) => l10n.routeDirectorMoviesTitle,
+              backTarget: mobileMoviesPath,
+              glassChrome: true,
+              builder: (_, state) => buildCreatorMoviesPage(
+                state,
+                kind: CreatorMoviesKind.director,
+                mobile: true,
+              ),
             ),
             _mobileSubpage(
               path: ':movieNumber',

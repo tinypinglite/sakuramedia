@@ -15,6 +15,8 @@ const String desktopRecentlySubscribedMoviesPath =
     '/desktop/library/recently-subscribed';
 const String desktopRecentViewsPath = '/desktop/library/recent-views';
 const String desktopMovieSeriesPathPrefix = '$desktopMoviesPath/series';
+const String desktopMovieMakerPath = '$desktopMoviesPath/makers';
+const String desktopMovieDirectorPath = '$desktopMoviesPath/directors';
 const String desktopActorsPath = '/desktop/library/actors';
 const String desktopTagsPath = '/desktop/library/tags';
 const String desktopMomentsPath = '/desktop/library/moments';
@@ -68,6 +70,8 @@ const String mobileFavoritesPath = '/mobile/library/favorites';
 const String mobileRecentlyPlayedPath = '/mobile/library/recently-played';
 const String mobileRatingsPath = '/mobile/library/ratings';
 const String mobileMovieSeriesPathPrefix = '$mobileMoviesPath/series';
+const String mobileMovieMakerPath = '$mobileMoviesPath/makers';
+const String mobileMovieDirectorPath = '$mobileMoviesPath/directors';
 const String mobileActorsPath = '/mobile/library/actors';
 const String mobileTagsPath = '/mobile/library/tags';
 const String mobileClipCollectionsPath = '/mobile/library/clip-collections';

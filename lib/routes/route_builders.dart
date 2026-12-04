@@ -9,6 +9,7 @@ import 'package:sakuramedia/features/home/pages/discovery_recommendation_page.da
 import 'package:sakuramedia/features/home/pages/latest_movies_page.dart';
 import 'package:sakuramedia/features/moments/pages/moment_collection_detail_page.dart';
 import 'package:sakuramedia/features/moments/pages/moment_collections_page.dart';
+import 'package:sakuramedia/features/movies/pages/creator_movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/recent_views_page.dart';
 import 'package:sakuramedia/features/movies/pages/series_movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/tags_page.dart';
@@ -501,3 +502,13 @@ Widget buildSeriesMoviesPage(GoRouterState state, {required bool mobile}) =>
       ),
       mobile: mobile,
     );
+
+Widget buildCreatorMoviesPage(
+  GoRouterState state, {
+  required CreatorMoviesKind kind,
+  required bool mobile,
+}) => CreatorMoviesContent(
+  kind: kind,
+  name: routeQueryString(state, 'name') ?? '',
+  mobile: mobile,
+);

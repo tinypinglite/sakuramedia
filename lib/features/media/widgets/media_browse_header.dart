@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
@@ -5,7 +7,10 @@ import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/providers/media_browse_provider.dart';
 import 'package:sakuramedia/features/media/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
+import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/load_all_pages_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
@@ -82,6 +87,20 @@ class MediaBrowseHeader extends ConsumerWidget {
     );
   }
 
+  Future<void> _openLoadAllMedia(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final paged = ref.read(mediaBrowseProvider).value?.paged;
+    return showLoadAllPagesDialog(
+      context,
+      title: l10n.mediaListLoadAllTitle,
+      initialLoadedCount: paged?.items.length ?? 0,
+      initialTotal: paged?.total ?? 0,
+      run: ({required onProgress, required isCancelled}) => ref
+          .read(mediaBrowseProvider.notifier)
+          .loadAllPages(onProgress: onProgress, isCancelled: isCancelled),
+    );
+  }
+
   Widget _buildSortButton(
     BuildContext context,
     WidgetRef ref, {
@@ -114,21 +133,31 @@ class MediaBrowseHeader extends ConsumerWidget {
         ref.watch(mediaLibrariesProvider).value?.libraries ??
         const <MediaLibraryDto>[];
     final currentState = asyncState.value;
-    final total = currentState?.paged.total ?? 0;
+    final paged = currentState?.paged;
+    final total = paged?.total ?? 0;
     final selectionCount = selection.selectedCount;
     final hasSelection = selectionCount > 0;
-    final hasItems =
-        currentState != null && currentState.paged.items.isNotEmpty;
+    final hasItems = currentState != null && paged!.items.isNotEmpty;
     final filter = currentState?.filter ?? MediaBrowseFilterState.initial;
     final isInitialLoading = asyncState.isLoading && !asyncState.hasValue;
     final loadedIds = [
-      for (final item
-          in currentState?.paged.items ?? const <MediaListItemDto>[])
-        item.id,
+      for (final item in paged?.items ?? const <MediaListItemDto>[]) item.id,
     ];
-    final allLoadedSelected = selection.isAllSelected(loadedIds);
-    final filterUpdate =
-        currentState?.paged.filterUpdate ?? const FilterUpdateState.idle();
+    final allLoadedSelected = isCappedAllSelected(selection, loadedIds);
+    final selectAllLabel = allLoadedSelected
+        ? l10n.sharedClearSelectAll
+        : l10n.sharedSelectAllWithCount(
+            math.min(loadedIds.length, maxBatchItems),
+          );
+    final onToggleAll = !hasItems || busy
+        ? null
+        : () => toggleCappedSelectAll(context, selection, loadedIds);
+    final filterUpdate = paged?.filterUpdate ?? const FilterUpdateState.idle();
+    final canLoadAll =
+        paged != null &&
+        paged.hasMore &&
+        filterUpdate.isIdle &&
+        !isInitialLoading;
     void retryFilter() => ref.read(mediaBrowseProvider.notifier).retryFilter();
     void refresh() => (onRefresh ?? () => _defaultRefresh(ref))();
 
@@ -136,13 +165,20 @@ class MediaBrowseHeader extends ConsumerWidget {
       if (mobile) {
         return AppMobileSelectionHeader(
           selectionLabel: l10n.mediaListSelectedItems(selectionCount),
-          onExitSelection: selection.exitSelection,
-          selectAllTooltip: allLoadedSelected
-              ? l10n.mediaListClearSelectAllLoaded
-              : l10n.mediaListSelectAllLoaded,
-          onToggleAll: !hasItems || busy
-              ? null
-              : () => selection.toggleSelectAll(loadedIds),
+          onExitSelection: busy ? null : selection.exitSelection,
+          selectAllTooltip: selectAllLabel,
+          onToggleAll: onToggleAll,
+          extraActions: <Widget>[
+            if (canLoadAll)
+              AppGlassIconButton(
+                tooltip: l10n.sharedLoadAllWithProgress(
+                  loadedIds.length,
+                  total,
+                ),
+                icon: Icons.keyboard_double_arrow_down_rounded,
+                onPressed: busy ? null : () => _openLoadAllMedia(context, ref),
+              ),
+          ],
         );
       }
       final thumbFilter = filter.thumbnailGenerationState;
@@ -155,12 +191,17 @@ class MediaBrowseHeader extends ConsumerWidget {
           : l10n.mediaListActionRetryThumbnails;
       return AppGlassSelectionHeader(
         selectionLabel: l10n.mediaListSelectedItems(selectionCount),
-        selectAllLabel: allLoadedSelected
-            ? l10n.mediaListClearSelectAllLoaded
-            : l10n.mediaListSelectAllLoaded,
-        onToggleAll: !hasItems || busy
-            ? null
-            : () => selection.toggleSelectAll(loadedIds),
+        selectAllLabel: selectAllLabel,
+        onToggleAll: onToggleAll,
+        leadingActions: <AppGlassSelectionAction>[
+          if (canLoadAll)
+            AppGlassSelectionAction(
+              label: l10n.sharedLoadAllWithProgress(loadedIds.length, total),
+              tooltip: l10n.sharedLoadAllTooltip,
+              icon: Icons.keyboard_double_arrow_down_rounded,
+              onTap: busy ? null : () => _openLoadAllMedia(context, ref),
+            ),
+        ],
         actions: <AppGlassSelectionAction>[
           if (hasSelection)
             AppGlassSelectionAction(
@@ -269,6 +310,17 @@ class MediaBrowseHeader extends ConsumerWidget {
                 AppGlassHeaderGroup(
                   children: <Widget>[
                     _buildSortButton(context, ref, filter: filter),
+                    if (canLoadAll)
+                      AppGlassHeaderButton(
+                        icon: Icons.keyboard_double_arrow_down_rounded,
+                        label: l10n.sharedLoadAllWithProgress(
+                          loadedIds.length,
+                          total,
+                        ),
+                        tooltip: l10n.sharedLoadAllTooltip,
+                        enabled: !busy,
+                        onTap: () => _openLoadAllMedia(context, ref),
+                      ),
                     if (hasItems)
                       AppGlassHeaderButton(
                         icon: Icons.check_circle_outline,

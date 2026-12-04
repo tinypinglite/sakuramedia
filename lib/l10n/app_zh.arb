@@ -771,8 +771,8 @@
   },
   "mediaLibraryDeleteFailed": "删除媒体库失败",
   "mediaLibraryStorageTitle": "媒体库存储",
-  "mediaLibraryStorageDescriptionMobile": "媒体库通过已安装的 Provider 连接存储；配置字段由插件目录动态提供。",
-  "mediaLibraryStorageDescriptionDesktop": "媒体库通过已安装的 Provider 连接存储；Provider 配置由插件目录动态提供。",
+  "mediaLibraryStorageDescriptionMobile": "新建媒体库用于连接存储位置，创建后默认为空，不会自动扫描目录。已有影片请前往「资源导入」一次性导入；日常新增建议通过订阅或下载器自动整理入库。",
+  "mediaLibraryStorageDescriptionDesktop": "新建媒体库用于连接存储位置，创建后默认为空，不会自动扫描目录。已有影片请前往「资源导入」一次性导入；日常新增建议通过订阅或下载器自动整理入库。",
   "mediaLibraryAdd": "新增媒体库",
   "mediaLibraryProviderCatalogUnavailable": "Provider 目录暂不可用，已存在的媒体库仍可管理；新增或编辑配置前请重试。",
   "providerLoginTitle": "登录 {provider}",
@@ -3271,6 +3271,15 @@
       }
     }
   },
+  "downloadTotalTasks": "共 {count} 条",
+  "@downloadTotalTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadLoadAllTitle": "加载全部下载任务",
   "downloadEmptyFiltered": "没有符合筛选条件的下载任务",
   "downloadEmpty": "暂无下载任务",
   "downloadViewAllTasks": "查看全部任务",
@@ -3491,7 +3500,17 @@
   "imageSearchPreviewTitle": "图片预览",
   "imageSearchTextHint": "例如：长发、白色连衣裙、海边",
   "imageSearchSearchAction": "搜图",
-  "imageSearchEmpty": "暂无匹配结果",
+  "imageSearchEmpty": "暂无匹配结果。新入库的影片需等待缩略图与图像索引在后台构建完成，可在「系统概览」或「任务中心」查看进度。",
+  "imageSearchStatusPendingBanner": "当前还有 {count} 张图片正在后台建立索引，新入库影片稍后才能被搜到，可在「任务中心」查看进度。",
+  "@imageSearchStatusPendingBanner": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "imageSearchStatusRebuildingBanner": "图搜索索引正在后台重建，期间搜索结果可能暂不完整，请稍候。",
+  "imageSearchStatusRebuildRequiredBanner": "嵌入空间已变更，图搜索已暂停。请前往「系统设置 → 系统维护」重建图搜索索引。",
   "imageSearchAutoLoadPaused": "已暂停自动加载",
   "imageSearchContinueLoading": "继续加载",
   "imageSearchLoadMoreFailed": "加载更多失败，请稍后重试",
@@ -3821,7 +3840,7 @@
   "moviePagePlayerLoading": "正在加载影片…",
   "moviePagePlayerLoadFailedTitle": "播放器加载失败",
   "moviePagePlayerEmptyTitle": "暂无可播放媒体",
-  "moviePagePlayerEmptyMessage": "当前影片还没有可用的播放地址，请稍后再试。",
+  "moviePagePlayerEmptyMessage": "当前影片暂无可播放的媒体文件，或播放地址暂不可用，请检查影片是否已入库及媒体库状态。",
   "moviePageMediaLibraryLabel": "媒体库 {id}",
   "@moviePageMediaLibraryLabel": {
     "placeholders": {
@@ -4058,8 +4077,8 @@
       }
     }
   },
-  "mediaListSelectAllLoaded": "全选本页",
-  "mediaListClearSelectAllLoaded": "取消全选本页",
+  "mediaListLoadAllTitle": "加载全部媒体",
+  "mediaListInvalidLoadAllTitle": "加载全部失效媒体",
   "mediaListTotalItems": "共 {count} 条",
   "@mediaListTotalItems": {
     "placeholders": {
@@ -4150,10 +4169,10 @@
     }
   },
   "mediaListTransferTargetLabel": "目标媒体库",
-  "mediaListTransferNotice": "迁移任务会先确认目标媒体可用，再更新媒体归属并清理源文件。部分文件可能被跳过，详细结果请在活动中心查看。",
+  "mediaListTransferNotice": "迁移任务会先确认目标媒体可用，再更新媒体归属并清理源文件。部分文件可能被跳过，详细结果请在任务中心查看。",
   "mediaListTransferConfirm": "确认迁移",
   "mediaListTransferNoTarget": "当前媒体库没有可用的迁移目标",
-  "mediaListTransferSubmitted": "迁移任务 #{id} 已提交，请在活动中心查看进度",
+  "mediaListTransferSubmitted": "迁移任务 #{id} 已提交，请在任务中心查看进度",
   "@mediaListTransferSubmitted": {
     "placeholders": {
       "id": {
@@ -4305,7 +4324,7 @@
       }
     }
   },
-  "mediaListInvalidEmpty": "当前没有失效媒体",
+  "mediaListInvalidEmpty": "当前没有失效媒体。系统会定时巡检文件有效性，也可在「任务中心」手动运行「媒体文件巡检」。",
   "mediaListInvalidDeleteTitle": "删除失效媒体",
   "mediaListInvalidDeleteMessage": "确认删除“{name}”的这条失效媒体记录及实际存在的文件？该操作不可恢复，缩略图会保留用于同文件复用。",
   "@mediaListInvalidDeleteMessage": {
@@ -4319,16 +4338,52 @@
   "mediaListInvalidDeleteFailed": "删除失效媒体失败",
   "mediaImportTitleJav": "JAV 影片导入",
   "mediaImportTitleVideo": "视频导入",
-  "mediaImportDescriptionJav": "浏览存储中的目录，批量导入 JAV 影片。",
-  "mediaImportDescriptionVideo": "选择存储中的目录或视频文件，可同时加入合集。",
-  "mediaImportDescriptionSuffix": "导入进度和结果请前往任务中心查看。",
+  "mediaImportDescriptionJav": "浏览存储中的目录，一次性批量导入已有 JAV 影片。",
+  "mediaImportDescriptionVideo": "选择存储中的目录或视频文件一次性导入，可同时加入合集。",
   "mediaImportCreateAction": "新建导入",
   "mediaImportTabJav": "JAV 影片",
   "mediaImportTabVideo": "视频",
-  "mediaImportViewTasksAction": "查看导入任务",
-  "mediaImportLastTaskTitle": "最近一次导入",
-  "mediaImportLastTaskLoadFailed": "导入任务状态加载失败",
-  "mediaImportTaskSubmitted": "导入任务 #{id} 已提交，请在任务中心查看进度",
+  "mediaImportPhilosophyTitle": "与常见影音库的导入方式不同",
+  "mediaImportPhilosophyDescription": "• 先建立空的媒体库，再通过「资源导入」把已有影片一次性导入库中。\n• 导入完成后不会持续监听或自动扫描原目录的新增文件。\n• 日常新片建议在软件内通过订阅或下载器自动下载并整理入库，无需在外部下载后再手动整理。",
+  "mediaImportActiveTasksTitle": "正在进行的导入",
+  "mediaImportHistoryTitle": "导入历史",
+  "mediaImportHistoryCount": "共 {count} 次",
+  "@mediaImportHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportHistoryEmpty": "还没有手动导入记录",
+  "mediaImportHistoryLoadFailed": "导入任务加载失败，请稍后重试。",
+  "mediaImportHistoryLoadMoreFailed": "加载更多导入记录失败，请重试。",
+  "mediaImportSummaryImported": "已导入 {count} 个",
+  "@mediaImportSummaryImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportSummarySkipped": "跳过 {count} 个",
+  "@mediaImportSummarySkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportSummaryFailed": "失败 {count} 个",
+  "@mediaImportSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportSummaryEmpty": "本次未导入新文件",
+  "mediaImportTaskSubmitted": "导入任务 #{id} 已提交",
   "@mediaImportTaskSubmitted": {
     "placeholders": {
       "id": {
@@ -4336,7 +4391,7 @@
       }
     }
   },
-  "mediaImportVideoTaskSubmitted": "视频导入任务 #{id} 已提交，请在任务中心查看进度",
+  "mediaImportVideoTaskSubmitted": "视频导入任务 #{id} 已提交",
   "@mediaImportVideoTaskSubmitted": {
     "placeholders": {
       "id": {
@@ -4412,7 +4467,9 @@
     }
   },
   "widgetMediaThumbnailLoadFailedTitle": "缩略图加载失败",
-  "widgetMediaThumbnailEmpty": "暂时还没有可用缩略图，可稍后重新加载。",
+  "widgetMediaThumbnailEmpty": "缩略图由后台定时生成，暂未就绪。可等待自动处理，或前往「任务中心」手动运行「媒体缩略图生成」后重新加载。",
+  "widgetMediaThumbnailEmptyRetryWait": "缩略图上次生成未成功，系统将在后台自动重试；也可前往「任务中心」手动运行「媒体缩略图生成」后重新加载。",
+  "widgetMediaThumbnailEmptyFailed": "该媒体的缩略图生成失败，请前往「媒体管理 → 媒体列表」筛选「生成失败」后重试或重新生成。",
   "widgetMediaThumbnailReload": "重新加载",
   "widgetMediaClipStartBadge": "起",
   "widgetMediaClipEndBadge": "终",
@@ -5188,9 +5245,8 @@
   "subscriptionImportTaskSubmitted": "已提交导入任务",
   "subscriptionImportSubmitFailed": "提交导入失败，请稍后重试",
   "subscriptionDownloadTaskMissing": "下载任务已不存在",
-  "subscriptionFollowEmpty": "暂无关注影片",
   "subscriptionFollowLoadFailed": "女优上新加载失败，请稍后重试",
-  "subscriptionFollowEmptyDescription": "暂无已订阅演员的近期影片。订阅演员并等待同步后，作品会展示在这里。",
+  "subscriptionFollowEmptyDescription": "暂无已订阅演员的近期影片。订阅演员后系统会定时同步其作品，也可在「任务中心」手动运行「订阅演员影片同步」。",
   "subscriptionRefreshFailed": "刷新失败",
   "actorSubscriptionStatusAll": "全部",
   "actorSubscriptionStatusSubscribed": "已订阅",
@@ -5356,11 +5412,11 @@
   "@discoveryActressReleaseTitle": {},
   "discoveryActressReleaseLoadFailed": "女优上新加载失败，请稍后重试",
   "@discoveryActressReleaseLoadFailed": {},
-  "discoveryActressReleaseEmpty": "暂无已订阅演员的近期影片。订阅演员并等待同步后，作品会展示在这里。",
+  "discoveryActressReleaseEmpty": "暂无已订阅演员的近期影片。订阅演员后系统会定时同步其作品，也可在「任务中心」手动运行「订阅演员影片同步」。",
   "@discoveryActressReleaseEmpty": {},
   "discoveryHotNewTitle": "热门新片",
   "@discoveryHotNewTitle": {},
-  "discoveryHotNewEmpty": "暂无热门新片，待更多影片积累热度后展示",
+  "discoveryHotNewEmpty": "暂无热门新片。待库中收录更多女优近期作品，并完成互动数与热度同步后会自动展示。",
   "@discoveryHotNewEmpty": {},
   "discoveryHotActressBadge": "热门：{name}",
   "@discoveryHotActressBadge": {
@@ -5372,15 +5428,15 @@
   },
   "discoveryDailyTitle": "今日推荐",
   "@discoveryDailyTitle": {},
-  "discoveryDailyEmpty": "暂无每日推荐，去搜索看看吧",
+  "discoveryDailyEmpty": "暂无今日推荐。推荐列表由后台每日定时生成，可在「任务中心」手动运行「每日推荐快照生成」立即生成。",
   "@discoveryDailyEmpty": {},
   "discoveryDailyLoadFailed": "今日推荐加载失败，请稍后重试",
   "@discoveryDailyLoadFailed": {},
   "discoveryMomentTitle": "推荐时刻",
   "@discoveryMomentTitle": {},
-  "discoveryMomentEmpty": "暂无推荐时刻，播放时添加标记，等定时任务处理后展示",
+  "discoveryMomentEmpty": "暂无推荐时刻。缩略图就绪后会由后台定时生成（播放时添加时刻可让推荐更贴合偏好），也可前往「任务中心」手动运行「推荐时刻生成」。",
   "@discoveryMomentEmpty": {},
-  "discoveryRecommendedEmpty": "暂无推荐影片，去搜索看看吧",
+  "discoveryRecommendedEmpty": "暂无推荐影片。推荐列表由后台每日定时生成，可在「任务中心」手动运行「每日推荐快照生成」立即生成。",
   "@discoveryRecommendedEmpty": {},
   "discoveryTasteTitle": "观影偏好",
   "@discoveryTasteTitle": {},
@@ -5419,9 +5475,9 @@
   "rankingAllBoards": "全部榜单",
   "rankingListMoviesTitle": "榜单影片",
   "@rankingAllBoards": {},
-  "rankingNoBoards": "暂无可用排行榜",
+  "rankingNoBoards": "暂无可用排行榜。请先在「系统设置 → 插件」安装并启用排行榜插件。",
   "@rankingNoBoards": {},
-  "rankingEmptyData": "暂无榜单数据",
+  "rankingEmptyData": "当前榜单暂无数据。榜单由后台定时同步，可前往「任务中心」手动执行对应的排行榜同步任务。",
   "@rankingEmptyData": {},
   "rankingFilterSource": "来源",
   "@rankingFilterSource": {},
@@ -5588,13 +5644,172 @@
       }
     }
   },
-  "sharedBatchSubmitted": "已提交{label}（{count} 项），可在活动中心查看进度，完成后请刷新列表",
+  "sharedBatchSubmitted": "已提交{label}（{count} 项），可在任务中心查看进度，完成后请刷新列表",
   "@sharedBatchSubmitted": {
     "placeholders": {
       "label": {
         "type": "String"
       },
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllWithProgress": "加载全部 ({loaded}/{total})",
+  "@sharedLoadAllWithProgress": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllTooltip": "依次翻页加载当前列表的全部条目",
+  "sharedLoadAllProgressSummary": "已加载 {loaded} / {total} 条 · 第 {page} / {totalPages} 页",
+  "@sharedLoadAllProgressSummary": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllProgressCountOnly": "已加载 {loaded} / {total} 条",
+  "@sharedLoadAllProgressCountOnly": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogStart": "开始加载，当前已加载 {loaded} / {total} 条",
+  "@sharedLoadAllLogStart": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogResume": "继续加载，当前已加载 {loaded} / {total} 条",
+  "@sharedLoadAllLogResume": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogPage": "第 {page}/{totalPages} 页完成：+{added} 条，累计 {loaded} / {total}",
+  "@sharedLoadAllLogPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogPageWithDedup": "第 {page}/{totalPages} 页完成：+{added} 条（跳过 {skipped} 条重复），累计 {loaded} / {total}",
+  "@sharedLoadAllLogPageWithDedup": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogCompleted": "全部加载完成，共 {loaded} 条",
+  "@sharedLoadAllLogCompleted": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogStopped": "已停止加载，保留已加载的 {loaded} / {total} 条",
+  "@sharedLoadAllLogStopped": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogFailed": "第 {page} 页加载失败：{message}",
+  "@sharedLoadAllLogFailed": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedLoadAllStop": "停止加载",
+  "sharedLoadAllStopping": "正在停止...",
+  "sharedLoadAllContinue": "继续加载",
+  "sharedLoadAllRetryContinue": "重试继续",
+  "sharedSelectAllWithCount": "全选（{count}）",
+  "@sharedSelectAllWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedClearSelectAll": "取消全选",
+  "sharedBatchSelectAllCapped": "当前已加载 {total} 项，已全选前 {max} 项（单次批量操作上限 {max} 项）",
+  "@sharedBatchSelectAllCapped": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
@@ -5654,7 +5869,7 @@
   "widgetMovieFilterInteractionTitle": "热度",
   "widgetMovieFilterClear": "清空",
   "widgetMovieFilterInteractionLoadFailed": "热度范围加载失败",
-  "widgetMovieFilterInteractionEmpty": "暂无可用的热度范围",
+  "widgetMovieFilterInteractionEmpty": "暂无可用热度数据。绑定互动数插件并运行「影片互动数与热度同步」后即可按热度筛选。",
   "widgetMovieFilterActorAgeTitle": "出演年龄",
   "widgetMovieFilterYearTitle": "发行年份",
   "widgetMovieFilterAllYears": "全部年份",
@@ -5709,7 +5924,7 @@
   "widgetActorFilterAll": "全部",
   "widgetActorFilterOptionsLoadFailed": "资料筛选选项加载失败",
   "widgetActorFilterUnlimited": "不限",
-  "widgetActorFilterNoProfileData": "{title}暂无可用资料",
+  "widgetActorFilterNoProfileData": "{title}暂无资料（同步或补充女优资料后可用）",
   "@widgetActorFilterNoProfileData": {
     "placeholders": {
       "title": {
@@ -5717,7 +5932,7 @@
       }
     }
   },
-  "widgetActorFilterNoData": "暂无可用资料",
+  "widgetActorFilterNoData": "暂无资料（同步或补充女优资料后可用）",
   "widgetActorAgeLabel": "年龄",
   "widgetActorAgeUnit": "岁",
   "widgetActorHeightLabel": "身高",
@@ -5731,11 +5946,6 @@
   "widgetActorSubscribe": "订阅演员",
   "widgetActorUnsubscribe": "取消订阅",
   "widgetActorEmptyList": "当前没有可展示的女优数据。",
-  "widgetActorMovieCountLabel": "影片数",
-  "widgetActorBirthdayLabel": "出生年月",
-  "widgetActorBustLabel": "胸围",
-  "widgetActorWaistLabel": "腰围",
-  "widgetActorHipsLabel": "臀围",
   "widgetActorAgeValue": "{age}岁",
   "@widgetActorAgeValue": {
     "placeholders": {
@@ -5744,14 +5954,11 @@
       }
     }
   },
-  "widgetActorBirthdayValue": "{year}年{month}月",
-  "@widgetActorBirthdayValue": {
+  "widgetActorCupValue": "{cup}杯",
+  "@widgetActorCupValue": {
     "placeholders": {
-      "year": {
-        "type": "int"
-      },
-      "month": {
-        "type": "int"
+      "cup": {
+        "type": "String"
       }
     }
   },
@@ -5820,7 +6027,8 @@
       }
     }
   },
-  "widgetMoviePlayerMomentThumbnailUnavailable": "当前暂无可用缩略图，无法添加时刻",
+  "widgetMoviePlayerMomentThumbnailUnavailable": "该媒体的缩略图尚未生成，暂无法添加时刻；待后台生成完成后即可使用。",
+  "widgetMoviePlayerMomentThumbnailFailed": "该媒体的缩略图生成失败，暂无法添加时刻；可前往「媒体管理 → 媒体列表」重试或重新生成。",
   "widgetMoviePlayerSearchFrameUnavailable": "未能获取当前画面，请稍后重试",
   "widgetMoviePlayerLockOrientation": "锁定横屏",
   "widgetMoviePlayerUnlockOrientation": "跟随系统方向",
@@ -6433,5 +6641,49 @@
   "strmExportResetSecretConfirm": "确认重置",
   "strmExportResetSecretSuccess": "签名密钥已重置，旧链接已失效，请重新执行同步",
   "strmExportResetSecretFailed": "重置签名密钥失败",
-  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？"
+  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？",
+  "routeMakerMoviesTitle": "片商影片",
+  "routeDirectorMoviesTitle": "导演影片",
+  "errorMakerMovieListLoadFailed": "片商影片加载失败，请稍后重试",
+  "errorDirectorMovieListLoadFailed": "导演影片加载失败，请稍后重试",
+  "creatorMoviesMissingName": "未指定筛选名称",
+  "widgetSearchTabMoviesCount": "影片 ({count})",
+  "@widgetSearchTabMoviesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetSearchTabActorsCount": "女优 ({count})",
+  "@widgetSearchTabActorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingQuickstartTitle": "快速开始",
+  "onboardingQuickstartSubtitle": "按下面 3 步完成初始化配置，即可开始浏览或订阅影片。",
+  "onboardingQuickstartDismiss": "本会话内收起",
+  "onboardingStepCompletedBadge": "已完成",
+  "onboardingStepDiagnosticsTitle": "1. 检查组件健康状态",
+  "onboardingStepDiagnosticsDesc": "确认插件引擎、元数据来源及图搜索依赖服务可用。",
+  "onboardingStepDiagnosticsAction": "查看诊断",
+  "onboardingStepLibraryTitle": "2. 配置媒体库与导入",
+  "onboardingStepLibraryDescDefault": "创建媒体库目录并导入本地影片文件。",
+  "onboardingStepLibraryDescMissingLibrary": "当前尚未配置媒体库，请先添加存储路径后再导入影片。",
+  "onboardingStepLibraryDescReadyToImport": "已就绪 {count} 个媒体库，可直接扫描并导入本地影片。",
+  "@onboardingStepLibraryDescReadyToImport": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingStepLibraryActionConfigure": "前往设置",
+  "onboardingStepLibraryActionImport": "导入媒体",
+  "onboardingStepSearchTitle": "3. 在线搜索首部影片",
+  "onboardingStepSearchDesc": "通过番号或女优名称在线检索并订阅感兴趣的作品。",
+  "onboardingStepSearchAction": "在线搜索"
 }

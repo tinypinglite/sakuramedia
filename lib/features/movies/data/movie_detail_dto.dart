@@ -2,6 +2,7 @@ import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/media/data/media_tag_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/ranking_dto.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 class MovieDetailDto with MovieCoverSelection {
@@ -294,6 +295,7 @@ class MovieMediaItemDto {
     this.videoInfo,
     this.tags = const <MediaTagRefDto>[],
     this.isMediaTagsManuallyManaged = false,
+    this.thumbnailGenerationState = MediaThumbnailGenerationState.unknown,
   });
 
   final int mediaId;
@@ -311,6 +313,7 @@ class MovieMediaItemDto {
   final MovieMediaVideoInfoDto? videoInfo;
   final List<MediaTagRefDto> tags;
   final bool isMediaTagsManuallyManaged;
+  final MediaThumbnailGenerationState thumbnailGenerationState;
 
   bool get hasPlayableUrl => playUrl.trim().isNotEmpty;
 
@@ -338,6 +341,9 @@ class MovieMediaItemDto {
       tags: mediaTagRefsFromJson(json['tags']),
       isMediaTagsManuallyManaged:
           json['is_media_tags_manually_managed'] as bool? ?? false,
+      thumbnailGenerationState: MediaThumbnailGenerationStateX.fromWire(
+        json['thumbnail_generation_state'],
+      ),
     );
   }
 
@@ -369,6 +375,7 @@ class MovieMediaItemDto {
       videoInfo: videoInfo,
       tags: tags,
       isMediaTagsManuallyManaged: isMediaTagsManuallyManaged,
+      thumbnailGenerationState: thumbnailGenerationState,
     );
   }
 }

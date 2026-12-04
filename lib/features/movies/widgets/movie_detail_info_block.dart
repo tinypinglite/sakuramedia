@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
@@ -11,8 +12,10 @@ import 'package:sakuramedia/features/movies/widgets/movie_rating_inline_panel.da
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
 /// 影片详情照片下方的标题操作信息块：标题全宽在上，下方宽屏左右双列、窄屏上下堆叠。
 class MovieDetailInfoBlock extends ConsumerWidget {
@@ -56,6 +59,9 @@ class MovieDetailInfoBlock extends ConsumerWidget {
       statsFields,
       showStats: statsEnabled,
       showReview: reviewEnabled,
+      mobile: mobile,
+      movieNumber: movieNumber,
+      interactive: !isPlaceholder,
     );
     final fileSizeLabel =
         selectedMedia != null && selectedMedia.fileSizeBytes > 0
@@ -202,26 +208,7 @@ class _MovieDetailMetaColumn extends StatelessWidget {
             children: [
               for (var index = 0; index < metaItems.length; index++) ...[
                 if (index > 0) Text('·', style: context.appText.captionMuted),
-                if (metaItems[index].icon == null)
-                  Text(metaItems[index].text, style: context.appText.caption)
-                else
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        metaItems[index].icon,
-                        size: tokens.iconSizeXs,
-                        color:
-                            metaItems[index].iconColor ??
-                            context.appTextPalette.secondary,
-                      ),
-                      SizedBox(width: spacing.xs),
-                      Text(
-                        metaItems[index].text,
-                        style: context.appText.caption,
-                      ),
-                    ],
-                  ),
+                _buildMetaItemWidget(context, metaItems[index], tokens, spacing),
               ],
             ],
           ),
@@ -271,10 +258,65 @@ class _MovieDetailMetaColumn extends StatelessWidget {
   }
 }
 
-typedef _MetaItem = ({IconData? icon, Color? iconColor, String text});
+typedef _MetaItem = ({
+  IconData? icon,
+  Color? iconColor,
+  String text,
+  Key? key,
+  VoidCallback? onTap,
+});
 
-_MetaItem _metaItem(String text, {IconData? icon, Color? iconColor}) =>
-    (icon: icon, iconColor: iconColor, text: text);
+_MetaItem _metaItem(
+  String text, {
+  IconData? icon,
+  Color? iconColor,
+  Key? key,
+  VoidCallback? onTap,
+}) => (
+  icon: icon,
+  iconColor: iconColor,
+  text: text,
+  key: key,
+  onTap: onTap,
+);
+
+Widget _buildMetaItemWidget(
+  BuildContext context,
+  _MetaItem item,
+  AppComponentTokens tokens,
+  AppSpacing spacing,
+) {
+  final textColor = item.onTap == null
+      ? null
+      : Theme.of(context).colorScheme.primary;
+  final style = textColor == null
+      ? context.appText.caption
+      : context.appText.caption.copyWith(color: textColor);
+  final Widget labelWidget = item.icon == null
+      ? Text(item.text, style: style)
+      : Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              item.icon,
+              size: tokens.iconSizeXs,
+              color: item.iconColor ?? context.appTextPalette.secondary,
+            ),
+            SizedBox(width: spacing.xs),
+            Text(item.text, style: style),
+          ],
+        );
+  final onTap = item.onTap;
+  if (onTap == null) {
+    return labelWidget;
+  }
+  return AppInteractiveSurface(
+    key: item.key,
+    onTap: onTap,
+    focusRingRadius: context.appRadius.xsBorder,
+    child: labelWidget,
+  );
+}
 
 MovieMediaProgressDto? _latestProgress(MovieDetailDto movie) {
   MovieMediaProgressDto? latest;
@@ -303,6 +345,9 @@ List<_MetaItem> _resolveMetaItems(
   List<PluginStatsFieldDto>? statsFields, {
   required bool showStats,
   required bool showReview,
+  required bool mobile,
+  required String movieNumber,
+  required bool interactive,
 }) {
   final colors = context.appColors;
   final l10n = AppLocalizations.of(context);
@@ -347,9 +392,33 @@ List<_MetaItem> _resolveMetaItems(
         iconColor: colors.movieDetailDurationIcon,
       ),
     if (movie.makerName.trim().isNotEmpty)
-      _metaItem(l10n.moviePageMetaStudio(movie.makerName.trim())),
+      _metaItem(
+        l10n.moviePageMetaStudio(movie.makerName.trim()),
+        key: const Key('movie-detail-meta-maker'),
+        onTap: interactive
+            ? () => context.push(
+                AppPaths.movieMaker(
+                  makerName: movie.makerName.trim(),
+                  mobile: mobile,
+                ),
+                extra: mobile ? null : AppPaths.movieDetail(movieNumber),
+              )
+            : null,
+      ),
     if (movie.directorName.trim().isNotEmpty)
-      _metaItem(l10n.moviePageMetaDirector(movie.directorName.trim())),
+      _metaItem(
+        l10n.moviePageMetaDirector(movie.directorName.trim()),
+        key: const Key('movie-detail-meta-director'),
+        onTap: interactive
+            ? () => context.push(
+                AppPaths.movieDirector(
+                  directorName: movie.directorName.trim(),
+                  mobile: mobile,
+                ),
+                extra: mobile ? null : AppPaths.movieDetail(movieNumber),
+              )
+            : null,
+      ),
   ];
 }
 

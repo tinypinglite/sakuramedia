@@ -56,6 +56,7 @@ void main() {
       find.byType(_PickerHarness),
     );
     expect(state._result, 'result:{"id":"folder-1"}:keep');
+    expect(state._label, 'Movies');
   });
 
   testWidgets('opens directories and uses cursor pagination', (tester) async {
@@ -287,6 +288,7 @@ class _PickerHarness extends StatefulWidget {
 
 class _PickerHarnessState extends State<_PickerHarness> {
   String? _result;
+  String? _label;
 
   Future<void> _open() async {
     final request = await showDirectoryPickerDialog(context);
@@ -296,6 +298,7 @@ class _PickerHarnessState extends State<_PickerHarness> {
     setState(() {
       _result =
           'result:${jsonEncode(request.source.sourceRef)}:${request.sourceDisposition.wireValue}';
+      _label = request.source.label;
     });
   }
 

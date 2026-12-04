@@ -232,13 +232,26 @@ class _MediaImportSourcePickerState
     );
   }
 
+  String _buildSourceLabel({String? fileName}) {
+    final segments = <String>[
+      for (final segment in _path) segment.name,
+      if (fileName != null && fileName.isNotEmpty) fileName,
+    ];
+    return segments.join(' / ');
+  }
+
   void _selectFile(ImportBrowseEntryDto entry) {
     if (entry.isDirectory || !widget.allowFileSource) return;
     setState(() {
       _selectedEntry = entry;
       _isCurrentDirectorySelected = false;
     });
-    widget.onSourceChanged(MediaImportSource(sourceRef: entry.sourceRef));
+    widget.onSourceChanged(
+      MediaImportSource(
+        sourceRef: entry.sourceRef,
+        label: _buildSourceLabel(fileName: entry.name),
+      ),
+    );
   }
 
   void _selectCurrentDirectory() {
@@ -248,7 +261,9 @@ class _MediaImportSourcePickerState
       _selectedEntry = null;
       _isCurrentDirectorySelected = true;
     });
-    widget.onSourceChanged(MediaImportSource(sourceRef: parentRef));
+    widget.onSourceChanged(
+      MediaImportSource(sourceRef: parentRef, label: _buildSourceLabel()),
+    );
   }
 
   void _retryBrowse() {

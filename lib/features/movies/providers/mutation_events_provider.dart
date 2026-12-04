@@ -138,3 +138,28 @@ class MovieBlacklistEvents
     emit(changes);
   }
 }
+
+/// 一次跨页影片观看状态（已看 / 未看）变更事件的载荷。
+@immutable
+class MovieWatchStateChange {
+  const MovieWatchStateChange({
+    required this.movieNumber,
+    required this.isWatched,
+  });
+
+  final String movieNumber;
+  final bool isWatched;
+}
+
+/// 跨页影片观看状态变更广播，供影片列表、搜索结果与详情页就地同步。
+final movieWatchStateEventsProvider =
+    StreamNotifierProvider<MovieWatchStateEvents, MovieWatchStateChange>(
+      MovieWatchStateEvents.new,
+    );
+
+class MovieWatchStateEvents
+    extends BroadcastEventNotifier<MovieWatchStateChange> {
+  void reportChange({required String movieNumber, required bool isWatched}) {
+    emit(MovieWatchStateChange(movieNumber: movieNumber, isWatched: isWatched));
+  }
+}

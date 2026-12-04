@@ -101,6 +101,8 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       scope.source == MovieSummarySource.movies ||
       scope.source == MovieSummarySource.tags ||
       scope.source == MovieSummarySource.actor ||
+      scope.source == MovieSummarySource.maker ||
+      scope.source == MovieSummarySource.director ||
       scope.source == MovieSummarySource.rated;
 
   MovieSummaryFilter _sanitize(MovieSummaryFilter filter) =>
@@ -193,9 +195,17 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       MovieSummarySource.movies ||
       MovieSummarySource.tags ||
       MovieSummarySource.actor ||
+      MovieSummarySource.maker ||
+      MovieSummarySource.director ||
       MovieSummarySource.rated => moviesApi.getMovies(
         actorId: scope.source == MovieSummarySource.actor
             ? scope.resourceId!
+            : null,
+        makerName: scope.source == MovieSummarySource.maker
+            ? scope.filterText
+            : null,
+        directorName: scope.source == MovieSummarySource.director
+            ? scope.filterText
             : null,
         rated: scope.source == MovieSummarySource.rated ? true : null,
         tagIds: filter.tagIds,
@@ -255,6 +265,10 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     ref.listen(movieBlacklistEventsProvider, (_, next) {
       final changes = next.value;
       if (changes != null) _applyBlacklistChanges(changes);
+    });
+    ref.listen(movieWatchStateEventsProvider, (_, next) {
+      final change = next.value;
+      if (change != null) _applyWatchStateChange(change);
     });
     ref.listen(mediaTagAssignmentEventsProvider, (_, next) {
       if (next.value != null && activeFilter.movie.mediaTagIds.isNotEmpty) {
@@ -473,6 +487,45 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       return;
     }
     removeMovies(<String>[change.movieNumber]);
+  }
+
+  void _applyWatchStateChange(MovieWatchStateChange change) {
+    _updatePaged((paged) {
+      final current = state.value!;
+      final remove =
+          _isFilterableSource &&
+          switch (current.filter.movie.watchStatus) {
+            MovieWatchStatusFilter.all => false,
+            MovieWatchStatusFilter.watched => !change.isWatched,
+            MovieWatchStatusFilter.unwatched => change.isWatched,
+            MovieWatchStatusFilter.watching => change.isWatched,
+          };
+      if (remove) {
+        return paged.removeWhere(
+          (item) => item.movieNumber == change.movieNumber,
+        );
+      }
+      return paged.patchWhere(
+        (item) =>
+            item.movieNumber == change.movieNumber &&
+            (item.watchProgress?.finished ?? false) != change.isWatched,
+        (item) {
+          if (change.isWatched) {
+            final previous = item.watchProgress;
+            return item.copyWith(
+              watchProgress: MovieWatchProgressDto(
+                mediaId: previous?.mediaId ?? 0,
+                positionSeconds: previous?.durationSeconds ?? 0,
+                durationSeconds: previous?.durationSeconds ?? 0,
+                lastWatchedAt: DateTime.now(),
+                finished: true,
+              ),
+            );
+          }
+          return item.copyWith(clearWatchProgress: true);
+        },
+      );
+    });
   }
 
   bool get _removesCollectionMovies =>

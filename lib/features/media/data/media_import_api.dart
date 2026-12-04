@@ -1,4 +1,5 @@
 import 'package:sakuramedia/core/network/api_client.dart';
+import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/media/data/media_import_dto.dart';
 
 /// 统一媒体导入接口封装。
@@ -6,6 +7,27 @@ class MediaImportApi {
   const MediaImportApi({required ApiClient apiClient}) : _apiClient = apiClient;
 
   final ApiClient _apiClient;
+
+  /// 分页查询手动资源导入任务。
+  Future<PaginatedResponseDto<ImportTaskRunDto>> getImports({
+    int page = 1,
+    int pageSize = 20,
+    String? mediaKind,
+  }) async {
+    final response = await _apiClient.get(
+      '/imports',
+      queryParameters: <String, dynamic>{
+        'page': page,
+        'page_size': pageSize,
+        if (mediaKind != null && mediaKind.trim().isNotEmpty)
+          'media_kind': mediaKind.trim(),
+      },
+    );
+    return PaginatedResponseDto<ImportTaskRunDto>.fromJson(
+      response,
+      ImportTaskRunDto.fromJson,
+    );
+  }
 
   Future<ImportBrowseResponseDto> browseSources({
     required int libraryId,

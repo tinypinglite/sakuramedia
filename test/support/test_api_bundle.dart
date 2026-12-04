@@ -103,6 +103,23 @@ Future<TestApiBundle> createTestApiBundle([SessionStore? sessionStore]) async {
     path: '/status/announcements',
     body: const <String, dynamic>{'items': <dynamic>[]},
   );
+  adapter.setFallbackJson(
+    method: 'GET',
+    path: '/status/image-search',
+    body: const <String, dynamic>{
+      'enabled': true,
+      'healthy': true,
+      'embedding_service': <String, dynamic>{'healthy': true},
+      'indexing': <String, dynamic>{
+        'pending_thumbnails': 0,
+        'failed_thumbnails': 0,
+      },
+      'index_space': <String, dynamic>{
+        'state': 'ready',
+        'is_rebuilding': false,
+      },
+    },
+  );
 
   return TestApiBundle(
     sessionStore: resolvedSessionStore,

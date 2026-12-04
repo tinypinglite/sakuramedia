@@ -159,6 +159,84 @@ void main() {
     expect(bundle.adapter.hitCount('POST', '/image-search/sessions'), 2);
     expect(find.byType(ImageSearchFilterPanel), findsNothing);
   });
+
+  testWidgets('pending_thumbnails > 0 时展示后台建立索引轻提示', (tester) async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/status/image-search',
+      body: const <String, dynamic>{
+        'enabled': true,
+        'healthy': true,
+        'embedding_service': <String, dynamic>{'healthy': true},
+        'indexing': <String, dynamic>{
+          'pending_thumbnails': 12,
+          'failed_thumbnails': 0,
+        },
+        'index_space': <String, dynamic>{
+          'state': 'ready',
+          'is_rebuilding': false,
+        },
+      },
+    );
+
+    await _pumpImageSearch(tester, bundle);
+
+    expect(
+      find.text('当前还有 12 张图片正在后台建立索引，新入库影片稍后才能被搜到，可在「任务中心」查看进度。'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('is_rebuilding 为 true 时展示重建中提示且优先于待索引提示', (tester) async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/status/image-search',
+      body: const <String, dynamic>{
+        'enabled': true,
+        'healthy': true,
+        'embedding_service': <String, dynamic>{'healthy': true},
+        'indexing': <String, dynamic>{
+          'pending_thumbnails': 12,
+          'failed_thumbnails': 0,
+        },
+        'index_space': <String, dynamic>{
+          'state': 'rebuild_required',
+          'is_rebuilding': true,
+        },
+      },
+    );
+
+    await _pumpImageSearch(tester, bundle);
+
+    expect(find.text('图搜索索引正在后台重建，期间搜索结果可能暂不完整，请稍候。'), findsOneWidget);
+  });
+
+  testWidgets('index_space 为 rebuild_required 时展示暂停并引导去系统维护重建', (tester) async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/status/image-search',
+      body: const <String, dynamic>{
+        'enabled': true,
+        'healthy': true,
+        'embedding_service': <String, dynamic>{'healthy': true},
+        'indexing': <String, dynamic>{
+          'pending_thumbnails': 5,
+          'failed_thumbnails': 0,
+        },
+        'index_space': <String, dynamic>{
+          'state': 'rebuild_required',
+          'is_rebuilding': false,
+        },
+      },
+    );
+
+    await _pumpImageSearch(tester, bundle);
+
+    expect(
+      find.text('嵌入空间已变更，图搜索已暂停。请前往「系统设置 → 系统维护」重建图搜索索引。'),
+      findsOneWidget,
+    );
+  });
 }
 
 Future<void> _pumpImageSearch(WidgetTester tester, TestApiBundle bundle) async {

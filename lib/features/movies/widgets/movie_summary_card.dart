@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_date_format.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/media_technical.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
@@ -44,6 +45,7 @@ class MovieSummaryCard extends ConsumerWidget {
     this.enableFeatureActions = false,
     this.onBlacklisted,
     this.onUnblacklisted,
+    this.showActorNames = true,
     this.selection,
   });
 
@@ -60,6 +62,7 @@ class MovieSummaryCard extends ConsumerWidget {
   final bool enableFeatureActions;
   final VoidCallback? onBlacklisted;
   final VoidCallback? onUnblacklisted;
+  final bool showActorNames;
 
   /// 选择模式配置：非空时卡片进入多选态——外圈换选中描边、叠勾选徽标、
   /// 屏蔽 [onRequestMenu] / [subscription]，点击整卡触发 [onToggle]。
@@ -173,6 +176,15 @@ class MovieSummaryCard extends ConsumerWidget {
     );
   }
 
+  String? _actorNamesLine(BuildContext context) {
+    if (!showActorNames || movie.actorNames.isEmpty) {
+      return null;
+    }
+    return movie.actorNames.join(
+      AppLocalizations.of(context).movieWidgetActorNameSeparator,
+    );
+  }
+
   /// 收起态底部层：左侧番号（+ 排名 / 推荐理由或评分副行）；
   /// 右侧留出右下角常驻订阅按钮空间，桌面悬停时仅本层淡出。
   Widget _buildCollapsedOverlay(
@@ -182,7 +194,11 @@ class MovieSummaryCard extends ConsumerWidget {
   }) {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
-    final subLine = _buildSecondaryLine();
+    final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+    final subLine = _buildSecondaryLine(
+      context,
+      includeActorFallback: isMobile,
+    );
 
     final titleRow = Row(
       children: [
@@ -241,15 +257,23 @@ class MovieSummaryCard extends ConsumerWidget {
     );
   }
 
-  String? _buildSecondaryLine() {
+  String? _buildSecondaryLine(
+    BuildContext context, {
+    required bool includeActorFallback,
+  }) {
+    final explicitSecondary = secondaryLabel?.trim();
+    final primaryPart =
+        (explicitSecondary != null && explicitSecondary.isNotEmpty)
+        ? explicitSecondary
+        : (includeActorFallback ? _actorNamesLine(context) : null);
     final parts = <String>[
-      if (secondaryLabel?.trim() case final label? when label.isNotEmpty) label,
+      if (primaryPart != null && primaryPart.isNotEmpty) primaryPart,
       if (trailingLabel?.trim() case final label? when label.isNotEmpty) label,
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  /// 悬停面板：番号行（番号 + 行尾时长·日期）、推荐理由、标题（两行）
+  /// 悬停面板：番号行（番号 + 行尾时长·日期）、演员、推荐理由、标题（两行）
   /// 与动作按钮；排名只在收起态显示，订阅按钮常驻卡片右下角，这里都不再重复；
   /// 与全站封面卡片共用同一套底部披露层。
   Widget _buildHoverInfo(
@@ -261,7 +285,8 @@ class MovieSummaryCard extends ConsumerWidget {
     final tokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
     final showBadges = selection == null;
-    final subLine = _buildSecondaryLine();
+    final subLine = _buildSecondaryLine(context, includeActorFallback: false);
+    final actorNamesLine = _actorNamesLine(context);
     final subscribeClearance = showSubscribeButton
         ? tokens.subscriptionHeartHitSize - spacing.md
         : 0.0;
@@ -349,6 +374,19 @@ class MovieSummaryCard extends ConsumerWidget {
             ),
           ],
         ),
+        if (actorNamesLine != null && actorNamesLine != subLine) ...[
+          SizedBox(height: spacing.xs / 2),
+          Text(
+            actorNamesLine,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: resolveCoverOverlayTextStyle(
+              context,
+              base: context.appText.micro,
+              opacity: 0.72,
+            ),
+          ),
+        ],
         if (subLine != null) ...[
           SizedBox(height: spacing.xs / 2),
           Text(

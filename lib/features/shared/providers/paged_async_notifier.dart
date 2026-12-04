@@ -201,6 +201,47 @@ class PagedListState<T> {
 
 const Object _kSentinel = Object();
 
+/// 单次批量翻页的进度快照，供进度日志弹窗展示每页加载状态。
+@immutable
+class LoadAllPagesProgress {
+  const LoadAllPagesProgress({
+    required this.page,
+    required this.totalPages,
+    required this.loadedCount,
+    required this.total,
+    required this.addedCount,
+    this.skippedDuplicates = 0,
+  });
+
+  final int page;
+  final int totalPages;
+  final int loadedCount;
+  final int total;
+  final int addedCount;
+  final int skippedDuplicates;
+}
+
+/// 批量翻页结束状态。
+enum LoadAllPagesStatus { completed, cancelled, failed, superseded }
+
+/// 批量翻页结束结果。
+@immutable
+class LoadAllPagesResult {
+  const LoadAllPagesResult({
+    required this.status,
+    required this.loadedCount,
+    required this.total,
+    this.failedPage,
+    this.error,
+  });
+
+  final LoadAllPagesStatus status;
+  final int loadedCount;
+  final int total;
+  final int? failedPage;
+  final Object? error;
+}
+
 /// [PagedListState] 的局部补丁原语：事件/乐观更新后就地修正 items / total /
 /// hasMore，保持其余分页字段不变。
 extension PagedListStatePatch<T> on PagedListState<T> {
@@ -237,12 +278,21 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
   /// 「首页重置」代次：每次 [loadInitialPage] / [reload] / [refresh] 开始时 +1。
   /// 正在飞的 [loadMore] 在 await 返回后若发现代次已变，即视为结果作废。
   int _generation = 0;
+  bool _isLoadingAll = false;
+
+  @protected
+  bool get isLoadingAll => _isLoadingAll;
 
   @protected
   int get initialPage => 1;
 
   @protected
   int get pageSize;
+
+  /// 「加载全部」使用的每页条数；子类可覆写为 [pageSize] 的正整数倍（且不超过后端上限），
+  /// 用于在待翻页较多时减少请求次数。
+  @protected
+  int get loadAllPageSize => pageSize;
 
   @protected
   String get initialLoadErrorText;
@@ -312,7 +362,7 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
       await reload();
       return null;
     }
-    if (pagedOf(current).isLoadingMore) {
+    if (_isLoadingAll || pagedOf(current).isLoadingMore) {
       return null;
     }
     _generation++;
@@ -335,7 +385,7 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
     final current = state.value;
     if (current == null) return;
     final paged = pagedOf(current);
-    if (paged.isLoadingMore || !paged.hasMore) return;
+    if (_isLoadingAll || paged.isLoadingMore || !paged.hasMore) return;
 
     final generation = _generation;
 
@@ -387,6 +437,222 @@ mixin PagedAsyncNotifierMixin<S, T> on AsyncNotifier<S> {
           ),
         ),
       );
+    }
+  }
+
+  /// 串行翻页拉取剩余全部条目：过程只在内存累积并通过 [onProgress] 汇报，
+  /// 结束、停止或某页失败时一次性把已拉到的数据写回 State，避免每页触发列表重建。
+  Future<LoadAllPagesResult> loadAllPages({
+    void Function(LoadAllPagesProgress progress)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    final current = state.value;
+    if (current == null) {
+      return const LoadAllPagesResult(
+        status: LoadAllPagesStatus.completed,
+        loadedCount: 0,
+        total: 0,
+      );
+    }
+    final paged = pagedOf(current);
+    if (_isLoadingAll || !paged.filterUpdate.isIdle) {
+      return LoadAllPagesResult(
+        status: LoadAllPagesStatus.superseded,
+        loadedCount: paged.items.length,
+        total: paged.total,
+      );
+    }
+    if (!paged.hasMore) {
+      return LoadAllPagesResult(
+        status: LoadAllPagesStatus.completed,
+        loadedCount: paged.items.length,
+        total: paged.total,
+      );
+    }
+
+    final normalPageSize = pageSize;
+    final bulkPageSize = loadAllPageSize;
+    assert(
+      bulkPageSize >= normalPageSize && bulkPageSize % normalPageSize == 0,
+      'loadAllPageSize must be a positive integer multiple of pageSize',
+    );
+    final multiplier = bulkPageSize ~/ normalPageSize;
+    final remainingCount = math.max(0, paged.total - paged.items.length);
+    final remainingNormalPages = remainingCount == 0
+        ? 0
+        : (remainingCount / normalPageSize).ceil();
+    final fastTotalPages = paged.total == 0
+        ? 0
+        : (paged.total / bulkPageSize).ceil();
+
+    final int stepPageSize;
+    final int stepMultiplier;
+    final int startStepPage;
+    final bool restartFromFirstPage;
+    if (multiplier > 1 &&
+        paged.currentPage > 0 &&
+        paged.currentPage % multiplier == 0) {
+      stepPageSize = bulkPageSize;
+      stepMultiplier = multiplier;
+      startStepPage = (paged.currentPage ~/ multiplier) + 1;
+      restartFromFirstPage = false;
+    } else if (multiplier > 1 && fastTotalPages < remainingNormalPages) {
+      stepPageSize = bulkPageSize;
+      stepMultiplier = multiplier;
+      startStepPage = initialPage;
+      restartFromFirstPage = true;
+    } else {
+      stepPageSize = normalPageSize;
+      stepMultiplier = 1;
+      startStepPage = paged.currentPage + 1;
+      restartFromFirstPage = false;
+    }
+
+    _isLoadingAll = true;
+    _generation++;
+    final generation = _generation;
+
+    // 先置位 isLoadingMore，阻止滚动视图在此期间自动触发 loadMore。
+    state = AsyncData(
+      applyPaged(
+        current,
+        paged.copyWith(isLoadingMore: true, loadMoreErrorMessage: null),
+      ),
+    );
+
+    final workingItems = restartFromFirstPage ? <T>[] : List<T>.of(paged.items);
+    final seenKeys = <Object?>{
+      for (final item in workingItems) itemKeyOf(item),
+    };
+    var committedPages = 0;
+    var lastNormalPage = paged.currentPage;
+    var latestTotal = paged.total;
+    var latestSyncedAt = paged.syncedAt;
+    var nextHasMore = paged.hasMore;
+
+    void commit() {
+      if (!ref.mounted || generation != _generation) return;
+      final currentAfter = state.value ?? current;
+      final pagedAfter = pagedOf(currentAfter);
+      if (committedPages == 0) {
+        state = AsyncData(
+          applyPaged(
+            currentAfter,
+            pagedAfter.copyWith(
+              isLoadingMore: false,
+              loadMoreErrorMessage: null,
+            ),
+          ),
+        );
+        return;
+      }
+      state = AsyncData(
+        applyPaged(
+          currentAfter,
+          pagedAfter.copyWith(
+            items: workingItems,
+            currentPage: lastNormalPage,
+            total: latestTotal,
+            syncedAt: latestSyncedAt,
+            hasMore: nextHasMore,
+            isLoadingMore: false,
+            loadMoreErrorMessage: null,
+          ),
+        ),
+      );
+    }
+
+    int effectiveLoadedCount() =>
+        committedPages == 0 ? paged.items.length : workingItems.length;
+
+    try {
+      for (var stepPage = startStepPage; ; stepPage++) {
+        if (isCancelled?.call() ?? false) {
+          commit();
+          return LoadAllPagesResult(
+            status: LoadAllPagesStatus.cancelled,
+            loadedCount: effectiveLoadedCount(),
+            total: latestTotal,
+          );
+        }
+
+        final PaginatedResponseDto<T> response;
+        try {
+          response = await fetchPage(stepPage, stepPageSize);
+        } catch (error) {
+          if (!ref.mounted || generation != _generation) {
+            return LoadAllPagesResult(
+              status: LoadAllPagesStatus.superseded,
+              loadedCount: effectiveLoadedCount(),
+              total: latestTotal,
+            );
+          }
+          commit();
+          return LoadAllPagesResult(
+            status: LoadAllPagesStatus.failed,
+            loadedCount: effectiveLoadedCount(),
+            total: latestTotal,
+            failedPage: stepPage,
+            error: error,
+          );
+        }
+
+        if (!ref.mounted || generation != _generation) {
+          return LoadAllPagesResult(
+            status: LoadAllPagesStatus.superseded,
+            loadedCount: effectiveLoadedCount(),
+            total: latestTotal,
+          );
+        }
+
+        var added = 0;
+        for (final item in response.items) {
+          if (seenKeys.add(itemKeyOf(item))) {
+            workingItems.add(item);
+            added++;
+          }
+        }
+        final skipped = response.items.length - added;
+        committedPages++;
+        latestTotal = response.total;
+        latestSyncedAt = response.syncedAt;
+        lastNormalPage = stepPage * stepMultiplier;
+        nextHasMore = added > 0 && workingItems.length < latestTotal;
+
+        final estimatedTotalPages = nextHasMore
+            ? math.max(stepPage + 1, (latestTotal / stepPageSize).ceil())
+            : stepPage;
+        onProgress?.call(
+          LoadAllPagesProgress(
+            page: stepPage,
+            totalPages: estimatedTotalPages,
+            loadedCount: workingItems.length,
+            total: latestTotal,
+            addedCount: added,
+            skippedDuplicates: skipped,
+          ),
+        );
+
+        if (!nextHasMore) {
+          commit();
+          return LoadAllPagesResult(
+            status: LoadAllPagesStatus.completed,
+            loadedCount: workingItems.length,
+            total: latestTotal,
+          );
+        }
+
+        if (isCancelled?.call() ?? false) {
+          commit();
+          return LoadAllPagesResult(
+            status: LoadAllPagesStatus.cancelled,
+            loadedCount: workingItems.length,
+            total: latestTotal,
+          );
+        }
+      }
+    } finally {
+      _isLoadingAll = false;
     }
   }
 }
@@ -528,6 +794,7 @@ mixin FilterablePagedAsyncNotifierMixin<S, T, F>
 
   @override
   Future<String?> refresh() async {
+    if (isLoadingAll) return null;
     await retryFilter();
     if (!ref.mounted) return null;
     final current = state.value;

@@ -22,9 +22,9 @@ class MovieSubscriptionFilterState {
     this.search = '',
   });
 
-  /// 默认落在「缺资源」而不是「全部」，优先暴露需要关注的待办项。
+  /// 默认落在「全部」，让新订阅影片立即可见。
   static const MovieSubscriptionFilterState initial =
-      MovieSubscriptionFilterState(status: MovieSubscriptionStatus.missing);
+      MovieSubscriptionFilterState(status: null);
 
   final MovieSubscriptionStatus? status;
   final MovieSubscriptionSort sort;

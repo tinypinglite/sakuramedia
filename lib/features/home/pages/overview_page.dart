@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/home/widgets/onboarding_quickstart_card.dart';
 import 'package:sakuramedia/features/home/widgets/overview_movie_rails.dart';
+import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -37,6 +39,21 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
     final recentPlaylist = ref
         .watch(overviewRecentlyPlayedPlaylistProvider)
         .value;
+    final isQuickstartDismissed = ref.watch(
+      onboardingQuickstartDismissedProvider,
+    );
+    final isLatestEmpty = ref.watch(
+      movieSummaryProvider(overviewLatestScope(false)).select(
+        (async) => async.hasValue && async.value!.paged.total == 0,
+      ),
+    );
+    final isSubscribedEmpty = ref.watch(
+      movieSummaryProvider(overviewRecentlySubscribedScope).select(
+        (async) => async.hasValue && async.value!.paged.total == 0,
+      ),
+    );
+    final showQuickstart =
+        !isQuickstartDismissed && isLatestEmpty && isSubscribedEmpty;
 
     return AppPageRefreshScope(
       onRefresh: _refreshOverview,
@@ -88,6 +105,13 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
                   message: l10n.overviewRefreshFailed,
                   onRetry: _refreshOverview,
                 ),
+              ),
+            ),
+          if (showQuickstart)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.only(top: spacing.md),
+                child: const OnboardingQuickstartCard(mobile: false),
               ),
             ),
           SliverToBoxAdapter(

@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
+import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_plot_thumbnail.dart';
@@ -13,6 +15,7 @@ import 'package:sakuramedia/features/search/widgets/image_search_composer.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_actions.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_card.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -268,11 +271,17 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     }
 
     final spacing = context.appSpacing;
+    final imageSearchStatus = ref.watch(imageSearchStatusProvider).value;
+    final indexingBanner = _buildIndexingStatusBanner(
+      context,
+      imageSearchStatus,
+    );
     final footer = searchState.hasSource
         ? _buildLoadMoreFooter(context, searchState)
         : null;
     return AppPageRefreshScope(
       onRefresh: () async {
+        ref.invalidate(imageSearchStatusProvider);
         if (_searchState.hasSource) await _runSearch();
       },
       child: Material(
@@ -307,6 +316,10 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
                     ),
                   ),
                 ],
+                if (indexingBanner != null) ...[
+                  SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
+                  SliverToBoxAdapter(child: indexingBanner),
+                ],
                 SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
                 _buildResultSliver(context, searchState, isMobile: isMobile),
                 if (footer != null)
@@ -321,6 +334,62 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget? _buildIndexingStatusBanner(
+    BuildContext context,
+    StatusImageSearchDto? status,
+  ) {
+    if (status == null) return null;
+    final l10n = AppLocalizations.of(context);
+    final (bool isWarning, String message) = switch ((
+      status.indexSpace.isRebuilding,
+      status.indexSpace.requiresRebuild,
+      status.indexing.pendingThumbnails > 0,
+    )) {
+      (true, _, _) => (false, l10n.imageSearchStatusRebuildingBanner),
+      (_, true, _) => (true, l10n.imageSearchStatusRebuildRequiredBanner),
+      (_, _, true) => (
+        false,
+        l10n.imageSearchStatusPendingBanner(
+          formatAppCount(status.indexing.pendingThumbnails),
+        ),
+      ),
+      _ => (false, ''),
+    };
+    if (message.isEmpty) return null;
+
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    final palette = context.appTextPalette;
+    final surfaceColor = isWarning ? colors.warningSurface : colors.infoSurface;
+    final iconColor = isWarning ? palette.warning : palette.info;
+    final icon = isWarning
+        ? Icons.warning_amber_rounded
+        : Icons.info_outline_rounded;
+    final textStyle = isWarning
+        ? context.appText.captionWarning
+        : context.appText.caption.copyWith(color: palette.info);
+
+    return Container(
+      padding: EdgeInsets.all(spacing.md),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: context.appRadius.mdBorder,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: context.appComponentTokens.iconSizeXs,
+            color: iconColor,
+          ),
+          SizedBox(width: spacing.sm),
+          Expanded(child: Text(message, style: textStyle)),
+        ],
       ),
     );
   }

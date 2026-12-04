@@ -60,7 +60,9 @@ void main() {
     await pumpWithProviders(
       tester,
       bundle: bundle,
-      home: const Scaffold(body: VideoThumbnailContent(videoId: 7, mobile: false)),
+      home: const Scaffold(
+        body: VideoThumbnailContent(videoId: 7, mobile: false),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -72,5 +74,53 @@ void main() {
     );
     expect(section.state.isLoading, isFalse);
     expect(section.state.thumbnails.single.thumbnailId, 101);
+  });
+
+  testWidgets('媒体缩略图处于 terminal 状态且无缩略图时展示失败重试引导文案', (tester) async {
+    final terminalBundle = await createTestApiBundle();
+    addTearDown(terminalBundle.dispose);
+    terminalBundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/videos/8',
+      body: const <String, dynamic>{
+        'id': 8,
+        'title': '失败视频',
+        'duration_seconds': 120,
+        'media_count': 1,
+        'can_play': true,
+        'media_items': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'media_id': 88,
+            'library_id': 1,
+            'path': '/videos/8.mp4',
+            'storage_mode': 'hardlink',
+            'resolution': '1080p',
+            'file_size_bytes': 1024,
+            'duration_seconds': 120,
+            'valid': true,
+            'thumbnail_generation_state': 'terminal',
+          },
+        ],
+      },
+    );
+    terminalBundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/media/88/thumbnails',
+      body: const <Map<String, dynamic>>[],
+    );
+
+    await pumpWithProviders(
+      tester,
+      bundle: terminalBundle,
+      home: const Scaffold(
+        body: VideoThumbnailContent(videoId: 8, mobile: false),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('该媒体的缩略图生成失败，请前往「媒体管理 → 媒体列表」筛选「生成失败」后重试或重新生成。'),
+      findsOneWidget,
+    );
   });
 }

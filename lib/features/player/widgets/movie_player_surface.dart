@@ -23,6 +23,7 @@ import 'package:sakuramedia/features/player/widgets/movie_player_status_overlays
 import 'package:sakuramedia/features/player/widgets/movie_player_surface_support.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -559,6 +560,9 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       context: context,
       ref: ref,
       resolveThumbnail: _resolveCurrentThumbnail,
+      thumbnailGenerationState:
+          _playerState?.selectedMedia?.thumbnailGenerationState ??
+          MediaThumbnailGenerationState.unknown,
     );
   }
 

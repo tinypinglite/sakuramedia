@@ -9,6 +9,7 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -28,6 +29,8 @@ class PlayerQuickActionController {
     required BuildContext context,
     required WidgetRef ref,
     required MovieMediaThumbnailDto? Function() resolveThumbnail,
+    MediaThumbnailGenerationState thumbnailGenerationState =
+        MediaThumbnailGenerationState.unknown,
   }) async {
     if (_disposed || isAddingMoment.value) return;
     final l10n = AppLocalizations.of(context);
@@ -36,7 +39,9 @@ class PlayerQuickActionController {
         thumbnail.mediaId <= 0 ||
         thumbnail.thumbnailId <= 0) {
       showToast(
-        l10n.widgetMoviePlayerMomentThumbnailUnavailable,
+        thumbnailGenerationState == MediaThumbnailGenerationState.terminal
+            ? l10n.widgetMoviePlayerMomentThumbnailFailed
+            : l10n.widgetMoviePlayerMomentThumbnailUnavailable,
         tone: AppToastTone.info,
       );
       return;

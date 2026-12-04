@@ -226,6 +226,7 @@ class AppGlassSelectionAction {
     this.icon = Icons.check_circle_outline,
     this.foregroundColor,
     this.isLoading = false,
+    this.tooltip,
   });
 
   final String label;
@@ -233,9 +234,10 @@ class AppGlassSelectionAction {
   final IconData icon;
   final Color? foregroundColor;
   final bool isLoading;
+  final String? tooltip;
 }
 
-/// 玻璃多选顶栏：左侧退出 + 已选计数，右侧全选 + 批量动作。
+/// 玻璃多选顶栏：左侧退出 + 已选计数，右侧前置辅助动作 + 全选 + 批量动作。
 class AppGlassSelectionHeader extends StatelessWidget {
   const AppGlassSelectionHeader({
     super.key,
@@ -244,6 +246,7 @@ class AppGlassSelectionHeader extends StatelessWidget {
     required this.onExitSelection,
     required this.onToggleAll,
     required this.actions,
+    this.leadingActions = const <AppGlassSelectionAction>[],
   });
 
   final String selectionLabel;
@@ -251,45 +254,66 @@ class AppGlassSelectionHeader extends StatelessWidget {
   final VoidCallback? onExitSelection;
   final VoidCallback? onToggleAll;
   final List<AppGlassSelectionAction> actions;
+  final List<AppGlassSelectionAction> leadingActions;
 
   @override
   Widget build(BuildContext context) {
     final l10n = appL10n(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        AppGlassHeaderGroup(
-          children: <Widget>[
-            AppGlassHeaderButton(
-              icon: Icons.close_rounded,
-              label: l10n.commonCancel,
-              onTap: onExitSelection ?? () {},
-              enabled: onExitSelection != null,
-            ),
-            AppGlassHeaderText(label: selectionLabel),
-          ],
-        ),
-        const Spacer(),
-        AppGlassHeaderGroup(
-          children: <Widget>[
-            AppGlassHeaderButton(
-              icon: Icons.select_all_rounded,
-              label: selectAllLabel,
-              onTap: onToggleAll ?? () {},
-              enabled: onToggleAll != null,
-            ),
-            for (final action in actions)
-              AppGlassHeaderButton(
-                icon: action.icon,
-                label: action.label,
-                onTap: action.onTap ?? () {},
-                enabled: action.onTap != null,
-                foregroundColor: action.foregroundColor,
-                isLoading: action.isLoading,
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              AppGlassHeaderGroup(
+                children: <Widget>[
+                  AppGlassHeaderButton(
+                    icon: Icons.close_rounded,
+                    label: l10n.commonCancel,
+                    onTap: onExitSelection ?? () {},
+                    enabled: onExitSelection != null,
+                  ),
+                  AppGlassHeaderText(label: selectionLabel),
+                ],
               ),
-          ],
+              SizedBox(width: context.appSpacing.sm),
+              AppGlassHeaderGroup(
+                children: <Widget>[
+                  for (final action in leadingActions)
+                    AppGlassHeaderButton(
+                      icon: action.icon,
+                      label: action.label,
+                      tooltip: action.tooltip,
+                      onTap: action.onTap ?? () {},
+                      enabled: action.onTap != null,
+                      foregroundColor: action.foregroundColor,
+                      isLoading: action.isLoading,
+                    ),
+                  AppGlassHeaderButton(
+                    icon: Icons.select_all_rounded,
+                    label: selectAllLabel,
+                    onTap: onToggleAll ?? () {},
+                    enabled: onToggleAll != null,
+                  ),
+                  for (final action in actions)
+                    AppGlassHeaderButton(
+                      icon: action.icon,
+                      label: action.label,
+                      tooltip: action.tooltip,
+                      onTap: action.onTap ?? () {},
+                      enabled: action.onTap != null,
+                      foregroundColor: action.foregroundColor,
+                      isLoading: action.isLoading,
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
-      ],
+      ),
     );
   }
 }

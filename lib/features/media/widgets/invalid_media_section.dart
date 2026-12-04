@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -11,6 +13,7 @@ import 'package:sakuramedia/features/media/widgets/media_row_action_flow.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/load_all_pages_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -116,50 +119,97 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
     }
   }
 
+  Future<void> _openLoadAll() {
+    final l10n = AppLocalizations.of(context);
+    final paged = ref.read(invalidMediaProvider).value?.paged;
+    return showLoadAllPagesDialog(
+      context,
+      title: l10n.mediaListInvalidLoadAllTitle,
+      initialLoadedCount: paged?.items.length ?? 0,
+      initialTotal: paged?.total ?? 0,
+      run: ({required onProgress, required isCancelled}) => ref
+          .read(invalidMediaProvider.notifier)
+          .loadAllPages(onProgress: onProgress, isCancelled: isCancelled),
+    );
+  }
+
   Widget _buildHeader() {
     return Consumer(
       builder: (context, ref, _) {
         final l10n = AppLocalizations.of(context);
         final state = ref.watch(
-          invalidMediaProvider.select(
-            (asyncState) => (
+          invalidMediaProvider.select((asyncState) {
+            final paged = asyncState.value?.paged;
+            return (
               ids: [
-                for (final item
-                    in asyncState.value?.paged.items ??
-                        const <InvalidMediaDto>[])
+                for (final item in paged?.items ?? const <InvalidMediaDto>[])
                   item.id,
               ],
+              total: paged?.total ?? 0,
+              hasMore: paged?.hasMore ?? false,
+              isFilterIdle: paged?.filterUpdate.isIdle ?? true,
               isInitialLoading: asyncState.isLoading && !asyncState.hasValue,
-            ),
-          ),
+            );
+          }),
         );
         final loadedIds = state.ids;
-        final selectAllLabel = isAllSelected(loadedIds)
-            ? l10n.mediaListClearSelectAllLoaded
-            : l10n.mediaListSelectAllLoaded;
+        final allSelected = isCappedAllSelected(selectionController, loadedIds);
+        final selectAllLabel = allSelected
+            ? l10n.sharedClearSelectAll
+            : l10n.sharedSelectAllWithCount(
+                math.min(loadedIds.length, maxBatchItems),
+              );
+        final onToggleAll = loadedIds.isEmpty
+            ? null
+            : () => toggleCappedSelectAll(
+                context,
+                selectionController,
+                loadedIds,
+              );
+        final canLoadAll =
+            state.hasMore && state.isFilterIdle && !state.isInitialLoading;
 
         if (selectionMode) {
+          final submitting = watchBatchOperationSubmitting(ref, const [
+            BatchOperationType.mediaDelete,
+          ]);
           if (widget.mobile) {
             return AppMobileSelectionHeader(
               key: const Key('invalid-media-selection-header'),
               selectionLabel: l10n.mediaListSelectedItems(selectedCount),
-              onExitSelection: exitSelection,
+              onExitSelection: submitting ? null : exitSelection,
               selectAllTooltip: selectAllLabel,
-              onToggleAll: loadedIds.isEmpty
-                  ? null
-                  : () => toggleSelectAll(loadedIds),
+              onToggleAll: submitting ? null : onToggleAll,
+              extraActions: <Widget>[
+                if (canLoadAll)
+                  AppGlassIconButton(
+                    tooltip: l10n.sharedLoadAllWithProgress(
+                      loadedIds.length,
+                      state.total,
+                    ),
+                    icon: Icons.keyboard_double_arrow_down_rounded,
+                    onPressed: submitting ? null : _openLoadAll,
+                  ),
+              ],
             );
           }
-          final submitting = watchBatchOperationSubmitting(ref, const [
-            BatchOperationType.mediaDelete,
-          ]);
           return AppGlassSelectionHeader(
             selectionLabel: l10n.mediaListSelectedRecords(selectedCount),
             selectAllLabel: selectAllLabel,
-            onToggleAll: loadedIds.isEmpty
-                ? null
-                : () => toggleSelectAll(loadedIds),
-            onExitSelection: exitSelection,
+            onToggleAll: submitting ? null : onToggleAll,
+            onExitSelection: submitting ? null : exitSelection,
+            leadingActions: <AppGlassSelectionAction>[
+              if (canLoadAll)
+                AppGlassSelectionAction(
+                  label: l10n.sharedLoadAllWithProgress(
+                    loadedIds.length,
+                    state.total,
+                  ),
+                  tooltip: l10n.sharedLoadAllTooltip,
+                  icon: Icons.keyboard_double_arrow_down_rounded,
+                  onTap: submitting ? null : _openLoadAll,
+                ),
+            ],
             actions: <AppGlassSelectionAction>[
               AppGlassSelectionAction(
                 label: l10n.mediaListBatchDelete(selectedCount),
@@ -204,6 +254,20 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
             : AppGlassListHeader(
                 leading: AppGlassHeaderGroup(
                   children: <Widget>[
+                    if (!state.isInitialLoading && state.total > 0)
+                      AppGlassHeaderText(
+                        label: l10n.mediaListTotalItems(state.total),
+                      ),
+                    if (canLoadAll)
+                      AppGlassHeaderButton(
+                        icon: Icons.keyboard_double_arrow_down_rounded,
+                        label: l10n.sharedLoadAllWithProgress(
+                          loadedIds.length,
+                          state.total,
+                        ),
+                        tooltip: l10n.sharedLoadAllTooltip,
+                        onTap: _openLoadAll,
+                      ),
                     AppGlassHeaderButton(
                       key: const Key('invalid-media-enter-selection-button'),
                       icon: Icons.check_circle_outline,

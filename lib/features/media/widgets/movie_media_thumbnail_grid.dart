@@ -4,6 +4,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_tile.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
@@ -31,6 +32,7 @@ class ThumbnailSectionState {
     this.usesAutoColumns = false,
     this.activeIndex,
     this.isScrollLocked = false,
+    this.thumbnailGenerationState = MediaThumbnailGenerationState.unknown,
   });
 
   final List<MovieMediaThumbnailDto> thumbnails;
@@ -40,6 +42,7 @@ class ThumbnailSectionState {
   final bool usesAutoColumns;
   final int? activeIndex;
   final bool isScrollLocked;
+  final MediaThumbnailGenerationState thumbnailGenerationState;
 }
 
 class MovieMediaThumbnailGrid extends StatefulWidget {
@@ -151,9 +154,7 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       _renderedImageIndices.clear();
       return;
     }
-    _renderedImageIndices.removeWhere(
-      (index) => index >= _thumbnails.length,
-    );
+    _renderedImageIndices.removeWhere((index) => index >= _thumbnails.length);
   }
 
   bool _didThumbnailDatasetChange(MovieMediaThumbnailGrid oldWidget) {
@@ -405,9 +406,7 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       availableWidth: gridWidth,
       crossAxisSpacing: spacing,
       mainAxisSpacing: spacing,
-      items: [
-        for (final t in _thumbnails) (width: t.width, height: t.height),
-      ],
+      items: [for (final t in _thumbnails) (width: t.width, height: t.height)],
     );
     _staggeredLayout = result;
     _staggeredLayoutWidth = gridWidth;
@@ -470,9 +469,18 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       );
     }
     if (_thumbnails.isEmpty) {
+      final emptyMessage = switch (_state.thumbnailGenerationState) {
+        MediaThumbnailGenerationState.terminal =>
+          l10n.widgetMediaThumbnailEmptyFailed,
+        MediaThumbnailGenerationState.retryWait =>
+          l10n.widgetMediaThumbnailEmptyRetryWait,
+        MediaThumbnailGenerationState.pending ||
+        MediaThumbnailGenerationState.succeeded ||
+        MediaThumbnailGenerationState.unknown => l10n.widgetMediaThumbnailEmpty,
+      };
       return Center(
         child: AppEmptyState(
-          message: l10n.widgetMediaThumbnailEmpty,
+          message: emptyMessage,
           onRetry: widget.onRetry,
           retryLabel: l10n.widgetMediaThumbnailReload,
         ),

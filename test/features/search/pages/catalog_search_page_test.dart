@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/search/pages/catalog_search_page.dart';
 import 'package:sakuramedia/features/search/widgets/catalog_search_field.dart';
@@ -131,6 +132,100 @@ void main() {
       },
     );
   }
+
+  testWidgets('local search renders tab hit counts and image search buttons', (
+    tester,
+  ) async {
+    final session = SessionStore.inMemory();
+    await session.saveBaseUrl('https://api.example.com');
+    await session.saveTokens(
+      accessToken: 'test',
+      refreshToken: 'test',
+      expiresAt: DateTime(2099),
+    );
+    final bundle = await createTestApiBundle(session);
+    addTearDown(bundle.dispose);
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies',
+      body: <String, dynamic>{
+        'items': _moviePage()['items'],
+        'page': 1,
+        'page_size': 24,
+        'total': 7,
+      },
+    );
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/actors',
+      body: <String, dynamic>{
+        'items': const <dynamic>[],
+        'page': 1,
+        'page_size': 24,
+        'total': 3,
+      },
+    );
+
+    final router = GoRouter(
+      initialLocation: AppPaths.search(query: _movieNumber),
+      routes: <RouteBase>[
+        GoRoute(
+          path: desktopImageSearchPath,
+          builder: (_, state) =>
+              Text('image-search:${state.uri.queryParameters['mode'] ?? ''}'),
+        ),
+        GoRoute(
+          path: '$desktopSearchPath/:query',
+          builder: (context, state) => _searchPage(
+            mobile: false,
+            initialQuery: state.pathParameters['query']!,
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    tester.view.physicalSize = const Size(1100, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...bundle.riverpodOverrides(),
+          imageSearchEnabledProvider.overrideWithValue(true),
+        ],
+        child: MaterialApp.router(
+          theme: sakuraThemeData,
+          locale: const Locale('zh'),
+          localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(Tab, '影片 (7)'), findsOneWidget);
+    expect(find.widgetWithText(Tab, '女优 (3)'), findsOneWidget);
+    expect(
+      find.byKey(const Key('catalog-search-text-image-button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('catalog-search-image-button')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const Key('catalog-search-text-image-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('image-search:text'), findsOneWidget);
+  });
 }
 
 GoRouter _buildSearchRouter({required bool mobile}) {

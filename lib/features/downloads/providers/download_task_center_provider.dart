@@ -246,6 +246,9 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   int get pageSize => _pageSize;
 
   @override
+  int get loadAllPageSize => 100;
+
+  @override
   String get initialLoadErrorText =>
       ref.read(appLocalizationsProvider).errorDownloadTaskLoadFailed;
 
@@ -374,6 +377,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
     if (!ref.mounted ||
         !_pollRequested ||
         !_pollingEnabled ||
+        isLoadingAll ||
         state.value == null) {
       return;
     }
@@ -383,6 +387,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
       if (!ref.mounted ||
           !_pollRequested ||
           !_pollingEnabled ||
+          isLoadingAll ||
           requestedFilter != activeFilter) {
         return;
       }

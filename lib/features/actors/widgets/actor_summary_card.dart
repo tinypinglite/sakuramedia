@@ -1,15 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_cover_card.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_cover_bottom_shade.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 女优相关加载态占位数据：供 `AppSkeletonizer` 渲染与真实卡片同形的骨架。
@@ -83,7 +84,7 @@ class ActorAvatar extends StatelessWidget {
   }
 }
 
-/// 女优摘要卡：竖版海报 + 底部渐变姓名；桌面悬停渐显姓名、资料与订阅动作。
+/// 女优摘要卡：整卡即封面，右上影片数胶囊、左下姓名与身材资料、右下常驻订阅按钮；无悬停面板。
 class ActorSummaryCard extends StatelessWidget {
   const ActorSummaryCard({
     super.key,
@@ -102,6 +103,9 @@ class ActorSummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final componentTokens = context.appComponentTokens;
     final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    final showSubscribeButton = onSubscriptionTap != null || actor.isSubscribed;
+    final topInset = spacing.xs + spacing.xs / 2;
 
     final imageUrl = actor.profileImage?.origin;
     final cover = imageUrl == null || imageUrl.isEmpty
@@ -110,37 +114,71 @@ class ActorSummaryCard extends StatelessWidget {
     final card = AppCoverCard(
       coverAspectRatio: componentTokens.movieCardAspectRatio,
       cover: cover,
-      collapsedOverlay: _buildCollapsedOverlay(context),
-      infoBuilder: _buildHoverInfo,
-    );
-
-    return Stack(
-      children: [
-        AppInteractiveSurface(onTap: onTap, child: card),
+      overlays: <Widget>[
+        const Positioned.fill(
+          child: AppCoverBottomShade(stops: [0.36, 0.64, 1]),
+        ),
         Positioned(
-          top: spacing.xs,
-          left: spacing.xs,
-          child: SubscriptionHeartBadge(
-            isSubscribed: actor.isSubscribed,
-            isUpdating: isSubscriptionUpdating,
-            onTap: onSubscriptionTap,
+          top: topInset,
+          right: topInset,
+          child: IgnorePointer(
+            child: AppMediaBadge(
+              label: formatAppCompactCount(actor.movieCount),
+              leading: const Icon(Icons.movie_outlined),
+              height: componentTokens.movieCardOverlayPillHeight,
+              padding: EdgeInsets.symmetric(
+                horizontal: spacing.xs + spacing.xs / 2,
+              ),
+            ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildCollapsedOverlay(BuildContext context) {
-    final spacing = context.appSpacing;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const AppCoverBottomShade(stops: [0.42, 0.7, 1]),
         Positioned(
           left: spacing.md,
-          right: spacing.md,
-          bottom: spacing.md,
-          child: Tooltip(
+          right: showSubscribeButton
+              ? componentTokens.subscriptionHeartHitSize
+              : spacing.md,
+          bottom: spacing.sm,
+          child: _buildBottomInfo(context),
+        ),
+        if (showSubscribeButton)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: MovieCardSubscribeButton(
+              isSubscribed: actor.isSubscribed,
+              isUpdating: isSubscriptionUpdating,
+              tooltip: actor.isSubscribed
+                  ? l10n.widgetActorUnsubscribe
+                  : l10n.widgetActorSubscribe,
+              onTap: onSubscriptionTap,
+            ),
+          ),
+      ],
+    );
+
+    if (onTap == null) {
+      return card;
+    }
+    return AppInteractiveSurface(onTap: onTap, child: card);
+  }
+
+  Widget _buildBottomInfo(BuildContext context) {
+    final spacing = context.appSpacing;
+    final componentTokens = context.appComponentTokens;
+    final l10n = AppLocalizations.of(context);
+    final profileLine = _formatActorProfileLine(actor, l10n);
+    final measurementsLine = _formatActorMeasurementsLine(actor);
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: componentTokens.movieCardSubscribeButtonSize,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Tooltip(
             message: actor.displayName,
             waitDuration: const Duration(milliseconds: 300),
             child: Text(
@@ -149,84 +187,59 @@ class ActorSummaryCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: resolveCoverOverlayTextStyle(
                 context,
-                base: context.appText.caption,
+                base: context.appText.captionStrong,
               ),
             ),
           ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHoverInfo(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AppCoverHoverPanel(
-      info: AppCoverHoverInfoRow(label: actor.displayName),
-      details: _buildHoverStats(context),
-      actions: [
-        if (onSubscriptionTap != null)
-          AppCoverHoverActionButton(
-            icon: actor.isSubscribed
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            tooltip: actor.isSubscribed
-                ? l10n.widgetActorUnsubscribe
-                : l10n.widgetActorSubscribe,
-            onTap: isSubscriptionUpdating ? null : onSubscriptionTap,
-          ),
-      ],
-    );
-  }
-
-  Widget _buildHoverStats(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final valueStyle = resolveCoverOverlayTextStyle(
-      context,
-      base: context.appText.micro,
-    );
-    final labelStyle = resolveCoverOverlayTextStyle(
-      context,
-      base: context.appText.micro,
-      opacity: 0.6,
-    );
-    final birthday = actor.birthday;
-    final stats = <(String, String)>[
-      (l10n.widgetActorMovieCountLabel, formatAppCount(actor.movieCount)),
-      if (actor.age != null)
-        (l10n.widgetActorAgeLabel, l10n.widgetActorAgeValue(actor.age!)),
-      if (birthday != null)
-        (
-          l10n.widgetActorBirthdayLabel,
-          l10n.widgetActorBirthdayValue(birthday.year, birthday.month),
-        ),
-      if (actor.heightCm != null)
-        (l10n.widgetActorHeightLabel, '${actor.heightCm} cm'),
-      if (actor.bustCm != null)
-        (l10n.widgetActorBustLabel, '${actor.bustCm} cm'),
-      if (actor.waistCm != null)
-        (l10n.widgetActorWaistLabel, '${actor.waistCm} cm'),
-      if (actor.hipsCm != null)
-        (l10n.widgetActorHipsLabel, '${actor.hipsCm} cm'),
-      if (actor.cup != null) (l10n.widgetActorCupLabel, actor.cup!),
-    ];
-    return Wrap(
-      spacing: spacing.lg,
-      runSpacing: spacing.xs,
-      children: [
-        for (final (label, value) in stats)
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '$label ', style: labelStyle),
-                TextSpan(text: value),
-              ],
+          if (profileLine != null) ...<Widget>[
+            SizedBox(height: spacing.xs / 2),
+            Text(
+              profileLine,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: resolveCoverOverlayTextStyle(
+                context,
+                base: context.appText.micro,
+                opacity: 0.88,
+              ),
             ),
-            style: valueStyle,
-          ),
-      ],
+          ],
+          if (measurementsLine != null) ...<Widget>[
+            SizedBox(height: spacing.xs / 2),
+            Text(
+              measurementsLine,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: resolveCoverOverlayTextStyle(
+                context,
+                base: context.appText.micro,
+                opacity: 0.72,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
+}
+
+String? _formatActorProfileLine(ActorListItemDto actor, AppLocalizations l10n) {
+  final parts = <String>[
+    if (actor.age case final age?) l10n.widgetActorAgeValue(age),
+    if (actor.heightCm case final heightCm?) '${heightCm}cm',
+    if (actor.cup case final cup? when cup.isNotEmpty)
+      l10n.widgetActorCupValue(cup),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
+}
+
+String? _formatActorMeasurementsLine(ActorListItemDto actor) {
+  final parts = <String>[
+    if (actor.bustCm case final bust?) 'B$bust',
+    if (actor.waistCm case final waist?) 'W$waist',
+    if (actor.hipsCm case final hips?) 'H$hips',
+  ];
+  return parts.isEmpty ? null : parts.join(' ');
 }
 
 /// 累计分页女优列表使用的 Sliver 网格版本。

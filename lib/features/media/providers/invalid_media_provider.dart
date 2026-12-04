@@ -49,6 +49,12 @@ class InvalidMedia extends AsyncNotifier<InvalidMediaState>
   int get pageSize => 20;
 
   @override
+  int get loadAllPageSize => 100;
+
+  @override
+  Object? itemKeyOf(InvalidMediaDto item) => item.id;
+
+  @override
   String get initialLoadErrorText =>
       ref.read(appLocalizationsProvider).errorInvalidMediaLoadFailed;
 

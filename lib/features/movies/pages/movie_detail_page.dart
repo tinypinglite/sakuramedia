@@ -15,7 +15,9 @@ import 'package:sakuramedia/features/movies/widgets/movie_media_item_list.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_plot_gallery.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_similar_movie_strip.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_subtitle_section.dart';
+import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -187,7 +189,14 @@ class _MovieDetailBody extends StatelessWidget {
           child: Text(movie.summary.trim(), style: context.appText.bodySoft),
         ),
       if (movie.playlists.isNotEmpty)
-        _buildPlaylistMembership(context, l10n, movie.playlists),
+        _buildPlaylistMembership(
+          context,
+          l10n,
+          movie.playlists,
+          mobile: mobile,
+          movieNumber: movieNumber,
+          isPlaceholder: isPlaceholder,
+        ),
       ..._buildInlineMetaItems(
         context,
         movie,
@@ -352,8 +361,22 @@ class _MovieDetailBody extends StatelessWidget {
   Widget _buildPlaylistMembership(
     BuildContext context,
     AppLocalizations l10n,
-    List<MoviePlaylistSummaryDto> playlists,
-  ) {
+    List<MoviePlaylistSummaryDto> playlists, {
+    required bool mobile,
+    required String movieNumber,
+    required bool isPlaceholder,
+  }) {
+    String? resolvePlaylistLocation(MoviePlaylistSummaryDto playlist) {
+      if (isPlaceholder) return null;
+      return switch (playlist.kind) {
+        PlaylistKind.favorites =>
+          mobile ? mobileFavoritesPath : desktopFavoritesPath,
+        PlaylistKind.recentlyPlayed =>
+          mobile ? mobileRecentlyPlayedPath : desktopRecentlyPlayedPath,
+        _ => AppPaths.playlistDetail(playlist.id, mobile: mobile),
+      };
+    }
+
     final style = context.appText.captionMuted;
     return LayoutBuilder(
       builder: (context, constraints) => Padding(
@@ -371,20 +394,37 @@ class _MovieDetailBody extends StatelessWidget {
                   constraints: BoxConstraints(
                     maxWidth: constraints.maxWidth / 2,
                   ),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: context.appSpacing.sm,
-                      vertical: context.appSpacing.xs,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.appColors.surfaceMuted,
-                      borderRadius: context.appRadius.smBorder,
-                    ),
-                    child: Text(
-                      playlist.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appText.caption,
+                  child: AppInteractiveSurface(
+                    key: Key('movie-detail-playlist-${playlist.id}'),
+                    enabled: !isPlaceholder,
+                    onTap: resolvePlaylistLocation(playlist) == null
+                        ? null
+                        : () => context.push(
+                            resolvePlaylistLocation(playlist)!,
+                            extra: mobile
+                                ? null
+                                : AppPaths.movieDetail(movieNumber),
+                          ),
+                    focusRingRadius: context.appRadius.smBorder,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: context.appSpacing.sm,
+                        vertical: context.appSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.appColors.surfaceMuted,
+                        borderRadius: context.appRadius.smBorder,
+                      ),
+                      child: Text(
+                        playlist.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: isPlaceholder
+                            ? context.appText.caption
+                            : context.appText.caption.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                      ),
                     ),
                   ),
                 ),

@@ -70,6 +70,14 @@ class CatalogSearchState {
     this.updatingActorIds = const {},
     this.hasBootstrapped = false,
     this.sourceErrors = const [],
+    this.movieTotal = 0,
+    this.moviePage = 0,
+    this.isLoadingMoreMovies = false,
+    this.movieLoadMoreError,
+    this.actorTotal = 0,
+    this.actorPage = 0,
+    this.isLoadingMoreActors = false,
+    this.actorLoadMoreError,
   });
 
   static const initial = CatalogSearchState();
@@ -92,6 +100,24 @@ class CatalogSearchState {
   final Set<int> updatingActorIds;
   final bool hasBootstrapped;
   final List<MetadataSourceErrorDto> sourceErrors;
+  final int movieTotal;
+  final int moviePage;
+  final bool isLoadingMoreMovies;
+  final String? movieLoadMoreError;
+  final int actorTotal;
+  final int actorPage;
+  final bool isLoadingMoreActors;
+  final String? actorLoadMoreError;
+
+  bool get hasMoreMovies =>
+      !isOnlineSearchActive &&
+      !useOnlineSearch &&
+      movieResults.length < movieTotal;
+
+  bool get hasMoreActors =>
+      !isOnlineSearchActive &&
+      !useOnlineSearch &&
+      actorResults.length < actorTotal;
 
   static bool hasActiveMovieFilterConditions(MovieFilterState filter) =>
       filter.status != MovieStatusFilter.all ||
@@ -136,6 +162,14 @@ class CatalogSearchState {
     Set<int>? updatingActorIds,
     bool? hasBootstrapped,
     List<MetadataSourceErrorDto>? sourceErrors,
+    int? movieTotal,
+    int? moviePage,
+    bool? isLoadingMoreMovies,
+    Object? movieLoadMoreError = _unset,
+    int? actorTotal,
+    int? actorPage,
+    bool? isLoadingMoreActors,
+    Object? actorLoadMoreError = _unset,
   }) => CatalogSearchState(
     query: query ?? this.query,
     activeKind: activeKind ?? this.activeKind,
@@ -162,6 +196,18 @@ class CatalogSearchState {
     updatingActorIds: updatingActorIds ?? this.updatingActorIds,
     hasBootstrapped: hasBootstrapped ?? this.hasBootstrapped,
     sourceErrors: sourceErrors ?? this.sourceErrors,
+    movieTotal: movieTotal ?? this.movieTotal,
+    moviePage: moviePage ?? this.moviePage,
+    isLoadingMoreMovies: isLoadingMoreMovies ?? this.isLoadingMoreMovies,
+    movieLoadMoreError: identical(movieLoadMoreError, _unset)
+        ? this.movieLoadMoreError
+        : movieLoadMoreError as String?,
+    actorTotal: actorTotal ?? this.actorTotal,
+    actorPage: actorPage ?? this.actorPage,
+    isLoadingMoreActors: isLoadingMoreActors ?? this.isLoadingMoreActors,
+    actorLoadMoreError: identical(actorLoadMoreError, _unset)
+        ? this.actorLoadMoreError
+        : actorLoadMoreError as String?,
   );
 }
 
@@ -174,7 +220,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
 
   final String scopeKey;
 
-  static const _localSearchPageSize = 50;
+  static const _localSearchPageSize = 24;
 
   StreamSubscription<Object?>? _activeSearchSubscription;
   int _requestVersion = 0;
@@ -197,6 +243,11 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     ref.listen(movieBlacklistEventsProvider, (_, next) {
       if (next.value case final changes?) {
         applyMovieBlacklistChanges(changes);
+      }
+    });
+    ref.listen(movieWatchStateEventsProvider, (_, next) {
+      if (next.value case final change?) {
+        applyMovieWatchStateChange(change);
       }
     });
     ref.listen(actorSubscriptionEventsProvider, (_, next) {
@@ -260,6 +311,14 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
         actorCandidates: const [],
         importingActorCandidateIds: const {},
         useOnlineSearch: useOnlineSearch,
+        movieTotal: 0,
+        moviePage: 0,
+        isLoadingMoreMovies: false,
+        movieLoadMoreError: null,
+        actorTotal: 0,
+        actorPage: 0,
+        isLoadingMoreActors: false,
+        actorLoadMoreError: null,
       );
       return;
     }
@@ -275,6 +334,14 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       sourceErrors: const [],
       actorCandidates: const [],
       importingActorCandidateIds: const {},
+      movieTotal: 0,
+      moviePage: 0,
+      isLoadingMoreMovies: false,
+      movieLoadMoreError: null,
+      actorTotal: 0,
+      actorPage: 0,
+      isLoadingMoreActors: false,
+      actorLoadMoreError: null,
     );
 
     try {
@@ -324,10 +391,11 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
   }
 
   Future<void> _submitLocalSearch(int version, String query) async {
-    final moviePage = await _fetchLocalMovies(query);
+    final moviePage = await _fetchLocalMovies(query, page: 1);
     if (!_isCurrent(version)) return;
     final actorPage = await _actorsApi.getActors(
       query: query,
+      page: 1,
       pageSize: _localSearchPageSize,
     );
     if (!_isCurrent(version)) return;
@@ -341,7 +409,15 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       isOnlineSearchActive: false,
       isLoading: false,
       movieResults: moviePage.items,
+      movieTotal: moviePage.total,
+      moviePage: moviePage.items.isEmpty ? 0 : 1,
+      isLoadingMoreMovies: false,
+      movieLoadMoreError: null,
       actorResults: actorPage.items,
+      actorTotal: actorPage.total,
+      actorPage: actorPage.items.isEmpty ? 0 : 1,
+      isLoadingMoreActors: false,
+      actorLoadMoreError: null,
       actorCandidates: const [],
     );
   }
@@ -375,8 +451,9 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
   }
 
   Future<PaginatedResponseDto<MovieListItemDto>> _fetchLocalMovies(
-    String query,
-  ) {
+    String query, {
+    int page = 1,
+  }) {
     final statsEnabled = ref.read(statsFeaturesEnabledProvider);
     final filter = statsEnabled
         ? state.movieFilter
@@ -386,6 +463,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
         : state.movieSortExpression;
     return _moviesApi.getMovies(
       query: query,
+      page: page,
       pageSize: _localSearchPageSize,
       status: filter.status,
       watchStatus: filter.watchStatus,
@@ -408,13 +486,22 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       return;
     }
     final version = ++_requestVersion;
-    state = state.copyWith(isLoading: true, errorMessage: null);
+    state = state.copyWith(
+      isLoading: true,
+      errorMessage: null,
+      isLoadingMoreMovies: false,
+      movieLoadMoreError: null,
+    );
     try {
-      final page = await _fetchLocalMovies(state.query);
+      final page = await _fetchLocalMovies(state.query, page: 1);
       if (!_isCurrent(version)) return;
       state = state.copyWith(
         isLoading: false,
         movieResults: page.items,
+        movieTotal: page.total,
+        moviePage: page.items.isEmpty ? 0 : 1,
+        isLoadingMoreMovies: false,
+        movieLoadMoreError: null,
         errorMessage: null,
       );
     } catch (error) {
@@ -422,6 +509,96 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       state = state.copyWith(
         isLoading: false,
         errorMessage: ref.apiErrorMessage(
+          error,
+          fallback: _l10n.errorSearchFailed,
+        ),
+      );
+    }
+  }
+
+  Future<void> loadMoreMovies() async {
+    if (state.isOnlineSearchActive ||
+        state.useOnlineSearch ||
+        state.query.isEmpty ||
+        state.isLoading ||
+        state.isLoadingMoreMovies ||
+        !state.hasMoreMovies) {
+      return;
+    }
+    final version = _requestVersion;
+    final nextPage = state.moviePage + 1;
+    state = state.copyWith(
+      isLoadingMoreMovies: true,
+      movieLoadMoreError: null,
+    );
+    try {
+      final page = await _fetchLocalMovies(state.query, page: nextPage);
+      if (!_isCurrent(version)) return;
+      final seen = <String>{for (final item in state.movieResults) item.movieNumber};
+      final merged = <MovieListItemDto>[
+        ...state.movieResults,
+        for (final item in page.items)
+          if (seen.add(item.movieNumber)) item,
+      ];
+      state = state.copyWith(
+        movieResults: merged,
+        movieTotal: page.items.isEmpty ? merged.length : page.total,
+        moviePage: page.items.isEmpty ? state.moviePage : nextPage,
+        isLoadingMoreMovies: false,
+        movieLoadMoreError: null,
+      );
+    } catch (error) {
+      if (!_isCurrent(version)) return;
+      state = state.copyWith(
+        isLoadingMoreMovies: false,
+        movieLoadMoreError: ref.apiErrorMessage(
+          error,
+          fallback: _l10n.errorSearchFailed,
+        ),
+      );
+    }
+  }
+
+  Future<void> loadMoreActors() async {
+    if (state.isOnlineSearchActive ||
+        state.useOnlineSearch ||
+        state.query.isEmpty ||
+        state.isLoading ||
+        state.isLoadingMoreActors ||
+        !state.hasMoreActors) {
+      return;
+    }
+    final version = _requestVersion;
+    final nextPage = state.actorPage + 1;
+    state = state.copyWith(
+      isLoadingMoreActors: true,
+      actorLoadMoreError: null,
+    );
+    try {
+      final page = await _actorsApi.getActors(
+        query: state.query,
+        page: nextPage,
+        pageSize: _localSearchPageSize,
+      );
+      if (!_isCurrent(version)) return;
+      final seen = <int>{for (final item in state.actorResults) item.id};
+      final merged = <ActorListItemDto>[
+        ...state.actorResults,
+        for (final item in page.items)
+          if (seen.add(item.id)) item,
+      ];
+      state = state.copyWith(
+        actorResults: merged,
+        actorTotal: page.items.isEmpty ? merged.length : page.total,
+        actorPage: page.items.isEmpty ? state.actorPage : nextPage,
+        isLoadingMoreActors: false,
+        actorLoadMoreError: null,
+      );
+    } catch (error) {
+      if (!_isCurrent(version)) return;
+      state = state.copyWith(
+        isLoadingMoreActors: false,
+        actorLoadMoreError: ref.apiErrorMessage(
           error,
           fallback: _l10n.errorSearchFailed,
         ),
@@ -596,6 +773,33 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
     state = state.copyWith(movieResults: items);
   }
 
+  void applyMovieWatchStateChange(MovieWatchStateChange change) {
+    if (!ref.mounted) return;
+    final index = state.movieResults.indexWhere(
+      (m) => m.movieNumber == change.movieNumber,
+    );
+    if (index < 0) return;
+    final current = state.movieResults[index];
+    final currentWatched = current.watchProgress?.finished ?? false;
+    if (currentWatched == change.isWatched) return;
+    final items = List.of(state.movieResults);
+    if (change.isWatched) {
+      final previous = current.watchProgress;
+      items[index] = current.copyWith(
+        watchProgress: MovieWatchProgressDto(
+          mediaId: previous?.mediaId ?? 0,
+          positionSeconds: previous?.durationSeconds ?? 0,
+          durationSeconds: previous?.durationSeconds ?? 0,
+          lastWatchedAt: DateTime.now(),
+          finished: true,
+        ),
+      );
+    } else {
+      items[index] = current.copyWith(clearWatchProgress: true);
+    }
+    state = state.copyWith(movieResults: items);
+  }
+
   Future<void> _consumeMovieOnlineSearch(
     int version,
     String movieNumber,
@@ -693,7 +897,15 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
   void _setSearchError(Object error, {bool clearCandidates = true}) {
     state = state.copyWith(
       movieResults: const [],
+      movieTotal: 0,
+      moviePage: 0,
+      isLoadingMoreMovies: false,
+      movieLoadMoreError: null,
       actorResults: const [],
+      actorTotal: 0,
+      actorPage: 0,
+      isLoadingMoreActors: false,
+      actorLoadMoreError: null,
       actorCandidates: clearCandidates ? const [] : null,
       errorMessage: ref.apiErrorMessage(
         error,

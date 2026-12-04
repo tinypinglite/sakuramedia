@@ -51,6 +51,10 @@ class RecentViewCard extends ConsumerWidget {
           movie.movieNumber,
           globalPosition,
           isSubscribed: movie.isSubscribed,
+          isBlacklisted: movie.isBlacklisted,
+          isWatched: movie.watchProgress?.finished ?? false,
+          movieTitle: movie.title,
+          movieCoverUrl: movie.preferredCoverUrl,
         ),
         subscription: (
           onTap: () => _toggleMovieSubscription(ref, context, movie),

@@ -6,9 +6,10 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
 
-/// 状态分段签展示顺序：待办四态打头，归档与全部收尾。
+/// 状态分段签展示顺序：「全部」默认打头，待办与归档状态依次排列。
 const List<MovieSubscriptionStatus?> kMovieSubscriptionStatusTabs =
     <MovieSubscriptionStatus?>[
+      null,
       MovieSubscriptionStatus.missing,
       MovieSubscriptionStatus.exhausted,
       MovieSubscriptionStatus.importFailed,
@@ -16,7 +17,6 @@ const List<MovieSubscriptionStatus?> kMovieSubscriptionStatusTabs =
       MovieSubscriptionStatus.pending,
       MovieSubscriptionStatus.downloading,
       MovieSubscriptionStatus.imported,
-      null,
     ];
 
 bool _needsAttention(MovieSubscriptionStatus? status) =>

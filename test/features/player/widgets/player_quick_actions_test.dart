@@ -19,6 +19,7 @@ import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
+import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
@@ -96,6 +97,8 @@ void main() {
     WidgetTester tester, {
     required bool imageSearchEnabled,
     MovieMediaThumbnailDto? thumbnail = _sampleThumbnail,
+    MediaThumbnailGenerationState thumbnailGenerationState =
+        MediaThumbnailGenerationState.unknown,
     String? currentMovieNumber = 'ABC-001',
     List<String>? navigatedLocations,
     List<Object?>? navigatedExtras,
@@ -115,6 +118,7 @@ void main() {
                   context: context,
                   ref: ref,
                   resolveThumbnail: () => thumbnail,
+                  thumbnailGenerationState: thumbnailGenerationState,
                 );
               }
 
@@ -262,7 +266,27 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('当前暂无可用缩略图，无法添加时刻'), findsOneWidget);
+    expect(find.text('该媒体的缩略图尚未生成，暂无法添加时刻；待后台生成完成后即可使用。'), findsOneWidget);
+    expect(bundle.adapter.requests, isEmpty);
+
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('缩略图生成失败时添加时刻提示前往媒体列表重试', (tester) async {
+    await pumpDesktopHarness(
+      tester,
+      imageSearchEnabled: false,
+      thumbnail: null,
+      thumbnailGenerationState: MediaThumbnailGenerationState.terminal,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      find.text('该媒体的缩略图生成失败，暂无法添加时刻；可前往「媒体管理 → 媒体列表」重试或重新生成。'),
+      findsOneWidget,
+    );
     expect(bundle.adapter.requests, isEmpty);
 
     await tester.pump(const Duration(seconds: 4));

@@ -26,10 +26,11 @@ final overviewRecentlyPlayedPlaylistProvider = systemPlaylistProvider(
   PlaylistKind.recentlyPlayed,
 );
 
-MovieSummaryScope _latestScope(bool mobile) =>
+MovieSummaryScope overviewLatestScope(bool mobile) =>
     MovieSummaryScope.latest(pageSize: mobile ? 12 : 24);
 
-const _recentlySubscribedScope = MovieSummaryScope.recentlySubscribed();
+const overviewRecentlySubscribedScope =
+    MovieSummaryScope.recentlySubscribed();
 
 MovieSummaryScope _continueScope(int playlistId, bool mobile) =>
     MovieSummaryScope.playlist(
@@ -76,8 +77,10 @@ Future<List<String?>> refreshOverviewPersonalMovieRails(
   required int? continuePlaylistId,
 }) {
   return Future.wait<String?>([
-    ref.read(movieSummaryProvider(_latestScope(mobile)).notifier).refresh(),
-    ref.read(movieSummaryProvider(_recentlySubscribedScope).notifier).refresh(),
+    ref.read(movieSummaryProvider(overviewLatestScope(mobile)).notifier).refresh(),
+    ref
+        .read(movieSummaryProvider(overviewRecentlySubscribedScope).notifier)
+        .refresh(),
     if (continuePlaylistId != null)
       ref
           .read(
@@ -168,6 +171,11 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
                       movie.movieNumber,
                       globalPosition,
                       isSubscribed: movie.isSubscribed,
+                      isBlacklisted: movie.isBlacklisted,
+                      isWatched: movie.watchProgress?.finished ?? false,
+                      movieTitle: movie.title,
+                      movieCoverUrl: movie.preferredCoverUrl,
+                      mobile: mobile,
                     ),
               onSubscriptionTap: mobile
                   ? null
@@ -194,10 +202,10 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final sectionGap = mobile ? spacing.sm : spacing.xl;
-    final latestScope = _latestScope(mobile);
+    final latestScope = overviewLatestScope(mobile);
     final latestAsync = ref.watch(movieSummaryProvider(latestScope));
     final recentlySubscribedAsync = ref.watch(
-      movieSummaryProvider(_recentlySubscribedScope),
+      movieSummaryProvider(overviewRecentlySubscribedScope),
     );
     final continueId = continuePlaylistId;
     final continueScope = continueId == null
@@ -262,7 +270,7 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
           context,
           ref,
           title: l10n.overviewRecentlySubscribed,
-          scope: _recentlySubscribedScope,
+          scope: overviewRecentlySubscribedScope,
           async: recentlySubscribedAsync,
           emptyMessage: l10n.overviewNoSubscribedMovies,
           onMore: () =>

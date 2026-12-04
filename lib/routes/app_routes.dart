@@ -49,6 +49,20 @@ abstract final class AppPaths {
     {'seriesName': seriesName?.trim()},
   );
 
+  static String movieMaker({required String makerName, bool mobile = false}) =>
+      buildRouteLocation(
+        mobile ? mobileMovieMakerPath : desktopMovieMakerPath,
+        {'name': makerName.trim()},
+      );
+
+  static String movieDirector({
+    required String directorName,
+    bool mobile = false,
+  }) => buildRouteLocation(
+    mobile ? mobileMovieDirectorPath : desktopMovieDirectorPath,
+    {'name': directorName.trim()},
+  );
+
   static String movieDetail(String movieNumber, {bool mobile = false}) =>
       '${mobile ? mobileMoviesPath : desktopMoviesPath}/${Uri.encodeComponent(movieNumber)}';
 

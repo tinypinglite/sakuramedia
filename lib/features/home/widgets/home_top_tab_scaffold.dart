@@ -13,6 +13,7 @@ class HomeTopTabScaffold extends StatelessWidget {
     required this.tabs,
     required this.children,
     this.mobileLeading,
+    this.mobileTrailing,
   });
 
   final bool mobile;
@@ -21,6 +22,7 @@ class HomeTopTabScaffold extends StatelessWidget {
   final List<Widget> tabs;
   final List<Widget> children;
   final Widget? mobileLeading;
+  final Widget? mobileTrailing;
 
   @override
   Widget build(BuildContext context) {
@@ -69,14 +71,20 @@ class HomeTopTabScaffold extends StatelessWidget {
           padding: EdgeInsets.only(top: spacing.xs, bottom: spacing.sm),
           child: SizedBox(
             height: context.appComponentTokens.mobileTopTabHeight,
-            child: mobileLeading == null
+            child: mobileLeading == null && mobileTrailing == null
                 ? tabBar
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Center(child: mobileLeading),
-                      SizedBox(width: spacing.xs),
+                      if (mobileLeading != null) ...<Widget>[
+                        Center(child: mobileLeading),
+                        SizedBox(width: spacing.xs),
+                      ],
                       Expanded(child: tabBar),
+                      if (mobileTrailing != null) ...<Widget>[
+                        SizedBox(width: spacing.xs),
+                        Center(child: mobileTrailing),
+                      ],
                     ],
                   ),
           ),

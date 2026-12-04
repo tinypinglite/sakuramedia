@@ -18,6 +18,8 @@ mixin MultiSelectStateMixin<W extends StatefulWidget, ID> on State<W> {
   late final SelectionController<ID> _selectionController =
       SelectionController<ID>(orderedIds: () => selectionOrderedIds);
 
+  SelectionController<ID> get selectionController => _selectionController;
+
   /// 当前列表按展示顺序排列的 id；Shift 范围选择只在这里面扩展。
   List<ID> get selectionOrderedIds => <ID>[];
 

@@ -21,6 +21,7 @@ import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/moments/pages/moments_page.dart';
+import 'package:sakuramedia/features/movies/pages/creator_movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
 import 'package:sakuramedia/features/movies/pages/movies_page.dart';
 import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
@@ -394,13 +395,41 @@ List<RouteBase> buildDesktopRouteTree() {
           mobile: false,
           buildRoute: _desktopShellRoute,
         ),
-        // /series/:seriesId 必须排在 /:movieNumber 之前
+        // /series/:seriesId、/makers、/directors 必须排在 /:movieNumber 之前
         _desktopShellRoute(
           path: '$desktopMovieSeriesPathPrefix/:seriesId',
           name: 'desktop-movie-series',
           title: (l10n, _) => l10n.routeSeriesMoviesTitle,
           backTarget: desktopMoviesPath,
           builder: (_, state) => buildSeriesMoviesPage(state, mobile: false),
+        ),
+        _desktopShellRoute(
+          path: desktopMovieMakerPath,
+          name: 'desktop-movie-maker',
+          title: (l10n, state) {
+            final name = state.uri.queryParameters['name']?.trim() ?? '';
+            return name.isEmpty ? l10n.routeMakerMoviesTitle : name;
+          },
+          backTarget: desktopMoviesPath,
+          builder: (_, state) => buildCreatorMoviesPage(
+            state,
+            kind: CreatorMoviesKind.maker,
+            mobile: false,
+          ),
+        ),
+        _desktopShellRoute(
+          path: desktopMovieDirectorPath,
+          name: 'desktop-movie-director',
+          title: (l10n, state) {
+            final name = state.uri.queryParameters['name']?.trim() ?? '';
+            return name.isEmpty ? l10n.routeDirectorMoviesTitle : name;
+          },
+          backTarget: desktopMoviesPath,
+          builder: (_, state) => buildCreatorMoviesPage(
+            state,
+            kind: CreatorMoviesKind.director,
+            mobile: false,
+          ),
         ),
         _desktopShellRoute(
           path: '$desktopMoviesPath/:movieNumber',
@@ -525,6 +554,9 @@ class _DesktopShellScope extends ConsumerWidget {
         state.topRoute?.metadata?[_desktopChromeKey] as _DesktopRouteChrome?;
     final layout = chrome?.layout ?? AppShellLayout.standard;
     final currentPath = state.uri.path;
+    final isSearchRoute =
+        currentPath == desktopSearchPath ||
+        currentPath.startsWith('$desktopSearchPath/');
     final topBarGlass =
         DesktopChromePolicy.of(context).usesGlassSidebar &&
         layout != AppShellLayout.immersive;
@@ -539,10 +571,12 @@ class _DesktopShellScope extends ConsumerWidget {
       onToggleSidebar: ref
           .read(appShellSidebarCollapsedProvider.notifier)
           .toggle,
-      topBarActions: TopBarSearchActions(
-        currentPath: currentPath,
-        glass: topBarGlass,
-      ),
+      topBarActions: isSearchRoute
+          ? null
+          : TopBarSearchActions(
+              currentPath: currentPath,
+              glass: topBarGlass,
+            ),
       unreadNotificationCount: unreadNotificationCount,
       onLogout: () => context.logOut(),
       appearanceMenu: SidebarAppearanceMenu(

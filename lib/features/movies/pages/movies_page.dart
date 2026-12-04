@@ -12,6 +12,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
@@ -127,34 +128,81 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     final filter = args.filterState;
+    final spacing = context.appSpacing;
+    final primaryColor = Theme.of(context).colorScheme.primary;
+    final isPlayableActive = filter.status == MovieStatusFilter.playable;
+    final isUnwatchedActive =
+        filter.watchStatus == MovieWatchStatusFilter.unwatched;
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !filter.hasActiveFilters && !tagSelection.hasSelection,
-        onReset: () {
-          args.onApply(filter.resetFilters());
-          ref.read(tagSelectionProvider(_tagSelectionScope).notifier).clear();
-        },
-        label: _filterSummaryLabel(
-          l10n: l10n,
-          filter: filter,
-          tagSelection: tagSelection,
-        ),
-        info: <Widget>[
-          AppGlassHeaderText(label: l10n.moviePageMovieCount(args.total)),
-        ],
-        panelBuilder: (context) => MovieFilterSectionGroup(
-          filterState: filter,
-          onChanged: args.onApply,
-          tagSection: TagFilterSection(scope: _tagSelectionScope),
-          mediaTagSection: MediaTagFilterSection(
-            mediaTagIds: filter.mediaTagIds,
-            mediaTagMatch: filter.mediaTagMatch,
-            onChanged: (ids, matchMode) => args.onApply(
-              filter.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AppGlassFilterPopover(
+            scrollable: true,
+            isDefault: !filter.hasActiveFilters && !tagSelection.hasSelection,
+            onReset: () {
+              args.onApply(filter.resetFilters());
+              ref
+                  .read(tagSelectionProvider(_tagSelectionScope).notifier)
+                  .clear();
+            },
+            label: _filterSummaryLabel(
+              l10n: l10n,
+              filter: filter,
+              tagSelection: tagSelection,
+            ),
+            info: <Widget>[
+              AppGlassHeaderText(label: l10n.moviePageMovieCount(args.total)),
+            ],
+            panelBuilder: (context) => MovieFilterSectionGroup(
+              filterState: filter,
+              onChanged: args.onApply,
+              tagSection: TagFilterSection(scope: _tagSelectionScope),
+              mediaTagSection: MediaTagFilterSection(
+                mediaTagIds: filter.mediaTagIds,
+                mediaTagMatch: filter.mediaTagMatch,
+                onChanged: (ids, matchMode) => args.onApply(
+                  filter.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
+                ),
+              ),
             ),
           ),
-        ),
+          SizedBox(width: spacing.sm),
+          AppGlassHeaderGroup(
+            children: <Widget>[
+              AppGlassHeaderButton(
+                key: const Key('movies-quick-filter-playable'),
+                icon: isPlayableActive
+                    ? Icons.check_rounded
+                    : Icons.play_circle_outline_rounded,
+                label: l10n.movieFilterStatusPlayable,
+                foregroundColor: isPlayableActive ? primaryColor : null,
+                onTap: () => args.onApply(
+                  filter.copyWith(
+                    status: isPlayableActive
+                        ? MovieStatusFilter.all
+                        : MovieStatusFilter.playable,
+                  ),
+                ),
+              ),
+              AppGlassHeaderButton(
+                key: const Key('movies-quick-filter-unwatched'),
+                icon: isUnwatchedActive
+                    ? Icons.check_rounded
+                    : Icons.visibility_off_outlined,
+                label: l10n.movieFilterWatchUnwatched,
+                foregroundColor: isUnwatchedActive ? primaryColor : null,
+                onTap: () => args.onApply(
+                  filter.copyWith(
+                    watchStatus: isUnwatchedActive
+                        ? MovieWatchStatusFilter.all
+                        : MovieWatchStatusFilter.unwatched,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
@@ -205,6 +253,13 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
           onChanged: args.onApply,
           useDrawer: true,
         ),
+        AppGlassIconButton(
+          key: const Key('mobile-movies-search-button'),
+          tooltip: l10n.routeSearchTitle,
+          semanticLabel: l10n.routeSearchTitle,
+          icon: Icons.search_rounded,
+          onPressed: () => context.push(AppPaths.search(mobile: true)),
+        ),
       ],
       filterUpdate: args.filterUpdate,
       hasPreviousFilterItems: args.total > 0,
@@ -248,8 +303,15 @@ String _filterSummaryLabel({
 }) {
   if (!tagSelection.hasSelection) return filter.triggerLabel(l10n);
   final tagLabel = l10n.moviePageTagFilterCount(tagSelection.selectedCount);
-  final mediaTagCount = filter.mediaTagIds.length;
-  return mediaTagCount == 0
-      ? tagLabel
-      : '$tagLabel · ${l10n.moviePageMediaTagCount(mediaTagCount)}';
+  final hasOtherFilterSummary =
+      filter.status != MovieStatusFilter.all ||
+      filter.watchStatus != MovieWatchStatusFilter.all ||
+      filter.years.isNotEmpty ||
+      filter.hasInteractionRange ||
+      filter.hasActorAgeRange ||
+      filter.resolution != null ||
+      filter.mediaTagIds.isNotEmpty;
+  return hasOtherFilterSummary
+      ? '${filter.triggerLabel(l10n)} · $tagLabel'
+      : tagLabel;
 }

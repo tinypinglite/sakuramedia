@@ -287,6 +287,104 @@ void main() {
       expect(readState().movieResults.single.isBlacklisted, isFalse);
     },
   );
+
+  test(
+    'local search paginates movies and actors with pageSize 24 and syncs watch state',
+    () async {
+      final page1Movies = List<Map<String, dynamic>>.generate(
+        24,
+        (i) => _movieItem(movieNumber: 'PAG-${i + 1}'),
+      );
+      final page2Movies = <Map<String, dynamic>>[
+        _movieItem(movieNumber: 'PAG-24'), // duplicate guard
+        _movieItem(movieNumber: 'PAG-25'),
+      ];
+      final page1Actors = List<Map<String, dynamic>>.generate(
+        24,
+        (i) => _actorItem(id: i + 1),
+      );
+      final page2Actors = <Map<String, dynamic>>[_actorItem(id: 25)];
+
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies',
+        body: <String, dynamic>{
+          'items': page1Movies,
+          'page': 1,
+          'page_size': 24,
+          'total': 25,
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/actors',
+        body: <String, dynamic>{
+          'items': page1Actors,
+          'page': 1,
+          'page_size': 24,
+          'total': 25,
+        },
+      );
+
+      await notifier.submit('pag', useOnlineSearch: false);
+      expect(readState().movieResults, hasLength(24));
+      expect(readState().movieTotal, 25);
+      expect(readState().hasMoreMovies, isTrue);
+      expect(readState().actorResults, hasLength(24));
+      expect(readState().actorTotal, 25);
+      expect(readState().hasMoreActors, isTrue);
+
+      final firstMovieReq = bundle.adapter.requests.firstWhere(
+        (r) => r.path == '/movies',
+      );
+      expect(firstMovieReq.uri.queryParameters['page_size'], '24');
+      expect(firstMovieReq.uri.queryParameters['page'], '1');
+
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies',
+        body: <String, dynamic>{
+          'items': page2Movies,
+          'page': 2,
+          'page_size': 24,
+          'total': 25,
+        },
+      );
+      await notifier.loadMoreMovies();
+
+      expect(readState().movieResults, hasLength(25));
+      expect(readState().movieResults.last.movieNumber, 'PAG-25');
+      expect(readState().moviePage, 2);
+      expect(readState().hasMoreMovies, isFalse);
+
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/actors',
+        body: <String, dynamic>{
+          'items': page2Actors,
+          'page': 2,
+          'page_size': 24,
+          'total': 25,
+        },
+      );
+      await notifier.loadMoreActors();
+
+      expect(readState().actorResults, hasLength(25));
+      expect(readState().actorResults.last.id, 25);
+      expect(readState().actorPage, 2);
+      expect(readState().hasMoreActors, isFalse);
+
+      container
+          .read(movieWatchStateEventsProvider.notifier)
+          .reportChange(movieNumber: 'PAG-1', isWatched: true);
+      expect(readState().movieResults.first.watchProgress?.finished, isTrue);
+
+      container
+          .read(movieWatchStateEventsProvider.notifier)
+          .reportChange(movieNumber: 'PAG-1', isWatched: false);
+      expect(readState().movieResults.first.watchProgress, isNull);
+    },
+  );
 }
 
 Map<String, dynamic> _movieItem({

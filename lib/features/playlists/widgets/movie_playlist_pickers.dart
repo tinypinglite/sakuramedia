@@ -18,7 +18,7 @@ CollectionEditorPresentation _editorPresentation(bool isDrawer) => isDrawer
 Future<void> showMoviePlaylistPickerDialog(
   BuildContext context, {
   required String movieNumber,
-  required List<MoviePlaylistSummaryDto> initialPlaylists,
+  List<MoviePlaylistSummaryDto>? initialPlaylists,
   AppAdaptiveModalVariant presentation = AppAdaptiveModalVariant.dialog,
 }) {
   final l10n = AppLocalizations.of(context);
@@ -36,8 +36,15 @@ Future<void> showMoviePlaylistPickerDialog(
         removeErrorFallback: l10n.playlistRemoveFailed,
       ),
       loadCollections: (ref) => ref.read(playlistTargetsProvider.future),
-      loadSelectedIds: (ref) async =>
-          initialPlaylists.map((playlist) => playlist.id).toSet(),
+      loadSelectedIds: (ref) async {
+        if (initialPlaylists != null) {
+          return initialPlaylists.map((playlist) => playlist.id).toSet();
+        }
+        final detail = await ref
+            .read(moviesApiProvider)
+            .getMovieDetail(movieNumber: movieNumber);
+        return detail.playlists.map((playlist) => playlist.id).toSet();
+      },
       add: (ref, playlistId) => ref
           .read(playlistsApiProvider)
           .addMovieToPlaylist(playlistId: playlistId, movieNumber: movieNumber),

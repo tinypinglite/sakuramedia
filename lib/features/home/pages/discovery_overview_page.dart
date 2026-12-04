@@ -22,6 +22,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -73,6 +74,15 @@ class _DiscoveryHubPageState extends State<DiscoveryHubPage>
       mobile: mobile,
       controller: _tabController,
       selectedIndex: _selectedTabIndex,
+      mobileTrailing: mobile
+          ? AppGlassIconButton(
+              key: const Key('mobile-discovery-search-button'),
+              tooltip: l10n.routeSearchTitle,
+              semanticLabel: l10n.routeSearchTitle,
+              icon: Icons.search_rounded,
+              onPressed: () => context.push(AppPaths.search(mobile: true)),
+            )
+          : null,
       tabs: <Widget>[
         Tab(text: l10n.discoveryTabFeatured),
         Tab(text: l10n.discoveryTabRoam),
@@ -357,6 +367,10 @@ class _DiscoveryOverviewContentState
                         globalPosition,
                         isSubscribed: movie.isSubscribed,
                         isBlacklisted: movie.isBlacklisted,
+                        isWatched: movie.watchProgress?.finished ?? false,
+                        movieTitle: movie.title,
+                        movieCoverUrl: movie.preferredCoverUrl,
+                        mobile: widget.mobile,
                       ),
                   onSubscriptionTap: onMovieSubscriptionTap,
                   isSubscriptionUpdating: isMovieSubscriptionUpdating,

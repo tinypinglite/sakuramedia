@@ -2,14 +2,22 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 import '../../../support/pump_with_providers.dart';
 import '../../../support/test_api_bundle.dart';
@@ -296,6 +304,127 @@ void main() {
       expect(bundle.adapter.hitCount('DELETE', '/media/10'), 1);
       expect(deleteButton, findsNothing);
       await _drainToast(tester);
+    },
+  );
+
+  testWidgets(
+    'tapping maker, director, and joined playlist chips navigates to drill-down routes',
+    (tester) async {
+      _primeSupportingRequests(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson()
+          ..['maker_name'] = 'Studio/One'
+          ..['director_name'] = 'Director Y'
+          ..['playlists'] = <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': 1,
+              'name': '我喜欢的',
+              'kind': 'favorites',
+              'is_system': true,
+            },
+            <String, dynamic>{
+              'id': 42,
+              'name': '精选收藏',
+              'kind': 'custom',
+              'is_system': false,
+            },
+          ],
+      );
+
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final router = GoRouter(
+        initialLocation: AppPaths.movieDetail('ABC-001'),
+        routes: <RouteBase>[
+          GoRoute(
+            path: desktopMovieMakerPath,
+            builder: (_, state) =>
+                Scaffold(body: Text('maker:${state.uri.queryParameters['name']}')),
+          ),
+          GoRoute(
+            path: desktopMovieDirectorPath,
+            builder: (_, state) => Scaffold(
+              body: Text('director:${state.uri.queryParameters['name']}'),
+            ),
+          ),
+          GoRoute(
+            path: '$desktopMoviesPath/:movieNumber',
+            builder: (_, _) => const Scaffold(
+              body: MovieDetailPage(movieNumber: 'ABC-001', mobile: false),
+            ),
+          ),
+          GoRoute(
+            path: desktopFavoritesPath,
+            builder: (_, _) => const Scaffold(body: Text('favorites-target')),
+          ),
+          GoRoute(
+            path: '$desktopPlaylistsPath/:playlistId',
+            builder: (_, state) =>
+                Scaffold(body: Text('playlist:${state.pathParameters['playlistId']}')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        AppSurfaceRuntime.wrap(
+          brightnessResolver: Theme.maybeBrightnessOf,
+          child: ProviderScope(
+            overrides: bundle.riverpodOverrides(),
+            child: AppPlatformScope(
+              platform: AppPlatform.desktop,
+              child: MaterialApp.router(
+                theme: sakuraDesktopThemeData,
+                locale: const Locale('zh'),
+                localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+                routerConfig: router,
+              ),
+            ),
+          ),
+        ),
+      );
+      await _pumpFrames(tester);
+
+      final makerChip = find.byKey(const Key('movie-detail-meta-maker'));
+      await tester.ensureVisible(makerChip);
+      await tester.tap(makerChip);
+      await tester.pumpAndSettle();
+      expect(find.text('maker:Studio/One'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+
+      final directorChip = find.byKey(const Key('movie-detail-meta-director'));
+      await tester.ensureVisible(directorChip);
+      await tester.tap(directorChip);
+      await tester.pumpAndSettle();
+      expect(find.text('director:Director Y'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+
+      final favoriteChip = find.byKey(const Key('movie-detail-playlist-1'));
+      await tester.ensureVisible(favoriteChip);
+      await tester.tap(favoriteChip);
+      await tester.pumpAndSettle();
+      expect(find.text('favorites-target'), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+
+      final customChip = find.byKey(const Key('movie-detail-playlist-42'));
+      await tester.ensureVisible(customChip);
+      await tester.tap(customChip);
+      await tester.pumpAndSettle();
+      expect(find.text('playlist:42'), findsOneWidget);
     },
   );
 }

@@ -771,8 +771,8 @@
   },
   "mediaLibraryDeleteFailed": "Failed to delete media library",
   "mediaLibraryStorageTitle": "Media library storage",
-  "mediaLibraryStorageDescriptionMobile": "Media libraries connect to storage through installed providers; configuration fields come from the plugin catalog.",
-  "mediaLibraryStorageDescriptionDesktop": "Media libraries connect to storage through installed providers; provider settings come from the plugin catalog.",
+  "mediaLibraryStorageDescriptionMobile": "A media library connects to your storage and starts empty—it does not auto-scan folders. Use Resource Import for a one-time import of existing files, and subscriptions or download clients for ongoing additions.",
+  "mediaLibraryStorageDescriptionDesktop": "A media library connects to your storage and starts empty—it does not auto-scan folders. Use Resource Import for a one-time import of existing files, and subscriptions or download clients for ongoing additions.",
   "mediaLibraryAdd": "Add media library",
   "mediaLibraryProviderCatalogUnavailable": "The provider catalog is unavailable. Existing media libraries can still be managed; retry before adding or editing.",
   "providerLoginTitle": "Sign in to {provider}",
@@ -3271,6 +3271,15 @@
       }
     }
   },
+  "downloadTotalTasks": "{count} tasks",
+  "@downloadTotalTasks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadLoadAllTitle": "Loading all download tasks",
   "downloadEmptyFiltered": "No download tasks match the filters",
   "downloadEmpty": "No download tasks",
   "downloadViewAllTasks": "View all tasks",
@@ -3491,7 +3500,17 @@
   "imageSearchPreviewTitle": "Image preview",
   "imageSearchTextHint": "e.g. long hair, white dress, seaside",
   "imageSearchSearchAction": "Search",
-  "imageSearchEmpty": "No matching results",
+  "imageSearchEmpty": "No matching results. Newly imported movies need background thumbnail generation and image indexing to finish first—check System Overview or Task Center for progress.",
+  "imageSearchStatusPendingBanner": "{count} images are still being indexed in the background. Newly imported movies will become searchable once indexing finishes—check Task Center for progress.",
+  "@imageSearchStatusPendingBanner": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "imageSearchStatusRebuildingBanner": "The image search index is rebuilding in the background. Search results may be incomplete until it finishes.",
+  "imageSearchStatusRebuildRequiredBanner": "The embedding space changed and image search is paused. Rebuild the image search index in “System settings → System maintenance”.",
   "imageSearchAutoLoadPaused": "Auto-loading paused",
   "imageSearchContinueLoading": "Load more",
   "imageSearchLoadMoreFailed": "Failed to load more. Please try again later.",
@@ -3821,7 +3840,7 @@
   "moviePagePlayerLoading": "Loading movie…",
   "moviePagePlayerLoadFailedTitle": "Player failed to load",
   "moviePagePlayerEmptyTitle": "No playable media",
-  "moviePagePlayerEmptyMessage": "This movie has no playable source yet. Please try again later.",
+  "moviePagePlayerEmptyMessage": "This movie has no playable media file or its playback URL is unavailable. Check whether the movie is imported and the media library is healthy.",
   "moviePageMediaLibraryLabel": "Media library {id}",
   "@moviePageMediaLibraryLabel": {
     "placeholders": {
@@ -4058,8 +4077,8 @@
       }
     }
   },
-  "mediaListSelectAllLoaded": "Select all on this page",
-  "mediaListClearSelectAllLoaded": "Clear selection on this page",
+  "mediaListLoadAllTitle": "Loading all media",
+  "mediaListInvalidLoadAllTitle": "Loading all invalid media",
   "mediaListTotalItems": "{count} items",
   "@mediaListTotalItems": {
     "placeholders": {
@@ -4150,10 +4169,10 @@
     }
   },
   "mediaListTransferTargetLabel": "Target media library",
-  "mediaListTransferNotice": "The transfer task first confirms that the target media is available, then updates the media ownership and cleans up the source files. Some files may be skipped; see the activity center for details.",
+  "mediaListTransferNotice": "The transfer task first confirms that the target media is available, then updates the media ownership and cleans up the source files. Some files may be skipped; see Task Center for details.",
   "mediaListTransferConfirm": "Confirm transfer",
   "mediaListTransferNoTarget": "No transfer target is available in the current media library",
-  "mediaListTransferSubmitted": "Transfer task #{id} submitted. Check the progress in the activity center.",
+  "mediaListTransferSubmitted": "Transfer task #{id} submitted. Check the progress in Task Center.",
   "@mediaListTransferSubmitted": {
     "placeholders": {
       "id": {
@@ -4305,7 +4324,7 @@
       }
     }
   },
-  "mediaListInvalidEmpty": "No invalid media right now",
+  "mediaListInvalidEmpty": "No invalid media right now. File validity is checked on a schedule, or you can run “Media file scan” in Task Center.",
   "mediaListInvalidDeleteTitle": "Delete invalid media",
   "mediaListInvalidDeleteMessage": "Delete the invalid media record for “{name}” and its existing file? This action cannot be undone; thumbnails are kept so the same file can reuse them.",
   "@mediaListInvalidDeleteMessage": {
@@ -4319,16 +4338,52 @@
   "mediaListInvalidDeleteFailed": "Failed to delete the invalid media",
   "mediaImportTitleJav": "JAV movie import",
   "mediaImportTitleVideo": "Video import",
-  "mediaImportDescriptionJav": "Browse the storage directories and import JAV movies in bulk.",
-  "mediaImportDescriptionVideo": "Select storage directories or video files, and add them to collections at the same time.",
-  "mediaImportDescriptionSuffix": "Check the task center for the import progress and results.",
+  "mediaImportDescriptionJav": "Browse storage directories for a one-time bulk import of existing JAV movies.",
+  "mediaImportDescriptionVideo": "Select storage directories or video files for a one-time import, and optionally add them to collections.",
   "mediaImportCreateAction": "New import",
   "mediaImportTabJav": "JAV movies",
   "mediaImportTabVideo": "Videos",
-  "mediaImportViewTasksAction": "View import tasks",
-  "mediaImportLastTaskTitle": "Latest import",
-  "mediaImportLastTaskLoadFailed": "Failed to load the import task status",
-  "mediaImportTaskSubmitted": "Import task #{id} submitted. Check the progress in the task center.",
+  "mediaImportPhilosophyTitle": "How import works here",
+  "mediaImportPhilosophyDescription": "• Create an empty media library first, then use Resource Import to bring in your existing videos once.\n• Imported folders are not watched or auto-scanned for later changes.\n• For ongoing additions, use in-app subscriptions or download clients to download and organize automatically instead of sorting files externally.",
+  "mediaImportActiveTasksTitle": "Active imports",
+  "mediaImportHistoryTitle": "Import history",
+  "mediaImportHistoryCount": "{count, plural, =1{1 import} other{{count} imports}}",
+  "@mediaImportHistoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportHistoryEmpty": "No manual import history yet",
+  "mediaImportHistoryLoadFailed": "Failed to load import tasks. Try again later.",
+  "mediaImportHistoryLoadMoreFailed": "Failed to load more import history. Try again.",
+  "mediaImportSummaryImported": "Imported {count}",
+  "@mediaImportSummaryImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportSummarySkipped": "Skipped {count}",
+  "@mediaImportSummarySkipped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportSummaryFailed": "Failed {count}",
+  "@mediaImportSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaImportSummaryEmpty": "No new files imported",
+  "mediaImportTaskSubmitted": "Import task #{id} submitted",
   "@mediaImportTaskSubmitted": {
     "placeholders": {
       "id": {
@@ -4336,7 +4391,7 @@
       }
     }
   },
-  "mediaImportVideoTaskSubmitted": "Video import task #{id} submitted. Check the progress in the task center.",
+  "mediaImportVideoTaskSubmitted": "Video import task #{id} submitted",
   "@mediaImportVideoTaskSubmitted": {
     "placeholders": {
       "id": {
@@ -4384,7 +4439,9 @@
   "widgetMediaThumbnailSecondsCompact": "{seconds}s",
   "widgetMediaThumbnailColumnCountCompact": "{columns} cols",
   "widgetMediaThumbnailLoadFailedTitle": "Failed to load thumbnails",
-  "widgetMediaThumbnailEmpty": "No thumbnails available yet. Reload later.",
+  "widgetMediaThumbnailEmpty": "Thumbnails are generated on a background schedule and aren't ready yet. Wait for the next run, or run “Media thumbnail generation” in Task Center and reload.",
+  "widgetMediaThumbnailEmptyRetryWait": "Thumbnail generation didn't succeed last time and will retry automatically in the background. You can also run “Media thumbnail generation” in Task Center and reload.",
+  "widgetMediaThumbnailEmptyFailed": "Thumbnail generation failed for this media. Go to “Media management → Media list”, filter by “Generation failed”, and retry or regenerate.",
   "widgetMediaThumbnailReload": "Reload",
   "widgetMediaClipStartBadge": "Start",
   "widgetMediaClipEndBadge": "End",
@@ -5035,9 +5092,8 @@
   "subscriptionImportTaskSubmitted": "Import task submitted",
   "subscriptionImportSubmitFailed": "Failed to submit the import. Please try again later.",
   "subscriptionDownloadTaskMissing": "The download task no longer exists",
-  "subscriptionFollowEmpty": "No followed movies yet",
   "subscriptionFollowLoadFailed": "Failed to load movies from subscribed actors. Please try again later.",
-  "subscriptionFollowEmptyDescription": "No recent movies from subscribed actors yet. Subscribe to actors and wait for a sync; their movies will appear here.",
+  "subscriptionFollowEmptyDescription": "No recent movies from subscribed actors yet. Subscribe to actors for scheduled syncing, or run “Subscribed actor movie sync” in Task Center.",
   "subscriptionRefreshFailed": "Refresh failed",
   "actorSubscriptionStatusAll": "All",
   "actorSubscriptionStatusSubscribed": "Subscribed",
@@ -5203,11 +5259,11 @@
   "@discoveryActressReleaseTitle": {},
   "discoveryActressReleaseLoadFailed": "Failed to load movies from subscribed actors. Please try again later.",
   "@discoveryActressReleaseLoadFailed": {},
-  "discoveryActressReleaseEmpty": "No recent movies from subscribed actors yet. Subscribe to actors and wait for a sync; their movies will appear here.",
+  "discoveryActressReleaseEmpty": "No recent movies from subscribed actors yet. Subscribe to actors for scheduled syncing, or run “Subscribed actor movie sync” in Task Center.",
   "@discoveryActressReleaseEmpty": {},
   "discoveryHotNewTitle": "Trending New Releases",
   "@discoveryHotNewTitle": {},
-  "discoveryHotNewEmpty": "No trending new releases yet. They appear as more titles gather heat.",
+  "discoveryHotNewEmpty": "No trending new releases yet. They appear automatically once the library has more recent actress releases and stats & heat syncing completes.",
   "@discoveryHotNewEmpty": {},
   "discoveryHotActressBadge": "Trending: {name}",
   "@discoveryHotActressBadge": {
@@ -5219,15 +5275,15 @@
   },
   "discoveryDailyTitle": "Today's Picks",
   "@discoveryDailyTitle": {},
-  "discoveryDailyEmpty": "No daily picks yet. Head to search to find something to watch.",
+  "discoveryDailyEmpty": "No daily picks yet. Recommendations are generated daily in the background—run “Daily recommendation snapshot generation” in Task Center to generate them now.",
   "@discoveryDailyEmpty": {},
   "discoveryDailyLoadFailed": "Failed to load today's picks. Please try again later.",
   "@discoveryDailyLoadFailed": {},
   "discoveryMomentTitle": "Recommended Moments",
   "@discoveryMomentTitle": {},
-  "discoveryMomentEmpty": "No recommended moments yet. Add markers while playing; they show up after the scheduled run.",
+  "discoveryMomentEmpty": "No recommended moments yet. They are generated on a background schedule once thumbnails are ready (adding moments while watching personalizes results), or run “Recommended moment generation” in Task Center.",
   "@discoveryMomentEmpty": {},
-  "discoveryRecommendedEmpty": "No recommended movies yet. Head to search to find something to watch.",
+  "discoveryRecommendedEmpty": "No recommended movies yet. Recommendations are generated daily in the background—run “Daily recommendation snapshot generation” in Task Center to generate them now.",
   "@discoveryRecommendedEmpty": {},
   "discoveryTasteTitle": "Taste Profile",
   "@discoveryTasteTitle": {},
@@ -5266,9 +5322,9 @@
   "rankingAllBoards": "All boards",
   "rankingListMoviesTitle": "Ranked movies",
   "@rankingAllBoards": {},
-  "rankingNoBoards": "No rankings available",
+  "rankingNoBoards": "No rankings available. Install and enable a ranking plugin in “System settings → Plugins” first.",
   "@rankingNoBoards": {},
-  "rankingEmptyData": "No ranking data",
+  "rankingEmptyData": "No ranking data yet. Rankings are synced on a background schedule—run the corresponding ranking sync task in Task Center to fetch it now.",
   "@rankingEmptyData": {},
   "rankingFilterSource": "Source",
   "@rankingFilterSource": {},
@@ -5435,13 +5491,172 @@
       }
     }
   },
-  "sharedBatchSubmitted": "{label} submitted ({count} items). Track progress in the activity center and refresh the list once it finishes.",
+  "sharedBatchSubmitted": "{label} submitted ({count} items). Track progress in Task Center and refresh the list once it finishes.",
   "@sharedBatchSubmitted": {
     "placeholders": {
       "label": {
         "type": "String"
       },
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllWithProgress": "Load all ({loaded}/{total})",
+  "@sharedLoadAllWithProgress": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllTooltip": "Load all remaining pages in the current list",
+  "sharedLoadAllProgressSummary": "Loaded {loaded} / {total} · Page {page} / {totalPages}",
+  "@sharedLoadAllProgressSummary": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllProgressCountOnly": "Loaded {loaded} / {total}",
+  "@sharedLoadAllProgressCountOnly": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogStart": "Started loading ({loaded} / {total} currently loaded)",
+  "@sharedLoadAllLogStart": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogResume": "Resuming load ({loaded} / {total} currently loaded)",
+  "@sharedLoadAllLogResume": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogPage": "Page {page}/{totalPages} loaded: +{added}, total {loaded} / {total}",
+  "@sharedLoadAllLogPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogPageWithDedup": "Page {page}/{totalPages} loaded: +{added} ({skipped} duplicates skipped), total {loaded} / {total}",
+  "@sharedLoadAllLogPageWithDedup": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "totalPages": {
+        "type": "int"
+      },
+      "added": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      },
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogCompleted": "All items loaded ({loaded} total)",
+  "@sharedLoadAllLogCompleted": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogStopped": "Loading stopped. Kept {loaded} / {total} loaded items.",
+  "@sharedLoadAllLogStopped": {
+    "placeholders": {
+      "loaded": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedLoadAllLogFailed": "Failed to load page {page}: {message}",
+  "@sharedLoadAllLogFailed": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedLoadAllStop": "Stop",
+  "sharedLoadAllStopping": "Stopping...",
+  "sharedLoadAllContinue": "Continue",
+  "sharedLoadAllRetryContinue": "Retry",
+  "sharedSelectAllWithCount": "Select all ({count})",
+  "@sharedSelectAllWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedClearSelectAll": "Deselect all",
+  "sharedBatchSelectAllCapped": "Selected the first {max} of {total} loaded items (max {max} per batch action).",
+  "@sharedBatchSelectAllCapped": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      },
+      "total": {
         "type": "int"
       }
     }
@@ -5501,7 +5716,7 @@
   "widgetMovieFilterInteractionTitle": "Heat",
   "widgetMovieFilterClear": "Clear",
   "widgetMovieFilterInteractionLoadFailed": "Failed to load heat ranges",
-  "widgetMovieFilterInteractionEmpty": "No heat ranges available",
+  "widgetMovieFilterInteractionEmpty": "No heat data available yet. Bind a stats plugin and run “Movie stats and heat sync” to filter by heat.",
   "widgetMovieFilterActorAgeTitle": "Actor age",
   "widgetMovieFilterYearTitle": "Release year",
   "widgetMovieFilterAllYears": "All years",
@@ -5556,7 +5771,7 @@
   "widgetActorFilterAll": "All",
   "widgetActorFilterOptionsLoadFailed": "Failed to load profile filter options",
   "widgetActorFilterUnlimited": "Any",
-  "widgetActorFilterNoProfileData": "No {title} data available",
+  "widgetActorFilterNoProfileData": "No {title} data yet (available after syncing or editing actor profiles)",
   "@widgetActorFilterNoProfileData": {
     "placeholders": {
       "title": {
@@ -5564,7 +5779,7 @@
       }
     }
   },
-  "widgetActorFilterNoData": "No data available",
+  "widgetActorFilterNoData": "No data yet (available after syncing or editing actor profiles)",
   "widgetActorAgeLabel": "Age",
   "widgetActorAgeUnit": " yrs",
   "widgetActorHeightLabel": "Height",
@@ -5578,11 +5793,6 @@
   "widgetActorSubscribe": "Subscribe actor",
   "widgetActorUnsubscribe": "Unsubscribe",
   "widgetActorEmptyList": "No actor data to display.",
-  "widgetActorMovieCountLabel": "Movies",
-  "widgetActorBirthdayLabel": "Born",
-  "widgetActorBustLabel": "Bust",
-  "widgetActorWaistLabel": "Waist",
-  "widgetActorHipsLabel": "Hips",
   "widgetActorAgeValue": "{age} yrs",
   "@widgetActorAgeValue": {
     "placeholders": {
@@ -5591,14 +5801,11 @@
       }
     }
   },
-  "widgetActorBirthdayValue": "{month}/{year}",
-  "@widgetActorBirthdayValue": {
+  "widgetActorCupValue": "{cup} cup",
+  "@widgetActorCupValue": {
     "placeholders": {
-      "year": {
-        "type": "int"
-      },
-      "month": {
-        "type": "int"
+      "cup": {
+        "type": "String"
       }
     }
   },
@@ -5667,7 +5874,8 @@
       }
     }
   },
-  "widgetMoviePlayerMomentThumbnailUnavailable": "No thumbnail available to add a moment",
+  "widgetMoviePlayerMomentThumbnailUnavailable": "Thumbnails for this media aren't generated yet, so you can't add a moment. Try again once background generation finishes.",
+  "widgetMoviePlayerMomentThumbnailFailed": "Thumbnail generation failed for this media, so you can't add a moment. Retry or regenerate it in “Media management → Media list”.",
   "widgetMoviePlayerSearchFrameUnavailable": "Failed to capture the current frame, please try again later",
   "widgetMoviePlayerLockOrientation": "Lock landscape",
   "widgetMoviePlayerUnlockOrientation": "Follow device orientation",
@@ -6280,5 +6488,49 @@
   "strmExportResetSecretConfirm": "Reset secret",
   "strmExportResetSecretSuccess": "Signing secret reset; previous links are invalidated, please sync again",
   "strmExportResetSecretFailed": "Failed to reset signing secret",
-  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?"
+  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?",
+  "routeMakerMoviesTitle": "Studio movies",
+  "routeDirectorMoviesTitle": "Director movies",
+  "errorMakerMovieListLoadFailed": "Failed to load studio movies. Please try again later.",
+  "errorDirectorMovieListLoadFailed": "Failed to load director movies. Please try again later.",
+  "creatorMoviesMissingName": "No name specified",
+  "widgetSearchTabMoviesCount": "Movies ({count})",
+  "@widgetSearchTabMoviesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "widgetSearchTabActorsCount": "Actors ({count})",
+  "@widgetSearchTabActorsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingQuickstartTitle": "Quick start",
+  "onboardingQuickstartSubtitle": "Complete these 3 steps to set up your library and start browsing or subscribing.",
+  "onboardingQuickstartDismiss": "Hide for this session",
+  "onboardingStepCompletedBadge": "Done",
+  "onboardingStepDiagnosticsTitle": "1. Check component health",
+  "onboardingStepDiagnosticsDesc": "Verify metadata plugins, downloaders, and image search services are ready.",
+  "onboardingStepDiagnosticsAction": "Diagnostics",
+  "onboardingStepLibraryTitle": "2. Configure library & import",
+  "onboardingStepLibraryDescDefault": "Add a media library directory and import local video files.",
+  "onboardingStepLibraryDescMissingLibrary": "No media library configured yet. Add a library path first.",
+  "onboardingStepLibraryDescReadyToImport": "{count} media libraries configured. Scan and import local files now.",
+  "@onboardingStepLibraryDescReadyToImport": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingStepLibraryActionConfigure": "Settings",
+  "onboardingStepLibraryActionImport": "Import media",
+  "onboardingStepSearchTitle": "3. Search your first movie",
+  "onboardingStepSearchDesc": "Search online by movie code or actor name and subscribe.",
+  "onboardingStepSearchAction": "Online search"
 }

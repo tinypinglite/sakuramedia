@@ -122,6 +122,7 @@ class MovieListItemDto
     this.myScore,
     this.myRatingValues = const <int, int>{},
     this.watchProgress,
+    this.actorNames = const <String>[],
   });
 
   final int id;
@@ -154,6 +155,9 @@ class MovieListItemDto
   /// 最近观看进度；没有播放记录时为 null。
   final MovieWatchProgressDto? watchProgress;
 
+  /// 列表卡片精简展示的主演名称列表（由后端按规则返回最多 3 位）。
+  final List<String> actorNames;
+
   MovieListItemDto copyWith({
     String? movieNumber,
     String? title,
@@ -171,6 +175,8 @@ class MovieListItemDto
     double? myScore,
     Map<int, int>? myRatingValues,
     MovieWatchProgressDto? watchProgress,
+    bool clearWatchProgress = false,
+    List<String>? actorNames,
   }) {
     return MovieListItemDto(
       id: id,
@@ -190,7 +196,10 @@ class MovieListItemDto
       similarityScore: similarityScore ?? this.similarityScore,
       myScore: myScore ?? this.myScore,
       myRatingValues: myRatingValues ?? this.myRatingValues,
-      watchProgress: watchProgress ?? this.watchProgress,
+      watchProgress: clearWatchProgress
+          ? null
+          : (watchProgress ?? this.watchProgress),
+      actorNames: actorNames ?? this.actorNames,
     );
   }
 
@@ -223,6 +232,7 @@ class MovieListItemDto
         json['watch_progress'],
         MovieWatchProgressDto.fromJson,
       ),
+      actorNames: asStringList(json['actor_names'], trim: true),
     );
   }
 

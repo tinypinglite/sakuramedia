@@ -9,6 +9,7 @@ import 'package:sakuramedia/features/movies/providers/mutation_events_provider.d
 import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
 import 'package:sakuramedia/features/downloads/data/movie_subscriptions_api.dart';
 import 'package:sakuramedia/features/downloads/providers/movie_subscription_manager_provider.dart';
+import 'package:sakuramedia/features/downloads/widgets/movie_subscription_status_tabs.dart';
 
 import '../../../support/fake_http_client_adapter.dart';
 
@@ -132,6 +133,20 @@ void main() {
     await _settleEvent();
     expect(changes.single.movieNumber, 'A-2');
     expect(changes.single.fromBatch, isTrue);
+  });
+
+  test('default subscription selection and first tab point to All (null)', () async {
+    expect(MovieSubscriptionFilterState.initial.status, isNull);
+    expect(kMovieSubscriptionStatusTabs.first, isNull);
+    expect(container.read(movieSubscriptionStatusSelectionProvider), isNull);
+
+    _enqueuePage(adapter, [_item('A-1', 'pending')]);
+    final state = await container.read(
+      movieSubscriptionManagerProvider(null).future,
+    );
+    expect(state.filter.status, isNull);
+    expect(state.paged.items.single.movieNumber, 'A-1');
+    expect(adapter.requests.first.uri.queryParameters.containsKey('status'), isFalse);
   });
 }
 

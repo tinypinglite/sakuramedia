@@ -213,25 +213,27 @@ void main() {
     // 标签页隐藏顶栏
     expect(find.byKey(const Key('desktop-shell-topbar')), findsNothing);
 
-    // 搜索关键词页动态解码标题并启用返回按钮
+    // 搜索关键词页动态解码标题并启用返回按钮，且隐藏顶栏重复搜索框
     router.go(AppPaths.search(query: '舞雪'), extra: desktopMoviesPath);
     await tester.pumpAndSettle();
     final searchShell = tester.widget<AppDesktopShell>(
       find.byType(AppDesktopShell),
     );
     expect(searchShell.showTopBar, isTrue);
+    expect(searchShell.topBarActions, isNull);
     expect(searchShell.layout, AppShellLayout.standard);
     expect(searchShell.topBarConfig.title, '舞雪');
     expect(searchShell.topBarConfig.isBackEnabled, isTrue);
     expect(searchShell.topBarConfig.fallbackPath, desktopMoviesPath);
 
-    // 影片详情页使用沉浸布局并默认回退到影片库
+    // 影片详情页使用沉浸布局并默认回退到影片库，恢复顶栏搜索入口
     router.go(AppPaths.movieDetail('ABC-001'));
     await tester.pumpAndSettle();
     final detailShell = tester.widget<AppDesktopShell>(
       find.byType(AppDesktopShell),
     );
     expect(detailShell.layout, AppShellLayout.immersive);
+    expect(detailShell.topBarActions, isNotNull);
     expect(detailShell.topBarConfig.title, l10n.routeMovieDetailsTitle);
     expect(detailShell.topBarConfig.isBackEnabled, isTrue);
     expect(detailShell.topBarConfig.fallbackPath, desktopMoviesPath);

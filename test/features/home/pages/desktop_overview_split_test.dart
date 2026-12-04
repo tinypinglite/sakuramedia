@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/home/pages/overview_page.dart';
 import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/home/widgets/asset_summary_card.dart';
@@ -132,6 +133,36 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'desktop personal home renders onboarding quickstart when latest and subscribed rails are both empty and dismisses on close',
+    (tester) async {
+      _enqueuePersonalHomeEmptyResponses(bundle);
+      _enqueueSystemOverviewResponses(bundle);
+
+      await pumpWithProviders(
+        tester,
+        home: const DesktopOverviewPage(),
+        bundle: bundle,
+        mobile: false,
+      );
+      await _pumpFrames(tester);
+
+      expect(
+        find.byKey(const Key('onboarding-quickstart-card')),
+        findsOneWidget,
+      );
+      expect(bundle.adapter.hitCount('GET', '/status'), 1);
+
+      await tester.tap(
+        find.byKey(const Key('onboarding-quickstart-dismiss-button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('onboarding-quickstart-card')), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 void _enqueueSystemOverviewResponses(TestApiBundle bundle) {
@@ -242,6 +273,39 @@ void _enqueuePersonalHomeResponses(
       'page': 1,
       'page_size': 24,
       'total': 1,
+    },
+  );
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/view-history',
+    body: const <String, dynamic>{'items': <dynamic>[]},
+  );
+}
+
+void _enqueuePersonalHomeEmptyResponses(TestApiBundle bundle) {
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/playlists',
+    body: const <dynamic>[],
+  );
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/movies/latest',
+    body: const <String, dynamic>{
+      'items': <dynamic>[],
+      'page': 1,
+      'page_size': 24,
+      'total': 0,
+    },
+  );
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/movies',
+    body: const <String, dynamic>{
+      'items': <dynamic>[],
+      'page': 1,
+      'page_size': 24,
+      'total': 0,
     },
   );
   bundle.adapter.enqueueJson(

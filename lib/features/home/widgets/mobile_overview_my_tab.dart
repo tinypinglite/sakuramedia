@@ -6,7 +6,9 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/features/home/widgets/onboarding_quickstart_card.dart';
 import 'package:sakuramedia/features/home/widgets/overview_movie_rails.dart';
+import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/recent_views_widgets.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
@@ -66,6 +68,21 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
         .value
         ?.id;
     final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
+    final isQuickstartDismissed = ref.watch(
+      onboardingQuickstartDismissedProvider,
+    );
+    final isLatestEmpty = ref.watch(
+      movieSummaryProvider(overviewLatestScope(true)).select(
+        (async) => async.hasValue && async.value!.paged.total == 0,
+      ),
+    );
+    final isSubscribedEmpty = ref.watch(
+      movieSummaryProvider(overviewRecentlySubscribedScope).select(
+        (async) => async.hasValue && async.value!.paged.total == 0,
+      ),
+    );
+    final showQuickstart =
+        !isQuickstartDismissed && isLatestEmpty && isSubscribedEmpty;
 
     return AppAdaptiveRefreshScrollView(
       onRefresh: _handleRefresh,
@@ -106,6 +123,10 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                   message: l10n.overviewRefreshFailed,
                   onRetry: _handleRefresh,
                 ),
+                SizedBox(height: spacing.sm),
+              ],
+              if (showQuickstart) ...<Widget>[
+                const OnboardingQuickstartCard(mobile: true),
                 SizedBox(height: spacing.sm),
               ],
               OverviewPersonalMovieRails(

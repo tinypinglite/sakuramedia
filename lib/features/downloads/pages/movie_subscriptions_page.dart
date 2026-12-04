@@ -72,9 +72,7 @@ class FollowPage extends ConsumerWidget {
       scrollStorageKey: mobile
           ? const PageStorageKey<String>('mobile:follow:list')
           : null,
-      emptyMessage: mobile
-          ? l10n.subscriptionFollowEmptyDescription
-          : l10n.subscriptionFollowEmpty,
+      emptyMessage: l10n.subscriptionFollowEmptyDescription,
       onRefresh: mobile
           ? () async {
               final error = await ref

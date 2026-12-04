@@ -195,7 +195,10 @@ class _DesktopDownloadTasksPageState
         (value) => value.value?.filter ?? DownloadTaskFilterState.initial,
       ),
       (previous, next) {
-        if (previous != null && previous != next) _scrollToTop();
+        if (previous != null && previous != next) {
+          _selection.exitSelection();
+          _scrollToTop();
+        }
       },
     );
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
