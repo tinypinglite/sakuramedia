@@ -87,13 +87,15 @@ class _MoviePlayerSpeedButtonState extends State<MoviePlayerSpeedButton>
       onOpen: acquireOverlayLock,
       onClose: releaseOverlayLock,
       triggerBuilder: (context, isOpen, toggle) {
+        final l10n = AppLocalizations.of(context);
         final label = _displayHasExplicitSelection
             ? formatMoviePlayerPlaybackRateLabel(_displayRate)
-            : AppLocalizations.of(context).widgetMoviePlayerSpeed;
+            : l10n.widgetMoviePlayerSpeed;
         return MoviePlayerControlTextButton(
           label: label,
           active: isOpen,
           enabled: _canOpenMenu,
+          tooltip: isOpen ? null : l10n.widgetMoviePlayerSpeedShortcutTooltip,
           onTap: toggle,
         );
       },

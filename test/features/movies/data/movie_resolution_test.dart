@@ -37,7 +37,7 @@ void main() {
         expect(
           RankedMovieListItemDto.fromJson(
             json,
-          ).copyWithSubscriptionStatus(true).toMovieListItem().maxMediaWidth,
+          ).copyWithSubscriptionStatus(true).movie.maxMediaWidth,
           entry.value,
         );
       }

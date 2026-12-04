@@ -7,7 +7,10 @@ import 'package:sakuramedia/features/player/widgets/single_media_player_host.dar
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
+import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
+import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
 
 class QuickPlayMedia {
@@ -95,13 +98,14 @@ class QuickPlayDialog extends StatelessWidget {
                     topControls: [
                       const Spacer(),
                       MediaPlaybackInfoButton(player: controller.player),
+                      const MoviePlayerShortcutsButton(),
                     ],
                     bottomControls: const <Widget>[
-                      MaterialPlayOrPauseButton(),
-                      MaterialDesktopVolumeButton(),
+                      SakuraDesktopPlayOrPauseButton(),
+                      SakuraDesktopVolumeButton(),
                       MaterialPositionIndicator(),
                       Spacer(),
-                      MaterialFullscreenButton(),
+                      PlayerAppFullscreenButton(),
                     ],
                   ),
                 ),

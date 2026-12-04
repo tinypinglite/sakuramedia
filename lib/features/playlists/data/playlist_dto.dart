@@ -109,8 +109,6 @@ class SmartPlaylistFilterDto {
     this.actorAgeMax,
     this.heatMin,
     this.heatMax,
-    this.coverAppealMin,
-    this.coverAppealMax,
   });
 
   final List<String> statuses;
@@ -132,8 +130,6 @@ class SmartPlaylistFilterDto {
   final int? actorAgeMax;
   final int? heatMin;
   final int? heatMax;
-  final double? coverAppealMin;
-  final double? coverAppealMax;
 
   factory SmartPlaylistFilterDto.fromJson(Map<String, dynamic> json) {
     return SmartPlaylistFilterDto(
@@ -167,8 +163,6 @@ class SmartPlaylistFilterDto {
       actorAgeMax: asIntOrNull(json['actor_age_max']),
       heatMin: asIntOrNull(json['heat_min']),
       heatMax: asIntOrNull(json['heat_max']),
-      coverAppealMin: asDoubleOrNull(json['cover_appeal_min']),
-      coverAppealMax: asDoubleOrNull(json['cover_appeal_max']),
     );
   }
 }

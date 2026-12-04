@@ -204,3 +204,67 @@ double resolveMoviePlayerTopBarTrailingInset(
 /// 自定义底栏 = 进度条容器（36）+ 按钮行（56）。
 const double _moviePlayerDesktopSeekBarClusterHeight =
     _moviePlayerDesktopButtonBarHeight + 36;
+
+/// 带快捷键提示的桌面播放/暂停按钮。
+class SakuraDesktopPlayOrPauseButton extends StatelessWidget {
+  const SakuraDesktopPlayOrPauseButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final player = VideoStateInheritedWidget.maybeOf(
+      context,
+    )?.state.widget.controller.player;
+    final l10n = appL10n(context);
+    if (player == null) {
+      return Tooltip(
+        message: l10n.widgetMoviePlayerPlayShortcutTooltip,
+        child: const MaterialPlayOrPauseButton(),
+      );
+    }
+    return StreamBuilder<bool>(
+      stream: player.stream.playing,
+      initialData: player.state.playing,
+      builder: (context, snapshot) {
+        final playing = snapshot.data ?? player.state.playing;
+        return Tooltip(
+          message: playing
+              ? l10n.widgetMoviePlayerPauseShortcutTooltip
+              : l10n.widgetMoviePlayerPlayShortcutTooltip,
+          child: const MaterialPlayOrPauseButton(),
+        );
+      },
+    );
+  }
+}
+
+/// 带快捷键提示的桌面音量/静音按钮。
+class SakuraDesktopVolumeButton extends StatelessWidget {
+  const SakuraDesktopVolumeButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final player = VideoStateInheritedWidget.maybeOf(
+      context,
+    )?.state.widget.controller.player;
+    final l10n = appL10n(context);
+    if (player == null) {
+      return Tooltip(
+        message: l10n.widgetMoviePlayerMuteShortcutTooltip,
+        child: const MaterialDesktopVolumeButton(),
+      );
+    }
+    return StreamBuilder<double>(
+      stream: player.stream.volume,
+      initialData: player.state.volume,
+      builder: (context, snapshot) {
+        final volume = snapshot.data ?? player.state.volume;
+        return Tooltip(
+          message: volume <= 0
+              ? l10n.widgetMoviePlayerUnmuteShortcutTooltip
+              : l10n.widgetMoviePlayerMuteShortcutTooltip,
+          child: const MaterialDesktopVolumeButton(),
+        );
+      },
+    );
+  }
+}

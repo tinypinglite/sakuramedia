@@ -13,7 +13,6 @@ IconData activityJobIcon(String taskKey, {bool isPlugin = false}) {
     'download_task_auto_import' => Icons.drive_file_move_outlined,
     'media_thumbnail_generation' => Icons.photo_library_outlined,
     'image_search_index' => Icons.image_search_outlined,
-    'movie_visual_appeal_sync' => Icons.photo_filter_outlined,
     'media_file_scan' => Icons.folder_open_rounded,
     'library_import' => Icons.library_add_outlined,
     'media_storage_transfer' => Icons.swap_horiz_rounded,

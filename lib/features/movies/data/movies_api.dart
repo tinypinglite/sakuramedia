@@ -38,8 +38,6 @@ class MoviesApi {
     MovieInteractionFilter? interaction,
     int? actorAgeMin,
     int? actorAgeMax,
-    double? coverAppealMin,
-    double? coverAppealMax,
     String? resolution,
     bool? blacklisted,
     bool? includeBlacklisted,
@@ -87,12 +85,6 @@ class MoviesApi {
     }
     if (actorAgeMax != null) {
       queryParameters['actor_age_max'] = actorAgeMax;
-    }
-    if (coverAppealMin != null) {
-      queryParameters['cover_appeal_min'] = coverAppealMin;
-    }
-    if (coverAppealMax != null) {
-      queryParameters['cover_appeal_max'] = coverAppealMax;
     }
     if (blacklisted != null) {
       queryParameters['blacklisted'] = blacklisted;

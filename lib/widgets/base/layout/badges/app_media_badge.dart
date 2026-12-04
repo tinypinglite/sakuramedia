@@ -137,7 +137,9 @@ class _MediaBadgeSurfacePainter extends CustomPainter {
       ).createShader(rect);
     canvas.drawRRect(outer.deflate(_strokeWidth), sheenPaint);
 
-    // 3. 顶光环绕边：以胶囊中心为圆心从正上方起扫，上缘最亮、两侧柔衰、底缘微反光。
+    // 3. 顶光环绕边：显式使用 [0, 2π] 正区间从 3 点钟方向顺时针起扫
+    //    （0.0=3点, 0.25=6点, 0.50=9点, 0.75=12点, 1.0=3点），
+    //    避免负 startAngle 在 Impeller/SweepGradient 归一化后把 12点→3点 截断为纯 top 并在 3 点跳变。
     final top = rimColor.withValues(alpha: subtle ? 0.42 : 0.52);
     final side = rimColor.withValues(alpha: subtle ? 0.14 : 0.18);
     final low = rimColor.withValues(alpha: subtle ? 0.06 : 0.08);
@@ -147,10 +149,10 @@ class _MediaBadgeSurfacePainter extends CustomPainter {
       ..strokeWidth = _strokeWidth
       ..shader = SweepGradient(
         center: Alignment.center,
-        startAngle: -math.pi / 2,
-        endAngle: 3 * math.pi / 2,
-        colors: <Color>[top, side, low, bottom, low, side, top],
-        stops: const <double>[0.0, 0.24, 0.40, 0.50, 0.60, 0.76, 1.0],
+        startAngle: 0.0,
+        endAngle: math.pi * 2,
+        colors: <Color>[side, low, bottom, low, side, top, side],
+        stops: const <double>[0.0, 0.15, 0.25, 0.35, 0.50, 0.75, 1.0],
       ).createShader(rect);
     canvas.drawRRect(strokeRRect, rimPaint);
   }

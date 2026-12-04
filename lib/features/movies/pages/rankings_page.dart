@@ -349,7 +349,7 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
         AppSkeletonizer.sliver(
           enabled: loading,
           child: MovieSummarySliver(
-            items: [for (final item in rankedItems) item.toMovieListItem()],
+            items: [for (final item in rankedItems) item.movie],
             errorMessage: view.initialErrorMessage,
             onErrorRetry: _ranking.reloadFiltersAndData,
             emptyMessage: l10n.rankingEmptyData,

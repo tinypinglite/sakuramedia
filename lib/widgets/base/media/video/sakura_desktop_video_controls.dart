@@ -1,11 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart' as fm show Material, MaterialType;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart' show NativePlayer;
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 
 /// 桌面播放器浮层可暂缓控制条自动隐藏。
 ///
@@ -130,6 +134,7 @@ class _SakuraDesktopVideoControlsState
   bool _seekActive = false;
   bool _initialized = false;
   bool _buffering = false;
+  bool _isShortcutHelpOpen = false;
   DateTime _lastTap = DateTime.fromMillisecondsSinceEpoch(0);
   double? _volumeBeforeMute;
   late final Map<ShortcutActivator, VoidCallback> _defaultShortcuts =
@@ -189,6 +194,8 @@ class _SakuraDesktopVideoControlsState
         const SingleActivator(LogicalKeyboardKey.period): () =>
             _stepFrame(forward: true),
         const SingleActivator(LogicalKeyboardKey.keyF): _toggleFullscreen,
+        for (final activator in kDesktopShortcutHelpActivators)
+          activator: _openShortcutHelp,
       };
 
   @override
@@ -250,6 +257,9 @@ class _SakuraDesktopVideoControlsState
       if (visible) {
         _scheduleHide();
       }
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeShowShortcutHintToast(),
+      );
     } else if (visible) {
       _scheduleHide();
     }
@@ -477,6 +487,54 @@ class _SakuraDesktopVideoControlsState
     toggleFullscreen(context);
   }
 
+  void _maybeShowShortcutHintToast() {
+    if (!mounted || !_initialized) {
+      return;
+    }
+    final hintScope = SakuraDesktopShortcutHintScope.maybeRead(context);
+    if (hintScope == null || !hintScope.claimHint()) {
+      return;
+    }
+    showToast(
+      appL10n(context).widgetMoviePlayerShortcutsToastTip,
+      context: context,
+      tone: AppToastTone.info,
+    );
+  }
+
+  bool _hasExtraShortcut(LogicalKeyboardKey key) {
+    final shortcuts = _extraShortcuts;
+    if (shortcuts == null || shortcuts.isEmpty) {
+      return false;
+    }
+    return shortcuts.keys.any(
+      (activator) => activator.triggers?.contains(key) ?? false,
+    );
+  }
+
+  void _openShortcutHelp() {
+    unawaited(_showShortcutHelpDialog());
+  }
+
+  Future<void> _showShortcutHelpDialog() async {
+    if (!mounted || _isShortcutHelpOpen) {
+      return;
+    }
+    _isShortcutHelpOpen = true;
+    _acquireOverlayLock();
+    try {
+      await showSakuraDesktopShortcutHelpDialog(
+        context,
+        canAddMoment: _hasExtraShortcut(LogicalKeyboardKey.keyB),
+        canSearchFrame: _hasExtraShortcut(LogicalKeyboardKey.keyS),
+        canScrollVolume: _theme.modifyVolumeOnScroll,
+      );
+    } finally {
+      _isShortcutHelpOpen = false;
+      _releaseOverlayLock();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = _theme;
@@ -494,210 +552,215 @@ class _SakuraDesktopVideoControlsState
       ),
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: Focus(
-          focusNode: VideoStateInheritedWidget.of(
-            context,
-          ).videoViewParametersNotifier.value.focusNode,
-          autofocus: true,
-          onKeyEvent: (_, event) => _handleShortcutKey(event)
-              ? KeyEventResult.handled
-              : KeyEventResult.ignored,
-          child: Material(
-            elevation: 0.0,
-            borderOnForeground: false,
-            animationDuration: Duration.zero,
-            color: Colors.transparent,
-            shadowColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: _handlePointerDown,
-              onPointerUp: _handlePointerUp,
-              onPointerCancel: _handlePointerCancel,
-              onPointerSignal: theme.modifyVolumeOnScroll
-                  ? _handlePointerSignal
-                  : null,
-              child: GestureDetector(
-                onTapDown: !theme.playAndPauseOnTap ? null : _handleTapDown,
-                onTapUp: !theme.toggleFullscreenOnDoublePress
-                    ? null
-                    : _handleTapUp,
-                onPanUpdate: theme.modifyVolumeOnScroll
-                    ? _handlePanUpdate
+        child: SakuraDesktopShortcutHelpScope(
+          openHelp: _openShortcutHelp,
+          child: Focus(
+            focusNode: VideoStateInheritedWidget.of(
+              context,
+            ).videoViewParametersNotifier.value.focusNode,
+            autofocus: true,
+            onKeyEvent: (_, event) => _handleShortcutKey(event)
+                ? KeyEventResult.handled
+                : KeyEventResult.ignored,
+            child: fm.Material(
+              type: fm.MaterialType.transparency,
+              elevation: 0.0,
+              borderOnForeground: false,
+              animationDuration: Duration.zero,
+              shadowColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _handlePointerDown,
+                onPointerUp: _handlePointerUp,
+                onPointerCancel: _handlePointerCancel,
+                onPointerSignal: theme.modifyVolumeOnScroll
+                    ? _handlePointerSignal
                     : null,
-                child: MouseRegion(
-                  cursor: theme.hideMouseOnControlsRemoval && !mount
-                      ? SystemMouseCursors.none
-                      : SystemMouseCursors.basic,
-                  onHover: (_) => _showControls(),
-                  onEnter: (_) => _showControls(),
-                  onExit: (_) {
-                    if (!_isInteracting) {
-                      _hideControls();
-                    }
-                  },
-                  child: Stack(
-                    children: <Widget>[
-                      AnimatedOpacity(
-                        curve: Curves.easeInOut,
-                        opacity: visible ? 1.0 : 0.0,
-                        duration: theme.controlsTransitionDuration,
-                        onEnd: () {
-                          if (!visible && mounted) {
-                            setState(() => mount = false);
-                          }
-                        },
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          alignment: Alignment.bottomCenter,
-                          children: <Widget>[
-                            if (theme.topButtonBar.isNotEmpty)
-                              Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    stops: <double>[0.0, 0.2],
-                                    colors: <Color>[
-                                      Colors.black.withValues(alpha: 0.38),
-                                      Colors.transparent,
-                                    ],
+                child: GestureDetector(
+                  onTapDown: !theme.playAndPauseOnTap ? null : _handleTapDown,
+                  onTapUp: !theme.toggleFullscreenOnDoublePress
+                      ? null
+                      : _handleTapUp,
+                  onPanUpdate: theme.modifyVolumeOnScroll
+                      ? _handlePanUpdate
+                      : null,
+                  child: MouseRegion(
+                    cursor: theme.hideMouseOnControlsRemoval && !mount
+                        ? SystemMouseCursors.none
+                        : SystemMouseCursors.basic,
+                    onHover: (_) => _showControls(),
+                    onEnter: (_) => _showControls(),
+                    onExit: (_) {
+                      if (!_isInteracting) {
+                        _hideControls();
+                      }
+                    },
+                    child: Stack(
+                      children: <Widget>[
+                        AnimatedOpacity(
+                          curve: Curves.easeInOut,
+                          opacity: visible ? 1.0 : 0.0,
+                          duration: theme.controlsTransitionDuration,
+                          onEnd: () {
+                            if (!visible && mounted) {
+                              setState(() => mount = false);
+                            }
+                          },
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.bottomCenter,
+                            children: <Widget>[
+                              if (theme.topButtonBar.isNotEmpty)
+                                Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: <double>[0.0, 0.2],
+                                      colors: <Color>[
+                                        Colors.black.withValues(alpha: 0.38),
+                                        Colors.transparent,
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            if (theme.bottomButtonBar.isNotEmpty)
-                              Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    stops: <double>[0.5, 1.0],
-                                    colors: <Color>[
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.38),
-                                    ],
+                              if (theme.bottomButtonBar.isNotEmpty)
+                                Container(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: <double>[0.5, 1.0],
+                                      colors: <Color>[
+                                        Colors.transparent,
+                                        Colors.black.withValues(alpha: 0.38),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
-                            if (mount)
-                              Padding(
-                                padding: overlayPadding,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.start,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: <Widget>[
-                                    Container(
-                                      height: theme.buttonBarHeight,
-                                      margin: theme.topButtonBarMargin,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.max,
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.start,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: theme.topButtonBar,
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: AnimatedOpacity(
-                                        curve: Curves.easeInOut,
-                                        opacity: _buffering ? 0.0 : 1.0,
-                                        duration:
-                                            theme.controlsTransitionDuration,
-                                        child: Center(
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.center,
-                                            children: theme.primaryButtonBar,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    if (theme.displaySeekBar)
-                                      Transform.translate(
-                                        offset: theme.bottomButtonBar.isNotEmpty
-                                            ? const Offset(0.0, 16.0)
-                                            : Offset.zero,
-                                        child: MaterialDesktopSeekBar(
-                                          onSeekStart: _handleSeekStart,
-                                          onSeekEnd: _handleSeekEnd,
-                                        ),
-                                      ),
-                                    if (theme.bottomButtonBar.isNotEmpty)
+                              if (mount)
+                                Padding(
+                                  padding: overlayPadding,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.start,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: <Widget>[
                                       Container(
                                         height: theme.buttonBarHeight,
-                                        margin: theme.bottomButtonBarMargin,
+                                        margin: theme.topButtonBarMargin,
                                         child: Row(
                                           mainAxisSize: MainAxisSize.max,
                                           mainAxisAlignment:
                                               MainAxisAlignment.start,
                                           crossAxisAlignment:
                                               CrossAxisAlignment.center,
-                                          children: [
-                                            for (final control
-                                                in theme.bottomButtonBar)
-                                              SakuraDesktopVideoControlsOverlayLockScope(
-                                                acquire: _acquireOverlayLock,
-                                                release: _releaseOverlayLock,
-                                                child: control,
-                                              ),
-                                          ],
+                                          children: theme.topButtonBar,
                                         ),
                                       ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                      IgnorePointer(
-                        child: Padding(
-                          padding: overlayPadding,
-                          child: Column(
-                            children: <Widget>[
-                              Container(
-                                height: theme.buttonBarHeight,
-                                margin: theme.topButtonBarMargin,
-                              ),
-                              Expanded(
-                                child: Center(
-                                  child: TweenAnimationBuilder<double>(
-                                    tween: Tween<double>(
-                                      begin: 0.0,
-                                      end: _buffering ? 1.0 : 0.0,
-                                    ),
-                                    duration: theme.controlsTransitionDuration,
-                                    builder: (context, value, child) {
-                                      if (value <= 0.0) {
-                                        return const SizedBox.shrink();
-                                      }
-                                      return Opacity(
-                                        opacity: value,
-                                        child:
-                                            theme.bufferingIndicatorBuilder
-                                                ?.call(context) ??
-                                            child!,
-                                      );
-                                    },
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                    ),
+                                      Expanded(
+                                        child: AnimatedOpacity(
+                                          curve: Curves.easeInOut,
+                                          opacity: _buffering ? 0.0 : 1.0,
+                                          duration:
+                                              theme.controlsTransitionDuration,
+                                          child: Center(
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.center,
+                                              children: theme.primaryButtonBar,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (theme.displaySeekBar)
+                                        Transform.translate(
+                                          offset:
+                                              theme.bottomButtonBar.isNotEmpty
+                                              ? const Offset(0.0, 16.0)
+                                              : Offset.zero,
+                                          child: MaterialDesktopSeekBar(
+                                            onSeekStart: _handleSeekStart,
+                                            onSeekEnd: _handleSeekEnd,
+                                          ),
+                                        ),
+                                      if (theme.bottomButtonBar.isNotEmpty)
+                                        Container(
+                                          height: theme.buttonBarHeight,
+                                          margin: theme.bottomButtonBarMargin,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.max,
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.center,
+                                            children: [
+                                              for (final control
+                                                  in theme.bottomButtonBar)
+                                                SakuraDesktopVideoControlsOverlayLockScope(
+                                                  acquire: _acquireOverlayLock,
+                                                  release: _releaseOverlayLock,
+                                                  child: control,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              Container(
-                                height: theme.buttonBarHeight,
-                                margin: theme.bottomButtonBarMargin,
-                              ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+                        IgnorePointer(
+                          child: Padding(
+                            padding: overlayPadding,
+                            child: Column(
+                              children: <Widget>[
+                                Container(
+                                  height: theme.buttonBarHeight,
+                                  margin: theme.topButtonBarMargin,
+                                ),
+                                Expanded(
+                                  child: Center(
+                                    child: TweenAnimationBuilder<double>(
+                                      tween: Tween<double>(
+                                        begin: 0.0,
+                                        end: _buffering ? 1.0 : 0.0,
+                                      ),
+                                      duration:
+                                          theme.controlsTransitionDuration,
+                                      builder: (context, value, child) {
+                                        if (value <= 0.0) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return Opacity(
+                                          opacity: value,
+                                          child:
+                                              theme.bufferingIndicatorBuilder
+                                                  ?.call(context) ??
+                                              child!,
+                                        );
+                                      },
+                                      child: CircularProgressIndicator(
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Container(
+                                  height: theme.buttonBarHeight,
+                                  margin: theme.bottomButtonBarMargin,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

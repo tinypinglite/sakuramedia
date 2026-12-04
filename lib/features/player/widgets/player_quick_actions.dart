@@ -15,7 +15,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
-/// 播放页「添加时刻 / 搜索当前画面」共享控制器。
+/// 播放页「添加时刻 / 搜索画面」共享控制器。
 ///
 /// 统一收口并发防连点锁、截帧优先与缩略图降级、幂等 Toast 反馈；
 /// 由各播放页在 `State` 中持有并在 `dispose` 时释放。
@@ -221,7 +221,7 @@ class PlayerQuickActionControls {
   final Map<ShortcutActivator, VoidCallback> shortcuts;
 }
 
-/// 播放页桌面端快捷动作快捷键：`B` 添加时刻，`S` 搜索当前画面（启用图搜时注册）。
+/// 播放页桌面端快捷动作快捷键：`B` 添加时刻，`S` 搜索画面（启用图搜时注册）。
 Map<ShortcutActivator, VoidCallback> buildPlayerQuickActionShortcuts({
   required VoidCallback onAddMoment,
   VoidCallback? onSearchFrame,
@@ -234,7 +234,7 @@ Map<ShortcutActivator, VoidCallback> buildPlayerQuickActionShortcuts({
   };
 }
 
-/// 桌面底栏快捷动作图标按钮（位于倍速/全屏按钮左侧）。
+/// 桌面底栏快捷动作文字按钮（位于倍速/全屏按钮左侧）。
 List<Widget> buildDesktopPlayerQuickActionButtons({
   required PlayerQuickActionController controller,
   required VoidCallback onAddMoment,
@@ -243,14 +243,14 @@ List<Widget> buildDesktopPlayerQuickActionButtons({
   return <Widget>[
     _DesktopPlayerQuickActionButton(
       busyListenable: controller.isAddingMoment,
-      icon: Icons.bookmark_add_outlined,
+      labelBuilder: (l10n) => l10n.widgetMoviePlayerAddMomentTooltip,
       tooltipBuilder: (l10n) => l10n.widgetMoviePlayerAddMomentShortcutTooltip,
       onPressed: onAddMoment,
     ),
     if (onSearchFrame != null)
       _DesktopPlayerQuickActionButton(
         busyListenable: controller.isSearchingFrame,
-        icon: Icons.image_search_outlined,
+        labelBuilder: (l10n) => l10n.widgetMoviePlayerSearchFrameTooltip,
         tooltipBuilder: (l10n) =>
             l10n.widgetMoviePlayerSearchFrameShortcutTooltip,
         onPressed: onSearchFrame,
@@ -295,39 +295,87 @@ List<Widget> buildMobilePlayerPrimaryButtonBar({
   ];
 }
 
+class _BusyTextLabel extends StatelessWidget {
+  const _BusyTextLabel({
+    required this.label,
+    required this.style,
+    required this.color,
+    required this.isBusy,
+  });
+
+  final String label;
+  final TextStyle style;
+  final Color color;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    final loaderSize = context.appComponentTokens.iconSizeXs;
+    return Stack(
+      alignment: Alignment.center,
+      children: <Widget>[
+        Opacity(
+          opacity: isBusy ? 0 : 1,
+          child: Text(label, style: style.copyWith(color: color)),
+        ),
+        if (isBusy)
+          SizedBox(
+            width: loaderSize,
+            height: loaderSize,
+            child: CircularProgressIndicator(strokeWidth: 2, color: color),
+          ),
+      ],
+    );
+  }
+}
+
 class _DesktopPlayerQuickActionButton extends StatelessWidget {
   const _DesktopPlayerQuickActionButton({
     required this.busyListenable,
-    required this.icon,
+    required this.labelBuilder,
     required this.tooltipBuilder,
     required this.onPressed,
   });
 
   final ValueNotifier<bool> busyListenable;
-  final IconData icon;
+  final String Function(AppLocalizations l10n) labelBuilder;
   final String Function(AppLocalizations l10n) tooltipBuilder;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final tooltip = tooltipBuilder(AppLocalizations.of(context));
+    final l10n = AppLocalizations.of(context);
+    final label = labelBuilder(l10n);
+    final tooltip = tooltipBuilder(l10n);
+    final overlayTokens = context.appOverlayTokens;
+    final onMedia = context.appTextPalette.onMedia;
     return ValueListenableBuilder<bool>(
       valueListenable: busyListenable,
       builder: (context, isBusy, _) {
-        final iconSize = context.appComponentTokens.iconSizeSm;
-        final child = isBusy
-            ? SizedBox(
-                width: iconSize,
-                height: iconSize,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: context.appTextPalette.onMedia,
-                ),
-              )
-            : Icon(icon);
-        return MaterialDesktopCustomButton(
-          onPressed: isBusy ? () {} : onPressed,
-          icon: Tooltip(message: tooltip, child: child),
+        final content = Container(
+          constraints: BoxConstraints(
+            minWidth: overlayTokens.controlMinWidth,
+            minHeight: overlayTokens.controlMinHeight,
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: overlayTokens.controlHorizontalPadding,
+            vertical: overlayTokens.controlVerticalPadding,
+          ),
+          alignment: Alignment.center,
+          child: _BusyTextLabel(
+            label: label,
+            style: context.appText.body,
+            color: onMedia,
+            isBusy: isBusy,
+          ),
+        );
+        return Tooltip(
+          message: tooltip,
+          child: AppInteractiveSurface(
+            enabled: !isBusy,
+            onTap: isBusy ? null : onPressed,
+            child: content,
+          ),
         );
       },
     );
@@ -353,26 +401,33 @@ class _MobilePlayerSideQuickActionRail extends StatelessWidget {
       padding: EdgeInsets.only(
         right: overlayTokens.playerControlBarHorizontalInset,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _MobilePlayerFloatingActionButton(
-            busyListenable: controller.isAddingMoment,
-            icon: Icons.bookmark_add_outlined,
-            tooltipBuilder: (l10n) => l10n.widgetMoviePlayerAddMomentTooltip,
-            onPressed: onAddMoment,
-          ),
-          if (onSearchFrame != null) ...[
-            SizedBox(height: spacing.sm),
+      child: IntrinsicWidth(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
             _MobilePlayerFloatingActionButton(
-              busyListenable: controller.isSearchingFrame,
-              icon: Icons.image_search_outlined,
-              tooltipBuilder: (l10n) =>
-                  l10n.widgetMoviePlayerSearchFrameTooltip,
-              onPressed: onSearchFrame!,
+              busyListenable: controller.isAddingMoment,
+              icon: Icons.bookmark_add_outlined,
+              labelBuilder: (l10n) =>
+                  l10n.widgetMoviePlayerAddMomentCompactLabel,
+              tooltipBuilder: (l10n) => l10n.widgetMoviePlayerAddMomentTooltip,
+              onPressed: onAddMoment,
             ),
+            if (onSearchFrame != null) ...[
+              SizedBox(height: spacing.sm),
+              _MobilePlayerFloatingActionButton(
+                busyListenable: controller.isSearchingFrame,
+                icon: Icons.image_search_outlined,
+                labelBuilder: (l10n) =>
+                    l10n.widgetMoviePlayerSearchFrameCompactLabel,
+                tooltipBuilder: (l10n) =>
+                    l10n.widgetMoviePlayerSearchFrameTooltip,
+                onPressed: onSearchFrame!,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -382,35 +437,46 @@ class _MobilePlayerFloatingActionButton extends StatelessWidget {
   const _MobilePlayerFloatingActionButton({
     required this.busyListenable,
     required this.icon,
+    required this.labelBuilder,
     required this.tooltipBuilder,
     required this.onPressed,
   });
 
   final ValueNotifier<bool> busyListenable;
   final IconData icon;
+  final String Function(AppLocalizations l10n) labelBuilder;
   final String Function(AppLocalizations l10n) tooltipBuilder;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final tooltip = tooltipBuilder(AppLocalizations.of(context));
-    final size = context.appOverlayTokens.playerBackBadgeMinHeight;
-    final iconSize = context.appComponentTokens.iconSizeSm;
+    final l10n = AppLocalizations.of(context);
+    final label = labelBuilder(l10n);
+    final tooltip = tooltipBuilder(l10n);
+    final spacing = context.appSpacing;
+    final overlayTokens = context.appOverlayTokens;
+    final componentTokens = context.appComponentTokens;
     final onMedia = context.appTextPalette.onMedia;
+    final iconSize = componentTokens.iconSizeSm;
     return ValueListenableBuilder<bool>(
       valueListenable: busyListenable,
       builder: (context, isBusy, _) {
         final content = Container(
-          width: size,
-          height: size,
+          constraints: BoxConstraints(minWidth: overlayTokens.controlMinWidth),
+          padding: EdgeInsets.symmetric(
+            horizontal: spacing.sm,
+            vertical: spacing.xs,
+          ),
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.black.withValues(alpha: 0.45),
+            borderRadius: context.appRadius.mdBorder,
+            color: Colors.black.withValues(alpha: 0.50),
             border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
           ),
-          alignment: Alignment.center,
-          child: isBusy
-              ? SizedBox(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (isBusy)
+                SizedBox(
                   width: iconSize,
                   height: iconSize,
                   child: CircularProgressIndicator(
@@ -418,7 +484,17 @@ class _MobilePlayerFloatingActionButton extends StatelessWidget {
                     color: onMedia,
                   ),
                 )
-              : Icon(icon, size: iconSize, color: onMedia),
+              else
+                Icon(icon, size: iconSize, color: onMedia),
+              SizedBox(height: spacing.xs / 2),
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: context.appText.micro.copyWith(color: onMedia),
+              ),
+            ],
+          ),
         );
         return Tooltip(
           message: tooltip,
@@ -427,6 +503,7 @@ class _MobilePlayerFloatingActionButton extends StatelessWidget {
             label: tooltip,
             child: AppInteractiveSurface(
               enabled: !isBusy,
+              focusRingRadius: context.appRadius.mdBorder,
               onTap: isBusy ? null : onPressed,
               child: content,
             ),

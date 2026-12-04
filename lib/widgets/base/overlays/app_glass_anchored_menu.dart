@@ -205,7 +205,9 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
     if (!widget.openOnHover || !_overlayController.isShowing) {
       return;
     }
-    _hoverCloseTimer?.cancel();
+    if (_hoverCloseTimer?.isActive ?? false) {
+      return;
+    }
     _hoverCloseTimer = Timer(_hoverCloseDelay, () {
       _hoverCloseTimer = null;
       if (!mounted ||
@@ -232,13 +234,42 @@ class _AppGlassAnchoredMenuState extends State<AppGlassAnchoredMenu> {
     }
     final triggerRect = _globalRectOf(_triggerKey);
     final panelRect = _globalRectOf(_panelKey);
-    final hoverRect = switch ((triggerRect, panelRect)) {
-      (final trigger?, final panel?) => trigger.expandToInclude(panel),
-      (final trigger?, null) => trigger,
-      (null, final panel?) => panel,
-      (null, null) => null,
-    };
-    return hoverRect?.inflate(1).contains(position) ?? false;
+    if (triggerRect != null && triggerRect.inflate(1).contains(position)) {
+      return true;
+    }
+    if (panelRect != null && panelRect.inflate(1).contains(position)) {
+      return true;
+    }
+    final bridgeRect = _hoverBridgeRect(triggerRect, panelRect);
+    return bridgeRect?.inflate(1).contains(position) ?? false;
+  }
+
+  Rect? _hoverBridgeRect(Rect? triggerRect, Rect? panelRect) {
+    if (triggerRect == null || panelRect == null) {
+      return null;
+    }
+    final overlapLeft = math.max(triggerRect.left, panelRect.left);
+    final overlapRight = math.min(triggerRect.right, panelRect.right);
+    if (overlapRight <= overlapLeft) {
+      return null;
+    }
+    if (panelRect.bottom <= triggerRect.top) {
+      return Rect.fromLTRB(
+        overlapLeft,
+        panelRect.bottom,
+        overlapRight,
+        triggerRect.top,
+      );
+    }
+    if (panelRect.top >= triggerRect.bottom) {
+      return Rect.fromLTRB(
+        overlapLeft,
+        triggerRect.bottom,
+        overlapRight,
+        panelRect.top,
+      );
+    }
+    return null;
   }
 
   Widget _buildOverlay(BuildContext context) {

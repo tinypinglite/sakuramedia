@@ -22,8 +22,6 @@ class SmartPlaylistDraft {
     this.interaction = MovieInteractionFilter.initial,
     this.actorAgeMin,
     this.actorAgeMax,
-    this.coverAppealMin,
-    this.coverAppealMax,
     this.mediaTagIds = const <int>[],
     this.mediaTagMatch = TagMatchMode.or,
     this.actorIds = const <int>[],
@@ -60,8 +58,6 @@ class SmartPlaylistDraft {
             ),
       actorAgeMin: filter.actorAgeMin,
       actorAgeMax: filter.actorAgeMax,
-      coverAppealMin: filter.coverAppealMin,
-      coverAppealMax: filter.coverAppealMax,
       mediaTagIds: filter.mediaTagIds,
       mediaTagMatch: TagMatchModeX.fromApiValue(filter.mediaTagMatch),
       actorIds: filter.actorIds,
@@ -82,8 +78,6 @@ class SmartPlaylistDraft {
   final MovieInteractionFilter interaction;
   final int? actorAgeMin;
   final int? actorAgeMax;
-  final double? coverAppealMin;
-  final double? coverAppealMax;
   final List<int> mediaTagIds;
   final TagMatchMode mediaTagMatch;
   final List<int> actorIds;
@@ -127,8 +121,6 @@ class SmartPlaylistDraft {
       'actor_match': actorMatch.apiValue,
       if (actorAgeMin != null) 'actor_age_min': actorAgeMin,
       if (actorAgeMax != null) 'actor_age_max': actorAgeMax,
-      if (coverAppealMin != null) 'cover_appeal_min': coverAppealMin,
-      if (coverAppealMax != null) 'cover_appeal_max': coverAppealMax,
     };
     interaction.addQueryParameters(filterJson);
     return filterJson;
@@ -148,8 +140,6 @@ class SmartPlaylistDraft {
     MovieInteractionFilter? interaction,
     Object? actorAgeMin = _smartPlaylistDraftUnset,
     Object? actorAgeMax = _smartPlaylistDraftUnset,
-    Object? coverAppealMin = _smartPlaylistDraftUnset,
-    Object? coverAppealMax = _smartPlaylistDraftUnset,
     List<int>? mediaTagIds,
     TagMatchMode? mediaTagMatch,
     List<int>? actorIds,
@@ -173,12 +163,6 @@ class SmartPlaylistDraft {
       actorAgeMax: identical(actorAgeMax, _smartPlaylistDraftUnset)
           ? this.actorAgeMax
           : actorAgeMax as int?,
-      coverAppealMin: identical(coverAppealMin, _smartPlaylistDraftUnset)
-          ? this.coverAppealMin
-          : coverAppealMin as double?,
-      coverAppealMax: identical(coverAppealMax, _smartPlaylistDraftUnset)
-          ? this.coverAppealMax
-          : coverAppealMax as double?,
       mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
       actorIds: actorIds ?? this.actorIds,

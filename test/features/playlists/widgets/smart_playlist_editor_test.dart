@@ -48,8 +48,6 @@ void main() {
         actorAgeMax: 30,
         heatMin: 100,
         heatMax: 900,
-        coverAppealMin: 75,
-        coverAppealMax: 95,
       ),
     );
 
@@ -76,8 +74,6 @@ void main() {
       'actor_match': 'and',
       'actor_age_min': 20,
       'actor_age_max': 30,
-      'cover_appeal_min': 75.0,
-      'cover_appeal_max': 95.0,
       'heat_min': 100,
       'heat_max': 900,
     });

@@ -20,7 +20,6 @@ class MovieDetailDto with MovieCoverSelection {
     this.interactionStats,
     this.statsSource,
     required this.heat,
-    this.coverAppealScore,
     required this.isCollection,
     required this.isSubscribed,
     this.isBlacklisted = false,
@@ -60,7 +59,6 @@ class MovieDetailDto with MovieCoverSelection {
   /// 互动数来源：插件 ID 或 `legacy:host`。
   final String? statsSource;
   final int heat;
-  final double? coverAppealScore;
   final bool isCollection;
   final bool isSubscribed;
   final bool isBlacklisted;
@@ -104,7 +102,6 @@ class MovieDetailDto with MovieCoverSelection {
       interactionStats: _interactionStatsFromJson(json['interaction_stats']),
       statsSource: json['stats_source'] as String?,
       heat: asInt(json['heat']),
-      coverAppealScore: asDoubleOrNull(json['cover_appeal_score']),
       isCollection: json['is_collection'] as bool? ?? false,
       isSubscribed: json['is_subscribed'] as bool? ?? false,
       isBlacklisted: json['is_blacklisted'] as bool? ?? false,

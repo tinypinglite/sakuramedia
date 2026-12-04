@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -338,6 +339,116 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'hover menu closes when pointer moves to adjacent trigger under wider upward panel',
+    (tester) async {
+      var speedOpen = false;
+      var subtitleOpen = false;
+
+      await pumpWithProviders(
+        tester,
+        physicalSize: const Size(800, 600),
+        theme: sakuraDesktopThemeData,
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 120, bottom: 20),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  AppGlassAnchoredMenu(
+                    width: 144,
+                    minWidth: 144,
+                    maxWidth: 144,
+                    estimatedHeight: 180,
+                    gap: 8,
+                    openOnHover: true,
+                    panelKey: const Key('hover-speed-panel'),
+                    triggerBuilder: (context, isOpen, toggle) {
+                      speedOpen = isOpen;
+                      return SizedBox(
+                        key: const Key('hover-speed-trigger'),
+                        width: 48,
+                        height: 32,
+                        child: Text(isOpen ? '倍速激活' : '倍速'),
+                      );
+                    },
+                    contentBuilder: (context, close) =>
+                        const AppGlassMenuRow(title: Text('1.0x')),
+                  ),
+                  AppGlassAnchoredMenu(
+                    width: 200,
+                    minWidth: 160,
+                    maxWidth: 200,
+                    estimatedHeight: 180,
+                    gap: 8,
+                    openOnHover: true,
+                    panelKey: const Key('hover-subtitle-panel'),
+                    triggerBuilder: (context, isOpen, toggle) {
+                      subtitleOpen = isOpen;
+                      return SizedBox(
+                        key: const Key('hover-subtitle-trigger'),
+                        width: 48,
+                        height: 32,
+                        child: Text(isOpen ? '字幕激活' : '字幕'),
+                      );
+                    },
+                    contentBuilder: (context, close) =>
+                        const AppGlassMenuRow(title: Text('中文字幕')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await gesture.addPointer(location: Offset.zero);
+      await tester.pump();
+
+      final speedCenter = tester.getCenter(
+        find.byKey(const Key('hover-speed-trigger')),
+      );
+      await gesture.moveTo(speedCenter);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('hover-speed-panel')), findsOneWidget);
+      expect(speedOpen, isTrue);
+
+      // Move upward across the gap into the speed panel: should stay open.
+      final speedPanelCenter = tester.getCenter(
+        find.byKey(const Key('hover-speed-panel')),
+      );
+      await gesture.moveTo(Offset(speedCenter.dx, speedCenter.dy - 18));
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.moveTo(speedPanelCenter);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('hover-speed-panel')), findsOneWidget);
+      expect(speedOpen, isTrue);
+
+      // Move back to speed trigger, then horizontally onto adjacent subtitle trigger.
+      await gesture.moveTo(speedCenter);
+      await tester.pump();
+      final subtitleCenter = tester.getCenter(
+        find.byKey(const Key('hover-subtitle-trigger')),
+      );
+      await gesture.moveTo(subtitleCenter);
+      // Keep moving slightly inside subtitle trigger to verify continuous hover
+      // outside the speed bridge does not keep resetting the close timer.
+      await tester.pump(const Duration(milliseconds: 40));
+      await gesture.moveTo(subtitleCenter + const Offset(4, 0));
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('hover-speed-panel')), findsNothing);
+      expect(speedOpen, isFalse);
+      expect(find.byKey(const Key('hover-subtitle-panel')), findsOneWidget);
+      expect(subtitleOpen, isTrue);
+    },
+  );
 }
 
 Future<void> _pumpPopover(

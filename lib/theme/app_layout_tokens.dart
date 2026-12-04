@@ -15,6 +15,7 @@ class AppLayoutTokens {
   final double filterFieldWidthXl = 220;
   final double dialogWidthSm = 420;
   final double dialogWidthMd = 520;
+  final double dialogWidthLg = 680;
   final double dialogInsetPadding = 24;
 
   /// 媒体导入弹窗内目录浏览器的固定视窗高度，保证在最小分辨率下也能显示 ≥5 行条目。

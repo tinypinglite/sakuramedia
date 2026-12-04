@@ -3,6 +3,7 @@ import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_task_format.dart';
+import 'package:sakuramedia/features/activity/widgets/task_run_full_result_section.dart';
 import 'package:sakuramedia/features/media/widgets/import_failed_items_dialog.dart';
 import 'package:sakuramedia/features/media/widgets/media_transfer_result_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -20,18 +21,24 @@ class ActivityTaskRunCard extends StatelessWidget {
     this.highlighted = false,
     this.backgroundColor,
     this.embedded = false,
+    this.showFullResult = false,
   });
 
   final TaskRunDto taskRun;
   final bool highlighted;
   final Color? backgroundColor;
   final bool embedded;
+  final bool showFullResult;
 
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final colors = context.appColors;
-    final content = _TaskRunRowBody(taskRun: taskRun, embedded: embedded);
+    final content = _TaskRunRowBody(
+      taskRun: taskRun,
+      embedded: embedded,
+      showFullResult: showFullResult,
+    );
 
     if (embedded) {
       return Container(
@@ -64,10 +71,15 @@ class ActivityTaskRunCard extends StatelessWidget {
 }
 
 class _TaskRunRowBody extends StatelessWidget {
-  const _TaskRunRowBody({required this.taskRun, required this.embedded});
+  const _TaskRunRowBody({
+    required this.taskRun,
+    required this.embedded,
+    required this.showFullResult,
+  });
 
   final TaskRunDto taskRun;
   final bool embedded;
+  final bool showFullResult;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +174,9 @@ class _TaskRunRowBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   titleLine,
-                  if (summaryText.isNotEmpty) ...[
+                  if (showFullResult)
+                    TaskRunFullResultSection(taskRun: taskRun)
+                  else if (summaryText.isNotEmpty) ...[
                     SizedBox(height: spacing.xs),
                     Text(
                       summaryText,

@@ -132,23 +132,6 @@ void main() {
     expect(find.byKey(const Key('movie-detail-page')), findsOneWidget);
   });
 
-  testWidgets(
-    'detail info block renders cover visual appeal score',
-    (tester) async {
-      _primeSupportingRequests(bundle);
-      final movie = _movieJson()..['cover_appeal_score'] = 92.4;
-      bundle.adapter.enqueueJson(
-        method: 'GET',
-        path: '/movies/ABC-001',
-        body: movie,
-      );
-
-      await _pumpPage(tester, bundle, mobile: true);
-
-      expect(find.text('封面 92.4'), findsOneWidget);
-    },
-  );
-
   testWidgets('refresh metadata confirms and applies returned detail', (
     tester,
   ) async {

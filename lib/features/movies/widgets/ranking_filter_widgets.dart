@@ -10,24 +10,16 @@ import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-/// 排行榜加载态占位数据：真实 DTO + [BoneMock] 文案，
+/// 排行榜加载态占位数据：真实 DTO + `BoneMock` 文案，
 /// 供 `AppSkeletonizer` 渲染与真实卡片同形的静态骨架。
 List<RankedMovieListItemDto> rankedMoviePlaceholders({int count = 8}) {
+  final movies = movieListItemPlaceholders(count: count);
   return List<RankedMovieListItemDto>.generate(
     count,
-    (index) => RankedMovieListItemDto(
-      rank: index + 1,
-      movieNumber: 'ABC-${(index + 1).toString().padLeft(3, '0')}',
-      title: BoneMock.words(3),
-      coverImage: null,
-      releaseDate: null,
-      durationMinutes: 120,
-      heat: 0,
-      isSubscribed: false,
-      canPlay: false,
-    ),
+    (index) => RankedMovieListItemDto(rank: index + 1, movie: movies[index]),
   );
 }
 

@@ -5614,10 +5614,43 @@
   "widgetTagNoMatch": "No matching tags found",
   "widgetTagEmpty": "No tags yet",
   "widgetMoviePlayerInfoTooltip": "Playback info",
+  "widgetMoviePlayerShortcutsTooltip": "Shortcuts (?)",
+  "widgetMoviePlayerShortcutsToastTip": "Keyboard shortcuts available — press ? to view",
+  "widgetMoviePlayerPlayShortcutTooltip": "Play (Space)",
+  "widgetMoviePlayerPauseShortcutTooltip": "Pause (Space)",
+  "widgetMoviePlayerMuteShortcutTooltip": "Mute (M)",
+  "widgetMoviePlayerUnmuteShortcutTooltip": "Unmute (M)",
+  "widgetMoviePlayerSpeedShortcutTooltip": "Speed ([ / ])",
+  "widgetMoviePlayerEnterFullscreenShortcutTooltip": "Full screen (F)",
+  "widgetMoviePlayerExitFullscreenShortcutTooltip": "Exit full screen (F / Esc)",
+  "widgetMoviePlayerShortcutsDialogTitle": "Keyboard shortcuts",
+  "widgetMoviePlayerShortcutsDialogSubtitle": "Press Esc or ? to close",
+  "widgetMoviePlayerShortcutsGroupPlayback": "Playback & screen",
+  "widgetMoviePlayerShortcutsGroupSeeking": "Seeking & frames",
+  "widgetMoviePlayerShortcutsGroupAudioSpeed": "Audio & speed",
+  "widgetMoviePlayerShortcutsGroupActionsMouse": "Actions & mouse",
+  "widgetMoviePlayerShortcutKeySpace": "Space",
+  "widgetMoviePlayerShortcutKeyDigits": "0–9",
+  "widgetMoviePlayerShortcutKeyScroll": "Scroll",
+  "widgetMoviePlayerShortcutKeyDoubleClick": "Double click",
+  "widgetMoviePlayerShortcutPlayPause": "Play / pause",
+  "widgetMoviePlayerShortcutFullscreen": "Toggle full screen",
+  "widgetMoviePlayerShortcutExitFullscreen": "Exit full screen",
+  "widgetMoviePlayerShortcutHelp": "Toggle shortcuts",
+  "widgetMoviePlayerShortcutSeekFine": "Seek -2s / +2s",
+  "widgetMoviePlayerShortcutSeekCoarse": "Seek -10s / +10s",
+  "widgetMoviePlayerShortcutSeekPercent": "Jump to 0%–90%",
+  "widgetMoviePlayerShortcutStepFrame": "Previous / next frame",
+  "widgetMoviePlayerShortcutVolume": "Volume ±5%",
+  "widgetMoviePlayerShortcutMute": "Mute / unmute",
+  "widgetMoviePlayerShortcutRate": "Speed -0.25x / +0.25x",
+  "widgetMoviePlayerShortcutScrollVolume": "Adjust volume",
   "widgetMoviePlayerAddMomentTooltip": "Add moment",
   "widgetMoviePlayerAddMomentShortcutTooltip": "Add moment (B)",
-  "widgetMoviePlayerSearchFrameTooltip": "Search current frame",
-  "widgetMoviePlayerSearchFrameShortcutTooltip": "Search current frame (S)",
+  "widgetMoviePlayerAddMomentCompactLabel": "Moment",
+  "widgetMoviePlayerSearchFrameTooltip": "Search frame",
+  "widgetMoviePlayerSearchFrameShortcutTooltip": "Search frame (S)",
+  "widgetMoviePlayerSearchFrameCompactLabel": "Search",
   "widgetMoviePlayerMomentAddedAt": "Moment added at {timecode}",
   "@widgetMoviePlayerMomentAddedAt": {
     "placeholders": {
@@ -5817,8 +5850,6 @@
   "baseResumeLastWatched": "Last watched at",
   "baseResumeContinue": "Resume",
   "baseResumeStartOver": "Start over",
-  "baseExitFullscreen": "Exit full screen",
-  "baseEnterFullscreen": "Full screen",
   "shellClientVersion": "Client {version}",
   "@shellClientVersion": {
     "placeholders": {
@@ -6249,35 +6280,5 @@
   "strmExportResetSecretConfirm": "Reset secret",
   "strmExportResetSecretSuccess": "Signing secret reset; previous links are invalidated, please sync again",
   "strmExportResetSecretFailed": "Failed to reset signing secret",
-  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?",
-  "movieSortCoverAppeal": "Cover appeal",
-  "widgetMovieFilterCoverAppealTitle": "Cover appeal",
-  "movieAppealCoverShort": "Cover",
-  "movieFilterAppealRange": "{min} ~ {max}",
-  "@movieFilterAppealRange": {
-    "placeholders": {
-      "min": {
-        "type": "String"
-      },
-      "max": {
-        "type": "String"
-      }
-    }
-  },
-  "movieFilterAppealMin": "≥ {min}",
-  "@movieFilterAppealMin": {
-    "placeholders": {
-      "min": {
-        "type": "String"
-      }
-    }
-  },
-  "movieFilterAppealMax": "≤ {max}",
-  "@movieFilterAppealMax": {
-    "placeholders": {
-      "max": {
-        "type": "String"
-      }
-    }
-  }
+  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?"
 }

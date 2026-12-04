@@ -5767,10 +5767,43 @@
   "widgetTagNoMatch": "未找到匹配的标签",
   "widgetTagEmpty": "暂无标签",
   "widgetMoviePlayerInfoTooltip": "播放信息",
+  "widgetMoviePlayerShortcutsTooltip": "快捷键 (?)",
+  "widgetMoviePlayerShortcutsToastTip": "支持键盘快捷键，按 ? 查看",
+  "widgetMoviePlayerPlayShortcutTooltip": "播放 (Space)",
+  "widgetMoviePlayerPauseShortcutTooltip": "暂停 (Space)",
+  "widgetMoviePlayerMuteShortcutTooltip": "静音 (M)",
+  "widgetMoviePlayerUnmuteShortcutTooltip": "取消静音 (M)",
+  "widgetMoviePlayerSpeedShortcutTooltip": "倍速 ([ / ])",
+  "widgetMoviePlayerEnterFullscreenShortcutTooltip": "全屏 (F)",
+  "widgetMoviePlayerExitFullscreenShortcutTooltip": "退出全屏 (F / Esc)",
+  "widgetMoviePlayerShortcutsDialogTitle": "快捷键",
+  "widgetMoviePlayerShortcutsDialogSubtitle": "按 Esc 或 ? 关闭",
+  "widgetMoviePlayerShortcutsGroupPlayback": "播放与屏幕",
+  "widgetMoviePlayerShortcutsGroupSeeking": "进度与画面",
+  "widgetMoviePlayerShortcutsGroupAudioSpeed": "音量与倍速",
+  "widgetMoviePlayerShortcutsGroupActionsMouse": "快捷与鼠标",
+  "widgetMoviePlayerShortcutKeySpace": "Space",
+  "widgetMoviePlayerShortcutKeyDigits": "0–9",
+  "widgetMoviePlayerShortcutKeyScroll": "滚轮",
+  "widgetMoviePlayerShortcutKeyDoubleClick": "双击",
+  "widgetMoviePlayerShortcutPlayPause": "播放 / 暂停",
+  "widgetMoviePlayerShortcutFullscreen": "进入 / 退出全屏",
+  "widgetMoviePlayerShortcutExitFullscreen": "退出全屏",
+  "widgetMoviePlayerShortcutHelp": "打开 / 关闭快捷键说明",
+  "widgetMoviePlayerShortcutSeekFine": "快退 / 快进 2 秒",
+  "widgetMoviePlayerShortcutSeekCoarse": "快退 / 快进 10 秒",
+  "widgetMoviePlayerShortcutSeekPercent": "跳至 0%–90% 进度",
+  "widgetMoviePlayerShortcutStepFrame": "上一帧 / 下一帧",
+  "widgetMoviePlayerShortcutVolume": "音量增减 5%",
+  "widgetMoviePlayerShortcutMute": "静音 / 取消静音",
+  "widgetMoviePlayerShortcutRate": "减速 / 加速 0.25x",
+  "widgetMoviePlayerShortcutScrollVolume": "调节音量",
   "widgetMoviePlayerAddMomentTooltip": "添加时刻",
   "widgetMoviePlayerAddMomentShortcutTooltip": "添加时刻 (B)",
-  "widgetMoviePlayerSearchFrameTooltip": "搜索当前画面",
-  "widgetMoviePlayerSearchFrameShortcutTooltip": "搜索当前画面 (S)",
+  "widgetMoviePlayerAddMomentCompactLabel": "加时刻",
+  "widgetMoviePlayerSearchFrameTooltip": "搜索画面",
+  "widgetMoviePlayerSearchFrameShortcutTooltip": "搜索画面 (S)",
+  "widgetMoviePlayerSearchFrameCompactLabel": "搜画面",
   "widgetMoviePlayerMomentAddedAt": "已添加时刻 {timecode}",
   "@widgetMoviePlayerMomentAddedAt": {
     "placeholders": {
@@ -5970,8 +6003,6 @@
   "baseResumeLastWatched": "上次看到",
   "baseResumeContinue": "继续播放",
   "baseResumeStartOver": "从头播放",
-  "baseExitFullscreen": "退出全屏",
-  "baseEnterFullscreen": "全屏",
   "shellClientVersion": "客户端 {version}",
   "@shellClientVersion": {
     "placeholders": {
@@ -6402,35 +6433,5 @@
   "strmExportResetSecretConfirm": "确认重置",
   "strmExportResetSecretSuccess": "签名密钥已重置，旧链接已失效，请重新执行同步",
   "strmExportResetSecretFailed": "重置签名密钥失败",
-  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？",
-  "movieSortCoverAppeal": "封面吸引力",
-  "widgetMovieFilterCoverAppealTitle": "封面吸引力",
-  "movieAppealCoverShort": "封面",
-  "movieFilterAppealRange": "{min} ~ {max}",
-  "@movieFilterAppealRange": {
-    "placeholders": {
-      "min": {
-        "type": "String"
-      },
-      "max": {
-        "type": "String"
-      }
-    }
-  },
-  "movieFilterAppealMin": "≥ {min}",
-  "@movieFilterAppealMin": {
-    "placeholders": {
-      "min": {
-        "type": "String"
-      }
-    }
-  },
-  "movieFilterAppealMax": "≤ {max}",
-  "@movieFilterAppealMax": {
-    "placeholders": {
-      "max": {
-        "type": "String"
-      }
-    }
-  }
+  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？"
 }

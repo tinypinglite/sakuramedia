@@ -338,12 +338,6 @@ List<_MetaItem> _resolveMetaItems(
         icon: Icons.local_fire_department_rounded,
         iconColor: colors.movieDetailHeatIcon,
       ),
-    if (movie.coverAppealScore case final score?)
-      _metaItem(
-        '${l10n.movieAppealCoverShort} ${score.toStringAsFixed(1)}',
-        icon: Icons.photo_outlined,
-        iconColor: colors.movieDetailScoreIcon,
-      ),
     if (movie.releaseDate != null)
       _metaItem(l10n.moviePageMetaReleased(formatAppDate(movie.releaseDate!))),
     if (movie.durationMinutes > 0)

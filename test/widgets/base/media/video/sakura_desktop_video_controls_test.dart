@@ -3,9 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:oktoast/oktoast.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
 import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 
 import '../../../../support/test_playlist_player.dart';
 
@@ -23,13 +28,40 @@ class _FakeVideoController extends Fake implements VideoController {
   final Future<void> waitUntilFirstFrameRendered = Future<void>.value();
 }
 
+class _MutableMediaTestPlayer extends TestPlaylistPlayer {
+  @override
+  Future<void> pause() async {
+    await super.pause();
+    playingController.add(false);
+  }
+
+  @override
+  Future<void> play() async {
+    await super.play();
+    playingController.add(true);
+  }
+
+  @override
+  Future<void> setVolume(double volume) async {
+    calls.add('volume:$volume');
+    state = state.copyWith(volume: volume);
+    volumeController.add(volume);
+  }
+}
+
+Future<void> _sendQuestionShortcut(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.sendKeyEvent(LogicalKeyboardKey.slash);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+}
+
 void main() {
   late TestPlaylistPlayer nativePlayer;
   late ThrottlingPlayer player;
   late _FakeVideoController controller;
 
   setUp(() async {
-    nativePlayer = TestPlaylistPlayer();
+    nativePlayer = _MutableMediaTestPlayer();
     player = ThrottlingPlayer(platformPlayer: nativePlayer);
     controller = _FakeVideoController(player);
     await player.open(
@@ -220,5 +252,289 @@ void main() {
 
     expect(addMomentCount, 0);
     expect(searchFrameCount, 0);
+  });
+
+  testWidgets('桌面顶栏快捷键按钮与 ? 键可打开/关闭速查浮层，且按 Esc 优先关闭浮层不退出全屏', (tester) async {
+    var isAppFullscreen = true;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildSakuraDesktopThemeData(),
+        locale: const Locale('zh'),
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+        home: Scaffold(
+          body: PlayerAppFullscreenScope(
+            isFullscreen: isAppFullscreen,
+            onToggle: () => isAppFullscreen = !isAppFullscreen,
+            child: MaterialDesktopVideoControlsTheme(
+              normal: const MaterialDesktopVideoControlsThemeData(
+                visibleOnMount: true,
+                topButtonBar: <Widget>[Spacer(), MoviePlayerShortcutsButton()],
+                bottomButtonBar: <Widget>[
+                  SakuraDesktopPlayOrPauseButton(),
+                  SakuraDesktopVolumeButton(),
+                  Spacer(),
+                  PlayerAppFullscreenButton(),
+                ],
+              ),
+              fullscreen: const MaterialDesktopVideoControlsThemeData(),
+              child: Video(
+                controller: controller,
+                controls: (state) => SakuraDesktopVideoControls(state: state),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byTooltip('快捷键 (?)'), findsOneWidget);
+    await tester.tap(find.byTooltip('快捷键 (?)'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const Key('movie-player-shortcuts-dialog')),
+      findsOneWidget,
+    );
+    expect(find.text('播放 / 暂停'), findsOneWidget);
+    expect(find.text('快退 / 快进 2 秒'), findsOneWidget);
+    expect(find.text('快退 / 快进 10 秒'), findsOneWidget);
+    expect(find.text('减速 / 加速 0.25x'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('movie-player-shortcuts-dialog')),
+      findsNothing,
+    );
+    expect(isAppFullscreen, isTrue);
+
+    await _sendQuestionShortcut(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('movie-player-shortcuts-dialog')),
+      findsOneWidget,
+    );
+
+    await _sendQuestionShortcut(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('movie-player-shortcuts-dialog')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('速查浮层按 extraKeyboardShortcuts 动态展示或隐藏 B/S 快捷键', (tester) async {
+    Future<void> pumpWithExtra(Map<ShortcutActivator, VoidCallback>? extra) {
+      final video = Video(
+        controller: controller,
+        controls: (state) => SakuraDesktopVideoControls(state: state),
+      );
+      return tester.pumpWidget(
+        MaterialApp(
+          theme: buildSakuraDesktopThemeData(),
+          locale: const Locale('zh'),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          home: Scaffold(
+            body: MaterialDesktopVideoControlsTheme(
+              normal: const MaterialDesktopVideoControlsThemeData(
+                visibleOnMount: true,
+                topButtonBar: <Widget>[Spacer(), MoviePlayerShortcutsButton()],
+              ),
+              fullscreen: const MaterialDesktopVideoControlsThemeData(),
+              child: extra == null
+                  ? video
+                  : SakuraDesktopVideoControlsExtraShortcutsScope(
+                      shortcuts: extra,
+                      child: video,
+                    ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpWithExtra(null);
+    await tester.pump();
+    await tester.tap(find.byTooltip('快捷键 (?)'));
+    await tester.pumpAndSettle();
+    expect(find.text('添加时刻'), findsNothing);
+    expect(find.text('搜索画面'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    await pumpWithExtra(<ShortcutActivator, VoidCallback>{
+      const SingleActivator(LogicalKeyboardKey.keyB): () {},
+      const SingleActivator(LogicalKeyboardKey.keyS): () {},
+    });
+    await tester.pump();
+    await tester.tap(find.byTooltip('快捷键 (?)'));
+    await tester.pumpAndSettle();
+    expect(find.text('添加时刻'), findsOneWidget);
+    expect(find.text('搜索画面'), findsOneWidget);
+  });
+
+  testWidgets('移动端控制栏下 MoviePlayerShortcutsButton 自动隐去，且输入框聚焦时 ? 不弹窗', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildSakuraDesktopThemeData(),
+        locale: const Locale('zh'),
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+        home: const Scaffold(
+          body: Row(
+            children: <Widget>[
+              MoviePlayerShortcutsButton(),
+              Expanded(child: TextField(autofocus: true)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byTooltip('快捷键 (?)'), findsNothing);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildSakuraDesktopThemeData(),
+        locale: const Locale('zh'),
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+        home: Scaffold(
+          body: Stack(
+            children: <Widget>[buildVideo(), const TextField(autofocus: true)],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    await _sendQuestionShortcut(tester);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('movie-player-shortcuts-dialog')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('桌面播控按钮 Tooltip 随播放、静音和全屏状态实时更新', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildSakuraDesktopThemeData(),
+        locale: const Locale('zh'),
+        localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+        home: Scaffold(
+          body: PlayerAppFullscreenScope(
+            isFullscreen: false,
+            onToggle: () {},
+            child: MaterialDesktopVideoControlsTheme(
+              normal: const MaterialDesktopVideoControlsThemeData(
+                visibleOnMount: true,
+                bottomButtonBar: <Widget>[
+                  SakuraDesktopPlayOrPauseButton(),
+                  SakuraDesktopVolumeButton(),
+                  Spacer(),
+                  PlayerAppFullscreenButton(),
+                ],
+              ),
+              fullscreen: const MaterialDesktopVideoControlsThemeData(),
+              child: Video(
+                controller: controller,
+                controls: (state) => SakuraDesktopVideoControls(state: state),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byTooltip('暂停 (Space)'), findsOneWidget);
+    expect(find.byTooltip('静音 (M)'), findsOneWidget);
+    expect(find.byTooltip('全屏 (F)'), findsOneWidget);
+
+    await player.pause();
+    await player.setVolume(0);
+    await tester.pump();
+
+    expect(find.byTooltip('播放 (Space)'), findsOneWidget);
+    expect(find.byTooltip('取消静音 (M)'), findsOneWidget);
+  });
+
+  testWidgets('首次进入桌面播放器显示一次快捷键 Toast 提示，再次进入不再重复', (tester) async {
+    var claimed = false;
+
+    Widget buildHost(Key videoKey) {
+      return OKToast(
+        child: MaterialApp(
+          theme: buildSakuraDesktopThemeData(),
+          locale: const Locale('zh'),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          home: Scaffold(
+            body: SakuraDesktopShortcutHintScope(
+              claimHint: () {
+                if (claimed) return false;
+                claimed = true;
+                return true;
+              },
+              child: MaterialDesktopVideoControlsTheme(
+                normal: const MaterialDesktopVideoControlsThemeData(
+                  visibleOnMount: false,
+                ),
+                fullscreen: const MaterialDesktopVideoControlsThemeData(),
+                child: Video(
+                  key: videoKey,
+                  controller: controller,
+                  controls: (state) => SakuraDesktopVideoControls(state: state),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await tester.pumpWidget(buildHost(const ValueKey<String>('first-player')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(claimed, isTrue);
+    expect(find.text('支持键盘快捷键，按 ? 查看'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(buildHost(const ValueKey<String>('second-player')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('支持键盘快捷键，按 ? 查看'), findsNothing);
   });
 }

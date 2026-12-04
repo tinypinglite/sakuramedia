@@ -13,7 +13,9 @@ import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
+import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
@@ -218,7 +220,11 @@ void main() {
     await pumpDesktopHarness(tester, imageSearchEnabled: true);
 
     expect(find.byTooltip('添加时刻 (B)'), findsOneWidget);
-    expect(find.byTooltip('搜索当前画面 (S)'), findsOneWidget);
+    expect(find.byTooltip('搜索画面 (S)'), findsOneWidget);
+    expect(find.text('添加时刻'), findsOneWidget);
+    expect(find.text('搜索画面'), findsOneWidget);
+    expect(find.byIcon(Icons.bookmark_add_outlined), findsNothing);
+    expect(find.byIcon(Icons.image_search_outlined), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
     await tester.pump();
@@ -251,7 +257,7 @@ void main() {
     );
 
     expect(find.byTooltip('添加时刻 (B)'), findsOneWidget);
-    expect(find.byTooltip('搜索当前画面 (S)'), findsNothing);
+    expect(find.byTooltip('搜索画面 (S)'), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);
     await tester.pump();
@@ -350,7 +356,7 @@ void main() {
       navigatedLocations: locations,
     );
 
-    await tester.tap(find.byTooltip('搜索当前画面 (S)'));
+    await tester.tap(find.byTooltip('搜索画面 (S)'));
     await tester.pumpAndSettle();
 
     expect(locations, hasLength(1));
@@ -387,7 +393,7 @@ void main() {
   testWidgets('关闭图搜能力时隐藏搜图按钮且按 S 不触发截帧', (tester) async {
     await pumpDesktopHarness(tester, imageSearchEnabled: false);
 
-    expect(find.byTooltip('搜索当前画面 (S)'), findsNothing);
+    expect(find.byTooltip('搜索画面 (S)'), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
     await tester.pump();
     expect(nativePlayer.calls, isEmpty);
@@ -430,10 +436,31 @@ void main() {
     await tester.pump();
 
     expect(find.byTooltip('添加时刻'), findsOneWidget);
-    expect(find.byTooltip('搜索当前画面'), findsOneWidget);
+    expect(find.byTooltip('搜索画面'), findsOneWidget);
+    expect(find.text('加时刻'), findsOneWidget);
+    expect(find.text('搜画面'), findsOneWidget);
+    expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.image_search_outlined), findsOneWidget);
 
-    await tester.tap(find.byTooltip('添加时刻'));
-    await tester.tap(find.byTooltip('搜索当前画面'));
+    final playPauseRect = tester.getRect(
+      find.byType(MaterialPlayOrPauseButton),
+    );
+    final addRect = tester.getRect(find.byTooltip('添加时刻'));
+    final searchRect = tester.getRect(find.byTooltip('搜索画面'));
+    expect(addRect.width, lessThan(100));
+    expect(searchRect.width, lessThan(100));
+    expect((addRect.width - searchRect.width).abs(), lessThan(0.1));
+    expect(addRect.left, greaterThan(playPauseRect.right));
+    expect(searchRect.left, greaterThan(playPauseRect.right));
+
+    // 点击中央播放按钮不会误触右侧悬浮芯片
+    await tester.tap(find.byType(MaterialPlayOrPauseButton));
+    await tester.pump();
+    expect(addCount, 0);
+    expect(searchCount, 0);
+
+    await tester.tap(find.text('加时刻'));
+    await tester.tap(find.text('搜画面'));
     await tester.pump();
     expect(addCount, 1);
     expect(searchCount, 1);
@@ -445,6 +472,69 @@ void main() {
     expect(addCount, 1);
     expect(searchCount, 1);
     expect(find.byTooltip('添加时刻'), findsNothing);
+  });
+
+  testWidgets('桌面顶栏快捷键按钮紧挨播放信息按钮且底栏倍速带快捷键提示', (tester) async {
+    final subtitleNotifier = ValueNotifier<MoviePlayerSubtitleState>(
+      MoviePlayerSubtitleState.empty,
+    );
+    final applyingNotifier = ValueNotifier<bool>(false);
+    addTearDown(subtitleNotifier.dispose);
+    addTearDown(applyingNotifier.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: buildSakuraDesktopThemeData(),
+          locale: const Locale('zh'),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+          home: Scaffold(
+            body: MaterialDesktopVideoControlsTheme(
+              normal: MaterialDesktopVideoControlsThemeData(
+                visibleOnMount: true,
+                topButtonBar: buildMoviePlayerTopControls(
+                  movieNumber: 'ABC-001',
+                  onBackPressed: () {},
+                  onInfoPressed: () {},
+                ),
+                bottomButtonBar: buildMoviePlayerDesktopBottomControls(
+                  currentRate: 1.0,
+                  hasExplicitSelection: false,
+                  onRateSelected: (_) async {},
+                  subtitleStateListenable: subtitleNotifier,
+                  isApplyingListenable: applyingNotifier,
+                  onSubtitleSelected: (_) async {},
+                  quickActions: buildDesktopPlayerQuickActionButtons(
+                    controller: quickActions,
+                    onAddMoment: () {},
+                    onSearchFrame: () {},
+                  ),
+                ),
+              ),
+              fullscreen: const MaterialDesktopVideoControlsThemeData(),
+              child: Video(
+                controller: videoController,
+                controls: (state) => SakuraDesktopVideoControls(state: state),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final infoRect = tester.getRect(find.byTooltip('播放信息'));
+    final shortcutsRect = tester.getRect(find.byTooltip('快捷键 (?)'));
+    expect(shortcutsRect.left, greaterThanOrEqualTo(infoRect.right));
+    expect((shortcutsRect.center.dy - infoRect.center.dy).abs(), lessThan(1));
+
+    expect(find.byTooltip('倍速 ([ / ])'), findsOneWidget);
+    expect(find.text('添加时刻'), findsOneWidget);
+    expect(find.text('搜索画面'), findsOneWidget);
   });
 
   test(

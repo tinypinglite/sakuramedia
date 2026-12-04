@@ -4,15 +4,63 @@ import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/format/media_technical.dart';
 import 'package:sakuramedia/core/platform/haptic_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
-import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
-import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
-/// 影片卡右上角热度胶囊：与左上 [MovieStatusPill] 等高对齐。
+Color _resolveOverlayAccentColor(BuildContext context) {
+  final colors = context.appColors;
+  // 亮色主题的 movieDetailHeatIcon 是面向白底详情页调暗的珊瑚红；压在深色角标上时提亮一档。
+  return Theme.of(context).brightness == Brightness.dark
+      ? colors.movieDetailHeatIcon
+      : Color.lerp(
+          colors.movieDetailHeatIcon,
+          context.appTextPalette.onMedia,
+          0.24,
+        )!;
+}
+
+/// 影片卡顶部左右共用的深色光学玻璃胶囊壳：
+/// 统一对齐左上 [MovieStatusPill] 与右上 [MovieHeatBadge] 的底色、描边、前景字体与内边距。
+class _MovieOverlayPill extends StatelessWidget {
+  const _MovieOverlayPill({required this.child, this.circular = false});
+
+  final Widget child;
+  final bool circular;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final tokens = context.appComponentTokens;
+    final onMedia = context.appTextPalette.onMedia;
+
+    return IgnorePointer(
+      child: AppMediaBadgeSurface(
+        width: circular ? tokens.movieCardOverlayPillHeight : null,
+        height: tokens.movieCardOverlayPillHeight,
+        padding: circular
+            ? EdgeInsets.zero
+            : EdgeInsets.symmetric(horizontal: spacing.xs + spacing.xs / 2),
+        child: IconTheme.merge(
+          data: IconThemeData(color: onMedia, size: tokens.iconSize3xs),
+          child: DefaultTextStyle.merge(
+            style: context.appText.micro.copyWith(
+              color: onMedia,
+              fontWeight: FontWeight.w500,
+              height: 13 / 10,
+              letterSpacing: 0.12,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 影片卡右上角热度胶囊：复用 [_MovieOverlayPill]，与左上 [MovieStatusPill] 保持一致外观。
 class MovieHeatBadge extends StatelessWidget {
   const MovieHeatBadge({super.key, required this.heat});
 
@@ -21,28 +69,25 @@ class MovieHeatBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    final tokens = context.appComponentTokens;
-    final colors = context.appColors;
-    // 亮色主题的 movieDetailHeatIcon 是面向白底详情页调暗的红；压在深色角标上时提亮一档。
-    final flameColor = Theme.of(context).brightness == Brightness.dark
-        ? colors.movieDetailHeatIcon
-        : Color.lerp(
-            colors.movieDetailHeatIcon,
-            context.appTextPalette.onMedia,
-            0.24,
-          )!;
-    return AppMediaBadge(
-      label: formatAppCompactCount(heat),
-      height: tokens.movieCardOverlayPillHeight,
-      padding: EdgeInsets.symmetric(horizontal: spacing.xs + spacing.xs / 2),
-      leading: Icon(Icons.local_fire_department_rounded, color: flameColor),
+    return _MovieOverlayPill(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: <Widget>[
+          Icon(
+            Icons.local_fire_department_rounded,
+            color: _resolveOverlayAccentColor(context),
+          ),
+          SizedBox(width: spacing.xs),
+          Text(formatAppCompactCount(heat)),
+        ],
+      ),
     );
   }
 }
 
-/// 影片卡左上角只读状态合体胶囊：合并「可播放 / 4K / 8K」与「已看 ✓」。
-///
-/// 4K/8K 仅在存在有效本地媒体时出现，天然隐含可播放；无本地媒体且未看时不占位。
+/// 影片卡左上角只读状态合体胶囊：合并「可播放 (+ 4K/8K)」与「已看 ✓」，
+/// 复用 [_MovieOverlayPill] 与右上 [MovieHeatBadge] 对齐底色、边框与珊瑚红高亮图标色。
 class MovieStatusPill extends StatelessWidget {
   const MovieStatusPill({
     super.key,
@@ -56,10 +101,10 @@ class MovieStatusPill extends StatelessWidget {
   final bool isWatched;
 
   bool get _hasResolution => maxMediaWidth >= 3840;
-  bool get _hasPlayable => canPlay && !_hasResolution;
+  bool get _isPlayable => canPlay || _hasResolution;
 
   /// 是否存在至少一项需要展示的媒体/观看状态。
-  bool get hasContent => _hasResolution || _hasPlayable || isWatched;
+  bool get hasContent => _isPlayable || isWatched;
 
   @override
   Widget build(BuildContext context) {
@@ -70,25 +115,35 @@ class MovieStatusPill extends StatelessWidget {
     final tokens = context.appComponentTokens;
     final onMedia = context.appTextPalette.onMedia;
 
+    final Widget? mediaSegment = _isPlayable
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              if (canPlay)
+                Icon(
+                  Icons.play_arrow_rounded,
+                  size: tokens.iconSizeXs,
+                  color: _resolveOverlayAccentColor(context),
+                ),
+              if (canPlay && _hasResolution) SizedBox(width: spacing.xs / 2),
+              if (_hasResolution)
+                Text(
+                  formatMovieResolutionLabel(maxMediaWidth),
+                  style: context.appText.micro.copyWith(
+                    color: onMedia,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+            ],
+          )
+        : null;
+
     final segments = <Widget>[
-      if (_hasPlayable)
-        Icon(
-          Icons.play_arrow_rounded,
-          size: tokens.iconSize2xs,
-          color: onMedia,
-        ),
-      if (_hasResolution)
-        Text(
-          formatMovieResolutionLabel(maxMediaWidth),
-          style: context.appText.micro.copyWith(
-            color: onMedia,
-            fontWeight: FontWeight.w700,
-            height: 1,
-            letterSpacing: 0.2,
-          ),
-        ),
-      if (isWatched)
-        Icon(Icons.check_rounded, size: tokens.iconSize3xs, color: onMedia),
+      ?mediaSegment,
+      if (isWatched) const Icon(Icons.check_rounded),
     ];
 
     final children = <Widget>[];
@@ -108,96 +163,13 @@ class MovieStatusPill extends StatelessWidget {
       children.add(segments[i]);
     }
 
-    final singleIconOnly = segments.length == 1 && !_hasResolution;
-    final horizontalPadding = singleIconOnly
-        ? spacing.xs
-        : spacing.xs + spacing.xs / 2;
-
-    return IgnorePointer(
-      child: AppMediaBadgeSurface(
-        height: tokens.movieCardOverlayPillHeight,
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: children,
-        ),
+    return _MovieOverlayPill(
+      circular: segments.length == 1 && !_hasResolution,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: children,
       ),
-    );
-  }
-}
-
-/// 影片卡片封面视觉吸引力分展示行。
-///
-/// - 收起态（`showLabels: false`）：使用「图标 + 1 位小数」紧凑展示，桌面与移动端均单行容纳；
-/// - 悬停态（`showLabels: true`）：使用「封面 + 1 位小数」完整短词标签；
-/// - 高分（≥ 85）使用主题暖金微染色，低分（< 60）降暗，常规保持柔白。
-class MovieAppealScoreLine extends StatelessWidget {
-  const MovieAppealScoreLine({
-    super.key,
-    required this.coverAppealScore,
-    this.showLabels = false,
-  });
-
-  static const double highThreshold = 85.0;
-  static const double lowThreshold = 60.0;
-
-  final double? coverAppealScore;
-  final bool showLabels;
-
-  Color _toneColor(BuildContext context, double score) {
-    final onMedia = context.appTextPalette.onMedia;
-    if (score >= highThreshold) {
-      return Color.lerp(context.appColors.movieDetailScoreIcon, onMedia, 0.42)!;
-    }
-    if (score < lowThreshold) {
-      return onMedia.withValues(alpha: 0.50);
-    }
-    return onMedia.withValues(alpha: 0.80);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cover = coverAppealScore;
-    if (cover == null) {
-      return const SizedBox.shrink();
-    }
-    final spacing = context.appSpacing;
-    final tokens = context.appComponentTokens;
-    final color = _toneColor(context, cover);
-    final baseStyle =
-        resolveCoverOverlayTextStyle(
-          context,
-          base: context.appText.micro,
-        ).copyWith(
-          color: color,
-          fontWeight: FontWeight.w600,
-          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-        );
-    final formatted = cover.toStringAsFixed(1);
-    if (showLabels) {
-      final l10n = AppLocalizations.of(context);
-      return Text(
-        '${l10n.movieAppealCoverShort} $formatted',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: baseStyle,
-      );
-    }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(Icons.photo_outlined, size: tokens.iconSize3xs, color: color),
-        SizedBox(width: spacing.xs / 2),
-        Flexible(
-          child: Text(
-            formatted,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: baseStyle,
-          ),
-        ),
-      ],
     );
   }
 }

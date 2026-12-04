@@ -1,7 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/movies/pages/rankings_page.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
+import 'package:sakuramedia/widgets/base/media/images/app_cover_progress_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -78,10 +82,7 @@ void main() {
       await _pumpFrames(tester);
 
       expect(find.text('暂无可漫游的影片'), findsOneWidget);
-      expect(
-        find.text('当前没有可播放的影片，切换到全部影片逛逛吧'),
-        findsOneWidget,
-      );
+      expect(find.text('当前没有可播放的影片，切换到全部影片逛逛吧'), findsOneWidget);
 
       _enqueueRoamResponse(
         bundle,
@@ -191,6 +192,119 @@ void main() {
     expect(find.text('MORE-025'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'desktop discovery rankings tab renders watch progress on movie cards',
+    (tester) async {
+      _enqueueFeaturedResponses(bundle);
+      _enqueueRoamResponse(
+        bundle,
+        hasMore: false,
+        items: const <Map<String, dynamic>>[],
+      );
+      _enqueueRankingListResponses(bundle);
+
+      await pumpWithProviders(
+        tester,
+        home: const DiscoveryHubPage(mobile: false),
+        bundle: bundle,
+        mobile: false,
+      );
+      await _pumpFrames(tester);
+
+      await tester.tap(find.widgetWithText(Tab, '榜单'));
+      await _pumpFrames(tester);
+
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.text('#2'), findsOneWidget);
+      expect(find.text('RANK-001'), findsOneWidget);
+      expect(find.text('RANK-002'), findsOneWidget);
+
+      final cardOne = find.widgetWithText(MovieSummaryCard, 'RANK-001');
+      final cardTwo = find.widgetWithText(MovieSummaryCard, 'RANK-002');
+      expect(
+        find.descendant(
+          of: cardOne,
+          matching: find.byType(AppCoverProgressBar),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: cardTwo,
+          matching: find.byType(AppCoverProgressBar),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: cardTwo,
+            matching: find.byType(MovieStatusPill),
+          ),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await gesture.addPointer(location: Offset.zero);
+      addTearDown(gesture.removePointer);
+      await gesture.moveTo(tester.getCenter(cardOne));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: cardOne,
+          matching: find.byType(AppCoverProgressBar),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'mobile discovery rankings tab renders watch progress on movie cards',
+    (tester) async {
+      _enqueueFeaturedResponses(bundle);
+      _enqueueRankingListResponses(bundle);
+
+      await pumpWithProviders(
+        tester,
+        home: const DiscoveryHubPage(mobile: true),
+        bundle: bundle,
+        mobile: true,
+      );
+      await _pumpFrames(tester);
+
+      await tester.tap(find.widgetWithText(Tab, '榜单'));
+      await _pumpFrames(tester);
+
+      expect(find.text('#1'), findsOneWidget);
+
+      final cardOne = find.widgetWithText(MovieSummaryCard, 'RANK-001');
+      final cardTwo = find.widgetWithText(MovieSummaryCard, 'RANK-002');
+      expect(
+        find.descendant(
+          of: cardOne,
+          matching: find.byType(AppCoverProgressBar),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: cardTwo,
+            matching: find.byType(MovieStatusPill),
+          ),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpFrames(WidgetTester tester) async {
@@ -257,6 +371,78 @@ void _enqueueRankingsResponses(TestApiBundle bundle) {
     method: 'GET',
     path: '/ranking-sources',
     body: const <dynamic>[],
+  );
+}
+
+void _enqueueRankingListResponses(TestApiBundle bundle) {
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/ranking-sources',
+    body: const <Map<String, dynamic>>[
+      <String, dynamic>{'source_key': 'javdb', 'name': 'JavDB'},
+    ],
+  );
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/ranking-sources/javdb/boards',
+    body: const <Map<String, dynamic>>[
+      <String, dynamic>{
+        'source_key': 'javdb',
+        'board_key': 'censored',
+        'name': '有码',
+        'supported_periods': <String>['daily'],
+        'default_period': 'daily',
+      },
+    ],
+  );
+  bundle.adapter.enqueueJson(
+    method: 'GET',
+    path: '/ranking-sources/javdb/boards/censored/items',
+    body: <String, dynamic>{
+      'items': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'rank': 1,
+          'id': 1,
+          'movie_number': 'RANK-001',
+          'title': '榜单观看中影片',
+          'cover_image': null,
+          'release_date': '2025-01-01',
+          'duration_minutes': 120,
+          'heat': 100,
+          'is_subscribed': false,
+          'can_play': true,
+          'watch_progress': <String, dynamic>{
+            'media_id': 11,
+            'position_seconds': 1800,
+            'duration_seconds': 3600,
+            'last_watched_at': '2026-12-01T10:00:00Z',
+            'finished': false,
+          },
+        },
+        <String, dynamic>{
+          'rank': 2,
+          'id': 2,
+          'movie_number': 'RANK-002',
+          'title': '榜单已看完影片',
+          'cover_image': null,
+          'release_date': '2025-01-02',
+          'duration_minutes': 90,
+          'heat': 80,
+          'is_subscribed': false,
+          'can_play': true,
+          'watch_progress': <String, dynamic>{
+            'media_id': 12,
+            'position_seconds': 3600,
+            'duration_seconds': 3600,
+            'last_watched_at': '2026-12-02T10:00:00Z',
+            'finished': true,
+          },
+        },
+      ],
+      'page': 1,
+      'page_size': 24,
+      'total': 2,
+    },
   );
 }
 

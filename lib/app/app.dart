@@ -28,6 +28,7 @@ import 'package:sakuramedia/routes/routes_desktop.dart';
 import 'package:sakuramedia/routes/routes_mobile.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_fullscreen.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 允许发起拖拽滚动的指针类型集合(应用全局 [ScrollConfiguration] 使用)。
@@ -200,10 +201,30 @@ class _SakuraApp extends ConsumerStatefulWidget {
 
 class _SakuraAppState extends ConsumerState<_SakuraApp>
     with WidgetsBindingObserver {
+  bool _playerShortcutsHintClaimed = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SakuraApp oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.onboardingStore != widget.onboardingStore) {
+      _playerShortcutsHintClaimed = false;
+    }
+  }
+
+  bool _claimPlayerShortcutsHint() {
+    if (_playerShortcutsHintClaimed ||
+        widget.onboardingStore.hasSeenPlayerShortcutsHint) {
+      return false;
+    }
+    _playerShortcutsHintClaimed = true;
+    unawaited(widget.onboardingStore.markPlayerShortcutsHintSeen());
+    return true;
   }
 
   @override
@@ -334,7 +355,12 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
               return AppSurfaceStyleScope(
                 style: appearance.surfaceStyle,
                 child: MaterialUiCompatibilityBridge(
-                  child: OKToast(child: content),
+                  child: OKToast(
+                    child: SakuraDesktopShortcutHintScope(
+                      claimHint: _claimPlayerShortcutsHint,
+                      child: content,
+                    ),
+                  ),
                 ),
               );
             },

@@ -1,3 +1,4 @@
+import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
@@ -95,105 +96,35 @@ extension RankingSortFieldX on RankingSortField {
   };
 }
 
+/// 排行榜条目：保留名次 [rank]，影片卡片字段直接复用 [MovieListItemDto]。
 class RankedMovieListItemDto
     implements SubscriptionMovieListItem<RankedMovieListItemDto> {
-  const RankedMovieListItemDto({
-    required this.rank,
-    this.maxMediaWidth = 0,
-    required this.movieNumber,
-    required this.title,
-    required this.coverImage,
-    this.thinCoverImage,
-    required this.releaseDate,
-    required this.durationMinutes,
-    required this.heat,
-    required this.isSubscribed,
-    this.isBlacklisted = false,
-    required this.canPlay,
-  });
+  const RankedMovieListItemDto({required this.rank, required this.movie});
 
   final int rank;
-  final int maxMediaWidth;
-  @override
-  final String movieNumber;
-  final String title;
-  final MovieImageDto? coverImage;
-  final MovieImageDto? thinCoverImage;
-  final DateTime? releaseDate;
-  final int durationMinutes;
-  final int heat;
-  @override
-  final bool isSubscribed;
-  final bool isBlacklisted;
-  final bool canPlay;
+  final MovieListItemDto movie;
 
-  RankedMovieListItemDto copyWith({
-    int? rank,
-    String? movieNumber,
-    String? title,
-    MovieImageDto? coverImage,
-    MovieImageDto? thinCoverImage,
-    DateTime? releaseDate,
-    int? durationMinutes,
-    int? heat,
-    bool? isSubscribed,
-    bool? isBlacklisted,
-    bool? canPlay,
-  }) {
+  @override
+  String get movieNumber => movie.movieNumber;
+
+  @override
+  bool get isSubscribed => movie.isSubscribed;
+
+  RankedMovieListItemDto copyWith({int? rank, MovieListItemDto? movie}) {
     return RankedMovieListItemDto(
       rank: rank ?? this.rank,
-      maxMediaWidth: maxMediaWidth,
-      movieNumber: movieNumber ?? this.movieNumber,
-      title: title ?? this.title,
-      coverImage: coverImage ?? this.coverImage,
-      thinCoverImage: thinCoverImage ?? this.thinCoverImage,
-      releaseDate: releaseDate ?? this.releaseDate,
-      durationMinutes: durationMinutes ?? this.durationMinutes,
-      heat: heat ?? this.heat,
-      isSubscribed: isSubscribed ?? this.isSubscribed,
-      isBlacklisted: isBlacklisted ?? this.isBlacklisted,
-      canPlay: canPlay ?? this.canPlay,
+      movie: movie ?? this.movie,
     );
   }
 
   @override
   RankedMovieListItemDto copyWithSubscriptionStatus(bool isSubscribed) =>
-      copyWith(
-        isSubscribed: isSubscribed,
-        isBlacklisted: isSubscribed ? false : null,
-      );
-
-  MovieListItemDto toMovieListItem() {
-    return MovieListItemDto(
-      movieNumber: movieNumber,
-      title: title,
-      coverImage: coverImage,
-      thinCoverImage: thinCoverImage,
-      releaseDate: releaseDate,
-      durationMinutes: durationMinutes,
-      heat: heat,
-      isSubscribed: isSubscribed,
-      isBlacklisted: isBlacklisted,
-      canPlay: canPlay,
-      maxMediaWidth: maxMediaWidth,
-    );
-  }
+      copyWith(movie: movie.copyWithSubscriptionStatus(isSubscribed));
 
   factory RankedMovieListItemDto.fromJson(Map<String, dynamic> json) {
-    final movie = MovieListItemDto.fromJson(json);
     return RankedMovieListItemDto(
-      rank: json['rank'] as int? ?? 0,
-      maxMediaWidth: movie.maxMediaWidth,
-      movieNumber: movie.movieNumber,
-      title: movie.title,
-      coverImage: movie.coverImage,
-      thinCoverImage: movie.thinCoverImage,
-      releaseDate: movie.releaseDate,
-      durationMinutes: movie.durationMinutes,
-      heat: movie.heat,
-      isSubscribed: movie.isSubscribed,
-      isBlacklisted: movie.isBlacklisted,
-      canPlay: movie.canPlay,
+      rank: asInt(json['rank']),
+      movie: MovieListItemDto.fromJson(json),
     );
   }
 }

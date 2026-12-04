@@ -17,6 +17,7 @@ import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_cover_progress_bar.dart';
 
 void main() {
@@ -24,7 +25,6 @@ void main() {
     String movieNumber = 'ABP-991',
     String title = '测试影片标题',
     int heat = 18500,
-    double? coverAppealScore,
     bool isSubscribed = false,
     bool canPlay = false,
     int maxMediaWidth = 0,
@@ -38,7 +38,6 @@ void main() {
       releaseDate: DateTime(2026, 10, 1),
       durationMinutes: 120,
       heat: heat,
-      coverAppealScore: coverAppealScore,
       isSubscribed: isSubscribed,
       canPlay: canPlay,
       maxMediaWidth: maxMediaWidth,
@@ -52,6 +51,7 @@ void main() {
     double width = 196,
     bool statsEnabled = true,
     bool settle = true,
+    ThemeData? theme,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -65,7 +65,7 @@ void main() {
             ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
-          theme: buildSakuraDesktopThemeData(),
+          theme: theme ?? buildSakuraDesktopThemeData(),
           home: Scaffold(
             body: Center(
               child: SizedBox(width: width, child: card),
@@ -137,7 +137,7 @@ void main() {
       expect(find.byType(AppCoverProgressBar), findsOneWidget);
     });
 
-    testWidgets('4K/8K 与已看完合并在左上单颗胶囊中，且不再显示进度条', (tester) async {
+    testWidgets('4K/8K 与可播放三角、已看完合并在左上单颗胶囊中，且不再显示进度条', (tester) async {
       await pumpCard(
         tester,
         card: MovieSummaryCard(
@@ -173,10 +173,99 @@ void main() {
           of: pill,
           matching: find.byIcon(Icons.play_arrow_rounded),
         ),
-        findsNothing,
+        findsOneWidget,
       );
       expect(find.byType(AppCoverProgressBar), findsNothing);
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    });
+
+    testWidgets('左上状态胶囊与右上热度胶囊共用一致的深色光学玻璃外观与珊瑚红高亮图标色，仅已看不可播只显示对勾', (
+      tester,
+    ) async {
+      AppMediaBadgeSurface surfaceOf(Finder parent) =>
+          tester.widget<AppMediaBadgeSurface>(
+            find.descendant(
+              of: parent,
+              matching: find.byType(AppMediaBadgeSurface),
+            ),
+          );
+      Icon iconOf(Finder parent, IconData icon) => tester.widget<Icon>(
+        find.descendant(of: parent, matching: find.byIcon(icon)),
+      );
+
+      final playableMovie = buildMovie(canPlay: true, maxMediaWidth: 1920);
+      await pumpCard(
+        tester,
+        theme: buildSakuraDesktopThemeData(brightness: Brightness.light),
+        card: MovieSummaryCard(movie: playableMovie, onTap: () {}),
+      );
+      final leftLight = surfaceOf(find.byType(MovieStatusPill));
+      final rightLight = surfaceOf(find.byType(MovieHeatBadge));
+      expect(leftLight.height, rightLight.height);
+      expect(leftLight.rimColor, rightLight.rimColor);
+      expect(leftLight.subtle, rightLight.subtle);
+      final lightPlayColor = iconOf(
+        find.byType(MovieStatusPill),
+        Icons.play_arrow_rounded,
+      ).color;
+      final lightHeatColor = iconOf(
+        find.byType(MovieHeatBadge),
+        Icons.local_fire_department_rounded,
+      ).color;
+      expect(lightPlayColor, isNotNull);
+      expect(lightPlayColor, lightHeatColor);
+
+      await pumpCard(
+        tester,
+        theme: buildSakuraDesktopThemeData(brightness: Brightness.dark),
+        card: MovieSummaryCard(movie: playableMovie, onTap: () {}),
+      );
+      final darkPlayColor = iconOf(
+        find.byType(MovieStatusPill),
+        Icons.play_arrow_rounded,
+      ).color;
+      final darkHeatColor = iconOf(
+        find.byType(MovieHeatBadge),
+        Icons.local_fire_department_rounded,
+      ).color;
+      expect(darkPlayColor, darkHeatColor);
+      expect(darkPlayColor, isNot(lightPlayColor));
+
+      await pumpCard(
+        tester,
+        theme: buildSakuraDesktopThemeData(brightness: Brightness.light),
+        card: MovieSummaryCard(
+          movie: buildMovie(
+            canPlay: false,
+            watchProgress: MovieWatchProgressDto(
+              mediaId: 9,
+              positionSeconds: 7200,
+              durationSeconds: 7200,
+              lastWatchedAt: DateTime(2026, 12, 1),
+              finished: true,
+            ),
+          ),
+          onTap: () {},
+        ),
+      );
+      final leftWatchedOnly = surfaceOf(find.byType(MovieStatusPill));
+      final rightWatchedOnly = surfaceOf(find.byType(MovieHeatBadge));
+      expect(leftWatchedOnly.height, rightWatchedOnly.height);
+      expect(leftWatchedOnly.rimColor, rightWatchedOnly.rimColor);
+      expect(
+        find.descendant(
+          of: find.byType(MovieStatusPill),
+          matching: find.byIcon(Icons.check_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(MovieStatusPill),
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('移动端双列宽（172px）满载（8K + 已看 + 热度）顶部保持单行，极窄（110px）优雅折行不重叠', (
@@ -364,42 +453,6 @@ void main() {
       await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
       await tester.pumpAndSettle();
       expect(find.text('仅悬停可见的长标题'), findsOneWidget);
-    });
-
-    testWidgets('封面视觉吸引力分：收起态展示紧凑图标+数值，已有副行时让位，悬停展示带标签分数', (tester) async {
-      await pumpCard(
-        tester,
-        card: MovieSummaryCard(
-          movie: buildMovie(coverAppealScore: 92.4),
-          onTap: () {},
-        ),
-      );
-
-      expect(find.byType(MovieAppealScoreLine), findsOneWidget);
-      expect(find.byIcon(Icons.photo_outlined), findsOneWidget);
-      expect(find.text('92.4'), findsOneWidget);
-
-      // 悬停后切换为带文字标签的「封面 92.4」。
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: Offset.zero);
-      addTearDown(gesture.removePointer);
-
-      await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
-      await tester.pumpAndSettle();
-      expect(find.text('封面 92.4'), findsOneWidget);
-
-      // 已有页面副行（如我的评分）时，收起态保留页面副行不硬叠。
-      await gesture.moveTo(Offset.zero);
-      await pumpCard(
-        tester,
-        card: MovieSummaryCard(
-          movie: buildMovie(coverAppealScore: 86.3),
-          trailingLabel: '总分 4.5',
-          onTap: () {},
-        ),
-      );
-      expect(find.text('总分 4.5'), findsOneWidget);
-      expect(find.byType(MovieAppealScoreLine), findsNothing);
     });
   });
 

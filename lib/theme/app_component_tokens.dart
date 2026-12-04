@@ -118,7 +118,7 @@ class AppComponentTokens extends ThemeExtension<AppComponentTokens> {
   final double movieCardSubscribeButtonSize = 28;
 
   /// 封面底部观看进度条高度。
-  final double coverProgressBarHeight = 3;
+  final double coverProgressBarHeight = 6;
 
   /// 订阅心形等小图标的命中区尺寸：视觉图标保持 24/28，外层点击区扩大到该值。
   final double subscriptionHeartHitSize = 44;

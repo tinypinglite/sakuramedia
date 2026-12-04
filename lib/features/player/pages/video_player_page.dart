@@ -31,6 +31,7 @@ import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart'
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_viewport.dart';
 import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
+import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 
 /// 独立视频播放页（桌面 / 移动双端共用）。
@@ -378,9 +379,12 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
         ),
       ],
       bottomControls: <Widget>[
-        const MaterialPlayOrPauseButton(),
+        if (widget.mobile)
+          const MaterialPlayOrPauseButton()
+        else
+          const SakuraDesktopPlayOrPauseButton(),
         if (!widget.mobile && !compactBottomControls)
-          const MaterialDesktopVolumeButton(),
+          const SakuraDesktopVolumeButton(),
         const MaterialPositionIndicator(),
         const Spacer(),
         if (!widget.mobile) ...[

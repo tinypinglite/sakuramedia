@@ -224,8 +224,10 @@ class RankingSummary extends AsyncNotifier<RankingSummaryState>
       final paged = current.paged.patchWhere(
         (item) => item.movieNumber == change.movieNumber,
         (item) => item.copyWith(
-          canPlay: change.canPlay,
-          isSubscribed: change.isSubscribed,
+          movie: item.movie.copyWith(
+            canPlay: change.canPlay,
+            isSubscribed: change.isSubscribed,
+          ),
         ),
       );
       if (!identical(paged, current.paged)) {

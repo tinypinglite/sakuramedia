@@ -73,17 +73,19 @@ class MoviePlayerControlTextButton extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.enabled = true,
+    this.tooltip,
   });
 
   final String label;
   final bool active;
   final VoidCallback? onTap;
   final bool enabled;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final overlayTokens = context.appOverlayTokens;
-    return AppInteractiveSurface(
+    final button = AppInteractiveSurface(
       enabled: enabled,
       onTap: enabled ? onTap : null,
       child: Container(
@@ -106,6 +108,10 @@ class MoviePlayerControlTextButton extends StatelessWidget {
         ),
       ),
     );
+    if (tooltip == null || tooltip!.isEmpty) {
+      return button;
+    }
+    return Tooltip(message: tooltip!, child: button);
   }
 }
 

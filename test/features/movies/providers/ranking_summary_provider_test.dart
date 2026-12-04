@@ -209,7 +209,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     var state = container.read(rankingSummaryProvider(scope)).requireValue;
-    expect(state.paged.items.single.canPlay, isFalse);
+    expect(state.paged.items.single.movie.canPlay, isFalse);
     expect(state.paged.items.single.isSubscribed, isTrue);
     expect(state.paged.total, 1);
 
@@ -225,6 +225,56 @@ void main() {
     state = container.read(rankingSummaryProvider(scope)).requireValue;
     expect(state.paged.items.single.isSubscribed, isFalse);
     expect(bundle.adapter.requests, hasLength(4));
+  });
+
+  test('榜单条目保留观看进度与影片基础字段并在订阅更新后保持不变', () async {
+    await prime(
+      items: <Map<String, dynamic>>[
+        <String, dynamic>{
+          ..._rankedMovie(1),
+          'id': 42,
+          'series_id': 7,
+          'series_name': 'Series 7',
+          'watch_progress': <String, dynamic>{
+            'media_id': 9,
+            'position_seconds': 1800,
+            'duration_seconds': 3600,
+            'last_watched_at': '2026-12-01T10:00:00Z',
+            'finished': false,
+          },
+        },
+      ],
+    );
+
+    var item = container
+        .read(rankingSummaryProvider(scope))
+        .requireValue
+        .paged
+        .items
+        .single;
+    expect(item.rank, 1);
+    expect(item.movie.id, 42);
+    expect(item.movie.seriesId, 7);
+    expect(item.movie.seriesName, 'Series 7');
+    expect(item.movie.watchProgress?.mediaId, 9);
+    expect(item.movie.watchProgress?.positionSeconds, 1800);
+    expect(item.movie.watchProgress?.durationSeconds, 3600);
+    expect(item.movie.watchProgress?.finished, isFalse);
+    expect(item.movie.watchProgress?.ratio, 0.5);
+
+    container
+        .read(movieSubscriptionEventsProvider.notifier)
+        .reportChange(movieNumber: 'ABC-001', isSubscribed: true);
+    await Future<void>.delayed(Duration.zero);
+
+    item = container
+        .read(rankingSummaryProvider(scope))
+        .requireValue
+        .paged
+        .items
+        .single;
+    expect(item.isSubscribed, isTrue);
+    expect(item.movie.watchProgress?.positionSeconds, 1800);
   });
 }
 

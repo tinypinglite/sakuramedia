@@ -130,7 +130,7 @@ void main() {
   testWidgets(
     'desktop sort wraps long multi-field options without ellipsis and ignores re-selecting current field',
     (tester) async {
-      const labels = <String>['发行时间', '最近入库', '订阅时间', '热度', '封面吸引力', '我的评分'];
+      const labels = <String>['发行时间', '最近入库', '订阅时间', '热度', '影片码率', '我的评分'];
       var callCount = 0;
 
       await pumpWithProviders(
@@ -171,7 +171,7 @@ void main() {
       }
       expect(rowTops.length, greaterThan(1));
 
-      await tester.tap(_sectionText('封面吸引力'));
+      await tester.tap(_sectionText('影片码率'));
       await tester.pumpAndSettle();
       expect(callCount, 0);
       expect(find.byType(AppGlassSortSection<int>), findsOneWidget);

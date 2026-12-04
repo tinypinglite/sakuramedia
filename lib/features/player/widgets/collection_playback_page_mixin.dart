@@ -16,7 +16,9 @@ import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_sec
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
+import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 import 'package:sakuramedia/widgets/base/media/video/themed_video_player.dart';
+import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 
 /// 合集连播底栏：含上一首 / 下一首 + 全屏左侧的「选集」按钮。
 List<Widget> buildCollectionPlayBottomControls({
@@ -44,9 +46,9 @@ List<Widget> buildCollectionPlayBottomControls({
   }
   return <Widget>[
     const MaterialDesktopSkipPreviousButton(),
-    const MaterialPlayOrPauseButton(),
+    const SakuraDesktopPlayOrPauseButton(),
     const MaterialDesktopSkipNextButton(),
-    const MaterialDesktopVolumeButton(),
+    const SakuraDesktopVolumeButton(),
     ...middle,
     ...desktopQuickActions,
     if (includeEpisodeButton)
@@ -394,6 +396,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
         ...buildMoviePlayerTopControls(
           movieNumber: '',
           onBackPressed: onBackPressed,
+          includeShortcutsButton: false,
         ),
         Expanded(
           child: progressRevision == null
@@ -404,6 +407,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
                 ),
         ),
         ...trailingControls,
+        const MoviePlayerShortcutsButton(),
         if (orientationLock != null)
           MoviePlayerOrientationLockButton(lock: orientationLock),
       ],

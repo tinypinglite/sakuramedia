@@ -19,7 +19,6 @@ export 'package:sakuramedia/features/playlists/data/playlist_dto.dart'
 /// 播放列表影片排序字段。普通列表与智能列表共用同一套。
 enum PlaylistSortField {
   heat,
-  coverAppealScore,
   bitrate,
   addedAt,
   releaseDate,
@@ -44,7 +43,6 @@ PlaylistSortField visiblePlaylistSortField(
 extension PlaylistSortFieldX on PlaylistSortField {
   String get apiValue => switch (this) {
     PlaylistSortField.heat => 'heat',
-    PlaylistSortField.coverAppealScore => 'cover_appeal_score',
     PlaylistSortField.bitrate => 'bitrate',
     PlaylistSortField.addedAt => 'added_at',
     PlaylistSortField.releaseDate => 'release_date',
@@ -54,7 +52,6 @@ extension PlaylistSortFieldX on PlaylistSortField {
 
   String label(AppLocalizations l10n) => switch (this) {
     PlaylistSortField.heat => l10n.playlistSortHeat,
-    PlaylistSortField.coverAppealScore => l10n.movieSortCoverAppeal,
     PlaylistSortField.bitrate => l10n.playlistSortBitrate,
     PlaylistSortField.addedAt => l10n.playlistSortAddedAt,
     PlaylistSortField.releaseDate => l10n.playlistSortReleaseDate,
@@ -133,9 +130,6 @@ String smartPlaylistFilterSummary(
     if (filter.heatMin != null || filter.heatMax != null)
       '${l10n.sharedInteractionHeat} '
           '${movieInteractionRangeLabel(MovieInteractionMetric.heat, filter.heatMin, filter.heatMax, l10n)}',
-    if (filter.coverAppealMin != null || filter.coverAppealMax != null)
-      '${l10n.movieAppealCoverShort} '
-          '${movieAppealRangeLabel(filter.coverAppealMin, filter.coverAppealMax, l10n)}',
     if (collectionType != MovieCollectionTypeFilter.all)
       collectionType.labelWith(l10n),
     if (numberSource != MovieNumberSourceFilter.all)

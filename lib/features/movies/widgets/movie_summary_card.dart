@@ -21,8 +21,8 @@ import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.d
 
 /// 影片摘要卡：整卡即封面，采用三区语义分工 + 悬停披露范式。
 ///
-/// - 顶部左上（只读）：单颗烟熏合体胶囊按需展示可播放/4K/8K 与已看 ✓，无状态不占位；
-/// - 顶部右上（只读）：等高热度胶囊；
+/// - 顶部左上（只读）：单颗烟熏合体胶囊按需展示可播放(+4K/8K)与已看 ✓，无状态不占位；
+/// - 顶部右上（只读）：同材质烟熏热度胶囊，与左上状态胶囊共用同一胶囊壳并等高对齐；
 /// - 收起态底部：左侧番号（含可选排名徽标、推荐理由/评分副行），右侧独立拇指区订阅按钮；
 /// - 桌面悬停：收起态底部层（含右下订阅按钮）淡出，底部浮起标题/元信息与完整动作栏
 ///   （播放 / 订阅高亮 / 标记合集-单体 / 屏蔽），不与收起态出现重复心形；
@@ -184,22 +184,7 @@ class MovieSummaryCard extends ConsumerWidget {
       ],
     );
 
-    final Widget? secondaryWidget = subLine != null
-        ? Text(
-            subLine,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: resolveCoverOverlayTextStyle(
-              context,
-              base: context.appText.micro,
-              opacity: 0.76,
-            ),
-          )
-        : movie.hasVisualAppealScore
-        ? MovieAppealScoreLine(coverAppealScore: movie.coverAppealScore)
-        : null;
-
-    final Widget info = secondaryWidget == null
+    final Widget info = subLine == null
         ? titleRow
         : Column(
             mainAxisSize: MainAxisSize.min,
@@ -207,7 +192,16 @@ class MovieSummaryCard extends ConsumerWidget {
             children: [
               titleRow,
               SizedBox(height: spacing.xs / 2),
-              secondaryWidget,
+              Text(
+                subLine,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: resolveCoverOverlayTextStyle(
+                  context,
+                  base: context.appText.micro,
+                  opacity: 0.76,
+                ),
+              ),
             ],
           );
 
@@ -344,13 +338,6 @@ class MovieSummaryCard extends ConsumerWidget {
             ),
           ],
         ),
-        if (movie.hasVisualAppealScore) ...[
-          SizedBox(height: spacing.xs / 2),
-          MovieAppealScoreLine(
-            coverAppealScore: movie.coverAppealScore,
-            showLabels: true,
-          ),
-        ],
         if (subLine != null) ...[
           SizedBox(height: spacing.xs / 2),
           Text(
@@ -390,7 +377,7 @@ class MovieSummaryCard extends ConsumerWidget {
     final topInset = spacing.xs + spacing.xs / 2;
     final pillHorizontalPadding = spacing.xs + spacing.xs / 2;
     final hasResolution = movie.maxMediaWidth >= 3840;
-    final hasPlayable = movie.canPlay && !hasResolution;
+    final hasMedia = movie.canPlay || hasResolution;
     final hasWatched = _isWatched;
 
     final heatTextWidth = _estimateMicroTextWidth(
@@ -406,15 +393,20 @@ class MovieSummaryCard extends ConsumerWidget {
 
     var statusContentWidth = 0.0;
     var segmentCount = 0;
-    if (hasResolution) {
-      statusContentWidth += _estimateMicroTextWidth(
-        context,
-        formatMovieResolutionLabel(movie.maxMediaWidth),
-        bold: true,
-      );
-      segmentCount++;
-    } else if (hasPlayable) {
-      statusContentWidth += tokens.iconSize2xs;
+    if (hasMedia) {
+      if (movie.canPlay) {
+        statusContentWidth += tokens.iconSizeXs;
+      }
+      if (movie.canPlay && hasResolution) {
+        statusContentWidth += spacing.xs / 2;
+      }
+      if (hasResolution) {
+        statusContentWidth += _estimateMicroTextWidth(
+          context,
+          formatMovieResolutionLabel(movie.maxMediaWidth),
+          bold: true,
+        );
+      }
       segmentCount++;
     }
     if (hasWatched) {
@@ -424,10 +416,10 @@ class MovieSummaryCard extends ConsumerWidget {
     if (segmentCount > 1) {
       statusContentWidth += spacing.xs * 2 + 1;
     }
-    final statusPad = segmentCount == 1 && !hasResolution
-        ? spacing.xs
-        : pillHorizontalPadding;
-    final statusWidth = statusContentWidth + statusPad * 2 + 2;
+    final singleIconOnly = segmentCount == 1 && !hasResolution;
+    final statusWidth = singleIconOnly
+        ? tokens.movieCardOverlayPillHeight + 2
+        : statusContentWidth + pillHorizontalPadding * 2 + 2;
 
     return statusWidth + heatWidth + topInset * 2 + spacing.xs > cardWidth;
   }
