@@ -17,6 +17,7 @@ import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
 import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_cover_progress_bar.dart';
 
@@ -369,7 +370,7 @@ void main() {
       expect(cardTapped, 0);
     });
 
-    testWidgets('桌面悬停淡出右下按钮、只保留悬停动作栏单心，且进度条保持可见', (tester) async {
+    testWidgets('桌面悬停保持右下订阅按钮原位不动，悬停动作栏不再重复订阅按钮，且进度条保持可见', (tester) async {
       var cardTapped = 0;
       var subscribeTapped = 0;
 
@@ -377,6 +378,7 @@ void main() {
         tester,
         card: MovieSummaryCard(
           movie: buildMovie(
+            title: '仅悬停可见的动作栏测试标题',
             canPlay: true,
             isSubscribed: true,
             watchProgress: MovieWatchProgressDto(
@@ -389,7 +391,12 @@ void main() {
           ),
           onTap: () => cardTapped++,
           subscription: (onTap: () => subscribeTapped++, updating: false),
+          enableFeatureActions: true,
         ),
+      );
+
+      final beforeSubscribeRect = tester.getRect(
+        find.byType(MovieCardSubscribeButton),
       );
 
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -399,12 +406,38 @@ void main() {
       await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
       await tester.pumpAndSettle();
 
-      // 收起态右下订阅按钮已移除，悬停栏只剩一个心形图标。
-      expect(find.byType(MovieCardSubscribeButton), findsNothing);
+      // 右下角订阅按钮保持原位不动，悬停动作栏不再出现重复心形，进度条仍可见。
+      expect(find.byType(MovieCardSubscribeButton), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(MovieCardSubscribeButton)),
+        beforeSubscribeRect,
+      );
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppCoverHoverActionBar),
+          matching: find.byIcon(Icons.favorite_rounded),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(AppCoverHoverActionBar),
+          matching: find.byIcon(Icons.play_arrow_rounded),
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(AppCoverProgressBar), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.favorite_rounded));
+      // 指针直接移到右下角订阅按钮上，悬停面板仍保持展开，点击只触发订阅。
+      await gesture.moveTo(
+        tester.getCenter(find.byType(MovieCardSubscribeButton)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('仅悬停可见的动作栏测试标题'), findsOneWidget);
+      expect(find.byType(AppCoverHoverActionBar), findsOneWidget);
+
+      await tester.tap(find.byType(MovieCardSubscribeButton));
       await tester.pumpAndSettle();
       expect(subscribeTapped, 1);
       expect(cardTapped, 0);

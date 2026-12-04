@@ -18,6 +18,7 @@ class AppCoverHoverInfo extends StatefulWidget {
     required this.cover,
     required this.infoBuilder,
     this.collapsedOverlay,
+    this.overlaysBuilder,
     this.enabled = true,
   });
 
@@ -30,6 +31,11 @@ class AppCoverHoverInfo extends StatefulWidget {
   /// 收起态前景层（如影片番号、女优名字）：不随封面缩放，悬停展开时淡出并
   /// 从树上移除，避免与底部信息面板的文字重复。
   final Widget? collapsedOverlay;
+
+  /// 常驻前景角标/操作层：不随封面缩放、也不随悬停淡出，且留在同一 [MouseRegion]
+  /// 内，避免鼠标移到角标按钮上时触发卡片悬停退出。
+  final List<Widget> Function(BuildContext context, BoxConstraints constraints)?
+  overlaysBuilder;
 
   /// 是否允许悬停展开（选择模式下传 `false`）。
   final bool enabled;
@@ -60,18 +66,43 @@ class _AppCoverHoverInfoState extends State<AppCoverHoverInfo> {
     setState(() => _hovered = value);
   }
 
+  Widget _buildWithOverlays({
+    required List<Widget> Function(
+      BuildContext context,
+      BoxConstraints constraints,
+    )?
+    overlaysBuilder,
+    required Widget Function(List<Widget> overlays) builder,
+  }) {
+    if (overlaysBuilder == null) {
+      return builder(const <Widget>[]);
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          builder(overlaysBuilder(context, constraints)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final collapsed = widget.collapsedOverlay;
+    final overlaysBuilder = widget.overlaysBuilder;
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
     // 触摸端或禁用悬停时跳过 MouseRegion、AnimatedScale 与双 AnimatedSwitcher，减轻卡片树开销。
     if (isMobile || !widget.enabled) {
-      if (collapsed == null) {
+      if (collapsed == null && overlaysBuilder == null) {
         return widget.cover;
       }
-      return Stack(
-        fit: StackFit.expand,
-        children: <Widget>[widget.cover, Positioned.fill(child: collapsed)],
+      return _buildWithOverlays(
+        overlaysBuilder: overlaysBuilder,
+        builder: (overlays) => Stack(
+          fit: StackFit.expand,
+          children: <Widget>[
+            widget.cover,
+            if (collapsed != null) Positioned.fill(child: collapsed),
+            ...overlays,
+          ],
+        ),
       );
     }
 
@@ -112,42 +143,48 @@ class _AppCoverHoverInfoState extends State<AppCoverHoverInfo> {
     return MouseRegion(
       onEnter: (_) => _setHovered(true),
       onExit: (_) => _setHovered(false),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedScale(
-            scale: expanded ? AppCoverHoverInfo._coverScale : 1,
-            duration: duration,
-            curve: Curves.easeOutCubic,
-            child: widget.cover,
-          ),
-          if (collapsed != null)
-            Positioned.fill(
-              child: IgnorePointer(
-                // 展开后收起态层整体移除，既避免与信息面板重复，也不再参与命中。
-                ignoring: expanded,
-                child: reduceMotion
-                    ? (expanded ? const SizedBox.shrink() : collapsed)
-                    : AnimatedSwitcher(
-                        duration: duration,
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeIn,
-                        transitionBuilder: (child, animation) =>
-                            FadeTransition(opacity: animation, child: child),
-                        child: KeyedSubtree(
-                          key: ValueKey<bool>(expanded),
-                          child: expanded ? const SizedBox.shrink() : collapsed,
-                        ),
-                      ),
-              ),
+      child: _buildWithOverlays(
+        overlaysBuilder: overlaysBuilder,
+        builder: (overlays) => Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedScale(
+              scale: expanded ? AppCoverHoverInfo._coverScale : 1,
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              child: widget.cover,
             ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: IgnorePointer(ignoring: !expanded, child: overlay),
-          ),
-        ],
+            if (collapsed != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  // 展开后收起态层整体移除，既避免与信息面板重复，也不再参与命中。
+                  ignoring: expanded,
+                  child: reduceMotion
+                      ? (expanded ? const SizedBox.shrink() : collapsed)
+                      : AnimatedSwitcher(
+                          duration: duration,
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeIn,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(opacity: animation, child: child),
+                          child: KeyedSubtree(
+                            key: ValueKey<bool>(expanded),
+                            child: expanded
+                                ? const SizedBox.shrink()
+                                : collapsed,
+                          ),
+                        ),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: IgnorePointer(ignoring: !expanded, child: overlay),
+            ),
+            ...overlays,
+          ],
+        ),
       ),
     );
   }

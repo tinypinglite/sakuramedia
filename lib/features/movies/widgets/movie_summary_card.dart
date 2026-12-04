@@ -23,9 +23,10 @@ import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.d
 ///
 /// - 顶部左上（只读）：单颗烟熏合体胶囊按需展示可播放(+4K/8K)与已看 ✓，无状态不占位；
 /// - 顶部右上（只读）：同材质烟熏热度胶囊，与左上状态胶囊共用同一胶囊壳并等高对齐；
-/// - 收起态底部：左侧番号（含可选排名徽标、推荐理由/评分副行），右侧独立拇指区订阅按钮；
-/// - 桌面悬停：收起态底部层（含右下订阅按钮）淡出，底部浮起标题/元信息与完整动作栏
-///   （播放 / 订阅高亮 / 标记合集-单体 / 屏蔽），不与收起态出现重复心形；
+/// - 收起态底部：左侧番号（含可选排名徽标、推荐理由/评分副行）；
+/// - 右下订阅按钮：独立拇指区常驻右下角，桌面悬停时不淡出也不重复出现在悬停动作栏；
+/// - 桌面悬停：收起态底部文字淡出，底部浮起标题/元信息与动作栏
+///   （播放 / 标记合集-单体 / 屏蔽）；
 /// - 贴底进度条：仅在观看中显示，常驻卡底不随悬停消失。
 ///
 /// 右键与长按打开影片操作菜单（或进入移动端多选）。
@@ -75,9 +76,16 @@ class MovieSummaryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final componentTokens = context.appComponentTokens;
     final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
     final selection = this.selection;
     final selectionMode = selection != null;
     final isSelected = selection?.selected ?? false;
+    final subscription = this.subscription;
+    final showSubscribeButton =
+        !selectionMode && (subscription != null || movie.isSubscribed);
+    final progressOffset = _showProgressBar
+        ? componentTokens.coverProgressBarHeight
+        : 0.0;
     final showHeat = ref.watch(statsFeaturesEnabledProvider) && movie.heat > 0;
     final statusPill = MovieStatusPill(
       canPlay: movie.canPlay,
@@ -95,9 +103,14 @@ class MovieSummaryCard extends ConsumerWidget {
       cover: MoviePosterCover(movie: movie),
       collapsedOverlay: _buildCollapsedOverlay(
         context,
-        selectionMode: selectionMode,
+        showSubscribeButton: showSubscribeButton,
+        progressOffset: progressOffset,
       ),
-      infoBuilder: (context) => _buildHoverInfo(context),
+      infoBuilder: (context) => _buildHoverInfo(
+        context,
+        showSubscribeButton: showSubscribeButton,
+        progressOffset: progressOffset,
+      ),
       overlaysBuilder: (context, constraints) {
         final wrapHeat =
             showHeat &&
@@ -117,6 +130,19 @@ class MovieSummaryCard extends ConsumerWidget {
               left: wrapHeat ? topInset : null,
               right: wrapHeat ? null : topInset,
               child: MovieHeatBadge(heat: movie.heat),
+            ),
+          if (showSubscribeButton)
+            Positioned(
+              right: 0,
+              bottom: progressOffset,
+              child: MovieCardSubscribeButton(
+                isSubscribed: movie.isSubscribed,
+                isUpdating: subscription?.updating ?? false,
+                tooltip: movie.isSubscribed
+                    ? l10n.widgetMovieUnsubscribe
+                    : l10n.widgetMovieSubscribeMovie,
+                onTap: subscription?.onTap,
+              ),
             ),
           if (_showProgressBar)
             Positioned(
@@ -147,21 +173,15 @@ class MovieSummaryCard extends ConsumerWidget {
     );
   }
 
-  /// 收起态底部层：左侧番号（+ 排名 / 推荐理由或评分副行），右侧拇指区订阅按钮；
-  /// 桌面悬停展开时整层由 [AppCoverHoverInfo] 淡出并移除命中，避免与悬停动作栏重复。
+  /// 收起态底部层：左侧番号（+ 排名 / 推荐理由或评分副行）；
+  /// 右侧留出右下角常驻订阅按钮空间，桌面悬停时仅本层淡出。
   Widget _buildCollapsedOverlay(
     BuildContext context, {
-    required bool selectionMode,
+    required bool showSubscribeButton,
+    required double progressOffset,
   }) {
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
-    final l10n = AppLocalizations.of(context);
-    final subscription = this.subscription;
-    final showSubscribeButton =
-        !selectionMode && (subscription != null || movie.isSubscribed);
-    final progressOffset = _showProgressBar
-        ? tokens.coverProgressBarHeight
-        : 0.0;
     final subLine = _buildSecondaryLine();
 
     final titleRow = Row(
@@ -217,19 +237,6 @@ class MovieSummaryCard extends ConsumerWidget {
           bottom: progressOffset + spacing.sm + spacing.xs / 2,
           child: info,
         ),
-        if (showSubscribeButton)
-          Positioned(
-            right: 0,
-            bottom: progressOffset,
-            child: MovieCardSubscribeButton(
-              isSubscribed: movie.isSubscribed,
-              isUpdating: subscription?.updating ?? false,
-              tooltip: movie.isSubscribed
-                  ? l10n.widgetMovieUnsubscribe
-                  : l10n.widgetMovieSubscribeMovie,
-              onTap: subscription?.onTap,
-            ),
-          ),
       ],
     );
   }
@@ -243,15 +250,21 @@ class MovieSummaryCard extends ConsumerWidget {
   }
 
   /// 悬停面板：番号行（番号 + 行尾时长·日期）、推荐理由、标题（两行）
-  /// 与动作按钮；排名只在收起态显示，这里不再重复；
+  /// 与动作按钮；排名只在收起态显示，订阅按钮常驻卡片右下角，这里都不再重复；
   /// 与全站封面卡片共用同一套底部披露层。
-  Widget _buildHoverInfo(BuildContext context) {
+  Widget _buildHoverInfo(
+    BuildContext context, {
+    required bool showSubscribeButton,
+    required double progressOffset,
+  }) {
     final spacing = context.appSpacing;
-    final colors = context.appColors;
+    final tokens = context.appComponentTokens;
     final l10n = AppLocalizations.of(context);
-    final subscription = this.subscription;
     final showBadges = selection == null;
     final subLine = _buildSecondaryLine();
+    final subscribeClearance = showSubscribeButton
+        ? tokens.subscriptionHeartHitSize - spacing.md
+        : 0.0;
     final actions = <Widget>[
       // 播放是这一层的主操作，用白底实心；选择模式与不可播放时不出。
       if (showBadges && movie.canPlay)
@@ -260,20 +273,6 @@ class MovieSummaryCard extends ConsumerWidget {
           primary: true,
           tooltip: l10n.widgetMoviePlay,
           onTap: () => _handlePlay(context),
-        ),
-      if (subscription != null)
-        AppCoverHoverActionButton(
-          icon: movie.isSubscribed
-              ? Icons.favorite_rounded
-              : Icons.favorite_border_rounded,
-          iconColor: movie.isSubscribed ? colors.subscriptionHeartIcon : null,
-          backgroundColor: movie.isSubscribed
-              ? colors.mediaOverlayStrong.withValues(alpha: 0.68)
-              : null,
-          tooltip: movie.isSubscribed
-              ? l10n.widgetMovieUnsubscribe
-              : l10n.widgetMovieSubscribeMovie,
-          onTap: subscription.updating ? null : subscription.onTap,
         ),
       if (enableFeatureActions)
         AppCoverHoverActionButton(
@@ -306,7 +305,19 @@ class MovieSummaryCard extends ConsumerWidget {
           ),
         ),
     ];
-    return Column(
+
+    final titleWidget = Text(
+      movie.title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: resolveCoverOverlayTextStyle(
+        context,
+        base: context.appText.caption,
+        opacity: 0.78,
+      ),
+    );
+
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -352,21 +363,29 @@ class MovieSummaryCard extends ConsumerWidget {
           ),
         ],
         SizedBox(height: spacing.xs / 2),
-        Text(
-          movie.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: resolveCoverOverlayTextStyle(
-            context,
-            base: context.appText.caption,
-            opacity: 0.78,
-          ),
-        ),
+        if (actions.isEmpty && subscribeClearance > 0)
+          Padding(
+            padding: EdgeInsets.only(right: subscribeClearance),
+            child: titleWidget,
+          )
+        else
+          titleWidget,
         if (actions.isNotEmpty) ...[
           SizedBox(height: spacing.xs),
-          AppCoverHoverActionBar(actions: actions),
+          Padding(
+            padding: EdgeInsets.only(right: subscribeClearance),
+            child: AppCoverHoverActionBar(actions: actions),
+          ),
         ],
       ],
+    );
+
+    if (progressOffset <= 0) {
+      return content;
+    }
+    return Padding(
+      padding: EdgeInsets.only(bottom: progressOffset),
+      child: content,
     );
   }
 

@@ -80,36 +80,41 @@ class AppCoverCard extends StatelessWidget {
 
     Widget coverArea = cover;
     final info = infoBuilder;
+    final overlayBuilder = overlaysBuilder;
+    final hasOverlays =
+        overlays.isNotEmpty || overlayBuilder != null || selectionMode;
+    List<Widget> buildOverlays(
+      BuildContext context,
+      BoxConstraints constraints,
+    ) => [
+      ...overlays,
+      ...?overlayBuilder?.call(context, constraints),
+      if (selectionMode)
+        Positioned(
+          top: spacing.xs,
+          left: spacing.xs,
+          child: IgnorePointer(
+            child: SelectionCheckBadge(isSelected: isSelected),
+          ),
+        ),
+    ];
+
     if (info != null) {
       coverArea = AppCoverHoverInfo(
         enabled: hoverEnabled,
         cover: coverArea,
         collapsedOverlay: collapsedOverlay,
         infoBuilder: info,
+        overlaysBuilder: hasOverlays ? buildOverlays : null,
       );
-    }
-
-    final overlayBuilder = overlaysBuilder;
-    if (overlays.isNotEmpty || overlayBuilder != null || selectionMode) {
+    } else if (hasOverlays) {
       // 先取出当前值：闭包按引用捕获变量，直接引用 coverArea 会捕获下一次
       // 赋值（LayoutBuilder 自身）导致无限自我嵌套。
       final layeredCover = coverArea;
       coverArea = LayoutBuilder(
         builder: (context, constraints) => Stack(
           fit: StackFit.expand,
-          children: [
-            layeredCover,
-            ...overlays,
-            ...?overlayBuilder?.call(context, constraints),
-            if (selectionMode)
-              Positioned(
-                top: spacing.xs,
-                left: spacing.xs,
-                child: IgnorePointer(
-                  child: SelectionCheckBadge(isSelected: isSelected),
-                ),
-              ),
-          ],
+          children: [layeredCover, ...buildOverlays(context, constraints)],
         ),
       );
     }
