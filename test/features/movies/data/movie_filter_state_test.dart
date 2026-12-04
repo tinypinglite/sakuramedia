@@ -34,6 +34,40 @@ void main() {
       expect(movieActorAgeMaxFromSlider(movieFilterActorAgeSliderMax), isNull);
       expect(movieActorAgeMaxFromSlider(49), 49);
     });
+
+    test('视觉吸引力分下限 0 与上限 100 映射为 null，范围文案与筛选/排序联动正常', () {
+      expect(movieAppealMinFromSlider(0), isNull);
+      expect(movieAppealMinFromSlider(75), 75.0);
+      expect(movieAppealMaxFromSlider(100), isNull);
+      expect(movieAppealMaxFromSlider(92), 92.0);
+      expect(movieAppealRangeLabel(null, null, zh), '不限');
+      expect(movieAppealRangeLabel(75, null, zh), '≥ 75');
+      expect(movieAppealRangeLabel(null, 60, zh), '≤ 60');
+      expect(movieAppealRangeLabel(75, 92.5, zh), '75 ~ 92.5');
+
+      const coverFiltered = MovieFilterState(
+        coverAppealMin: 80,
+        sortField: MovieSortField.coverAppealScore,
+      );
+      expect(coverFiltered.hasActiveFilters, isTrue);
+      expect(coverFiltered.triggerLabel(zh), '封面 ≥ 80');
+      expect(coverFiltered.sortExpression, 'cover_appeal_score:desc');
+
+      const mediaFiltered = MovieFilterState(
+        mediaAppealMin: 70,
+        mediaAppealMax: 95,
+        sortField: MovieSortField.mediaAppealScore,
+        sortDirection: SortDirection.asc,
+      );
+      expect(mediaFiltered.hasActiveFilters, isTrue);
+      expect(mediaFiltered.triggerLabel(zh), '正片 70 ~ 95');
+      expect(mediaFiltered.sortExpression, 'media_appeal_score:asc');
+
+      final reset = mediaFiltered.resetFilters();
+      expect(reset.hasActiveFilters, isFalse);
+      expect(reset.sortField, MovieSortField.mediaAppealScore);
+      expect(reset.sortDirection, SortDirection.asc);
+    });
   });
 
   group('movieFilterYearsLabel', () {

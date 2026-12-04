@@ -221,6 +221,10 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
         actorAgeMax: scope.source == MovieSummarySource.actor
             ? null
             : movie.actorAgeMax,
+        coverAppealMin: movie.coverAppealMin,
+        coverAppealMax: movie.coverAppealMax,
+        mediaAppealMin: movie.mediaAppealMin,
+        mediaAppealMax: movie.mediaAppealMax,
         resolution: movie.resolution?.apiValue,
       ),
     };

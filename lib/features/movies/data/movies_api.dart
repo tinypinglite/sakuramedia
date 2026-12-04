@@ -38,6 +38,10 @@ class MoviesApi {
     MovieInteractionFilter? interaction,
     int? actorAgeMin,
     int? actorAgeMax,
+    double? coverAppealMin,
+    double? coverAppealMax,
+    double? mediaAppealMin,
+    double? mediaAppealMax,
     String? resolution,
     bool? blacklisted,
     bool? includeBlacklisted,
@@ -85,6 +89,18 @@ class MoviesApi {
     }
     if (actorAgeMax != null) {
       queryParameters['actor_age_max'] = actorAgeMax;
+    }
+    if (coverAppealMin != null) {
+      queryParameters['cover_appeal_min'] = coverAppealMin;
+    }
+    if (coverAppealMax != null) {
+      queryParameters['cover_appeal_max'] = coverAppealMax;
+    }
+    if (mediaAppealMin != null) {
+      queryParameters['media_appeal_min'] = mediaAppealMin;
+    }
+    if (mediaAppealMax != null) {
+      queryParameters['media_appeal_max'] = mediaAppealMax;
     }
     if (blacklisted != null) {
       queryParameters['blacklisted'] = blacklisted;

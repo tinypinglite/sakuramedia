@@ -102,6 +102,34 @@ void main() {
     expect(readState().items.map((item) => item.plotImageId), <int?>[101, 102]);
   });
 
+  test('cover target uses dedicated paths for search and pagination', () async {
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/image-search/cover-sessions',
+      body: _coverSessionBody(nextCursor: 'cover-cursor-1', movieId: 501),
+    );
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/image-search/cover-sessions/cover-session-1/results',
+      body: _coverSessionBody(movieId: 502),
+    );
+
+    _setSource(notifier);
+    await notifier.search(
+      filter: const ImageSearchFilterState(
+        searchTarget: ImageSearchTarget.cover,
+      ),
+    );
+    notifier.updateFilter(const ImageSearchFilterState());
+    await notifier.loadMore();
+
+    expect(bundle.adapter.requests.map((r) => r.path), <String>[
+      '/image-search/cover-sessions',
+      '/image-search/cover-sessions/cover-session-1/results',
+    ]);
+    expect(readState().items.map((item) => item.movieId), <int>[501, 502]);
+  });
+
   test(
     'ensureSubscribedActorsLoaded keeps retryable error then loads all genders',
     () async {
@@ -360,6 +388,25 @@ Map<String, dynamic> _plotSessionBody({
       'movie_number': 'ABC-001',
       'score': 0.91,
       'image': <String, dynamic>{'id': 10, 'origin': '/plot-$plotImageId.webp'},
+    },
+  ],
+};
+
+Map<String, dynamic> _coverSessionBody({
+  String? nextCursor,
+  required int movieId,
+}) => <String, dynamic>{
+  'session_id': 'cover-session-1',
+  'status': 'ready',
+  'page_size': 20,
+  'next_cursor': nextCursor,
+  'expires_at': '2026-03-08T10:10:00Z',
+  'items': <Map<String, dynamic>>[
+    <String, dynamic>{
+      'movie_id': movieId,
+      'movie_number': 'ABC-001',
+      'score': 0.91,
+      'image': <String, dynamic>{'id': 10, 'origin': '/cover-$movieId.webp'},
     },
   ],
 };

@@ -114,6 +114,8 @@ class MovieListItemDto
     required this.releaseDate,
     required this.durationMinutes,
     required this.heat,
+    this.coverAppealScore,
+    this.mediaAppealScore,
     required this.isSubscribed,
     this.isBlacklisted = false,
     required this.canPlay,
@@ -138,6 +140,12 @@ class MovieListItemDto
   final DateTime? releaseDate;
   final int durationMinutes;
   final int heat;
+
+  /// 封面剧照视觉吸引力分（0~100）；未打分为 `null`。
+  final double? coverAppealScore;
+
+  /// 正片画面视觉吸引力分（0~100）；未打分或无有效缩略图为 `null`。
+  final double? mediaAppealScore;
   @override
   final bool isSubscribed;
   final bool isBlacklisted;
@@ -154,6 +162,9 @@ class MovieListItemDto
   /// 最近观看进度；没有播放记录时为 null。
   final MovieWatchProgressDto? watchProgress;
 
+  bool get hasVisualAppealScore =>
+      coverAppealScore != null || mediaAppealScore != null;
+
   MovieListItemDto copyWith({
     String? movieNumber,
     String? title,
@@ -164,6 +175,8 @@ class MovieListItemDto
     DateTime? releaseDate,
     int? durationMinutes,
     int? heat,
+    double? coverAppealScore,
+    double? mediaAppealScore,
     bool? isSubscribed,
     bool? isBlacklisted,
     bool? canPlay,
@@ -184,6 +197,8 @@ class MovieListItemDto
       releaseDate: releaseDate ?? this.releaseDate,
       durationMinutes: durationMinutes ?? this.durationMinutes,
       heat: heat ?? this.heat,
+      coverAppealScore: coverAppealScore ?? this.coverAppealScore,
+      mediaAppealScore: mediaAppealScore ?? this.mediaAppealScore,
       isSubscribed: isSubscribed ?? this.isSubscribed,
       isBlacklisted: isBlacklisted ?? this.isBlacklisted,
       canPlay: canPlay ?? this.canPlay,
@@ -213,6 +228,8 @@ class MovieListItemDto
       releaseDate: asDateTime(json['release_date']),
       durationMinutes: asInt(json['duration_minutes']),
       heat: asInt(json['heat']),
+      coverAppealScore: asDoubleOrNull(json['cover_appeal_score']),
+      mediaAppealScore: asDoubleOrNull(json['media_appeal_score']),
       isSubscribed: asBool(json['is_subscribed']),
       isBlacklisted: asBool(json['is_blacklisted']),
       canPlay: asBool(json['can_play']),

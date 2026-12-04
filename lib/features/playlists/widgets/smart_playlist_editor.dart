@@ -237,10 +237,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       spacing: spacing.lg,
       children: [
         if (_errorMessage != null)
-          Text(
-            _errorMessage!,
-            style: context.appText.captionError,
-          ),
+          Text(_errorMessage!, style: context.appText.captionError),
         _buildBasicsCard(context, l10n),
         _buildActorsCard(context, l10n),
         _buildMultiChoiceCard<MovieStatusFilter>(
@@ -489,6 +486,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   }
 
   Widget _buildRangesCard(BuildContext context, {required bool statsEnabled}) {
+    final l10n = AppLocalizations.of(context);
     return AppContentCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -500,6 +498,28 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               showHeader: false,
               onChanged: (v) => _updateDraft(_draft.copyWith(interaction: v)),
             ),
+          MovieAppealRangeFilterSection(
+            title: l10n.widgetMovieFilterCoverAppealTitle,
+            minValue: _draft.coverAppealMin,
+            maxValue: _draft.coverAppealMax,
+            onChanged: (range) => _updateDraft(
+              _draft.copyWith(
+                coverAppealMin: range.$1,
+                coverAppealMax: range.$2,
+              ),
+            ),
+          ),
+          MovieAppealRangeFilterSection(
+            title: l10n.widgetMovieFilterMediaAppealTitle,
+            minValue: _draft.mediaAppealMin,
+            maxValue: _draft.mediaAppealMax,
+            onChanged: (range) => _updateDraft(
+              _draft.copyWith(
+                mediaAppealMin: range.$1,
+                mediaAppealMax: range.$2,
+              ),
+            ),
+          ),
           MovieActorAgeRangeFilterSection(
             actorAgeMin: _draft.actorAgeMin,
             actorAgeMax: _draft.actorAgeMax,

@@ -3544,6 +3544,7 @@
   "imageSearchMovieScopeExcludeCurrent": "排除当前影片",
   "imageSearchTargetThumbnail": "缩略图",
   "imageSearchTargetPlot": "剧情图",
+  "imageSearchTargetCover": "封面图",
   "imageSearchSubscribedActorsLoadFailed": "加载已订阅女优失败",
   "imageSearchNoMoviesForActors": "所选女优下没有可用于筛选的影片",
   "imageSearchImageSearchFailed": "以图搜图失败，请稍后重试",
@@ -6401,5 +6402,38 @@
   "strmExportResetSecretConfirm": "确认重置",
   "strmExportResetSecretSuccess": "签名密钥已重置，旧链接已失效，请重新执行同步",
   "strmExportResetSecretFailed": "重置签名密钥失败",
-  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？"
+  "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？",
+  "movieSortCoverAppeal": "封面吸引力",
+  "movieSortMediaAppeal": "正片吸引力",
+  "widgetMovieFilterCoverAppealTitle": "封面吸引力",
+  "widgetMovieFilterMediaAppealTitle": "正片吸引力",
+  "movieAppealCoverShort": "封面",
+  "movieAppealMediaShort": "正片",
+  "movieFilterAppealRange": "{min} ~ {max}",
+  "@movieFilterAppealRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "movieFilterAppealMin": "≥ {min}",
+  "@movieFilterAppealMin": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "movieFilterAppealMax": "≤ {max}",
+  "@movieFilterAppealMax": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  }
 }

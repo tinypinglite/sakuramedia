@@ -95,11 +95,13 @@ class ImageSearchApi {
   String _sessionPath(ImageSearchTarget target) => switch (target) {
     ImageSearchTarget.thumbnail => '/image-search/sessions',
     ImageSearchTarget.plot => '/image-search/plot-sessions',
+    ImageSearchTarget.cover => '/image-search/cover-sessions',
   };
 
   String _textSessionPath(ImageSearchTarget target) => switch (target) {
     ImageSearchTarget.thumbnail => '/image-search/text-sessions',
     ImageSearchTarget.plot => '/image-search/plot-text-sessions',
+    ImageSearchTarget.cover => '/image-search/cover-text-sessions',
   };
 
   String _encodeIdList(List<int>? ids) {

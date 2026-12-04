@@ -78,6 +78,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(bundle.adapter.hitCount('POST', '/image-search/sessions'), 2);
     expect(bundle.adapter.hitCount('POST', '/image-search/plot-sessions'), 1);
+
+    _enqueueSession(bundle, '/image-search/cover-sessions');
+    await tester.tap(
+      find.byKey(const Key('desktop-image-search-toggle-filter')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('封面图'));
+    await tester.pumpAndSettle();
+    expect(bundle.adapter.hitCount('POST', '/image-search/cover-sessions'), 0);
+
+    await tester.tap(find.byKey(const Key('image-search-filter-apply')));
+    await tester.pumpAndSettle();
+    expect(bundle.adapter.hitCount('POST', '/image-search/cover-sessions'), 1);
   });
 
   testWidgets('actor selection stays in the draft until apply', (tester) async {

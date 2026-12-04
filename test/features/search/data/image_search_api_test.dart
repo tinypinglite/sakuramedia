@@ -148,6 +148,62 @@ void main() {
   );
 
   test(
+    'cover image sessions use dedicated paths, text search, and parse movie cover results',
+    () async {
+      bundle.adapter
+        ..enqueueJson(
+          method: 'POST',
+          path: '/image-search/cover-sessions',
+          body: _coverSessionBody(nextCursor: 'cover-cursor-1', movieId: 789),
+        )
+        ..enqueueJson(
+          method: 'GET',
+          path: '/image-search/cover-sessions/cover-session-1/results',
+          body: _coverSessionBody(movieId: 790),
+        )
+        ..enqueueJson(
+          method: 'POST',
+          path: '/image-search/cover-text-sessions',
+          body: _coverSessionBody(movieId: 791),
+        );
+
+      final firstPage = await imageSearchApi.createSession(
+        fileBytes: Uint8List.fromList(const <int>[1, 2, 3, 4]),
+        fileName: 'query.png',
+        target: ImageSearchTarget.cover,
+      );
+      final nextPage = await imageSearchApi.getNextResults(
+        sessionId: firstPage.sessionId,
+        cursor: firstPage.nextCursor!,
+        target: ImageSearchTarget.cover,
+      );
+      final textPage = await imageSearchApi.createTextSession(
+        text: '白色连衣裙',
+        target: ImageSearchTarget.cover,
+      );
+
+      expect(firstPage.items.single.movieId, 789);
+      expect(firstPage.items.single.thumbnailId, 0);
+      expect(firstPage.items.single.plotImageId, isNull);
+      expect(
+        firstPage.items.single.defaultFileName,
+        'image_search_ABC-001_789.webp',
+      );
+      expect(nextPage.items.single.movieId, 790);
+      expect(textPage.items.single.movieId, 791);
+      expect(bundle.adapter.requests.map((r) => r.path), <String>[
+        '/image-search/cover-sessions',
+        '/image-search/cover-sessions/cover-session-1/results',
+        '/image-search/cover-text-sessions',
+      ]);
+      expect(
+        bundle.adapter.requests[1].uri.queryParameters['cursor'],
+        'cover-cursor-1',
+      );
+    },
+  );
+
+  test(
     'createSession normalizes empty and whitespace next_cursor to null',
     () async {
       bundle.adapter
@@ -204,6 +260,27 @@ Map<String, dynamic> _plotSessionBody({
         'movie_number': 'ABC-001',
         'score': 0.91,
         'image': <String, dynamic>{'id': 10, 'origin': 'large.webp'},
+      },
+    ],
+  };
+}
+
+Map<String, dynamic> _coverSessionBody({
+  String? nextCursor,
+  required int movieId,
+}) {
+  return <String, dynamic>{
+    'session_id': 'cover-session-1',
+    'status': 'ready',
+    'page_size': 20,
+    'next_cursor': nextCursor,
+    'expires_at': '2026-03-08T10:10:00Z',
+    'items': <Map<String, dynamic>>[
+      <String, dynamic>{
+        'movie_id': movieId,
+        'movie_number': 'ABC-001',
+        'score': 0.91,
+        'image': <String, dynamic>{'id': 10, 'origin': 'cover.webp'},
       },
     ],
   };

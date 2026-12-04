@@ -112,6 +112,28 @@ class MovieFilterSectionGroup extends ConsumerWidget {
           onChanged: (interaction) =>
               onChanged(filterState.copyWith(interaction: interaction)),
         ),
+      MovieAppealRangeFilterSection(
+        title: l10n.widgetMovieFilterCoverAppealTitle,
+        minValue: filterState.coverAppealMin,
+        maxValue: filterState.coverAppealMax,
+        onChanged: (range) => onChanged(
+          filterState.copyWith(
+            coverAppealMin: range.$1,
+            coverAppealMax: range.$2,
+          ),
+        ),
+      ),
+      MovieAppealRangeFilterSection(
+        title: l10n.widgetMovieFilterMediaAppealTitle,
+        minValue: filterState.mediaAppealMin,
+        maxValue: filterState.mediaAppealMax,
+        onChanged: (range) => onChanged(
+          filterState.copyWith(
+            mediaAppealMin: range.$1,
+            mediaAppealMax: range.$2,
+          ),
+        ),
+      ),
       if (showActorAgeSection)
         MovieActorAgeRangeFilterSection(
           actorAgeMin: filterState.actorAgeMin,
@@ -309,6 +331,62 @@ class MovieInteractionRangeFilterSection extends StatelessWidget {
         final max = metric.maxFromSlider(values.end, maxValue);
         if (min != range?.min || max != range?.max) {
           onChanged(min, max);
+        }
+      },
+    );
+  }
+}
+
+/// 视觉吸引力分双滑块筛选（0 ~ 100）：封面吸引力与正片吸引力共用。
+///
+/// 左滑块拖到 0、右滑块拖到 100 均映射为 `null`（不限）；松手才触发请求。
+class MovieAppealRangeFilterSection extends StatelessWidget {
+  const MovieAppealRangeFilterSection({
+    super.key,
+    required this.title,
+    required this.minValue,
+    required this.maxValue,
+    required this.onChanged,
+  });
+
+  final String title;
+  final double? minValue;
+  final double? maxValue;
+  final ValueChanged<(double?, double?)> onChanged;
+
+  RangeValues get _values => RangeValues(
+    (minValue ?? movieFilterAppealSliderMin).clamp(
+      movieFilterAppealSliderMin,
+      movieFilterAppealSliderMax,
+    ),
+    (maxValue ?? movieFilterAppealSliderMax).clamp(
+      movieFilterAppealSliderMin,
+      movieFilterAppealSliderMax,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppFilterRangeSection(
+      title: title,
+      valueLabelBuilder: (values) => movieAppealRangeLabel(
+        movieAppealMinFromSlider(values.start),
+        movieAppealMaxFromSlider(values.end),
+        l10n,
+      ),
+      values: _values,
+      min: movieFilterAppealSliderMin,
+      max: movieFilterAppealSliderMax,
+      divisions: (movieFilterAppealSliderMax - movieFilterAppealSliderMin)
+          .round(),
+      minLabel: '0',
+      maxLabel: '100',
+      onChangeEnd: (values) {
+        final nextMin = movieAppealMinFromSlider(values.start);
+        final nextMax = movieAppealMaxFromSlider(values.end);
+        if (nextMin != minValue || nextMax != maxValue) {
+          onChanged((nextMin, nextMax));
         }
       },
     );

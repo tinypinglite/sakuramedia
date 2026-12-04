@@ -43,6 +43,7 @@ extension ImageSearchTargetLabel on ImageSearchTarget {
   String label(AppLocalizations l10n) => switch (this) {
     ImageSearchTarget.thumbnail => l10n.imageSearchTargetThumbnail,
     ImageSearchTarget.plot => l10n.imageSearchTargetPlot,
+    ImageSearchTarget.cover => l10n.imageSearchTargetCover,
   };
 }
 

@@ -2,7 +2,7 @@ import 'package:sakuramedia/core/format/image_file_extension.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 
-enum ImageSearchTarget { thumbnail, plot }
+enum ImageSearchTarget { thumbnail, plot, cover }
 
 class ImageSearchResultItemDto {
   const ImageSearchResultItemDto({
@@ -25,7 +25,8 @@ class ImageSearchResultItemDto {
   final MovieImageDto image;
   final int? plotImageId;
 
-  int get resultImageId => plotImageId ?? thumbnailId;
+  int get resultImageId =>
+      plotImageId ?? (thumbnailId > 0 ? thumbnailId : movieId);
 
   String get imageUrl => image.origin.trim();
 
@@ -58,6 +59,20 @@ class ImageSearchResultItemDto {
       plotImageId: json['plot_image_id'] as int? ?? 0,
     );
   }
+
+  factory ImageSearchResultItemDto.fromCoverImageJson(
+    Map<String, dynamic> json,
+  ) {
+    return ImageSearchResultItemDto(
+      thumbnailId: 0,
+      mediaId: 0,
+      movieId: json['movie_id'] as int? ?? 0,
+      movieNumber: json['movie_number'] as String? ?? '',
+      offsetSeconds: 0,
+      score: (json['score'] as num?)?.toDouble() ?? 0,
+      image: MovieImageDto.fromJson(asMap(json['image'])),
+    );
+  }
 }
 
 class ImageSearchSessionDto {
@@ -82,9 +97,11 @@ class ImageSearchSessionDto {
     ImageSearchTarget target = ImageSearchTarget.thumbnail,
   }) {
     final itemsValue = json['items'];
-    final itemParser = target == ImageSearchTarget.plot
-        ? ImageSearchResultItemDto.fromPlotImageJson
-        : ImageSearchResultItemDto.fromJson;
+    final itemParser = switch (target) {
+      ImageSearchTarget.thumbnail => ImageSearchResultItemDto.fromJson,
+      ImageSearchTarget.plot => ImageSearchResultItemDto.fromPlotImageJson,
+      ImageSearchTarget.cover => ImageSearchResultItemDto.fromCoverImageJson,
+    };
     return ImageSearchSessionDto(
       sessionId: json['session_id'] as String? ?? '',
       status: json['status'] as String? ?? '',

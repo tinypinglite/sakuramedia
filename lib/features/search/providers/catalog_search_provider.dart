@@ -102,6 +102,10 @@ class CatalogSearchState {
       !filter.interaction.isDefault ||
       filter.actorAgeMin != null ||
       filter.actorAgeMax != null ||
+      filter.coverAppealMin != null ||
+      filter.coverAppealMax != null ||
+      filter.mediaAppealMin != null ||
+      filter.mediaAppealMax != null ||
       filter.resolution != null ||
       filter.mediaTagIds.isNotEmpty;
 
@@ -396,6 +400,10 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       interaction: filter.interaction,
       actorAgeMin: filter.actorAgeMin,
       actorAgeMax: filter.actorAgeMax,
+      coverAppealMin: filter.coverAppealMin,
+      coverAppealMax: filter.coverAppealMax,
+      mediaAppealMin: filter.mediaAppealMin,
+      mediaAppealMax: filter.mediaAppealMax,
       resolution: filter.resolution?.apiValue,
       includeBlacklisted: true,
     );

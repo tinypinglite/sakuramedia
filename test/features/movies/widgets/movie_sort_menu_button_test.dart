@@ -62,6 +62,37 @@ void main() {
 
     expect(find.text('热度'), findsNothing);
     expect(find.text('发行时间'), findsOneWidget);
+    expect(find.text('封面吸引力'), findsOneWidget);
+    expect(find.text('正片吸引力'), findsOneWidget);
+  });
+
+  testWidgets('排序菜单支持切换至封面吸引力排序', (tester) async {
+    MovieFilterState? applied;
+
+    await _pumpSort(
+      tester,
+      child: Align(
+        alignment: Alignment.topRight,
+        child: SizedBox(
+          height: 44,
+          child: MovieSortMenuButton(
+            filterState: MovieFilterState.initial,
+            onChanged: (next) => applied = next,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byIcon(Icons.swap_vert_rounded));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('封面吸引力'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('封面吸引力'));
+    await tester.pumpAndSettle();
+
+    expect(applied, isNotNull);
+    expect(applied!.sortField, MovieSortField.coverAppealScore);
+    expect(applied!.sortExpression, 'cover_appeal_score:desc');
   });
 
   testWidgets('移动端排序抽屉连续切换方向保留个人评分维度', (tester) async {

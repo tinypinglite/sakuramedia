@@ -128,7 +128,15 @@ extension TagMatchModeX on TagMatchMode {
   };
 }
 
-enum MovieSortField { releaseDate, addedAt, subscribedAt, heat, myScore }
+enum MovieSortField {
+  releaseDate,
+  addedAt,
+  subscribedAt,
+  heat,
+  coverAppealScore,
+  mediaAppealScore,
+  myScore,
+}
 
 extension MovieSortFieldX on MovieSortField {
   String get apiValue => switch (this) {
@@ -136,6 +144,8 @@ extension MovieSortFieldX on MovieSortField {
     MovieSortField.addedAt => 'added_at',
     MovieSortField.subscribedAt => 'subscribed_at',
     MovieSortField.heat => 'heat',
+    MovieSortField.coverAppealScore => 'cover_appeal_score',
+    MovieSortField.mediaAppealScore => 'media_appeal_score',
     MovieSortField.myScore => 'my_score',
   };
 
@@ -145,6 +155,8 @@ extension MovieSortFieldX on MovieSortField {
     MovieSortField.addedAt => l10n.playlistSortAddedAt,
     MovieSortField.subscribedAt => l10n.subscriptionSortFieldSubscribedAt,
     MovieSortField.heat => l10n.sharedInteractionHeat,
+    MovieSortField.coverAppealScore => l10n.movieSortCoverAppeal,
+    MovieSortField.mediaAppealScore => l10n.movieSortMediaAppeal,
     MovieSortField.myScore => l10n.movieSortMyScore,
   };
 }
@@ -187,6 +199,47 @@ int? movieActorAgeMinFromSlider(int value) =>
 /// 滑块上限值 → 接口参数：滑到顶即无上界（不传 `actor_age_max`）。
 int? movieActorAgeMaxFromSlider(int value) =>
     value >= movieFilterActorAgeSliderMax ? null : value;
+
+/// 视觉吸引力分滑块范围：0 ~ 100；拖到两端映射为 `null`（不限）。
+const double movieFilterAppealSliderMin = 0;
+const double movieFilterAppealSliderMax = 100;
+
+double? movieAppealMinFromSlider(double value) {
+  final rounded = value.roundToDouble();
+  return rounded <= movieFilterAppealSliderMin ? null : rounded;
+}
+
+double? movieAppealMaxFromSlider(double value) {
+  final rounded = value.roundToDouble();
+  return rounded >= movieFilterAppealSliderMax ? null : rounded;
+}
+
+String formatMovieAppealBound(double value) {
+  final rounded = value.roundToDouble();
+  return (value - rounded).abs() < 1e-6
+      ? rounded.toInt().toString()
+      : value.toStringAsFixed(1);
+}
+
+String movieAppealRangeLabel(
+  double? minValue,
+  double? maxValue,
+  AppLocalizations l10n,
+) {
+  if (minValue != null && maxValue != null) {
+    return l10n.movieFilterAppealRange(
+      formatMovieAppealBound(minValue),
+      formatMovieAppealBound(maxValue),
+    );
+  }
+  if (minValue != null) {
+    return l10n.movieFilterAppealMin(formatMovieAppealBound(minValue));
+  }
+  if (maxValue != null) {
+    return l10n.movieFilterAppealMax(formatMovieAppealBound(maxValue));
+  }
+  return l10n.sharedInteractionUnlimited;
+}
 
 /// 出演年龄范围的展示文案，与热度范围同构。
 String movieActorAgeRangeLabel(
@@ -251,6 +304,10 @@ class MovieFilterState {
     this.interaction = MovieInteractionFilter.initial,
     this.actorAgeMin,
     this.actorAgeMax,
+    this.coverAppealMin,
+    this.coverAppealMax,
+    this.mediaAppealMin,
+    this.mediaAppealMax,
     this.resolution,
     this.mediaTagIds = const <int>[],
     this.mediaTagMatch = TagMatchMode.or,
@@ -277,6 +334,14 @@ class MovieFilterState {
 
   /// 出演年龄上限（接口 `actor_age_max` 语义）：null 表示不限。
   final int? actorAgeMax;
+
+  /// 封面剧照视觉吸引力分范围（0 ~ 100）：null 表示不限。
+  final double? coverAppealMin;
+  final double? coverAppealMax;
+
+  /// 正片画面视觉吸引力分范围（0 ~ 100）：null 表示不限。
+  final double? mediaAppealMin;
+  final double? mediaAppealMax;
   final PlaylistResolutionFilter? resolution;
   final List<int> mediaTagIds;
   final TagMatchMode mediaTagMatch;
@@ -296,6 +361,10 @@ class MovieFilterState {
       !interaction.isDefault ||
       actorAgeMin != null ||
       actorAgeMax != null ||
+      coverAppealMin != null ||
+      coverAppealMax != null ||
+      mediaAppealMin != null ||
+      mediaAppealMax != null ||
       resolution != null ||
       mediaTagIds.isNotEmpty;
 
@@ -309,6 +378,12 @@ class MovieFilterState {
   bool get hasInteractionRange => !interaction.isDefault;
 
   bool get hasActorAgeRange => actorAgeMin != null || actorAgeMax != null;
+
+  bool get hasCoverAppealRange =>
+      coverAppealMin != null || coverAppealMax != null;
+
+  bool get hasMediaAppealRange =>
+      mediaAppealMin != null || mediaAppealMax != null;
 
   /// 互动数来源不可用时，热度排序和热度范围都不参与请求。
   MovieFilterState withoutStatsFeatures() {
@@ -328,10 +403,22 @@ class MovieFilterState {
   String triggerLabel(AppLocalizations l10n) {
     final label = watchStatus != MovieWatchStatusFilter.all
         ? watchStatus.labelWith(l10n)
-        : switch ((years.isNotEmpty, hasInteractionRange, hasActorAgeRange)) {
-            (true, _, _) => movieFilterYearsLabel(years, l10n),
-            (_, true, _) => interaction.localizedSummaryLabel(l10n),
-            (_, _, true) => movieActorAgeRangeLabel(
+        : switch ((
+            years.isNotEmpty,
+            hasInteractionRange,
+            hasCoverAppealRange,
+            hasMediaAppealRange,
+            hasActorAgeRange,
+          )) {
+            (true, _, _, _, _) => movieFilterYearsLabel(years, l10n),
+            (_, true, _, _, _) => interaction.localizedSummaryLabel(l10n),
+            (_, _, true, _, _) =>
+              '${l10n.movieAppealCoverShort} '
+                  '${movieAppealRangeLabel(coverAppealMin, coverAppealMax, l10n)}',
+            (_, _, _, true, _) =>
+              '${l10n.movieAppealMediaShort} '
+                  '${movieAppealRangeLabel(mediaAppealMin, mediaAppealMax, l10n)}',
+            (_, _, _, _, true) => movieActorAgeRangeLabel(
               actorAgeMin,
               actorAgeMax,
               l10n,
@@ -358,6 +445,10 @@ class MovieFilterState {
       interaction.matches(other.interaction) &&
       actorAgeMin == other.actorAgeMin &&
       actorAgeMax == other.actorAgeMax &&
+      coverAppealMin == other.coverAppealMin &&
+      coverAppealMax == other.coverAppealMax &&
+      mediaAppealMin == other.mediaAppealMin &&
+      mediaAppealMax == other.mediaAppealMax &&
       resolution == other.resolution &&
       listEquals(mediaTagIds, other.mediaTagIds) &&
       mediaTagMatch == other.mediaTagMatch;
@@ -374,6 +465,10 @@ class MovieFilterState {
     MovieInteractionFilter? interaction,
     Object? actorAgeMin = _movieFilterUnset,
     Object? actorAgeMax = _movieFilterUnset,
+    Object? coverAppealMin = _movieFilterUnset,
+    Object? coverAppealMax = _movieFilterUnset,
+    Object? mediaAppealMin = _movieFilterUnset,
+    Object? mediaAppealMax = _movieFilterUnset,
     Object? resolution = _movieFilterUnset,
     List<int>? mediaTagIds,
     TagMatchMode? mediaTagMatch,
@@ -403,6 +498,18 @@ class MovieFilterState {
       actorAgeMax: identical(actorAgeMax, _movieFilterUnset)
           ? this.actorAgeMax
           : actorAgeMax as int?,
+      coverAppealMin: identical(coverAppealMin, _movieFilterUnset)
+          ? this.coverAppealMin
+          : coverAppealMin as double?,
+      coverAppealMax: identical(coverAppealMax, _movieFilterUnset)
+          ? this.coverAppealMax
+          : coverAppealMax as double?,
+      mediaAppealMin: identical(mediaAppealMin, _movieFilterUnset)
+          ? this.mediaAppealMin
+          : mediaAppealMin as double?,
+      mediaAppealMax: identical(mediaAppealMax, _movieFilterUnset)
+          ? this.mediaAppealMax
+          : mediaAppealMax as double?,
       mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
     );

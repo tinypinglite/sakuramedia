@@ -3544,6 +3544,7 @@
   "imageSearchMovieScopeExcludeCurrent": "Exclude current movie",
   "imageSearchTargetThumbnail": "Thumbnail",
   "imageSearchTargetPlot": "Plot image",
+  "imageSearchTargetCover": "Cover",
   "imageSearchSubscribedActorsLoadFailed": "Failed to load subscribed actors",
   "imageSearchNoMoviesForActors": "None of the selected actors have movies available for filtering",
   "imageSearchImageSearchFailed": "Image search failed. Please try again later.",
@@ -6248,5 +6249,38 @@
   "strmExportResetSecretConfirm": "Reset secret",
   "strmExportResetSecretSuccess": "Signing secret reset; previous links are invalidated, please sync again",
   "strmExportResetSecretFailed": "Failed to reset signing secret",
-  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?"
+  "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?",
+  "movieSortCoverAppeal": "Cover appeal",
+  "movieSortMediaAppeal": "Media appeal",
+  "widgetMovieFilterCoverAppealTitle": "Cover appeal",
+  "widgetMovieFilterMediaAppealTitle": "Media appeal",
+  "movieAppealCoverShort": "Cover",
+  "movieAppealMediaShort": "Media",
+  "movieFilterAppealRange": "{min} ~ {max}",
+  "@movieFilterAppealRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "movieFilterAppealMin": "≥ {min}",
+  "@movieFilterAppealMin": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "movieFilterAppealMax": "≤ {max}",
+  "@movieFilterAppealMax": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  }
 }

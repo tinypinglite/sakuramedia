@@ -184,7 +184,25 @@ class MovieSummaryCard extends ConsumerWidget {
       ],
     );
 
-    final Widget info = subLine == null
+    final Widget? secondaryWidget = subLine != null
+        ? Text(
+            subLine,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: resolveCoverOverlayTextStyle(
+              context,
+              base: context.appText.micro,
+              opacity: 0.76,
+            ),
+          )
+        : movie.hasVisualAppealScore
+        ? MovieAppealScoreLine(
+            coverAppealScore: movie.coverAppealScore,
+            mediaAppealScore: movie.mediaAppealScore,
+          )
+        : null;
+
+    final Widget info = secondaryWidget == null
         ? titleRow
         : Column(
             mainAxisSize: MainAxisSize.min,
@@ -192,16 +210,7 @@ class MovieSummaryCard extends ConsumerWidget {
             children: [
               titleRow,
               SizedBox(height: spacing.xs / 2),
-              Text(
-                subLine,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: resolveCoverOverlayTextStyle(
-                  context,
-                  base: context.appText.micro,
-                  opacity: 0.76,
-                ),
-              ),
+              secondaryWidget,
             ],
           );
 
@@ -338,6 +347,14 @@ class MovieSummaryCard extends ConsumerWidget {
             ),
           ],
         ),
+        if (movie.hasVisualAppealScore) ...[
+          SizedBox(height: spacing.xs / 2),
+          MovieAppealScoreLine(
+            coverAppealScore: movie.coverAppealScore,
+            mediaAppealScore: movie.mediaAppealScore,
+            showLabels: true,
+          ),
+        ],
         if (subLine != null) ...[
           SizedBox(height: spacing.xs / 2),
           Text(
