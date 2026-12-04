@@ -179,6 +179,7 @@ class _MovieDetailHeroCardState extends State<MovieDetailHeroCard> {
       alignment: Alignment.center,
       // 占位与无封面块同色（veil 色）：骨架 → 占位 → 图片只剩一次淡入。
       placeholderColor: widget.veilColor,
+      keepPreviousFrame: true,
       onImageSized: _handleImageSized,
     );
 

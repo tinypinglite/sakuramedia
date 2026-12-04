@@ -69,6 +69,7 @@ class MovieClipStrip extends ConsumerWidget {
             SizedBox(
               width: cardWidth,
               child: ClipGridCard(
+                key: ValueKey<int>(clip.clipId),
                 clip: clip,
                 onTap: () => _openActions(context, ref, clip),
                 onPlay: () => _playClip(context, clip),

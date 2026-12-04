@@ -151,6 +151,9 @@ class ImageSearchResultSliver extends StatelessWidget {
       items: items,
       childAspectRatio: 16 / 9,
       itemBuilder: (context, item, index) => ImageSearchResultCard(
+        key: ValueKey<String>(
+          '${item.movieNumber}:${item.resultImageId}:${item.offsetSeconds}',
+        ),
         item: item,
         onTap: () => onItemTap(item),
         onRequestMenu: onItemMenuRequested == null

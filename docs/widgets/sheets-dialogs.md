@@ -33,7 +33,7 @@
 - `AppGlassMenuRow`：锚定菜单里的标准行，支持 leading/title/subtitle/trailing、选中勾选和禁用态；点击反馈由 `AppInteractiveSurface` 负责，不写 hover 底色。
 - `AppGlassFilterPopover`：`app_glass_filter_popover.dart`，桌面筛选的唯一高层入口。标准入口负责触发器、计数信息、滚动区和 `AppGlassFilterFooter`；图片搜索、演员标签等特殊入口通过 `triggerBuilder` / `footerBuilder` 复用同一弹层与关闭语义。
 - `AppGlassPopover` / `AppGlassSortSection` / `AppGlassFilterFooter`：`app_glass_popover.dart`，玻璃弹层低层壳与共享分节。`AppGlassPopover` 固定 468 宽、圆角 24，内容按固有高度布局并自动避让屏幕边缘；复杂面板传 `scrollable: true`，内容区限高并独立滚动，footer 固定。`AppGlassSortSection` 只负责字段 + 方向分节；`AppGlassFilterFooter` 统一「即时生效 + 重置」底栏。筛选正文使用 `AppFilterChoiceSection`，不再有第二套玻璃选择分节。
-- `AppFilterChoiceSection` / `AppFilterChip` / `AppFilterRangeSection`：筛选面板正文统一使用这三个组件。单选分节用分段控件（2–6 项等宽、更多项滚动）；多选胶囊用轻量中性 `AppFilterChip`；双滑块用原生 `RangeSlider` 换 Apple 皮肤。不要再在业务页面拼 `AppTextButton` chip、`RangeSlider` 主题或分节标题。
+- `AppFilterChoiceSection` / `AppFilterChip` / `AppFilterRangeSection`：筛选面板正文统一使用这三个组件。单选分节用分段控件（2–6 项可容纳时按等宽或比例撑满、溢出或更多项自动滚动）；多选胶囊用轻量中性 `AppFilterChip`；双滑块用原生 `RangeSlider` 换 Apple 皮肤。不要再在业务页面拼 `AppTextButton` chip、`RangeSlider` 主题或分节标题。
 - `AppSortMenuButton`：排序入口复用同一套桌面锚定浮层与移动底部抽屉外壳；排序内容见 `navigation.md`。
 
 合集成员选择器（添加切片 / 添加时刻）在弹层头部收口「搜索 + 仅看未加入 + 类型筛选 + 计数」，加入后即时出池；具体实现见各 feature 的 `add_*_to_collection_dialog.dart`。

@@ -84,6 +84,7 @@ class MovieSimilarMovieStrip extends ConsumerWidget {
               (movie) => SizedBox(
                 width: cardWidth,
                 child: MovieSummaryCard(
+                  key: ValueKey<String>(movie.movieNumber),
                   movie: movie,
                   onTap: () => _openMovie(context, movie.movieNumber),
                   onRequestMenu: (globalPosition) => requestMovieCollectionMenu(

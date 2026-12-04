@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
@@ -158,8 +159,9 @@ class _AppGlassPopoverEscapeScopeState
 
 /// 排序字段 + 方向的玻璃分节。
 ///
-/// 桌面弹层和移动抽屉共用；传入 [defaultOptionLabel] 时在字段前提供默认选项
-/// （选中回调 `null`），方向是否显示由 [directionVisibleWhen] 控制。
+/// 桌面弹层和移动抽屉共用；字段使用可换行胶囊展示完整文案，方向保留双段控件。
+/// 传入 [defaultOptionLabel] 时在字段前提供默认选项（选中回调 `null`），
+/// 方向是否显示由 [directionVisibleWhen] 控制。
 class AppGlassSortSection<F> extends StatelessWidget {
   const AppGlassSortSection({
     super.key,
@@ -188,26 +190,37 @@ class AppGlassSortSection<F> extends StatelessWidget {
     final l10n = appL10n(context);
     final spacing = context.appSpacing;
     final defaultLabel = defaultOptionLabel;
+    final enabled = onSortChanged != null;
+    final fieldOptions = <(F? value, String label)>[
+      if (defaultLabel != null) (null, defaultLabel),
+      for (final field in fields) (field, fieldLabelBuilder(field)),
+    ];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppFilterChoiceSection<F?>(
-          title: l10n.baseSortTitle,
-          items: <AppSegmentedItem<F?>>[
-            if (defaultLabel != null)
-              AppSegmentedItem<F?>(value: null, label: defaultLabel),
-            for (final field in fields)
-              AppSegmentedItem<F?>(
-                value: field,
-                label: fieldLabelBuilder(field),
-              ),
-          ],
-          selected: selectedField,
-          enabled: onSortChanged != null,
-          onChanged: (field) =>
-              onSortChanged?.call(field, selectedDirection, true),
+        Text(
+          l10n.baseSortTitle,
+          style: context.appText.captionMid.copyWith(
+            color: enabled
+                ? context.appTextPalette.secondary
+                : context.appTextPalette.muted,
+          ),
         ),
+        SizedBox(height: spacing.sm),
+        if (fieldOptions.isNotEmpty)
+          Wrap(
+            spacing: spacing.sm,
+            runSpacing: spacing.sm,
+            children: [
+              for (final option in fieldOptions)
+                _buildFieldChip(
+                  label: option.$2,
+                  value: option.$1,
+                  enabled: enabled,
+                ),
+            ],
+          ),
         if (_showDirection) ...[
           SizedBox(height: spacing.lg),
           AppFilterChoiceSection<SortDirection>(
@@ -220,12 +233,33 @@ class AppGlassSortSection<F> extends StatelessWidget {
                 ),
             ],
             selected: selectedDirection,
-            enabled: onSortChanged != null,
+            enabled: enabled,
             onChanged: (direction) =>
                 onSortChanged?.call(selectedField, direction, false),
           ),
         ],
       ],
+    );
+  }
+
+  Widget _buildFieldChip({
+    required String label,
+    required F? value,
+    required bool enabled,
+  }) {
+    final isSelected = value == selectedField;
+    return AppFilterChip(
+      label: label,
+      selected: isSelected,
+      enabled: enabled,
+      onPressed: enabled
+          ? () {
+              if (isSelected) {
+                return;
+              }
+              onSortChanged!(value, selectedDirection, true);
+            }
+          : null,
     );
   }
 }

@@ -259,6 +259,7 @@ class ActorSummarySliver extends StatelessWidget {
       emptyMessage:
           emptyMessage ?? AppLocalizations.of(context).widgetActorEmptyList,
       itemBuilder: (context, actor, index) => ActorSummaryCard(
+        key: ValueKey<int>(actor.id),
         actor: actor,
         onTap: onActorTap == null ? null : () => onActorTap!(actor),
         onSubscriptionTap: onActorSubscriptionTap == null

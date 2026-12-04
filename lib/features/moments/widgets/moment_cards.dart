@@ -131,6 +131,7 @@ class MomentSliver extends StatelessWidget {
       items: items,
       childAspectRatio: 16 / 9,
       itemBuilder: (context, item, _) => MomentCard(
+        key: ValueKey<int>(item.pointId),
         item: item,
         onTap: () => onItemTap(item),
         onPlay: onItemPlay == null ? null : () => onItemPlay!(item),
@@ -187,6 +188,7 @@ class MomentRail extends StatelessWidget {
         return SizedBox(
           width: cardWidth,
           child: MomentCard(
+            key: ValueKey<int>(item.pointId),
             item: item,
             onTap: () => onItemTap(item),
             onPlay: onItemPlay == null ? null : () => onItemPlay!(item),

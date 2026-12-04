@@ -60,6 +60,7 @@ class MovieSummaryActions {
         isSubscriptionUpdating?.call(movie) ??
         updatingMovieNumbers.contains(movie.movieNumber);
     return MovieSummaryCard(
+      key: ValueKey<String>(movie.movieNumber),
       movie: movie,
       rank: rank,
       secondaryLabel: secondaryLabel,

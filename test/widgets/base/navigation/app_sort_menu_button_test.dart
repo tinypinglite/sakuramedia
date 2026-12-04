@@ -1,8 +1,10 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
@@ -104,11 +106,15 @@ void main() {
 
       expect(
         tester
-            .widget<AppSegmentedControl<int?>>(
-              find.byType(AppSegmentedControl<int?>),
-            )
+            .widget<AppFilterChip>(find.widgetWithText(AppFilterChip, '入库时间'))
             .selected,
-        2,
+        isFalse,
+      );
+      expect(
+        tester
+            .widget<AppFilterChip>(find.widgetWithText(AppFilterChip, '标题'))
+            .selected,
+        isTrue,
       );
       expect(
         tester
@@ -118,6 +124,57 @@ void main() {
             .selected,
         SortDirection.desc,
       );
+    },
+  );
+
+  testWidgets(
+    'desktop sort wraps long multi-field options without ellipsis and ignores re-selecting current field',
+    (tester) async {
+      const labels = <String>['发行时间', '最近入库', '订阅时间', '热度', '封面吸引力', '我的评分'];
+      var callCount = 0;
+
+      await pumpWithProviders(
+        tester,
+        home: Scaffold(
+          body: Center(
+            child: AppSortMenuButton<int>(
+              fields: const <int>[0, 1, 2, 3, 4, 5],
+              selectedField: 4,
+              fieldLabelBuilder: (field) => labels[field],
+              selectedDirection: SortDirection.desc,
+              onSortChanged: (_, _, _) => callCount++,
+              useDrawer: false,
+            ),
+          ),
+        ),
+        theme: buildSakuraDesktopThemeData(),
+        physicalSize: const Size(1100, 700),
+      );
+
+      await tester.tap(find.byType(AppGlassHeaderButton));
+      await tester.pumpAndSettle();
+
+      final rowTops = <double>{};
+      for (final label in labels) {
+        final textFinder = find.descendant(
+          of: find.byType(AppGlassSortSection<int>),
+          matching: find.text(label),
+        );
+        expect(textFinder, findsOneWidget);
+        final paragraph = tester.renderObject<RenderParagraph>(textFinder);
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '$label should render completely without ellipsis',
+        );
+        rowTops.add(tester.getTopLeft(textFinder).dy.roundToDouble());
+      }
+      expect(rowTops.length, greaterThan(1));
+
+      await tester.tap(_sectionText('封面吸引力'));
+      await tester.pumpAndSettle();
+      expect(callCount, 0);
+      expect(find.byType(AppGlassSortSection<int>), findsOneWidget);
     },
   );
 
@@ -137,7 +194,8 @@ void main() {
                     ? AppSortMenuButton<int>(
                         fields: const <int>[1, 2],
                         selectedField: 1,
-                        fieldLabelBuilder: (field) => field == 1 ? '入库时间' : '标题',
+                        fieldLabelBuilder: (field) =>
+                            field == 1 ? '入库时间' : '标题',
                         selectedDirection: SortDirection.desc,
                         onSortChanged: (_, _, _) {},
                         useDrawer: true,
@@ -161,7 +219,9 @@ void main() {
       setHostState(() => showButton = false);
       await tester.pumpAndSettle();
 
-      final drawerContext = tester.element(find.byType(AppGlassSortSection<int>));
+      final drawerContext = tester.element(
+        find.byType(AppGlassSortSection<int>),
+      );
       Navigator.of(drawerContext).pop();
       await tester.pumpAndSettle();
 

@@ -459,6 +459,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         items: display,
         childAspectRatio: 16 / 9,
         itemBuilder: (context, clip, _) => ClipGridCard(
+          key: ValueKey<int>(clip.clipId),
           clip: clip,
           onTap: selectionAwareTap(clip.clipId, () => _openClipActions(clip)),
           onPlay: _mobile ? null : () => _playClip(clip),

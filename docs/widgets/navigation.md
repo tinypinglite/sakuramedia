@@ -18,7 +18,7 @@
 
 路径：`lib/widgets/base/forms/app_segmented_control.dart`
 
-单选分段控件，固定使用中性平面样式，不参与全局液态玻璃外观。轨道为 `surfaceMuted` + `borderSubtle` 细边，选中项使用 `surfaceCard` 胶囊，无模糊、反光或阴影。`layout: auto` 在 2–6 项时使用等宽分段，7 项以上横向滚动；默认 `scrollable` 保持自然宽度。`enabled: false` 会把所有分段标记为不可选并屏蔽回调。`AppSegmentedItem.key` 是分段节点的 Widget key；未提供时按 value/label 生成稳定身份。它是页面内的筛选/切换控件，不要拿它替代页面级 `AppTabBar`。
+单选分段控件，固定使用中性平面样式，不参与全局液态玻璃外观。轨道为 `surfaceMuted` + `borderSubtle` 细边，选中项使用 `surfaceCard` 胶囊，无模糊、反光或阴影。`layout: auto` 在 2–6 项且容器放得下时按等宽或内容比例撑满轨道，放不下或 7 项以上自动横向滚动；默认 `scrollable` 保持自然宽度。`enabled: false` 会把所有分段标记为不可选并屏蔽回调。`AppSegmentedItem.key` 是分段节点的 Widget key；未提供时按 value/label 生成稳定身份。它是页面内的筛选/切换控件，不要拿它替代页面级 `AppTabBar`。
 
 ## `AppMobileListHeader`
 
@@ -70,7 +70,7 @@
 - 可空排序（`selectedField == null` 表示后端默认 / 手动顺序）通过 `allowDefaultOption` 提供「默认」chip；方向行由 `directionVisibleWhen` 控制。
 - 字段很多的列表仍需要独立入口时，优先放移动控制行的第一个图标动作。
 
-排序面板的字段 + 方向分节统一用 `AppGlassSortSection<F>`（`app_glass_popover.dart`）：桌面弹层和移动抽屉共用，支持 `allowDefaultOption`、`directionVisibleWhen` 以及各 chip / 控件的测试 Key。不要在页面里重复拼 `AppFilterChoiceSection` + 「排序方向」两段。
+排序面板的字段 + 方向分节统一用 `AppGlassSortSection<F>`（`app_glass_popover.dart`）：桌面弹层和移动抽屉共用，字段区使用可换行 `AppFilterChip` 完整展示所有排序项，方向区保留 `AppFilterChoiceSection<SortDirection>`，支持默认选项与 `directionVisibleWhen`。不要在页面里重复拼 `AppFilterChoiceSection` + 「排序方向」两段。
 
 feature 侧用 `MovieSortMenuButton`、`PlaylistSortMenuButton` 等 domain 适配器把状态映射到这个组件，不要在页面里重复拼接 chip 或抽屉。
 

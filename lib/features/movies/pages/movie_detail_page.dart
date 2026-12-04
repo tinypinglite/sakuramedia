@@ -338,6 +338,7 @@ class _MovieDetailBody extends StatelessWidget {
           filterQuality: FilterQuality.high,
           placeholderColor: surfaceColor,
           animateReveal: false,
+          keepPreviousFrame: true,
         ),
         ColoredBox(
           color: surfaceColor.withValues(

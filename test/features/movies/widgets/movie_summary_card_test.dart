@@ -1,10 +1,18 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/media/app_image_provider.dart';
+import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
+import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -394,4 +402,188 @@ void main() {
       expect(find.byType(MovieAppealScoreLine), findsNothing);
     });
   });
+
+  group('MovieSummarySliver 列表切换', () {
+    late SessionStore sessionStore;
+
+    setUp(() async {
+      imageCache.clear();
+      imageCache.clearLiveImages();
+      debugRemoteImageOverrides.clear();
+      sessionStore = SessionStore.inMemory();
+      await sessionStore.saveBaseUrl('https://api.example.com');
+    });
+
+    tearDown(() {
+      debugRemoteImageOverrides.clear();
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+
+    MovieListItemDto buildMovieWithCover({
+      required String movieNumber,
+      required String coverPath,
+      bool isSubscribed = false,
+    }) {
+      return MovieListItemDto(
+        id: movieNumber.hashCode,
+        movieNumber: movieNumber,
+        title: 'Title $movieNumber',
+        coverImage: null,
+        thinCoverImage: MovieImageDto(id: 1, origin: coverPath),
+        releaseDate: DateTime(2026, 10, 1),
+        durationMinutes: 120,
+        heat: 100,
+        isSubscribed: isSubscribed,
+        canPlay: false,
+      );
+    }
+
+    Future<void> pumpSliver(
+      WidgetTester tester,
+      List<MovieListItemDto> items,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionStoreProvider.overrideWithValue(sessionStore),
+            statsFeaturesEnabledProvider.overrideWithValue(false),
+          ],
+          child: MaterialApp(
+            locale: const Locale('zh'),
+            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+            theme: buildSakuraDesktopThemeData(),
+            home: Scaffold(
+              body: SizedBox(
+                width: 600,
+                height: 600,
+                child: CustomScrollView(
+                  slivers: [MovieSummarySliver(items: items)],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('切换列表条目时新卡片先显示图片占位再加载封面，不残留上一部影片封面', (tester) async {
+      final imageA = (await tester.runAsync(
+        () => createTestImage(width: 4, height: 4),
+      ))!;
+      final imageB = (await tester.runAsync(
+        () => createTestImage(width: 6, height: 6),
+      ))!;
+      final providerA = _TestCompletableImageProvider();
+      final providerB = _TestCompletableImageProvider();
+      debugRemoteImageOverrides['https://api.example.com/covers/a.jpg'] =
+          providerA;
+      debugRemoteImageOverrides['https://api.example.com/covers/b.jpg'] =
+          providerB;
+
+      await pumpSliver(tester, [
+        buildMovieWithCover(movieNumber: 'ABP-001', coverPath: '/covers/a.jpg'),
+      ]);
+      providerA.complete(imageA);
+      await tester.pumpAndSettle();
+
+      expect(find.text('ABP-001'), findsOneWidget);
+      expect(
+        tester.widget<RawImage>(find.byType(RawImage)).image?.width,
+        imageA.width,
+      );
+
+      // 切换成新影片 B（封面尚未返回）：应立刻切为占位，不展示 A 的封面。
+      await pumpSliver(tester, [
+        buildMovieWithCover(
+          movieNumber: 'SSIS-002',
+          coverPath: '/covers/b.jpg',
+        ),
+      ]);
+      expect(find.text('SSIS-002'), findsOneWidget);
+      expect(find.text('ABP-001'), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('previous-image')),
+        findsNothing,
+      );
+      expect(find.byType(RawImage), findsNothing);
+      expect(find.byKey(const ValueKey<String>('placeholder')), findsOneWidget);
+
+      providerB.complete(imageB);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RawImage>(find.byType(RawImage)).image?.width,
+        imageB.width,
+      );
+    });
+
+    testWidgets('同槽位保持同一部影片仅更新状态时复用卡片且不闪回占位', (tester) async {
+      final imageA = (await tester.runAsync(
+        () => createTestImage(width: 4, height: 4),
+      ))!;
+      final providerA = _TestCompletableImageProvider();
+      debugRemoteImageOverrides['https://api.example.com/covers/a.jpg'] =
+          providerA;
+
+      await pumpSliver(tester, [
+        buildMovieWithCover(
+          movieNumber: 'ABP-001',
+          coverPath: '/covers/a.jpg',
+          isSubscribed: false,
+        ),
+      ]);
+      providerA.complete(imageA);
+      await tester.pumpAndSettle();
+
+      await pumpSliver(tester, [
+        buildMovieWithCover(
+          movieNumber: 'ABP-001',
+          coverPath: '/covers/a.jpg',
+          isSubscribed: true,
+        ),
+      ]);
+      expect(find.byKey(const ValueKey<String>('placeholder')), findsNothing);
+      expect(
+        tester.widget<RawImage>(find.byType(RawImage)).image?.width,
+        imageA.width,
+      );
+    });
+  });
+}
+
+class _TestCompletableImageProvider
+    extends ImageProvider<_TestCompletableImageProvider> {
+  final Completer<ImageInfo> _completer = Completer<ImageInfo>();
+
+  void complete(ui.Image image) {
+    if (!_completer.isCompleted) {
+      _completer.complete(ImageInfo(image: image));
+    }
+  }
+
+  @override
+  Future<_TestCompletableImageProvider> obtainKey(
+    ImageConfiguration configuration,
+  ) {
+    return SynchronousFuture<_TestCompletableImageProvider>(this);
+  }
+
+  @override
+  ImageStreamCompleter loadImage(
+    _TestCompletableImageProvider key,
+    ImageDecoderCallback decode,
+  ) {
+    return OneFrameImageStreamCompleter(_completer.future);
+  }
+
+  @override
+  bool operator ==(Object other) => identical(this, other);
+
+  @override
+  int get hashCode => identityHashCode(this);
 }

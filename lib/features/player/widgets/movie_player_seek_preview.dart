@@ -156,6 +156,7 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
             url: thumbnail.image.origin,
             fit: BoxFit.cover,
             memCacheWidth: (_cardWidth * 2).round(),
+            keepPreviousFrame: true,
           ),
           Align(
             alignment: Alignment.bottomRight,

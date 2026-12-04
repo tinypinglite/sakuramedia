@@ -366,6 +366,7 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
         layout: AppAdaptiveCardGridLayout.masonry,
         tileAspect: (index) => items[index].coverAspectRatio,
         itemBuilder: (context, video, _) => VideoSummaryCard(
+          key: ValueKey<int>(video.id),
           video: video,
           onTap: selectionMode
               ? null

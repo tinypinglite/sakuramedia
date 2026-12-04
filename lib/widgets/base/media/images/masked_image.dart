@@ -17,9 +17,9 @@ import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 /// - 首帧到达后由 frameBuilder 里的 `AnimatedSwitcher` 完成「占位 → 图片」切换，
 ///   占位随切换结束自动移除；provider identity 稳定，高频 rebuild 不会重放动画，
 ///   内存缓存命中（`wasSynchronouslyLoaded`）时直接显示。
-/// - URL 切换时暂存上一次解码成功的 provider：新图加载中继续展示旧图，
-///   首帧到达后再做一次新旧淡入，避免闪回占位（`Image.gaplessPlayback` 单独
-///   加无效：切换时 `_frameNumber` 会被重置，frameBuilder 仍走占位分支）。
+/// - `keepPreviousFrame` 默认关闭：URL 切换且新图尚未就绪时直接回到占位，避免列表
+///   复用同一元素时把旧图误留在新条目下；仅详情主图/模糊底图、拖拽预览等同一主体
+///   连续换图场景显式开启 `keepPreviousFrame: true` 暂存旧帧。
 /// 新增可选 `alignment`——直接传给 `Image.alignment`，用于横图裁竖封面时需要 topCenter 等场景。
 /// 新增可选 `placeholderColor` / `animateReveal`——有连续底色的场景（如影片详情）
 /// 让占位与底色同色、背景图关闭淡入，把「骨架 → 占位 → 图片」两次跳变收成一次。
@@ -41,6 +41,7 @@ class MaskedImage extends ConsumerStatefulWidget {
     this.errorBuilder,
     this.fadeInDuration = const Duration(milliseconds: 180),
     this.animateReveal = true,
+    this.keepPreviousFrame = false,
     this.onImageSized,
     this.filterQuality = FilterQuality.low,
   });
@@ -75,6 +76,12 @@ class MaskedImage extends ConsumerStatefulWidget {
   /// 首帧到达后是否做「占位 → 图片」淡入。罩了重 veil 的背景图传 false：
   /// 解码完成后直接显示，避免与前景图两次先后闪烁。
   final bool animateReveal;
+
+  /// URL 切换且新图尚未解出首帧时，是否继续展示上一张旧图。
+  ///
+  /// 默认关闭（直接回占位），防止列表或网格复用元素时把旧图错配到新条目；
+  /// 仅同一主体连续换图（如详情页封面/背景、拖拽缩略图预览）开启。
+  final bool keepPreviousFrame;
 
   /// 首帧（或换图后新帧）到达时回调解码后的图片尺寸。
   ///
@@ -115,6 +122,14 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
   ImageStream? _sizeStream;
   ImageStreamListener? _sizeListener;
   ImageProvider<Object>? _sizeListenerProvider;
+
+  @override
+  void didUpdateWidget(covariant MaskedImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.keepPreviousFrame && !widget.keepPreviousFrame) {
+      _lastCompletedProvider = null;
+    }
+  }
 
   @override
   void dispose() {
@@ -167,6 +182,9 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
       return;
     }
     _resolvedUrl = resolvedUrl;
+    if (resolvedUrl == null || !widget.keepPreviousFrame) {
+      _lastCompletedProvider = null;
+    }
     _baseProvider = resolvedUrl == null
         ? null
         : buildRemoteImageProvider(resolvedUrl);
@@ -225,17 +243,25 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
         _syncSizeListener(provider);
 
         return Image(
+          // 默认换图时重置 Image 与内部 AnimatedSwitcher，避免旧图通过淡出动画残留到新条目。
+          key: widget.keepPreviousFrame
+              ? null
+              : ValueKey<String?>(_resolvedUrl),
           image: provider,
           fit: widget.fit,
           alignment: widget.alignment,
           filterQuality: widget.filterQuality,
           frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
             if (wasSynchronouslyLoaded) {
-              _lastCompletedProvider = provider;
+              if (widget.keepPreviousFrame) {
+                _lastCompletedProvider = provider;
+              }
               return child;
             }
             if (frame != null) {
-              _lastCompletedProvider = provider;
+              if (widget.keepPreviousFrame) {
+                _lastCompletedProvider = provider;
+              }
               final current = KeyedSubtree(
                 key: const ValueKey<String>('image'),
                 child: child,
@@ -245,9 +271,11 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
               }
               return _buildReveal(child: current);
             }
-            // 加载中：有旧帧时继续展示旧图（静态，不播动画），没有才走占位。
-            // 新图首帧到达后，AnimatedSwitcher 会以 key 区分做一次旧图 → 新图淡入。
-            final previous = _lastCompletedProvider;
+            // 加载中：仅显式开启 keepPreviousFrame 且有旧帧时继续展示旧图（静态），
+            // 否则直接走占位；新图首帧到达后再淡入。
+            final previous = widget.keepPreviousFrame
+                ? _lastCompletedProvider
+                : null;
             final Widget loadingChild;
             if (previous != null && previous != provider) {
               loadingChild = KeyedSubtree(

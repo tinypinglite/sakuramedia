@@ -25,8 +25,9 @@ enum AppSegmentedSize { compact, regular, large }
 
 /// 分段控件的布局方式。
 ///
-/// [auto] 在 2–6 项时使用等宽分段，超过 6 项时横向滚动；[fixed] 强制等宽
-/// （超出 2–6 项范围时回退滚动）；[scrollable] 始终保持自然宽度并滚动。
+/// [auto] 在 2–6 项且容器放得下时按等宽或内容比例撑满轨道，放不下或超过 6 项时
+/// 自动横向滚动；[fixed] 强制等宽（超出 2–6 项范围时回退滚动）；
+/// [scrollable] 始终保持自然宽度并滚动。
 enum AppSegmentedLayout { auto, fixed, scrollable }
 
 /// 单选分段控件。
@@ -104,11 +105,8 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
     final spec = _AppSegmentedSizeSpec.resolve(context, widget.size);
     final highContrast = MediaQuery.maybeHighContrastOf(context) ?? false;
     final colors = context.appColors;
-    final isFixed = switch (widget.layout) {
-      AppSegmentedLayout.scrollable => false,
-      AppSegmentedLayout.fixed || AppSegmentedLayout.auto =>
-        widget.items.length >= 2 && widget.items.length <= 6,
-    };
+    final supportsFixedCount =
+        widget.items.length >= 2 && widget.items.length <= 6;
     final inheritedFontFamily = DefaultTextStyle.of(context).style.fontFamily;
     final unselectedTextStyle = spec.textStyle.copyWith(
       color: context.appTextPalette.secondary,
@@ -196,24 +194,75 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
       return KeyedSubtree(key: segmentKey, child: segmentChild);
     }
 
-    final row = isFixed
-        ? Row(
-            children: <Widget>[
-              for (var index = 0; index < widget.items.length; index++)
-                Expanded(child: buildSegment(index)),
-            ],
-          )
-        : SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            primary: false,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
+    Widget buildScrollableRow() {
+      return SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        primary: false,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (var index = 0; index < widget.items.length; index++)
+              buildSegment(index),
+          ],
+        ),
+      );
+    }
+
+    Widget buildEqualRow() {
+      return Row(
+        children: <Widget>[
+          for (var index = 0; index < widget.items.length; index++)
+            Expanded(child: buildSegment(index)),
+        ],
+      );
+    }
+
+    final Widget row;
+    if (widget.layout == AppSegmentedLayout.scrollable || !supportsFixedCount) {
+      row = buildScrollableRow();
+    } else if (widget.layout == AppSegmentedLayout.fixed) {
+      row = buildEqualRow();
+    } else {
+      row = LayoutBuilder(
+        builder: (context, constraints) {
+          if (!constraints.hasBoundedWidth || constraints.maxWidth <= 0) {
+            return buildScrollableRow();
+          }
+          final textScaler = MediaQuery.textScalerOf(context);
+          final textDirection = Directionality.of(context);
+          final requiredWidths = <double>[
+            for (final item in widget.items)
+              _measureSegmentWidth(
+                item: item,
+                textStyle: selectedTextStyle,
+                spec: spec,
+                textScaler: textScaler,
+                textDirection: textDirection,
+              ),
+          ];
+          final equalSlotWidth = constraints.maxWidth / widget.items.length;
+          if (requiredWidths.every((width) => width <= equalSlotWidth)) {
+            return buildEqualRow();
+          }
+          final totalRequiredWidth = requiredWidths.fold<double>(
+            0,
+            (sum, width) => sum + width,
+          );
+          if (totalRequiredWidth <= constraints.maxWidth) {
+            return Row(
               children: <Widget>[
                 for (var index = 0; index < widget.items.length; index++)
-                  buildSegment(index),
+                  Expanded(
+                    flex: math.max(1, (requiredWidths[index] * 100).ceil()),
+                    child: buildSegment(index),
+                  ),
               ],
-            ),
-          );
+            );
+          }
+          return buildScrollableRow();
+        },
+      );
+    }
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -228,6 +277,27 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
         child: SizedBox(height: controlHeight, child: row),
       ),
     );
+  }
+
+  double _measureSegmentWidth({
+    required AppSegmentedItem<T> item,
+    required TextStyle textStyle,
+    required _AppSegmentedSizeSpec spec,
+    required TextScaler textScaler,
+    required TextDirection textDirection,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: item.label, style: textStyle),
+      textDirection: textDirection,
+      textScaler: textScaler,
+      maxLines: 1,
+    )..layout();
+    final iconWidth = item.icon == null ? 0.0 : spec.iconSize * 1.3;
+    // 选中态左右各占 1px 边框，另留 1px 余量避免浮点舍入触发省略号。
+    return painter.width.ceilToDouble() +
+        spec.horizontalPadding * 2 +
+        iconWidth +
+        3.0;
   }
 }
 
