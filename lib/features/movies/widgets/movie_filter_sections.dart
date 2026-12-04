@@ -123,17 +123,6 @@ class MovieFilterSectionGroup extends ConsumerWidget {
           ),
         ),
       ),
-      MovieAppealRangeFilterSection(
-        title: l10n.widgetMovieFilterMediaAppealTitle,
-        minValue: filterState.mediaAppealMin,
-        maxValue: filterState.mediaAppealMax,
-        onChanged: (range) => onChanged(
-          filterState.copyWith(
-            mediaAppealMin: range.$1,
-            mediaAppealMax: range.$2,
-          ),
-        ),
-      ),
       if (showActorAgeSection)
         MovieActorAgeRangeFilterSection(
           actorAgeMin: filterState.actorAgeMin,
@@ -337,7 +326,7 @@ class MovieInteractionRangeFilterSection extends StatelessWidget {
   }
 }
 
-/// 视觉吸引力分双滑块筛选（0 ~ 100）：封面吸引力与正片吸引力共用。
+/// 封面视觉吸引力分双滑块筛选（0 ~ 100）。
 ///
 /// 左滑块拖到 0、右滑块拖到 100 均映射为 `null`（不限）；松手才触发请求。
 class MovieAppealRangeFilterSection extends StatelessWidget {

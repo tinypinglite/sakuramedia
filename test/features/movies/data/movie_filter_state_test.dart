@@ -53,19 +53,19 @@ void main() {
       expect(coverFiltered.triggerLabel(zh), '封面 ≥ 80');
       expect(coverFiltered.sortExpression, 'cover_appeal_score:desc');
 
-      const mediaFiltered = MovieFilterState(
-        mediaAppealMin: 70,
-        mediaAppealMax: 95,
-        sortField: MovieSortField.mediaAppealScore,
+      const coverRangeFiltered = MovieFilterState(
+        coverAppealMin: 70,
+        coverAppealMax: 95,
+        sortField: MovieSortField.coverAppealScore,
         sortDirection: SortDirection.asc,
       );
-      expect(mediaFiltered.hasActiveFilters, isTrue);
-      expect(mediaFiltered.triggerLabel(zh), '正片 70 ~ 95');
-      expect(mediaFiltered.sortExpression, 'media_appeal_score:asc');
+      expect(coverRangeFiltered.hasActiveFilters, isTrue);
+      expect(coverRangeFiltered.triggerLabel(zh), '封面 70 ~ 95');
+      expect(coverRangeFiltered.sortExpression, 'cover_appeal_score:asc');
 
-      final reset = mediaFiltered.resetFilters();
+      final reset = coverRangeFiltered.resetFilters();
       expect(reset.hasActiveFilters, isFalse);
-      expect(reset.sortField, MovieSortField.mediaAppealScore);
+      expect(reset.sortField, MovieSortField.coverAppealScore);
       expect(reset.sortDirection, SortDirection.asc);
     });
   });

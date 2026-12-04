@@ -133,12 +133,10 @@ void main() {
   });
 
   testWidgets(
-    'detail info block renders cover and media visual appeal scores',
+    'detail info block renders cover visual appeal score',
     (tester) async {
       _primeSupportingRequests(bundle);
-      final movie = _movieJson()
-        ..['cover_appeal_score'] = 92.4
-        ..['media_appeal_score'] = 88.6;
+      final movie = _movieJson()..['cover_appeal_score'] = 92.4;
       bundle.adapter.enqueueJson(
         method: 'GET',
         path: '/movies/ABC-001',
@@ -148,7 +146,6 @@ void main() {
       await _pumpPage(tester, bundle, mobile: true);
 
       expect(find.text('封面 92.4'), findsOneWidget);
-      expect(find.text('正片 88.6'), findsOneWidget);
     },
   );
 

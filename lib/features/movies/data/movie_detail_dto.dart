@@ -21,7 +21,6 @@ class MovieDetailDto with MovieCoverSelection {
     this.statsSource,
     required this.heat,
     this.coverAppealScore,
-    this.mediaAppealScore,
     required this.isCollection,
     required this.isSubscribed,
     this.isBlacklisted = false,
@@ -62,7 +61,6 @@ class MovieDetailDto with MovieCoverSelection {
   final String? statsSource;
   final int heat;
   final double? coverAppealScore;
-  final double? mediaAppealScore;
   final bool isCollection;
   final bool isSubscribed;
   final bool isBlacklisted;
@@ -107,7 +105,6 @@ class MovieDetailDto with MovieCoverSelection {
       statsSource: json['stats_source'] as String?,
       heat: asInt(json['heat']),
       coverAppealScore: asDoubleOrNull(json['cover_appeal_score']),
-      mediaAppealScore: asDoubleOrNull(json['media_appeal_score']),
       isCollection: json['is_collection'] as bool? ?? false,
       isSubscribed: json['is_subscribed'] as bool? ?? false,
       isBlacklisted: json['is_blacklisted'] as bool? ?? false,

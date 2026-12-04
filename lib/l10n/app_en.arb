@@ -6251,11 +6251,8 @@
   "strmExportResetSecretFailed": "Failed to reset signing secret",
   "strmExportDiscardMessage": "STRM export settings have unsaved changes that will be lost. Leave anyway?",
   "movieSortCoverAppeal": "Cover appeal",
-  "movieSortMediaAppeal": "Media appeal",
   "widgetMovieFilterCoverAppealTitle": "Cover appeal",
-  "widgetMovieFilterMediaAppealTitle": "Media appeal",
   "movieAppealCoverShort": "Cover",
-  "movieAppealMediaShort": "Media",
   "movieFilterAppealRange": "{min} ~ {max}",
   "@movieFilterAppealRange": {
     "placeholders": {

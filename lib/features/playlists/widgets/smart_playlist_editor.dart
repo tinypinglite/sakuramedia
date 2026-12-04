@@ -509,17 +509,6 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
               ),
             ),
           ),
-          MovieAppealRangeFilterSection(
-            title: l10n.widgetMovieFilterMediaAppealTitle,
-            minValue: _draft.mediaAppealMin,
-            maxValue: _draft.mediaAppealMax,
-            onChanged: (range) => _updateDraft(
-              _draft.copyWith(
-                mediaAppealMin: range.$1,
-                mediaAppealMax: range.$2,
-              ),
-            ),
-          ),
           MovieActorAgeRangeFilterSection(
             actorAgeMin: _draft.actorAgeMin,
             actorAgeMax: _draft.actorAgeMax,

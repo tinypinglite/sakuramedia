@@ -127,16 +127,15 @@ class MovieStatusPill extends StatelessWidget {
   }
 }
 
-/// 影片卡片视觉吸引力双分展示行：封面剧照分 + 正片画面分。
+/// 影片卡片封面视觉吸引力分展示行。
 ///
 /// - 收起态（`showLabels: false`）：使用「图标 + 1 位小数」紧凑展示，桌面与移动端均单行容纳；
-/// - 悬停态（`showLabels: true`）：使用「封面 / 正片 + 1 位小数」完整短词标签；
+/// - 悬停态（`showLabels: true`）：使用「封面 + 1 位小数」完整短词标签；
 /// - 高分（≥ 85）使用主题暖金微染色，低分（< 60）降暗，常规保持柔白。
 class MovieAppealScoreLine extends StatelessWidget {
   const MovieAppealScoreLine({
     super.key,
     required this.coverAppealScore,
-    required this.mediaAppealScore,
     this.showLabels = false,
   });
 
@@ -144,7 +143,6 @@ class MovieAppealScoreLine extends StatelessWidget {
   static const double lowThreshold = 60.0;
 
   final double? coverAppealScore;
-  final double? mediaAppealScore;
   final bool showLabels;
 
   Color _toneColor(BuildContext context, double score) {
@@ -158,15 +156,15 @@ class MovieAppealScoreLine extends StatelessWidget {
     return onMedia.withValues(alpha: 0.80);
   }
 
-  Widget _buildItem(
-    BuildContext context, {
-    required double score,
-    required IconData icon,
-    required String label,
-  }) {
+  @override
+  Widget build(BuildContext context) {
+    final cover = coverAppealScore;
+    if (cover == null) {
+      return const SizedBox.shrink();
+    }
     final spacing = context.appSpacing;
     final tokens = context.appComponentTokens;
-    final color = _toneColor(context, score);
+    final color = _toneColor(context, cover);
     final baseStyle =
         resolveCoverOverlayTextStyle(
           context,
@@ -176,76 +174,31 @@ class MovieAppealScoreLine extends StatelessWidget {
           fontWeight: FontWeight.w600,
           fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         );
-    final formatted = score.toStringAsFixed(1);
+    final formatted = cover.toStringAsFixed(1);
     if (showLabels) {
-      return Flexible(
-        child: Text(
-          '$label $formatted',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: baseStyle,
-        ),
+      final l10n = AppLocalizations.of(context);
+      return Text(
+        '${l10n.movieAppealCoverShort} $formatted',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: baseStyle,
       );
     }
-    return Flexible(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(icon, size: tokens.iconSize3xs, color: color),
-          SizedBox(width: spacing.xs / 2),
-          Flexible(
-            child: Text(
-              formatted,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: baseStyle,
-            ),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Icon(Icons.photo_outlined, size: tokens.iconSize3xs, color: color),
+        SizedBox(width: spacing.xs / 2),
+        Flexible(
+          child: Text(
+            formatted,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: baseStyle,
           ),
-        ],
-      ),
+        ),
+      ],
     );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cover = coverAppealScore;
-    final media = mediaAppealScore;
-    if (cover == null && media == null) {
-      return const SizedBox.shrink();
-    }
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final children = <Widget>[
-      if (cover != null)
-        _buildItem(
-          context,
-          score: cover,
-          icon: Icons.photo_outlined,
-          label: l10n.movieAppealCoverShort,
-        ),
-      if (cover != null && media != null)
-        showLabels
-            ? Padding(
-                padding: EdgeInsets.symmetric(horizontal: spacing.xs),
-                child: Text(
-                  '·',
-                  style: resolveCoverOverlayTextStyle(
-                    context,
-                    base: context.appText.micro,
-                    opacity: 0.45,
-                  ),
-                ),
-              )
-            : SizedBox(width: spacing.xs + spacing.xs / 2),
-      if (media != null)
-        _buildItem(
-          context,
-          score: media,
-          icon: Icons.theaters_outlined,
-          label: l10n.movieAppealMediaShort,
-        ),
-    ];
-    return Row(mainAxisSize: MainAxisSize.min, children: children);
   }
 }
 

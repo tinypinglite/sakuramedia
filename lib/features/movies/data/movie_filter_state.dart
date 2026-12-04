@@ -134,7 +134,6 @@ enum MovieSortField {
   subscribedAt,
   heat,
   coverAppealScore,
-  mediaAppealScore,
   myScore,
 }
 
@@ -145,7 +144,6 @@ extension MovieSortFieldX on MovieSortField {
     MovieSortField.subscribedAt => 'subscribed_at',
     MovieSortField.heat => 'heat',
     MovieSortField.coverAppealScore => 'cover_appeal_score',
-    MovieSortField.mediaAppealScore => 'media_appeal_score',
     MovieSortField.myScore => 'my_score',
   };
 
@@ -156,7 +154,6 @@ extension MovieSortFieldX on MovieSortField {
     MovieSortField.subscribedAt => l10n.subscriptionSortFieldSubscribedAt,
     MovieSortField.heat => l10n.sharedInteractionHeat,
     MovieSortField.coverAppealScore => l10n.movieSortCoverAppeal,
-    MovieSortField.mediaAppealScore => l10n.movieSortMediaAppeal,
     MovieSortField.myScore => l10n.movieSortMyScore,
   };
 }
@@ -306,8 +303,6 @@ class MovieFilterState {
     this.actorAgeMax,
     this.coverAppealMin,
     this.coverAppealMax,
-    this.mediaAppealMin,
-    this.mediaAppealMax,
     this.resolution,
     this.mediaTagIds = const <int>[],
     this.mediaTagMatch = TagMatchMode.or,
@@ -338,10 +333,6 @@ class MovieFilterState {
   /// 封面剧照视觉吸引力分范围（0 ~ 100）：null 表示不限。
   final double? coverAppealMin;
   final double? coverAppealMax;
-
-  /// 正片画面视觉吸引力分范围（0 ~ 100）：null 表示不限。
-  final double? mediaAppealMin;
-  final double? mediaAppealMax;
   final PlaylistResolutionFilter? resolution;
   final List<int> mediaTagIds;
   final TagMatchMode mediaTagMatch;
@@ -363,8 +354,6 @@ class MovieFilterState {
       actorAgeMax != null ||
       coverAppealMin != null ||
       coverAppealMax != null ||
-      mediaAppealMin != null ||
-      mediaAppealMax != null ||
       resolution != null ||
       mediaTagIds.isNotEmpty;
 
@@ -381,9 +370,6 @@ class MovieFilterState {
 
   bool get hasCoverAppealRange =>
       coverAppealMin != null || coverAppealMax != null;
-
-  bool get hasMediaAppealRange =>
-      mediaAppealMin != null || mediaAppealMax != null;
 
   /// 互动数来源不可用时，热度排序和热度范围都不参与请求。
   MovieFilterState withoutStatsFeatures() {
@@ -407,18 +393,14 @@ class MovieFilterState {
             years.isNotEmpty,
             hasInteractionRange,
             hasCoverAppealRange,
-            hasMediaAppealRange,
             hasActorAgeRange,
           )) {
-            (true, _, _, _, _) => movieFilterYearsLabel(years, l10n),
-            (_, true, _, _, _) => interaction.localizedSummaryLabel(l10n),
-            (_, _, true, _, _) =>
+            (true, _, _, _) => movieFilterYearsLabel(years, l10n),
+            (_, true, _, _) => interaction.localizedSummaryLabel(l10n),
+            (_, _, true, _) =>
               '${l10n.movieAppealCoverShort} '
                   '${movieAppealRangeLabel(coverAppealMin, coverAppealMax, l10n)}',
-            (_, _, _, true, _) =>
-              '${l10n.movieAppealMediaShort} '
-                  '${movieAppealRangeLabel(mediaAppealMin, mediaAppealMax, l10n)}',
-            (_, _, _, _, true) => movieActorAgeRangeLabel(
+            (_, _, _, true) => movieActorAgeRangeLabel(
               actorAgeMin,
               actorAgeMax,
               l10n,
@@ -447,8 +429,6 @@ class MovieFilterState {
       actorAgeMax == other.actorAgeMax &&
       coverAppealMin == other.coverAppealMin &&
       coverAppealMax == other.coverAppealMax &&
-      mediaAppealMin == other.mediaAppealMin &&
-      mediaAppealMax == other.mediaAppealMax &&
       resolution == other.resolution &&
       listEquals(mediaTagIds, other.mediaTagIds) &&
       mediaTagMatch == other.mediaTagMatch;
@@ -467,8 +447,6 @@ class MovieFilterState {
     Object? actorAgeMax = _movieFilterUnset,
     Object? coverAppealMin = _movieFilterUnset,
     Object? coverAppealMax = _movieFilterUnset,
-    Object? mediaAppealMin = _movieFilterUnset,
-    Object? mediaAppealMax = _movieFilterUnset,
     Object? resolution = _movieFilterUnset,
     List<int>? mediaTagIds,
     TagMatchMode? mediaTagMatch,
@@ -504,12 +482,6 @@ class MovieFilterState {
       coverAppealMax: identical(coverAppealMax, _movieFilterUnset)
           ? this.coverAppealMax
           : coverAppealMax as double?,
-      mediaAppealMin: identical(mediaAppealMin, _movieFilterUnset)
-          ? this.mediaAppealMin
-          : mediaAppealMin as double?,
-      mediaAppealMax: identical(mediaAppealMax, _movieFilterUnset)
-          ? this.mediaAppealMax
-          : mediaAppealMax as double?,
       mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
     );

@@ -223,8 +223,6 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
             : movie.actorAgeMax,
         coverAppealMin: movie.coverAppealMin,
         coverAppealMax: movie.coverAppealMax,
-        mediaAppealMin: movie.mediaAppealMin,
-        mediaAppealMax: movie.mediaAppealMax,
         resolution: movie.resolution?.apiValue,
       ),
     };

@@ -40,8 +40,6 @@ class MoviesApi {
     int? actorAgeMax,
     double? coverAppealMin,
     double? coverAppealMax,
-    double? mediaAppealMin,
-    double? mediaAppealMax,
     String? resolution,
     bool? blacklisted,
     bool? includeBlacklisted,
@@ -95,12 +93,6 @@ class MoviesApi {
     }
     if (coverAppealMax != null) {
       queryParameters['cover_appeal_max'] = coverAppealMax;
-    }
-    if (mediaAppealMin != null) {
-      queryParameters['media_appeal_min'] = mediaAppealMin;
-    }
-    if (mediaAppealMax != null) {
-      queryParameters['media_appeal_max'] = mediaAppealMax;
     }
     if (blacklisted != null) {
       queryParameters['blacklisted'] = blacklisted;

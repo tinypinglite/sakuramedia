@@ -6404,11 +6404,8 @@
   "strmExportResetSecretFailed": "重置签名密钥失败",
   "strmExportDiscardMessage": "STRM 导出配置还有未保存的改动，离开后会丢失，确认离开？",
   "movieSortCoverAppeal": "封面吸引力",
-  "movieSortMediaAppeal": "正片吸引力",
   "widgetMovieFilterCoverAppealTitle": "封面吸引力",
-  "widgetMovieFilterMediaAppealTitle": "正片吸引力",
   "movieAppealCoverShort": "封面",
-  "movieAppealMediaShort": "正片",
   "movieFilterAppealRange": "{min} ~ {max}",
   "@movieFilterAppealRange": {
     "placeholders": {

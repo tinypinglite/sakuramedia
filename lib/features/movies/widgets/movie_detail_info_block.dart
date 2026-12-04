@@ -344,12 +344,6 @@ List<_MetaItem> _resolveMetaItems(
         icon: Icons.photo_outlined,
         iconColor: colors.movieDetailScoreIcon,
       ),
-    if (movie.mediaAppealScore case final score?)
-      _metaItem(
-        '${l10n.movieAppealMediaShort} ${score.toStringAsFixed(1)}',
-        icon: Icons.theaters_outlined,
-        iconColor: colors.movieDetailScoreIcon,
-      ),
     if (movie.releaseDate != null)
       _metaItem(l10n.moviePageMetaReleased(formatAppDate(movie.releaseDate!))),
     if (movie.durationMinutes > 0)

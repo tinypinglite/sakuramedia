@@ -17,7 +17,6 @@ void main() {
     String title = '测试影片标题',
     int heat = 18500,
     double? coverAppealScore,
-    double? mediaAppealScore,
     bool isSubscribed = false,
     bool canPlay = false,
     int maxMediaWidth = 0,
@@ -32,7 +31,6 @@ void main() {
       durationMinutes: 120,
       heat: heat,
       coverAppealScore: coverAppealScore,
-      mediaAppealScore: mediaAppealScore,
       isSubscribed: isSubscribed,
       canPlay: canPlay,
       maxMediaWidth: maxMediaWidth,
@@ -360,22 +358,20 @@ void main() {
       expect(find.text('仅悬停可见的长标题'), findsOneWidget);
     });
 
-    testWidgets('视觉吸引力分：收起态展示紧凑图标+数值，已有副行时让位，悬停展示带标签双分', (tester) async {
+    testWidgets('封面视觉吸引力分：收起态展示紧凑图标+数值，已有副行时让位，悬停展示带标签分数', (tester) async {
       await pumpCard(
         tester,
         card: MovieSummaryCard(
-          movie: buildMovie(coverAppealScore: 92.4, mediaAppealScore: 46.2),
+          movie: buildMovie(coverAppealScore: 92.4),
           onTap: () {},
         ),
       );
 
       expect(find.byType(MovieAppealScoreLine), findsOneWidget);
       expect(find.byIcon(Icons.photo_outlined), findsOneWidget);
-      expect(find.byIcon(Icons.theaters_outlined), findsOneWidget);
       expect(find.text('92.4'), findsOneWidget);
-      expect(find.text('46.2'), findsOneWidget);
 
-      // 悬停后切换为带文字标签的「封面 92.4」「正片 46.2」。
+      // 悬停后切换为带文字标签的「封面 92.4」。
       final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await gesture.addPointer(location: Offset.zero);
       addTearDown(gesture.removePointer);
@@ -383,14 +379,13 @@ void main() {
       await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
       await tester.pumpAndSettle();
       expect(find.text('封面 92.4'), findsOneWidget);
-      expect(find.text('正片 46.2'), findsOneWidget);
 
       // 已有页面副行（如我的评分）时，收起态保留页面副行不硬叠。
       await gesture.moveTo(Offset.zero);
       await pumpCard(
         tester,
         card: MovieSummaryCard(
-          movie: buildMovie(coverAppealScore: 86.3, mediaAppealScore: null),
+          movie: buildMovie(coverAppealScore: 86.3),
           trailingLabel: '总分 4.5',
           onTap: () {},
         ),

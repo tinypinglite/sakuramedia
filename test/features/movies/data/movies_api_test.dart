@@ -31,7 +31,6 @@ void main() {
             'is_blacklisted': true,
             'can_play': false,
             'cover_appeal_score': 92.4,
-            'media_appeal_score': 88.1,
           },
           <String, dynamic>{
             'id': 78,
@@ -62,8 +61,6 @@ void main() {
       actorAgeMax: 30,
       coverAppealMin: 75.5,
       coverAppealMax: 95,
-      mediaAppealMin: 80,
-      mediaAppealMax: 99,
       query: '温泉 三上',
       tagIds: const <int>[1, 2, 3],
       tagMatch: TagMatchMode.and,
@@ -91,8 +88,6 @@ void main() {
       'actor_age_max': '30',
       'cover_appeal_min': '75.5',
       'cover_appeal_max': '95.0',
-      'media_appeal_min': '80.0',
-      'media_appeal_max': '99.0',
       'blacklisted': 'true',
       'include_blacklisted': 'true',
       'tag_ids': '1,2,3',
@@ -102,10 +97,8 @@ void main() {
     });
     expect(page.items[0].isBlacklisted, isTrue);
     expect(page.items[0].coverAppealScore, 92.4);
-    expect(page.items[0].mediaAppealScore, 88.1);
     expect(page.items[1].isBlacklisted, isFalse);
     expect(page.items[1].coverAppealScore, isNull);
-    expect(page.items[1].mediaAppealScore, isNull);
     expect(
       page.items[0].copyWithSubscriptionStatus(true).isBlacklisted,
       isFalse,

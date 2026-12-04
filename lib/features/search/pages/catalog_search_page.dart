@@ -395,9 +395,6 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
       if (f.hasCoverAppealRange)
         '${l10n.movieAppealCoverShort} '
             '${movieAppealRangeLabel(f.coverAppealMin, f.coverAppealMax, l10n)}',
-      if (f.hasMediaAppealRange)
-        '${l10n.movieAppealMediaShort} '
-            '${movieAppealRangeLabel(f.mediaAppealMin, f.mediaAppealMax, l10n)}',
       if (f.hasActorAgeRange)
         movieActorAgeRangeLabel(f.actorAgeMin, f.actorAgeMax, l10n),
       if (f.resolution != null) f.resolution!.label,

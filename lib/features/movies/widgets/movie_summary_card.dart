@@ -196,10 +196,7 @@ class MovieSummaryCard extends ConsumerWidget {
             ),
           )
         : movie.hasVisualAppealScore
-        ? MovieAppealScoreLine(
-            coverAppealScore: movie.coverAppealScore,
-            mediaAppealScore: movie.mediaAppealScore,
-          )
+        ? MovieAppealScoreLine(coverAppealScore: movie.coverAppealScore)
         : null;
 
     final Widget info = secondaryWidget == null
@@ -351,7 +348,6 @@ class MovieSummaryCard extends ConsumerWidget {
           SizedBox(height: spacing.xs / 2),
           MovieAppealScoreLine(
             coverAppealScore: movie.coverAppealScore,
-            mediaAppealScore: movie.mediaAppealScore,
             showLabels: true,
           ),
         ],

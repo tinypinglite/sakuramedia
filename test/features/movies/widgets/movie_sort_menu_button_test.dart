@@ -63,7 +63,6 @@ void main() {
     expect(find.text('热度'), findsNothing);
     expect(find.text('发行时间'), findsOneWidget);
     expect(find.text('封面吸引力'), findsOneWidget);
-    expect(find.text('正片吸引力'), findsOneWidget);
   });
 
   testWidgets('排序菜单支持切换至封面吸引力排序', (tester) async {

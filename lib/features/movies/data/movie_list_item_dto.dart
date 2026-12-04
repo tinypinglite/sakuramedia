@@ -115,7 +115,6 @@ class MovieListItemDto
     required this.durationMinutes,
     required this.heat,
     this.coverAppealScore,
-    this.mediaAppealScore,
     required this.isSubscribed,
     this.isBlacklisted = false,
     required this.canPlay,
@@ -143,9 +142,6 @@ class MovieListItemDto
 
   /// 封面剧照视觉吸引力分（0~100）；未打分为 `null`。
   final double? coverAppealScore;
-
-  /// 正片画面视觉吸引力分（0~100）；未打分或无有效缩略图为 `null`。
-  final double? mediaAppealScore;
   @override
   final bool isSubscribed;
   final bool isBlacklisted;
@@ -162,8 +158,7 @@ class MovieListItemDto
   /// 最近观看进度；没有播放记录时为 null。
   final MovieWatchProgressDto? watchProgress;
 
-  bool get hasVisualAppealScore =>
-      coverAppealScore != null || mediaAppealScore != null;
+  bool get hasVisualAppealScore => coverAppealScore != null;
 
   MovieListItemDto copyWith({
     String? movieNumber,
@@ -176,7 +171,6 @@ class MovieListItemDto
     int? durationMinutes,
     int? heat,
     double? coverAppealScore,
-    double? mediaAppealScore,
     bool? isSubscribed,
     bool? isBlacklisted,
     bool? canPlay,
@@ -198,7 +192,6 @@ class MovieListItemDto
       durationMinutes: durationMinutes ?? this.durationMinutes,
       heat: heat ?? this.heat,
       coverAppealScore: coverAppealScore ?? this.coverAppealScore,
-      mediaAppealScore: mediaAppealScore ?? this.mediaAppealScore,
       isSubscribed: isSubscribed ?? this.isSubscribed,
       isBlacklisted: isBlacklisted ?? this.isBlacklisted,
       canPlay: canPlay ?? this.canPlay,
@@ -229,7 +222,6 @@ class MovieListItemDto
       durationMinutes: asInt(json['duration_minutes']),
       heat: asInt(json['heat']),
       coverAppealScore: asDoubleOrNull(json['cover_appeal_score']),
-      mediaAppealScore: asDoubleOrNull(json['media_appeal_score']),
       isSubscribed: asBool(json['is_subscribed']),
       isBlacklisted: asBool(json['is_blacklisted']),
       canPlay: asBool(json['can_play']),
