@@ -1,48 +1,67 @@
-# Import existing files
+---
+outline: [2, 3]
+---
 
-When movies already live on your NAS or cloud drive, you can import them directly instead of waiting for a download. This page covers JAV movies; for content without a movie number, use [Ordinary video import](/guide/videos).
+# Import & Media Management
 
-## Before you start
+Whether your movies live on local drives or 115 / Guangya Cloud, **Media Management** is your central workspace for importing files, finding duplicates, cleaning up invalid records, and transferring media across libraries.
 
-Create the target media library under "System settings → Media library" and confirm the matching storage plugin is enabled. The browsable sources come from that media library's storage configuration, such as the manual import root directory of local storage.
+> This page covers catalog-numbered **JAV movies**. For non-catalog personal videos and shorts, see [PornBox Regular Videos](/guide/videos).
 
-**Start with a small directory to verify the flow**. JAV import needs to detect the movie number and scrape metadata and covers (it does not rely on local NFO files; all metadata and covers come from the enabled metadata plugins), so a clear movie number helps detection; network or metadata source failures can also affect the import.
+---
 
-## Submit an import
+## Import Existing JAV Movies
 
-1. Go to "Manage → Resource import" and choose "JAV movies".
-2. Click "New import" and select the target media library.
-3. Find the file or directory to import in the source browser. To pick the directory you are currently browsing, click "Select current directory".
-4. Check "Import mode"; for a first run, keep the default "Keep source files".
-5. Click "Start import". Once the task-submitted notice appears, check progress in the "Task center", or click "View import task" on the import page.
+1. **Open the import view**: On desktop, go to **Manage → Media Management → Media Import**. On mobile, open the left drawer and tap **Resource import**.
+2. **Choose source files**: Switch to **JAV Movies → New Import**, pick your target media library, and check the files or folders you want in the source browser (click **Select current directory** to import an entire folder).
+3. **Pick an import method and submit**:
+   - **Keep source files** *(recommended)*: Automatically creates **hardlinks** on the same mount point—instant and using zero extra disk space—or falls back to copy across filesystems.
+   - **Delete source files after a successful import**: Copies into the managed library, verifies the import, and deletes the originals to reclaim staging space (irreversible—never select this for active seeding files).
+   - **Import in place (no file copy)**: References the source path directly without copying or hardlinking. Moving or renaming the file externally later will mark the media invalid.
 
-Three import modes:
+Imports run as one-shot tasks (they do not watch source folders continuously). Track succeeded, skipped, and failed items in **Task Center**:
 
-| Mode | What actually happens | Source file |
-|---|---|---|
-| Keep source files | Hard link first; copy when hard linking is not possible | Kept |
-| Delete source files after a successful import | Copy to the media library, then delete the source file on success (effectively a move) | Deleted |
-| In-place import | Neither copy nor hard link; the media references the source file directly | Untouched |
+| Common Skip / Failure Cause | How to Fix |
+| --- | --- |
+| **Catalog number not detected** | Messy filename; click **Match manually** on the failed item and enter the correct movie number |
+| **Metadata or cover fetch failed** | Run Component diagnostics in **Manage → System Overview** and check [Metadata Plugins, Network & Proxy FAQ](/faq#metadata-network-proxy) |
+| **Skipped as too small** | Files under `256 MiB` are skipped by default to filter out trailers and samples; lower `allowed_min_video_file_size` in Advanced settings or `config.toml` if needed |
 
-On the same mount point, "Keep source files" can use hard links; across mount points or file systems it copies instead. In-place media depends on the source file's location and becomes invalid if the file is moved, renamed or changed.
-
-::: warning Handling of source files
-Choosing "Delete source files after a successful import" deletes the source files once the media is imported successfully. This cannot be undone; use it only when you are sure you do not need the source files.
+::: info Importing automatically activates movie subscription
+Successfully imported JAV movies are marked as **Imported** (subscribed with media), so they will not trigger duplicate auto-downloads.
 :::
 
-## Judge whether it worked
+---
 
-After the task finishes, check the succeeded, skipped and failed counts, then open the movie details to confirm the media appeared. A directory can partly succeed and partly fail; a finished task does not mean every file was imported.
+## Auto-Tag 4K, Subtitles & Uncensored Releases with Media File Tags {#media-file-tags}
 
-JAV file imports add the linked movies to your subscriptions, so they show up under Subscriptions afterwards. There is no need to create downloads again for files that are already imported.
+A single movie number often has multiple releases (`4K`, Chinese subtitles, uncensored leaks, etc.). Automatic rules inspect filenames and torrent release titles during import and tag each media file so you can filter by quality in Movies or [Smart Lists](./collections#smart-lists):
 
-## Deal with failed or skipped files
+1. Open **System Settings → Media file tags** (same entry in the mobile drawer) and click **Add media file tag**.
+2. Enter a tag name (e.g., `Chinese Sub`, `4K`), add **Include terms** (one per line; any match triggers the tag, such as `-C`, `ch`, `4K`), and optionally add **Exclude terms** (exclusions take priority over include terms).
+3. Use the **Rule tester** card below to test real filenames and release titles immediately.
+4. After changing rules, click the retag button at the bottom of the page (or run **Media file tag retag** in Task Center) to retroactively update existing JAV media. Media whose tags were edited manually on the movie detail page are flagged as manually managed and **will never be overwritten** by automatic retagging (you can click **Restore automatic tags** anytime).
 
-| Result or cause | Where to look |
-| --- | --- |
-| Movie number not detected | Check the file name against the movie number; choose the correct movie in the failed entry that offers "Manual match" |
-| Scrape failed (metadata fetch, cover download) | Check enabled [metadata plugins](/guide/config#metadata), network and proxy, then handle the failed entry |
-| File import failed | Read the specific error and check source reachability and the media library configuration |
-| Skipped because the file is too small | Confirm whether it is a sample; adjust the minimum video size setting if you need to keep it |
+---
 
-The current task details and the failed-entry entry points in media management show the reason; when "Manual match" appears, search for and verify the correct movie record before confirming. Do not match a file to an unrelated movie just to make the task pass.
+## Deduplication, Multi-Version Cleanup & Invalid Media
+
+Use the four maintenance tabs across the top of **Manage → Media Management**:
+
+- **Media list**: Filter all media across libraries by library, resolution, codec, or validity, and select items from the same source library to start a **[Cross-Storage Media Transfer](/guide/media-storage-transfer)** (such as migrating local files to 115 via instant transfer).
+- **Duplicate media**: Uses sampled file fingerprints to catch **byte-identical redundant copies** even across folders and libraries. The cleanup view always enforces keeping at least one copy per group so you never accidentally delete the last file.
+- **Multi-version movies**: Groups catalog numbers that have 2 or more media files (for example, both `1080p` and `4K`; VR releases are excluded by default—check **Include VR** to show them) so you can compare quality and file size and keep the best version.
+- **Invalid media**: The nightly `04:00` **Media file scan** job reconciles whether underlying files still exist (115 uses rate-limited full-library manifest reconciliation to avoid per-file anti-abuse triggers). Before deleting invalid entries, **verify it isn't a disconnected NAS drive or temporary cloud outage**; delete the records only once you confirm the files are truly gone.
+
+---
+
+## What Each Delete Action Affects (Important)
+
+Before cleaning up files, understand how each action affects storage, subscriptions, and saved moments:
+
+| Action | Underlying Video File | Movie Subscription | Saved Moments & Progress |
+| --- | --- | --- | --- |
+| **Delete one media version** | Removes that file link from the managed library | **Stays subscribed** (if no media remains, auto-download may search for it again) | If another valid media version exists for the same movie, progress and moments **migrate automatically**; if none remains, moments are preserved as **orphan moments** |
+| **Delete media & force unsubscribe** | Deletes all associated media files | **Unsubscribed** (stops automatic lookup) | Standalone clips remain intact; moments remain attached to the movie as orphan moments |
+| **Block movie** | Requires the movie to be unsubscribed first | Added to **Blocked movies** and hidden from recommendations and Roam; searching or re-subscribing automatically unblocks it | — |
+| **Delete record in Download Tasks** | Dialog lets you choose whether to also delete the remote torrent task and downloaded files | Unchanged | Never removes already-imported library records; however, if your library shares hardlinks or in-place paths with your download folder, be mindful of seeding |

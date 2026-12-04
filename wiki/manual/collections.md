@@ -1,54 +1,69 @@
-# Collections and organizing: lists, moments and clips
+---
+outline: [2, 3]
+---
 
-After watching a movie, choose how to organize it depending on what you want to keep.
+# Collections: Lists, Moments & Clips
 
-| What you want to keep | What to use | How to come back to it |
-| --- | --- | --- |
-| A group of movies | List | Open movies from the list |
-| A particular frame and position | Moment, moment collection | Jump back into the movie at that position when a usable source exists |
-| An actual stretch of video | Clip, clip collection | Play the generated standalone file |
+Not every movie needs the same level of commitment—some are keepers from start to finish, others shine for a single unforgettable frame, and a few have three-minute sequences you'll want to replay forever. SakuraMedia gives you three purpose-built curation layers:
 
-Each of these ways of organizing serves a different purpose than subscriptions. Subscriptions express the intent to obtain and keep movies, while lists are for sorting; adding a movie to a list should not be treated as a substitute for subscribing.
+| What You're Saving | Tool | Extra Disk Space? | Survives Deleting the Source Movie? |
+| --- | --- | --- | --- |
+| **Whole movies or dynamic rules** | **Standard Lists / Smart Lists** | None (database metadata only) | **Yes** (catalog number & list membership stay intact) |
+| **A favorite frame & timestamp** | **Moments / Moment Collections** | Tiny (one `.webp` frame capture) | **Yes** (preserved as an **orphan moment**; auto-reattached if re-downloaded) |
+| **A repeatable video sequence** | **Clips / Clip Collections** | Modest (standalone `.mp4` file) | **Yes** (independent video file, playable & bingeable anytime) |
 
-## Organize movies with lists
+---
 
-1. Create a list on the "Lists" page and give it a name.
-2. From a movie's list action, choose which lists to add it to.
-3. Go back to the list details to confirm the members and keep browsing.
+## Standard Lists & Smart Lists
 
-Name lists by genre, actor or your own viewing plan. Adding to a list organizes the relationship between movies; it does not copy the video for each list.
+Open **Mine → Lists** in the sidebar (on mobile, tap **Mine** and switch to **Lists** at the top), then create either type:
 
-## Mark moments
+### 1. Standard Lists
 
-In a movie's thumbnails or frame preview, choose "Add marker" to save a position you are interested in. View saved frames under "Moments" in the sidebar; once a moment is selected, you can group it with "Add to collection".
+Curate movies like a music playlist with custom names and manual ordering. Adding a movie to a list never duplicates video files and never triggers a subscription. Built-in **Favorites** and **Recently Played** work as special system lists.
 
-<Screenshot src="/images/readme-en/thumbnail-menu.png" alt="Thumbnail action menu" caption="Thumbnail action menu: similar images, save locally, add marker, play." />
+### 2. Smart Lists: Save Filters for Dynamic Collections {#smart-lists}
 
-To revisit, open a moment using an available source media. A moment records a frame and a position; it does not extract a standalone video. When the source is unavailable, a visible preview image does not mean the original still plays.
+Lists carrying the **Smart** badge require zero manual upkeep—save a filter snapshot once, and any newly imported or updated movie that matches is **automatically included in real time**:
 
-::: warning Moments depend on the source media
-In the current version, deleting media also deletes that media's moments and their collection memberships; moments are not automatically reattached after the media is deleted. To keep these moments, keep the source media; when you need to keep a video separately, generate and verify a clip first.
-:::
+- **Combinable criteria**: Library status (Subscribed / Unsubscribed / Playable), **Watch status** (`Unwatched` / `Watching` / `Watched`), release year, resolution (`4K`, `1080P`, etc.), movie tags (AND / OR), [Media file tags](./import#media-file-tags) (e.g., `Chinese Sub`), specific actors, actor age range at release, heat range, exclude collection movies, and Regular vs. FC2.
+- **Automatic & manual watch status**: Playing past `10 seconds` marks a movie **Watching**; reaching `80%` with less than `10 minutes` left marks it **Watched**. You can also toggle **Mark as watched / Mark as unwatched** anytime from a movie card context menu or detail page.
 
-## Create clips
+---
 
-1. Open a movie media's thumbnail panel and click "Select clip range".
-2. Choose the start and end points and check the range and duration in the selection bar.
-3. Click create, optionally fill in a clip title and confirm.
-4. Wait for generation to succeed, then view and play it on the "Clips" page.
+## Moments & Automatic Orphan Moment Claim
 
-<Screenshot variant="narrow" src="/images/readme-en/clip-selection.png" alt="Selecting a clip range" caption="Choose the start and end points, confirm the range and duration, then create the clip." />
+Whenever a standout frame flashes by:
 
-Clip generation takes time and is limited by server settings such as the maximum duration. If it fails, read the message first and, if needed, shorten the range and check the service configuration; see [Clips FAQ](/faq#clips-and-video-collections).
+- Press **`B`** in the desktop player (or tap **Add moment** on the control bar);
+- Or right-click / long-press any frame in the thumbnail timeline and choose **Add moment**.
 
-A successfully generated clip is a standalone video file that you can add to a clip collection and revisit from it. Before cleaning up the original, confirm the clip has been generated and can play.
+Saved frames live under **Mine → Moments**, where you can organize them into **Moment collections** or filter for uncollected items. Whenever playable media exists, clicking a moment jumps straight back to that exact second in the movie.
 
-<Screenshot src="/images/readme-en/clips-page.png" alt="SakuraMedia Clips page" caption="The Clips page brings clip collections and all clips together." />
+### Moments Migrate & Survive Upgrades or Deletions
 
-## Organizing and backup
+This is one of SakuraMedia's biggest quality-of-life safeguards:
 
-Movie lists, moment collections and clip collections organize different kinds of content, so name them however you like — there is no need to turn every moment into a clip.
+1. **Seamless upgrades across versions**: Download a sharper `4K` copy and delete the old `1080p` file—SakuraMedia automatically migrates your watch progress and every moment (including collection membership) to the best remaining media version.
+2. **Orphan moments survive full deletion**: Delete every media file for a movie to free disk space, and your moments **do not disappear**—they become **orphan moments**, preserving their `.webp` screenshots, movie numbers, timestamps, and collections in both **Moments** and the movie detail page (only the play button is hidden).
+3. **Automatic reattachment on re-download**: Whenever you re-download or re-import valid media for that movie number later, once thumbnails finish generating, the nightly `04:30` **Orphan moment claim** job (also runnable manually in Task Center) automatically reattaches those orphan moments to the new file so one-click seeking works again.
 
-To keep standalone clips, you must back up the clip files; to keep collections and preview frames, you also need the corresponding database and image files. Copying only the original movie directory does not preserve all of your organizing.
+---
 
-Next: [Media library management](./media-management).
+## Standalone Clips & Continuous Collection Playback
+
+For favorite sequences you want to keep forever—even after deleting the full movie—cut them into standalone MP4 files:
+
+1. Click the **scissors icon** at the top of the player's thumbnail timeline panel.
+2. Pick a start frame and an end frame; the top bar displays the selected range and duration (default cap: `900 seconds / 15 minutes`, configurable via `media_clip_max_duration_seconds` in `config.toml`).
+3. Click **Create**, give it a title, and find it under **Mine → Clips**.
+
+<Screenshot variant="narrow" src="/images/readme-en/clip-selection.png" alt="Selecting a clip range on the thumbnail timeline" caption="Pick a start and end keyframe to cut a compact standalone MP4." />
+
+<Screenshot src="/images/readme-en/clips-page.png" alt="Clips page and Clip Collections" caption="Gather highlight sequences from different movies into one clip collection and play them back-to-back." />
+
+---
+
+## Back Up What Matters Most
+
+Dozens of terabytes of source movies rarely need full duplication, but your curated personal data is tiny and irreplaceable. **Regularly back up your mounted `./sakuramedia-data` runtime data directory**—it holds your PostgreSQL database, moment and cover caches, and all standalone clips under `/data/media-clips`. As long as that folder is safe, your entire personal media memory stays safe too.

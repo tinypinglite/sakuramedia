@@ -2,80 +2,81 @@
 outline: [2, 3]
 ---
 
-# Recommended Plugins
+# Plugin Ecosystem & Guide
 
-SakuraMedia's media storage, download and some automation capabilities are provided by plugins. You can browse, install and update plugins directly in "System Settings → Plugins → Plugin Market" (on mobile, enter from the bottom of the "Plugins" page), or upload a zip package manually. See the [plugin development guide](/guide/plugin-development#version-compatibility) for the compatibility rules between plugins and the host.
+SakuraMedia's storage backends, downloaders, metadata scrapers, rankings, subtitle fetchers, and automation rules all run as modular **backend plugins**. The current host contract is **Host API 18** (every plugin must declare `host_api_version: 18`).
 
-::: info About plugin sources
-This release requires every plugin to declare Host API 18; older plugins cannot load. A fresh official image bundles 5 official plugins that are installed and enabled on first start. Upgrading the image also upgrades bundled plugins while preserving their settings, `data/`, and enabled state. Install other official plugins from the plugin market when needed; plugins bundled by older images are not uninstalled automatically during an upgrade, so remove them from the Plugins page if you no longer need them.
+## Built-In Plugins vs. Plugin Market
 
-Only plugins whose source repository is public and that provide a Release package are listed here. Licensing terms follow each repository's own statement.
+Official Docker images come with **5 essential plugins pre-installed and enabled**, giving you local library imports, metadata scraping, and rankings out of the box. Upgrading the backend image automatically updates these 5 bundled plugins while preserving your settings and plugin `data/` directories.
+
+To add cloud drives, extra catalogs (FC2 / DMM), subtitle fetching, or synopsis translation, install plugins straight from the client:
+
+1. On desktop, open **Manage → System Settings → Plugins → Plugin market** (on mobile, open the drawer, tap **Plugins**, and enter the market at the bottom).
+2. Find a plugin and click **Install** (or **Update** when a newer release is available). In offline environments, upload a `.zip` package manually under the **Installed** tab.
+3. After installing, updating, or changing plugin settings, click **Restart now** when prompted (or restart the `sakuramedia` container) to load the changes.
+
+::: warning Security note for community plugins
+Plugins execute inside the backend Python process. The Plugin market lists both official plugins and third-party plugins marked with a **Community** badge—review a community plugin's public repository and source trust before installing it.
 :::
 
-## Installing from the plugin market
+---
 
-1. Open "System Settings → Plugins" and switch to the "Plugin Market" tab.
-2. Find the plugin you need and click "Install"; when an installed plugin has a newer version, the button changes to "Update".
-3. After installing, restart the SakuraMedia container to reload the plugins and their dependencies.
+## Plugin Catalog Reference
 
-The market index comes from the officially maintained [sakuramedia-plugin-market](https://github.com/tinypinglite/sakuramedia-plugin-market) repository, which lists both official and community plugins. Community plugins carry a "Community" badge; make sure the source is trustworthy before installing.
+### 1. Storage & Download Providers
 
-## Installing a zip manually
+After installing and enabling a storage provider, create a matching library under **System Settings → Media libraries**. For offline or automatic downloads, create a bound instance under **Download clients**.
 
-If you do not use the plugin market, you can also download the package manually:
+| Plugin Name | Plugin ID | Built-In | Capabilities |
+|---|---|---|---|
+| **Local Storage & qBittorrent** | `sakuramedia_local_provider` | **Yes** | Mount local/NAS paths; hardlink, copy, or in-place import; qBittorrent downloads; proxy streaming; thumbnails, clips, and migration out to 115 |
+| **115 Cloud Drive** | `sakuramedia_115_provider` | No | Browse & import 115 directories; 115 cloud offline downloads; 302 direct or proxy playback; thumbnails, clips, and instant-transfer migration target from local storage |
+| **Guangya Cloud Drive** | `sakuramedia_guangyapan_provider` | No | Browse & import Guangya directories; magnet/torrent cloud downloads; 302 direct or proxy playback; thumbnails and clips |
 
-1. Download the zip package from the plugin's "Download latest" page.
-2. Go to "System Settings → Plugins", click "Install Plugin" on the "Installed" tab, upload the zip and confirm that the plugin is enabled.
-3. After installing all the plugins you need, restart the SakuraMedia container to reload the plugins and their dependencies.
-4. After installing a provider plugin, first create a media library in "System Settings → Media Library"; when you need downloads, create a download client bound to that media library.
-5. Background tasks from ranking, collection detection, subtitle and actor metadata plugins can be viewed or triggered manually in the Task Center.
+### 2. Movie & Actor Metadata
 
-::: warning Security notice
-Plugins run inside the SakuraMedia backend process. Only install plugins from trustworthy sources; community plugins are not audited officially, so read their source before installing.
+When multiple metadata plugins are enabled, SakuraMedia queries them in the priority order configured under **System Settings → Metadata sources**, falling back down the list automatically. Stats and review sources are assigned separately on the same page.
+
+| Plugin Name | Plugin ID | Built-In | Coverage & Notes |
+|---|---|---|---|
+| **JavBus Metadata** | `sakuramedia_javbus_metadata` | **Yes** | Default #1 source; provides title, release date, duration, studio, director, series, actors, tags, covers, and plot images; supports **subscribed actor movie sync** (no synopsis) |
+| **AVMOO Metadata** | `sakuramedia_avmoo_metadata` | **Yes** | Default #2 source; same field coverage and also supports **subscribed actor movie sync** (no synopsis) |
+| **DMM / FANZA Metadata** | `sakuramedia_dmm_metadata` | No | Official Japanese catalog source; includes full cast, covers, plot images, and **original Japanese synopses** (requires Japan-reachable network or proxy) |
+| **JavLibrary Metadata** | `sakuramedia_javlibrary_metadata` | No | Scrapes base metadata from mirror sites and also serves as a **stats/heat** and **user review** provider (no synopsis or series) |
+| **FC2 Metadata** | `sakuramedia_fc2_metadata` | No | Fetches title, synopsis, tags, cover, and sample stills directly from official FC2 product pages by FC2 ID (official pages do not list actors) |
+| **FC2CMADB Metadata** | `sakuramedia_fc2cmadb_metadata` | No | Supplements FC2 titles, tags, and covers while filling in actor associations wherever available |
+| **Actor Metadata Enrichment** | `sakuramedia_actor_metadata` | No | Enriches local actor profiles from JavBus with birthday, height, measurements, cup size, and birthplace (fills empty fields only—never overwrites manual edits) |
+| **Movie Copy Scrape & Translate** | `sakuramedia_movie_scrape_translate` | No | Scrapes Japanese titles and synopses from DMM and translates them into natural Chinese via any OpenAI-compatible `chat_completions` LLM |
+
+### 3. Rankings, Discovery & Reviews
+
+| Plugin Name | Plugin ID | Built-In | Capabilities |
+|---|---|---|---|
+| **JavDB Rankings** | `sakuramedia_javdb_ranking` | **Yes** | Periodically syncs JavDB trending, top-rated, censored, uncensored, FC2, and TOP250 boards into **Discover → Rankings** |
+| **More Movie Rankings** | `sakuramedia_more_rank_movies` | **Yes** | Syncs Minnano AV daily/weekly/monthly charts plus JavLibrary top-rated and most-wanted charts |
+| **More Movie Discovery** | `sakuramedia_new_more_movies` | No | Adds extra external sources for discovering newly released titles |
+| **JavDB Reviews** | `sakuramedia_javdb_comment` | No | Displays latest and top-voted JavDB user reviews on movie detail pages (requires a dedicated JavDB alt-account Cookie; mind anti-bot limits) |
+| **JavRanking** *(Community)* | `sakuramedia_javranking` | No | Community-maintained third-party ranking feed |
+
+### 4. Subtitles & Automation {#subtitles-automation}
+
+| Plugin Name | Plugin ID | Built-In | Capabilities |
+|---|---|---|---|
+| **SubtitleCat Chinese Subtitles** | `sakuramedia_subtitlecat` | No | Fetches external `zh-CN` subtitles for imported movies—supports one-click manual fetch on detail pages and scheduled checks for subscribed movies |
+| **Collection Movie Auto-Detector** | `sakuramedia_judge_collecttion_movie` | No | Automatically flags omnibus/compilation releases as collection movies based on long runtime, catalog number patterns, and tags (never overrides manual toggles), keeping recommendations and smart lists clean |
+
+---
+
+## Recommended Setups
+
+- **Minimal Local Library**: Install nothing extra—the 5 built-in plugins cover everything out of the box.
+- **Translated Synopses + External Chinese Subtitles**: Add `DMM / FANZA Metadata` (or `Movie Copy Scrape & Translate` with an LLM API key) plus `SubtitleCat Chinese Subtitles`.
+- **Frequent FC2 Collector**: Add `FC2 Metadata` + `FC2CMADB Metadata` and rank them below your main sources in **Metadata sources**.
+- **Community Heat & Reviews on Detail Pages**: Add `JavLibrary Metadata` (bind it as Stats/Review source at the bottom of **Metadata sources**) or `JavDB Reviews`.
+
+After installing or editing a plugin, click the **test-tube icon** on its row—or run Component diagnostics in **Manage → System Overview**—to verify network access and parsing right away.
+
+::: info Companion Docker services are not installed via the Plugin market
+`Qdrant`, vision embedding services (`MobileCLIP` / `SigLIP2` / `JoyTag`), and `SakuraMedia Torznab Server` run as separate Docker containers; deploy them as shown in [10-Minute Setup & First Play](/guide/quick-start#optional-image-search). Want to build your own plugin? See the [Plugin Development Guide](/guide/plugin-development).
 :::
-
-Plugins listed on this page take effect only after the container is restarted once installed or updated; plugins bundled in the official image are installed and enabled automatically on first start. See the [Configuration Reference](/guide/config#plugins) for plugin directories and settings, and [Common Commands](/guide/commands#plugin-management) for command-line management.
-
-## Plugin directory
-
-| Plugin | Plugin ID | Bundled | Purpose | Links |
-|---|---|---|---|---|
-| Local Storage & qBittorrent | `sakuramedia_local_provider` | Yes | Connects to local media directories and provides manual import, qBittorrent downloads, backend-proxied playback, thumbnails and clips. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_local_provider) |
-| 115 Cloud Drive Provider | `sakuramedia_115_provider` | No | Connects to the 115 cloud drive and provides directory browsing, movie import, 115 offline downloads, 302/backend-proxied playback, thumbnails and clips. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_115_provider) |
-| Guangyapan Cloud Drive Provider | `sakuramedia_guangyapan_provider` | No | Connects to the Guangyapan cloud drive and provides directory browsing, movie import, 302 direct-link or backend-proxied playback, thumbnails, clips, and adding magnet/torrent downloads to the cloud. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_guangyapan_provider) |
-| DMM / FANZA Metadata | `sakuramedia_dmm_metadata` | No | Provides Japanese titles, synopses, release dates, runtimes, labels, series, cast, directors, tags, covers, and sample images from DMM / FANZA by movie number. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_dmm_metadata) |
-| FC2 Metadata | `sakuramedia_fc2_metadata` | No | Provides titles, synopses, tags, covers, and sample images from FC2 official product pages by product number; the official pages have no cast field. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_fc2_metadata) |
-| FC2CMADB Metadata | `sakuramedia_fc2cmadb_metadata` | No | Provides titles, tags, and covers from the FC2CMADB mirror by product number; it has no synopsis or plot images, and actor data is best-effort. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_fc2cmadb_metadata) |
-| JavBus Metadata | `sakuramedia_javbus_metadata` | Yes | Provides titles, release dates, runtimes, labels, directors, series, cast, tags, covers, and stills from JavBus by movie number; it has no synopsis. It also supports syncing subscribed-actor movie lists. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javbus_metadata) |
-| AVMOO Metadata | `sakuramedia_avmoo_metadata` | Yes | Provides titles, release dates, runtimes, labels, directors, series, cast, tags, covers, and stills from AVMOO by movie number; it has no synopsis. It also supports syncing subscribed-actor movie lists. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_avmoo_metadata) |
-| JavLibrary Metadata | `sakuramedia_javlibrary_metadata` | No | Provides titles, release dates, runtimes, labels, directors, cast, tags, covers, stills, interaction stats, and reviews from JavLibrary by movie number; its pages have no synopsis or series. Install it from the plugin market when needed. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javlibrary_metadata) |
-| Actor Metadata Completion | `sakuramedia_actor_metadata` | No | Completes local actor birthday, height, measurements, cup size, and birthplace from JavBus. It does not fill blood type or gender, only writes empty fields, and never overwrites manually maintained values. Install it from the plugin market when needed. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_actor_metadata) |
-| JavDB Rankings | `sakuramedia_javdb_ranking` | Yes | Provides JavDB trending, top-rated, censored, uncensored and FC2 charts plus bundled TOP250 lists, and registers scheduled sync tasks. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javdb_ranking) |
-| More Movie Rankings | `sakuramedia_more_rank_movies` | Yes | Connects to Minnano AV and JavLibrary, providing the Minnano AV daily/weekly/monthly boards and the JavLibrary top-rated and most-wanted boards (last month/all time), and registers scheduled sync tasks. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_more_rank_movies) |
-| JavDB Reviews | `sakuramedia_javdb_comment` | No | Provides JavDB movie reviews by movie number with pagination and latest/hottest sorting; requires a JavDB account. Install it from the plugin market when needed. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javdb_comment) |
-| Detect collection movies by duration, number pattern or tag | `sakuramedia_judge_collecttion_movie` | No | Automatically flags collection movies based on movie runtime, movie number patterns, and tags, without overriding manual flags made in the app. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_judge_collecttion_movie) |
-| SubtitleCat Chinese Subtitles | `sakuramedia_subtitlecat` | No | Fetches `zh-CN` subtitles for existing movies, supporting manual fetching for a single movie and scheduled processing of subscribed movies. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_subtitlecat) |
-| Movie Text Scraping & Translation | `sakuramedia_movie_scrape_translate` | No | Scrapes the Japanese title and synopsis of a movie from DMM, and can optionally translate them into Chinese and write them back to the movie title and synopsis. Install it from the plugin market when needed. | [Plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_movie_scrape_translate) |
-
-## Testing plugins
-
-- In "System Settings → Plugins", click the test-tube icon in the plugin row on desktop, or choose "Capability test" from the plugin action menu on mobile.
-- The capability test uses the test movie number declared by the plugin and only reads the currently loaded configuration; it does not import movies, write stats, or store reviews.
-- After changing plugin settings, save and restart the backend before testing; otherwise the test still uses the previous configuration.
-- "Overview → Component Diagnostics" runs the same test for every enabled metadata source and shows the title, actor count, tag count and image count. "No data" means the plugin responded but did not find the test movie number.
-
-## How to choose
-
-- The official image already bundles local storage with qBittorrent, JavBus, AVMOO, JavDB rankings, and more movie rankings. No manual upload is needed on a first deployment. Install 115, Guangyapan, other metadata sources, collection detection, and subtitles from the plugin market when needed. Create a media library to import files, and configure qBittorrent for automatic downloads.
-- The two bundled metadata sources (JavBus and AVMOO) are enabled by default, with JavBus before AVMOO. Adjust their order under "Settings → Metadata Sources"; restart the backend after saving. Different sources cover different movie numbers, and the order only affects which source wins when several match.
-- JavLibrary Metadata is not bundled; install it from the plugin market when needed. It provides metadata, interaction stats, and reviews, and its pages have no synopsis or series.
-- JavDB Rankings is bundled and JavDB Reviews is not; both require container access to JavDB, and reviews also require a JavDB account. After installing the review plugin, restart and bind the review source as instructed. Using a third-party plugin to access JavDB carries a risk of account restriction or ban; a dedicated secondary account is recommended.
-- Movie text scraping & translation is not bundled; install it from the plugin market when needed. Install DMM / FANZA Metadata first if you need Japanese titles and synopses; the translation plugin is only needed when you want Chinese translations written back to the movie.
-- Actor metadata completion is not bundled; install it from the plugin market when needed.
-- Movie text scraping & translation requires the container to reach DMM; configure a container proxy if your current network cannot reach it. When translation is enabled, you also need an LLM API compatible with `chat_completions`.
-- See the [FAQ](/faq#metadata-plugin-networking-and-proxy) for the external domains metadata plugins use and how to configure a container proxy.
-- SubtitleCat currently only fetches Chinese subtitles, and the movie must already exist in SakuraMedia.
-
-## Companion services are not plugins
-
-The SigLIP2 embedding service and the SakuraMedia Torznab Server are companion services deployed separately. They cannot be installed from "System Settings → Plugins", so they are not listed on this page.

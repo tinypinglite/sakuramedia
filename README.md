@@ -4,23 +4,23 @@
 <h1 align="center">SakuraMedia</h1>
 
 <p align="center">
-  <strong>Self-hosted JAV &amp; NSFW media library: metadata scraping, actor subscriptions, auto-download, image search, and cross-platform playback.</strong>
+  <strong>Self-hosted JAV &amp; NSFW private media workbench: turn local disks and 115 / Guangyapan cloud drives into a searchable, subscribable, frame-navigable multi-device library.</strong>
 </p>
 <p align="center">
-  Built for NAS, mini PC, server, and VPS users with Docker: organize local disks, qBittorrent, 115 Cloud Drive, and Guangyapan into one searchable, resumable library with Windows, macOS, Linux (Beta), Android, and iOS Flutter clients — an all-in-one alternative that needs no Emby, Jellyfin, or Plex.
+  Built with Docker for NAS, mini PCs, home servers, and VPS hosts: movie-number scraping, actress release tracking, rule-based auto-downloading, thumbnail timeline playback, standalone clips, local SigLIP2 visual/text frame search, and native Windows / macOS / Linux / Android / iOS clients in one cohesive stack — standalone out of the box, with optional incremental STRM + NFO export for Emby, Jellyfin, fnOS, Kodi, and Infuse.
 </p>
 
 > [!WARNING]
-> **Please upgrade both the client and backend to v0.15.0 to keep using SakuraMedia. Versions before v0.15.0 no longer work.**
+> **Please upgrade both the client and backend to v0.15.0 or newer. Versions prior to v0.15.0 are no longer compatible.**
 
 <p align="center">
-  <a href="https://github.com/tinypinglite/sakuramedia/releases"><strong>Download the client</strong></a>
+  <a href="https://github.com/tinypinglite/sakuramedia/releases/latest"><strong>Download Client</strong></a>
   ·
-  <a href="https://tinypinglite.github.io/sakuramedia/guide/quick-start"><strong>Deploy the backend</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/guide/quick-start"><strong>10-Min Backend Setup</strong></a>
   ·
-  <a href="https://tinypinglite.github.io/sakuramedia/"><strong>Browse the Wiki</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/"><strong>Read the Wiki</strong></a>
   ·
-  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo-en.mp4"><strong>Watch the demo</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo-en.mp4"><strong>Watch 45s Demo</strong></a>
 </p>
 
 <p align="center">
@@ -32,200 +32,195 @@
   <sub><strong>English</strong> · <a href="./README.zh-CN.md"><strong>简体中文文档（完整介绍与安装说明）→</strong></a></sub>
 </p>
 <p align="center">
-  <sub><strong>自建 JAV / NSFW 媒体库（NAS / Docker 部署）</strong>：集番号识别与Jav刮削、女优/影片订阅、qBittorrent 与 115 / 光鸭网盘自动下载、以图搜图、缩略图时间轴切片及多端播放于一体，独立运行无需另配 Emby / Jellyfin / Plex。</sub>
+  <sub><strong>自建 JAV / NSFW 私人影库（NAS / Docker 部署）</strong>：集番号识别刮削、女优追踪、选种策略自动下载、缩略图时间轴切片、以图搜画面与五端原生播放于一体，支持本地磁盘与 115 / 光鸭云盘及 STRM 导出。</sub>
 </p>
 
 <p align="center">
-  <sub>Needs an always-on host plus Docker; the client can't be used on its own.</sub>
+  <sub>Requires an always-on Docker host; the client apps cannot be used standalone without a SakuraMedia backend.</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/home-hero.jpg" alt="SakuraMedia interface preview" width="1100" />
+  <img src="./wiki/public/images/readme-en/home-hero.jpg" alt="SakuraMedia desktop and mobile interface preview" width="1100" />
 </p>
 
 <p align="center">
-  After collecting for years, I started asking myself: what do I actually want to keep from this movie?<br />
+  Raw files may come and go — the moments and clips that moved you should stay forever.<br />
   <a href="https://tinypinglite.github.io/sakuramedia/guide/collection-strategy"><strong>Why I built SakuraMedia →</strong></a>
 </p>
 
-## Core features
+## Why SakuraMedia
 
-From JAV metadata scraping and automated downloading to watching and organizing, the current release covers the following in one self-hosted stack.
+Instead of duct-taping CLI scrapers, download managers, and third-party media servers together, SakuraMedia unifies discovery, acquisition, frame-accurate playback, and personal curation:
 
-### Finding and acquiring
+### 1. Jump straight to the scenes you love — and keep what matters
 
-- 🔍 **Discovery and subscriptions**: Search by movie number or look up an actor by name; browse tags, rankings, and recommendations; subscribe to an actor to keep up with new releases (her whole catalog isn't downloaded automatically).
-- 📥 **Automatic download and import**: Once a movie is subscribed, SakuraMedia keeps looking for sources and downloads it through qBittorrent or 115 offline download / cloud drives; finished downloads are imported into the media library automatically, and movies with no source stay on the subscription list.
-- 📦 **Import and metadata scraping**: Import from a local disk or supported cloud drives (115 / Guangyapan); the JAV movie number is detected and the title, cast, cover, and other metadata are scraped and filled in; if detection fails you can match manually.
+- 🎬 **Thumbnail Timeline & Instant Shortcuts**: Every movie opens with a side-by-side keyframe timeline — click any frame to jump straight there, press `B` while watching to bookmark a **Moment**, or step frame-by-frame with `,` / `.`. Supports merged multi-part playback, split-AV fallback, external subtitles, variable speed, LAN **DLNA casting**, and launching external players (including VR players).
+- ❤️ **Lists, Orphan Moments & Standalone Clips**: Organize titles with manual Lists or dynamic filter-driven **Smart Lists**, bookmark exact timestamps as **Moments**, or select a range on the timeline to cut a standalone MP4 **Clip**. **Even if you delete a 20 GB source file to free up disk space, your Moments survive as Orphan Moments with their frame snapshots intact — and automatically re-attach whenever you re-acquire the same movie number.**
+- 🖼️ **Visual & Natural-Language Frame Search**: Optionally deploy local SigLIP2 + Qdrant to press `S` on any live video frame — or type a text description — and search across indexed thumbnails, scene stills, and movie covers across your entire library.
 
-### Watching and keeping
+### 2. Effortless discovery & rule-based automated acquisition
 
-- 🎬 **Playback and moments**: The thumbnail timeline takes you straight to a frame; mark moments; cut a stretch of video into a standalone clip; variable speed, subtitles, resume, and external players.
-- 🥽 **VR playback**: Play VR movies in an external player; multi-part sources can be merged into continuous playback.
-- 🖼️ **Image search**: Use a thumbnail, a scene still, or a text description to find similar frames in other movies; results with a playable source jump straight to the matching timestamp (optional, needs a separately deployed embedding service; it only searches images already indexed in your media library).
-- ❤️ **Favorites and organization**: Movie lists, moment collections, and clip collections; use collections to group what you want to rewatch.
+- 🔍 **Discovery Hub, Roam & Actress Tracking**: Search locally or live across online metadata sources; explore personalized **Today's Picks**, an infinite **Roam** feed that resurfaces forgotten gems in your collection, and multi-source **Rankings**. Subscribing to an actress tracks her catalog quietly without auto-downloading hundreds of files.
+- 🎯 **Visual Selection Policy & Live Dry-Run**: Configure size bounds, minimum seeders, required/excluded keyword groups, and preferred release tiers under `System Settings → Selection policy` — then test any movie number live against your indexers before saving. Subscribed movies download and import automatically on schedule.
+- 📦 **Zero-Copy Hardlink Import & Auto-Tagging**: Import existing files from local drives (using instant hardlinks on the same mount so seeding stays intact) or cloud drives, automatically scrape metadata, and tag files (`4K`, `Subtitled`, etc.) via customizable filename/release rules.
 
-> Moments depend on the source media; clips are standalone video files.
+### 3. Hybrid local + cloud storage & open ecosystem bridges
 
-### Regular videos (PornBox)
+- ☁️ **Local Disks + Cloud Drives + Lossless Transfer**: Ships with **Local Storage & qBittorrent** out of the box; install **115 Cloud Drive** or **Guangyapan** from the built-in Plugin Market. Running out of NAS space? Batch-migrate local movies to 115 via rapid upload while keeping media IDs, watch progress, thumbnails, and Moments intact.
+- 📺 **PornBox for Regular Videos**: Manage non-JAV personal videos, recordings, and short clips in a dedicated space with custom collections and a stitched cross-episode thumbnail timeline during continuous playback.
+- 🔗 **STRM Export & AI Agent Connect**: Export incremental `.strm` pointers + `movie.nfo` + artwork (with isolated read-only HMAC signatures) for **Emby, Jellyfin, fnOS, Kodi, and Infuse**; or connect AI coding/automation agents in one click via `System Settings → Connect an agent`.
 
-- 📼 **Importing regular videos**: In "Media import → Videos", choose a directory or video files from storage; they can join a collection right away during import. No movie number is needed, and none of the JAV subscription or download flow applies.
-- 🗂️ **Collections**: See the members in a collection's detail view, reorder them by hand, add or remove members; "Play all" starts in the current order.
-- 🔗 **Collection playback**: The thumbnail panel on the right stitches the keyframes of every entry into a single strip; scroll or click to jump to that movie and frame, and playback moves on to the next one automatically.
-- 📌 **Marking moments during playback**: Right-click a thumbnail → "Add marker". Moments stay bound to a specific movie and media, so continuous playback never loses them. The same menu also saves to local storage, and once image search is enabled you can look for similar images there too.
+---
 
-> PornBox and JAV have separate movie number, subscription, and download flows; collections only organize regular movies that are already in your media library.
+## Interface Preview
 
-### Management and extensibility
-
-- 🗂️ **Media library management**: Spot duplicate files, multiple versions, and dead media; fingerprint sampling reads only a few fragments to detect duplicates across libraries and storage. Migrate local movies to a cloud drive through 115 rapid upload while keeping media records and playback progress; files that don't match are skipped and the originals kept.
-- 🔔 **Tasks and notifications**: The task center shows downloads, imports, and background jobs; notifications keep you posted, and notification channels are extensible.
-- 🧩 **Plugin extensions**: Storage, download, rankings, subtitles, and actor metadata completion are all delivered through plugins.
-- 💻 **Multiple clients**: Windows / macOS / Linux (Beta) / Android / iOS. Desktop handles configuration and central management; mobile is for browsing and watching. The available entry points vary by platform.
-
-## Screenshots
-
-> Screenshots use demo data; covers and thumbnails are blurred. See the video below for the full demo.
+> Shown with copyright-free photography and fictional movie metadata.
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/carousel.gif" alt="Interface carousel" width="900" />
+  <img src="./wiki/public/images/readme-en/carousel.gif" alt="SakuraMedia interface carousel" width="900" />
 </p>
 <p align="center">
-  <sub>Overview / Discover / Details / Player / Clips / PornBox</sub>
+  <sub>System Overview / Discover &amp; Roam / Movie Details / Thumbnail Timeline / Clips / PornBox Collection Playback</sub>
 </p>
 
 <p align="center">
-  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo-en.mp4"><strong>▶ Watch the full 45-second demo</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo-en.mp4"><strong>▶ Watch the full 45-second product tour</strong></a>
 </p>
 
 <details>
-<summary><strong>More screenshots</strong></summary>
+<summary><strong>More high-resolution screenshots</strong></summary>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-overview.png" alt="Overview" width="1100" />
+  <img src="./wiki/public/images/readme-en/desktop-overview.png" alt="System Overview" width="1100" />
 </p>
 <p align="center">
-  <sub>Overview: media assets, viewing trends, storage distribution</sub>
+  <sub>System Overview: media assets, live work queue &amp; component diagnostics, watch trends, storage usage</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-discover.png" alt="Discover page" width="49%" />
-  <img src="./wiki/public/images/readme-en/desktop-detail.png" alt="Movie details" width="49%" />
+  <img src="./wiki/public/images/readme-en/desktop-discover.png" alt="Discover Hub" width="49%" />
+  <img src="./wiki/public/images/readme-en/desktop-detail.png" alt="Movie Details" width="49%" />
+</p>
+<p align="center">
+  <sub>Discover Hub (Featured / Roam / Rankings) · Movie Details (cast, scene stills, moments &amp; media versions)</sub>
+</p>
+
+<p align="center">
+  <img src="./wiki/public/images/readme-en/desktop-mine.png" alt="Mine Hub" width="49%" />
+  <img src="./wiki/public/images/readme-en/desktop-roam.png" alt="Discover Roam" width="49%" />
+</p>
+<p align="center">
+  <sub>Mine Hub (Continue Watching / Recently Added / Recently Subscribed) · Discover · Roam masonry feed</sub>
 </p>
 
 <p align="center">
   <img src="./wiki/public/images/readme-en/desktop-player.png" alt="Player with thumbnail timeline" width="1100" />
 </p>
-
 <p align="center">
-  <img src="./wiki/public/images/readme-en/thumbnail-menu.png" alt="Searching similar frames from a thumbnail" width="1100" />
-</p>
-<p align="center">
-  <sub>Right-click a thumbnail → Similar images</sub>
+  <sub>Player &amp; keyframe timeline: click any frame to jump, bookmark moments, or search the current frame</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/thumbnail-timeline.gif" alt="Thumbnail timeline demo" width="400" />
-  <img src="./wiki/public/images/readme-en/clip-selection.png" alt="Selecting a clip" width="400" />
+  <img src="./wiki/public/images/readme-en/thumbnail-menu.png" alt="Thumbnail context menu" width="1100" />
 </p>
 <p align="center">
-  <sub>Thumbnail timeline / Clip selection</sub>
-</p>
-
-<p align="center">
-  <img src="./wiki/public/images/readme-en/clips-page.png" alt="Clips page" width="1100" />
-</p>
-<p align="center">
-  <sub>Clips page: browse, play, add to collections</sub>
+  <sub>Thumbnail context menu: Similar images, Save locally, Add marker, Play from here</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/pornbox-collection.png" alt="PornBox collection details" width="1100" />
+  <img src="./wiki/public/images/readme-en/thumbnail-timeline.gif" alt="Thumbnail timeline scrolling" width="400" />
+  <img src="./wiki/public/images/readme-en/clip-selection.png" alt="Selecting a clip range" width="400" />
 </p>
 <p align="center">
-  <sub>PornBox collections: members, manual order, play all</sub>
-</p>
-
-<p align="center">
-  <img src="./wiki/public/images/readme-en/pornbox-timeline.png" alt="Collection playback thumbnails and adding a marker" width="420" />
-</p>
-<p align="center">
-  <sub>Collection playback: the thumbnail panel is assembled per collection; right-click → Add marker</sub>
+  <sub>Scrubbing the thumbnail strip / Selecting start &amp; end frames to cut a standalone MP4 clip</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-image-search.png" alt="Image search" width="1100" />
+  <img src="./wiki/public/images/readme-en/clips-page.png" alt="Clips and clip collections" width="1100" />
+</p>
+<p align="center">
+  <sub>Clips: standalone video highlights organized into continuous-playback collections</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/mobile-home.png" alt="Mobile" width="260" />
+  <img src="./wiki/public/images/readme-en/pornbox-collection.png" alt="PornBox video collection" width="1100" />
+</p>
+<p align="center">
+  <sub>PornBox regular video collections: custom ordering and one-click Play All</sub>
+</p>
+
+<p align="center">
+  <img src="./wiki/public/images/readme-en/pornbox-timeline.png" alt="PornBox stitched timeline" width="420" />
+</p>
+<p align="center">
+  <sub>PornBox collection playback: keyframes across episodes stitched into one timeline</sub>
+</p>
+
+<p align="center">
+  <img src="./wiki/public/images/readme-en/desktop-image-search.png" alt="Visual and text frame search" width="1100" />
+</p>
+<p align="center">
+  <sub>Visual &amp; text search across thumbnails, scene stills, and movie covers</sub>
+</p>
+
+<p align="center">
+  <img src="./wiki/public/images/readme-en/mobile-home.png" alt="Mobile app" width="260" />
+</p>
+<p align="center">
+  <sub>Native mobile app</sub>
 </p>
 
 </details>
 
-## How to store, how to download
+---
 
-A NAS is optional: the backend runs on any machine that can keep Docker running long term, and where movies live is decided by the storage plugin.
+## Storage & Download Combinations
 
-| Combination | Storage | Download | Best for |
+A multi-bay NAS is optional — the backend runs on any Linux box, mini PC, or VPS capable of running Docker:
+
+| Setup | Storage | Downloader | Best For |
 | --- | --- | --- | --- |
-| 💾 Local + qBittorrent (bundled in the backend image) | Local disk | qBittorrent | You have local space and want to keep movies in your own hands |
-| ☁️ 115 cloud drive + offline download | 115 cloud drive | 115 offline download | You'd rather not use local space; good for a mini PC, server, or VPS |
-| ☁️ Guangyapan cloud drive + cloud add | Guangyapan cloud drive | Guangyapan cloud add | You'd rather not use local space; good for a mini PC, server, or VPS |
+| 💾 **Local Disk + qBittorrent** *(bundled)* | Local HDD / NAS pool | qBittorrent | NAS &amp; private-tracker users who want instant hardlinks and LAN playback |
+| ☁️ **115 Cloud Drive + Offline** *(Plugin Market)* | 115 Cloud Drive | 115 offline download | Mini PC / VPS users saving local disk space, or offloading local archives via rapid upload |
+| ☁️ **Guangyapan + Cloud Add** *(Plugin Market)* | Guangyapan Cloud | Magnet / torrent cloud add | Lightweight cloud storage with direct 302 streaming |
 
-> Storage and download both come in through plugins. The backend image ships with "Local Storage & qBittorrent"; the 115 and Guangyapan cloud drives are optional plugins you install yourself under "System settings → Plugins".
+---
 
-## Download and install
+## Download & Quick Setup
 
-Get the client from [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases). The Windows installer is currently unsigned; the macOS installer is signed with a fixed self-signed certificate and is not notarized by Apple, so the system may warn about an unidentified developer. Once you've confirmed where the download came from, follow the system prompt to allow it.
+1. **Deploy the backend**: Follow the **[10-Minute Setup & First Play](https://tinypinglite.github.io/sakuramedia/guide/quick-start)** guide using Docker Compose (ships with Local Storage, JavBus/AVMOO metadata, and ranking plugins pre-installed).
+2. **Install a client**: Grab the installer for your platform from [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) and sign in to your backend:
 
-The Linux client is currently **Beta**. It is distributed as an x86_64 Flatpak, requires Flatpak on the system, and does not support in-app provider web sign-in; use the provider's manual login fields when required.
-
-| Platform | Installer | Notes |
+| Platform | Package | Notes |
 | --- | --- | --- |
-| Windows | `sakuramedia-windows-*-setup-unsigned.exe` | Unsigned; when SmartScreen appears, choose "More info → Run anyway" |
-| macOS (Apple Silicon) | `sakuramedia-macos-<tag>-arm64.dmg` | For M-series Macs; fixed self-signed certificate, not notarized. If macOS warns, allow it under "Privacy & Security" |
-| macOS (Intel) | `sakuramedia-macos-<tag>-x86_64.dmg` | For Intel Macs; fixed self-signed certificate, not notarized. If macOS warns, allow it under "Privacy & Security" |
-| Linux (Beta) | `sakuramedia-linux-<tag>-x86_64.flatpak` | Requires Flatpak; install with `flatpak install --user <file>` |
-| Android | `sakuramedia-android-<tag>-release-signed.apk` | Install directly; the system may warn about unknown sources |
-| iOS | `sakuramedia-ios-*-sidestore-ready.ipa` | Requires iOS 15.0+ and installs through SideStore or a self-signing tool; if you haven't sideloaded before, start with the desktop client |
+| **Windows** | `sakuramedia-windows-<version>-setup-unsigned.exe` | Unsigned installer; click `More info → Run anyway` if SmartScreen prompts |
+| **macOS (Apple Silicon)** | `sakuramedia-macos-<version>-arm64.dmg` | For M-series Macs; fixed self-signed cert (not notarized) — allow under `Privacy & Security` |
+| **macOS (Intel)** | `sakuramedia-macos-<version>-x86_64.dmg` | For Intel Macs; allow under `Privacy & Security` on first launch |
+| **Linux (Beta)** | `sakuramedia-linux-<version>-x86_64.flatpak` | Requires Flatpak (`flatpak install --user <file>`); use manual credential login for cloud providers |
+| **Android** | `sakuramedia-android-<version>-release-signed.apk` | Direct APK install |
+| **iOS** | `sakuramedia-ios-<version>-sidestore-ready.ipa` | Requires iOS 15.0+; sideload via SideStore / AltStore or your own signing certificate |
 
-> If SakuraMedia has been useful to you, [a star](https://github.com/tinypinglite/sakuramedia/stargazers) helps more people find it.
+## Build from Source
 
-## Build from source
+The client is built with Flutter (development uses Flutter 3.47.9; CI release workflows pin 3.47.2). Run `flutter pub get` and `flutter gen-l10n`, execute `./scripts/test.sh` for the test suite, and build with `flutter build <platform>`. See `.github/workflows/release-*.yml` for packaging details.
 
-The client is a Flutter app. Development uses Flutter 3.47.9; the release workflow is pinned to 3.47.2. After `flutter pub get` and `flutter gen-l10n`, run the full test suite with `./scripts/test.sh`, then build with `flutter build <platform>`. Platform-specific packaging steps are in `.github/workflows/release-*.yml`.
+## Who It's For
 
-## Who it's for
+- **Great fit**: You run an always-on NAS (Synology, Unraid, fnOS, TrueNAS), mini PC, or Linux server with Docker and want a polished, purpose-built system for JAV/video discovery, scraping, downloading, frame-level playback, and curation — with native apps plus optional STRM export to home-theater players.
+- **Not a fit**: You don't have an always-on host for Docker, or you expect a standalone streaming app with built-in content. **SakuraMedia is strictly self-hosted library software; it provides no media files, torrents, or pirate source sites.**
 
-**A good fit**: you have a NAS (such as Synology, Unraid, or fnOS), mini PC, server, or VPS that can run Docker around the clock, and you want JAV movie discovery, metadata scraping, downloading, importing, and multi-device playback in one place — without setting up Emby, Jellyfin, or Plex separately.
+## Community & Contributing
 
-**Not a good fit**: you have no always-on machine, you expect to install an app and start watching, or you don't want to configure a backend or any plugins. SakuraMedia doesn't provide movies and bundles no source sites.
+- **Troubleshooting first step**: Run `Manage → System Overview → Component diagnostics` in the client to verify media library, metadata plugin, indexer, and vector service connectivity, and check the [Troubleshooting FAQ](https://tinypinglite.github.io/sakuramedia/faq).
+- **Issues & Discussions**: Report bugs or feature requests on [GitHub Issues](https://github.com/tinypinglite/sakuramedia/issues) (include client/backend/plugin versions, reproduction steps, and sanitized logs; **never upload NSFW imagery or private data**), or join [Discussions](https://github.com/tinypinglite/sakuramedia/discussions).
+- **Contribute**: [Star the repo ⭐](https://github.com/tinypinglite/sakuramedia/stargazers), improve the [Wiki](https://tinypinglite.github.io/sakuramedia/), open client PRs, or build plugins with the [Plugin Development Guide](https://tinypinglite.github.io/sakuramedia/guide/plugin-development) and publish to [sakuramedia-plugin-market](https://github.com/tinypinglite/sakuramedia-plugin-market). No donations needed — stars and contributions mean the most.
 
-## Community and support
+## Disclaimer & License
 
-- Found a bug or have a feature request: [open an issue](https://github.com/tinypinglite/sakuramedia/issues). Please include the client, backend, and plugin versions, the steps to reproduce, and the relevant logs; don't upload screenshots, covers, or personal information that shouldn't be public.
-- Chat with other users or ask for help: [join Discussions](https://github.com/tinypinglite/sakuramedia/discussions).
-- If you hit connection or import problems, check connectivity for your media library, indexer, JavDB, and the embedding service under "Overview → Component diagnostics" first.
-- You can also hand the Markdown files in `wiki/` to an AI together with your problem and the steps you've already tried; that usually narrows things down faster.
-- The project is evolving quickly; check the release notes before upgrading, and upgrade the client, backend, and plugins together whenever possible.
-
-## Contributing
-
-- [Star the project](https://github.com/tinypinglite/sakuramedia/stargazers) so more people find it.
-- Help improve the [Wiki](https://tinypinglite.github.io/sakuramedia/) and the docs.
-- Build plugins: see the [plugin development guide](https://tinypinglite.github.io/sakuramedia/guide/plugin-development); list one in the [plugin market](https://github.com/tinypinglite/sakuramedia-plugin-market).
-- Send PRs for bug fixes or new features; the client source is in this repository.
-
-The project doesn't need donations; stars, docs, and plugins are all help.
-
-## Risks and disclaimer
-
-- This project is for technical exchange only and provides no movies or download links.
-- Everything that results from using this tool is the user's own responsibility, not the author's.
-- Please learn about and follow your local laws and regulations before use; if your use would break them, don't use it.
-- Commercial use of this software is prohibited.
-- If you don't agree with any of the above, don't use it.
+- This project is provided strictly for personal media management and technical research. It contains and distributes no media resources or download links.
+- Users bear sole responsibility for how they deploy and use this software.
+- Comply with all applicable laws and regulations in your jurisdiction; do not use this software where prohibited.
+- Commercial use is strictly prohibited.
 - License: [PolyForm Noncommercial 1.0.0](./LICENSE)
 
 <h2 align="center">Star History</h2>
@@ -239,4 +234,3 @@ The project doesn't need donations; stars, docs, and plugins are all help.
     </picture>
   </a>
 </p>
-

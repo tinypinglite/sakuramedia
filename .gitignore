@@ -87,4 +87,9 @@ docs/refactor
 # UI 预览脚本(*_preview.dart)是本地临时验证文件,不入版本库(见 AGENTS.md)
 test/**/*_preview.dart
 
+# Wiki (VitePress) 本地依赖与构建缓存
+wiki/node_modules/
+wiki/.vitepress/cache/
+wiki/.vitepress/dist/
+
 Podfile.lock

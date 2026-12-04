@@ -1,54 +1,83 @@
-# Subscriptions and download progress
+---
+outline: [2, 3]
+---
 
-"Subscriptions" answers one question in one place: how far along is the movie I want right now? It is the management entry point on the desktop client.
+# Discovery, Subscriptions & Auto-Download
 
-## Read subscription status
+SakuraMedia splits browsing from acquisition into two effortless steps: **browse and subscribe to the movies that catch your eye, and let the backend handle searching indexers, submitting downloads, and importing completed files automatically.**
 
-Open "Subscriptions" and use the status filter at the top to locate the problem; to find a particular movie, switch to "All" and search by movie number or title.
+---
 
-| <span style="white-space: nowrap">Subscription status</span> | What it means | What to do next |
-| --- | --- | --- |
-| Pending lookup | No resource lookup has run since subscribing | Wait for the next automatic lookup, or trigger one manually in the task center |
-| Missing resource | A lookup ran but found no usable resource | Wait for later lookups, or check resources manually |
-| Lookup error | The lookup hit an error | Read the error and check settings such as the indexer; the next round retries |
-| Abandoned | This round of lookups for an older movie has run out of attempts | If you still want it, reset the lookup to start a new round |
-| Downloading | There is an active related download, or the download finished and import is still pending or running | Check the download record and import progress |
-| Import failed | There is a download job, but this import run produced no media | Check the task details; the import may have errored, or every file may have been skipped |
-| Imported | A linked media record exists | Choose a media item in the movie details to play; if the actual file is broken, handle it in media management instead |
+## Search: Instant Local Lookup & Live Online Scraping
 
-"Abandoned" describes this round of resource lookups; the movie stays subscribed. "Lookup error" and "Import failed" happen at different stages, and are handled in different places.
+Use the top search bar to query by **movie number, title keywords, actor name, or tag**:
 
-## How the system finds resources automatically
+- **Local search by default**: Matches saved movies and actors simultaneously and displays whichever categories have hits.
+- **Online search toggle**: On a fresh library—or whenever a title isn't in your database yet—toggle the **globe icon** on the right side of the search bar (or click **Fetch from external sources** in the empty state). Searching a movie number queries your enabled plugins in the order set under **System Settings → Metadata sources** and saves the result; searching an actor name looks them up via the built-in GFriends index.
 
-Automated tasks pick subscribed movies that have no media and no active related download jobs, and check whether the lookup state still allows another attempt.
+<Screenshot src="/images/guide-en/online-search-network-toggle.png" alt="Online search toggle on the search bar" caption="Toggle the globe icon on the right to query enabled metadata plugins live for movie numbers and actors." />
 
-Current automatic candidates need an available source, a size between 1 GiB and 40 GiB, and more than 0 seeders. Eligible candidates are tried from largest to smallest and submitted to the download client bound to the indexer. A resource appearing in search results does not mean it meets the automatic selection conditions.
+---
 
-The default rules described by the current interface are: new movies released within 90 days are looked up continuously; older movies accumulate at most 3 lookups that find no usable resource, then are marked "Abandoned". Lookup errors do not consume that count. The actual boundaries and limits follow the server [configuration](/guide/config#downloads).
+## Discover Hub: Featured, Roam & Rankings
 
-After resetting a lookup in Subscriptions, the movie is queued again; resetting does not clear torrent records already judged as failed, and does not guarantee an immediate download.
+Open **Discover** from the sidebar (or mobile bottom tab) to explore three dedicated views:
 
-## When you want to pick resources yourself
+### 1. Featured
 
-Open "Torrent search" in the movie details, review the candidates' names, sizes, sources and download clients, then choose which resource to submit. Manual picking suits cases where you already know which version you want.
+Built from your favorites, lists, watch history, and moment collections (once you have at least 2 movies in your history, the bottom **Taste Profile** section reveals your frequently watched tags and suggested actors to follow):
 
-After submitting, still follow the download and import in the task center. Do not submit the same resource over and over just because media has not appeared yet.
+- **Today's Picks**: Recomputed nightly, balancing taste affinity with per-actor and per-series diversity caps while demoting titles already surfaced in the past 30 days. Works cleanly even without Qdrant deployed.
+- **Subscribed Actor Movies** / **Trending New Releases** / **Recommended Moments**: Catch up on recent releases from actors you follow alongside standout moments across your library.
 
-## Why a finished download still cannot play
+### 2. Roam — Rediscover Your Existing Library
 
-The system first has to sync the download client's state, then hand the completed file to the media library for import. These are two different steps.
+Not sure what to watch tonight? Switch to **Roam**. SakuraMedia mixes cards live across eight angles—unexplored tags, series deep dives, studio/director picks, vintage gems, unwatched backlog, hidden-gem actors, mystery picks, and (when visual search is enabled) cross-visual matches—deduplicated with at most two movies per actor per screen:
 
-Check in order:
+- **All movies**: Mixes playable titles with promising metadata-only movies so you can subscribe straight from the bottom-right button on any card.
+- **Playable only**: Flip the toggle to browse strictly movies stored locally or on your cloud drive that are **ready to play right now**.
 
-1. Whether the download job is finished and its latest state has been synced.
-2. Whether the automatic import has started.
-3. Whether the import result is succeeded, skipped or failed.
-4. Whether the movie details now show media.
+<Screenshot src="/images/readme-en/desktop-roam.png" alt="Discover · Roam masonry feed" caption="Discover · Roam lets you toggle between All movies and Playable only to rediscover your library." />
 
-When "Import failed" appears, resetting the resource lookup usually does not help. Read the import error first; all files being skipped for reasons such as size can also cause a finished download with no media.
+### 3. Rankings
 
-## When you no longer want the movie
+Aggregates daily/weekly/monthly charts, top-rated lists, and TOP250 boards from your enabled ranking plugins (built-in **JavDB Rankings** and **More Movie Rankings**) so you can stay on top of what's trending.
 
-A movie without media can be unsubscribed. When media exists, the system blocks ordinary cancellation and may offer a flow that deletes the media and then force-unsubscribes. Read [Media library management](./media-management) before acting, so that cancelling a subscription is not used as a way to merely hide an entry.
+---
 
-The task center is for specific progress and errors; notifications are for reminders. You do not need to search every page at once — use the status above to find the current stage first.
+## Subscribing to Actors vs. Subscribing to Movies
+
+- **Subscribe to an Actor**: Open an actor's page and click Subscribe. Every night at `02:00`, **Subscribed actor movie sync** incrementally pulls her new release metadata into **Subscribed Actor Movies**. **Subscribing to an actor never auto-downloads her entire catalog**—subscribe individually to the specific titles you want to watch.
+- **Subscribe to a Movie**: Tells SakuraMedia *"I want this movie downloaded and imported."* Go ahead and subscribe to unreleased or hard-to-find titles; the backend will keep watching for them automatically.
+
+---
+
+## Configure Automatic Selection Policy {#selection-policy}
+
+Before auto-download starts grabbing torrents, open **Manage → System Settings → Selection policy** (same entry in the mobile drawer) to define exactly what releases belong in your library:
+
+| Dimension | Options & Default Behavior |
+| --- | --- |
+| **Sources & Thresholds** | Restrict by PT / BT kind or indexer allowlist; file size range (default `1 GiB – 40 GiB`), minimum seeders (default `≥ 1`), and maximum age in days |
+| **Keyword Filters** | **Required keyword groups** (AND across groups, OR within a group; up to 20 groups) and **Excluded terms** (instant rejection—great for filtering out compilations or unwanted encoders) |
+| **Preference Tiers & Sorting** | Define ordered **preferred keyword groups** (e.g., tier 1: `4K + Chinese sub`, tier 2: `Chinese sub`), combined with tie-breakers like size descending, seeders, publish date, or indexer priority |
+| **Live Dry-Run Preview** | Enter any movie number at the bottom of the page and click Preview **without saving first**—SakuraMedia queries your live indexers with your draft rules and shows every candidate found, why each was rejected, and which release would win |
+
+During automatic downloads, the backend tries submitting up to the top 5 qualifying candidates in rank order and fails over across bound download clients if one errors. Releases rejected by your selection policy **do not consume** retry attempts for older movies.
+
+Want to hand-pick a specific torrent? Open **Magnet search** on any movie detail page to inspect live sizes, seeders, and indexers and submit a download manually.
+
+---
+
+## Track Every Step in Subscription Management
+
+Open **Manage → Subscription Management** and check the status pills at the top to see exactly where each pending movie stands:
+
+| Status | Meaning & Next Step |
+| --- | --- |
+| **Waiting for lookup** | Newly subscribed and queued for the next nightly lookup (`02:30` by default); trigger **Auto-download subscribed missing movies** in Task Center to run immediately |
+| **No source yet** | Searched, but no candidate matched your selection policy yet. Releases under 90 days old keep checking indefinitely; older titles move to **Abandoned** after 3 fruitless rounds (click **Reset lookup** anytime to try again) |
+| **Lookup failed** | Indexer request timed out or errored (does not consume retries); run Component diagnostics in **System Overview** to check indexer connectivity |
+| **Downloading** | Sent to your download client; status syncs and auto-imports run every minute |
+| **Import failed** | Download finished, but import failed or all files were skipped as under `256 MiB`. Inspect the import task in **Task Center** to fix the root cause (resetting lookup won't help here) |
+| **Imported** | Ready to play—open the movie detail page and hit Play |

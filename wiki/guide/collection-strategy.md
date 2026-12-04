@@ -2,95 +2,74 @@
 outline: [2, 3]
 ---
 
-# Why SakuraMedia: keeping what you love
+# Why I Built SakuraMedia: Keeping What Actually Matters
 
-I built SakuraMedia because I wanted one place that connects discovery, watching, and collecting. When a movie catches my eye, I can note it down; when a frame moves me, I can keep it as a moment; when a scene is something I truly want to keep, I can cut it out, organize it, and back it up properly.
+When I first started building a media library, "collecting" meant one simple thing: download everything that looked interesting, pack it onto hard drives, and scrape a wall of posters. Watching the storage counter climb from a few terabytes to dozens felt reassuring.
 
-To me, the value of a media library also shows in these choices that accumulate slowly. This article is about what I hope SakuraMedia keeps for me, and I hope you can find a way of collecting that suits you.
+Over time, though, the frustration crept in.
 
-## What do I actually want to keep
+As the folders piled up, I could no longer tell which movies had genuinely stuck with me, which ones I had grabbed on a whim, and which ones I had never even opened. Worse, even when I remembered an unforgettable scene buried inside a two-hour movie, revisiting it meant dragging a tiny progress bar back and forth hoping to get lucky.
 
-When I used to collect movies, my most direct thought was to download them and put them on a drive. Watching the library grow made me feel I had kept a lot.
+Eventually a simpler question changed everything—not *"how many more files can my drives hold?"*, but: **what from this movie do I actually want to keep?**
 
-But over time I began to lose track: which ones I truly liked, which ones just seemed good at the time, and which ones I never opened again after downloading.
-
-The files kept piling up, yet the things I actually wanted to revisit weren't necessarily any easier to find.
-
-So now I prefer to start collecting from one question: **what do I actually want to keep from this movie?**
-
-## Start by remembering a movie
-
-Some movies I want to keep in full; others I only want to remember, to watch later when I'm in the mood.
-
-For the latter, the movie number, the metadata, and a record saying "I want to collect this" are enough. As long as the source can still be found, I can get the original back after losing it.
-
-But if my own collection list is lost, it's very hard to rebuild from memory.
-
-So I don't keep multiple backups of every movie that can be re-obtained. What I care about more is keeping my own collecting record.
-
-## Moments, to remember why I like it
-
-Remembering a movie alone is sometimes not enough.
-
-It might be a frame in a two-hour video that made me pause; or after watching, only a few places I still want to revisit.
-
-If I just put the whole movie into my collection, next time I open it I still have to drag the progress bar to search. Over time I may even forget why I collected it in the first place.
-
-A moment keeps that more specific liking: which work, which position, what the frame looked like.
-
-To me, the instant I mark a moment, a round of selection is already done. That choice is worth keeping, and even if the original is cleaned up later, it shouldn't disappear with it.
-
-**I want moments to be a long-term record.** Ideally, if the original is still there, I can go back to the movie from here; if it isn't, I can still see the collected frame, its position, and the collection it belongs to. When I find the source again later, I can try to reconnect the record.
-
-The current version does not yet support keeping a moment independently of its source media: deleting media also deletes its moments and collection memberships. To keep a moment, keep the source media; to keep a segment independently, create a clip first. For the actual steps, see [Collections and organization](/manual/collections).
-
-Of course, finding the same work again doesn't necessarily mean finding exactly the same file. Different versions may have different intros and edits, and the original timestamp may not be accurate. But as long as the frame and the record are still there, there is still a lead to follow.
-
-## Clips, to actually keep the segment I like
-
-Some segments I really like, and I want to keep them properly. Even if I clean up the original one day, these few minutes are still in my collection.
-
-That's why I use clips.
-
-After cutting a favorite range into a separate file, I can watch it directly, or put segments from different movies into the same collection. For movies where I only like a short part, this also gives me room to clean up the original.
-
-I back these clips up carefully. They are what I spent time picking out and truly want to keep. Fortunately, clips are usually much smaller than the whole original, so an extra backup doesn't take much space. With that little space, keeping the segments I like safe and sound is very much worth it to me.
-
-I don't cut every moment into a file. Most likes are fine to just note down first; only the passages I revisit repeatedly and truly want to keep get saved as clips.
-
-<Screenshot src="/images/readme-en/clips-page.png" alt="SakuraMedia clips page" caption="The clips page: standalone videos that keep the ranges you like." />
-
-## Collections, to keep my own way of organizing
-
-Once the collection grows, I also need a way to reorganize it.
-
-I can group by actor or theme, or just put things together because they look good together, or record a preference from a certain period. Moment collections gather the frames and positions I like; clip collections organize the segments I actually kept.
-
-There is no single answer to these categories. Their value lies in being my own choice.
-
-The same set of movies: different people will pick different moments, keep different clips, and organize them into completely different collections. Only then does a collection gradually take on a personal shape.
-
-So what needs preserving isn't just the entries themselves, but the relationships between them: which collection they went into, how they're arranged, and why they belong together.
-
-## How I arrange my own collection
-
-My media library keeps receiving new movies. I browse the rankings to see what's worth watching lately; I follow actors I like and look forward to their new work. Part of the fun of collecting lies in these things I haven't watched yet and might like.
-
-For me, a fairly natural process is:
-
-- Discover movies I'm interested in from the rankings, or find new releases by following subscribed actors.
-- Hand the movies I want to watch to subscriptions and auto-download, and watch them slowly when they're ready and I have time.
-- When I hit something I like while watching, keep it as a moment.
-- After revisiting, turn the passages I really want to keep independently into clips.
-- If I especially like the whole thing, or the source is hard to re-obtain, keep and back up the original.
-- When space runs short, clean up based on actual preference, not just on "whether I downloaded it back then".
-
-I allocate backup effort the same way: collecting records and collections deserve protection first, standalone clips need their files kept, and scarce originals need extra care. When backing up, also cover actual files such as preview images; don't assume backing up the database covers everything.
-
-I hope the library I end up with is a place I'm willing to open often. New movies are waiting to be explored, and I can also find works I once liked, recognizing at a glance the frame that moved me back then.
-
-I hope originals can come and go, while the collection slowly accumulates. Years later, when I open it again, I still know what I liked, and I still have a lead back there.
+That question is why SakuraMedia exists.
 
 ---
 
-Next: [Start watching from a frame you like](/guide/watch-from-a-frame)
+## Video Files Are Replaceable; Your Taste & Memory Are Not
+
+Catalog-numbered movies have a built-in property: as long as the catalog number and metadata remain, the raw video file is a **replaceable resource**. Delete it today, and if you buy a bigger drive next year—or simply want to rewatch it—automated downloads can pull it right back, or instant transfer can tuck it away in cloud storage.
+
+The only thing you can never re-download once it's gone is **the personal curation you spent hours building**:
+
+- Which titles stayed with you and which lists you grouped them into;
+- Which exact second of light, framing, or expression made you hit pause in a two-hour film;
+- Which three-minute sequence you come back to over and over again.
+
+Traditional media servers revolve around folders and files: delete the video, and your history vanishes with it. SakuraMedia flips that priority on purpose: **heavy source files should come and go freely, while your irreplaceable viewing assets stay put forever.**
+
+---
+
+## Three Tiers for Different Degrees of Love
+
+Not every movie deserves the same footprint. In daily use, "keeping something" naturally falls into three tiers from lightest to heaviest:
+
+### 1. Remember a Title: Subscriptions & Lists
+
+Some titles just deserve a bookmark or a spot in a themed collection. A catalog number, a cover, and a standard list—or a self-updating **Smart List**—are more than enough. You shouldn't need expensive multi-drive cold backups for every passing curiosity.
+
+### 2. Remember a Single Second: Moments & Orphan Moments
+
+Plenty of two-hour movies only truly move you in two or three brief scenes. Toss the whole movie into a generic Favorites folder and six months later you won't remember why you saved it.
+
+Hitting `B` to save a **Moment** captures the exact reason: which movie, which timestamp, and the frozen frame itself.
+
+More importantly, that curation shouldn't be held hostage by the source file. In SakuraMedia:
+
+- Upgrade to a sharper copy and delete the old file, and your watch progress and moments migrate automatically;
+- Delete every copy of the movie to reclaim space, and your moments survive as **orphan moments**—keeping their screenshots, timestamps, and collections intact; re-download the movie months later, and the backend automatically claims and reattaches them to the timeline.
+
+### 3. Cut the Keeper Minutes Free: Standalone Clips
+
+Some sequences are too good to risk ever losing, regardless of whether the full movie stays available.
+
+Pick a start frame and an end frame right on the thumbnail timeline to cut those minutes into a standalone MP4 **Clip**, and group favorite excerpts from different movies into a single clip collection that plays straight through. Compared to 15 GB source files, a handful of compact clips cost pennies of SSD space—and make deleting massive original files completely stress-free.
+
+<Screenshot src="/images/readme-en/clips-page.png" alt="SakuraMedia Clips and Clip Collections" caption="Capture passing highlights lightly with Moments; cut the truly unforgettable minutes into standalone clips to keep forever." />
+
+---
+
+## A Private Library That Grows More Like You
+
+Once those three tiers click, maintaining a library stops feeling like digital hoarding and starts feeling effortless:
+
+1. Browse rankings, spin through **Discover → Roam**, or check new releases from actors you follow;
+2. Tap Subscribe on anything promising and let background automation handle searching, filtering, and importing;
+3. When you have time to watch, scan the thumbnail timeline straight to the good parts—press `B` for Moments, cut repeatable favorites into Clips, and keep full files only for start-to-finish keepers;
+4. When drives tighten up, delete the 20 GB files you only loved for two minutes without a second thought—and back up the tiny `/data` directory holding your database, moments, and clips.
+
+Years from now, I don't want to open a cold archive of `.mp4` folders I'm too tired to dig through. I want to open a personal visual notebook where I can recognize what moved me at a glance and jump straight back to that moment in one click.
+
+---
+
+Next: [Start From a Frame You Love](/guide/watch-from-a-frame)

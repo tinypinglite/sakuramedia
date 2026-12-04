@@ -1,88 +1,84 @@
-# Introduction
+---
+outline: [2, 3]
+---
 
-SakuraMedia is a media management and viewing platform built for NAS users. It brings movie discovery, subscriptions, downloads, importing, playback and favorites together in one place. You can pick out the movies you are interested in first and let the system handle downloading and importing them once resources become available, or you can import the files you already have.
+# Why SakuraMedia
 
-[Watch the 45-second demo →](/#demo)
+If you have built up a large library on a NAS or cloud drive, the friction probably feels familiar: running CLI scrapers to rename folders and write NFO files, babysitting qBittorrent and indexers across browser tabs, then opening a media server only to drag a progress bar through a two-hour video hunting for the few minutes you actually want to watch. And when your drive fills up, deleting the video wipes out every trace of why you liked it in the first place.
 
-## Features
+**SakuraMedia unifies discovery, subscriptions and downloads, frame-first playback, and lasting keepsakes into a single native workflow.** Run one Docker backend on your NAS or mini PC, pair it with native desktop and mobile clients, and everything works out of the box—no third-party scrapers or players required.
 
-**Discover what you want → subscribe and acquire → browse frames and start watching → keep what you like.**
+[▶ Watch the 45-second product tour](/#demo)
 
-### Note it down first, import it once resources are available
+---
 
-After you subscribe to a movie, the system regularly looks for suitable resources, submits a download, and automatically imports it into the media library when the download finishes. For movies without resources yet, you can leave them on the subscription list and check their progress later in subscription management.
+## Four Experiences You Won't Want to Give Up
 
-Actor subscriptions are for continuously receiving updates to a performer's works, from which you pick the movies you want to watch. The two kinds of subscriptions are managed separately; following an actor will not automatically download all of her works.
+### 1. Stop Scrubbing Blind: Jump Straight to Any Frame
 
-[Learn about subscriptions and downloads](/manual/subscriptions)
+Open any movie and the player lays out chronological keyframe thumbnails along the right side. Scan the visual flow at a glance, click any frame to jump directly to that second, or unlock auto-follow to browse upcoming scenes while the video keeps playing.
 
-### Start watching from a frame you like
+<Screenshot src="/images/readme-en/desktop-player.png" alt="SakuraMedia player and thumbnail timeline" caption="Immersive playback on the left, chronological keyframe timeline on the right—click any frame to seek instantly." />
 
-Thumbnails spread the frames of a movie out along a timeline; click one to jump to that point. You can browse the scenes first and then decide where to start watching.
+### 2. Source Files Come and Go; Your Curation Stays Forever
 
-<Screenshot src="/images/readme-en/desktop-player.png" alt="SakuraMedia player with the thumbnail panel" caption="Thumbnails lay the movie's frames out along a timeline — click one to jump there." />
+Not every movie deserves dozens of gigabytes of permanent storage, yet the scene that caught your eye is worth keeping. SakuraMedia gives you three levels of curation:
 
-When you find a frame you like, you can also use "Similar Images" to find related content in your library, or type a description to search frames. The search covers images that have already been indexed, so you need to set up the companion services and finish indexing first.
+| What you want to keep | Feature | What happens after you delete the video file |
+| --- | --- | --- |
+| **A whole movie or curated group** | **Lists / Smart Lists** | Movie number, artwork, and list membership remain intact; Smart Lists update dynamically by tags, resolution, year, and ratings |
+| **A single standout frame** | **Moments** | Automatically preserved as an **orphan moment** with its screenshot, timestamp, and collection membership; re-downloading the same movie later reattaches it automatically |
+| **A few minutes worth rewatching** | **Clips** | Select start and end frames on the timeline to cut a **standalone MP4 file**; group clips into collections for seamless continuous playback, completely decoupled from the source video |
 
-[Learn about image search](/manual/image-search)
+<Screenshot src="/images/readme-en/clips-page.png" alt="SakuraMedia Clips page" caption="Cut your favorite few minutes into compact standalone MP4s and binge them continuously by collection." />
 
-### A whole movie, a single moment, or a clip — each has its own way to be kept
+### 3. Mix Local Drives with 115 / Guangya Cloud — and Migrate Losslessly
 
-Organize movies with lists, mark the frames and positions you want to revisit with moments, and save the ranges you like as standalone videos with clips. Moments and clips can each be added to their own collections, and clip collections support continuous playback.
+Storage and download engines are decoupled via plugins so you can build around the hardware you already have:
 
-Generated clips remain after you delete the source media; moments depend on the source media. Choose the approach based on what you want to keep.
+- **Local NAS / High-Capacity Drives**: Official images ship with **Local Storage & qBittorrent** built in, using same-disk hardlinks for instant imports with zero extra storage and uninterrupted PT seeding.
+- **Cloud Drive Users**: Install **115 Cloud Drive** or **Guangya Cloud Drive** from the Plugin market to browse cloud directories, trigger cloud offline downloads, and play via 302 direct links.
+- **Hybrid Storage Migration**: Running low on local disk space? Select your media and batch-transfer to **115 via instant hash transfer**—only the underlying storage reference changes, while media IDs, watch progress, thumbnails, and moments carry over without a scratch.
 
-<Screenshot src="/images/readme-en/clips-page.png" alt="SakuraMedia clips page" caption="Clips are standalone video files that you can watch back to back as a collection." />
+### 4. Bring Thousands of Dormant Movies Back to Life
 
-[Learn about favorites and organization](/manual/collections)
+Once a library grows past a few hundred titles, great movies inevitably sit untouched on disk.
 
-### Work with your own storage setup
+- **Discover · Roam**: Works out of the box with zero extra containers. SakuraMedia builds **Today's Picks** and an endless **Roam** discovery grid from your favorites, frequent tags, and top ratings—flip on **Playable only** whenever you want to rediscover movies already ready to play.
+- **Visual & Text Frame Search** (optional local vision model `MobileCLIP` / `SigLIP2` / `JoyTag` + Qdrant, matched to your hardware): Press `S` during playback to capture the current frame—or type a plain-language description when using `SigLIP2`—to search across every indexed thumbnail, plot image, and cover in your library.
 
-Connect local or NAS-mounted directories, qBittorrent, the 115 cloud drive and offline downloads through plugins. Existing files can be imported directly; when a media library needs to move to different storage, you can migrate between supported sources and targets while keeping the original media records, playback progress and other associations.
+<Screenshot src="/images/readme-en/desktop-image-search.png" alt="SakuraMedia visual and text frame search" caption="Search across all indexed scenes in your library using a single frame or a short text description." />
 
-The official image also bundles JavBus and AVMOO metadata plus common ranking plugins; install 115, Guangyapan, actor metadata completion and other optional plugins from the plugin market when you need them. Storage, download and migration capabilities depend on what the installed plugins support.
+---
 
-[View plugins](/guide/plugins) · [Learn about media storage migration](/guide/media-storage-transfer)
+## Core Concepts in One Minute
 
-### More everyday features
+Keep two distinctions in mind before you start, and everything else clicks immediately:
 
-| Feature | What you can do |
+### Movie Metadata vs. Playable Media
+
+- **Movie Metadata**: Catalog number, title, cover art, actors, tags, and plot images. Online searches, rankings, and actor syncs store **metadata** so you can browse and curate freely at near-zero storage cost.
+- **Playable Media**: Actual video files stored on your local drive or cloud drive. A movie becomes playable once at least one valid file appears in the media list at the bottom of its detail page. Multiple resolutions or multi-part segments can coexist under the same movie number.
+
+<Screenshot src="/images/readme-en/desktop-detail.png" alt="SakuraMedia movie detail page" caption="Movie details bring together actors, plot images, moments, and every media version at the bottom—with one-click switching or merged playback." />
+
+### Subscribing to an Actor vs. Subscribing to a Movie
+
+- **Subscribe to an Actor = Track Her Catalog**: Each night, SakuraMedia fetches her new releases into **Discover → Subscribed Actor Movies**. **It never bulk-downloads hundreds of titles behind your back** or fills up your drives.
+- **Subscribe to a Movie = Fetch & Import This Title**: Only when you subscribe to a specific movie does the backend query your indexers against your [Selection policy](/manual/subscriptions#selection-policy), submit downloads, and import finished files automatically. Importing existing local or cloud files also marks the movie as subscribed.
+
+---
+
+## System Architecture & Platforms
+
+| Component | Overview |
 | --- | --- |
-| Search and discovery | Search movies by movie number, find actors by name, and browse content through tags, rankings and recommendations |
-| Playback and resume | Choose the media version, use subtitles, playback speed and resume; supported platforms can hand off to an external player |
-| Media organization | Review duplicate files, multiple versions and broken media, then clean up or migrate as needed |
-| Tasks and feedback | See progress, results and errors for downloads, imports and background tasks in one place, and get reminders through notifications |
-| PornBox regular videos | Import videos without a movie number, organize them into video collections and play them continuously |
-| Desktop and mobile | Configure and centrally manage on desktop, browse and watch on mobile; specific entry points and capabilities vary by platform |
+| **Backend Server (Docker)** | Runs 24/7 on your NAS, mini PC, or Linux host with PostgreSQL, scheduled jobs, and storage/metadata plugins. **Clients require a running backend and cannot run standalone.** |
+| **Five Native Clients** | Native installers for **Windows, macOS, Linux (Beta), Android, and iOS**, with built-in English and Chinese UI. Use desktop for initial setup, bulk maintenance, and timeline editing; use mobile for browsing, subscribing, immersive playback, and casting anywhere. |
+| **Ecosystem Bridge (Optional)** | Want to watch on TV via Apple TV, Infuse, Emby, or fnOS? Enable [STRM export](/guide/strm-export) to incrementally generate `.strm` and NFO trees. Want an AI assistant to help track and acquire titles? Open [Connect an agent](/guide/strm-export#connect-ai-agent) in Settings to copy a ready-to-use skill bundle. |
 
-Detailed instructions start with the [User Manual](/manual/).
+## Where to Start?
 
-## First, understand what a subscription means
-
-Subscribing to a movie means "I want this movie downloaded into my library so I can watch it later." The automated flow needs available resources and correct download and storage configuration.
-
-Subscribing to an actor means "I want to keep hearing about her works." The system syncs work metadata and **does not subscribe to her movies for you**; you keep picking which works to download.
-
-Movie metadata and video files are also different things: finding a cover, cast list and description does not mean you already have playable media. See [Understanding the system](/manual/concepts) for details.
-
-## How the system fits together
-
-| Part | Purpose |
-| --- | --- |
-| Backend service | Stores metadata and state, and runs background tasks such as downloads and imports |
-| Client app | Browses movies, starts actions, plays and manages media |
-| Storage and download plugins | Connect actual storage and download tools, and provide capabilities to the media library |
-| Bundled and extensible | The official image bundles JavBus and AVMOO metadata and common ranking plugins; other capabilities can be installed as needed. Image search also needs companion services and an index |
-
-In normal use you deploy the backend first, then connect a client and configure a media library. This guide focuses on the complete desktop management flow; mobile entry points and available features differ.
-
-## Where to start
-
-1. **Not deployed yet**: read [Quick Start](/guide/quick-start) to deploy and do the initial configuration.
-2. **Choosing a storage approach**: the official image bundles "Local Storage & qBittorrent", JavBus and AVMOO metadata sources, and common ranking plugins, so on a first deployment you can create a media library right away and adjust the metadata source order as needed; browse [Recommended Plugins](/guide/plugins) when you need 115, Guangyapan, other metadata sources or other plugins.
-3. **Already deployed**: go to the [User Manual](/manual/) and start with "Import existing assets" to bring in movies you already have; look at "Get your first movie" when you want automatic downloads.
-4. **Want to understand the product's design thinking**: read [Why SakuraMedia](/guide/collection-strategy) and the articles under "Design philosophy".
-
-Field configuration, background tasks, maintenance commands and FAQs also live in the "Getting Started" group — look them up as needed when you hit a specific question.
-
-Next: [Quick Start](/guide/quick-start).
+1. **Haven't deployed the server yet?** Follow the **[10-Minute Setup & First Play](/guide/quick-start)** to spin up a minimal Docker stack and import your first batch of movies.
+2. **Using 115 / Guangya Cloud or want subtitles, translations, or extra metadata sources?** See the **[Plugin Ecosystem & Guide](/guide/plugins)**.
+3. **Server is up and running?** Jump into the **[User Guide](/manual/)** to master daily workflows.

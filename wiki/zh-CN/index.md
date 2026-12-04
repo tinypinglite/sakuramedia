@@ -6,17 +6,17 @@ hero:
     src: /brand/sakuramedia-logo.png
     alt: SakuraMedia logo
   name: SakuraMedia
-  text: 面向 NAS 用户的 NSFW 观影平台
-  tagline: 记住喜欢的影片，收藏心动的时刻，留下值得回看的片段。
+  text: 面向 NAS 与网盘用户的私人影库工作台
+  tagline: 把找片、追更、下载、时间轴选段观影与片段珍藏收进同一套系统——无需再东拼西凑刮削器与播放器。
   actions:
     - theme: brand
-      text: 下载客户端
-      link: https://github.com/tinypinglite/sakuramedia/releases/latest
-    - theme: alt
-      text: 快速开始
+      text: 10 分钟快速部署
       link: /zh-CN/guide/quick-start
     - theme: alt
-      text: 使用手册
+      text: 下载五端客户端
+      link: https://github.com/tinypinglite/sakuramedia/releases/latest
+    - theme: alt
+      text: 使用指南
       link: /zh-CN/manual/
     - theme: alt
       text: GitHub
@@ -26,27 +26,36 @@ hero:
       link: https://tinypinglite.github.io/sakuramedia/downloads/sakuramedia-wiki.zip
 
 features:
-  - title: 影片发现与观影
-    details: 以影片为中心，整合搜索、订阅、下载、播放功能。
-  - title: 导入已有资源与刮削
-    details: 直接导入 NAS 或网盘里已有的影片，识别番号并刮削元数据与封面，识别失败的条目支持手动匹配。
-  - title: 缩略图辅助观影
-    details: 播放界面侧边栏可选展示影片缩略图，用于快速预览不同画面，高效定位精彩片段。
-  - title: 播放与进度
-    details: 通过签名播放地址打开媒体，客户端负责解码并保存播放进度。
-  - title: 以图搜图
-    details: 当影片库达到一定数量级后，通过以图搜图功能，可以快速找到相似场景的影片片段。
-  - title: 女优订阅与最新作品追踪
-    details: 支持订阅女优持续追踪新作动态。
-  - title: 多客户端支持
-    details: 提供 Windows/macOS/Linux（Beta）/iOS/Android 平台 APP，从 GitHub Releases 下载安装。
-    link: https://github.com/tinypinglite/sakuramedia/releases/latest
-    linkText: 下载客户端
-  - title: 排行榜
-    details: 由已启用的排行榜插件提供来源和定时同步能力，可以快速找到最近热门的影片。
-  - title: 插件化扩展
-    details: 通过插件接入媒体存储与下载平台、排行榜来源、字幕抓取和影片自动化处理，按需扩展 SakuraMedia 能力。
-  - title: 跨存储媒体迁移
-    details: 将已入库媒体批量迁往支持的目标库，保留同一条媒体记录及观影关联；目标确认可用后再清理源文件链接。
+  - title: 缩略图时间轴：从心动画面开看
+    details: 播放器侧栏直接按时间铺开整部影片（乃至跨集连播）的关键帧，一眼扫见精彩场景，点击即跳达，彻底告别盲拖进度条。
+    link: /zh-CN/manual/playback
+    linkText: 查看播放体验
+  - title: 时刻与切片：删了原片，记忆仍在
+    details: 按 B 键秒标心动「时刻」，或圈选起止帧切出独立 MP4「切片」。即便清理原片腾空间，孤儿时刻依然保留，日后重下同番号自动认领归位。
+    link: /zh-CN/manual/collections
+    linkText: 了解收藏体系
+  - title: 本地磁盘 + 115 / 光鸭云盘混搭
+    details: 本地硬盘配合 qBittorrent 硬链接做种，或直连 115 / 光鸭云盘离线下载与 302 播放；本地盘满了还能一键 115 秒传无损迁云，进度与时刻丝毫不丢。
     link: /zh-CN/guide/media-storage-transfer
+    linkText: 了解跨存储迁移
+  - title: 女优追踪 + 可视化选种自动入库
+    details: 订阅女优静默追踪新作目录，挑中心仪影片再点订阅；支持按体积、做种数、必含/排除词配置选种策略并实时预览命中种子，无人值守完成下载入库。
+    link: /zh-CN/manual/subscriptions
+    linkText: 了解追片与下载
+  - title: 以图搜画面 & 一句话搜镜头
+    details: 可选离线部署本地视觉模型（MobileCLIP / SigLIP2 / JoyTag，适配 ARM、核显与独显）+ Qdrant，用任意一帧缩略图、剧照、封面（或配合 SigLIP2 用文字描述）跨全库秒找相似场景并直跳对应时间点。
+    link: /zh-CN/manual/image-search
+    linkText: 了解画面搜索
+  - title: 发现 · 漫游与智能片单
+    details: 基于个人观影偏好生成今日推荐与「漫游」混排流，唤醒吃灰老片；用多维条件保存动态更新的「智能片单」，片库再大也井井有条。
+    link: /zh-CN/manual/
+    linkText: 浏览功能导览
+  - title: PornBox 普通视频与跨集时间轴
+    details: 无番号的个人收藏、录屏或短片独立归入 PornBox，按合集自由编排顺序；连播时右侧自动把多集缩略图拼成一条连续时间轴。
+    link: /zh-CN/guide/videos
+    linkText: 了解 PornBox
+  - title: 五端原生客户端 + 开放生态联动
+    details: 提供 Windows / macOS / Linux / Android / iOS 原生客户端；支持增量导出 STRM + NFO 接入 Emby / 飞牛 / Infuse，也可一键把找片技能连给 AI Agent。
+    link: /zh-CN/guide/strm-export
+    linkText: 了解生态联动
 ---

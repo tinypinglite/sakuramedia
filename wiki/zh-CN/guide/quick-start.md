@@ -2,65 +2,48 @@
 outline: [2, 3]
 ---
 
-# 快速开始
+# 10 分钟部署与首片播放
 
-这份指引从零部署 SakuraMedia 后端，并把宿主机上已有的影片导入媒体库。完成基础流程后，可以按需继续配置自动下载和向量服务。
+这篇指南按**最短可用路径**设计：先用两个轻量容器（PostgreSQL + SakuraMedia 后端）把服务跑起来，导入你硬盘里已有的影片立刻开看。
 
-只想先跑通导入和播放时，完成阶段 1、2 即可。自动下载、以图搜图、115 网盘等属于可选扩展，见下方两节和[推荐插件](/zh-CN/guide/plugins)。
+跑通基础观影后，再按需选配下方的 **[自动下载与索引器](#可选一配置自动下载qbittorrent-索引器)**、**[115 / 光鸭网盘插件](/zh-CN/guide/plugins)** 或 **[以图搜图视觉向量服务](#optional-image-search)**。
 
-## 下载客户端
+## 准备客户端
 
-客户端不能单独使用，需要连接一台已经部署好的 SakuraMedia 后端。可以先下载安装，等后端部署完成后再在首次登录时填写地址。
+客户端需要连接已部署的 SakuraMedia 后端才能使用。建议先从 [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) 下载桌面端安装包（首次配置在桌面端最顺手）：
 
-从 [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) 下载安装包：
-
-| 平台 | 安装包 | 说明 |
+| 平台 | 安装包名称 | 安装提示 |
 |---|---|---|
-| Windows | `sakuramedia-windows-<版本>-setup-unsigned.exe` | 安装包未签名；SmartScreen 提示时选择「更多信息 → 仍要运行」 |
-| macOS（Apple Silicon） | `sakuramedia-macos-<版本>-arm64.dmg` | 适配M芯片系列的Mac，使用固定自签名证书，未经过 Apple 公证；系统提示来源不明时在「隐私与安全性」中允许 |
-| macOS（Intel） | `sakuramedia-macos-<版本>-x86_64.dmg` | 适配 Intel Mac；固定自签名证书，未经过 Apple 公证；系统提示来源不明时在「隐私与安全性」中允许 |
-| Linux（Beta） | `sakuramedia-linux-<版本>-x86_64.flatpak` | 仅提供 x86_64，需要 Flatpak；使用 `flatpak install --user <文件>` 安装。暂不支持内嵌网页登录，需要登录的媒体库请使用手动登录配置 |
-| Android | `sakuramedia-android-<版本>-release-signed.apk` | 直接安装；系统可能提示未知来源 |
-| iOS | `sakuramedia-ios-<版本>-sidestore-ready.ipa` | 需要 iOS 15.0+，通过 SideStore 或自签工具安装；没有侧载经验建议先用桌面端 |
+| **Windows** | `sakuramedia-windows-<版本>-setup-unsigned.exe` | 未购买商业代码签名；弹出 SmartScreen 时点「更多信息 → 仍要运行」 |
+| **macOS (Apple Silicon)** | `sakuramedia-macos-<版本>-arm64.dmg` | 适用于 M 系列芯片；首次打开若提示未公证，在「系统设置 → 隐私与安全性」中点击仍要打开 |
+| **macOS (Intel)** | `sakuramedia-macos-<版本>-x86_64.dmg` | 适用于 Intel 芯片 Mac；同上允许运行即可 |
+| **Linux (Beta)** | `sakuramedia-linux-<版本>-x86_64.flatpak` | 需先安装 Flatpak，执行 `flatpak install --user <文件>`；暂不支持内嵌网页登录，网盘库请用手动凭据方式登录 |
+| **Android** | `sakuramedia-android-<版本>-release-signed.apk` | 直接安装 APK |
+| **iOS** | `sakuramedia-ios-<版本>-sidestore-ready.ipa` | 需 iOS 15.0+，通过 SideStore / AltStore 或自签工具侧载 |
 
-> Linux 客户端目前为 Beta。其内嵌网页登录暂不可用，需要登录的媒体库请在插件支持时使用手动登录配置。
+---
 
-## 开始前
+## 阶段 1：Docker 部署后端
 
-- 一台持续运行的主机或 NAS，已安装 Docker 和 Docker Compose。
-- 一个 SSD 目录存放后端运行数据（数据库、配置、日志、插件）。
-- 已按[下载客户端](#下载客户端)安装客户端。
+### 1. 规划宿主机目录
 
-## 阶段 1：部署后端
+准备两个位置：**运行数据目录**（推荐放在 SSD）和**媒体父目录**（大容量机械盘/存储池）：
 
-### 1. 准备目录
-
-#### 1.1 准备运行数据目录
-
-首先在固态硬盘(推荐)中建立一个空的目录，并在里面建立一个 `sakuramedia-data` 目录，这个目录将用来存储 `sakuramedia` 运行时的文件，不包含媒体文件。
-
-#### 1.2 准备媒体文件存放目录
-
-这里假设你已经有一部分影片了，存放在 `/mnt/av` 下，我们需要在 `av` 这个目录的父目录下建一个 `media` 目录，之后我们添加媒体库时就用这个目录，之后自动下载和导入的影片都会存放在这个目录，**请不要手动往这个目录添加文件或修改其中的文件**
-
-#### 1.3 准备qBittorrent下载的目录
-
-为了在导入时能够正确的硬链接文件，建议将 qBittorrent 的下载目录设置到和 `media` 目录也就是媒体库根目录的同级目录下。比如 `/mnt/downloads`
-
-最终的目录结构示例：
+- **运行数据目录**（如 `./sakuramedia-data`）：存放数据库、配置、日志、缩略图缓存、切片与插件，不含原片视频。
+- **媒体父目录**（假设为 `/mnt`）：为了让后续本地导入与 qBittorrent 下载都能享受**瞬间完成、不占双倍空间的同盘硬链接**，强烈建议把「已有影片目录」「SakuraMedia 正式媒体库目录」「下载器目录」放在**同一个挂载点下**：
 
 ```text
 /mnt
-├── av/          # 已有影片（示例名，换成你的实际目录）
-├── media/       # 之后创建 sakuramedia 媒体库用
-└── downloads/   # qBittorrent 容器的下载目录
+├── av/          # 你手头已有的影片目录（示例名，按实际替换）
+├── media/       # 新建空目录：交给 SakuraMedia 托管正式入库文件（请勿手动往里塞文件）
+└── downloads/   # 可选：qBittorrent 下载保存目录
 ```
 
-按这种目录设计，在下一步的挂载中**仅需要挂载 `/mnt`** 就可以同时把已有影片目录和后续媒体库目录以及 qBittorrent 下载目录一起挂载进去。
+这样容器只需挂载一行 `- /mnt:/mnt`，三个目录就在同一文件系统内打通了。纯网盘用户（只用 115 / 光鸭）不挂本地媒体盘也可以运行。
 
-### 2. 写 `compose.yaml`
+### 2. 编写 `compose.yaml`
 
-在 `sakuramedia-data` 目录的同级目录下新建 `compose.yaml`文件，填入以下内容，注意`sakuramedia`容器的`volumes` 需要按你的实际情况修改。 
+在打算存放 `sakuramedia-data` 的目录下新建 `compose.yaml`：
 
 ```yaml
 services:
@@ -88,176 +71,158 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      # 需要使用其他宿主机端口时修改左侧的 38000。
-      - "38000:8000"
+      - "38000:8000"   # 如端口冲突，修改左侧宿主机端口 38000
     environment:
-      # 如果你知道 PUID/PGID 的含义，可以改成和宿主机用户一致。
       PUID: 0
       PGID: 0
-      # 不使用中国时区时修改为宿主机所在时区。
       TZ: "Asia/Shanghai"
-      # 若部署机器无法直连 GFriends 或元数据站点，取消下方三行注释并填入代理地址。
-      # HTTP_PROXY: "http://192.168.1.1:7890"
-      # HTTPS_PROXY: "http://192.168.1.1:7890"
-      # NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed"
+      # 若机器无法直连元数据站点或 GFriends，取消下方三行注释并改为你的局域网代理地址：
+      # HTTP_PROXY: "http://192.168.1.2:7890"
+      # HTTPS_PROXY: "http://192.168.1.2:7890"
+      # NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobileclip-embed"
       MALLOC_CONF: "thp:never,dirty_decay_ms:1000,muzzy_decay_ms:1000"
     volumes:
-      - ./sakuramedia-data:/data # 这行一般不需要动
-      # 宿主机上包含「已有影片目录」和「媒体库目录」的父目录，按实际情况修改，这里按上文的假设来
+      - ./sakuramedia-data:/data
+      # 改成宿主机上包含已有影片和目标媒体库的实际父目录（必须为绝对路径）：
       - /mnt:/mnt
 ```
 
-这里配置的 `HTTP_PROXY` / `HTTPS_PROXY` 会应用于 `sakuramedia` 容器的所有对外网络访问，包括连接 qBittorrent、115 网盘、光鸭云盘等服务；请自行通过 `NO_PROXY` 或代理侧规则做好分流，避免内网服务或无需代理的请求被送入代理。建议优先在路由器侧配置透明代理；如果路由器侧无法配置透明代理，再为 `sakuramedia` 容器配置代理，并注意做好分流。详见[元数据插件网络与代理](/zh-CN/faq#元数据插件网络与代理)。
-
-::: danger 保存前必须修改
-- 把 `/mnt` 改成宿主机上包含「已有影片目录」和「媒体库目录」的父目录，必须是绝对路径。
-- 不使用中国时区时修改 `TZ`。
-- 如果 SakuraMedia 以非 root 运行，确保 PUID/PGID 对 你挂载的媒体目录(示例中是`/mnt`) 有读写权限。
+::: warning 启动前核对三件事
+1. 把 `- /mnt:/mnt` 左侧改成你宿主机真实的媒体盘路径（例如群晖常见为 `/volume1/video:/mnt`）。
+2. 若修改了 `PUID` / `PGID` 以非 root 运行，请确保该 UID 对挂载的媒体目录拥有读写权限。
+3. 内置的 **JavBus** 与 **AVMOO** 元数据插件需要容器能访问 `www.javbus.com`、`avmoo.shop`、`jp.netcdn.space`。若配置容器 `HTTP_PROXY`，务必把内网服务 IP（如 qBittorrent、索引器）一并加进 `NO_PROXY`，避免内网流量误走代理；排障详见 [元数据网络与代理 FAQ](/zh-CN/faq#元数据插件网络与代理)。
 :::
 
-SakuraMedia 的 `/data` 是后端运行数据，`/mnt`下才是媒体数据，建议放机械盘。
-
-::: tip 数据库
-后端默认按 `postgres` 服务名连接内置 PostgreSQL，照抄示例即可运行。使用外部 PostgreSQL 时，按[配置说明](/zh-CN/guide/config#database)修改 `[database].url`。
-:::
-
-### 3. 启动
+### 3. 启动并登录客户端
 
 ```bash
-# 进入 compose.yaml 所在目录
-cd /path/to/compose-directory
 docker compose up -d
 docker compose ps
 ```
 
-首次启动会自动建表。`docker compose ps` 中 `postgres` 为 `healthy`、`sakuramedia` 为 `running` 后，打开客户端，首次登录时填写后端地址：
+等 `postgres` 显示 `healthy`、`sakuramedia` 显示 `running` 后，打开客户端填写服务器地址登录：
 
-```text
-http://你的IP:38000
-```
+- **后端地址**：`http://你的服务器IP:38000`（右上角可先切换中/英文界面）
+- **初始账号 / 密码**：`account` / `account`
 
-默认用户名和密码是 `account` 和 `account`。登录后建议立即修改密码。
+登录后第一件事：进入侧边栏 **「管理 → 系统设置 → 账号安全」** 修改默认用户名与密码；再到 **「管理 → 系统概览」** 点击右上角组件诊断条的 **「开始检测」**，确认内置元数据源返回绿色通过。
 
-::: tip 元数据插件
-当前版本要求所有插件声明 Host API 18。官方镜像已内置并启用 JavBus 和 AVMOO 两个元数据插件，首次部署不需要安装。可在「设置 → 元数据源」调整调用顺序，保存后重启后端。两个插件都支持订阅女优作品列表同步；演员搜索使用后端内置的 GFriends 索引。
-:::
+---
 
-::: warning 元数据插件网络要求
-内置元数据插件在查询元数据和下载封面时需要容器能解析并访问以下域名：
+## 阶段 2：创建媒体库并导入第一批影片
 
-```text
-avmoo.shop
-jp.netcdn.space
-www.javbus.com
-```
+官方镜像已预装并自动启用 5 款核心插件：**本地存储与 qBittorrent**、**JavBus 元数据**、**AVMOO 元数据**、**JavDB 排行榜**、**更多影片榜单**，无需额外安装即可直接建库导入。
 
-启动后在「概览 → 组件诊断」运行检测，它会用测试番号实际请求每个已启用的元数据源。若失败，先确认部署机器网络和 DNS；仍不通时，为 `sakuramedia` 容器配置 `HTTP_PROXY` / `HTTPS_PROXY`（compose 示例已留出注释），重启后再测。透明代理分流与 `NO_PROXY` 说明见[常见问题](/zh-CN/faq#元数据插件网络与代理)。
-:::
+### 1. 新建媒体库
 
-## 阶段 2：创建媒体库并导入已有影片
+打开桌面端侧边栏 **「管理 → 系统设置 → 媒体库」**，点击右上角新增，存储 Provider 选择 **「本地存储与 qBittorrent」**：
 
-官方镜像已经预装并启用「本地存储与 qBittorrent」、JavBus 和 AVMOO 元数据插件，以及 JavDB 排行榜和更多影片榜单；不需要再上传这些插件。115、光鸭、其他元数据源、合集判定和字幕插件可按需安装。
+<Screenshot src="/images/guide/media-library-form.png" alt="新建本地媒体库表单" caption="填写容器内看到的媒体库正式目录与手动导入浏览根目录。" />
 
-### 1. 创建媒体库
-
-「系统设置 → 媒体库 → 新增」，选择「本地存储与 qBittorrent」，填写：
-
-| 字段 | 填写 | 对应宿主机目录 |
+| 字段 | 示例填写（容器内路径） | 用途 |
 |---|---|---|
-| 媒体库路径 | `/mnt/media` | `/mnt/media` |
-| 手动导入根目录(也就是已有影片的存储目录) | `/mnt/av` | `/mnt/av` |
+| **媒体库路径** | `/mnt/media` | 影片正式入库后的托管目录（系统自动维护结构，勿手动改动内部文件） |
+| **手动导入根目录** | `/mnt/av` | 手动导入已有影片时允许在界面里浏览选择的源目录 |
 
-媒体库路径是影片导入后的最终目录；手动导入根目录是在APP中进行资源导入时浏览的根目录。
+### 2. 导入已有影片并播放
 
-### 2. 导入已有影片
+1. 打开桌面端侧边栏 **「管理 → 媒体管理」**，切到最右侧的 **「资源导入」** 标签页（移动端位于左侧抽屉 **「资源导入」**）。
+2. 选择 **「JAV 影片」→「新建导入」**，选中刚才创建的媒体库，在目录浏览器里勾选要导入的文件夹或视频文件（**首次强烈建议先选一个只有 2～3 部影片的小目录试跑**）。
+3. 选择导入方式并点击 **「开始导入」**：
 
-「管理 → 资源导入」→「JAV 影片」→「新建导入」→ 选择刚才的媒体库 → 在来源浏览器中选中影片文件或目录 → 选择导入方式 → 开始导入。
+| 导入方式 | 行为说明 | 适用场景 |
+|---|---|---|
+| **保留源文件（推荐默认）** | 同挂载点优先**硬链接**（秒级完成、零额外空间、不影响做种）；跨盘自动回退为复制 | 绝大部分 NAS / PT 保种场景 |
+| **导入成功后删除源文件** | 先复制进媒体库，校验入库成功后再删除源目录原件（等效移动） | 想把散乱下载目录整理进正式库并腾空间 |
+| **原地导入** | 不硬链接也不复制，直接引用源文件当前路径；源文件路径变动会导致媒体失效 | 目录早已归档整齐、绝不再挪动文件 |
 
-三种导入方式：
+4. 到 **「管理 → 任务中心」** 查看实时导入进度。导入会自动从文件名识别番号并联网刮削封面、演员与剧照（识别不了的奇葩文件名可在失败条目里点「手动匹配」）。
+5. 完成后点进影片详情，点击 **「播放」** 即可体验客户端解码与右侧缩略图时间轴（缩略图后台每 30 分钟自动生成，也可在任务中心手动点一次「媒体缩略图生成」立即出图）。
 
-| 方式 | 实际行为 | 源文件 | 适合 |
-|---|---|---|---|
-| 保留源文件 | 优先硬链接；不能硬链接时回退到复制 | 保留 | 同一挂载点，想省空间、保持做种 |
-| 导入成功后删除源文件 | 复制到媒体库，成功后删除源文件（效果等同移动） | 删除 | 不想保留原件 |
-| 原地导入 | 不复制也不硬链接，媒体直接引用源文件 | 不动 | 文件已整理好，不想动 |
+---
 
-- **保留源文件**：同一挂载点且文件系统支持硬链接时，导入几乎瞬间完成，不占额外空间；不能硬链接时会复制，导入慢一些，并占用双倍空间。
-- **导入成功后删除源文件**：先复制到媒体库，导入成功后再删除源文件；导入期间会临时占用双倍空间，但跨文件系统也能用。选择前确认文件没有在做种或被其他程序使用。
-- **原地导入**：只支持从手动导入目录导入；之后移动、重命名或修改源文件，媒体会失效；删除 SakuraMedia 中的媒体记录不会删除源文件。
+## 可选一：配置自动下载（qBittorrent + 索引器）
 
-第一次导入建议先选一个小目录，用「保留源文件」验证流程。
+想在发现页看到心仪新片点一下「订阅」就自动找种、下载并入库？只需补齐 **下载器** 和 **Torznab 索引器（Jackett / Prowlarr）** 两项配置：
 
-提交后在「任务中心」查看进度。导入成功后打开影片详情，确认媒体出现并能播放。
+### 1. 确保下载目录映射一致
 
-导入任务均为一次性任务，后续源目录如果发生变化， 比如新增了新的影片之类的，不会自动导入。
-
-## 可选：自动下载与索引器
-
-完成上面的部署和媒体库创建后，配置好下载器和索引器，SakuraMedia 才能为订阅的影片自动寻找资源、提交下载并导入媒体库。本节以本地存储和 qBittorrent 为例。
-
-### 需要准备
-
-- 一个可访问的 qBittorrent，和 SakuraMedia 在同一台机器上（本机 Docker 或 NAS 套件）。
-- 一个 Jackett 或 Prowlarr 索引器。
-- 想使用硬链接时，下载目录和媒体库需要在同一个挂载点下。
-
-### 1. 让 qBittorrent 和 SakuraMedia 看到同一个下载目录
-
-上面的基础部署把媒体库目录设为 `/mnt/media`，并把包含它的父目录 `/mnt` 挂载进了 `sakuramedia` 容器。qBittorrent 容器的下载目录也需要位于同一个挂载点下的 `/mnt/downloads`；这里假设你的 qBittorrent 也是 Docker 部署的，它的下载设置中下载目录是 `/downloads`，那么要确保 **qBittorrent 中的这个下载目录对应到宿主机就是 `/mnt/downloads`**。
+假设你的 qBittorrent 容器把宿主机 `/mnt/downloads` 挂载成了容器内的 `/downloads`，而上面 `sakuramedia` 容器把宿主机 `/mnt` 挂载成了 `/mnt`——那么同一份下载文件在两边看到的路径分别是 `/downloads` 和 `/mnt/downloads`。
 
 ### 2. 添加下载器
 
-「系统设置 → 下载器 → 新增」，选择目标媒体库：
+进入 **「管理 → 系统设置 → 下载器」** 新增，目标媒体库选择刚才建好的本地库：
 
-| 字段 | 填写 |
-|---|---|
-| qBittorrent 地址 | qB 在宿主机：`http://宿主机IP:8080`（按你的 qB WebUI 端口）；qB 和 SakuraMedia 在同一 compose：`http://qbittorrent:8080` |
-| 用户名 / 密码 | qBittorrent WebUI 的登录信息 |
-| qBittorrent 保存根目录 | `/downloads` 注意这里需要按你实际的情况来 |
-| 后端下载根目录 | `/mnt/downloads`  也就是`sakuramedia` 看到的同一个下载目录，在宿主机上需要是同一个目录。 |
+<Screenshot src="/images/guide/download-client-form.png" alt="添加 qBittorrent 下载器" caption="填写 qBittorrent WebUI 连接信息与容器内外的下载根目录映射，保存前先点「测试配置」。" />
 
-保存前点「测试配置」，确认目录映射和硬链接通过。目录映射失败通常是两个根目录没有指向同一个物理目录；
+- **qBittorrent 地址**：如 `http://192.168.1.10:8080`
+- **用户名 / 密码**：qBittorrent WebUI 凭据
+- **qBittorrent 保存根目录**：`/downloads`（qB 自己看到的下载根路径）
+- **后端下载根目录**：`/mnt/downloads`（`sakuramedia` 容器看到的同一物理目录）
 
-<Screenshot src="/images/guide/download-client-form.png" alt="添加下载器表单" caption="界面示意：添加下载器时选择目标媒体库，并填写插件提供的配置字段。" />
+点击右下角 **「测试配置」**，确认连通性与硬链接检测通过后保存。
 
-### 3. 配置索引器并绑定下载器
+### 3. 添加索引器并绑定下载器
 
-「系统设置 → 索引器 → 新增」。「资源地址」要填完整的 Torznab 地址，不要填网站或聚合器的首页：
+进入 **「管理 → 系统设置 → 索引器」** 新增：
 
-| 来源 | 资源地址 | API Key |
-|---|---|---|
-| Jackett | 站点对应的「Copy Torznab Feed」 | 面板右上角复制 |
-| Prowlarr | 索引器列表的 RSS 图标地址，形如 `http://<主机>:9696/<索引器ID>/api?apikey=...` | 地址已包含 `apikey`，可留空 |
+- **资源地址**：粘贴 Jackett 某站点的 `Copy Torznab Feed` 完整链接，或 Prowlarr 索引器的 RSS/Torznab 完整地址（**不要填面板首页地址**）。
+- **API Key**：Jackett 填右上角 API Key；Prowlarr 链接若已带 `?apikey=...` 可留空。
+- **绑定下载器**：勾选刚创建的 qBittorrent 下载器（支持绑多个，排第一的作为默认下载器），点 **「测试连通性」** 通过后保存。
 
-保存后绑定一个或多个下载器（第一个作为默认下载目标），再点「测试 Torznab 连通性」。
+::: tip 精细控制下什么画质与字幕版本
+默认选种策略会自动挑选 `1～40 GiB`、做种数 `≥ 1` 的资源。你可以随时到 **「系统设置 → 选种策略」** 自定义必含词（如中字、`4K`）、排除词与排序权重，并用任意番号实时预览命中结果——详见 [发现、订阅与自动下载](/zh-CN/manual/subscriptions#配置自动选种策略)。
+:::
 
-### 4. 验证
+---
 
-1. 在「概览」页运行「组件诊断」，确认媒体库、元数据源和索引器的连通性；元数据源会逐个显示「通过 / 无数据 / 失败」，下载器用下载器页的「测试配置」单独检查。
-2. 订阅一部影片，等待后台任务查询资源。
-3. 想主动验证自动流程时，在任务中心手动触发「已订阅缺失影片自动下载」，然后查看运行结果。没有合适资源时，任务运行完成也不代表成功下载。
+## 可选二：启用相似影片与以图搜图（Qdrant + 视觉向量模型） {#optional-image-search}
 
-完整流程见[获得第一部想看的影片](/zh-CN/manual/first-movie)。导入已有影片不需要这一步，见[导入已有资源](/zh-CN/manual/import)。
+基础观影、缩略图时间轴、时刻与切片都**不需要**向量服务。只有当你希望使用**「用画面搜相似画面」「输入文字搜镜头」**或更高精度的视觉相似影片推荐时，再往 `compose.yaml` 追加 `qdrant` 与下方对应硬件的**一个**视觉向量容器即可。
 
-## 可选：向量服务与 SigLIP2 硬件方案
+### 硬件配置与模型选型建议
 
-以图搜图和相似影片依赖 Qdrant 与 SigLIP2 嵌入服务。本文示例中的 CPU 镜像适用于 AMD、Intel 和 ARM64 主机。SigLIP2 镜像已包含模型和运行时，**不需要**下载模型、挂载模型目录或预先缩放图片。服务启动时会按镜像内安装的运行时自动选择推理后端，不需要配置。
+| 宿主机硬件平台 | 推荐镜像 | 支持能力 | 选型说明 |
+| --- | --- | --- | --- |
+| **ARM 平台**（树莓派 / ARM NAS / Apple Silicon 等） | `tinyping/mobileclip-embed-service:cpu` | 仅以图搜图 | 最轻量（镜像约 362 MB、推理峰值约 263 MB 内存），默认单核推理即可达到约 13 张/秒，低功耗设备也能流畅运行 |
+| **AMD CPU / 无核显 x86 CPU**（含无 AVX/AVX2 老旧 CPU） | `tinyping/siglip2-embed-service:cpu` | 以图搜图 + 文字搜画面 | 兼顾画面检索与自然语言文字搜画面，兼容无 AVX/AVX2 的老旧处理器；若内存紧张或只需更轻快的以图搜图，也可选 `mobileclip-embed-service:cpu` |
+| **Intel 12 代以下核显**（Gen9–Gen11，如 HD 500/600、UHD 600/630） | `tinyping/siglip2-embed-service:intel` | 以图搜图 + 文字搜画面 | OpenVINO 核显加速，兼顾速度、文字搜画面与较低核显负载 |
+| **Intel 12 代及以上核显**（UHD 730/770、Iris Xe、N100/N150、Arc 等） | `tinyping/joytag-embed-service:intel` | 仅以图搜图 | 448×448 高精度模型，对实拍/人物类画面以图搜图效果最佳；12 代+ 核显算力充足 |
+| **NVIDIA 独显** | `tinyping/joytag-embed-service:cuda` | 仅以图搜图 | CUDA 加速（如 RTX A2000 约 23 张/秒、峰值显存约 1.1 GB），以图搜图效果最佳；如需「文字搜画面」可改用 `siglip2-embed-service:cuda` |
 
-后端和嵌入服务在同一个 Compose 项目中时，不需要映射端口；后端默认通过 `http://siglip2-embed:8080` 访问服务。
+::: info 模型能力与资源说明
+- **是否支持「文字搜画面 (`Tt`)」**：仅 **`SigLIP2`** 内置文本塔，支持自然语言文字搜画面；**`MobileCLIP`** 与 **`JoyTag`** 专注以图搜图，不带文本塔（发起文字搜图会返回 `503`）。
+- **无 PyTorch、内置权重与空闲释放**：三款镜像均已内置模型权重与推理运行时（不需手动下载或挂载模型目录），且均支持空闲自动卸载推理子进程（默认 `IDLE_UNLOAD_SECONDS=300`，空闲常驻内存仅约 85–100 MB，CUDA 显存完全归零）。`MobileCLIP` 与 `JoyTag` 的 `:cpu` 镜像默认单核推理（`CPU_INFERENCE_THREADS=1`），避免拉满低配 NAS。
+:::
 
-如果为外部元数据请求配置了容器代理，`NO_PROXY` 中要保留 `qdrant` 和 `siglip2-embed`，详见[元数据插件网络与代理](/zh-CN/faq#元数据插件网络与代理)。后端会直接连接 Qdrant 和 SigLIP2，远程 Qdrant 或 SigLIP2 地址必须能从 `sakuramedia` 容器直接访问，不能依赖 HTTP 代理。
+::: code-group
 
-### 按需启用
+```yaml [ARM 平台 (MobileCLIP CPU)]
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: qdrant
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: "6333"
+      QDRANT__LOG_LEVEL: "INFO"
+    volumes:
+      - ./sakuramedia-data/image-search-index:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 
-基础部署不需要这两个服务。仅需相似影片时启动 Qdrant 并在桌面高级设置中开启「相似影片与向量服务」；需要图搜时再部署 SigLIP2，开启「图片与文字搜图」。完整 Compose 见下方[完整 Compose 示例](#完整-compose-示例)。保存后需重启后端容器。
+  mobileclip-embed:
+    image: tinyping/mobileclip-embed-service:cpu
+    container_name: mobileclip-embed
+    restart: unless-stopped
+    environment:
+      CPU_CONCURRENCY: "1"
+      CPU_INFERENCE_THREADS: "1"   # 纯 CPU 默认单核推理，可按 CPU 核心数按需调大
+      IDLE_UNLOAD_SECONDS: "300"
+```
 
-缩略图与时刻收藏独立保留。每日推荐和时刻推荐在关闭向量能力后仍使用其他候选信号。重新启用时保留原索引；关闭期间发生删除或更新的，应在「系统设置 → 系统维护」重建图搜索引，并在任务中心运行「影片相似度重算」。
-
-### 完整 Compose 示例
-
-在上面的基础 compose 中追加以下两个服务。基础部署不需要它们；只有启用相似影片或图搜时才需要。ARM 平台不建议启用以图搜图。
-
-```yaml
+```yaml [AMD / 通用 CPU (SigLIP2 CPU)]
   qdrant:
     image: qdrant/qdrant:v1.20.2
     container_name: qdrant
@@ -279,15 +244,25 @@ www.javbus.com
     environment:
       CPU_CONCURRENCY: "1"
       MALLOC_TRIM_THRESHOLD_: "131072"
-      # 内存不够可尝试设为 false，降低文字搜图的内存占用。
+      # 内存紧张且不需要“文字搜画面”时可改为 "false"，仅加载图片塔省内存：
       TEXT_TOWER_ENABLED: "true"
 ```
 
-### Intel 核显
+```yaml [Intel 12 代以下核显 (SigLIP2 Intel)]
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: qdrant
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: "6333"
+      QDRANT__LOG_LEVEL: "INFO"
+    volumes:
+      - ./sakuramedia-data/image-search-index:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 
-适用于 Linux amd64 的 Intel 核显主机。将上面的 `siglip2-embed` 服务替换为：
-
-```yaml
   siglip2-embed:
     image: tinyping/siglip2-embed-service:intel
     container_name: siglip2-embed
@@ -295,55 +270,79 @@ www.javbus.com
     devices:
       - /dev/dri:/dev/dri
     group_add:
-      # 换成宿主机 render 组的实际 GID（getent group render）
-      - "0"
+      - "105"   # 先在宿主机执行 getent group render 查出实际 GID 替换此处数字
     environment:
       CPU_CONCURRENCY: "1"
 ```
 
-在宿主机执行 `getent group render` 查看 `render` 组的 GID，把上面 `group_add` 里的数字改成该 GID（例如 `- "105"`）。确认 `/dev/dri` 存在后再启动容器。
-
-### NVIDIA CUDA
-
-宿主机需要已安装 NVIDIA 驱动、`nvidia-container-toolkit`，且 `nvidia-smi` 能正常显示显卡。将上面的服务替换为：
-
-```yaml
-  siglip2-embed:
-    image: tinyping/siglip2-embed-service:cuda
-    container_name: siglip2-embed
+```yaml [Intel 12 代及以上核显 (JoyTag Intel)]
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: qdrant
     restart: unless-stopped
-    gpus: all
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: "6333"
+      QDRANT__LOG_LEVEL: "INFO"
+    volumes:
+      - ./sakuramedia-data/image-search-index:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  joytag-embed:
+    image: tinyping/joytag-embed-service:intel
+    container_name: joytag-embed
+    restart: unless-stopped
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "105"   # 先在宿主机执行 getent group render 查出实际 GID 替换此处数字
     environment:
       CPU_CONCURRENCY: "1"
+      IDLE_UNLOAD_SECONDS: "300"
 ```
 
-若容器启动后没有使用 GPU，先检查 `docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi` 是否成功，再检查 NVIDIA Container Toolkit 配置。
+```yaml [NVIDIA 独显 (JoyTag CUDA)]
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: qdrant
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: "6333"
+      QDRANT__LOG_LEVEL: "INFO"
+    volumes:
+      - ./sakuramedia-data/image-search-index:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
 
-### 只做图片搜图：关闭文本塔
-
-SigLIP2 默认同时加载图片塔与文本塔。只检索相似图片、不需要文字搜画面时，可以在 `siglip2-embed` 的 `environment` 中加上：
-
-```yaml
-      TEXT_TOWER_ENABLED: "false"
+  joytag-embed:
+    image: tinyping/joytag-embed-service:cuda
+    container_name: joytag-embed
+    restart: unless-stopped
+    gpus: all   # 需宿主机已装好驱动与 nvidia-container-toolkit
+    environment:
+      CPU_CONCURRENCY: "1"
+      IDLE_UNLOAD_SECONDS: "300"
 ```
 
-服务启动时会跳过文本编码器与 tokenizer，只保留图片塔，内存占用更低。文字搜画面会失败（文本接口返回 503），图片搜图、相似图片和图片索引都不受影响。改回 `"true"` 或删掉这一行并重启容器即可恢复。
+:::
 
-### 将嵌入服务部署到其他主机
+启动容器后，按下面两步启用：
 
-仅在后端与 SigLIP2 不在同一个 Compose 网络时才需要映射端口，例如添加：
+1. 打开桌面端 **「管理 → 系统设置 → 高级设置」**，在「图搜 / 相似度」分组开启 **「相似影片与向量服务」** 与 **「图片与文字搜图」**：
+   - 同 Compose 网络下，`Qdrant` 保持默认 `http://qdrant:6333`；嵌入服务地址按你部署的容器名填写 `http://mobileclip-embed:8080`、`http://siglip2-embed:8080`（默认）或 `http://joytag-embed:8080`（跨机器部署时映射端口并改为远端直连地址）。
+2. 保存配置并执行 `docker compose restart sakuramedia` 生效。后台每 5 分钟自动将新增缩略图、剧照与封面编码入库。
 
-```yaml
-    ports:
-      - "8080:8080"
-```
+::: warning 日后更换模型需要重建索引
+`MobileCLIP`、`SigLIP2` 与 `JoyTag` 各自使用独立的向量空间，已有索引不可混用。如果你从旧模型切换到新模型，重启后端后前往 **「管理 → 系统设置 → 系统维护」** 点击 **「重建图搜索索引」**，系统会清空旧向量并自动重新编码。
+:::
 
-然后在桌面高级设置中将 SigLIP2 地址改为该服务的可访问 HTTP 地址，按需填写 API Key，保存后重启后端。Qdrant 同样支持远程地址；使用远程服务时不必启动对应的本地容器。
+---
 
-## 下一步
+## 下一步阅读
 
-- 导入更多影片：[导入已有资源](/zh-CN/manual/import)
-- 自动下载后的完整订阅流程：[获得第一部想看的影片](/zh-CN/manual/first-movie)
-- 以图搜图操作：[从一张画面发现更多内容](/zh-CN/manual/image-search)
-- 115 网盘和其他插件：[推荐插件](/zh-CN/guide/plugins)
-- 字段和任务频率：[配置说明](/zh-CN/guide/config)、[后台任务](/zh-CN/guide/tasks)
+- 接入 **115 网盘 / 光鸭云盘 / DMM / FC2 / 中文字幕 / 标题翻译**：阅读 [插件生态与选配指南](/zh-CN/guide/plugins)
+- 掌握日常找片、漫游、时间轴播放与智能整理：进入 [使用指南](/zh-CN/manual/)

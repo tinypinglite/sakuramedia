@@ -2,51 +2,41 @@
 outline: [2, 3]
 ---
 
-# PornBox and Regular Videos
+# PornBox Regular Videos
 
-PornBox is for browsing and managing regular videos, such as collections, recordings or edited content that have no movie number. It organizes content by video title and video collection, and also supports playback, thumbnails and playback progress.
+Alongside catalog-numbered JAV releases, you probably have personal videos, recordings, edits, or short clips with no catalog ID. **PornBox** gives those regular videos a clean space of their own—skipping catalog detection, actor linking, and subscription lookups so you get effortless folder imports, custom collection ordering, and continuous cross-video playback.
 
-For files that have a clear JAV movie number and that you want to associate with actors and movie metadata, use [JAV movie import](/manual/import).
+> For catalog-numbered titles where you want cover and actor scraping, use [JAV Movie Import](/manual/import).
 
-## Importing regular videos
+---
 
-1. Go to "Manage → Media Import" and switch to "Videos".
-2. Click "New Import" and select the target media library.
-3. Select files or directories in the source browser.
-4. Choose a video collection if needed, or create a new one.
-5. Confirm the "Import mode" and click "Start Import".
-6. Check progress and results in the "Task Center", then open "PornBox" in the sidebar to confirm the video.
+## Import Regular Videos
 
-The source browsing scope is provided by the storage plugin of the selected media library. If you cannot find a file, check that library's source configuration and storage access.
+1. On desktop, open **Manage → Media Management → Media Import** (on mobile, open the left drawer and tap **Resource import**), then switch to **Videos** at the top.
+2. Click **New Import**, choose any target media library (local drive or 115 / Guangya Cloud), and select the video files or folders you want to import.
+3. **Optional collection assignment**: Assign the batch directly to an existing video collection—or create a new collection right inside the import dialog.
+4. Review the import method (**Keep source files** is recommended; selecting **Delete source files after a successful import** removes the originals after import completes, so double-check before submitting) and click **Start import**.
 
-::: warning Import modes
-"Keep source file" is the default. "Delete source file after import" removes the source file once it has been imported successfully, so double-check before submitting.
-:::
+Once the job finishes, open **Browse → PornBox** in the sidebar to see your videos. Titles default to their source filenames and thumbnails extract automatically in the background.
 
-A video's title comes from the name of the import source by default. An import may partly succeed; after the task finishes, review the failed and skipped statistics.
+---
 
-## Browsing and playback
+## Video Collections & Custom Ordering
 
-Open a video's detail page from the PornBox list and then start playback. When there is watch progress, you can continue from the resume prompt; thumbnails are generated in the background, so they may take a moment right after import.
+Open any video collection in PornBox to organize related series, creators, or themes together:
 
-<Screenshot src="/images/readme-en/pornbox-collection.png" alt="PornBox video collection detail" caption="On the collection detail page you can reorder the members and start playback from the current order." />
+<Screenshot src="/images/readme-en/pornbox-collection.png" alt="PornBox video collection details" caption="Reorder episodes freely inside a collection and click Play all in the top right to watch in sequence." />
 
-Mobile also has entry points for browsing and playing PornBox content; the page paths in this management guide follow the desktop client.
+- One video can belong to multiple collections at the same time—collections store references and ordering only, never duplicating underlying video files.
+- Deleting a collection removes only the grouping, leaving every video intact.
 
-## Organizing content with video collections
+---
 
-Create a collection from the collections entry in PornBox, add the relevant videos, then adjust the member order on the collection detail page. When you play a collection, the client plays the members in order.
+## Stitched Cross-Video Timeline Playback
 
-- A video can belong to multiple collections.
-- A collection stores member relationships and order; it does not copy files for each collection.
-- Deleting a collection does not delete the videos; deleting a video removes its membership from collections.
+Clicking **Play all** in the top-right corner of a collection unlocks one of PornBox's smoothest features:
 
-Video collections manage different objects than movie lists, moment collections and clip collections — choose according to what you want to organize.
+<Screenshot variant="narrow" src="/images/readme-en/pornbox-timeline.png" alt="PornBox collection stitched thumbnail timeline" caption="The side panel stitches keyframes from every episode in the collection into one continuous strip—jump across videos with one click and bookmark moments anytime." />
 
-<Screenshot variant="narrow" src="/images/readme-en/pornbox-timeline.png" alt="PornBox collection playback thumbnails" caption="During continuous collection playback, the thumbnails on the right stitch the key frames of each episode into a single timeline." />
-
-## Differences from movie subscriptions
-
-Regular videos do not use JAV movie numbers, actor subscriptions or the subscription-based resource search. To add a regular video, start from Media Import; to check progress, look up the corresponding video import task in the Task Center.
-
-Back to the [User Manual](/manual/).
+- **One timeline across the whole collection**: The thumbnail panel stitches keyframes from Episode 1, Episode 2, Episode 3, and beyond into a single continuous scroll. Finishing one video automatically advances to the next, and clicking any frame jumps straight across episodes.
+- **Moments & visual search work seamlessly**: Right-click any thumbnail on the stitched timeline and choose **Add moment**—the moment still binds accurately to that exact episode. When visual search is enabled, right-click **Similar image** works here too.

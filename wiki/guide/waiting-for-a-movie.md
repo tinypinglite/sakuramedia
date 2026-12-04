@@ -2,48 +2,42 @@
 outline: [2, 3]
 ---
 
-# When you have time, what you want to watch is already there
+# Ready Whenever You Are Free
 
-Sometimes I see a movie I'm interested in, but it hasn't been released yet. I subscribe to it first, and later, when a suitable source appears, let the system download and import it automatically.
+My ideal way to unwind at the end of a long day is simple: **sit down, open the app, and find the movies I picked out earlier already sitting in my library with their thumbnails generated—ready to press Play.** Not spending the one free hour I have hunting across torrent sites and watching a progress bar crawl.
 
-That way I don't have to remember the release date, or search every few days. When I have time to open the media library, I can see which of the movies I subscribed to are ready to watch.
+To make "open and watch" the default, SakuraMedia separates **the moment you pick a movie** from **the time spent waiting for it**.
 
-This is the main way I use subscriptions and auto-download.
+---
 
-## Subscribe to movies you're interested in first
+## Bookmark Now, Skip the Chores
 
-There are many ways to find new movies. Maybe an actor I like announced a new work, or while browsing movies, I looked at the cover and description and thought this one was worth a look.
+When you're browsing rankings, scrolling Discover, or checking newly announced releases from an actor you follow, a title might not even be out yet—or a clean high-resolution, subtitled release might still be days away.
 
-<Screenshot src="/images/readme-en/desktop-discover.png" alt="SakuraMedia discover page" caption="New releases from actors, popular new movies, and today's recommendations can all be starting points for a subscription." />
+Previously, that meant keeping a messy note to re-search every few days, or forgetting the title altogether. Now it takes a single click on **Subscribe** in the bottom-right corner of the card—telling SakuraMedia: *"I want this one; keep an eye out for me."*
 
-If it hasn't been released yet, or there's no source for now, subscribe first. Movies that already have a source but I have no time to watch can be handled the same way.
+<Screenshot src="/images/readme-en/desktop-discover.png" alt="Browsing new releases and picks in Discover" caption="Tap Subscribe whenever something catches your eye, and leave the waiting and importing to the backend." />
 
-I don't need to arrange searching, downloading, and watching the moment I discover it. I just note down which one I want to watch, and the rest can be done slowly.
+That's also why **subscribing to an actor** and **subscribing to a movie** are intentionally separate. Following an actor quietly pulls her new releases into **Subscribed Actor Movies** each night so you can browse them—without ever dumping her entire back catalog into your download queue. Disk space and attention are finite; you always make the final call on what gets downloaded.
 
-## Keep following new releases from actors you like
+---
 
-Some actors' work I watch often. Rather than searching each time I think of it, subscribing to the actor is more convenient.
+## Your Rules, Running Quietly on Autopilot
 
-The system periodically syncs the work data of subscribed actors. I can check what they've released recently under "new releases from actors", then subscribe to the movies I want to watch, bringing them into the later auto-download flow. Subscribing to an actor does not automatically subscribe to her works.
+Once your indexers, download clients, and a **Selection policy** tailored to your taste are in place, all the repetitive busywork fades into the background:
 
-If I'm only interested in one movie, subscribing to that movie is enough; if I want to keep following her future works, then subscribe to the actor. Just follow your own viewing habits.
+- You set the standards once—for example, `1–40 GiB`, prioritizing `4K` or subtitled releases, ranked by seeders and size;
+- Every night, the backend checks every pending subscribed movie: newly announced releases keep waiting patiently, and the moment a qualifying torrent shows up, it goes straight to qBittorrent or 115 / Guangya cloud offline download;
+- As soon as a download finishes, SakuraMedia hardlinks or imports it into your library, extracts the full thumbnail timeline, and indexes frames for visual search.
 
-## Let the system handle downloading and importing
+And if anything ever stalls, the status pills in **Subscription Management** and run logs in **Task Center** pinpoint why at a glance—no jumping between five browser tabs guessing what went wrong.
 
-Finding a source, submitting the download, waiting for it to finish, then importing into the media library—these steps are much the same every time. I want to configure it once and not keep manually picking it up.
+---
 
-Once the indexers, download clients, target media library, and related automatic tasks are configured, the system periodically looks for sources for subscribed movies that don't yet have playable media. When a matching source is found, it submits the download; after the download completes, it imports into the media library automatically.
+## Watch Lightly, Keep Easily
 
-A movie may not have a usable source right after release, and downloads and imports can run into problems. So a subscription doesn't guarantee you can watch on release day; you can check specific progress and failure reasons in the Task Center.
+When the weekend rolls around and you open **Mine**, your new arrivals are waiting under **Recently added**. Make a cup of tea and jump straight in:
 
-Normally, I just need to pick the movies I want to watch first, then open the media library when I have time and see which ones are ready. When I feel like watching, I can start right away instead of waiting for a download on the spot.
+Scan the right-hand thumbnail strip to the scenes you want. Keep start-to-finish favorites in a list; save quick Moments or cut a standalone Clip for the highlights, then delete the 20 GB file without guilt to make room for next week's releases.
 
-## After watching, decide what to keep
-
-When subscribing, I only thought the movie was worth a look; I didn't know yet whether I'd like it.
-
-After downloading, I can browse the thumbnails first and pick the parts I'm interested in, or watch slowly from the beginning. After watching, I decide whether to keep the whole thing, mark a few moments, or turn the part I like into a clip.
-
-If I don't like it that much, I can clean it up when organizing space. I don't have to keep it forever just because I subscribed and downloaded it.
-
-For me, this process is quite smooth: subscribe when I discover a movie I'm interested in, let it download and import automatically once a source is available, watch when I have time, and finally keep what I truly like.
+**Pick on impulse, leave the waiting to the machine, save your free time for watching, and distill the best parts into lasting collections.** That is the rhythm SakuraMedia is built around.

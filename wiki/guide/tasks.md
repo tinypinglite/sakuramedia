@@ -2,97 +2,58 @@
 outline: [2, 3]
 ---
 
-# Background Tasks
+# Background Jobs & Scheduler
 
-The SakuraMedia host includes built-in scheduled tasks, and plugins can register their own. The Task Center shows run status, progress, results and error messages.
+SakuraMedia runs all built-in scheduled jobs, plugin-registered jobs, and queued tasks inside an embedded single-process scheduler. Open **Manage → Task Center** to watch active queues in real time, trigger any runnable job manually, or inspect past run summaries and errors by date.
 
-## Built-in task overview
+---
 
-| Task | Purpose | Default schedule |
+## 16 Built-In Scheduled Jobs
+
+All jobs below run automatically on the cron schedules defined in `[scheduler]` of `config.toml`, and can also be triggered immediately from Task Center or via CLI `aps <subcommand>`:
+
+| Job Name | CLI Subcommand (`aps ...`) | Default Schedule | Purpose |
+|---|---|---|---|
+| **Subscribed actor movie sync** | `sync-subscribed-actor-movies` | Daily `02:00` | Iterates over subscribed actors and calls enabled metadata plugins that support actor sync (such as JavBus and AVMOO) to fetch new release metadata (never auto-subscribes movies) |
+| **Auto-download subscribed missing movies** | `auto-download-subscribed-movies` | Daily `02:30` | Queries indexers for subscribed movies without valid media and submits qualifying candidates to bound download clients per your Selection policy |
+| **Media file hash backfill** | `backfill-media-file-hashes` | Daily `03:00` | Computes missing sampled file fingerprints to power cross-library duplicate detection |
+| **Movie similarity recompute** | `recompute-movie-similarities` | Daily `03:30` | Recomputes similar-movie results for detail pages (reports disabled and skips automatically when Qdrant is off) |
+| **Media file scan** | `scan-media-files` | Daily `04:00` | Verifies whether local and cloud media files still exist (115 uses rate-limited full-library manifest reconciliation), marking missing files invalid or reviving recovered ones |
+| **Recommended moment generation** | `generate-moment-recommendations` | Daily `04:00` | Generates candidate moments shown under **Discover → Featured** |
+| **Orphan moment claim** | `claim-media-points` | Daily `04:30` | Runs right after the file scan: reattaches orphan moments to the best valid media under the same movie number (defers to the next run if thumbnails are still generating) |
+| **Movie stats and heat sync** | `sync-movie-stats` | Daily `05:00` | Refreshes scores, rating counts, watched/want-to-watch counts, and heat via the bound stats plugin (skips automatically if none is bound) |
+| **Daily recommendation snapshot generation** | `generate-daily-recommendations` | Daily `05:00` | Generates **Today's Picks** using taste affinity, 30-day exposure dampening, and actor/series diversity caps |
+| **Task record cleanup** | `cleanup-activity-records` | Daily `05:30` | Prunes old run history (default 200 per job key) and read notifications (default 3 days) |
+| **STRM export sync** | `sync-strm-export` | Daily `06:00` | Incrementally exports `.strm`, `movie.nfo`, artwork, and external subtitles (skips automatically when STRM export is disabled) |
+| **GFriends cache refresh** | `refresh-gfriends-filetree` | Mondays `04:00` | Refreshes the local GFriends actor portrait index cache |
+| **Media thumbnail generation** | `generate-media-thumbnails` | Every `30` min | Extracts timeline keyframes for newly imported playable media |
+| **Image search index build** | `index-image-search` | Every `5` min | Encodes pending thumbnails, plot images, and covers via your vision embedding service (`MobileCLIP` / `SigLIP2` / `JoyTag`) and upserts vectors into Qdrant until the queue is empty |
+| **Download task status sync** | `sync-download-tasks` | Every minute | Polls download providers to update progress and completion status |
+| **Auto-import completed downloads** | `auto-import-download-tasks` | Every minute | Imports completed downloads that returned a `completed_source_ref` into their target media libraries |
+
+---
+
+## 5 On-Demand Maintenance Jobs
+
+These maintenance jobs have no automatic cron schedule—trigger them manually from Task Center, **System Settings → System maintenance**, or the CLI when backfilling legacy data or updating rules:
+
+| Job Name | CLI Subcommand (`aps ...`) | When to Use |
 |---|---|---|
-| Subscribed actor movie sync | Syncs movie lists for subscribed actors and imports missing movie records | Daily at 02:00 |
-| Auto-download missing subscribed movies | Searches for and submits matching resources | Daily at 02:30 |
-| Movie stats and heat sync | Refreshes interaction stats and heat through the bound plugin | Daily at 05:00 |
-| Download task status sync | Syncs task status from each provider's download client | Every minute |
-| Auto-import completed downloads | Hands completed tasks to the import flow using `completed_source_ref` | Every minute |
-| Media file hash backfill | Computes hashes for media files that lack them | Daily at 03:00 |
-| Media thumbnail generation | Generates thumbnails for playable media | Every 30 minutes |
-| STRM export sync | Incrementally exports `.strm`, `movie.nfo`, artwork, and subtitles | Daily at 06:00 |
-| Image search indexing | Generates vectors for media thumbnails and scene images | Every 5 minutes |
-| Movie similarity recalculation | Computes similar movie results | Daily at 03:30 |
-| Recommended moment generation | Generates candidate recommended moments | Daily at 04:00 |
-| Daily recommendation generation | Generates daily recommendation snapshots | Daily at 05:00 |
-| GFriends avatar cache refresh | Refreshes the GFriends file-tree cache | Mondays at 04:00 |
-| Activity record cleanup | Cleans up task run records and read notifications | Daily at 05:30 |
+| **Media file tag retag** | `retag-media` | Re-evaluate automatic Media file tags across existing JAV media after changing rules (automatically skips manually edited media) |
+| **Media info backfill** | `backfill-media-video-info` | Re-probe existing media missing codec, bitrate, or duration metadata |
+| **Media thumbnail pack backfill** | `backfill-media-thumbnail-packs` | Archive loose legacy thumbnail files into `thumbnails.zip` packs to save filesystem inodes |
+| **Movie asset pack backfill** | `backfill-movie-asset-packs` | Archive existing covers, thin covers, and plot images into `assets.zip` packs |
+| **Tag language normalization** | `normalize-tag-names` | Merge synonyms and normalize existing movie tag names to match the active account language |
 
-Tasks registered by plugins appear in the same Task Center and use the plugin's own settings and cron.
+---
 
-When "Image & Text Search" is off, the image search indexing task is not scheduled; when "Similar Movies & Vector Service" is off, similarity recalculation and the index build at startup do not run. The Task Center shows them as "Not enabled" and they cannot be run manually; related tasks already queued before the restart are skipped. Thumbnail generation and recommendation tasks remain, and recommendations skip the disabled signal.
+## Queue Concurrency Lanes & Mutual Exclusion
 
-## Subscription sync tasks
+To keep heavy operations from starving each other or colliding on writes, the scheduler isolates work into four lanes:
 
-### Subscribed actor movie sync
+- **`default` lane (default concurrency `4`)**: Handles the scheduled sync, thumbnail, and indexing jobs above; configurable via `scheduler.worker_default_concurrency`.
+- **`import` lane (fixed concurrency `2`)**: Dedicated to manual and automated **Media library import (`library_import`)** jobs.
+- **`transfer` lane (strictly serial `1`)**: Dedicated to **Media storage transfer (`media_storage_transfer`)** jobs.
+- **`batch` lane (strictly serial `1`)**: Dedicated to user-triggered bulk deletes and collection updates (**Batch operation (`batch_operation`)**).
 
-The system walks through subscribed actors, calls every enabled metadata plugin that declares the actor movie list capability, merges and deduplicates movie numbers, imports missing movies into the local library, and links them to the actor. The first sync scans the full list, and later runs check incrementally; the task is skipped when no capable plugin is enabled. The bundled JavBus and AVMOO plugins support this capability.
-
-Subscribing to an actor only syncs release data. It does not subscribe to her movies or download them automatically.
-
-## Download pipeline tasks
-
-### Auto-download missing subscribed movies
-
-The system queries indexers for movies that are subscribed but do not have playable media yet. Candidates are selected by the backend's filtering rules and then handed to the first download client bound to that indexer; the download client is provided by a provider, and its exact capabilities are decided by the plugin.
-
-### Download task status sync
-
-Status is synced through the task interface of the download client provider. Task records keep the state the host needs and the source reference returned by the provider.
-
-### Auto-import completed downloads
-
-Once a download client returns `completed` with a `completed_source_ref`, the task enters the import queue. The import request passes `source_ref` unchanged to the provider of the target media library, which scans the source and writes it into the media library.
-
-## Media and discovery tasks
-
-- **Media thumbnail generation**: prepares the thumbnails needed for moment previews and image search on playable media.
-- **Media file hash backfill**: computes hashes for media files that lack them.
-- **Image search indexing**: hands pending media thumbnails and scene images to the SigLIP2 embedding service, then writes them into Qdrant.
-- **Movie similarity recalculation**: computes the similar movies shown on detail pages offline.
-- **Recommended moment generation / daily recommendation generation**: prepares data for the discover and recommendation pages.
-- **Movie stats and heat sync**: refreshes `interaction_stats` and the plugin-computed `heat` for movies. It does nothing when no stats plugin is bound; existing values remain available.
-- **GFriends avatar cache refresh**: downloads the file-tree index and writes it to the local cache.
-
-## Default cron configuration
-
-```toml
-[scheduler]
-enabled = true
-log_dir = "/data/logs"
-
-actor_subscription_sync_cron = "0 2 * * *"
-subscribed_movie_auto_download_cron = "30 2 * * *"
-download_task_sync_cron = "* * * * *"
-download_task_auto_import_cron = "* * * * *"
-movie_stats_sync_cron = "0 5 * * *"
-media_file_hash_backfill_cron = "0 3 * * *"
-media_thumbnail_cron = "*/30 * * * *"
-strm_export_sync_cron = "0 6 * * *"
-image_search_index_cron = "*/5 * * * *"
-movie_similarity_recompute_cron = "30 3 * * *"
-moment_recommendation_generate_cron = "0 4 * * *"
-daily_recommendation_generate_cron = "0 5 * * *"
-gfriends_filetree_refresh_cron = "0 4 * * 1"
-activity_cleanup_cron = "30 5 * * *"
-
-activity_task_run_retention_per_key = 200
-activity_notification_read_retention_days = 3
-```
-
-## Task execution rules
-
-- Tasks triggered by `aps <job>` or from the Task Center appear in the Task Center.
-- Manual and scheduled runs of the same task are mutually exclusive; a running task is not queued again.
-- A service restart reclaims the state of interrupted tasks.
-- Download tasks can be deleted from the download task center; when deleting, you can let the provider delete the remote task and its files as well, depending on what the provider supports.
-- Deleting a task record only affects the local list; it is not a substitute for storage management in the media library or the provider.
-
-See the [Configuration Reference](/guide/config#scheduler) for task cron expressions and retention periods; plugin tasks follow the plugin settings.
+Scheduled and manual runs for the same `task_key` are mutually exclusive—an already-running job will never double-queue. On container restart, interrupted runs are automatically recovered and their cleanup hooks execute safely.

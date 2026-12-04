@@ -1,50 +1,49 @@
-# 使用手册
+---
+outline: [2, 3]
+---
 
-这份手册从部署完成、可以登录 SakuraMedia 开始，带你完成发现、订阅、下载、导入、观看和整理。尚未部署时，请先阅读[快速开始](/zh-CN/guide/quick-start)。
+# 功能与界面导览
 
-教程以桌面端的页面名称和入口为准。移动端可用于浏览与观看，页面布局和可用管理入口有所不同；需要配置系统或集中处理订阅、导入问题时，请使用桌面端。
+部署好后端并登录客户端后，这篇导览帮你一眼摸清桌面端与移动端的导航布局，并直达你想了解的工作流。尚未部署服务请先看 [10 分钟部署与首片播放](/zh-CN/guide/quick-start)。
 
-[想先看效果？播放 45 秒演示 →](/#demo)
+[▶ 想先直观感受操作动线？播放 45 秒实机演示](/zh-CN/#demo)
 
 ## 界面速览
 
-> 截图使用演示数据，封面与缩略图已虚化。
-
-<ScreenshotGrid :columns="3">
-  <Screenshot loading="eager" src="/images/readme/desktop-discover.png" alt="SakuraMedia 发现页" caption="女优上新、热门新片和今日推荐。" />
-  <Screenshot loading="eager" src="/images/readme/desktop-image-search.png" alt="SakuraMedia 以图搜图结果页" caption="用画面或文字搜索已索引的库内图片。" />
-  <Screenshot loading="eager" src="/images/readme/clips-page.png" alt="SakuraMedia 切片页" caption="切片合集与全部切片。" />
+<ScreenshotGrid :columns="2">
+  <Screenshot loading="eager" src="/images/readme/desktop-mine.png" alt="个人中心：继续观看、最近添加与最近订阅" caption="「我的」主页：继续观看、最近入库与最近订阅一目了然。" />
+  <Screenshot loading="eager" src="/images/readme/desktop-discover.png" alt="发现中心：精选、漫游与榜单" caption="发现中心：精选推荐、无限漫游与多源热门榜单。" />
+  <Screenshot loading="eager" src="/images/readme/desktop-image-search.png" alt="以图与文字搜画面" caption="用一帧画面或文字描述，跨缩略图、剧照与封面检索。" />
+  <Screenshot loading="eager" src="/images/readme/clips-page.png" alt="独立切片与切片合集" caption="圈选起止点保存为独立 MP4，按切片合集无缝连播。" />
 </ScreenshotGrid>
 
-## 选择你的起点
+---
 
-| 你现在想做什么 | 阅读顺序 |
+## 桌面端与移动端导航地图
+
+桌面端采用**三段式常驻侧栏**，适合首次配置、资源整理与时间轴精修；移动端采用**底部五栏 + 左侧管理抽屉**，主链路浏览、追片与管理同样完整：
+
+| 分区 | 桌面端侧边栏入口 | 移动端对应位置 | 主要干什么 |
+| --- | --- | --- | --- |
+| **我的** | `我的`、`片单`、`时刻`、`切片` | 底部首栏 **「我的」**（顶部切换：我的 / 片单 / 时刻 / 切片） | 继续观看、最近入库/订阅、收藏、评分与个人精华回看 |
+| **浏览** | `发现`（精选 \| 漫游 \| 榜单）、`影片`、`女优`、`标签`、`PornBox` | 底部 **「发现」「影片」「女优」「PornBox」**（标签在抽屉） | 找新片、随机漫游老片库、逛榜单、按多维条件筛片 |
+| **管理** | `系统概览`、`媒体管理`（含资源导入）、`下载任务`、`订阅管理`、`任务中心`、`系统设置` | 在「我的」页点左上角 `☰` 打开侧滑抽屉 | 导入已有文件、巡检去重、跟进下载进度、配置插件与策略 |
+
+::: tip 顶栏全局入口与界面语言
+桌面端右上角搜索框旁直接集成 **文字搜画面 (`Tt`)**、**以图搜图** 与 **通知铃铛**；左下角账户卡可随时切换深浅色外观与检查前后端更新。中英文界面可在登录页右上角或「系统设置 → 外观」实时切换。
+:::
+
+---
+
+## 按你的目标直达指南
+
+| 你现在想做什么 | 直接阅读 |
 | --- | --- |
-| 找到一部想看的影片，让系统下载 | [认识系统](./concepts) → [获得第一部影片](./first-movie) |
-| 把 NAS 或网盘里已有的文件整理进来 | [认识系统](./concepts) → [导入已有资源](./import) → [开始观看](./playback) |
-| 持续关注喜欢的女优和影片 | [发现与女优订阅](./discover) → [订阅与下载进度](./subscriptions) |
-| 留下喜欢的画面和片段 | [收藏与整理](./collections) |
-| 清理空间或更换存储 | [媒体库管理](./media-management) |
-| 按画面寻找类似内容 | [以图搜图](./image-search) |
-| 管理没有番号的普通视频 | [PornBox 与普通视频](/zh-CN/guide/videos) |
-
-## 入门
-
-1. [认识 SakuraMedia 的使用方式](./concepts)：资料、媒体与两种订阅分别是什么。
-2. [获得第一部想看的影片](./first-movie)：从搜索到播放走通一次。
-3. [导入已有资源](./import)：已有文件的另一条起步路径。
-
-## 日常使用
-
-- [发现影片，关注喜欢的女优](./discover)
-- [订阅与下载进度](./subscriptions)
-- [开始观看](./playback)
-- [收藏与整理：片单、时刻和切片](./collections)
-
-## 进阶使用
-
-- [媒体库管理](./media-management)
-- [以图搜图](./image-search)
-- [PornBox 与普通视频](/zh-CN/guide/videos)
-
-遇到问题时，可以先查[常见问题/](/zh-CN/faq)。任务频率、配置字段和部署操作集中在侧边栏的「开始使用」中。
+| 把硬盘或 115 / 光鸭网盘里已有的影片导进来，自动打画质/中字标签、清理重复文件 | [导入与媒体库整理](./import) |
+| 搜番号、逛「发现 · 漫游」、关注女优新作、配置自动选种规则下载影片 | [发现、订阅与自动下载](./subscriptions) |
+| 用缩略图时间轴挑着看、掌握快捷键（`B` 标时刻 / `S` 搜画面）、多段连播、外播或投屏 | [播放、快捷键与投屏](./playback) |
+| 拿一张截图或一句自然语言搜出库里的相似镜头或封面 | [以图搜图与文字搜画面](./image-search) |
+| 建动态更新的「智能片单」、管理孤儿时刻、切出独立精华视频 | [收藏体系：片单、时刻与切片](./collections) |
+| 整理没有番号的个人视频，按合集跨视频连播 | [PornBox 普通视频](/zh-CN/guide/videos) |
+| 本地盘快满了，把影片一键 115 秒传迁上云端且保留进度和时刻 | [跨存储无损迁移](/zh-CN/guide/media-storage-transfer) |
+| 接入 Emby / Jellyfin / 飞牛影视 / Infuse，或让 AI Agent 帮你补片 | [STRM 导出与连接 Agent](/zh-CN/guide/strm-export) |

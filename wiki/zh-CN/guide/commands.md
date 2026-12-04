@@ -1,89 +1,88 @@
 ---
-outline: [2, 4]
+outline: [2, 3]
 ---
 
-# 常用命令
+# CLI 常用命令
 
-以下命令都在后端容器中执行。示例中的容器名是 `sakuramedia`，部署时如有调整请替换。
+以下维护命令均在后端容器内以 `app` 用户执行（假设容器名为 `sakuramedia`）。日常运维绝大多数操作都可以在桌面客户端「任务中心」和「系统设置」里点鼠标完成，CLI 主要用于忘记密码救急或脚本化维护。
 
-## 账号
+---
 
-### 重置账号
+## 账号救急
+
+### 重置账号密码 {#重置账号}
+
+忘记登录用户名或密码时，直接重建单用户凭据并清空所有旧设备的登录会话：
 
 ```bash
+# 交互式输入新用户名与密码
 docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
+
+# 或直接通过参数指定
+docker exec --user app -w /app sakuramedia python /app/cli.py reset-account \
+  --username admin --password 'your-strong-password'
 ```
 
-也可以直接传入新账号：
+---
+
+## 手动触发后台任务 (`aps`)
+
+`aps` 命令组会自动挂载全部 21 项内置任务及已启用插件注册的任务，触发后同样会进入客户端「任务中心」实时展示进度：
 
 ```bash
-docker exec --user app -w /app sakuramedia python /app/cli.py reset-account --username admin --password 'your-new-password'
-```
+# 查看当前所有可触发的任务子命令列表
+docker exec --user app -w /app sakuramedia python /app/cli.py aps --help
 
-命令会覆盖数据库中的账号并清空 refresh token，已登录客户端需要重新登录。
-
-## 数据库与服务
-
-### 初始化数据库
-
-```bash
-docker exec --user app -w /app sakuramedia python /app/cli.py initdb
-```
-
-### 应用数据库结构
-
-```bash
-docker exec --user app -w /app sakuramedia python /app/cli.py migrate
-```
-
-### 等待数据库就绪
-
-```bash
-docker exec --user app -w /app sakuramedia python /app/cli.py wait-db --timeout 60 --interval 2
-```
-
-## 手动触发后台任务
-
-`aps` 子命令会把任务放入任务中心，任务中心可以查看进度和结果：
-
-```bash
+# 常用手动触发示例
 docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-subscribed-actor-movies
 docker exec --user app -w /app sakuramedia python /app/cli.py aps auto-download-subscribed-movies
-docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-download-tasks
-docker exec --user app -w /app sakuramedia python /app/cli.py aps auto-import-download-tasks
+docker exec --user app -w /app sakuramedia python /app/cli.py aps scan-media-files
+docker exec --user app -w /app sakuramedia python /app/cli.py aps claim-media-points
 docker exec --user app -w /app sakuramedia python /app/cli.py aps generate-media-thumbnails
+docker exec --user app -w /app sakuramedia python /app/cli.py aps index-image-search
+docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-strm-export
 ```
 
-完整任务名和默认频率见[后台任务](/zh-CN/guide/tasks)。插件注册的任务也会自动出现在 `aps` 命令组中。
+---
 
-## 插件管理
+## 插件管理 (`plugins`) {#插件管理}
 
 ```bash
-# 列出插件
+# 查看已安装插件与启用状态
 docker exec --user app -w /app sakuramedia python /app/cli.py plugins list
 
-# 安装目录或 zip 包
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins install /path/to/plugin.zip
+# 从容器内路径安装 zip 包或插件目录（默认安装后自动启用，加 --no-enable 可仅安装不启用）
+docker exec --user app -w /app sakuramedia python /app/cli.py plugins install /data/plugin.zip
 
-# 启用或停用
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins enable plugin_id
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins disable plugin_id
+# 启用 / 停用 / 卸载指定插件
+docker exec --user app -w /app sakuramedia python /app/cli.py plugins enable <plugin_id>
+docker exec --user app -w /app sakuramedia python /app/cli.py plugins disable <plugin_id>
+docker exec --user app -w /app sakuramedia python /app/cli.py plugins remove <plugin_id>
 
-# 删除
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins remove plugin_id
+# 开发调试：校验插件目录结构、manifest 与多语言包格式
+docker exec --user app -w /app sakuramedia python /app/cli.py plugins check /path/to/plugin_dir
 
-# 校验插件目录
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins check /path/to/plugin
+# 清理指定插件在影片或演员字段上的归属锁（卸载特定元数据插件后需要释放字段写权限时使用）
+docker exec --user app -w /app sakuramedia python /app/cli.py plugins clear-field-owners \
+  --entity movie --plugin-id <plugin_id>
 ```
 
-插件变更后按命令输出重启后端容器或服务进程。
+通过 CLI 安装、启停或卸载插件后，执行 `docker restart sakuramedia` 让新插件表在服务进程内生效。
 
-## 其他维护命令
+---
 
-为缺少精简封面的影片补生成封面：
+## 数据库与底层维护
+
+正常启动容器时入口脚本会自动完成等待数据库与迁移，仅在手动排障时按需调用：
 
 ```bash
+# 等待 PostgreSQL 就绪并自举持久化运行密钥
+docker exec --user app -w /app sakuramedia python /app/cli.py wait-db --timeout 60 --interval 2
+
+# 初始化全新数据库或执行增量结构迁移
+docker exec --user app -w /app sakuramedia python /app/cli.py initdb
+docker exec --user app -w /app sakuramedia python /app/cli.py migrate
+
+# 为存量缺少竖版薄封面的影片补裁薄封面
 docker exec --user app -w /app sakuramedia python /app/cli.py backfill-movie-thin-cover-images
 ```
-
-普通影片和视频的导入从客户端「管理 → 媒体导入」发起。来源浏览由媒体库 provider 提供，提交的数据包含 provider 能理解的 `source_ref`。

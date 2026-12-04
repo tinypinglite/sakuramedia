@@ -1,67 +1,53 @@
 import { defineConfig } from 'vitepress'
 
 const zhNav = [
-  { text: '开始使用', link: '/zh-CN/guide/introduction' },
-  { text: '使用手册', link: '/zh-CN/manual/' },
+  { text: '快速上手', link: '/zh-CN/guide/introduction' },
+  { text: '使用指南', link: '/zh-CN/manual/' },
+  { text: '运维参考', link: '/zh-CN/guide/config' },
   { text: '设计理念', link: '/zh-CN/guide/collection-strategy' },
 ]
 
 const enNav = [
-  { text: 'Getting started', link: '/guide/introduction' },
-  { text: 'User manual', link: '/manual/' },
-  { text: 'Design', link: '/guide/collection-strategy' },
+  { text: 'Getting Started', link: '/guide/introduction' },
+  { text: 'User Guide', link: '/manual/' },
+  { text: 'Reference', link: '/guide/config' },
+  { text: 'Philosophy', link: '/guide/collection-strategy' },
 ]
 
 const zhSidebar = [
   {
-    text: '开始使用',
+    text: '快速上手',
     collapsed: false,
     items: [
-      { text: '介绍', link: '/zh-CN/guide/introduction' },
-      { text: '快速开始', link: '/zh-CN/guide/quick-start' },
-      { text: '推荐插件', link: '/zh-CN/guide/plugins' },
-      { text: '配置说明', link: '/zh-CN/guide/config' },
-      { text: '后台任务', link: '/zh-CN/guide/tasks' },
-      { text: '媒体存储迁移', link: '/zh-CN/guide/media-storage-transfer' },
-      { text: 'STRM 导出', link: '/zh-CN/guide/strm-export' },
-      { text: '常用命令', link: '/zh-CN/guide/commands' },
-      { text: '常见问题', link: '/zh-CN/faq' },
-      { text: '插件开发', link: '/zh-CN/guide/plugin-development' },
+      { text: '为什么选 SakuraMedia', link: '/zh-CN/guide/introduction' },
+      { text: '10 分钟部署与首片播放', link: '/zh-CN/guide/quick-start' },
+      { text: '插件生态与选配指南', link: '/zh-CN/guide/plugins' },
     ],
   },
   {
-    text: '使用手册',
+    text: '使用指南',
     collapsed: false,
     items: [
-      { text: '阅读导航', link: '/zh-CN/manual/' },
-      {
-        text: '入门',
-        collapsed: false,
-        items: [
-          { text: '认识系统', link: '/zh-CN/manual/concepts' },
-          { text: '获得第一部影片', link: '/zh-CN/manual/first-movie' },
-          { text: '导入已有资源', link: '/zh-CN/manual/import' },
-        ],
-      },
-      {
-        text: '日常使用',
-        collapsed: false,
-        items: [
-          { text: '发现与女优订阅', link: '/zh-CN/manual/discover' },
-          { text: '订阅与下载进度', link: '/zh-CN/manual/subscriptions' },
-          { text: '开始观看', link: '/zh-CN/manual/playback' },
-          { text: '收藏与整理', link: '/zh-CN/manual/collections' },
-        ],
-      },
-      {
-        text: '进阶使用',
-        collapsed: true,
-        items: [
-          { text: '媒体库管理', link: '/zh-CN/manual/media-management' },
-          { text: '以图搜图', link: '/zh-CN/manual/image-search' },
-          { text: 'PornBox 与普通视频', link: '/zh-CN/guide/videos' },
-        ],
-      },
+      { text: '功能与界面导览', link: '/zh-CN/manual/' },
+      { text: '导入与媒体库整理', link: '/zh-CN/manual/import' },
+      { text: '发现、订阅与自动下载', link: '/zh-CN/manual/subscriptions' },
+      { text: '播放、快捷键与投屏', link: '/zh-CN/manual/playback' },
+      { text: '以图搜图与文字搜画面', link: '/zh-CN/manual/image-search' },
+      { text: '收藏体系：片单、时刻与切片', link: '/zh-CN/manual/collections' },
+      { text: 'PornBox 普通视频', link: '/zh-CN/guide/videos' },
+      { text: '跨存储无损迁移', link: '/zh-CN/guide/media-storage-transfer' },
+      { text: 'STRM 导出与连接 Agent', link: '/zh-CN/guide/strm-export' },
+    ],
+  },
+  {
+    text: '运维与开发参考',
+    collapsed: false,
+    items: [
+      { text: '配置字典 (config.toml)', link: '/zh-CN/guide/config' },
+      { text: '后台任务与调度', link: '/zh-CN/guide/tasks' },
+      { text: 'CLI 常用命令', link: '/zh-CN/guide/commands' },
+      { text: '常见问题排查 (FAQ)', link: '/zh-CN/faq' },
+      { text: '插件开发指南', link: '/zh-CN/guide/plugin-development' },
     ],
   },
   {
@@ -77,63 +63,47 @@ const zhSidebar = [
 
 const enSidebar = [
   {
-    text: 'Getting started',
+    text: 'Getting Started',
     collapsed: false,
     items: [
-      { text: 'Introduction', link: '/guide/introduction' },
-      { text: 'Quick start', link: '/guide/quick-start' },
-      { text: 'Recommended plugins', link: '/guide/plugins' },
-      { text: 'Configuration', link: '/guide/config' },
-      { text: 'Background tasks', link: '/guide/tasks' },
-      { text: 'Media storage transfer', link: '/guide/media-storage-transfer' },
-      { text: 'STRM export', link: '/guide/strm-export' },
-      { text: 'Common commands', link: '/guide/commands' },
-      { text: 'FAQ', link: '/faq' },
-      { text: 'Plugin development', link: '/guide/plugin-development' },
+      { text: 'Why SakuraMedia', link: '/guide/introduction' },
+      { text: '10-Minute Setup & First Play', link: '/guide/quick-start' },
+      { text: 'Plugin Ecosystem & Guide', link: '/guide/plugins' },
     ],
   },
   {
-    text: 'User manual',
+    text: 'User Guide',
     collapsed: false,
     items: [
-      { text: 'Reading guide', link: '/manual/' },
-      {
-        text: 'Getting started',
-        collapsed: false,
-        items: [
-          { text: 'Understanding the system', link: '/manual/concepts' },
-          { text: 'Getting your first movie', link: '/manual/first-movie' },
-          { text: 'Importing existing files', link: '/manual/import' },
-        ],
-      },
-      {
-        text: 'Daily use',
-        collapsed: false,
-        items: [
-          { text: 'Discovery and actor subscriptions', link: '/manual/discover' },
-          { text: 'Subscriptions and download progress', link: '/manual/subscriptions' },
-          { text: 'Start watching', link: '/manual/playback' },
-          { text: 'Collections and organizing', link: '/manual/collections' },
-        ],
-      },
-      {
-        text: 'Advanced use',
-        collapsed: true,
-        items: [
-          { text: 'Media library management', link: '/manual/media-management' },
-          { text: 'Image search', link: '/manual/image-search' },
-          { text: 'PornBox and regular videos', link: '/guide/videos' },
-        ],
-      },
+      { text: 'Interface & Workflow Guide', link: '/manual/' },
+      { text: 'Import & Media Management', link: '/manual/import' },
+      { text: 'Discovery, Subscriptions & Auto-Download', link: '/manual/subscriptions' },
+      { text: 'Playback, Shortcuts & Casting', link: '/manual/playback' },
+      { text: 'Visual & Text Frame Search', link: '/manual/image-search' },
+      { text: 'Collections: Lists, Moments & Clips', link: '/manual/collections' },
+      { text: 'PornBox Regular Videos', link: '/guide/videos' },
+      { text: 'Cross-Storage Media Transfer', link: '/guide/media-storage-transfer' },
+      { text: 'STRM Export & Agent Connect', link: '/guide/strm-export' },
     ],
   },
   {
-    text: 'Design',
+    text: 'Reference & Development',
+    collapsed: false,
+    items: [
+      { text: 'Configuration (config.toml)', link: '/guide/config' },
+      { text: 'Background Jobs & Scheduler', link: '/guide/tasks' },
+      { text: 'CLI Commands', link: '/guide/commands' },
+      { text: 'Troubleshooting FAQ', link: '/faq' },
+      { text: 'Plugin Development', link: '/guide/plugin-development' },
+    ],
+  },
+  {
+    text: 'Philosophy',
     collapsed: true,
     items: [
-      { text: 'Why SakuraMedia', link: '/guide/collection-strategy' },
-      { text: 'Start from a frame you love', link: '/guide/watch-from-a-frame' },
-      { text: 'When you are free, it is already there', link: '/guide/waiting-for-a-movie' },
+      { text: 'Why I Built SakuraMedia', link: '/guide/collection-strategy' },
+      { text: 'Start From a Frame You Love', link: '/guide/watch-from-a-frame' },
+      { text: 'Ready Whenever You Are Free', link: '/guide/waiting-for-a-movie' },
     ],
   },
 ]
@@ -142,7 +112,7 @@ const zhThemeConfig = {
   nav: zhNav,
   sidebar: zhSidebar,
   footer: {
-    message: 'Released under the GNU GPL v3 License.',
+    message: 'Licensed under PolyForm Noncommercial 1.0.0.',
     copyright: 'Copyright © 2024-present SakuraMedia',
   },
 }
@@ -151,15 +121,15 @@ const enThemeConfig = {
   nav: enNav,
   sidebar: enSidebar,
   footer: {
-    message: 'Released under the GNU GPL v3 License.',
+    message: 'Licensed under PolyForm Noncommercial 1.0.0.',
     copyright: 'Copyright © 2024-present SakuraMedia',
   },
 }
 
 const zhSearchTranslations = {
   button: {
-    buttonText: '搜索',
-    buttonAriaLabel: '搜索',
+    buttonText: '搜索文档',
+    buttonAriaLabel: '搜索文档',
   },
   modal: {
     displayDetails: '显示详细列表',
@@ -180,8 +150,8 @@ const zhSearchTranslations = {
 
 const enSearchTranslations = {
   button: {
-    buttonText: 'Search',
-    buttonAriaLabel: 'Search',
+    buttonText: 'Search docs',
+    buttonAriaLabel: 'Search docs',
   },
   modal: {
     displayDetails: 'Display detailed list',
@@ -202,7 +172,7 @@ const enSearchTranslations = {
 
 export default defineConfig({
   title: 'SakuraMedia',
-  description: 'A desktop-first media library workbench for SakuraMedia',
+  description: 'Self-hosted private media library & multi-platform player for NAS and cloud drives',
   base: '/sakuramedia/',
   lang: 'en',
 
@@ -210,13 +180,13 @@ export default defineConfig({
     root: {
       label: 'English',
       lang: 'en',
-      description: 'A desktop-first media library workbench for SakuraMedia',
+      description: 'Self-hosted private media library & multi-platform player for NAS and cloud drives',
       themeConfig: enThemeConfig,
     },
     'zh-CN': {
       label: '简体中文',
       lang: 'zh-CN',
-      description: '桌面优先的 SakuraMedia 媒体管理工作台',
+      description: '面向 NAS 与网盘用户的自建私人影库与多端观影工作台',
       themeConfig: zhThemeConfig,
     },
   },

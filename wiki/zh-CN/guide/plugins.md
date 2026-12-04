@@ -2,80 +2,81 @@
 outline: [2, 3]
 ---
 
-# 推荐插件
+# 插件生态与选配指南
 
-SakuraMedia 的媒体存储、下载和部分自动化能力由插件提供。可直接在「系统设置 → 插件 → 插件市场」中浏览、安装和更新插件（移动端在「插件」页底部进入），也可以手动上传 zip 安装包。插件与宿主的接口兼容规则见[插件开发文档](/zh-CN/guide/plugin-development#版本兼容)。
+SakuraMedia 的存储层、下载器、元数据源、热门榜单、字幕抓取和自动化规则都通过**后端插件**按需扩展。当前宿主接口版本为 **Host API 18**（所有插件须声明 `host_api_version: 18`）。
 
-::: info 关于插件来源
-当前版本要求所有插件声明 Host API 18；未按 18 重新发版的旧插件不可用。全新部署的官方镜像内置 5 个官方插件，首次启动会自动安装并启用；升级镜像时会同步升级内置插件，并保留插件配置、`data/` 与启停状态。其余官方插件可从插件市场按需安装；旧版本镜像预装的其他插件不会因升级而自动卸载，可在插件页按需移除。
+## 开箱内置 vs 插件市场按需安装
 
-下面只收录源码仓库公开且提供 Release 安装包的插件。授权范围以各仓库的声明为准。
+官方后端镜像已预装并默认启用 **5 款高频基础插件**，首次部署无需安装即可直接使用本地入库、元数据刮削与热门榜单；升级后端镜像时也会自动同步更新这 5 款内置插件并保留你的配置与 `data/` 数据。
+
+需要接入网盘、补充特定片源（FC2 / DMM）、自动抓中文字幕或翻译简介时，直接在客户端一键安装：
+
+1. 桌面端打开 **「管理 → 系统设置 → 插件 → 插件市场」**（移动端打开抽屉 **「插件」** 底部进入市场）。
+2. 找到目标插件点击 **「安装」**（已安装插件有新版时会显示 **「更新」**）；离线环境也可在「已安装」分栏手动上传 `.zip` 插件包。
+3. 安装、更新或修改插件设置后，按页面提示点击重启或重启 `sakuramedia` 容器加载生效。
+
+::: warning 社区插件安全提示
+插件运行在后端 Python 进程内。插件市场同时收录官方插件与带「社区」徽章的第三方插件；安装社区插件前请先核验其公开仓库源码与来源可信度。
 :::
 
-## 通过插件市场安装
+---
 
-1. 打开「系统设置 → 插件」，切到「插件市场」分栏。
-2. 找到需要的插件点击「安装」；已安装的插件有新版本时，按钮会变成「更新」。
-3. 安装完成后，重启 SakuraMedia 容器，以重新加载插件及其依赖。
+## 插件分类速查表
 
-市场索引来自官方维护的 [sakuramedia-plugin-market](https://github.com/tinypinglite/sakuramedia-plugin-market) 仓库，收录官方与社区插件；社区插件会标注「社区」徽章，安装前请确认来源可信。
+### 1. 存储与下载 Provider
 
-## 手动安装 zip
+安装启用后，前往「系统设置 → 媒体库」创建对应类型的媒体库；需要离线/自动下载时再到「下载器」创建绑定实例。
 
-不使用插件市场时，也可以手动下载安装包：
+| 插件名称 | 插件 ID | 镜像内置 | 核心能力 |
+|---|---|---|---|
+| **本地存储与 qBittorrent** | `sakuramedia_local_provider` | **是** | 挂载本地/NAS 目录，支持硬链接/复制/原地导入、qBittorrent 下载、代理播放、缩略图、切片及迁出到 115 |
+| **115 网盘** | `sakuramedia_115_provider` | 否 | 浏览 115 目录导入、115 离线下载、302 直链/代理播放、缩略图、切片，以及接收本地库秒传迁入 |
+| **光鸭云盘** | `sakuramedia_guangyapan_provider` | 否 | 浏览光鸭目录导入、磁力/种子云添加下载、302 直链/代理播放、缩略图与切片 |
 
-1. 从插件的「下载最新版」页面下载 zip 安装包。
-2. 进入「系统设置 → 插件」，在「已安装」分栏点击「安装插件」上传 zip 并确认插件已启用。
-3. 安装完所有需要的插件后，重启 SakuraMedia 容器，以重新加载插件及其依赖。
-4. Provider 插件安装后，先在「系统设置 → 媒体库」创建媒体库；需要下载时，再创建绑定该媒体库的下载器。
-5. 排行榜、合集判定、字幕和女优资料补全插件的后台任务可在任务中心查看或手动触发。
+### 2. 影片与女优元数据
 
-::: warning 安全提示
-插件会在 SakuraMedia 后端进程内运行。请只安装可信来源的插件；社区插件未经官方审计，安装前建议先阅读其源码。
+多个元数据插件启用时，系统按 **「系统设置 → 元数据源」** 中排列的优先级顺序依次回退查询；互动数与评论来源也在同一页面单独指定。
+
+| 插件名称 | 插件 ID | 镜像内置 | 覆盖范围与特点 |
+|---|---|---|---|
+| **JavBus 元数据** | `sakuramedia_javbus_metadata` | **是** | 默认第一顺位；提供标题、发行日、时长、片商、导演、系列、演员、标签、封面与剧照，支持**女优订阅作品同步**（无简介） |
+| **AVMOO 元数据** | `sakuramedia_avmoo_metadata` | **是** | 默认第二顺位；字段覆盖同上，同样支持**女优订阅作品同步**（无简介） |
+| **DMM / FANZA 元数据** | `sakuramedia_dmm_metadata` | 否 | 官方日文片源权威库；除完整演职员、封面与剧照外，**包含原版日文简介**（需日本方向可用网络/代理） |
+| **JavLibrary 元数据** | `sakuramedia_javlibrary_metadata` | 否 | 从镜像站抓取基础元数据，同时可提供**影片互动数/热度**与**用户评论**（无简介与系列） |
+| **FC2 元数据** | `sakuramedia_fc2_metadata` | 否 | 按 FC2 商品号从官方页抓取标题、简介、标签、封面与样张（官方页不含女优字段） |
+| **FC2CMADB 元数据** | `sakuramedia_fc2cmadb_metadata` | 否 | 补充 FC2 番号的标题、标签、封面，并尽力补全女优关联信息 |
+| **女优资料补全** | `sakuramedia_actor_metadata` | 否 | 从 JavBus 自动补全本地女优的生日、身高、三围、罩杯与出生地（仅填空值，绝不覆盖手工编辑字段） |
+| **影片文案抓取与翻译** | `sakuramedia_movie_scrape_translate` | 否 | 从 DMM 抓取日文标题与简介，调用兼容 OpenAI `chat_completions` 的大模型翻译为自然中文后写回影片 |
+
+### 3. 排行榜、发现与评论扩展
+
+| 插件名称 | 插件 ID | 镜像内置 | 核心能力 |
+|---|---|---|---|
+| **JavDB 排行榜** | `sakuramedia_javdb_ranking` | **是** | 定时同步 JavDB 热播、高分、有码、无码、FC2 及 TOP250 榜单，展示在「发现 → 榜单」 |
+| **更多影片榜单** | `sakuramedia_more_rank_movies` | **是** | 同步 Minnano AV 日/周/月榜与 JavLibrary 高评价、最想要榜单 |
+| **更多影片发现** | `sakuramedia_new_more_movies` | 否 | 扩展更多外部新片发现来源 |
+| **JavDB 评论** | `sakuramedia_javdb_comment` | 否 | 在影片详情页按最新/最热展示 JavDB 用户评论（需配置专用 JavDB 小号 Cookie，注意风控风险） |
+| **JavRanking 排行榜** *(社区)* | `sakuramedia_javranking` | 否 | 社区维护的第三方热门排行榜来源 |
+
+### 4. 字幕与自动化整理
+
+| 插件名称 | 插件 ID | 镜像内置 | 核心能力 |
+|---|---|---|---|
+| **SubtitleCat 中文字幕** | `sakuramedia_subtitlecat` | 否 | 为已入库影片抓取外挂 `zh-CN` 中文字幕，支持详情页单部手动抓取与已订阅影片定时巡检 |
+| **合集影片自动判定** | `sakuramedia_judge_collecttion_movie` | 否 | 按超长时长、番号特征和特定标签自动将总集篇标记为「合集影片」（不覆盖 App 内手工标记），避免污染推荐与智能片单 |
+
+---
+
+## 常见选配组合建议
+
+- **纯本地极简观影**：什么都不用装，内置 5 款插件直接可用。
+- **想看中文简介 + 外挂中字**：加装 `DMM / FANZA 元数据`（或直接装 `影片文案抓取与翻译` 配上大模型 API Key）+ `SubtitleCat 中文字幕`。
+- **常看 FC2 无码番号**：加装 `FC2 元数据` + `FC2CMADB 元数据`，在「元数据源」排在常规源之后互补。
+- **想在详情页看大众热度与短评**：加装 `JavLibrary 元数据`（在「元数据源」底部将其设为互动数/评论来源），或加装 `JavDB 评论`。
+
+安装或改完配置后，可在插件行右侧点 **试管图标（能力测试）**，或去 **「管理 → 系统概览」** 跑一次组件诊断，立刻验证网络与解析是否正常。
+
+::: info 独立配套服务不在插件市场安装
+`Qdrant`、视觉向量服务（`MobileCLIP` / `SigLIP2` / `JoyTag`）与 `SakuraMedia Torznab Server` 属于独立 Docker 容器，按 [快速开始](/zh-CN/guide/quick-start#optional-image-search) 部署即可。想自己动手写插件请查阅 [插件开发指南](/zh-CN/guide/plugin-development)。
 :::
-
-本页列出的插件安装或更新后均需重启容器才会生效；官方镜像内置的插件在首次启动时自动安装并启用。插件的底层目录和配置项见[配置说明](/zh-CN/guide/config#plugins)，命令行管理方式见[常用命令](/zh-CN/guide/commands#插件管理)。
-
-## 插件目录
-
-| 插件 | 插件 ID | 内置 | 用途 | 地址 |
-|---|---|---|---|---|
-| 本地存储与 qBittorrent | `sakuramedia_local_provider` | 是 | 接入本地媒体目录，提供手动导入、qBittorrent 下载、后端代理播放、缩略图和片段。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_local_provider) |
-| 115 网盘 Provider | `sakuramedia_115_provider` | 否 | 接入 115 网盘，提供目录浏览、影片导入、115 离线下载、302/后端代理播放、缩略图和片段。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_115_provider) |
-| 光鸭云盘 Provider | `sakuramedia_guangyapan_provider` | 否 | 接入光鸭云盘，提供目录浏览、影片导入、302 直链或后端代理播放、缩略图、片段，以及磁力/种子云添加下载。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_guangyapan_provider) |
-| DMM / FANZA 元数据 | `sakuramedia_dmm_metadata` | 否 | 按番号从 DMM / FANZA 提供日文标题、简介、发行日期、时长、片商、系列、演员、导演、标签、封面和样张。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_dmm_metadata) |
-| FC2 元数据 | `sakuramedia_fc2_metadata` | 否 | 按商品号从 FC2 官方商品页提供标题、简介、标签、封面和样张；官方页没有演员栏。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_fc2_metadata) |
-| FC2CMADB 元数据 | `sakuramedia_fc2cmadb_metadata` | 否 | 按商品号从 FC2CMADB 镜像提供标题、标签和封面；没有简介和剧情图，女优信息为尽力补全。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_fc2cmadb_metadata) |
-| JavBus 元数据 | `sakuramedia_javbus_metadata` | 是 | 按番号从 JavBus 提供标题、发行日期、时长、片商、导演、系列、演员、标签、封面和剧照；没有简介。同时支持订阅女优作品列表同步。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javbus_metadata) |
-| AVMOO 元数据 | `sakuramedia_avmoo_metadata` | 是 | 按番号从 AVMOO 提供标题、发行日期、时长、片商、导演、系列、演员、标签、封面和剧照；没有简介。同时支持订阅女优作品列表同步。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_avmoo_metadata) |
-| JavLibrary 元数据 | `sakuramedia_javlibrary_metadata` | 否 | 按番号从 JavLibrary 镜像站提供标题、发行日期、时长、片商、导演、演员、标签、封面、剧照、互动数和评论；页面没有简介和系列。需要时从插件市场安装。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javlibrary_metadata) |
-| 女优资料补全 | `sakuramedia_actor_metadata` | 否 | 从 JavBus 补全本地女优的生日、身高、三围、罩杯和出生地；不补血型和性别，只写入空值，不覆盖人工维护的字段。需要时从插件市场安装。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_actor_metadata) |
-| JavDB 排行榜 | `sakuramedia_javdb_ranking` | 是 | 提供 JavDB 热播、高评分、有码、无码、FC2 免费榜及内置 TOP250 榜单，并注册定时同步任务。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javdb_ranking) |
-| 更多影片榜单 | `sakuramedia_more_rank_movies` | 是 | 接入 Minnano AV 和 JavLibrary，提供 Minnano AV 日榜/周榜/月榜以及 JavLibrary 高评价、最想要榜单（上个月/全部），并注册定时同步任务。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_more_rank_movies) |
-| JavDB 评论 | `sakuramedia_javdb_comment` | 否 | 按番号从 JavDB 提供影片评论，支持分页和最新/最热排序；需要配置 JavDB 账号。需要时从插件市场安装。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_javdb_comment) |
-| 合集影片判定 | `sakuramedia_judge_collecttion_movie` | 否 | 按影片时长、番号特征和标签自动标记合集影片，不覆盖 App 内的手动判定。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_judge_collecttion_movie) |
-| SubtitleCat 中文字幕 | `sakuramedia_subtitlecat` | 否 | 为已有影片抓取 `zh-CN` 字幕，支持手动抓取单部影片和定时处理已订阅影片。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_subtitlecat) |
-| 影片文案抓取与翻译 | `sakuramedia_movie_scrape_translate` | 否 | 从 DMM 抓取影片的日文标题和简介，可选翻译成中文后写回影片标题与简介。需要时从插件市场安装。 | [插件市场](https://github.com/tinypinglite/sakuramedia-plugin-market/releases?q=sakuramedia_movie_scrape_translate) |
-
-## 验证插件
-
-- 在「系统设置 → 插件」中，桌面端点击插件行内的试管图标，移动端从插件操作菜单选择「能力测试」。
-- 能力测试使用插件声明的测试番号，只读取当前已加载的配置；不会导入影片、写入互动数或保存评论。
-- 修改插件配置后，先保存并重启后端再测试，否则测试仍使用旧配置。
-- 「概览 → 组件诊断」会对每个已启用的元数据源执行同样的测试，并显示标题、演员、标签和图片数量；「无数据」表示插件有响应，但测试番号没有命中。
-
-## 怎么选
-
-- 官方镜像已内置本地存储与 qBittorrent、JavBus、AVMOO、JavDB 排行榜和更多影片榜单，首次部署无需上传。115、光鸭、其他元数据源、合集判定和字幕等插件需要时从插件市场安装。创建媒体库即可导入；需要自动下载时配置 qBittorrent。
-- 两个内置元数据源（JavBus、AVMOO）默认启用，JavBus 排在 AVMOO 前面；可在「设置 → 元数据源」调整顺序，保存后需要重启后端。不同来源覆盖的番号不同，顺序只影响多个来源同时命中时的优先级。
-- JavLibrary 元数据不内置，需要时从插件市场安装；它同时提供元数据、互动数和评论，页面没有简介和系列。
-- JavDB 排行榜已内置，JavDB 评论不内置；两者都需要容器能访问 JavDB，评论还需要配置 JavDB 账号。安装评论插件后按插件设置页提示重启并绑定评论来源。使用第三方插件访问 JavDB 存在账号被限制或封禁的风险，建议使用专用小号。
-- 影片文案抓取与翻译不内置，需要时从插件市场安装。需要日文标题和简介时可先安装 DMM / FANZA 元数据；只有需要把中文翻译写回影片时才需要翻译插件。
-- 女优资料补全不内置，需要时从插件市场安装。
-- 影片文案抓取与翻译需要容器能访问 DMM；当前网络访问受限时，为容器配置代理。启用翻译时还需配置兼容 `chat_completions` 的大模型 API。
-- 元数据插件需要访问的外部域名和容器代理配置见[常见问题](/zh-CN/faq#元数据插件网络与代理)。
-- SubtitleCat 当前只抓取中文字幕，且影片必须已经存在于 SakuraMedia。
-
-## 配套服务不是插件
-
-SigLIP2 嵌入服务和 SakuraMedia Torznab Server 是独立部署的配套服务，不能从「系统设置 → 插件」安装，因此不列入本页。

@@ -1,50 +1,49 @@
-# User manual
+---
+outline: [2, 3]
+---
 
-This manual starts once SakuraMedia is deployed and you can sign in, and walks you through discovery, subscription, download, import, playback and organizing. If SakuraMedia is not deployed yet, read [Quick start](/guide/quick-start) first.
+# Interface & Workflow Guide
 
-The tutorials follow the page names and entry points of the desktop client. Mobile clients work for browsing and watching, but the layout and the management entry points available differ; use the desktop client when configuring the system or dealing with subscriptions and import problems in bulk.
+Once your backend is running and you've signed in, use this map to navigate both desktop and mobile clients and jump straight to the workflow you need. Haven't deployed the server yet? Start with [10-Minute Setup & First Play](/guide/quick-start).
 
-[Want to see it in action first? Play the 45-second demo →](/#demo)
+[▶ Want a quick visual walkthrough first? Watch the 45-second product tour](/#demo)
 
-## Interface at a glance
+## Interface at a Glance
 
-> Screenshots use demo data, with covers and thumbnails blurred.
-
-<ScreenshotGrid :columns="3">
-  <Screenshot loading="eager" src="/images/readme-en/desktop-discover.png" alt="SakuraMedia Discover page" caption="New from actors, popular new movies and today's picks." />
-  <Screenshot loading="eager" src="/images/readme-en/desktop-image-search.png" alt="SakuraMedia search-by-image results page" caption="Search indexed library images by picture or text." />
-  <Screenshot loading="eager" src="/images/readme-en/clips-page.png" alt="SakuraMedia Clips page" caption="Clip collections and all clips." />
+<ScreenshotGrid :columns="2">
+  <Screenshot loading="eager" src="/images/readme-en/desktop-mine.png" alt="Mine hub: Continue Watching, Recently Added, and Recently Subscribed" caption="Mine hub: pick up where you left off alongside recent imports and subscriptions." />
+  <Screenshot loading="eager" src="/images/readme-en/desktop-discover.png" alt="Discover hub: Featured, Roam, and Rankings" caption="Discover hub: Featured picks, endless Roam, and multi-source Rankings." />
+  <Screenshot loading="eager" src="/images/readme-en/desktop-image-search.png" alt="Visual and text frame search" caption="Search across thumbnails, plot images, and covers by frame or text." />
+  <Screenshot loading="eager" src="/images/readme-en/clips-page.png" alt="Standalone Clips and Clip Collections" caption="Select start and end frames to save standalone MP4 clips and play collections back-to-back." />
 </ScreenshotGrid>
 
-## Choose your starting point
+---
 
-| What you want to do now | Reading order |
+## Desktop & Mobile Navigation Map
+
+Desktop uses a **three-section persistent sidebar** built for setup, bulk maintenance, and timeline editing. Mobile uses **five bottom tabs plus a left management drawer**, keeping the full browsing, subscribing, and admin workflow within reach:
+
+| Section | Desktop Sidebar | Mobile Equivalent | What It's For |
+| --- | --- | --- | --- |
+| **Mine** | `Mine`, `Lists`, `Moments`, `Clips` | Bottom tab **Mine** (top switcher: Mine / Lists / Moments / Clips) | Continue watching, recently added & subscribed items, favorites, ratings, and personal highlights |
+| **Browse** | `Discover` (`Featured \| Roam \| Rankings`), `Movies`, `Actors`, `Tags`, `PornBox` | Bottom tabs **Discover**, **Movies**, **Actors**, **PornBox** (Tags in drawer) | Find new releases, roam your existing library, browse rankings, and filter by rich criteria |
+| **Manage** | `System Overview`, `Media Management` (includes Media Import), `Download Tasks`, `Subscription Management`, `Task Center`, `System Settings` | Tap `☰` in the top-left of **Mine** to open the slide-out drawer | Import files, run health checks & dedup, track downloads, and configure plugins & policies |
+
+::: tip Global top-bar shortcuts & interface language
+Next to the desktop search bar you'll find quick buttons for **Text-to-Frame Search (`Tt`)**, **Search by image**, and the **notification bell**. The account card at the bottom left switches light/dark appearance and checks for client/server updates. Switch between English and Chinese anytime on the sign-in screen or under **System Settings → Appearance**.
+:::
+
+---
+
+## Jump Straight to Your Goal
+
+| What you want to do | Go to |
 | --- | --- |
-| Find a movie you want and let the system download it | [How SakuraMedia works](./concepts) → [Get your first movie](./first-movie) |
-| Organize files you already have on a NAS or cloud drive | [How SakuraMedia works](./concepts) → [Import existing files](./import) → [Start watching](./playback) |
-| Keep following favorite actors and movies | [Discover movies and follow actors](./discover) → [Subscriptions and download progress](./subscriptions) |
-| Keep the moments and clips you like | [Collections and organizing](./collections) |
-| Free up space or change storage | [Media library management](./media-management) |
-| Find similar content by picture | [Search by image](./image-search) |
-| Manage ordinary videos without a movie number | [PornBox and ordinary videos](/guide/videos) |
-
-## Getting started
-
-1. [How SakuraMedia works](./concepts): what records, media and the two kinds of subscription are.
-2. [Get the first movie you want](./first-movie): go from search to playback once.
-3. [Import existing files](./import): another starting path when you already have files.
-
-## Daily use
-
-- [Discover movies and follow actors](./discover)
-- [Subscriptions and download progress](./subscriptions)
-- [Start watching](./playback)
-- [Collections and organizing: lists, moments and clips](./collections)
-
-## Advanced use
-
-- [Media library management](./media-management)
-- [Search by image](./image-search)
-- [PornBox and ordinary videos](/guide/videos)
-
-When you run into problems, check the [FAQ](/faq) first. Task schedules, configuration fields and deployment steps are collected under "Getting started" in the sidebar.
+| Import existing movies from local drives or 115 / Guangya Cloud, auto-tag 4K/subtitled files, and clean duplicates | [Import & Media Management](./import) |
+| Search catalog numbers, browse Discover · Roam, track actors, and configure automatic torrent selection | [Discovery, Subscriptions & Auto-Download](./subscriptions) |
+| Scrub with the thumbnail timeline, master shortcuts (`B` for moment / `S` for frame search), merge segments, cast, or use external players | [Playback, Shortcuts & Casting](./playback) |
+| Search similar scenes or covers across your library using a screenshot or plain text | [Visual & Text Frame Search](./image-search) |
+| Build auto-updating Smart Lists, manage orphan moments, and cut standalone highlight clips | [Collections: Lists, Moments & Clips](./collections) |
+| Organize non-catalog personal videos and play entire collections on one stitched timeline | [PornBox Regular Videos](/guide/videos) |
+| Migrate local movies to 115 Cloud Drive via instant transfer without losing progress or moments | [Cross-Storage Media Transfer](/guide/media-storage-transfer) |
+| Connect Emby, Jellyfin, fnOS, or Infuse via STRM, or let an AI Agent help find and acquire titles | [STRM Export & Agent Connect](/guide/strm-export) |

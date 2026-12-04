@@ -25,55 +25,55 @@ type HomeCopy = {
 
 const copy: Record<string, HomeCopy> = {
   'zh-CN': {
-    demoEyebrow: '产品演示 · 45 秒',
-    demoTitle: '看一遍完整流程',
-    demoNote: '演示数据，封面与缩略图已虚化；视频无旁白。',
+    demoEyebrow: '产品实机演示 · 45 秒',
+    demoTitle: '45 秒看懂从找片、看画面到留下片段',
+    demoNote: '演示采用无版权实拍摄影画面与虚构元数据；视频无旁白，可点下方章节直达。',
     demoVideoTitle: 'SakuraMedia 产品演示',
-    demoCaption: '从概览、发现、详情和播放，到缩略图、以图搜图、切片与 PornBox。',
+    demoCaption: '从系统概览、发现漫游、影片详情与缩略图时间轴，到以图搜画面、圈选切片与 PornBox 合集连播。',
     chapters: [
-      { label: '概览', time: 0 },
-      { label: '发现', time: 4.5 },
-      { label: '详情', time: 9.5 },
-      { label: '播放器', time: 14.5 },
-      { label: '以图搜图', time: 22.5 },
-      { label: '切片', time: 26.5 },
-      { label: 'PornBox', time: 32 },
+      { label: '系统概览', time: 0 },
+      { label: '发现与漫游', time: 4.5 },
+      { label: '影片详情', time: 9.5 },
+      { label: '缩略图时间轴', time: 14.5 },
+      { label: '以图搜画面', time: 22.5 },
+      { label: '圈选切片', time: 26.5 },
+      { label: 'PornBox 连播', time: 32 },
     ],
-    storyTitle: '这部影片里，你真正想留下什么？',
+    storyTitle: '原片可以有来有去，你的观影记忆应该永远留下来',
     storyBody:
-      '一部喜欢的作品，一个舍不得的画面，或是想好好保存的几分钟。聊聊我为什么做这个项目，以及我理解的收藏。',
-    storyLink: '读读 SakuraMedia 的初衷',
-    featuresTitle: '功能一览',
-    previewTitle: '界面预览',
-    previewAlt: 'SakuraMedia 界面预览',
-    previewCaption: '截图使用演示数据，封面与缩略图已虚化。',
-    previewLink: '从使用手册开始 →',
+      '硬盘总会满，文件也可能换仓或重下，但你挑出的那部作品、停驻的那一帧时刻、亲手切出的那几分钟片段，才是真正属于你的收藏。',
+    storyLink: '阅读 SakuraMedia 的设计理念',
+    featuresTitle: '为什么选择 SakuraMedia',
+    previewTitle: '多端界面一览',
+    previewAlt: 'SakuraMedia 桌面端与移动端界面预览',
+    previewCaption: '桌面工作台与移动端原生体验（演示采用无版权摄影画面）。',
+    previewLink: '浏览完整使用指南 →',
   },
   root: {
-    demoEyebrow: 'Product demo · 45 seconds',
-    demoTitle: 'Watch the whole flow once',
-    demoNote: 'Demo data: posters and thumbnails are blurred, and the video has no narration.',
+    demoEyebrow: 'Product Tour · 45 Seconds',
+    demoTitle: 'From discovery and frame-by-frame scrubbing to lasting keepsakes',
+    demoNote: 'Shown with copyright-free photography and fictional metadata; silent video with clickable chapters.',
     demoVideoTitle: 'SakuraMedia product demo',
     demoCaption:
-      'From overview, discovery, details and playback, to thumbnails, image search, clips and PornBox.',
+      'System overview, discovery & roam, rich details, thumbnail timeline, visual frame search, standalone clips, and PornBox collection playback.',
     chapters: [
       { label: 'Overview', time: 0 },
-      { label: 'Discovery', time: 4.5 },
+      { label: 'Discover', time: 4.5 },
       { label: 'Details', time: 9.5 },
-      { label: 'Player', time: 14.5 },
-      { label: 'Image search', time: 22.5 },
+      { label: 'Timeline', time: 14.5 },
+      { label: 'Visual Search', time: 22.5 },
       { label: 'Clips', time: 26.5 },
       { label: 'PornBox', time: 32 },
     ],
-    storyTitle: 'What do you really want to keep from this movie?',
+    storyTitle: 'Files may come and go — what moved you should stay forever',
     storyBody:
-      'A movie you love, a frame you cannot let go of, or a few minutes worth keeping properly. On why I built this project, and what collecting means to me.',
-    storyLink: 'Read why SakuraMedia exists',
-    featuresTitle: 'Features at a glance',
-    previewTitle: 'Interface preview',
-    previewAlt: 'SakuraMedia interface preview',
-    previewCaption: 'Screenshots use demo data; posters and thumbnails are blurred.',
-    previewLink: 'Start with the user manual →',
+      'Disks fill up and files move between local drives and cloud storage, but the titles you curated, the moments you marked, and the clips you cut are what truly make a library yours.',
+    storyLink: 'Read the design philosophy',
+    featuresTitle: 'Why SakuraMedia',
+    previewTitle: 'Across Desktop & Mobile',
+    previewAlt: 'SakuraMedia desktop and mobile interface preview',
+    previewCaption: 'Native desktop workbench and mobile apps (shown with copyright-free demo photography).',
+    previewLink: 'Explore the user guide →',
   },
 }
 
@@ -81,7 +81,6 @@ const { localeIndex } = useData()
 
 const text = computed(() => copy[localeIndex.value] ?? copy.root)
 
-// 英文站用 readme-en/ 下的英文截图与英文演示视频；中文站用 readme/ 下的中文资源。
 const isEnglish = computed(() => localeIndex.value === 'root')
 
 const previewImage = computed(() =>
