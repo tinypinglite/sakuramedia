@@ -20,6 +20,8 @@ Widget buildAppGlassSearchField({
   ValueChanged<String>? onChanged,
   ValueChanged<String>? onSubmitted,
   AppGlassTone glassTone = AppGlassTone.standard,
+  TextStyle? style,
+  bool tightSuffix = false,
 }) {
   return AppTextField(
     controller: controller,
@@ -27,6 +29,8 @@ Widget buildAppGlassSearchField({
     hintText: placeholder,
     prefix: prefixIcon,
     suffix: suffixIcon,
+    style: style,
+    tightSuffix: tightSuffix,
     textInputAction: TextInputAction.search,
     onChanged: onChanged,
     onFieldSubmitted: onSubmitted,

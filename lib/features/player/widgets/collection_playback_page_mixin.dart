@@ -441,6 +441,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
           valueListenable: activeFilmstrip.activeIndex,
           builder: (context, activeIndex, _) {
             return ThumbnailClipSelectionSection(
+              showUsageHint: onThumbnailMenuRequested != null,
               state: ThumbnailSectionState(
                 thumbnails: activeFilmstrip.thumbnails,
                 isLoading: activeFilmstrip.isLoading,

@@ -68,6 +68,7 @@ class AppMobileFilterDrawer<T> extends StatefulWidget {
     this.extraActive,
     this.onExtraReset,
     this.onReset,
+    this.resetBuilder,
     this.showResetFooter = true,
   });
 
@@ -75,6 +76,7 @@ class AppMobileFilterDrawer<T> extends StatefulWidget {
 
   /// 重置按钮恢复到的状态。
   final T initial;
+  final T Function(T local)? resetBuilder;
   final ValueChanged<T> onChanged;
   final bool Function(T value) isDefault;
 
@@ -115,13 +117,14 @@ class _AppMobileFilterDrawerState<T> extends State<AppMobileFilterDrawer<T>> {
   }
 
   void _reset() {
+    final target = widget.resetBuilder?.call(_local) ?? widget.initial;
     final onReset = widget.onReset;
     if (onReset != null) {
-      setState(() => _local = widget.initial);
+      setState(() => _local = target);
       onReset();
       return;
     }
-    _apply(widget.initial);
+    _apply(target);
     widget.onExtraReset?.call();
   }
 

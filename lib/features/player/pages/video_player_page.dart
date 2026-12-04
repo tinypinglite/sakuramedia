@@ -404,6 +404,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
       valueListenable: _activeThumbnailIndex,
       builder: (context, activeIndex, _) {
         return ThumbnailClipSelectionSection(
+          showUsageHint: true,
           state: ThumbnailSectionState(
             thumbnails: _thumbnails,
             isLoading: _isThumbnailLoading,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/moments/data/moment_collection_dto.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
@@ -19,11 +20,13 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_card.
 import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_overview_rail.dart';
+import 'package:sakuramedia/features/shared/widgets/feature_empty_guide.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -39,9 +42,9 @@ import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_stat
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 const List<BatchOperationType> _momentBatchOperations = <BatchOperationType>[
@@ -95,6 +98,15 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     ref.listen(momentCollectionMutationEventsProvider, (_, next) {
       if (next.value != null) {
         ref.read(momentCollectionsOverviewProvider.notifier).refresh();
+        if (ref
+                .read(momentsProvider)
+                .value
+                ?.filter
+                .collectionMembership
+                .isFiltered ==
+            true) {
+          ref.read(momentsProvider.notifier).refresh();
+        }
       }
     });
     ref.listen(momentsProvider.select((async) => async.value?.filter), (
@@ -133,7 +145,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           ? context.appSpacing.md
           : context.appSpacing.lg,
       after: [
-        _buildBody(context, paged),
+        _buildBody(context, paged, filter),
         PagedLoadMoreFooterSliver(
           watchFooter: (ref) => ref.watch(
             momentsProvider.select(
@@ -297,10 +309,15 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         ),
         actions: <Widget>[
           AppGlassFilterIconButton(
-            summary:
-                '${filter.kindFilter.label(l10n)} · '
-                '${filter.sortOrder.label(l10n)}',
-            isActive: filter != initialMomentsFilter,
+            summary: filter.collectionMembership.isFiltered
+                ? '${filter.kindFilter.label(l10n)} · '
+                      '${filter.collectionMembership.label(l10n)} · '
+                      '${filter.sortOrder.label(l10n)}'
+                : '${filter.kindFilter.label(l10n)} · '
+                      '${filter.sortOrder.label(l10n)}',
+            isActive:
+                filter.kindFilter != MomentKindFilter.jav ||
+                filter.collectionMembership.isFiltered,
             onPressed: () => showMobileMomentFilterDrawer(
               context,
               current: filter,
@@ -320,55 +337,100 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       );
     }
 
+    final isFilterDefault =
+        filter.kindFilter == MomentKindFilter.jav &&
+        !filter.collectionMembership.isFiltered;
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        showResetFooter: false,
-        label: filter.kindFilter.label(l10n),
-        tooltip: l10n.baseFilterTooltip,
-        info: <Widget>[
-          AppGlassHeaderText(label: l10n.momentCountLabel(paged.total)),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: context.appSpacing.sm,
+        children: [
+          AppGlassSegmentedStrip<MomentKindFilter>(
+            items: <AppSegmentedItem<MomentKindFilter>>[
+              for (final kind in MomentKindFilter.values)
+                AppSegmentedItem(value: kind, label: kind.label(l10n)),
+            ],
+            selected: filter.kindFilter,
+            onChanged: (next) => _applyFilter(
+              (c) => (
+                sortOrder: c.sortOrder,
+                kindFilter: next,
+                collectionMembership: c.collectionMembership,
+              ),
+            ),
+          ),
+          AppGlassSegmentedStrip<CollectionMembershipFilter>(
+            items: <AppSegmentedItem<CollectionMembershipFilter>>[
+              for (final membership in CollectionMembershipFilter.values)
+                AppSegmentedItem(
+                  value: membership,
+                  label: membership.label(l10n),
+                ),
+            ],
+            selected: filter.collectionMembership,
+            onChanged: (next) => _applyFilter(
+              (c) => (
+                sortOrder: c.sortOrder,
+                kindFilter: c.kindFilter,
+                collectionMembership: next,
+              ),
+            ),
+          ),
+          if (!isFilterDefault)
+            AppTextButton(
+              label: l10n.baseFilterReset,
+              size: AppTextButtonSize.xSmall,
+              onPressed: () => _applyFilter(
+                (c) => (
+                  sortOrder: c.sortOrder,
+                  kindFilter: MomentKindFilter.jav,
+                  collectionMembership: CollectionMembershipFilter.all,
+                ),
+              ),
+            ),
         ],
-        panelBuilder: (context) => AppFilterChoiceSection<MomentKindFilter>(
-          title: l10n.momentFilterKindTitle,
-          items: <AppSegmentedItem<MomentKindFilter>>[
-            for (final kind in MomentKindFilter.values)
-              AppSegmentedItem(value: kind, label: kind.label(l10n)),
-          ],
-          selected: filter.kindFilter,
-          onChanged: (next) =>
-              _applyFilter((c) => (sortOrder: c.sortOrder, kindFilter: next)),
-        ),
       ),
-      trailing: AppGlassPopover(
-        triggerBuilder: (context, toggle) => AppGlassHeaderGroup(
-          children: <Widget>[
-            AppGlassHeaderButton(
+      trailingMeta: AppGlassHeaderMetaText(
+        label: l10n.momentCountLabel(paged.total),
+      ),
+      trailing: AppGlassHeaderGroup(
+        children: <Widget>[
+          AppGlassPopover(
+            width: AppGlassPopover.compactWidth,
+            triggerBuilder: (context, toggle) => AppGlassHeaderButton(
               icon: Icons.swap_vert_rounded,
               label: filter.sortOrder.label(l10n),
               trailingIcon: Icons.expand_more_rounded,
               tooltip: l10n.baseSortTooltip,
               onTap: toggle,
             ),
-            if (paged.items.isNotEmpty)
-              AppGlassHeaderButton(
-                icon: Icons.check_circle_outline,
-                label: l10n.momentSelectAction,
-                onTap: enterSelection,
-              ),
-          ],
-        ),
-        contentBuilder: (context, close) =>
-            AppFilterChoiceSection<MomentSortOrder>(
-              title: l10n.momentFilterSortTitle,
-              items: <AppSegmentedItem<MomentSortOrder>>[
-                for (final order in MomentSortOrder.values)
-                  AppSegmentedItem(value: order, label: order.label(l10n)),
-              ],
-              selected: filter.sortOrder,
-              onChanged: (next) => _applyFilter(
-                (c) => (sortOrder: next, kindFilter: c.kindFilter),
-              ),
+            contentBuilder: (context, close) =>
+                AppFilterChoiceSection<MomentSortOrder>(
+                  title: l10n.momentFilterSortTitle,
+                  items: <AppSegmentedItem<MomentSortOrder>>[
+                    for (final order in MomentSortOrder.values)
+                      AppSegmentedItem(value: order, label: order.label(l10n)),
+                  ],
+                  selected: filter.sortOrder,
+                  onChanged: (next) {
+                    _applyFilter(
+                      (c) => (
+                        sortOrder: next,
+                        kindFilter: c.kindFilter,
+                        collectionMembership: c.collectionMembership,
+                      ),
+                    );
+                    close();
+                  },
+                ),
+          ),
+          if (paged.items.isNotEmpty)
+            AppGlassHeaderButton(
+              icon: Icons.check_circle_outline,
+              label: l10n.momentSelectAction,
+              onTap: enterSelection,
             ),
+        ],
       ),
       filterUpdate: paged.filterUpdate,
       hasPreviousFilterItems: paged.items.isNotEmpty,
@@ -390,6 +452,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
   Widget _buildBody(
     BuildContext context,
     PagedViewSnapshot<MomentListItem> paged,
+    MomentsFilter filter,
   ) {
     final isLoading = paged.isInitialLoading;
     final l10n = AppLocalizations.of(context);
@@ -407,8 +470,38 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       if (paged.filterUpdate.hasFailed) {
         return const SliverToBoxAdapter(child: SizedBox.shrink());
       }
+      if (filter.collectionMembership.isFiltered) {
+        return SliverToBoxAdapter(
+          child: AppEmptyState(message: l10n.momentEmptyFiltered),
+        );
+      }
       return SliverToBoxAdapter(
-        child: AppEmptyState(message: l10n.momentEmptyList),
+        child: FeatureEmptyGuide(
+          icon: Icons.auto_awesome_motion_outlined,
+          title: l10n.momentEmptyList,
+          description: l10n.momentEmptyGuideDescription,
+          highlights: <String>[
+            _isMobile
+                ? l10n.momentEmptyGuideHighlightMobile
+                : l10n.momentEmptyGuideHighlightDesktop,
+            l10n.momentEmptyGuideHighlightOrganize,
+          ],
+          actions: <Widget>[
+            AppButton(
+              label: l10n.featureGuideGoMoviesAction,
+              variant: AppButtonVariant.primary,
+              onPressed: () =>
+                  context.go(_isMobile ? mobileMoviesPath : desktopMoviesPath),
+            ),
+            AppTextButton(
+              label: l10n.featureGuideDocsAction,
+              icon: const Icon(Icons.menu_book_outlined),
+              emphasis: AppTextButtonEmphasis.secondary,
+              onPressed: () =>
+                  openWikiGuide(context, ref, 'manual/collections'),
+            ),
+          ],
+        ),
       );
     }
     final items = isLoading ? momentListPlaceholders() : paged.items;

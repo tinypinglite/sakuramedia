@@ -85,6 +85,7 @@ class MediaApi {
     String? kind,
     String? keyword,
     int? excludeCollectionId,
+    bool? inCollection,
   }) async {
     final queryParameters = <String, dynamic>{
       'page': page,
@@ -100,6 +101,9 @@ class MediaApi {
     }
     if (excludeCollectionId != null) {
       queryParameters['exclude_collection_id'] = excludeCollectionId;
+    }
+    if (inCollection != null) {
+      queryParameters['in_collection'] = inCollection;
     }
     final response = await _apiClient.get(
       '/media-points',

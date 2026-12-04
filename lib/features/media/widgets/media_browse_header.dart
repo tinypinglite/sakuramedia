@@ -15,16 +15,17 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 /// 媒体列表页头：普通态（筛选 / 总数 / 排序 / 刷新 / 搜索）与双端多选态。
@@ -230,27 +231,17 @@ class MediaBrowseHeader extends ConsumerWidget {
       );
     }
 
-    final searchTooltip = searchExpanded
-        ? l10n.mediaListCollapseSearchTooltip
-        : l10n.mediaListSearchFileNameTooltip;
-    final searchToggle = AppGlassIconButton(
-      tooltip: searchTooltip,
-      semanticLabel: searchTooltip,
-      icon: searchExpanded ? Icons.close_rounded : Icons.search_rounded,
-      foregroundColor: searchExpanded || filter.hasSearch
-          ? Theme.of(context).colorScheme.primary
-          : null,
-      onPressed: onToggleSearchExpanded,
-    );
-    final searchField = _MediaFileNameSearchField(
-      search: filter.search,
-      onSubmitted: (value) => _applyFilter(ref, filter.copyWith(search: value)),
-    );
-
     if (mobile) {
+      final searchTooltip = searchExpanded
+          ? l10n.mediaListCollapseSearchTooltip
+          : l10n.mediaListSearchFileNameTooltip;
       return AppMobileListHeader(
         leading: searchExpanded
-            ? searchField
+            ? _MediaFileNameSearchField(
+                search: filter.search,
+                onSubmitted: (value) =>
+                    _applyFilter(ref, filter.copyWith(search: value)),
+              )
             : AppMobileHeaderText(countLabel: l10n.mediaListTotalItems(total)),
         actions: <Widget>[
           AppGlassFilterIconButton(
@@ -273,7 +264,15 @@ class MediaBrowseHeader extends ConsumerWidget {
               onPressed: isInitialLoading ? null : refresh,
             ),
           ],
-          searchToggle,
+          AppGlassIconButton(
+            tooltip: searchTooltip,
+            semanticLabel: searchTooltip,
+            icon: searchExpanded ? Icons.close_rounded : Icons.search_rounded,
+            foregroundColor: searchExpanded || filter.hasSearch
+                ? Theme.of(context).colorScheme.primary
+                : null,
+            onPressed: onToggleSearchExpanded,
+          ),
         ],
         filterUpdate: filterUpdate,
         hasPreviousFilterItems: hasItems,
@@ -284,63 +283,135 @@ class MediaBrowseHeader extends ConsumerWidget {
     final totalText = hasSelection
         ? l10n.mediaListTotalItemsWithSelection(total, selectionCount)
         : l10n.mediaListTotalItems(total);
+    final selectedLibrary = libraries
+        .where((library) => library.id == filter.libraryId)
+        .firstOrNull;
+    final selectedLibraryId = selectedLibrary?.id;
+    final libraryNames = <int, String>{
+      for (final library in libraries) library.id: library.name,
+    };
+    final libraryIds = <int?>[null, ...libraryNames.keys];
+
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !filter.hasActiveFilters,
-        onReset: () => _resetFilter(ref),
-        label: filter.triggerLabel(l10n),
-        tooltip: l10n.mediaListFilterTooltip,
-        info: <Widget>[AppGlassHeaderText(label: totalText)],
-        panelBuilder: (context) => MediaBrowseFilterSectionGroup(
-          filterState: filter,
-          libraries: libraries,
-          onChanged: (next) => _applyFilter(ref, next),
-        ),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: context.appSpacing.sm,
+        children: [
+          AppGlassSegmentedStrip<MediaBrowseKindFilter?>(
+            items: [
+              AppSegmentedItem<MediaBrowseKindFilter?>(
+                value: null,
+                label: l10n.mediaListFilterAll,
+              ),
+              AppSegmentedItem<MediaBrowseKindFilter?>(
+                value: MediaListItemKind.jav,
+                label: l10n.mediaListKindJav,
+              ),
+              AppSegmentedItem<MediaBrowseKindFilter?>(
+                value: MediaListItemKind.video,
+                label: MediaListItemKind.video.labelWith(l10n: l10n),
+              ),
+            ],
+            selected: filter.kind,
+            onChanged: (value) => _applyFilter(
+              ref,
+              filter.copyWith(kind: value, resetKind: value == null),
+            ),
+          ),
+          AppGlassFilterPopoverPill(
+            label: selectedLibrary?.name ?? l10n.filterPillLibrary,
+            active: selectedLibraryId != null,
+            width: AppGlassPopover.compactWidth,
+            scrollable: libraries.length > 6,
+            contentBuilder: (context, close) => AppFilterOptionSection<int?>(
+              title: l10n.mediaListFilterSectionLibrary,
+              options: libraryIds,
+              selectedValue: selectedLibraryId,
+              labelBuilder: (id) => id == null
+                  ? l10n.mediaListFilterAllLibraries
+                  : libraryNames[id] ?? '',
+              onSelected: (value) {
+                _applyFilter(ref, filter.copyWith(libraryId: value));
+                close();
+              },
+            ),
+          ),
+          AppGlassFilterPopoverPill(
+            label:
+                filter.thumbnailGenerationState?.labelWith(l10n: l10n) ??
+                l10n.filterPillThumbnail,
+            active: filter.thumbnailGenerationState != null,
+            width: AppGlassPopover.compactWidth,
+            contentBuilder: (context, close) =>
+                AppFilterOptionSection<MediaBrowseThumbnailGenerationFilter?>(
+                  title: l10n.mediaListFilterSectionThumbnail,
+                  options: const [
+                    null,
+                    ...MediaBrowseThumbnailGenerationFilter.values,
+                  ],
+                  selectedValue: filter.thumbnailGenerationState,
+                  labelBuilder: (value) =>
+                      value?.labelWith(l10n: l10n) ?? l10n.mediaListFilterAll,
+                  onSelected: (value) {
+                    _applyFilter(
+                      ref,
+                      filter.copyWith(thumbnailGenerationState: value),
+                    );
+                    close();
+                  },
+                ),
+          ),
+          AppGlassInlineSearchField(
+            value: filter.search,
+            hintText: l10n.mediaListSearchFileNameHint,
+            clearTooltip: l10n.baseClearSearch,
+            onSubmitted: (value) =>
+                _applyFilter(ref, filter.copyWith(search: value.trim())),
+          ),
+          if (filter.hasActiveFilters)
+            AppTextButton(
+              label: l10n.baseFilterReset,
+              size: AppTextButtonSize.xSmall,
+              onPressed: () => _resetFilter(ref),
+            ),
+        ],
       ),
+      trailingMeta: AppGlassHeaderMetaText(label: totalText),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
-        children: searchExpanded
-            ? <Widget>[
-                SizedBox(width: 360, child: searchField),
-                SizedBox(width: context.appSpacing.sm),
-                searchToggle,
-              ]
-            : <Widget>[
-                AppGlassHeaderGroup(
-                  children: <Widget>[
-                    _buildSortButton(context, ref, filter: filter),
-                    if (canLoadAll)
-                      AppGlassHeaderButton(
-                        icon: Icons.keyboard_double_arrow_down_rounded,
-                        label: l10n.sharedLoadAllWithProgress(
-                          loadedIds.length,
-                          total,
-                        ),
-                        tooltip: l10n.sharedLoadAllTooltip,
-                        enabled: !busy,
-                        onTap: () => _openLoadAllMedia(context, ref),
-                      ),
-                    if (hasItems)
-                      AppGlassHeaderButton(
-                        icon: Icons.check_circle_outline,
-                        label: l10n.mediaListEnterSelection,
-                        enabled: !busy,
-                        onTap: selection.enterSelection,
-                      ),
-                  ],
+        children: <Widget>[
+          AppGlassHeaderGroup(
+            children: <Widget>[
+              _buildSortButton(context, ref, filter: filter),
+              if (canLoadAll)
+                AppGlassHeaderButton(
+                  icon: Icons.keyboard_double_arrow_down_rounded,
+                  label: l10n.sharedLoadAllWithProgress(
+                    loadedIds.length,
+                    total,
+                  ),
+                  tooltip: l10n.sharedLoadAllTooltip,
+                  enabled: !busy,
+                  onTap: () => _openLoadAllMedia(context, ref),
                 ),
-                SizedBox(width: context.appSpacing.xs),
-                AppGlassIconButton(
-                  tooltip: isInitialLoading
-                      ? l10n.mediaListRefreshing
-                      : l10n.commonRefresh,
-                  icon: Icons.refresh_rounded,
-                  onPressed: isInitialLoading ? null : refresh,
+              if (hasItems)
+                AppGlassHeaderButton(
+                  icon: Icons.check_circle_outline,
+                  label: l10n.mediaListEnterSelection,
+                  enabled: !busy,
+                  onTap: selection.enterSelection,
                 ),
-                SizedBox(width: context.appSpacing.xs),
-                searchToggle,
-              ],
+            ],
+          ),
+          SizedBox(width: context.appSpacing.xs),
+          AppGlassIconButton(
+            tooltip: isInitialLoading
+                ? l10n.mediaListRefreshing
+                : l10n.commonRefresh,
+            icon: Icons.refresh_rounded,
+            onPressed: isInitialLoading ? null : refresh,
+          ),
+        ],
       ),
       filterUpdate: filterUpdate,
       hasPreviousFilterItems: hasItems,

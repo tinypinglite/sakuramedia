@@ -8,6 +8,7 @@ import 'package:sakuramedia/features/movies/providers/movie_rating_provider.dart
 import 'package:sakuramedia/features/movies/widgets/rating_dimensions_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
@@ -167,8 +168,16 @@ class _MovieRatingInlinePanelState
     return Wrap(
       spacing: context.appSpacing.sm,
       runSpacing: context.appSpacing.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         for (final dimension in dimensions) _buildDimension(context, dimension),
+        AppIconButton(
+          icon: const Icon(Icons.tune_rounded),
+          size: AppIconButtonSize.mini,
+          tooltip: AppLocalizations.of(context).moviePageDimensionManage,
+          semanticLabel: AppLocalizations.of(context).moviePageDimensionManage,
+          onPressed: () => showRatingDimensionsDialog(context, ref: ref),
+        ),
       ],
     );
   }

@@ -4,15 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/desktop_movie_filter_bar.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:sakuramedia/widgets/shell/mobile/mobile_subpage_title.dart';
 
 enum CreatorMoviesKind { maker, director }
@@ -145,38 +145,44 @@ class _CreatorMoviesContentState extends ConsumerState<CreatorMoviesContent> {
     if (!widget.mobile) {
       final typePrefixedName = switch (widget.kind) {
         CreatorMoviesKind.maker => l10n.moviePageMetaStudio(_normalizedName),
-        CreatorMoviesKind.director =>
-          l10n.moviePageMetaDirector(_normalizedName),
+        CreatorMoviesKind.director => l10n.moviePageMetaDirector(
+          _normalizedName,
+        ),
       };
+      void resetAll() => args.onApply(filter.resetFilters());
+
       return AppGlassListHeader(
-        leading: AppGlassFilterPopover(
-          scrollable: true,
-          isDefault: filterIsDefault,
-          onReset: () => args.onApply(filter.resetFilters()),
-          label: filter.triggerLabel(l10n),
-          tooltip: l10n.moviePageFilterTooltip,
-          info: <Widget>[
-            AppGlassHeaderText(
-              key: const Key('creator-movies-title'),
-              label: typePrefixedName,
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: context.appSpacing.sm,
+          children: [
+            AppGlassHeaderGroup(
+              children: <Widget>[
+                AppGlassHeaderText(
+                  key: const Key('creator-movies-title'),
+                  label: typePrefixedName,
+                ),
+              ],
             ),
-            AppGlassHeaderText(
-              key: const Key('creator-movies-count'),
-              label: countLabel,
-            ),
-          ],
-          panelBuilder: (context) => MovieFilterSectionGroup(
-            filterState: filter,
-            onChanged: args.onApply,
-            yearOptions: _yearOptions,
-            mediaTagSection: MediaTagFilterSection(
-              mediaTagIds: filter.mediaTagIds,
-              mediaTagMatch: filter.mediaTagMatch,
-              onChanged: (tagIds, matchMode) => args.onApply(
-                filter.copyWith(mediaTagIds: tagIds, mediaTagMatch: matchMode),
+            DesktopMovieFilterBar(
+              filterState: filter,
+              onChanged: args.onApply,
+              onResetAll: resetAll,
+              showMediaTagSection: true,
+              yearConfig: (
+                options: _yearOptions,
+                hasLoaded: true,
+                isLoading: false,
+                errorMessage: null,
+                onRetry: null,
+                onOpened: null,
               ),
             ),
-          ),
+          ],
+        ),
+        trailingMeta: AppGlassHeaderMetaText(
+          key: const Key('creator-movies-count'),
+          label: countLabel,
         ),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
@@ -189,6 +195,14 @@ class _CreatorMoviesContentState extends ConsumerState<CreatorMoviesContent> {
                 onTap: args.onEnterSelection!,
               ),
           ],
+        ),
+        secondaryBar: DesktopMovieFilterBar.buildSecondaryBar(
+          context,
+          ref,
+          filterState: filter,
+          onChanged: args.onApply,
+          onResetAll: resetAll,
+          showMediaTagSection: true,
         ),
         filterUpdate: args.filterUpdate,
         hasPreviousFilterItems: args.total > 0,

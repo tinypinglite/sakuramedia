@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/movies/pages/movies_page.dart';
-import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -18,7 +17,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'desktop quick filter toggles playable and unwatched and preserves combined label with tags',
+    'desktop scheme A filter bar separates dimensions, shows dynamic resolution and non-duplicating more popover',
     (tester) async {
       final bundle = await createTestApiBundle();
       addTearDown(bundle.dispose);
@@ -46,7 +45,23 @@ void main() {
         mobile: false,
       );
 
-      await tester.tap(find.byKey(const Key('movies-quick-filter-playable')));
+      expect(
+        find.byKey(const Key('movies-filter-pill-status')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('movies-filter-pill-watch')), findsOneWidget);
+      expect(find.byKey(const Key('movies-filter-pill-year')), findsOneWidget);
+      expect(find.byKey(const Key('movies-filter-pill-tag')), findsOneWidget);
+      expect(find.byKey(const Key('movies-filter-pill-more')), findsOneWidget);
+      expect(
+        find.byKey(const Key('movies-filter-pill-resolution')),
+        findsNothing,
+      );
+
+      // 选择状态 = 可播放，自动关闭弹层并动态出现「分辨率」胶囊。
+      await tester.tap(find.byKey(const Key('movies-filter-pill-status')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('可播放'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
@@ -54,8 +69,15 @@ void main() {
         (r) => r.path == '/movies',
       );
       expect(lastMoviesReq.uri.queryParameters['status'], 'playable');
+      expect(
+        find.byKey(const Key('movies-filter-pill-resolution')),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.byKey(const Key('movies-quick-filter-unwatched')));
+      // 选择观看状态 = 未看。
+      await tester.tap(find.byKey(const Key('movies-filter-pill-watch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('未看'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
@@ -65,6 +87,7 @@ void main() {
       expect(lastMoviesReq.uri.queryParameters['status'], 'playable');
       expect(lastMoviesReq.uri.queryParameters['watch_status'], 'unwatched');
 
+      // 选中标签后，标签胶囊独立显示计数，不遮盖状态/观看文案。
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MoviesPage)),
       );
@@ -81,18 +104,59 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
-      // 同时选中标签与其他筛选时，触发器文案保留未看/可播放摘要而不丢掉，也不丢失标签计数。
-      expect(find.textContaining('未看'), findsWidgets);
-      expect(find.textContaining('标签 · 1'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('movies-filter-pill-status')),
+          matching: find.text('可播放'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('movies-filter-pill-watch')),
+          matching: find.text('未看'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('movies-filter-pill-tag')),
+          matching: find.text('标签 · 1'),
+        ),
+        findsOneWidget,
+      );
 
-      await tester.tap(find.byKey(const Key('movies-quick-filter-playable')));
+      // 打开「更多」，确认与顶栏零重复且可选低频项。
+      await tester.tap(find.byKey(const Key('movies-filter-pill-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('观看状态'), findsNothing);
+      expect(find.text('发行年份'), findsNothing);
+      await tester.tap(find.text('FC2'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
+
+      lastMoviesReq = bundle.adapter.requests.lastWhere(
+        (r) => r.path == '/movies',
+      );
+      expect(lastMoviesReq.uri.queryParameters['number_source'], 'fc2');
+
+      // 关闭「更多」浮层后，通过次级摘要条点击重置全部。
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('重置').first);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
       lastMoviesReq = bundle.adapter.requests.lastWhere(
         (r) => r.path == '/movies',
       );
       expect(lastMoviesReq.uri.queryParameters['status'], 'all');
-      expect(lastMoviesReq.uri.queryParameters['watch_status'], 'unwatched');
+      expect(lastMoviesReq.uri.queryParameters['watch_status'], isNull);
+      expect(lastMoviesReq.uri.queryParameters['number_source'], 'all');
+      expect(
+        find.byKey(const Key('movies-filter-pill-resolution')),
+        findsNothing,
+      );
       expect(router.routeInformationProvider.value.uri.path, desktopMoviesPath);
     },
   );

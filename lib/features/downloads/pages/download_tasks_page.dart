@@ -241,17 +241,15 @@ class _DesktopDownloadTasksPageState
         ),
       ),
     );
-    return AppPageRefreshScope(
-      onRefresh: _refresh,
-      child: wrapDownloadTaskSelectionBar(
-        context: context,
-        ref: ref,
-        selection: _selection,
-        child: KeyedSubtree(
-          key: const Key('download-tasks-page'),
-          child: layout,
-        ),
+    final content = wrapDownloadTaskSelectionBar(
+      context: context,
+      ref: ref,
+      selection: _selection,
+      child: KeyedSubtree(
+        key: const Key('download-tasks-page'),
+        child: layout,
       ),
     );
+    return AppPageRefreshScope(onRefresh: _refresh, child: content);
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/widgets/desktop_movie_filter_bar.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
@@ -15,8 +16,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 
 /// 影片库双端共享列表页：按 [mobile] 切换桌面玻璃浮层与移动底部抽屉筛选。
@@ -107,7 +106,7 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
       header: MovieSummaryListHeader(
         builder: (context, args) => widget.mobile
             ? _buildMobileHeader(context, args, tagSelection)
-            : _buildDesktopHeader(context, args, tagSelection),
+            : _buildDesktopHeader(context, args),
         leading: widget.mobile
             ? AppMobilePageTitle(title: l10n.routeMoviesTitle)
             : null,
@@ -124,85 +123,24 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
   Widget _buildDesktopHeader(
     BuildContext context,
     MovieSummaryListHeaderArgs args,
-    TagSelectionState tagSelection,
   ) {
     final l10n = AppLocalizations.of(context);
     final filter = args.filterState;
-    final spacing = context.appSpacing;
-    final primaryColor = Theme.of(context).colorScheme.primary;
-    final isPlayableActive = filter.status == MovieStatusFilter.playable;
-    final isUnwatchedActive =
-        filter.watchStatus == MovieWatchStatusFilter.unwatched;
+    void resetAll() {
+      args.onApply(filter.resetFilters());
+      ref.read(tagSelectionProvider(_tagSelectionScope).notifier).clear();
+    }
+
     return AppGlassListHeader(
-      leading: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          AppGlassFilterPopover(
-            scrollable: true,
-            isDefault: !filter.hasActiveFilters && !tagSelection.hasSelection,
-            onReset: () {
-              args.onApply(filter.resetFilters());
-              ref
-                  .read(tagSelectionProvider(_tagSelectionScope).notifier)
-                  .clear();
-            },
-            label: _filterSummaryLabel(
-              l10n: l10n,
-              filter: filter,
-              tagSelection: tagSelection,
-            ),
-            info: <Widget>[
-              AppGlassHeaderText(label: l10n.moviePageMovieCount(args.total)),
-            ],
-            panelBuilder: (context) => MovieFilterSectionGroup(
-              filterState: filter,
-              onChanged: args.onApply,
-              tagSection: TagFilterSection(scope: _tagSelectionScope),
-              mediaTagSection: MediaTagFilterSection(
-                mediaTagIds: filter.mediaTagIds,
-                mediaTagMatch: filter.mediaTagMatch,
-                onChanged: (ids, matchMode) => args.onApply(
-                  filter.copyWith(mediaTagIds: ids, mediaTagMatch: matchMode),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(width: spacing.sm),
-          AppGlassHeaderGroup(
-            children: <Widget>[
-              AppGlassHeaderButton(
-                key: const Key('movies-quick-filter-playable'),
-                icon: isPlayableActive
-                    ? Icons.check_rounded
-                    : Icons.play_circle_outline_rounded,
-                label: l10n.movieFilterStatusPlayable,
-                foregroundColor: isPlayableActive ? primaryColor : null,
-                onTap: () => args.onApply(
-                  filter.copyWith(
-                    status: isPlayableActive
-                        ? MovieStatusFilter.all
-                        : MovieStatusFilter.playable,
-                  ),
-                ),
-              ),
-              AppGlassHeaderButton(
-                key: const Key('movies-quick-filter-unwatched'),
-                icon: isUnwatchedActive
-                    ? Icons.check_rounded
-                    : Icons.visibility_off_outlined,
-                label: l10n.movieFilterWatchUnwatched,
-                foregroundColor: isUnwatchedActive ? primaryColor : null,
-                onTap: () => args.onApply(
-                  filter.copyWith(
-                    watchStatus: isUnwatchedActive
-                        ? MovieWatchStatusFilter.all
-                        : MovieWatchStatusFilter.unwatched,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
+      leading: DesktopMovieFilterBar(
+        filterState: filter,
+        onChanged: args.onApply,
+        onResetAll: resetAll,
+        tagSelectionScope: _tagSelectionScope,
+        showMediaTagSection: true,
+      ),
+      trailingMeta: AppGlassHeaderMetaText(
+        label: l10n.moviePageMovieCount(args.total),
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
@@ -218,6 +156,14 @@ class _MoviesPageState extends ConsumerState<MoviesPage> {
               onTap: args.onEnterSelection!,
             ),
         ],
+      ),
+      secondaryBar: DesktopMovieFilterBar.buildSecondaryBar(
+        context,
+        ref,
+        filterState: filter,
+        onChanged: args.onApply,
+        onResetAll: resetAll,
+        showMediaTagSection: true,
       ),
       filterUpdate: args.filterUpdate,
       hasPreviousFilterItems: args.total > 0,

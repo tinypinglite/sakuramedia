@@ -8,6 +8,7 @@ import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/app/appearance_store.dart';
 import 'package:sakuramedia/app/first_login_performance_hint.dart';
+import 'package:sakuramedia/app/first_subscription_hint.dart';
 import 'package:sakuramedia/app/language/language_store.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/app/network_permission_hint.dart';
@@ -21,6 +22,7 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/activity/providers/announcement_feed_provider.dart';
 import 'package:sakuramedia/features/activity/widgets/critical_announcement_host.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_router.dart';
@@ -168,6 +170,7 @@ class _MyAppState extends State<MyApp> {
           announcementStateStoreProvider.overrideWithValue(
             _activeAnnouncementStateStore,
           ),
+          onboardingStoreProvider.overrideWithValue(_activeOnboardingStore),
         ],
         observers: widget.observers,
         child: AppPlatformScope(
@@ -240,6 +243,17 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
     AppPlatform.desktop => desktopRootNavigatorKey,
     AppPlatform.mobile => mobileRootNavigatorKey,
   };
+
+  void _openDownloadSelectionPolicy() {
+    if (widget.platform == AppPlatform.mobile) {
+      widget.router.push(mobileSettingsDownloadSelectionPath);
+      return;
+    }
+    ref
+        .read(configurationTabRequestProvider.notifier)
+        .request('configuration-tab-download-selection');
+    widget.router.go(desktopConfigurationPath);
+  }
 
   @override
   void didChangePlatformBrightness() {
@@ -327,43 +341,49 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
               .read(announcementFeedProvider)
               .criticalUnacknowledged
               .isNotEmpty,
-          child: MaterialApp.router(
-            onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-            debugShowCheckedModeBanner: false,
-            locale: language.locale,
-            localizationsDelegates: <LocalizationsDelegate<dynamic>>[
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: lightTheme,
-            darkTheme: darkTheme,
-            themeMode: appearance.themeMode,
-            routerConfig: widget.router,
-            builder: (context, child) {
-              final content = AppImageFullscreenHost(
-                child: ScrollConfiguration(
-                  behavior: const MaterialScrollBehavior().copyWith(
-                    dragDevices: kAppScrollDragDevices,
-                    scrollbars: false,
+          child: FirstSubscriptionHintHost(
+            onboardingStore: widget.onboardingStore,
+            platform: widget.platform,
+            navigatorKey: _rootNavigatorKey,
+            onOpenDownloadSelectionPolicy: _openDownloadSelectionPolicy,
+            child: MaterialApp.router(
+              onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+              debugShowCheckedModeBanner: false,
+              locale: language.locale,
+              localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: lightTheme,
+              darkTheme: darkTheme,
+              themeMode: appearance.themeMode,
+              routerConfig: widget.router,
+              builder: (context, child) {
+                final content = AppImageFullscreenHost(
+                  child: ScrollConfiguration(
+                    behavior: const MaterialScrollBehavior().copyWith(
+                      dragDevices: kAppScrollDragDevices,
+                      scrollbars: false,
+                    ),
+                    child: child ?? const SizedBox.shrink(),
                   ),
-                  child: child ?? const SizedBox.shrink(),
-                ),
-              );
-              // Windows 无边框由 runner 原生实现，不需要 Dart 边缘热区。
-              // ignore: deprecated_member_use
-              return AppSurfaceStyleScope(
-                style: appearance.surfaceStyle,
-                child: MaterialUiCompatibilityBridge(
-                  child: OKToast(
-                    child: SakuraDesktopShortcutHintScope(
-                      claimHint: _claimPlayerShortcutsHint,
-                      child: content,
+                );
+                // Windows 无边框由 runner 原生实现，不需要 Dart 边缘热区。
+                // ignore: deprecated_member_use
+                return AppSurfaceStyleScope(
+                  style: appearance.surfaceStyle,
+                  child: MaterialUiCompatibilityBridge(
+                    child: OKToast(
+                      child: SakuraDesktopShortcutHintScope(
+                        claimHint: _claimPlayerShortcutsHint,
+                        child: content,
+                      ),
                     ),
                   ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
         ),
       ),

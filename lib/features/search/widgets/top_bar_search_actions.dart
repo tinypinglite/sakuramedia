@@ -84,6 +84,10 @@ class _TopBarSearchActionsState extends ConsumerState<TopBarSearchActions> {
     );
   }
 
+  void _openImageSearchGuide() {
+    context.push(AppPaths.imageSearch(), extra: widget.currentPath);
+  }
+
   Future<void> _pickAndOpenImageSearch() async {
     final l10n = appL10n(context);
     try {
@@ -120,7 +124,7 @@ class _TopBarSearchActionsState extends ConsumerState<TopBarSearchActions> {
             onSubmitted: (_) => _submit(),
             onImageSearchTap: imageSearchEnabled
                 ? _pickAndOpenImageSearch
-                : null,
+                : _openImageSearchGuide,
             onTextImageSearchTap: imageSearchEnabled
                 ? _openTextImageSearch
                 : null,
@@ -137,27 +141,28 @@ class _TopBarSearchActionsState extends ConsumerState<TopBarSearchActions> {
               vertical: _compactSearchFieldVerticalPadding,
             ),
             borderRadius: context.appRadius.xsBorder,
-            suffix: imageSearchEnabled
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppIconButton(
-                        tooltip: l10n.widgetSearchTextImageTooltip,
-                        semanticLabel: l10n.widgetSearchTextImageTooltip,
-                        iconColor: context.appTextPalette.primary,
-                        icon: const Icon(Icons.text_fields_rounded),
-                        onPressed: _openTextImageSearch,
-                      ),
-                      AppIconButton(
-                        tooltip: l10n.widgetSearchImageSearchTooltip,
-                        semanticLabel: l10n.widgetSearchImageSearchTooltip,
-                        iconColor: context.appTextPalette.primary,
-                        icon: const Icon(Icons.image_search_outlined),
-                        onPressed: _pickAndOpenImageSearch,
-                      ),
-                    ],
-                  )
-                : null,
+            suffix: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (imageSearchEnabled)
+                  AppIconButton(
+                    tooltip: l10n.widgetSearchTextImageTooltip,
+                    semanticLabel: l10n.widgetSearchTextImageTooltip,
+                    iconColor: context.appTextPalette.primary,
+                    icon: const Icon(Icons.text_fields_rounded),
+                    onPressed: _openTextImageSearch,
+                  ),
+                AppIconButton(
+                  tooltip: l10n.widgetSearchImageSearchTooltip,
+                  semanticLabel: l10n.widgetSearchImageSearchTooltip,
+                  iconColor: context.appTextPalette.primary,
+                  icon: const Icon(Icons.image_search_outlined),
+                  onPressed: imageSearchEnabled
+                      ? _pickAndOpenImageSearch
+                      : _openImageSearchGuide,
+                ),
+              ],
+            ),
           );
 
     return SizedBox(

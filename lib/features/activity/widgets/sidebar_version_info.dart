@@ -16,9 +16,14 @@ import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 
 /// 账户卡版本入口的数据容器：读取版本、插件更新和前后端更新状态。
 class SidebarVersionInfo extends ConsumerStatefulWidget {
-  const SidebarVersionInfo({super.key, required this.onOpenPluginUpdates});
+  const SidebarVersionInfo({
+    super.key,
+    required this.onOpenPluginUpdates,
+    this.onOpenFeatureGuide,
+  });
 
   final VoidCallback onOpenPluginUpdates;
+  final VoidCallback? onOpenFeatureGuide;
 
   @override
   ConsumerState<SidebarVersionInfo> createState() => _SidebarVersionInfoState();
@@ -60,6 +65,7 @@ class _SidebarVersionInfoState extends ConsumerState<SidebarVersionInfo> {
       onOpenBackendRelease: () =>
           openAnnouncementLink(context, ref, AppReleaseChannels.backendPageUrl),
       onOpenPluginUpdates: widget.onOpenPluginUpdates,
+      onOpenFeatureGuide: widget.onOpenFeatureGuide,
       onMenuOpened: () {
         _menuOpen = true;
         ref.read(announcementFeedProvider.notifier).markSeen();
@@ -81,6 +87,7 @@ class SidebarVersionFooter extends StatelessWidget {
     required this.onOpenFrontendRelease,
     required this.onOpenBackendRelease,
     required this.onOpenPluginUpdates,
+    this.onOpenFeatureGuide,
     this.announcements = const <AnnouncementDto>[],
     this.hasUnseenAnnouncements = false,
     this.onOpenAnnouncement,
@@ -94,6 +101,7 @@ class SidebarVersionFooter extends StatelessWidget {
   final VoidCallback onOpenFrontendRelease;
   final VoidCallback onOpenBackendRelease;
   final VoidCallback onOpenPluginUpdates;
+  final VoidCallback? onOpenFeatureGuide;
   final List<AnnouncementDto> announcements;
   final bool hasUnseenAnnouncements;
   final ValueChanged<AnnouncementDto>? onOpenAnnouncement;
@@ -234,6 +242,15 @@ class SidebarVersionFooter extends StatelessWidget {
                 onOpenPluginUpdates();
               },
               primary: true,
+            ),
+          if (onOpenFeatureGuide != null)
+            _action(
+              context,
+              label: l10n.featureGuideEntryLabel,
+              onTap: () {
+                close();
+                onOpenFeatureGuide!();
+              },
             ),
           if (announcements.isNotEmpty)
             _announcementSection(context, close: close, l10n: l10n),

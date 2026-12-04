@@ -12,6 +12,7 @@ import 'package:sakuramedia/features/videos/widgets/video_import_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
@@ -23,7 +24,14 @@ import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
 
 /// 媒体导入入口：创建手动导入任务，并在下方展示设计理念与进行中/历史导入记录。
 class MediaImportPage extends ConsumerStatefulWidget {
-  const MediaImportPage({super.key});
+  const MediaImportPage({
+    super.key,
+    this.scrollController,
+    this.registerPageRefresh = true,
+  });
+
+  final ScrollController? scrollController;
+  final bool registerPageRefresh;
 
   @override
   ConsumerState<MediaImportPage> createState() => _MediaImportPageState();
@@ -35,7 +43,8 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
   bool _isCreating = false;
-  bool _isSubmitting = false;
+  _ImportTab? _submittingKind;
+  bool _philosophyExpanded = false;
   bool? _isPageVisible;
 
   MediaImportHistory get _historyNotifier =>
@@ -74,18 +83,18 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
 
   _ImportTab get _activeTab => _ImportTab.values[_tabController.index];
 
-  Future<void> _createImport() async {
+  Future<void> _createImportFor(_ImportTab kind) async {
     if (_isCreating) return;
     final l10n = AppLocalizations.of(context);
     setState(() => _isCreating = true);
     try {
       final int taskRunId;
       final String toastMessage;
-      switch (_activeTab) {
+      switch (kind) {
         case _ImportTab.javMovie:
           final request = await showDirectoryPickerDialog(context);
           if (request == null || !mounted) return;
-          setState(() => _isSubmitting = true);
+          setState(() => _submittingKind = _ImportTab.javMovie);
           final accepted = await ref
               .read(mediaImportApiProvider)
               .createImport(
@@ -99,7 +108,7 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
         case _ImportTab.video:
           final request = await showVideoImportDialog(context);
           if (request == null || !mounted) return;
-          setState(() => _isSubmitting = true);
+          setState(() => _submittingKind = _ImportTab.video);
           final accepted = await ref
               .read(mediaImportApiProvider)
               .createImport(
@@ -130,7 +139,7 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
       if (mounted) {
         setState(() {
           _isCreating = false;
-          _isSubmitting = false;
+          _submittingKind = null;
         });
       }
     }
@@ -146,73 +155,170 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
     _ImportTab.video => l10n.mediaImportDescriptionVideo,
   };
 
-  Widget _buildCreateButton(AppLocalizations l10n) => AppButton(
+  Widget _buildMobileCreateButton(AppLocalizations l10n) => AppButton(
     key: const Key('media-import-create-button'),
     label: l10n.mediaImportCreateAction,
     variant: AppButtonVariant.primary,
-    isLoading: _isSubmitting,
+    isLoading: _submittingKind != null,
     icon: const Icon(Icons.drive_folder_upload_outlined),
-    onPressed: _isCreating ? null : _createImport,
+    onPressed: _isCreating ? null : () => _createImportFor(_activeTab),
   );
+
+  Widget _buildDesktopImportCards(
+    BuildContext context,
+    AppLocalizations l10n,
+  ) {
+    final spacing = context.appSpacing;
+    final javCard = _DesktopImportEntryCard(
+      title: l10n.mediaImportTitleJav,
+      description: l10n.mediaImportDescriptionJav,
+      buttonKey: const Key('media-import-create-jav-button'),
+      buttonLabel: l10n.mediaImportJavAction,
+      buttonIcon: Icons.drive_folder_upload_outlined,
+      variant: AppButtonVariant.primary,
+      isLoading: _submittingKind == _ImportTab.javMovie,
+      enabled: !_isCreating,
+      onPressed: () => _createImportFor(_ImportTab.javMovie),
+    );
+    final videoCard = _DesktopImportEntryCard(
+      title: l10n.mediaImportTitleVideo,
+      description: l10n.mediaImportDescriptionVideo,
+      buttonKey: const Key('media-import-create-video-button'),
+      buttonLabel: l10n.mediaImportVideoAction,
+      buttonIcon: Icons.video_call_outlined,
+      variant: AppButtonVariant.secondary,
+      isLoading: _submittingKind == _ImportTab.video,
+      enabled: !_isCreating,
+      onPressed: () => _createImportFor(_ImportTab.video),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 640) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              javCard,
+              SizedBox(height: spacing.md),
+              videoCard,
+            ],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: javCard),
+              SizedBox(width: spacing.lg),
+              Expanded(child: videoCard),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildDesktopPhilosophyNotice(AppLocalizations l10n, {bool collapsible = false}) =>
+      AppNoticeCard(
+        key: const Key('media-import-philosophy-notice'),
+        leadingIcon: Icons.lightbulb_outline_rounded,
+        title: l10n.mediaImportPhilosophyTitle,
+        description: l10n.mediaImportPhilosophyDescription,
+        actions: collapsible
+            ? <Widget>[
+                AppTextButton(
+                  key: const Key('media-import-philosophy-toggle'),
+                  label: l10n.mediaImportPhilosophyCollapse,
+                  size: AppTextButtonSize.xSmall,
+                  trailingIcon: const Icon(Icons.expand_less_rounded),
+                  onPressed: () => setState(() => _philosophyExpanded = false),
+                ),
+              ]
+            : const <Widget>[],
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
-    final description = Text(
-      _description(l10n),
-      style: isMobile ? context.appText.bodySoft : context.appText.caption,
-    );
+    final hasImportRecords =
+        !isMobile &&
+        ref.watch(
+          mediaImportHistoryProvider.select(
+            (async) => async.value?.paged.items.isNotEmpty ?? false,
+          ),
+        );
 
-    final slivers = <Widget>[
-      SliverToBoxAdapter(
-        child: AppTabBar(
-          controller: _tabController,
-          tabs: [
-            Tab(
-              key: const Key('media-import-tab-jav'),
-              text: l10n.mediaImportTabJav,
+    final slivers = isMobile
+        ? <Widget>[
+            SliverToBoxAdapter(
+              child: AppTabBar(
+                controller: _tabController,
+                tabs: [
+                  Tab(
+                    key: const Key('media-import-tab-jav'),
+                    text: l10n.mediaImportTabJav,
+                  ),
+                  Tab(
+                    key: const Key('media-import-tab-video'),
+                    text: l10n.mediaImportTabVideo,
+                  ),
+                ],
+              ),
             ),
-            Tab(
-              key: const Key('media-import-tab-video'),
-              text: l10n.mediaImportTabVideo,
-            ),
-          ],
-        ),
-      ),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
-      SliverToBoxAdapter(
-        child: AppContentCard(
-          title: _title(l10n),
-          titleStyle: isMobile
-              ? context.appText.subtitle
-              : context.appText.bodyBold,
-          child: isMobile
-              ? description
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: description),
-                    SizedBox(width: spacing.lg),
-                    _buildCreateButton(l10n),
-                  ],
+            SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+            SliverToBoxAdapter(
+              child: AppContentCard(
+                title: _title(l10n),
+                titleStyle: context.appText.subtitle,
+                child: Text(
+                  _description(l10n),
+                  style: context.appText.bodySoft,
                 ),
-        ),
-      ),
-      const SliverToBoxAdapter(child: ImportActiveTasksSection()),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
-      SliverToBoxAdapter(
-        child: AppNoticeCard(
-          key: const Key('media-import-philosophy-notice'),
-          leadingIcon: Icons.lightbulb_outline_rounded,
-          title: l10n.mediaImportPhilosophyTitle,
-          description: l10n.mediaImportPhilosophyDescription,
-        ),
-      ),
-      SliverToBoxAdapter(child: ImportHistorySection(isMobile: isMobile)),
-      SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
-    ];
+              ),
+            ),
+            const SliverToBoxAdapter(child: ImportActiveTasksSection()),
+            SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+            SliverToBoxAdapter(
+              child: AppNoticeCard(
+                key: const Key('media-import-philosophy-notice'),
+                leadingIcon: Icons.lightbulb_outline_rounded,
+                title: l10n.mediaImportPhilosophyTitle,
+                description: l10n.mediaImportPhilosophyDescription,
+              ),
+            ),
+            const SliverToBoxAdapter(child: ImportHistorySection(isMobile: true)),
+            SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+          ]
+        : <Widget>[
+            SliverToBoxAdapter(
+              child: _buildDesktopImportCards(context, l10n),
+            ),
+            const SliverToBoxAdapter(child: ImportActiveTasksSection()),
+            if (!hasImportRecords) ...[
+              SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+              SliverToBoxAdapter(
+                child: _buildDesktopPhilosophyNotice(l10n),
+              ),
+            ],
+            const SliverToBoxAdapter(
+              child: ImportHistorySection(isMobile: false),
+            ),
+            if (hasImportRecords) ...[
+              SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+              SliverToBoxAdapter(
+                child: _philosophyExpanded
+                    ? _buildDesktopPhilosophyNotice(l10n, collapsible: true)
+                    : _DesktopCollapsedPhilosophyBar(
+                        title: l10n.mediaImportPhilosophyTitle,
+                        expandLabel: l10n.mediaImportPhilosophyExpand,
+                        onExpand: () =>
+                            setState(() => _philosophyExpanded = true),
+                      ),
+              ),
+            ],
+            SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
+          ];
 
     final pagedScroll = AppPagedLoadMoreScope(
       canLoadMore: () =>
@@ -226,14 +332,17 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
             )
           : CustomScrollView(
               key: const Key('media-import-page'),
+              controller: widget.scrollController,
               slivers: <Widget>[...slivers, ...bottomSafeAreaSliver(context)],
             ),
     );
 
-    final body = AppPageRefreshScope(
-      onRefresh: _historyNotifier.refresh,
-      child: pagedScroll,
-    );
+    final body = widget.registerPageRefresh
+        ? AppPageRefreshScope(
+            onRefresh: _historyNotifier.refresh,
+            child: pagedScroll,
+          )
+        : pagedScroll;
 
     if (!isMobile) return body;
     return Column(
@@ -250,10 +359,117 @@ class _MediaImportPageState extends ConsumerState<MediaImportPage>
           top: false,
           child: Padding(
             padding: EdgeInsets.only(top: spacing.lg),
-            child: _buildCreateButton(l10n),
+            child: _buildMobileCreateButton(l10n),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DesktopImportEntryCard extends StatelessWidget {
+  const _DesktopImportEntryCard({
+    required this.title,
+    required this.description,
+    required this.buttonKey,
+    required this.buttonLabel,
+    required this.buttonIcon,
+    required this.variant,
+    required this.isLoading,
+    required this.enabled,
+    required this.onPressed,
+  });
+
+  final String title;
+  final String description;
+  final Key buttonKey;
+  final String buttonLabel;
+  final IconData buttonIcon;
+  final AppButtonVariant variant;
+  final bool isLoading;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppContentCard(
+      title: title,
+      titleStyle: context.appText.bodyBold,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(description, style: context.appText.caption),
+          SizedBox(height: context.appSpacing.lg),
+          Align(
+            alignment: Alignment.centerRight,
+            child: AppButton(
+              key: buttonKey,
+              label: buttonLabel,
+              variant: variant,
+              size: AppButtonSize.small,
+              isLoading: isLoading,
+              icon: Icon(buttonIcon),
+              onPressed: enabled ? onPressed : null,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DesktopCollapsedPhilosophyBar extends StatelessWidget {
+  const _DesktopCollapsedPhilosophyBar({
+    required this.title,
+    required this.expandLabel,
+    required this.onExpand,
+  });
+
+  final String title;
+  final String expandLabel;
+  final VoidCallback onExpand;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.md,
+        vertical: spacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: colors.noticeSurface,
+        borderRadius: context.appRadius.mdBorder,
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.lightbulb_outline_rounded,
+            size: context.appComponentTokens.iconSizeSm,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          SizedBox(width: spacing.sm),
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.appText.caption,
+            ),
+          ),
+          SizedBox(width: spacing.sm),
+          AppTextButton(
+            key: const Key('media-import-philosophy-toggle'),
+            label: expandLabel,
+            size: AppTextButtonSize.xSmall,
+            emphasis: AppTextButtonEmphasis.secondary,
+            trailingIcon: const Icon(Icons.expand_more_rounded),
+            onPressed: onExpand,
+          ),
+        ],
+      ),
     );
   }
 }

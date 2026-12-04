@@ -40,6 +40,7 @@ class ClipsApi {
     String sort = 'created_at:desc',
     String? keyword,
     int? excludeCollectionId,
+    bool? inCollection,
   }) async {
     final normalizedKeyword = keyword?.trim() ?? '';
     final response = await _apiClient.get(
@@ -50,6 +51,7 @@ class ClipsApi {
         'sort': sort,
         if (normalizedKeyword.isNotEmpty) 'keyword': normalizedKeyword,
         'exclude_collection_id': ?excludeCollectionId,
+        'in_collection': ?inCollection,
       },
     );
     return PaginatedResponseDto<MediaClipDto>.fromJson(

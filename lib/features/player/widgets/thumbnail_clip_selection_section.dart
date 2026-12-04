@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/onboarding_store.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -76,6 +81,7 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
     this.clipSelection,
     this.style = const ThumbnailSectionStyle(),
     this.toolbarBuilder,
+    this.showUsageHint = false,
   });
 
   final ThumbnailSectionState state;
@@ -89,10 +95,31 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
   final ThumbnailClipSelection? clipSelection;
   final ThumbnailSectionStyle style;
   final ThumbnailSectionToolbarBuilder? toolbarBuilder;
+  final bool showUsageHint;
 
   @override
   Widget build(BuildContext context) {
-    final clip = clipSelection;
+    if (!showUsageHint) {
+      return _buildSectionBody(
+        context,
+        resolvedClipSelection: clipSelection,
+        showHintBar: false,
+        onDismissHint: null,
+      );
+    }
+    return _ThumbnailUsageHintScope(
+      section: this,
+    );
+  }
+
+  Widget _buildSectionBody(
+    BuildContext context, {
+    required ThumbnailClipSelection? resolvedClipSelection,
+    required bool showHintBar,
+    required VoidCallback? onDismissHint,
+    VoidCallback? onToggleClipModeOverride,
+  }) {
+    final clip = resolvedClipSelection;
     return LayoutBuilder(
       builder: (context, constraints) {
         final spacing = style.spacing ?? context.appSpacing.xs;
@@ -120,7 +147,20 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildToolbar(context, resolvedColumns, constraints.maxWidth),
+              _buildToolbar(
+                context,
+                resolvedColumns,
+                constraints.maxWidth,
+                resolvedClipSelection: clip,
+                onToggleClipModeOverride: onToggleClipModeOverride,
+              ),
+              if (showHintBar && onDismissHint != null) ...[
+                SizedBox(height: context.appSpacing.xs),
+                _PlayerThumbnailUsageHintBar(
+                  supportsClipSelection: clip?.onToggleMode != null,
+                  onDismiss: onDismissHint,
+                ),
+              ],
               if (clip != null && clip.active) ...[
                 SizedBox(height: context.appSpacing.sm),
                 ClipSelectionStatusBar(
@@ -153,7 +193,13 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
     );
   }
 
-  Widget _buildToolbar(BuildContext context, int columns, double width) {
+  Widget _buildToolbar(
+    BuildContext context,
+    int columns,
+    double width, {
+    required ThumbnailClipSelection? resolvedClipSelection,
+    VoidCallback? onToggleClipModeOverride,
+  }) {
     final toolbarBuilder = this.toolbarBuilder;
     if (toolbarBuilder != null) {
       return toolbarBuilder(context, columns, width);
@@ -161,7 +207,7 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
 
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final clip = clipSelection;
+    final clip = resolvedClipSelection;
     return Align(
       alignment: style.controlsAlignment,
       child: SingleChildScrollView(
@@ -202,13 +248,153 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
                     : l10n.widgetMediaClipSelectionEnter,
                 isSelected: clip.active,
                 selectedIconColor: Theme.of(context).colorScheme.primary,
-                onPressed: clip.onToggleMode,
+                onPressed: onToggleClipModeOverride ?? clip.onToggleMode,
                 icon: Icon(
                   Icons.content_cut_rounded,
                   size: context.appComponentTokens.iconSizeSm,
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ThumbnailUsageHintScope extends ConsumerStatefulWidget {
+  const _ThumbnailUsageHintScope({required this.section});
+
+  final ThumbnailClipSelectionSection section;
+
+  @override
+  ConsumerState<_ThumbnailUsageHintScope> createState() =>
+      _ThumbnailUsageHintScopeState();
+}
+
+class _ThumbnailUsageHintScopeState
+    extends ConsumerState<_ThumbnailUsageHintScope> {
+  bool _dismissed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.section.clipSelection?.active == true) {
+      _dismissed = true;
+      _markHintSeenIfNeeded();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ThumbnailUsageHintScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.section.clipSelection?.active == true && !_dismissed) {
+      _dismissed = true;
+      _markHintSeenIfNeeded();
+    }
+  }
+
+  void _markHintSeenIfNeeded() {
+    final store = ref.read(onboardingStoreProvider);
+    if (!store.hasSeenPlayerThumbnailHint) {
+      unawaited(store.markPlayerThumbnailHintSeen());
+    }
+  }
+
+  void _dismissHint() {
+    _markHintSeenIfNeeded();
+    if (mounted && !_dismissed) {
+      setState(() => _dismissed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = ref.watch(onboardingStoreProvider);
+    final state = widget.section.state;
+    final showHintBar =
+        !store.hasSeenPlayerThumbnailHint &&
+        !_dismissed &&
+        !state.isLoading &&
+        state.errorMessage == null &&
+        state.thumbnails.isNotEmpty;
+    final clip = widget.section.clipSelection;
+    final toggleMode = clip?.onToggleMode;
+
+    return widget.section._buildSectionBody(
+      context,
+      resolvedClipSelection: clip,
+      showHintBar: showHintBar,
+      onDismissHint: _dismissHint,
+      onToggleClipModeOverride:
+          showHintBar && toggleMode != null
+          ? () {
+              _dismissHint();
+              toggleMode();
+            }
+          : null,
+    );
+  }
+}
+
+class _PlayerThumbnailUsageHintBar extends StatelessWidget {
+  const _PlayerThumbnailUsageHintBar({
+    required this.supportsClipSelection,
+    required this.onDismiss,
+  });
+
+  final bool supportsClipSelection;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    final tokens = context.appComponentTokens;
+    final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
+    final hintText = switch ((isMobile, supportsClipSelection)) {
+      (true, true) => l10n.playerThumbnailUsageHintMobileWithClip,
+      (true, false) => l10n.playerThumbnailUsageHintMobile,
+      (false, true) => l10n.playerThumbnailUsageHintDesktopWithClip,
+      (false, false) => l10n.playerThumbnailUsageHintDesktop,
+    };
+
+    return DecoratedBox(
+      key: const Key('player-thumbnail-usage-hint'),
+      decoration: BoxDecoration(
+        color: colors.noticeSurface,
+        borderRadius: context.appRadius.smBorder,
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.sm,
+          vertical: spacing.xs,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.tips_and_updates_outlined,
+              size: tokens.iconSizeXs,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            SizedBox(width: spacing.xs),
+            Expanded(
+              child: Text(
+                hintText,
+                style: context.appText.captionMuted,
+              ),
+            ),
+            AppIconButton(
+              key: const Key('player-thumbnail-usage-hint-close'),
+              tooltip: l10n.commonClose,
+              onPressed: onDismiss,
+              icon: Icon(
+                Icons.close_rounded,
+                size: tokens.iconSizeXs,
+              ),
+            ),
           ],
         ),
       ),

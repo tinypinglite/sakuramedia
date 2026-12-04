@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
@@ -16,9 +17,11 @@ import 'package:sakuramedia/features/search/widgets/image_search_file_picker.dar
 import 'package:sakuramedia/features/search/widgets/image_search_result_actions.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_card.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
+import 'package:sakuramedia/features/shared/widgets/feature_empty_guide.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -259,14 +262,48 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     }
 
     if (capabilities.value?.imageSearch == false) {
-      return AppEmptyState(
-        icon: Icons.image_search_outlined,
-        title: l10n.imageSearchDisabledTitle,
-        message: isMobile
-            ? l10n.imageSearchDisabledMessageMobile
-            : l10n.imageSearchDisabledMessageDesktop,
-        onRetry: () => ref.invalidate(serverCapabilitiesProvider),
-        retryLabel: l10n.imageSearchRecheck,
+      final setupHint = isMobile
+          ? l10n.imageSearchDisabledMessageMobile
+          : l10n.imageSearchDisabledMessageDesktop;
+      return SingleChildScrollView(
+        child: FeatureEmptyGuide(
+          icon: Icons.image_search_outlined,
+          title: l10n.imageSearchDisabledTitle,
+          description: '${l10n.imageSearchGuideIntro}\n$setupHint',
+          highlights: <String>[
+            l10n.imageSearchGuideHighlightImage,
+            l10n.imageSearchGuideHighlightText,
+            l10n.imageSearchGuideHighlightPlayer,
+          ],
+          footnote: l10n.imageSearchGuideIndexBoundary,
+          actions: <Widget>[
+            if (!isMobile)
+              AppButton(
+                label: l10n.imageSearchOpenAdvancedSettings,
+                variant: AppButtonVariant.primary,
+                onPressed: () {
+                  ref
+                      .read(configurationTabRequestProvider.notifier)
+                      .request('configuration-tab-advanced');
+                  context.go(desktopConfigurationPath);
+                },
+              ),
+            AppButton(
+              label: l10n.imageSearchRecheck,
+              variant: isMobile
+                  ? AppButtonVariant.primary
+                  : AppButtonVariant.tonal,
+              onPressed: () => ref.invalidate(serverCapabilitiesProvider),
+            ),
+            AppTextButton(
+              label: l10n.featureGuideDocsAction,
+              icon: const Icon(Icons.menu_book_outlined),
+              emphasis: AppTextButtonEmphasis.secondary,
+              onPressed: () =>
+                  openWikiGuide(context, ref, 'manual/image-search'),
+            ),
+          ],
+        ),
       );
     }
 
@@ -400,7 +437,29 @@ class _ImageSearchContentState extends ConsumerState<ImageSearchContent> {
     required bool isMobile,
   }) {
     if (!searchState.hasSource) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
+      final l10n = AppLocalizations.of(context);
+      return SliverToBoxAdapter(
+        child: FeatureEmptyGuide(
+          icon: Icons.image_search_outlined,
+          title: l10n.imageSearchIdleGuideTitle,
+          description: l10n.imageSearchGuideIntro,
+          highlights: <String>[
+            l10n.imageSearchGuideHighlightImage,
+            l10n.imageSearchGuideHighlightText,
+            l10n.imageSearchGuideHighlightPlayer,
+          ],
+          footnote: l10n.imageSearchGuideIndexBoundary,
+          actions: <Widget>[
+            AppTextButton(
+              label: l10n.featureGuideUsageDocsAction,
+              icon: const Icon(Icons.menu_book_outlined),
+              emphasis: AppTextButtonEmphasis.accent,
+              onPressed: () =>
+                  openWikiGuide(context, ref, 'manual/image-search'),
+            ),
+          ],
+        ),
+      );
     }
     if (searchState.isSearching && searchState.items.isEmpty) {
       return AppSkeletonizer.sliver(

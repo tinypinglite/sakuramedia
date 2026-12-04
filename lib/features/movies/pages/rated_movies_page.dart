@@ -8,18 +8,22 @@ import 'package:sakuramedia/features/movies/providers/movie_rating_provider.dart
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/widgets/rating_dimensions_dialog.dart';
+import 'package:sakuramedia/features/shared/widgets/feature_empty_guide.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 /// 「我的评分」页：桌面/移动共用同一 scope 与排序控件，默认按总分倒序。
 class RatedMoviesPage extends StatelessWidget {
@@ -39,6 +43,7 @@ class RatedMoviesPage extends StatelessWidget {
           ? const PageStorageKey<String>('mobile:rated:list')
           : const PageStorageKey<String>('desktop:rated:list'),
       emptyMessage: l10n.moviePageEmptyNotRated,
+      emptyBuilder: (context) => _RatedMoviesEmptyGuide(mobile: mobile),
       enableSelection: false,
       header: MovieSummaryListHeader(
         builder: (context, args) =>
@@ -50,6 +55,55 @@ class RatedMoviesPage extends StatelessWidget {
         AppPaths.movieDetail(movieNumber, mobile: mobile),
         extra: mobile ? null : desktopRatingsPath,
       ),
+    );
+  }
+}
+
+class _RatedMoviesEmptyGuide extends ConsumerWidget {
+  const _RatedMoviesEmptyGuide({required this.mobile});
+
+  final bool mobile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final dimensions = ref.watch(ratingDimensionsProvider).value;
+    final hasDimensions = dimensions?.isNotEmpty == true;
+    final moviesPath = mobile ? mobileMoviesPath : desktopMoviesPath;
+
+    return FeatureEmptyGuide(
+      icon: Icons.star_outline_rounded,
+      title: l10n.moviePageEmptyNotRated,
+      description: l10n.moviePageRatedEmptyGuideDescription,
+      highlights: <String>[
+        l10n.moviePageRatedEmptyGuideHighlight1,
+        l10n.moviePageRatedEmptyGuideHighlight2,
+      ],
+      actions: hasDimensions
+          ? <Widget>[
+              AppButton(
+                label: l10n.moviePageRatedGoRateAction,
+                variant: AppButtonVariant.primary,
+                onPressed: () => context.go(moviesPath),
+              ),
+              AppButton(
+                label: l10n.moviePageDimensionManage,
+                variant: AppButtonVariant.tonal,
+                onPressed: () => showRatingDimensionsDialog(context, ref: ref),
+              ),
+            ]
+          : <Widget>[
+              AppButton(
+                label: l10n.moviePageRatedCreateDimensionAction,
+                variant: AppButtonVariant.primary,
+                onPressed: () => showRatingDimensionsDialog(context, ref: ref),
+              ),
+              AppButton(
+                label: l10n.featureGuideGoMoviesAction,
+                variant: AppButtonVariant.tonal,
+                onPressed: () => context.go(moviesPath),
+              ),
+            ],
     );
   }
 }
@@ -134,18 +188,75 @@ class RatedMoviesHeader extends ConsumerWidget {
 
     if (!isMobile) {
       return AppGlassListHeader(
-        leading: AppGlassFilterPopover(
-          scrollable: true,
-          isDefault: filterIsDefault,
-          onReset: () => args.onApply(ratedMovieFilterReset(filterState)),
-          label: ratedMovieFilterLabel(filterState, l10n),
-          tooltip: l10n.moviePageFilterTooltip,
-          info: <Widget>[AppGlassHeaderText(key: countKey, label: countLabel)],
-          panelBuilder: (context) => RatedMovieFilterSections(
-            filterState: filterState,
-            onChanged: args.onApply,
-          ),
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: context.appSpacing.sm,
+          children: [
+            AppGlassFilterPopoverPill(
+              label: filterState.status == MovieStatusFilter.all
+                  ? l10n.filterPillStatus
+                  : filterState.status.labelWith(l10n),
+              active: filterState.status != MovieStatusFilter.all,
+              width: AppGlassPopover.compactWidth,
+              contentBuilder: (context, close) =>
+                  AppFilterOptionSection<MovieStatusFilter>(
+                    title: l10n.widgetMovieFilterStatusTitle,
+                    options: MovieStatusFilter.values,
+                    selectedValue: filterState.status,
+                    labelBuilder: (value) => value.labelWith(l10n),
+                    onSelected: (value) {
+                      args.onApply(filterState.copyWith(status: value));
+                      close();
+                    },
+                  ),
+            ),
+            AppGlassFilterPopoverPill(
+              label: filterState.collectionType == MovieCollectionTypeFilter.all
+                  ? l10n.filterPillCollection
+                  : filterState.collectionType.labelWith(l10n),
+              active:
+                  filterState.collectionType != MovieCollectionTypeFilter.all,
+              width: AppGlassPopover.compactWidth,
+              contentBuilder: (context, close) =>
+                  AppFilterOptionSection<MovieCollectionTypeFilter>(
+                    title: l10n.widgetMovieFilterCollectionTypeTitle,
+                    options: MovieCollectionTypeFilter.values,
+                    selectedValue: filterState.collectionType,
+                    labelBuilder: (value) => value.labelWith(l10n),
+                    onSelected: (value) {
+                      args.onApply(filterState.copyWith(collectionType: value));
+                      close();
+                    },
+                  ),
+            ),
+            AppGlassFilterPopoverPill(
+              label: filterState.numberSource == MovieNumberSourceFilter.all
+                  ? l10n.filterPillNumberSource
+                  : filterState.numberSource.labelWith(l10n),
+              active: filterState.numberSource != MovieNumberSourceFilter.all,
+              width: AppGlassPopover.compactWidth,
+              contentBuilder: (context, close) =>
+                  AppFilterOptionSection<MovieNumberSourceFilter>(
+                    title: l10n.widgetMovieFilterNumberSourceTitle,
+                    options: MovieNumberSourceFilter.values,
+                    selectedValue: filterState.numberSource,
+                    labelBuilder: (value) => value.labelWith(l10n),
+                    onSelected: (value) {
+                      args.onApply(filterState.copyWith(numberSource: value));
+                      close();
+                    },
+                  ),
+            ),
+            if (!filterIsDefault)
+              AppTextButton(
+                label: l10n.baseFilterReset,
+                size: AppTextButtonSize.xSmall,
+                onPressed: () =>
+                    args.onApply(ratedMovieFilterReset(filterState)),
+              ),
+          ],
         ),
+        trailingMeta: AppGlassHeaderMetaText(key: countKey, label: countLabel),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
             sortButton,

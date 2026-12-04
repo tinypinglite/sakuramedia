@@ -112,13 +112,13 @@ String smartPlaylistFilterSummary(
 
   final parts = [
     if (statusLabels.isNotEmpty)
-      _summarizeLabels(statusLabels, l10n, maxVisible: 1),
+      summarizePlaylistLabels(statusLabels, l10n, maxVisible: 1),
     if (watchLabels.isNotEmpty)
-      _summarizeLabels(watchLabels, l10n, maxVisible: 1),
+      summarizePlaylistLabels(watchLabels, l10n, maxVisible: 1),
     if (filter.years.isNotEmpty)
       movieFilterYearsLabel(filter.years.toSet(), l10n),
     if (resolutionLabels.isNotEmpty)
-      _summarizeLabels(resolutionLabels, l10n, maxVisible: 1),
+      summarizePlaylistLabels(resolutionLabels, l10n, maxVisible: 1),
     if (filter.tagIds.isNotEmpty)
       l10n.moviePageTagFilterCount(filter.tagIds.length),
     if (filter.mediaTagIds.isNotEmpty)
@@ -215,18 +215,20 @@ class PlaylistFilterState {
     if (!hasActiveFilters) return l10n.playlistFilterAll;
     final parts = [
       if (watchStatuses.isNotEmpty)
-        _summarizeLabels([
+        summarizePlaylistLabels([
           for (final v in watchStatuses) v.labelWith(l10n),
         ], l10n),
       if (statuses.isNotEmpty)
-        _summarizeLabels([for (final v in statuses) v.labelWith(l10n)], l10n),
+        summarizePlaylistLabels([
+          for (final v in statuses) v.labelWith(l10n),
+        ], l10n),
       if (years.isNotEmpty) movieFilterYearsLabel(years, l10n),
       if (resolutions.isNotEmpty)
-        _summarizeLabels([for (final v in resolutions) v.label], l10n),
+        summarizePlaylistLabels([for (final v in resolutions) v.label], l10n),
       if (mediaTagIds.isNotEmpty)
         l10n.moviePageMediaTagCount(mediaTagIds.length),
     ];
-    return _summarizeLabels(parts, l10n);
+    return summarizePlaylistLabels(parts, l10n);
   }
 
   /// 重置筛选条件但保留当前排序。
@@ -297,7 +299,7 @@ class PlaylistFilterState {
   );
 }
 
-String _summarizeLabels(
+String summarizePlaylistLabels(
   List<String> labels,
   AppLocalizations l10n, {
   int maxVisible = 2,

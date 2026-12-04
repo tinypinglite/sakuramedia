@@ -13,15 +13,23 @@ import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 
 Future<void> showRatingDimensionsDialog(
   BuildContext context, {
-  required WidgetRef ref,
+  WidgetRef? ref,
 }) {
   // has_scores 由评分数据派生；打开管理面板时重新拉取，避免范围被错误锁定或放开。
-  ref.invalidate(ratingDimensionsProvider);
+  if (ref != null) {
+    ref.invalidate(ratingDimensionsProvider);
+  } else {
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).invalidate(ratingDimensionsProvider);
+  }
   return showAppAdaptiveModal<void>(
     context: context,
     desktopWidth: context.appLayoutTokens.dialogWidthSm,
@@ -56,15 +64,23 @@ class _RatingDimensionsDialogState
     super.dispose();
   }
 
-  void _startCreate() {
+  void _startCreate({String initialName = ''}) {
     setState(() {
       _editingId = null;
       _editingWeight = 1;
       _editingMaxValue = 5;
       _editingHasScores = false;
       _showForm = true;
-      _nameController.clear();
+      _nameController.text = initialName;
+      _nameController.selection = TextSelection.collapsed(
+        offset: initialName.length,
+      );
     });
+  }
+
+  void _applyPresetName(String name) {
+    _nameController.text = name;
+    _nameController.selection = TextSelection.collapsed(offset: name.length);
   }
 
   void _startEdit(RatingDimensionDto dimension) {
@@ -141,6 +157,12 @@ class _RatingDimensionsDialogState
     if (!confirmed || !mounted) return;
     try {
       await ref.read(ratingDimensionsProvider.notifier).delete(dimension.id);
+      if (mounted && _editingId == dimension.id) {
+        setState(() {
+          _editingId = null;
+          _showForm = false;
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       showToast(
@@ -172,25 +194,40 @@ class _RatingDimensionsDialogState
           style: context.appText.captionMuted,
         ),
         SizedBox(height: context.appSpacing.md),
-        if (dimensions.isLoading && !dimensions.hasValue)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: context.appSpacing.xl),
-            child: const Center(child: AppInlineSpinner()),
-          )
-        else if (dimensions.hasError && !dimensions.hasValue)
-          AppErrorState.inline(
-            message: l10n.movieWidgetRatingDimensionsLoadFailed,
-            onRetry: () => ref.invalidate(ratingDimensionsProvider),
-          )
-        else
-          _buildDimensionBlock(
-            context,
-            dimensions.value ?? const <RatingDimensionDto>[],
+        Flexible(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (dimensions.isLoading && !dimensions.hasValue)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: context.appSpacing.xl,
+                    ),
+                    child: const Center(child: AppInlineSpinner()),
+                  )
+                else if (dimensions.hasError && !dimensions.hasValue)
+                  AppErrorState.inline(
+                    message: l10n.movieWidgetRatingDimensionsLoadFailed,
+                    onRetry: () => ref.invalidate(ratingDimensionsProvider),
+                  )
+                else
+                  _buildDimensionBlock(
+                    context,
+                    dimensions.value ?? const <RatingDimensionDto>[],
+                  ),
+                if (_showForm) ...[
+                  SizedBox(height: context.appSpacing.md),
+                  _buildForm(
+                    context,
+                    dimensions.value ?? const <RatingDimensionDto>[],
+                  ),
+                ],
+              ],
+            ),
           ),
-        if (_showForm) ...[
-          SizedBox(height: context.appSpacing.md),
-          _buildForm(context),
-        ],
+        ),
       ],
     );
   }
@@ -200,6 +237,7 @@ class _RatingDimensionsDialogState
     List<RatingDimensionDto> dimensions,
   ) {
     final l10n = AppLocalizations.of(context);
+    final presets = _availablePresetDimensions(l10n, dimensions);
     return Container(
       decoration: BoxDecoration(
         color: context.appColors.surfaceMuted,
@@ -216,6 +254,44 @@ class _RatingDimensionsDialogState
                 thickness: 1,
                 color: context.appColors.borderSubtle,
               ),
+            ),
+          ],
+          if (dimensions.isEmpty && !_showForm && presets.isNotEmpty) ...[
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                context.appSpacing.lg,
+                context.appSpacing.md,
+                context.appSpacing.lg,
+                context.appSpacing.xs,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.movieWidgetDimensionPresetsEmptyHint,
+                    style: context.appText.captionMuted,
+                  ),
+                  SizedBox(height: context.appSpacing.sm),
+                  Wrap(
+                    spacing: context.appSpacing.xs,
+                    runSpacing: context.appSpacing.xs,
+                    children: [
+                      for (final preset in presets)
+                        AppPillButton(
+                          label: preset,
+                          size: AppPillSize.compact,
+                          tone: AppPillTone.primary,
+                          onTap: () => _startCreate(initialName: preset),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: context.appColors.borderSubtle,
             ),
           ],
           AppInteractiveSurface(
@@ -296,8 +372,14 @@ class _RatingDimensionsDialogState
     );
   }
 
-  Widget _buildForm(BuildContext context) {
+  Widget _buildForm(
+    BuildContext context,
+    List<RatingDimensionDto> existingDimensions,
+  ) {
     final l10n = AppLocalizations.of(context);
+    final presets = _editingId == null
+        ? _availablePresetDimensions(l10n, existingDimensions)
+        : const <String>[];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -312,6 +394,26 @@ class _RatingDimensionsDialogState
           controller: _nameController,
           hintText: l10n.movieWidgetDimensionNameHint,
         ),
+        if (presets.isNotEmpty) ...[
+          SizedBox(height: context.appSpacing.sm),
+          Text(
+            l10n.movieWidgetDimensionPresetsFormHint,
+            style: context.appText.captionMuted,
+          ),
+          SizedBox(height: context.appSpacing.xs),
+          Wrap(
+            spacing: context.appSpacing.xs,
+            runSpacing: context.appSpacing.xs,
+            children: [
+              for (final preset in presets)
+                AppPillButton(
+                  label: preset,
+                  size: AppPillSize.compact,
+                  onTap: () => _applyPresetName(preset),
+                ),
+            ],
+          ),
+        ],
         SizedBox(height: context.appSpacing.md),
         Text(l10n.movieWidgetRatingScaleLabel, style: context.appText.caption),
         SizedBox(height: context.appSpacing.xs),
@@ -371,4 +473,25 @@ String _ratingScaleLabel(int maxValue, AppLocalizations l10n) {
     100 => l10n.movieWidgetRatingScale100,
     _ => l10n.movieWidgetRatingScale5,
   };
+}
+
+List<String> _availablePresetDimensions(
+  AppLocalizations l10n,
+  List<RatingDimensionDto> existing,
+) {
+  final existingNames = <String>{
+    for (final dimension in existing) dimension.name.trim().toLowerCase(),
+  };
+  final candidates = <String>[
+    l10n.ratingDimensionPresetLooks,
+    l10n.ratingDimensionPresetPhysique,
+    l10n.ratingDimensionPresetMainScene,
+    l10n.ratingDimensionPresetStory,
+    l10n.ratingDimensionPresetCinematography,
+    l10n.ratingDimensionPresetPerformance,
+  ];
+  return <String>[
+    for (final name in candidates)
+      if (!existingNames.contains(name.trim().toLowerCase())) name,
+  ];
 }

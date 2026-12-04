@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
+import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
+import 'package:sakuramedia/features/shared/widgets/feature_empty_guide.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 
 /// 新建或编辑播放列表；[playlist] 为空表示新建。
 Future<PlaylistDto?> showPlaylistEditor(
@@ -195,4 +197,57 @@ Future<PlaylistDetailActionType?> showPlaylistDetailActionMenu({
         ),
     ],
   );
+}
+
+/// 缺少自定义片单时的双端引导卡：并排说明普通片单与智能片单并给出直达创建动作。
+class CustomPlaylistEmptyGuide extends StatelessWidget {
+  const CustomPlaylistEmptyGuide({
+    super.key,
+    required this.onCreateCustom,
+    required this.onCreateSmart,
+    this.title,
+    this.compact = true,
+  });
+
+  final VoidCallback onCreateCustom;
+  final VoidCallback onCreateSmart;
+  final String? title;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FeatureEmptyGuide(
+      compact: compact,
+      icon: Icons.auto_awesome_rounded,
+      title: title ?? l10n.playlistCustomEmptyGuideTitle,
+      description: l10n.playlistCustomEmptyGuideDescription,
+      highlights: <String>[
+        l10n.playlistGuidePoint(
+          l10n.playlistTypeCustomTitle,
+          l10n.playlistTypeCustomDescription,
+        ),
+        l10n.playlistGuidePoint(
+          l10n.playlistTypeSmartTitle,
+          l10n.playlistSmartRuleHighlight,
+        ),
+      ],
+      actions: <Widget>[
+        AppButton(
+          label: l10n.playlistCreateCustomAction,
+          icon: const Icon(Icons.playlist_add_rounded),
+          size: compact ? AppButtonSize.small : AppButtonSize.medium,
+          variant: AppButtonVariant.tonal,
+          onPressed: onCreateCustom,
+        ),
+        AppButton(
+          label: l10n.playlistCreateSmartAction,
+          icon: const Icon(Icons.auto_awesome_rounded),
+          size: compact ? AppButtonSize.small : AppButtonSize.medium,
+          variant: AppButtonVariant.primary,
+          onPressed: onCreateSmart,
+        ),
+      ],
+    );
+  }
 }

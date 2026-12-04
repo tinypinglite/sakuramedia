@@ -17,12 +17,15 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 /// 女优列表双端共享页：桌面固定顶栏+玻璃浮层筛选，移动吸顶顶栏+底部抽屉筛选。
 class ActorsPage extends ConsumerStatefulWidget {
@@ -200,6 +203,17 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     );
   }
 
+  String _formatActorNumericRange(
+    String title,
+    int? min,
+    int? max,
+    String suffix,
+  ) {
+    if (min != null && max != null) return '$title: $min ~ $max$suffix';
+    if (min != null) return '$title: ≥ $min$suffix';
+    return '$title: ≤ $max$suffix';
+  }
+
   Widget _buildDesktopHeader(
     BuildContext context,
     PagedViewSnapshot<ActorListItemDto> snapshot,
@@ -207,50 +221,120 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     final totalLabel = l10n.actorListTotalCount(snapshot.total);
-    final searchToggle = _buildSearchToggle(
-      context,
-      isActive: _searchExpanded || filter.query != null,
-      tooltip: _searchExpanded
-          ? l10n.actorSearchCollapseTooltip
-          : l10n.actorSearchTooltip,
-    );
-    if (_searchExpanded) {
-      return AppGlassListHeader(
-        leading: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            AppGlassHeaderText(label: totalLabel),
-            SizedBox(width: context.appSpacing.md),
-            SizedBox(
-              width: 360,
-              child: ActorListSearchField(
-                controller: _searchController,
-                onChanged: _applySearchQuery,
+    final hasAge = filter.ageMin != null || filter.ageMax != null;
+    final hasHeight = filter.heightMin != null || filter.heightMax != null;
+    final profileCount =
+        (filter.gender != ActorGender.all ? 1 : 0) +
+        (hasAge ? 1 : 0) +
+        (hasHeight ? 1 : 0) +
+        (filter.cups.isNotEmpty ? 1 : 0);
+
+    final secondaryChips = <AppGlassActiveFilterChip>[
+      if (filter.gender != ActorGender.all)
+        AppGlassActiveFilterChip(
+          label:
+              '${l10n.widgetActorFilterGenderTitle}: ${filter.gender.label(l10n)}',
+          onRemove: () =>
+              _applyFilter(filter.copyWith(gender: ActorGender.all)),
+        ),
+      if (hasAge)
+        AppGlassActiveFilterChip(
+          label: _formatActorNumericRange(
+            l10n.widgetActorAgeLabel,
+            filter.ageMin,
+            filter.ageMax,
+            l10n.widgetActorAgeUnit,
+          ),
+          onRemove: () =>
+              _applyFilter(filter.copyWith(ageMin: null, ageMax: null)),
+        ),
+      if (hasHeight)
+        AppGlassActiveFilterChip(
+          label: _formatActorNumericRange(
+            l10n.widgetActorHeightLabel,
+            filter.heightMin,
+            filter.heightMax,
+            ' cm',
+          ),
+          onRemove: () =>
+              _applyFilter(filter.copyWith(heightMin: null, heightMax: null)),
+        ),
+      if (filter.cups.isNotEmpty)
+        AppGlassActiveFilterChip(
+          label: '${l10n.widgetActorCupLabel}: ${filter.cups.join(', ')}',
+          onRemove: () => _applyFilter(filter.copyWith(cups: const <String>[])),
+        ),
+    ];
+
+    return AppGlassListHeader(
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: context.appSpacing.sm,
+        children: [
+          AppGlassSegmentedStrip<ActorSubscriptionStatus>(
+            items: [
+              for (final status in ActorSubscriptionStatus.values)
+                AppSegmentedItem(value: status, label: status.label(l10n)),
+            ],
+            selected: filter.subscriptionStatus,
+            onChanged: (value) =>
+                _applyFilter(filter.copyWith(subscriptionStatus: value)),
+          ),
+          AppGlassFilterPill(
+            label: l10n.widgetActorFilterHasPlayable,
+            active: filter.hasPlayableMovies,
+            onTap: () => _applyFilter(
+              filter.copyWith(hasPlayableMovies: !filter.hasPlayableMovies),
+            ),
+          ),
+          AppGlassFilterPopoverPill(
+            icon: Icons.tune_rounded,
+            label: l10n.filterPillProfile,
+            active: profileCount > 0,
+            badgeCount: profileCount,
+            width: AppGlassPopover.defaultWidth,
+            scrollable: true,
+            showResetFooter: true,
+            isDefault: profileCount == 0,
+            onReset: () => _applyFilter(
+              filter.copyWith(
+                gender: ActorGender.all,
+                ageMin: null,
+                ageMax: null,
+                heightMin: null,
+                heightMax: null,
+                cups: const <String>[],
               ),
             ),
-          ],
-        ),
-        trailing: searchToggle,
-      );
-    }
-    return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !filter.hasActiveFilters,
-        onReset: _resetFilters,
-        label: filter.triggerLabel(l10n),
-        info: <Widget>[AppGlassHeaderText(label: totalLabel)],
-        panelBuilder: (context) => ActorFilterSectionGroup(
-          filterState: filter,
-          onChanged: _applyFilter,
-        ),
-      ),
-      trailing: AppGlassHeaderGroup(
-        children: <Widget>[
-          _buildSortButton(context, filter, mobile: false),
-          searchToggle,
+            contentBuilder: (context, _) => ActorProfileFilterSectionGroup(
+              filterState: filter,
+              onChanged: _applyFilter,
+            ),
+          ),
+          AppGlassInlineSearchField(
+            value: filter.query ?? '',
+            hintText: l10n.widgetActorSearchHint,
+            clearTooltip: l10n.widgetActorClearSearch,
+            onChanged: _applySearchQuery,
+          ),
+          if (filter.hasActiveFilters && profileCount == 0)
+            AppTextButton(
+              label: l10n.baseFilterReset,
+              size: AppTextButtonSize.xSmall,
+              onPressed: _resetFilters,
+            ),
         ],
       ),
+      trailingMeta: AppGlassHeaderMetaText(label: totalLabel),
+      trailing: AppGlassHeaderGroup(
+        children: <Widget>[_buildSortButton(context, filter, mobile: false)],
+      ),
+      secondaryBar: secondaryChips.isEmpty
+          ? null
+          : AppGlassActiveFilterBar(
+              chips: secondaryChips,
+              onResetAll: _resetFilters,
+            ),
       filterUpdate: snapshot.filterUpdate,
       hasPreviousFilterItems: snapshot.items.isNotEmpty,
       onRetryFilter: _retryFilter,

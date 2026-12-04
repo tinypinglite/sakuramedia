@@ -26,9 +26,25 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
   @override
   void initState() {
     super.initState();
+    final requested = ref.read(mobileOverviewTabRequestProvider);
+    final initialIndex =
+        requested != null && requested >= 0 && requested < _tabCount
+        ? requested
+        : kMobileOverviewTabHome;
+    _selectedTabIndex = initialIndex;
     _tabIndex = ref.read(mobileOverviewTabIndexProvider.notifier);
-    _tabController = TabController(length: _tabCount, vsync: this)
-      ..addListener(_reportTab);
+    _tabController = TabController(
+      length: _tabCount,
+      initialIndex: initialIndex,
+      vsync: this,
+    )..addListener(_reportTab);
+    if (requested != null) {
+      Future.microtask(() {
+        if (mounted) {
+          ref.read(mobileOverviewTabRequestProvider.notifier).clear();
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reportTab();
     });
@@ -53,6 +69,16 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
   @override
   Widget build(BuildContext context) {
     ref.watch(mobileOverviewTabIndexProvider.notifier);
+    ref.listen<int?>(mobileOverviewTabRequestProvider, (_, next) {
+      if (next == null) return;
+      Future.microtask(() {
+        if (!mounted) return;
+        ref.read(mobileOverviewTabRequestProvider.notifier).clear();
+        if (next >= 0 && next < _tabCount && _tabController.index != next) {
+          _tabController.animateTo(next);
+        }
+      });
+    });
     final l10n = AppLocalizations.of(context);
     return HomeTopTabScaffold(
       mobile: true,
@@ -77,7 +103,9 @@ class _MobileOverviewPageState extends ConsumerState<MobileOverviewPage>
         Consumer(
           builder: (context, ref, _) => MomentsContent(
             mobile: true,
-            enabled: ref.watch(mobileOverviewTabIndexProvider) == 2,
+            enabled:
+                ref.watch(mobileOverviewTabIndexProvider) ==
+                kMobileOverviewTabMoments,
           ),
         ),
         const ClipsOverviewContent(mobile: true),

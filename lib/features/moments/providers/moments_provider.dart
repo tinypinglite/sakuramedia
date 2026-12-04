@@ -7,7 +7,7 @@ import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 
-/// 时刻页 State：分页段 + 排序/内容类型双维筛选。
+/// 时刻页 State：分页段 + 排序/内容类型/合集归属筛选。
 @immutable
 class MomentsState {
   const MomentsState({
@@ -29,7 +29,7 @@ class MomentsState {
   }
 }
 
-/// 时刻分页列表（排序 + 内容类型双维筛选，[MomentsFilter] Record 驱动）。
+/// 时刻分页列表（排序 + 内容类型 + 合集归属筛选，[MomentsFilter] Record 驱动）。
 ///
 /// 切筛选先更新条件并保留旧列表，防抖请求成功后再替换结果；autoDispose 随页面释放。
 final momentsProvider =
@@ -85,6 +85,7 @@ class Moments extends AsyncNotifier<MomentsState>
           pageSize: pageSize,
           sort: activeFilter.sortOrder.apiValue,
           kind: activeFilter.kindFilter.apiValue,
+          inCollection: activeFilter.collectionMembership.apiValue,
         );
     return PaginatedResponseDto<MomentListItem>(
       items: response.items

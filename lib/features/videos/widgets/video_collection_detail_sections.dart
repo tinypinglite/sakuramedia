@@ -185,34 +185,24 @@ class VideoCollectionListHeader extends StatelessWidget {
 
     final collection = state.collection;
     return AppGlassListHeader(
-      leading: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Tooltip(
-            message: collection.name,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: context.appLayoutTokens.filterFieldWidthXl,
-              ),
-              child: Text(
-                collection.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.appText.title,
-              ),
-            ),
+      leading: Tooltip(
+        message: collection.name,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: context.appLayoutTokens.filterFieldWidthXl,
           ),
-          SizedBox(width: context.appSpacing.md),
-          AppGlassHeaderGroup(
-            children: <Widget>[
-              sortButton,
-              AppGlassHeaderText(label: countLabel),
-            ],
+          child: Text(
+            collection.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.appText.title,
           ),
-        ],
+        ),
       ),
+      trailingMeta: AppGlassHeaderMetaText(label: countLabel),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
+          sortButton,
           AppGlassHeaderButton(
             icon: Icons.play_arrow_rounded,
             label: l10n.videoPlayAll,

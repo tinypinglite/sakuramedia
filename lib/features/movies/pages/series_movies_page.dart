@@ -107,12 +107,12 @@ class _SeriesMoviesContentState extends ConsumerState<SeriesMoviesContent> {
     final totalLabel = l10n.moviePageSeriesTotalCount(args.total);
     if (!widget.mobile) {
       return AppGlassListHeader(
-        leading: AppGlassHeaderGroup(
-          children: <Widget>[
-            if (!_hoistTitle) AppGlassHeaderText(label: seriesName),
-            AppGlassHeaderText(label: totalLabel),
-          ],
-        ),
+        leading: _hoistTitle
+            ? null
+            : AppGlassHeaderGroup(
+                children: <Widget>[AppGlassHeaderText(label: seriesName)],
+              ),
+        trailingMeta: AppGlassHeaderMetaText(label: totalLabel),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
             AppGlassHeaderButton(

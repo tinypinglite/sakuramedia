@@ -18,15 +18,19 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_update_bar.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
+import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/app_selection_bottom_bar.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/selection_controller.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 List<DownloadTaskRowState> _downloadTaskPlaceholders({
@@ -112,28 +116,77 @@ Widget buildDownloadTaskHeader({
 
   final l10n = AppLocalizations.of(context);
   final summary = downloadTaskFilterSummary(filter, clientOptions, l10n);
+  final clientNames = <int, String>{
+    for (final option in clientOptions) option.id: option.name,
+  };
+  final clientIds = <int?>{
+    null,
+    ...clientNames.keys,
+    ?filter.clientId,
+  }.toList();
+
   return Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (!isMobile)
         AppGlassListHeader(
-          leading: AppGlassFilterPopover(
-            scrollable: true,
-            isDefault: filter.isDefault,
-            onReset: () =>
-                notifier.applyFilter(DownloadTaskFilterState.initial),
-            label: summary,
-            tooltip: l10n.downloadFilterTitle,
-            info: <Widget>[
-              if (state != null)
-                AppGlassHeaderText(label: l10n.downloadTotalTasks(total)),
+          leading: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: spacing.sm,
+            children: [
+              AppGlassSegmentedStrip<DownloadTaskStateFilter>(
+                items: <AppSegmentedItem<DownloadTaskStateFilter>>[
+                  for (final value in DownloadTaskStateFilter.values)
+                    AppSegmentedItem(value: value, label: value.label(l10n)),
+                ],
+                selected: filter.stateFilter,
+                onChanged: (value) =>
+                    notifier.applyFilter(filter.copyWith(stateFilter: value)),
+              ),
+              if (clientOptions.length >= 2)
+                AppGlassFilterPopoverPill(
+                  label: filter.clientId == null
+                      ? l10n.filterPillClient
+                      : (clientNames[filter.clientId] ??
+                            l10n.downloadFilterClientSpecified),
+                  active: filter.clientId != null,
+                  width: AppGlassPopover.compactWidth,
+                  contentBuilder: (context, close) =>
+                      AppFilterOptionSection<int?>(
+                        title: l10n.downloadClientFilterLabel,
+                        options: clientIds,
+                        selectedValue: filter.clientId,
+                        labelBuilder: (id) => id == null
+                            ? l10n.downloadFilterAllClients
+                            : (clientNames[id] ??
+                                  l10n.downloadFilterClientSpecified),
+                        onSelected: (value) {
+                          notifier.applyFilter(
+                            filter.copyWith(clientId: value),
+                          );
+                          close();
+                        },
+                      ),
+                ),
+              AppGlassInlineSearchField(
+                value: filter.search,
+                hintText: l10n.downloadSearchByMovieNumber,
+                clearTooltip: l10n.baseClearSearch,
+                onSubmitted: (value) =>
+                    notifier.applyFilter(filter.copyWith(search: value.trim())),
+              ),
+              if (!filter.isDefault)
+                AppTextButton(
+                  label: l10n.baseFilterReset,
+                  size: AppTextButtonSize.xSmall,
+                  onPressed: () =>
+                      notifier.applyFilter(DownloadTaskFilterState.initial),
+                ),
             ],
-            panelBuilder: (context) => DownloadTaskFilterSections(
-              filter: filter,
-              clientOptions: clientOptions,
-              onChanged: notifier.applyFilter,
-            ),
           ),
+          trailingMeta: state != null
+              ? AppGlassHeaderMetaText(label: l10n.downloadTotalTasks(total))
+              : null,
           trailing: AppGlassHeaderGroup(
             children: <Widget>[
               if (canLoadAll)

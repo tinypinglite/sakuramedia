@@ -4,32 +4,47 @@ import 'package:sakuramedia/app/language/providers/app_localizations_provider.da
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/shared/data/collection_membership_filter.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 
-/// 我的切片首页 State：分页段 + 当前排序。
+export 'package:sakuramedia/features/shared/data/collection_membership_filter.dart'
+    show CollectionMembershipFilter;
+
+/// 我的切片总览页筛选条件（排序 + 合集归属）。
+typedef ClipsFilter = ({
+  String sort,
+  CollectionMembershipFilter collectionMembership,
+});
+
+const ClipsFilter initialClipsFilter = (
+  sort: ClipsOverview.defaultSort,
+  collectionMembership: CollectionMembershipFilter.all,
+);
+
+/// 我的切片首页 State：分页段 + 当前筛选条件。
 @immutable
 class ClipsOverviewState {
   const ClipsOverviewState({
     this.paged = const PagedListState<MediaClipDto>(),
-    this.sort = ClipsOverview.defaultSort,
+    this.filter = initialClipsFilter,
   });
 
   final PagedListState<MediaClipDto> paged;
-  final String sort;
+  final ClipsFilter filter;
 
   ClipsOverviewState copyWith({
     PagedListState<MediaClipDto>? paged,
-    String? sort,
+    ClipsFilter? filter,
   }) {
     return ClipsOverviewState(
       paged: paged ?? this.paged,
-      sort: sort ?? this.sort,
+      filter: filter ?? this.filter,
     );
   }
 }
 
-/// 我的切片首页分页列表（排序筛选驱动）。
+/// 我的切片首页分页列表（排序 + 合集归属筛选驱动）。
 final clipsOverviewProvider =
     AsyncNotifierProvider.autoDispose<ClipsOverview, ClipsOverviewState>(
       ClipsOverview.new,
@@ -42,7 +57,7 @@ class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
         FilterablePagedAsyncNotifierMixin<
           ClipsOverviewState,
           MediaClipDto,
-          String
+          ClipsFilter
         > {
   static const String defaultSort = 'created_at:desc';
 
@@ -58,7 +73,7 @@ class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
       ref.read(appLocalizationsProvider).errorLoadMoreRetry;
 
   @override
-  String get initialFilter => defaultSort;
+  ClipsFilter get initialFilter => initialClipsFilter;
 
   @override
   PagedListState<MediaClipDto> pagedOf(ClipsOverviewState s) => s.paged;
@@ -70,8 +85,10 @@ class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
   ) => s.copyWith(paged: paged);
 
   @override
-  ClipsOverviewState applyFilterToState(ClipsOverviewState s, String filter) =>
-      s.copyWith(sort: filter);
+  ClipsOverviewState applyFilterToState(
+    ClipsOverviewState s,
+    ClipsFilter filter,
+  ) => s.copyWith(filter: filter);
 
   @override
   Future<PaginatedResponseDto<MediaClipDto>> fetchPage(
@@ -79,16 +96,21 @@ class ClipsOverview extends AsyncNotifier<ClipsOverviewState>
     int pageSize,
   ) => ref
       .read(clipsApiProvider)
-      .getMyClips(page: page, pageSize: pageSize, sort: activeFilter);
+      .getMyClips(
+        page: page,
+        pageSize: pageSize,
+        sort: activeFilter.sort,
+        inCollection: activeFilter.collectionMembership.apiValue,
+      );
 
   @override
   Future<ClipsOverviewState> build() async {
     final paged = await loadInitialPage();
-    return ClipsOverviewState(paged: paged, sort: activeFilter);
+    return ClipsOverviewState(paged: paged, filter: activeFilter);
   }
 
-  /// 顶栏按钮切排序：原始 String `==` 短路，避免同值触发无谓请求。
-  Future<void> applySort(String sort) => applyFilterState(sort);
+  /// 应用筛选或排序：Record 值相等短路，避免同值触发无谓请求。
+  Future<void> applyFilter(ClipsFilter filter) => applyFilterState(filter);
 
   /// ClipMutation 广播补丁：从已加载列表中就地移除（同步扣 total / 重算 hasMore）。
   void removeClip(int clipId) {

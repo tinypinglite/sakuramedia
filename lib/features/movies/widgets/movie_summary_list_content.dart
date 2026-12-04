@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
@@ -71,6 +72,7 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
     this.surfaceColor,
     this.scrollStorageKey,
     this.emptyMessage,
+    this.emptyBuilder,
     this.registerPageRefresh,
     this.onRefresh,
     this.enableSelection = true,
@@ -85,6 +87,7 @@ class MovieSummaryListContent extends ConsumerStatefulWidget {
   final Color? surfaceColor;
   final PageStorageKey<String>? scrollStorageKey;
   final String? emptyMessage;
+  final WidgetBuilder? emptyBuilder;
   final bool? registerPageRefresh;
   final Future<void> Function()? onRefresh;
   final bool enableSelection;
@@ -168,22 +171,35 @@ class _MovieSummaryListContentState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final view = ref.watch(
-      movieSummaryProvider(widget.scope).select(
-        (asyncState) => (
+      movieSummaryProvider(widget.scope).select((asyncState) {
+        final filterState = asyncState.value?.filter;
+        final tagIds = filterState?.tagIds ?? widget.scope.initialTagIds;
+        final tagMatch = filterState?.tagMatch ?? widget.scope.initialTagMatch;
+        return (
           paged: pagedViewSnapshot(asyncState, (state) => state.paged),
           filter:
-              asyncState.value?.filter.movie ??
+              filterState?.movie ??
               widget.scope.initialMovieFilter ??
               MovieFilterState.initial,
+          hasActiveTagFilter:
+              widget.scope.source != MovieSummarySource.tags &&
+              (!listEquals(tagIds, widget.scope.initialTagIds) ||
+                  (tagIds.isNotEmpty &&
+                      tagMatch != widget.scope.initialTagMatch)),
           currentPage: asyncState.value?.paged.currentPage ?? 0,
           updating:
               asyncState.value?.subscriptionUpdatingMovieNumbers ??
               const <String>{},
-        ),
-      ),
+        );
+      }),
     );
     final paged = view.paged;
     final filter = view.filter;
+    final hasActiveFilters =
+        filter.hasActiveFiltersComparedTo(
+          widget.scope.initialMovieFilter ?? MovieFilterState.initial,
+        ) ||
+        view.hasActiveTagFilter;
     final items = paged.items;
     final isInitialLoading =
         items.isEmpty &&
@@ -214,11 +230,10 @@ class _MovieSummaryListContentState
         onErrorRetry: _notifier.reload,
         showActorNames: widget.showActorNames,
         trailingLabelForMovie: widget.trailingLabelForMovie,
-        emptyMessage:
-            widget.emptyMessage ??
-            (!filter.hasActiveFilters
-                ? l10n.moviePageEmptyNoMovies
-                : l10n.moviePageEmptyNoMatches),
+        emptyMessage: hasActiveFilters
+            ? l10n.moviePageEmptyNoMatches
+            : (widget.emptyMessage ?? l10n.moviePageEmptyNoMovies),
+        emptyBuilder: hasActiveFilters ? null : widget.emptyBuilder,
         actions: MovieSummaryActions(
           onTap: (movie) => selectionAwareTap(
             movie.movieNumber,

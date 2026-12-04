@@ -174,6 +174,15 @@ void main() {
     await _pumpPage(tester, mobile: false);
 
     expect(
+      find.byKey(const Key('media-import-create-jav-button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('media-import-create-video-button')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('media-import-tab-jav')), findsNothing);
+    expect(
       find.byKey(const Key('media-import-philosophy-notice')),
       findsOneWidget,
     );
@@ -246,6 +255,17 @@ void main() {
       expect(find.text('视频媒体库 · 家庭录像 · 原地导入（不复制文件）'), findsOneWidget);
       expect(find.text('存储不可用'), findsOneWidget);
       expect(find.text('处理失败文件（1）'), findsOneWidget);
+
+      // 已有导入记录时导入说明默认收起，可点击展开。
+      expect(
+        find.byKey(const Key('media-import-philosophy-notice')),
+        findsNothing,
+      );
+      await _tap(tester, 'media-import-philosophy-toggle');
+      expect(
+        find.byKey(const Key('media-import-philosophy-notice')),
+        findsOneWidget,
+      );
 
       // Clean up active polling timer before ending test.
       await tester.pumpWidget(const SizedBox.shrink());

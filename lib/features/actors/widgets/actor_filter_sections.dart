@@ -35,7 +35,7 @@ Future<void> showMobileActorFilterDrawer(
 }
 
 /// 演员筛选所有 section 的纵向 Column，桌面玻璃浮层与移动抽屉共用。
-class ActorFilterSectionGroup extends ConsumerWidget {
+class ActorFilterSectionGroup extends StatelessWidget {
   const ActorFilterSectionGroup({
     super.key,
     required this.filterState,
@@ -46,13 +46,8 @@ class ActorFilterSectionGroup extends ConsumerWidget {
   final ValueChanged<ActorFilterState> onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final optionsScope = (
-      subscriptionStatus: filterState.subscriptionStatus,
-      gender: filterState.gender,
-    );
-    final options = ref.watch(actorFilterOptionsProvider(optionsScope));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,13 +61,7 @@ class ActorFilterSectionGroup extends ConsumerWidget {
               onChanged(filterState.copyWith(subscriptionStatus: value)),
         ),
         SizedBox(height: context.appSpacing.lg),
-        AppFilterOptionSection<ActorGender>(
-          title: l10n.widgetActorFilterGenderTitle,
-          options: ActorGender.values,
-          selectedValue: filterState.gender,
-          labelBuilder: (value) => value.label(l10n),
-          onSelected: (value) => onChanged(filterState.copyWith(gender: value)),
-        ),
+        _buildGenderFilterSection(context, filterState, onChanged),
         SizedBox(height: context.appSpacing.lg),
         AppFilterOptionSection<bool>(
           title: l10n.widgetActorFilterPlayableTitle,
@@ -86,37 +75,73 @@ class ActorFilterSectionGroup extends ConsumerWidget {
         ),
         SizedBox(height: context.appSpacing.lg),
         _ActorProfileFilterSectionsAsync(
-          options: options,
           filterState: filterState,
           onChanged: onChanged,
-          onRetry: () =>
-              ref.invalidate(actorFilterOptionsProvider(optionsScope)),
         ),
       ],
     );
   }
 }
 
-class _ActorProfileFilterSectionsAsync extends StatefulWidget {
-  const _ActorProfileFilterSectionsAsync({
-    required this.options,
+/// 桌面顶栏「资料 ▾」浮层内容：性别、年龄、身高与罩杯（与顶栏订阅状态/可播放开关零重复）。
+class ActorProfileFilterSectionGroup extends StatelessWidget {
+  const ActorProfileFilterSectionGroup({
+    super.key,
     required this.filterState,
     required this.onChanged,
-    required this.onRetry,
   });
 
-  final AsyncValue<ActorFilterOptionsDto> options;
   final ActorFilterState filterState;
   final ValueChanged<ActorFilterState> onChanged;
-  final VoidCallback onRetry;
 
   @override
-  State<_ActorProfileFilterSectionsAsync> createState() =>
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildGenderFilterSection(context, filterState, onChanged),
+        SizedBox(height: context.appSpacing.lg),
+        _ActorProfileFilterSectionsAsync(
+          filterState: filterState,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
+Widget _buildGenderFilterSection(
+  BuildContext context,
+  ActorFilterState filterState,
+  ValueChanged<ActorFilterState> onChanged,
+) {
+  final l10n = AppLocalizations.of(context);
+  return AppFilterOptionSection<ActorGender>(
+    title: l10n.widgetActorFilterGenderTitle,
+    options: ActorGender.values,
+    selectedValue: filterState.gender,
+    labelBuilder: (value) => value.label(l10n),
+    onSelected: (value) => onChanged(filterState.copyWith(gender: value)),
+  );
+}
+
+class _ActorProfileFilterSectionsAsync extends ConsumerStatefulWidget {
+  const _ActorProfileFilterSectionsAsync({
+    required this.filterState,
+    required this.onChanged,
+  });
+
+  final ActorFilterState filterState;
+  final ValueChanged<ActorFilterState> onChanged;
+
+  @override
+  ConsumerState<_ActorProfileFilterSectionsAsync> createState() =>
       _ActorProfileFilterSectionsAsyncState();
 }
 
 class _ActorProfileFilterSectionsAsyncState
-    extends State<_ActorProfileFilterSectionsAsync> {
+    extends ConsumerState<_ActorProfileFilterSectionsAsync> {
   ActorFilterOptionsDto? _lastOptions;
 
   Widget _buildProfileSections(
@@ -201,11 +226,16 @@ class _ActorProfileFilterSectionsAsyncState
 
   @override
   Widget build(BuildContext context) {
-    final data = widget.options.value;
+    final optionsScope = (
+      subscriptionStatus: widget.filterState.subscriptionStatus,
+      gender: widget.filterState.gender,
+    );
+    final options = ref.watch(actorFilterOptionsProvider(optionsScope));
+    final data = options.value;
     if (data != null) {
       _lastOptions = data;
     }
-    return widget.options.when(
+    return options.when(
       data: (value) => _buildProfileSections(
         context,
         options: value,
@@ -228,7 +258,8 @@ class _ActorProfileFilterSectionsAsyncState
           AppTextButton(
             label: AppLocalizations.of(context).commonRetry,
             size: AppTextButtonSize.xSmall,
-            onPressed: widget.onRetry,
+            onPressed: () =>
+                ref.invalidate(actorFilterOptionsProvider(optionsScope)),
           ),
         ],
       ),

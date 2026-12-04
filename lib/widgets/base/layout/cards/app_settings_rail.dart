@@ -8,12 +8,14 @@ class AppSettingsRailItem {
     required this.itemKey,
     required this.label,
     this.icon,
+    this.sectionLabel,
   });
 
   /// 用于测试与点击定位的 key（挂在可点击行上）。
   final Key itemKey;
   final String label;
   final IconData? icon;
+  final String? sectionLabel;
 }
 
 /// 设置页左侧竖向分类栏（飞书/钉钉式桌面设置骨架）。
@@ -39,23 +41,50 @@ class AppSettingsRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
+    final children = <Widget>[];
+    String? previousSection;
+    for (var i = 0; i < items.length; i++) {
+      final item = items[i];
+      final section = item.sectionLabel;
+      if (section != null && section != previousSection) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(
+              top: i == 0 ? spacing.xs : spacing.md,
+              bottom: spacing.xs,
+              left: spacing.md,
+              right: spacing.md,
+            ),
+            child: Text(
+              section,
+              style: context.appText.micro.copyWith(
+                color: context.appTextPalette.muted,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        );
+      }
+      previousSection = section;
+      children.add(
+        Padding(
+          padding: EdgeInsets.only(bottom: spacing.xs),
+          child: _RailItem(
+            item: item,
+            selected: i == selectedIndex,
+            onTap: () => onSelected(i),
+          ),
+        ),
+      );
+    }
+
     return SizedBox(
       width: width,
       child: SingleChildScrollView(
         padding: EdgeInsets.symmetric(vertical: spacing.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Padding(
-                padding: EdgeInsets.only(bottom: spacing.xs),
-                child: _RailItem(
-                  item: items[i],
-                  selected: i == selectedIndex,
-                  onTap: () => onSelected(i),
-                ),
-              ),
-          ],
+          children: children,
         ),
       ),
     );

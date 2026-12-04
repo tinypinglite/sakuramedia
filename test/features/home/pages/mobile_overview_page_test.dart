@@ -168,6 +168,59 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'consumes mobileOverviewTabRequestProvider to switch tab and clears request',
+    (tester) async {
+      _enqueueMyTabResponses(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/playlists',
+        body: const <dynamic>[],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/media-clips',
+        body: const <String, dynamic>{
+          'items': <dynamic>[],
+          'page': 1,
+          'page_size': 24,
+          'total': 0,
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/clip-collections',
+        body: const <dynamic>[],
+      );
+
+      await pumpWithProviders(
+        tester,
+        home: const MobileOverviewPage(),
+        bundle: bundle,
+        mobile: true,
+        overrides: [playlistOrderStoreProvider.overrideWithValue(orderStore)],
+      );
+      await _pumpFrames(tester);
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MobileOverviewPage)),
+      );
+      expect(container.read(mobileOverviewTabIndexProvider), 0);
+
+      container
+          .read(mobileOverviewTabRequestProvider.notifier)
+          .request(kMobileOverviewTabClips);
+      await _pumpFrames(tester);
+
+      expect(
+        container.read(mobileOverviewTabIndexProvider),
+        kMobileOverviewTabClips,
+      );
+      expect(container.read(mobileOverviewTabRequestProvider), isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpFrames(WidgetTester tester) async {

@@ -1,6 +1,10 @@
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/shared/data/collection_membership_filter.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+
+export 'package:sakuramedia/features/shared/data/collection_membership_filter.dart'
+    show CollectionMembershipFilter;
 
 /// 时刻列表的排序/内容类型枚举、筛选 Record 与展示项模型（供时刻页与发现页复用）。
 
@@ -33,16 +37,18 @@ enum MomentKindFilter {
   };
 }
 
-/// 时刻列表双维筛选 Record：结构值相等，驱动
+/// 时刻列表多维筛选 Record：结构值相等，驱动
 /// `FilterablePagedAsyncNotifierMixin.applyFilterState` 的短路语义。
 typedef MomentsFilter = ({
   MomentSortOrder sortOrder,
   MomentKindFilter kindFilter,
+  CollectionMembershipFilter collectionMembership,
 });
 
 const MomentsFilter initialMomentsFilter = (
   sortOrder: MomentSortOrder.latest,
   kindFilter: MomentKindFilter.jav,
+  collectionMembership: CollectionMembershipFilter.all,
 );
 
 class MomentListItem {

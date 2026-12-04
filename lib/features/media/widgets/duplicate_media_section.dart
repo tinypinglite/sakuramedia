@@ -16,6 +16,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 class DuplicateMediaSection extends ConsumerStatefulWidget {
@@ -253,6 +254,20 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
               totalLabel: l10n.mediaListTotalGroups(header.total),
               filterLabel: _selectedKind.value.labelWith(l10n: l10n),
               isFilterActive: _selectedKind.value != MediaListItemKind.jav,
+              desktopLeading: AppGlassSegmentedStrip<MediaListItemKind>(
+                items: <AppSegmentedItem<MediaListItemKind>>[
+                  for (final option in const [
+                    MediaListItemKind.jav,
+                    MediaListItemKind.video,
+                  ])
+                    AppSegmentedItem(
+                      value: option,
+                      label: option.labelWith(l10n: l10n),
+                    ),
+                ],
+                selected: _selectedKind.value,
+                onChanged: _applyKind,
+              ),
               filterPanelBuilder: _filterSection,
               filterFooterBuilder: _filterFooter,
               onSelect: groups.isEmpty ? null : _selection.enterSelection,

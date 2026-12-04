@@ -1,16 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/movie_subscription_manager_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_batch_actions.dart';
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_filter_sections.dart';
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_row.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -19,10 +24,11 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 订阅管理页的列表主体：顶栏（筛选/排序/多选）+ 行卡片列表。
@@ -117,6 +123,7 @@ class _MovieSubscriptionListSectionState
         ),
       ),
     );
+    final l10n = AppLocalizations.of(context);
     final resultView = AppFixedHeaderLayout(
       header: _ListHeader(
         mobile: mobile,
@@ -139,16 +146,36 @@ class _MovieSubscriptionListSectionState
             key: PageStorageKey(managerProvider),
             controller: effectiveScrollController,
             slivers: [
-              SliverToBoxAdapter(
-                child: AppNoticeCard(
-                  leadingIcon: Icons.info_outline_rounded,
-                  description: AppLocalizations.of(
-                    context,
-                  ).subscriptionQueryExplanation,
+              if (mobile) ...[
+                SliverToBoxAdapter(
+                  child: AppNoticeCard(
+                    leadingIcon: Icons.info_outline_rounded,
+                    description: l10n.subscriptionQueryExplanation,
+                    actions: <Widget>[
+                      AppTextButton(
+                        label: l10n.subscriptionConfigureSelectionPolicyAction,
+                        size: AppTextButtonSize.small,
+                        onPressed: () => _openDownloadSelectionPolicy(
+                          context,
+                          ref,
+                          mobile: true,
+                        ),
+                      ),
+                      AppTextButton(
+                        label: l10n.featureGuideDocsAction,
+                        size: AppTextButtonSize.small,
+                        onPressed: () =>
+                            openWikiGuide(context, ref, 'manual/subscriptions'),
+                      ),
+                    ],
+                  ),
                 ),
+                SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
+              ],
+              _ListBodySliver(
+                mobile: mobile,
+                selection: _selection,
               ),
-              SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
-              _ListBodySliver(mobile: mobile, selection: _selection),
               PagedLoadMoreFooterSliver(
                 watchFooter: (ref) => ref.watch(
                   managerProvider.select(
@@ -234,25 +261,22 @@ class _ListHeader extends ConsumerWidget {
 
     if (!mobile) {
       return AppGlassListHeader(
-        leading: AppGlassFilterPopover(
-          scrollable: true,
-          isDefault: filter.isPanelDefault,
-          onReset: () => notifier.applyFilterState(filter.resetPanel()),
-          label: filter.triggerLabel(l10n),
-          tooltip: l10n.baseFilterTooltip,
-          info: <Widget>[
-            AppGlassHeaderText(
-              key: const Key('movie-subscriptions-total-info'),
-              label: l10n.subscriptionListTotalCount(total),
-            ),
-          ],
-          panelBuilder: (context) => MovieSubscriptionFilterSectionGroup(
-            filterState: filter,
-            onChanged: notifier.applyFilterState,
-          ),
+        leading: AppGlassInlineSearchField(
+          value: filter.search,
+          hintText: l10n.subscriptionFilterSearchHint,
+          clearTooltip: l10n.subscriptionFilterSearchClearTooltip,
+          onSubmitted: (value) {
+            final next = filter.copyWith(search: value.trim());
+            if (next != filter) notifier.applyFilterState(next);
+          },
+        ),
+        trailingMeta: AppGlassHeaderMetaText(
+          key: const Key('movie-subscriptions-total-info'),
+          label: l10n.subscriptionListTotalCount(total),
         ),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
+            const _SubscriptionRulesPopoverButton(),
             sortButton,
             AppGlassHeaderButton(
               key: const Key('movie-subscriptions-enter-selection-button'),
@@ -260,15 +284,6 @@ class _ListHeader extends ConsumerWidget {
               label: l10n.baseSelect,
               enabled: hasItems,
               onTap: hasItems ? selection.enterSelection : () {},
-            ),
-            AppGlassHeaderButton(
-              key: const Key('movie-subscriptions-refresh-button'),
-              icon: Icons.refresh_rounded,
-              label: isInitialLoading
-                  ? l10n.subscriptionListRefreshing
-                  : l10n.commonRefresh,
-              enabled: !isInitialLoading,
-              onTap: isInitialLoading ? () {} : notifier.refresh,
             ),
           ],
         ),
@@ -319,7 +334,10 @@ class _ListHeader extends ConsumerWidget {
 }
 
 class _ListBodySliver extends ConsumerWidget {
-  const _ListBodySliver({required this.mobile, required this.selection});
+  const _ListBodySliver({
+    required this.mobile,
+    required this.selection,
+  });
 
   final bool mobile;
   final SelectionController<String> selection;
@@ -347,7 +365,7 @@ class _ListBodySliver extends ConsumerWidget {
       itemSpacing: context.appSpacing.sm,
       initialErrorMessage: l10n.errorSubscriptionListLoadFailed,
       emptyMessage: l10n.subscriptionListEmptyFiltered,
-      emptyBuilder: (context) => const _EmptyState(),
+      emptyBuilder: (context) => _EmptyState(mobile: mobile),
       skeletonBuilder: (context) => AppSkeletonizer(
         enabled: true,
         child: Column(
@@ -382,7 +400,9 @@ class _ListBodySliver extends ConsumerWidget {
 }
 
 class _EmptyState extends ConsumerWidget {
-  const _EmptyState();
+  const _EmptyState({required this.mobile});
+
+  final bool mobile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -465,8 +485,90 @@ class _EmptyState extends ConsumerWidget {
                 .read(movieSubscriptionStatusSelectionProvider.notifier)
                 .select(null),
           ),
+        ] else ...[
+          SizedBox(height: context.appSpacing.md),
+          AppButton(
+            label: l10n.subscriptionConfigureSelectionPolicyAction,
+            icon: const Icon(Icons.tune_rounded),
+            size: AppButtonSize.small,
+            variant: AppButtonVariant.tonal,
+            onPressed: () =>
+                _openDownloadSelectionPolicy(context, ref, mobile: mobile),
+          ),
         ],
       ],
+    );
+  }
+}
+
+void _openDownloadSelectionPolicy(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool mobile,
+}) {
+  if (mobile) {
+    context.push(mobileSettingsDownloadSelectionPath);
+    return;
+  }
+  ref
+      .read(configurationTabRequestProvider.notifier)
+      .request('configuration-tab-download-selection');
+  context.go(desktopConfigurationPath);
+}
+
+class _SubscriptionRulesPopoverButton extends ConsumerWidget {
+  const _SubscriptionRulesPopoverButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    return AppGlassPopover(
+      triggerBuilder: (context, toggle) => AppGlassHeaderButton(
+        key: const Key('movie-subscriptions-rules-button'),
+        icon: Icons.info_outline_rounded,
+        label: l10n.subscriptionRulesAction,
+        tooltip: l10n.subscriptionRulesTitle,
+        onTap: toggle,
+      ),
+      contentBuilder: (popoverContext, close) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.subscriptionRulesTitle,
+            style: popoverContext.appText.bodyBold,
+          ),
+          SizedBox(height: spacing.sm),
+          Text(
+            l10n.subscriptionQueryExplanation,
+            style: popoverContext.appText.bodySoft,
+          ),
+          SizedBox(height: spacing.md),
+          Wrap(
+            spacing: spacing.md,
+            runSpacing: spacing.xs,
+            children: [
+              AppTextButton(
+                label: l10n.subscriptionConfigureSelectionPolicyAction,
+                size: AppTextButtonSize.small,
+                onPressed: () {
+                  close();
+                  _openDownloadSelectionPolicy(context, ref, mobile: false);
+                },
+              ),
+              AppTextButton(
+                label: l10n.featureGuideDocsAction,
+                size: AppTextButtonSize.small,
+                onPressed: () {
+                  close();
+                  openWikiGuide(context, ref, 'manual/subscriptions');
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

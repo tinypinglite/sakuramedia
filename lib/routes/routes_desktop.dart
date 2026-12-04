@@ -18,7 +18,7 @@ import 'package:sakuramedia/features/downloads/pages/movie_subscriptions_page.da
 import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/overview_page.dart';
 import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
-import 'package:sakuramedia/features/media/pages/media_import_page.dart';
+import 'package:sakuramedia/features/home/widgets/feature_guide_dialog.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/moments/pages/moments_page.dart';
 import 'package:sakuramedia/features/movies/pages/creator_movies_page.dart';
@@ -33,10 +33,10 @@ import 'package:sakuramedia/features/search/widgets/top_bar_search_actions.dart'
 import 'package:sakuramedia/features/settings/pages/configuration_page.dart';
 import 'package:sakuramedia/features/settings/pages/system_diagnostics_page.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
-import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/videos/pages/video_list_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/routes/desktop_branch_cache.dart';
 import 'package:sakuramedia/routes/route_builders.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_desktop_shell.dart';
@@ -166,24 +166,10 @@ List<AppNavItem> desktopNavItems(AppLocalizations l10n) {
       sectionLabel: manage,
     ),
     AppNavItem(
-      name: 'media-import',
-      label: l10n.routeMediaImportTitle,
-      path: desktopMediaImportPath,
-      icon: Icons.drive_folder_upload_outlined,
-      sectionLabel: manage,
-    ),
-    AppNavItem(
       name: 'download-tasks',
       label: l10n.routeDownloadTasksTitle,
       path: desktopDownloadTasksPath,
       icon: Icons.download_for_offline_outlined,
-      sectionLabel: manage,
-    ),
-    AppNavItem(
-      name: 'activity',
-      label: l10n.routeTaskCenterTitle,
-      path: desktopActivityPath,
-      icon: Icons.bolt_outlined,
       sectionLabel: manage,
     ),
     AppNavItem(
@@ -194,18 +180,10 @@ List<AppNavItem> desktopNavItems(AppLocalizations l10n) {
       sectionLabel: manage,
     ),
     AppNavItem(
-      name: 'notifications',
-      label: l10n.routeNotificationsTitle,
-      path: desktopNotificationsPath,
-      icon: Icons.notifications_none_outlined,
-      sectionLabel: manage,
-      badge: AppDrawerBadge.notifications,
-    ),
-    AppNavItem(
-      name: 'agent-connect',
-      label: l10n.agentConnectTitle,
-      path: desktopAgentConnectPath,
-      icon: Icons.smart_toy_outlined,
+      name: 'activity',
+      label: l10n.routeTaskCenterTitle,
+      path: desktopActivityPath,
+      icon: Icons.bolt_outlined,
       sectionLabel: manage,
     ),
     AppNavItem(
@@ -226,9 +204,19 @@ List<RouteBase> buildDesktopRouteTree() {
       name: 'login',
       builder: (_, _) => const LoginPage(platform: AppPlatform.desktop),
     ),
+    GoRoute(
+      path: desktopMediaImportPath,
+      name: 'desktop-media-import-redirect',
+      redirect: (_, _) => AppPaths.mediaImport(),
+    ),
+    GoRoute(
+      path: desktopAgentConnectPath,
+      name: 'desktop-agent-connect-redirect',
+      redirect: (_, _) => AppPaths.desktopConfiguration(tab: 'agent-connect'),
+    ),
     ...buildFullscreenPlayerRoutes(mobile: false, buildRoute: _desktopRoute),
 
-    // 桌面主壳：18 个常驻保活分支 + 壳内详情/子页
+    // 桌面主壳：15 个常驻保活分支 + 壳内详情/子页
     ShellRoute(
       navigatorKey: desktopShellNavigatorKey,
       pageBuilder: (context, state, navigator) => NoTransitionPage<void>(
@@ -304,13 +292,10 @@ List<RouteBase> buildDesktopRouteTree() {
               path: desktopMediaPath,
               name: 'desktop-media',
               title: (l10n) => l10n.routeMediaManagementTitle,
-              builder: (_, _) => const MediaManagementContent(mobile: false),
-            ),
-            _desktopBranch(
-              path: desktopMediaImportPath,
-              name: 'desktop-media-import',
-              title: (l10n) => l10n.routeMediaImportTitle,
-              builder: (_, _) => const MediaImportPage(),
+              builder: (_, state) => MediaManagementContent(
+                mobile: false,
+                initialTab: routeQueryString(state, 'tab'),
+              ),
             ),
             _desktopBranch(
               path: desktopDownloadTasksPath,
@@ -319,37 +304,24 @@ List<RouteBase> buildDesktopRouteTree() {
               builder: (_, state) => buildDownloadTasksPage(state),
             ),
             _desktopBranch(
-              path: desktopActivityPath,
-              name: 'desktop-activity',
-              title: (l10n) => l10n.routeTaskCenterTitle,
-              builder: (_, _) => const DesktopActivityPage(),
-            ),
-            _desktopBranch(
               path: desktopMovieSubscriptionsPath,
               name: 'desktop-movie-subscriptions',
               title: (l10n) => l10n.routeSubscriptionManagementTitle,
               builder: (_, _) => const MovieSubscriptionsPage(mobile: false),
             ),
             _desktopBranch(
-              path: desktopNotificationsPath,
-              name: 'desktop-notifications',
-              title: (l10n) => l10n.routeNotificationsTitle,
-              builder: (_, _) => const NotificationsPage(mobile: false),
-            ),
-            _desktopBranch(
-              path: desktopAgentConnectPath,
-              name: 'desktop-agent-connect',
-              title: (l10n) => l10n.agentConnectTitle,
-              builder: (_, _) => const SingleChildScrollView(
-                key: Key('agent-connect-page'),
-                child: AgentConnectCard(isMobile: false),
-              ),
+              path: desktopActivityPath,
+              name: 'desktop-activity',
+              title: (l10n) => l10n.routeTaskCenterTitle,
+              builder: (_, _) => const DesktopActivityPage(),
             ),
             _desktopBranch(
               path: desktopConfigurationPath,
               name: 'desktop-configuration',
               title: (l10n) => l10n.routeConfigurationTitle,
-              builder: (_, _) => const DesktopConfigurationPage(),
+              builder: (_, state) => DesktopConfigurationPage(
+                initialTab: routeQueryString(state, 'tab'),
+              ),
             ),
           ],
           navigatorContainerBuilder: (context, navigationShell, children) =>
@@ -390,6 +362,13 @@ List<RouteBase> buildDesktopRouteTree() {
           title: (l10n, _) => l10n.systemDiagnosticsComponentTitle,
           backTarget: desktopSystemOverviewPath,
           builder: (_, _) => const DesktopSystemDiagnosticsPage(),
+        ),
+        _desktopShellRoute(
+          path: desktopNotificationsPath,
+          name: 'desktop-notifications',
+          title: (l10n, _) => l10n.routeNotificationsTitle,
+          backTarget: desktopOverviewPath,
+          builder: (_, _) => const NotificationsPage(mobile: false),
         ),
         ...buildSharedSearchRoutes(
           mobile: false,
@@ -578,6 +557,11 @@ class _DesktopShellScope extends ConsumerWidget {
               glass: topBarGlass,
             ),
       unreadNotificationCount: unreadNotificationCount,
+      isNotificationsActive: currentPath == desktopNotificationsPath,
+      onOpenNotifications: () {
+        if (currentPath == desktopNotificationsPath) return;
+        context.push(desktopNotificationsPath, extra: currentPath);
+      },
       onLogout: () => context.logOut(),
       appearanceMenu: SidebarAppearanceMenu(
         themeMode: appearance.themeMode,
@@ -593,6 +577,7 @@ class _DesktopShellScope extends ConsumerWidget {
               .request('configuration-tab-plugins');
           context.go(desktopConfigurationPath);
         },
+        onOpenFeatureGuide: () => showFeatureGuideDialog(context, mobile: false),
       ),
       child: child,
     );

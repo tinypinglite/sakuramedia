@@ -209,6 +209,7 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
       builder: (context, activeIndex, _) {
         final state = _playerState;
         return ThumbnailClipSelectionSection(
+          showUsageHint: true,
           state: ThumbnailSectionState(
             thumbnails: state.thumbnails,
             isLoading: state.isThumbnailLoading,

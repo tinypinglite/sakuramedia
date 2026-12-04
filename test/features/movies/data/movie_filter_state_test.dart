@@ -89,6 +89,29 @@ void main() {
       expect(reset.sortField, MovieSortField.heat);
       expect(reset.sortDirection, SortDirection.asc);
     });
+
+    test('hasActiveFiltersComparedTo 支持自定义 baseline（如我的评分默认合集=全部）', () {
+      const ratedBaseline = MovieFilterState(
+        collectionType: MovieCollectionTypeFilter.all,
+        sortField: MovieSortField.myScore,
+      );
+      expect(ratedBaseline.hasActiveFilters, isTrue);
+      expect(ratedBaseline.hasActiveFiltersComparedTo(ratedBaseline), isFalse);
+
+      final sortedDifferently = ratedBaseline.copyWith(
+        sortField: MovieSortField.releaseDate,
+        dimensionSortId: 3,
+      );
+      expect(
+        sortedDifferently.hasActiveFiltersComparedTo(ratedBaseline),
+        isFalse,
+      );
+
+      final narrowed = ratedBaseline.copyWith(
+        status: MovieStatusFilter.playable,
+      );
+      expect(narrowed.hasActiveFiltersComparedTo(ratedBaseline), isTrue);
+    });
   });
 
   group('dimensionSortId 排序覆盖', () {

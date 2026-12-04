@@ -62,7 +62,7 @@ void main() {
   test(
     'getGlobalMediaPoints trims keyword and passes optional filters',
     () async {
-      for (var i = 0; i < 2; i++) {
+      for (var i = 0; i < 3; i++) {
         bundle.adapter.enqueueJson(
           method: 'GET',
           path: '/media-points',
@@ -76,21 +76,27 @@ void main() {
         kind: 'all',
         keyword: '  日落  ',
         excludeCollectionId: 7,
+        inCollection: true,
       );
+      await mediaApi.getGlobalMediaPoints(inCollection: false);
       await mediaApi.getGlobalMediaPoints(keyword: '   ');
 
-      expect(
-        bundle.adapter.requests.first.uri.queryParameters,
-        <String, String>{
-          'page': '1',
-          'page_size': '24',
-          'sort': 'created_at:desc',
-          'kind': 'all',
-          'keyword': '日落',
-          'exclude_collection_id': '7',
-        },
-      );
-      expect(bundle.adapter.requests.last.uri.queryParameters, <String, String>{
+      expect(bundle.adapter.requests[0].uri.queryParameters, <String, String>{
+        'page': '1',
+        'page_size': '24',
+        'sort': 'created_at:desc',
+        'kind': 'all',
+        'keyword': '日落',
+        'exclude_collection_id': '7',
+        'in_collection': 'true',
+      });
+      expect(bundle.adapter.requests[1].uri.queryParameters, <String, String>{
+        'page': '1',
+        'page_size': '20',
+        'sort': 'created_at:desc',
+        'in_collection': 'false',
+      });
+      expect(bundle.adapter.requests[2].uri.queryParameters, <String, String>{
         'page': '1',
         'page_size': '20',
         'sort': 'created_at:desc',

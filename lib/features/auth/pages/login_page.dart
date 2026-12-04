@@ -16,14 +16,11 @@ import 'package:sakuramedia/features/auth/widgets/login_visuals.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/shell/window/app_windows_caption.dart';
 
 const double _wideViewportMinHeight = 700;
 const double _scrollFallbackMinHeight = 560;
 const double _largeTextThreshold = 1.25;
-const String _deployGuideUrl =
-    'https://tinypinglite.github.io/sakuramedia/guide/quick-start';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key, required this.platform});
@@ -105,19 +102,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
   }
 
-  Future<void> _openDeployGuide() async {
-    final l10n = AppLocalizations.of(context);
-    final opened = await ref.read(externalUrlOpenerProvider)(
-      Uri.parse(_deployGuideUrl),
-    );
-    if (!opened && mounted) {
-      showToast(
-        l10n.loginOpenBrowserFailed,
-        context: context,
-        tone: AppToastTone.error,
-      );
-    }
-  }
+  Future<void> _openDeployGuide() =>
+      openWikiGuide(context, ref, 'guide/quick-start');
 
   void _handleLanguageSelected(AppLanguage language) {
     setState(() => _languageTouched = true);

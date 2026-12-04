@@ -7,7 +7,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 /// 媒体分组列表（重复媒体 / 多版本影片）共享的双端过滤与批量操作头。
 class MediaGroupFilterHeader extends StatelessWidget {
@@ -17,12 +16,12 @@ class MediaGroupFilterHeader extends StatelessWidget {
     required this.totalLabel,
     required this.filterLabel,
     required this.isFilterActive,
+    required this.desktopLeading,
     required this.filterPanelBuilder,
     required this.filterFooterBuilder,
     required this.onSelect,
     required this.onRefresh,
     required this.isRefreshing,
-    this.filterTooltip,
     this.refreshLabel,
     this.refreshError,
   });
@@ -30,7 +29,7 @@ class MediaGroupFilterHeader extends StatelessWidget {
   final bool mobile;
   final String totalLabel;
   final String filterLabel;
-  final String? filterTooltip;
+  final Widget desktopLeading;
   final bool isFilterActive;
   final WidgetBuilder filterPanelBuilder;
   final WidgetBuilder filterFooterBuilder;
@@ -73,14 +72,8 @@ class MediaGroupFilterHeader extends StatelessWidget {
             ],
           )
         : AppGlassListHeader(
-            leading: AppGlassFilterPopover(
-              footerBuilder: (popoverContext, close) =>
-                  filterFooterBuilder(popoverContext),
-              label: filterLabel,
-              tooltip: filterTooltip,
-              info: <Widget>[AppGlassHeaderText(label: totalLabel)],
-              panelBuilder: filterPanelBuilder,
-            ),
+            leading: desktopLeading,
+            trailingMeta: AppGlassHeaderMetaText(label: totalLabel),
             trailing: AppGlassHeaderGroup(
               children: <Widget>[
                 AppGlassHeaderButton(

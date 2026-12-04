@@ -7,6 +7,16 @@ abstract final class AppPaths {
         {'downloadMovieNumber': movieNumber},
       );
 
+  static String downloadSubscriptions({bool mobile = false}) =>
+      mobile ? mobileMovieSubscriptionsPath : desktopMovieSubscriptionsPath;
+
+  static String mediaImport({bool mobile = false}) => mobile
+      ? mobileMediaImportPath
+      : buildRouteLocation(desktopMediaPath, {'tab': 'import'});
+
+  static String desktopConfiguration({String? tab}) =>
+      buildRouteLocation(desktopConfigurationPath, {'tab': tab});
+
   static String search({
     String query = '',
     bool useOnlineSearch = false,

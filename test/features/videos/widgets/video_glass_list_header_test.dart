@@ -9,21 +9,19 @@ import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 import '../../../support/pump_with_providers.dart';
 
 void main() {
-  testWidgets('筛选菜单应用未归类条件并可重置', (tester) async {
+  testWidgets('分段条应用未归类条件并可切回全部', (tester) async {
     var state = VideoFilterState.initial;
     await _pumpHeader(tester, state: state, onChanged: (next) => state = next);
 
-    await tester.tap(find.byIcon(Icons.tune_rounded));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('未加入合集'));
     await tester.pumpAndSettle();
 
     expect(state.uncollected, isTrue);
     expect(state.sortField, VideoSortField.createdAt);
     expect(state.sortDirection, SortDirection.desc);
-    expect(find.byType(AppGlassFilterFooter), findsOne);
+    expect(find.text('128 个'), findsOneWidget);
 
-    await tester.tap(find.byType(AppGlassResetButton));
+    await tester.tap(find.text('全部'));
     await tester.pumpAndSettle();
 
     expect(state.hasActiveFilters, isFalse);

@@ -13,10 +13,12 @@ import 'package:sakuramedia/features/actors/widgets/actor_tag_filter_menu_button
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/media/widgets/media_tag_filter_section.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/widgets/desktop_movie_filter_bar.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
@@ -25,8 +27,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 
 class ActorDetailContent extends ConsumerStatefulWidget {
   const ActorDetailContent({
@@ -150,6 +150,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
     setState(() {
       _hasLoadedMovieYears = false;
       _movieYearOptions = const <MovieFilterYearOption>[];
+      _movieYearsErrorMessage = null;
     });
     showToast(
       AppLocalizations.of(
@@ -189,7 +190,7 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
             isActive: filterState.hasActiveFilters,
             onPressed: () => _openFilterDrawer(filterState, args.onApply),
           ),
-          ActorTagFilterMenuButton(actorId: widget.actorId, useDrawer: true),
+          ActorTagFilterMenuButton(actorId: widget.actorId),
           MovieSortMenuButton(
             filterState: filterState,
             onChanged: args.onApply,
@@ -201,28 +202,38 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
         onRetryFilter: args.onRetryFilter,
       );
     }
+    final tagScope = TagSelectionScope.actor(actorId: widget.actorId);
+    void resetAll() {
+      args.onApply(filterState.resetFilters());
+      ref.read(tagSelectionProvider(tagScope).notifier).clear();
+    }
+
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !filterState.hasActiveFilters,
-        onReset: () => args.onApply(filterState.resetFilters()),
-        label: filterState.triggerLabel(l10n),
-        onOpened: _loadMovieYearsIfNeeded,
-        info: [if (showTotal) AppGlassHeaderText(label: totalLabel)],
-        panelBuilder: (context) => MovieFilterSectionGroup(
-          filterState: filterState,
-          onChanged: args.onApply,
-          showActorAgeSection: false,
-          mediaTagSection: _buildMediaTagSection(filterState, args.onApply),
-          yearOptions: _movieYearOptions,
-          isYearOptionsLoading: _isMovieYearsLoading,
-          yearOptionsErrorMessage: _movieYearsErrorMessage,
-          onYearOptionsRetry: () => _loadMovieYears(force: true),
+      leading: DesktopMovieFilterBar(
+        filterState: filterState,
+        onChanged: args.onApply,
+        onResetAll: resetAll,
+        tagSelectionScope: tagScope,
+        tagSelectorConfig: const TagSelectorConfig(
+          showSearch: false,
+          showCloudHeader: false,
+        ),
+        showActorAgeSection: false,
+        showMediaTagSection: true,
+        yearConfig: (
+          options: _movieYearOptions,
+          hasLoaded: _hasLoadedMovieYears,
+          isLoading: _isMovieYearsLoading,
+          errorMessage: _movieYearsErrorMessage,
+          onRetry: () => _loadMovieYears(force: true),
+          onOpened: _loadMovieYearsIfNeeded,
         ),
       ),
+      trailingMeta: showTotal
+          ? AppGlassHeaderMetaText(label: totalLabel)
+          : null,
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          ActorTagFilterMenuButton(actorId: widget.actorId, glassGrouped: true),
           MovieSortMenuButton(
             filterState: filterState,
             onChanged: args.onApply,
@@ -235,6 +246,15 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
               onTap: args.onEnterSelection!,
             ),
         ],
+      ),
+      secondaryBar: DesktopMovieFilterBar.buildSecondaryBar(
+        context,
+        ref,
+        filterState: filterState,
+        onChanged: args.onApply,
+        onResetAll: resetAll,
+        showActorAgeSection: false,
+        showMediaTagSection: true,
       ),
       filterUpdate: args.filterUpdate,
       hasPreviousFilterItems: args.total > 0,

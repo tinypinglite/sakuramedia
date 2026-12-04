@@ -6,9 +6,7 @@ import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 
-/// 弹出移动端时刻筛选底部抽屉，即时生效。
-///
-/// 类型与排序都是必选其一、没有「恢复默认」语义，故不带 footer。
+/// 弹出移动端时刻筛选底部抽屉，即时生效，支持重置筛选条件（保留当前排序）。
 Future<void> showMobileMomentFilterDrawer(
   BuildContext context, {
   required MomentsFilter current,
@@ -16,12 +14,22 @@ Future<void> showMobileMomentFilterDrawer(
 }) {
   return showAppBottomDrawer<void>(
     context: context,
-    maxHeightFactor: 0.6,
+    maxHeightFactor: 0.65,
     builder: (sheetContext) => AppMobileFilterDrawer<MomentsFilter>(
       current: current,
-      initial: initialMomentsFilter,
-      isDefault: (value) => value == initialMomentsFilter,
-      showResetFooter: false,
+      initial: (
+        sortOrder: current.sortOrder,
+        kindFilter: MomentKindFilter.jav,
+        collectionMembership: CollectionMembershipFilter.all,
+      ),
+      resetBuilder: (local) => (
+        sortOrder: local.sortOrder,
+        kindFilter: MomentKindFilter.jav,
+        collectionMembership: CollectionMembershipFilter.all,
+      ),
+      isDefault: (value) =>
+          value.kindFilter == MomentKindFilter.jav &&
+          !value.collectionMembership.isFiltered,
       onChanged: onChanged,
       contentBuilder: (context, local, onApply) {
         final l10n = AppLocalizations.of(context);
@@ -33,8 +41,23 @@ Future<void> showMobileMomentFilterDrawer(
               options: MomentKindFilter.values,
               selectedValue: local.kindFilter,
               labelBuilder: (value) => value.label(l10n),
-              onSelected: (next) =>
-                  onApply((sortOrder: local.sortOrder, kindFilter: next)),
+              onSelected: (next) => onApply((
+                sortOrder: local.sortOrder,
+                kindFilter: next,
+                collectionMembership: local.collectionMembership,
+              )),
+            ),
+            SizedBox(height: context.appSpacing.lg),
+            AppFilterOptionSection<CollectionMembershipFilter>(
+              title: l10n.collectionFilterSectionTitle,
+              options: CollectionMembershipFilter.values,
+              selectedValue: local.collectionMembership,
+              labelBuilder: (value) => value.label(l10n),
+              onSelected: (next) => onApply((
+                sortOrder: local.sortOrder,
+                kindFilter: local.kindFilter,
+                collectionMembership: next,
+              )),
             ),
             SizedBox(height: context.appSpacing.lg),
             AppFilterOptionSection<MomentSortOrder>(
@@ -42,8 +65,11 @@ Future<void> showMobileMomentFilterDrawer(
               options: MomentSortOrder.values,
               selectedValue: local.sortOrder,
               labelBuilder: (value) => value.label(l10n),
-              onSelected: (next) =>
-                  onApply((sortOrder: next, kindFilter: local.kindFilter)),
+              onSelected: (next) => onApply((
+                sortOrder: next,
+                kindFilter: local.kindFilter,
+                collectionMembership: local.collectionMembership,
+              )),
             ),
           ],
         );

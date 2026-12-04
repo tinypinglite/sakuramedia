@@ -5,6 +5,7 @@ import 'package:sakuramedia/widgets/base/navigation/app_back_guard.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
 import 'package:sakuramedia/widgets/shell/desktop/desktop_chrome_policy.dart';
 import 'package:sakuramedia/widgets/shell/desktop/app_sidebar_toggle_button.dart';
+import 'package:sakuramedia/widgets/shell/desktop/top_bar_notification_button.dart';
 import 'package:sakuramedia/widgets/shell/desktop/top_bar_refresh_button.dart';
 import 'package:sakuramedia/widgets/shell/shell_models.dart';
 import 'package:sakuramedia/widgets/shell/window/app_window_drag_area.dart';
@@ -36,6 +37,9 @@ class AppTopBar extends StatelessWidget {
     this.contentLeadingInset = AppPageInsets.desktop,
     this.hideActions = false,
     this.trailingActions,
+    this.onOpenNotifications,
+    this.unreadNotificationCount = 0,
+    this.isNotificationsActive = false,
   });
 
   final String currentPath;
@@ -59,6 +63,11 @@ class AppTopBar extends StatelessWidget {
 
   /// 顶栏右侧业务操作插槽（位于刷新按钮左侧）。
   final Widget? trailingActions;
+
+  /// 顶栏通知按钮动作；传入时展示带未读角标的通知入口。
+  final VoidCallback? onOpenNotifications;
+  final int unreadNotificationCount;
+  final bool isNotificationsActive;
 
   @override
   Widget build(BuildContext context) {
@@ -217,16 +226,31 @@ class AppTopBar extends StatelessWidget {
     if (hideActions) {
       return const <Widget>[];
     }
-    return <Widget>[
+    final actions = <Widget>[
       ?trailingActions,
-      if (onRefresh case final refresh?) ...[
-        if (trailingActions != null) SizedBox(width: context.appSpacing.xs),
+      if (onOpenNotifications case final openNotifications?)
+        TopBarNotificationButton(
+          onPressed: openNotifications,
+          unreadCount: unreadNotificationCount,
+          selected: isNotificationsActive,
+          glass: glass,
+          overlay: overlay,
+        ),
+      if (onRefresh case final refresh?)
         TopBarRefreshButton(
           onPressed: refresh,
           isRefreshing: isRefreshing,
           glass: glass,
           overlay: overlay,
         ),
+    ];
+    if (actions.length <= 1) {
+      return actions;
+    }
+    return <Widget>[
+      for (var i = 0; i < actions.length; i++) ...[
+        if (i > 0) SizedBox(width: context.appSpacing.xs),
+        actions[i],
       ],
     ];
   }

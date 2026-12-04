@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
+import 'package:sakuramedia/features/playlists/providers/playlist_mutation_events_provider.dart';
 import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/features/playlists/widgets/playlist_banner_card.dart';
 import 'package:sakuramedia/features/playlists/widgets/playlist_dialogs.dart';
@@ -13,7 +14,6 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_mobile_skeleton.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -76,7 +76,7 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
         spacing: context.appSpacing.sm,
         children: [
           AppGlassListHeader(
-            leading: AppGlassHeaderText(
+            trailingMeta: AppGlassHeaderMetaText(
               label: l10n.playlistCountBadge(overview.playlists.length),
             ),
             trailing: AppGlassHeaderGroup(
@@ -103,7 +103,12 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     if (playlists.isEmpty) {
-      return AppEmptyState(message: l10n.playlistEmpty);
+      return CustomPlaylistEmptyGuide(
+        title: l10n.playlistEmpty,
+        compact: false,
+        onCreateCustom: () => _createPlaylistByKind(PlaylistKind.custom),
+        onCreateSmart: () => _createPlaylistByKind(PlaylistKind.smart),
+      );
     }
     final systemPlaylists = [
       for (final playlist in playlists)
@@ -137,16 +142,23 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
             },
           ),
         ],
-        if (systemPlaylists.isNotEmpty && customPlaylists.isNotEmpty)
+        if (systemPlaylists.isNotEmpty)
           SliverToBoxAdapter(child: SizedBox(height: spacing.xl)),
-        if (customPlaylists.isNotEmpty) ...[
-          SliverToBoxAdapter(
-            child: AppSectionHeader(
-              title: l10n.playlistSectionMine,
-              trailingText: l10n.playlistCountBadge(customPlaylists.length),
-            ),
+        SliverToBoxAdapter(
+          child: AppSectionHeader(
+            title: l10n.playlistSectionMine,
+            trailingText: l10n.playlistCountBadge(customPlaylists.length),
           ),
-          SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
+        ),
+        SliverToBoxAdapter(child: SizedBox(height: spacing.sm)),
+        if (customPlaylists.isEmpty)
+          SliverToBoxAdapter(
+            child: CustomPlaylistEmptyGuide(
+              onCreateCustom: () => _createPlaylistByKind(PlaylistKind.custom),
+              onCreateSmart: () => _createPlaylistByKind(PlaylistKind.smart),
+            ),
+          )
+        else
           SliverReorderableList(
             itemCount: customPlaylists.length,
             onReorderItem: (oldIndex, newIndex) => ref
@@ -155,7 +167,6 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
             itemBuilder: (context, index) =>
                 _buildCustomItem(context, customPlaylists, index),
           ),
-        ],
         SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),
       ],
     );
@@ -275,13 +286,15 @@ class _DesktopPlaylistsPageState extends ConsumerState<DesktopPlaylistsPage> {
   Future<void> _openCreateDialog() async {
     final kind = await showPlaylistTypeChooser(context);
     if (!mounted || kind == null) return;
+    await _createPlaylistByKind(kind);
+  }
+
+  Future<void> _createPlaylistByKind(String kind) async {
     final playlist = kind == PlaylistKind.smart
         ? await showSmartPlaylistEditor(context)
         : await showPlaylistEditor(context);
     if (!mounted || playlist == null) return;
-    ref
-        .read(playlistsOverviewProvider(_scope).notifier)
-        .insertPlaylist(playlist);
+    ref.read(playlistMutationEventsProvider.notifier).reportCreated(playlist);
     final l10n = AppLocalizations.of(context);
     showToast(
       kind == PlaylistKind.smart

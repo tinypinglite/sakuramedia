@@ -12,6 +12,7 @@ import 'package:sakuramedia/features/home/widgets/watch_trend_card.dart';
 import 'package:sakuramedia/features/settings/widgets/system_diagnostics_strip.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
+import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -110,7 +111,7 @@ class SystemOverviewPage extends ConsumerWidget {
           SliverToBoxAdapter(
             child: OverviewPageHeader(
               isConnected: state.status.value != null && !state.status.hasError,
-              onImportTap: () => context.go(desktopMediaImportPath),
+              onImportTap: () => context.go(AppPaths.mediaImport()),
             ),
           ),
           SliverToBoxAdapter(child: SizedBox(height: spacing.lg)),

@@ -25,7 +25,6 @@ import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_error_banner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -98,24 +97,25 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 hintText: l10n.overviewSearchHint,
                 onSearchTap: _submitSearch,
                 onSubmitted: (_) => _submitSearch(),
-                extraActions: imageSearchEnabled
-                    ? <Widget>[
-                        AppIconButton(
-                          tooltip: l10n.widgetSearchTextImageTooltip,
-                          semanticLabel: l10n.widgetSearchTextImageTooltip,
-                          iconColor: context.appTextPalette.primary,
-                          icon: const Icon(Icons.text_fields_rounded),
-                          onPressed: _openTextImageSearch,
-                        ),
-                        AppIconButton(
-                          tooltip: l10n.widgetSearchImageSearchTooltip,
-                          semanticLabel: l10n.widgetSearchImageSearchTooltip,
-                          iconColor: context.appTextPalette.primary,
-                          icon: const Icon(Icons.image_search_outlined),
-                          onPressed: _openImageSearch,
-                        ),
-                      ]
-                    : const <Widget>[],
+                extraActions: <Widget>[
+                  if (imageSearchEnabled)
+                    AppIconButton(
+                      tooltip: l10n.widgetSearchTextImageTooltip,
+                      semanticLabel: l10n.widgetSearchTextImageTooltip,
+                      iconColor: context.appTextPalette.primary,
+                      icon: const Icon(Icons.text_fields_rounded),
+                      onPressed: _openTextImageSearch,
+                    ),
+                  AppIconButton(
+                    tooltip: l10n.widgetSearchImageSearchTooltip,
+                    semanticLabel: l10n.widgetSearchImageSearchTooltip,
+                    iconColor: context.appTextPalette.primary,
+                    icon: const Icon(Icons.image_search_outlined),
+                    onPressed: imageSearchEnabled
+                        ? _openImageSearch
+                        : _openImageSearchGuide,
+                  ),
+                ],
               ),
               SizedBox(height: spacing.sm),
               if (_refreshFailed) ...<Widget>[
@@ -171,6 +171,10 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
     );
   }
 
+  void _openImageSearchGuide() {
+    context.push(AppPaths.imageSearch(mobile: true));
+  }
+
   Future<void> _openImageSearch() async {
     try {
       final pickedFile = await pickMobileImageSearchFile(
@@ -222,18 +226,7 @@ class _MobileOverviewPlaylistsTabState
   Future<void> _openCreatePlaylist() async {
     final kind = await showPlaylistTypeChooser(context);
     if (!mounted || kind == null) return;
-    final playlist = kind == PlaylistKind.smart
-        ? await showSmartPlaylistEditor(context)
-        : await showPlaylistEditor(context);
-    if (!mounted || playlist == null) return;
-    ref.read(playlistMutationEventsProvider.notifier).reportCreated(playlist);
-    final l10n = AppLocalizations.of(context);
-    showToast(
-      kind == PlaylistKind.smart
-          ? l10n.smartPlaylistCreatedToast
-          : l10n.playlistCreatedToast,
-      tone: AppToastTone.success,
-    );
+    await _createMobilePlaylistByKind(context, ref, kind: kind);
   }
 
   Future<void> _handleRefresh() async {
@@ -318,13 +311,24 @@ class MobileOverviewPlaylistsSliver extends ConsumerWidget {
     final playlists = overview.playlists;
     if (playlists.isEmpty) {
       return SliverToBoxAdapter(
-        child: AppEmptyState(
-          message: AppLocalizations.of(context).overviewNoPlaylists,
+        child: CustomPlaylistEmptyGuide(
+          title: AppLocalizations.of(context).overviewNoPlaylists,
+          compact: false,
+          onCreateCustom: () => _createMobilePlaylistByKind(
+            context,
+            ref,
+            kind: PlaylistKind.custom,
+          ),
+          onCreateSmart: () => _createMobilePlaylistByKind(
+            context,
+            ref,
+            kind: PlaylistKind.smart,
+          ),
         ),
       );
     }
 
-    return SliverReorderableList(
+    final listSliver = SliverReorderableList(
       itemCount: playlists.length,
       findChildIndexCallback: (key) {
         if (key is! ValueKey<int>) return null;
@@ -350,6 +354,33 @@ class MobileOverviewPlaylistsSliver extends ConsumerWidget {
         );
       },
     );
+
+    if (playlists.every((playlist) => playlist.isSystem)) {
+      return SliverMainAxisGroup(
+        slivers: <Widget>[
+          listSliver,
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.only(top: context.appSpacing.sm),
+              child: CustomPlaylistEmptyGuide(
+                onCreateCustom: () => _createMobilePlaylistByKind(
+                  context,
+                  ref,
+                  kind: PlaylistKind.custom,
+                ),
+                onCreateSmart: () => _createMobilePlaylistByKind(
+                  context,
+                  ref,
+                  kind: PlaylistKind.smart,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return listSliver;
   }
 
   Widget _buildSkeleton(BuildContext context) {
@@ -391,4 +422,23 @@ class _OverviewPlaylistBanner extends ConsumerWidget {
           context.push(AppPaths.playlistDetail(playlist.id, mobile: true)),
     );
   }
+}
+
+Future<void> _createMobilePlaylistByKind(
+  BuildContext context,
+  WidgetRef ref, {
+  required String kind,
+}) async {
+  final playlist = kind == PlaylistKind.smart
+      ? await showSmartPlaylistEditor(context)
+      : await showPlaylistEditor(context);
+  if (!context.mounted || playlist == null) return;
+  ref.read(playlistMutationEventsProvider.notifier).reportCreated(playlist);
+  final l10n = AppLocalizations.of(context);
+  showToast(
+    kind == PlaylistKind.smart
+        ? l10n.smartPlaylistCreatedToast
+        : l10n.playlistCreatedToast,
+    tone: AppToastTone.success,
+  );
 }

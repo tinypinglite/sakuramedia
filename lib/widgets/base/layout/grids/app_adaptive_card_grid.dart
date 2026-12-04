@@ -36,6 +36,7 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
     this.emptyMessage,
     this.onErrorRetry,
     this.errorBuilder,
+    this.emptyBuilder,
     this.targetColumnWidth,
     this.orientation,
     this.minColumns = 2,
@@ -56,6 +57,7 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
   final String? emptyMessage;
   final VoidCallback? onErrorRetry;
   final WidgetBuilder? errorBuilder;
+  final WidgetBuilder? emptyBuilder;
 
   /// 目标列宽,列公式的 target。null → 按 [orientation] 取统一 token。
   final double? targetColumnWidth;
@@ -93,6 +95,7 @@ class AppAdaptiveCardGrid<T> extends StatelessWidget {
     emptyMessage: emptyMessage,
     onErrorRetry: onErrorRetry,
     errorBuilder: errorBuilder,
+    emptyBuilder: emptyBuilder,
     targetColumnWidth: targetColumnWidth,
     orientation: orientation,
     minColumns: minColumns,
@@ -147,6 +150,7 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
     this.emptyMessage,
     this.onErrorRetry,
     this.errorBuilder,
+    this.emptyBuilder,
     this.targetColumnWidth,
     this.orientation,
     this.minColumns = 2,
@@ -166,6 +170,7 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
   final String? emptyMessage;
   final VoidCallback? onErrorRetry;
   final WidgetBuilder? errorBuilder;
+  final WidgetBuilder? emptyBuilder;
 
   /// 目标列宽,列公式的 target。null → 按 [orientation] 取统一 token。
   final double? targetColumnWidth;
@@ -189,6 +194,7 @@ class AppAdaptiveCardSliver<T> extends StatelessWidget {
     emptyMessage: emptyMessage,
     onErrorRetry: onErrorRetry,
     errorBuilder: errorBuilder,
+    emptyBuilder: emptyBuilder,
     targetColumnWidth: targetColumnWidth,
     orientation: orientation,
     minColumns: minColumns,
@@ -209,6 +215,7 @@ Widget _buildAdaptiveCardGrid<T>(
   required String? emptyMessage,
   required VoidCallback? onErrorRetry,
   required WidgetBuilder? errorBuilder,
+  required WidgetBuilder? emptyBuilder,
   required double? targetColumnWidth,
   required AppCardGridOrientation? orientation,
   required int minColumns,
@@ -230,9 +237,11 @@ Widget _buildAdaptiveCardGrid<T>(
     return sliver ? SliverToBoxAdapter(child: error) : error;
   }
   if (items.isEmpty) {
-    final empty = AppEmptyState(
-      message: emptyMessage ?? appL10n(context).baseEmptyData,
-    );
+    final empty =
+        emptyBuilder?.call(context) ??
+        AppEmptyState(
+          message: emptyMessage ?? appL10n(context).baseEmptyData,
+        );
     return sliver ? SliverToBoxAdapter(child: empty) : empty;
   }
 

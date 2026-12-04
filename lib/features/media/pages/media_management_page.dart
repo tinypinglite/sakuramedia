@@ -2,9 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
+import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/media/providers/duplicate_media_provider.dart';
 import 'package:sakuramedia/features/media/providers/invalid_media_provider.dart';
 import 'package:sakuramedia/features/media/providers/media_browse_provider.dart';
+import 'package:sakuramedia/features/media/providers/media_import_providers.dart';
 import 'package:sakuramedia/features/media/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/media/providers/multi_version_movies_provider.dart';
 import 'package:sakuramedia/features/media/widgets/duplicate_media_section.dart';
@@ -50,11 +52,12 @@ class _TabLoadMoreScope extends StatelessWidget {
   }
 }
 
-/// 「媒体管理」双端共享页：媒体列表、重复媒体、多版本影片和失效媒体四个标签页。
+/// 「媒体管理」双端共享页：媒体列表、重复媒体、多版本影片和失效媒体（桌面另含资源导入标签页）。
 class MediaManagementContent extends ConsumerStatefulWidget {
-  const MediaManagementContent({super.key, this.mobile = false});
+  const MediaManagementContent({super.key, this.mobile = false, this.initialTab});
 
   final bool mobile;
+  final String? initialTab;
 
   @override
   ConsumerState<MediaManagementContent> createState() =>
@@ -65,29 +68,66 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
     with SingleTickerProviderStateMixin {
   static const int _duplicateTabIndex = 1;
   static const int _versionsTabIndex = 2;
+  static const int _importTabIndex = 4;
 
   late final TabController _tabController;
   MediaListItemKind _duplicateKind = MediaListItemKind.jav;
-  // 四个 tab 保活期间各自持独立 ScrollController，避免多视图共用同一控制器。
+  // 各个 tab 保活期间各自持独立 ScrollController，避免多视图共用同一控制器。
   final ScrollController _listScrollController = ScrollController();
   final ScrollController _duplicateScrollController = ScrollController();
   final ScrollController _versionsScrollController = ScrollController();
   final ScrollController _invalidScrollController = ScrollController();
+  final ScrollController _importScrollController = ScrollController();
+  bool _importTabVisited = false;
   String? _refreshError;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    final initialIndex = !widget.mobile && widget.initialTab == 'import'
+        ? _importTabIndex
+        : 0;
+    _importTabVisited = initialIndex == _importTabIndex;
+    _tabController = TabController(
+      length: widget.mobile ? 4 : 5,
+      initialIndex: initialIndex,
+      vsync: this,
+    )..addListener(_handleTabChange);
+  }
+
+  void _handleTabChange() {
+    if (!widget.mobile &&
+        _tabController.index == _importTabIndex &&
+        !_importTabVisited) {
+      setState(() => _importTabVisited = true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MediaManagementContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.mobile &&
+        widget.initialTab == 'import' &&
+        widget.initialTab != oldWidget.initialTab) {
+      if (!_importTabVisited) {
+        setState(() => _importTabVisited = true);
+      }
+      if (_tabController.index != _importTabIndex) {
+        _tabController.animateTo(_importTabIndex);
+      }
+    }
   }
 
   @override
   void dispose() {
-    _tabController.dispose();
+    _tabController
+      ..removeListener(_handleTabChange)
+      ..dispose();
     _listScrollController.dispose();
     _duplicateScrollController.dispose();
     _versionsScrollController.dispose();
     _invalidScrollController.dispose();
+    _importScrollController.dispose();
     super.dispose();
   }
 
@@ -103,6 +143,23 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
 
   Future<void> _refreshAll() async {
     final currentTab = _tabController.index;
+    if (!widget.mobile && currentTab == _importTabIndex) {
+      if (_refreshError != null) {
+        setState(() => _refreshError = null);
+      }
+      await ref.read(mediaImportHistoryProvider.notifier).refresh();
+      return;
+    }
+    final refreshImports =
+        !widget.mobile &&
+        _importTabVisited &&
+        (ref.read(mediaImportHistoryProvider).value?.hasActiveRuns ?? false);
+    final refreshImportsFuture = refreshImports
+        ? ref
+              .read(mediaImportHistoryProvider.notifier)
+              .refresh()
+              .catchError((_) => null)
+        : null;
     final versionsQuery = ref.read(multiVersionMoviesQueryProvider);
     final refreshes = <Future<String?>>[
       ref.read(mediaBrowseProvider.notifier).refresh(),
@@ -114,6 +171,7 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
         ref.read(multiVersionMoviesProvider(versionsQuery).notifier).refresh(),
     ];
     final results = await Future.wait<String?>(refreshes);
+    await refreshImportsFuture;
     if (!mounted) return;
     setState(() {
       _refreshError = switch (currentTab) {
@@ -144,6 +202,25 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
               Tab(text: l10n.mediaListTabDuplicates),
               Tab(text: l10n.mediaListTabVersions),
               Tab(text: l10n.mediaListTabInvalid),
+              if (!mobile)
+                Tab(
+                  key: const Key('media-management-tab-import'),
+                  child: _importTabVisited
+                      ? Consumer(
+                          builder: (context, ref, _) {
+                            final hasActive = ref.watch(
+                              mediaImportHistoryProvider.select(
+                                (async) => async.value?.hasActiveRuns ?? false,
+                              ),
+                            );
+                            return _ImportTabLabel(
+                              label: l10n.routeMediaImportTitle,
+                              hasActive: hasActive,
+                            );
+                          },
+                        )
+                      : Text(l10n.routeMediaImportTitle),
+                ),
             ],
           ),
           SizedBox(height: context.appSpacing.lg),
@@ -247,11 +324,61 @@ class _MediaManagementContentState extends ConsumerState<MediaManagementContent>
                     ),
                   ),
                 ),
+                if (!mobile)
+                  AnimatedBuilder(
+                    animation: _tabController,
+                    builder: (context, child) => TickerMode(
+                      enabled:
+                          TickerMode.valuesOf(context).enabled &&
+                          _tabController.index == _importTabIndex,
+                      child: child!,
+                    ),
+                    child: AppKeepAlive(
+                      child: _importTabVisited
+                          ? MediaImportPage(
+                              scrollController: _importScrollController,
+                              registerPageRefresh: false,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ImportTabLabel extends StatelessWidget {
+  const _ImportTabLabel({required this.label, required this.hasActive});
+
+  final String label;
+  final bool hasActive;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!hasActive) {
+      return Text(label);
+    }
+    final spacing = context.appSpacing;
+    final dotSize = spacing.xs + spacing.xs / 2;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(label),
+        SizedBox(width: spacing.xs),
+        Container(
+          key: const Key('media-management-import-active-dot'),
+          width: dotSize,
+          height: dotSize,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.primary,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ],
     );
   }
 }

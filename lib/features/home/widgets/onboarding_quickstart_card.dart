@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
+import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -19,7 +20,10 @@ final onboardingQuickstartDismissedProvider =
 
 class OnboardingQuickstartDismissedNotifier extends Notifier<bool> {
   @override
-  bool build() => false;
+  bool build() {
+    invalidateOnSessionChange(ref);
+    return false;
+  }
 
   void dismiss() => state = true;
 }
@@ -59,7 +63,7 @@ class OnboardingQuickstartCard extends ConsumerWidget {
       ),
     };
     final libraryRoute = hasMediaLibrary
-        ? (mobile ? mobileMediaImportPath : desktopMediaImportPath)
+        ? AppPaths.mediaImport(mobile: mobile)
         : (mobile
               ? mobileSettingsMediaLibrariesPath
               : desktopConfigurationPath);
@@ -87,10 +91,13 @@ class OnboardingQuickstartCard extends ConsumerWidget {
             ? l10n.onboardingStepLibraryActionImport
             : l10n.onboardingStepLibraryActionConfigure,
         completed: hasMediaLibrary && hasPlayableMovies,
-        onTap: () => context.push(
-          libraryRoute,
-          extra: mobile ? null : desktopOverviewPath,
-        ),
+        onTap: () {
+          if (mobile) {
+            context.push(libraryRoute);
+          } else {
+            context.go(libraryRoute);
+          }
+        },
       ),
       _OnboardingStepData(
         stepIndex: 3,

@@ -26,7 +26,12 @@ class AppGlassPopover extends StatelessWidget {
     this.footerBuilder,
     this.onOpened,
     this.scrollable = false,
+    this.width,
   });
+
+  static const double defaultWidth = 468;
+  static const double compactWidth = 296;
+  static const double mediumWidth = 368;
 
   final AppGlassPopoverTriggerBuilder triggerBuilder;
   final AppGlassPopoverContentBuilder contentBuilder;
@@ -39,19 +44,23 @@ class AppGlassPopover extends StatelessWidget {
   /// 复杂筛选面板开启：内容区限高并独立滚动，footer 保持固定。
   final bool scrollable;
 
+  /// 浮层宽度；未传时使用标准筛选面板宽度 [defaultWidth]。
+  final double? width;
+
   @override
   Widget build(BuildContext context) {
+    final resolvedWidth = width ?? defaultWidth;
     return buildAppSurfacePopover(
       context,
-      popoverWidth: 468,
+      popoverWidth: resolvedWidth,
       popoverBorderRadius: context.appOverlayTokens.popoverRadius,
       screenPadding: EdgeInsets.all(context.appSpacing.lg),
       triggerBuilder: triggerBuilder,
       onOpen: onOpened,
       flatBuilder: (context) => AppGlassAnchoredMenu(
-        width: 468,
-        minWidth: 468,
-        maxWidth: 468,
+        width: resolvedWidth,
+        minWidth: resolvedWidth,
+        maxWidth: resolvedWidth,
         estimatedHeight: 360,
         borderRadius: context.appOverlayTokens.popoverBorderRadius,
         wrapInScrollView: false,

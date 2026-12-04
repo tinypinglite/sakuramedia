@@ -4,11 +4,11 @@ import 'package:sakuramedia/features/videos/providers/video_summary_provider.dar
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 /// 桌面视频列表的玻璃控制条。
 class VideoGlassListHeader extends StatelessWidget {
@@ -35,18 +35,16 @@ class VideoGlassListHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        isDefault: !filterState.hasActiveFilters,
-        onReset: () => onFilterChanged(filterState.resetFilters()),
-        label: filterState.triggerLabel(l10n),
-        info: <Widget>[
-          AppGlassHeaderText(
-            label: l10n.videoTotalCount(total),
-          ),
+      leading: AppGlassSegmentedStrip<bool>(
+        items: <AppSegmentedItem<bool>>[
+          AppSegmentedItem(value: false, label: l10n.videoFilterAll),
+          AppSegmentedItem(value: true, label: l10n.videoFilterNotInCollection),
         ],
-        panelBuilder: (context) =>
-            _buildVideoFilterSection(context, filterState, onFilterChanged),
+        selected: filterState.uncollected,
+        onChanged: (uncollected) =>
+            onFilterChanged(filterState.copyWith(uncollected: uncollected)),
       ),
+      trailingMeta: AppGlassHeaderMetaText(label: l10n.videoTotalCount(total)),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
           VideoSortMenuButton(

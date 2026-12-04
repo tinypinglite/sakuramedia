@@ -25,6 +25,11 @@ abstract class BroadcastEventNotifier<T> extends StreamNotifier<T> {
     return _controller.stream;
   }
 
+  /// 事件流不按值去重：连续发射相同载荷（如对同一合集 ID 多次变更）也必须通知监听方。
+  @override
+  bool updateShouldNotify(AsyncValue<T> previous, AsyncValue<T> next) =>
+      next is AsyncData<T> || super.updateShouldNotify(previous, next);
+
   /// 直接暴露底层 broadcast stream；非 Riverpod 上下文或测试需要 `listen` 时使用。
   Stream<T> get stream => _controller.stream;
 

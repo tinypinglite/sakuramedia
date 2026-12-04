@@ -6,13 +6,12 @@ import 'package:sakuramedia/features/activity/providers/notification_center_prov
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
-import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 /// 通知列表卡片。桌面端不区分已读/未读视觉；移动端由 [isUnread] 驱动红点与底色。
 class NotificationCard extends StatelessWidget {
@@ -185,24 +184,17 @@ class NotificationFilterBar extends ConsumerWidget {
     }
 
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        label: summary,
-        tooltip: l10n.baseFilterTooltip,
-        isDefault: header.category == null,
-        onReset: () => notifier.applyCategory(null),
-        panelBuilder: (context) => AppFilterChoiceSection<String?>(
-          title: l10n.baseFilterTooltip,
-          items: [
-            AppSegmentedItem(value: null, label: l10n.activityAll),
-            for (final value in _categories)
-              AppSegmentedItem(
-                value: value,
-                label: labelForNotificationCategory(value, l10n),
-              ),
-          ],
-          selected: header.category,
-          onChanged: notifier.applyCategory,
-        ),
+      leading: AppGlassSegmentedStrip<String?>(
+        items: [
+          AppSegmentedItem(value: null, label: l10n.activityAll),
+          for (final value in _categories)
+            AppSegmentedItem(
+              value: value,
+              label: labelForNotificationCategory(value, l10n),
+            ),
+        ],
+        selected: header.category,
+        onChanged: notifier.applyCategory,
       ),
       trailing: AppGlassHeaderGroup(
         children: [

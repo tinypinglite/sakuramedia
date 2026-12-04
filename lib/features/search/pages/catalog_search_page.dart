@@ -6,9 +6,9 @@ import 'package:sakuramedia/features/activity/providers/server_capabilities_prov
 import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/widgets/desktop_movie_filter_bar.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 import 'package:sakuramedia/features/search/providers/catalog_search_provider.dart';
@@ -35,7 +35,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 class CatalogSearchPage extends ConsumerStatefulWidget {
   const CatalogSearchPage({
@@ -414,25 +413,71 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
       );
     }
 
-    return Row(
+    void resetSearch() =>
+        _notifier.applyMovieFilter(_resetSearchMovieFilter(state.movieFilter));
+    final secondaryBar = DesktopMovieFilterBar.buildSecondaryBar(
+      context,
+      ref,
+      filterState: state.movieFilter,
+      onChanged: _notifier.applyMovieFilter,
+      onResetAll: resetSearch,
+      compact: true,
+      defaultCollectionType: MovieCollectionTypeFilter.all,
+    );
+
+    final filterAndSort = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(child: tabs),
-        SizedBox(width: spacing.md),
-        AppGlassFilterPopover(
-          label: _movieFilterSummary(l10n, state),
-          tooltip: l10n.baseFilterTooltip,
-          isDefault: !state.hasActiveMovieFilters,
-          onReset: () => _notifier.applyMovieFilter(
-            _resetSearchMovieFilter(state.movieFilter),
-          ),
-          scrollable: true,
-          panelBuilder: (context) => MovieFilterSectionGroup(
-            filterState: state.movieFilter,
-            onChanged: _notifier.applyMovieFilter,
-          ),
+        DesktopMovieFilterBar(
+          filterState: state.movieFilter,
+          onChanged: _notifier.applyMovieFilter,
+          onResetAll: resetSearch,
+          compact: true,
+          defaultCollectionType: MovieCollectionTypeFilter.all,
         ),
         SizedBox(width: spacing.xs),
         AppGlassHeaderGroup(children: [sortButton]),
+      ],
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 680) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  tabs,
+                  SizedBox(height: spacing.sm),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: filterAndSort,
+                  ),
+                ],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: tabs),
+                SizedBox(width: spacing.md),
+                Flexible(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: filterAndSort,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        if (secondaryBar != null) ...[
+          SizedBox(height: spacing.sm),
+          secondaryBar,
+        ],
       ],
     );
   }
@@ -531,7 +576,9 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
     } catch (_) {
       if (mounted) {
         showToast(
-          widget.mobile ? l10n.overviewImagePickFailed : l10n.shellImagePickFailed,
+          widget.mobile
+              ? l10n.overviewImagePickFailed
+              : l10n.shellImagePickFailed,
           tone: AppToastTone.error,
         );
       }

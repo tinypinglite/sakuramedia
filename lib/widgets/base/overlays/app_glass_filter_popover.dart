@@ -21,6 +21,7 @@ class AppGlassFilterPopover extends StatelessWidget {
     this.onOpened,
     this.scrollable = false,
     this.enabled = true,
+    this.width,
   }) : assert(
          triggerBuilder != null || label != null,
          'AppGlassFilterPopover needs a label or triggerBuilder',
@@ -40,11 +41,13 @@ class AppGlassFilterPopover extends StatelessWidget {
   final VoidCallback? onOpened;
   final bool scrollable;
   final bool enabled;
+  final double? width;
 
   @override
   Widget build(BuildContext context) {
     return AppGlassPopover(
       scrollable: scrollable,
+      width: width,
       onOpened: onOpened,
       triggerBuilder:
           triggerBuilder ??

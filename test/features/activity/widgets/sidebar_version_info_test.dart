@@ -168,6 +168,46 @@ void main() {
       expect(openedAnnouncementId, 'notice-1');
     },
   );
+
+  testWidgets('footer exposes optional feature guide entry when provided', (
+    tester,
+  ) async {
+    var featureGuideTaps = 0;
+
+    await pumpWithProviders(
+      tester,
+      mobile: false,
+      home: Center(
+        child: SizedBox(
+          width: 300,
+          child: SidebarVersionFooter(
+            version: const AppVersionInfoState(
+              frontendVersion: '1.2.3',
+              backendVersion: 'v1.0.0',
+            ),
+            pluginUpdates: 0,
+            updates: AppUpdateCheckState.initial,
+            onOpenFrontendRelease: () {},
+            onOpenBackendRelease: () {},
+            onOpenPluginUpdates: () {},
+            onOpenFeatureGuide: () => featureGuideTaps += 1,
+          ),
+        ),
+      ),
+    );
+
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(SidebarVersionFooter)),
+    );
+    await tester.tap(find.byType(SidebarVersionFooter));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.featureGuideEntryLabel), findsOneWidget);
+    await tester.tap(find.text(l10n.featureGuideEntryLabel));
+    await tester.pumpAndSettle();
+
+    expect(featureGuideTaps, 1);
+  });
 }
 
 class _FixedVersionInfo extends AppVersionInfo {

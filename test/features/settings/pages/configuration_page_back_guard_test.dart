@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
+import 'package:sakuramedia/features/auth/widgets/account_security_content.dart';
+import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
 import 'package:sakuramedia/features/settings/pages/configuration_page.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
+import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
@@ -181,6 +185,139 @@ void main() {
     expect(await secondLeaveAttempt, isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'renders grouped rail sections and opens agent connect in place',
+    (tester) async {
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/media-libraries',
+        body: const <dynamic>[],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/account/api-keys',
+        body: const <dynamic>[],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/account/profile',
+        body: const <String, dynamic>{'username': 'admin'},
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/account/api-keys',
+        body: const <dynamic>[],
+      );
+
+      await pumpWithProviders(
+        tester,
+        home: const Scaffold(body: DesktopConfigurationPage()),
+        bundle: bundle,
+        theme: sakuraDesktopThemeData,
+        physicalSize: const Size(1200, 900),
+        overrides: [
+          agentSkillsCatalogProvider.overrideWith(
+            (ref) => const AgentSkillsCatalogDto(
+              skills: <AgentSkillDto>[
+                AgentSkillDto(
+                  name: 'sakuramedia-acquire',
+                  author: 'SakuraMedia',
+                  displayName: '补片',
+                  displayNameEn: 'Acquire',
+                  version: '0.1.0',
+                  description: '查片、下载并导入影片',
+                  descriptionEn: 'Find, download and import a movie',
+                  downloadUrl: 'https://example.com/acquire.zip',
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('通用与账号'), findsOneWidget);
+      expect(find.text('媒体与元数据'), findsOneWidget);
+      expect(find.text('下载与追片'), findsOneWidget);
+      expect(find.text('扩展与运维'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const Key('configuration-tab-agent-connect')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AgentConnectCard), findsOneWidget);
+      expect(find.byKey(const Key('agent-connect-create-key')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('agent-connect-create-key')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AccountSecurityContent), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'updating initialTab while dirty prompts via microtask without build-phase crash or duplicate dialog',
+    (tester) async {
+      _enqueueInitialConfig(bundle);
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/account/api-keys',
+        body: const <dynamic>[],
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/account/profile',
+        body: const <String, dynamic>{'username': 'admin'},
+      );
+
+      final targetTab = ValueNotifier<String?>(
+        'configuration-tab-download-selection',
+      );
+      addTearDown(targetTab.dispose);
+
+      await pumpWithProviders(
+        tester,
+        home: ValueListenableBuilder<String?>(
+          valueListenable: targetTab,
+          builder: (_, tab, _) => Scaffold(
+            body: DesktopConfigurationPage(initialTab: tab),
+          ),
+        ),
+        bundle: bundle,
+        theme: sakuraDesktopThemeData,
+        physicalSize: const Size(1200, 900),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.widgetWithText(AppTextField, '最低做种数'), '5');
+      await tester.pump();
+
+      targetTab.value = 'configuration-tab-agent-connect';
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('configuration-advanced-leave-confirm-dialog')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(
+            const Key('configuration-advanced-leave-confirm-dialog'),
+          ),
+          matching: find.text('确认离开'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AgentConnectCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 void _enqueueInitialConfig(TestApiBundle bundle) {

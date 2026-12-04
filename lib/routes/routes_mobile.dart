@@ -21,6 +21,7 @@ import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/mobile_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_provider.dart';
+import 'package:sakuramedia/features/home/widgets/feature_guide_dialog.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/media/pages/media_tags_page.dart';
@@ -764,6 +765,14 @@ class _MobileRootShellScope extends ConsumerWidget {
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         if (context.mounted) {
                           context.push(mobileSettingsPluginsPath);
+                        }
+                      });
+                    },
+                    onOpenFeatureGuide: () {
+                      Navigator.of(drawerContext).pop();
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (context.mounted) {
+                          showFeatureGuideDialog(context, mobile: true);
                         }
                       });
                     },

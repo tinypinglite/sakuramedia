@@ -8,20 +8,28 @@ import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 /// 桌面列表的玻璃控制条骨架。
 ///
-/// 左右两组由页面自行组合：左侧通常是筛选入口 + 总数，右侧通常是排序入口 +
-/// 选择入口。弹层、间距和筛选更新反馈由本组件统一处理。
+/// 左右两组由页面自行组合：左侧通常是筛选入口，右侧通常是计数信息 + 排序/
+/// 操作入口。弹层、次级筛选条与更新反馈由本组件统一布局。
 class AppGlassListHeader extends StatelessWidget {
   const AppGlassListHeader({
     super.key,
     this.leading,
+    this.trailingMeta,
     this.trailing,
+    this.secondaryBar,
     this.filterUpdate = const FilterUpdateState.idle(),
     this.hasPreviousFilterItems = true,
     this.onRetryFilter,
   });
 
   final Widget? leading;
+
+  /// 右侧操作组前的计数/同步状态文本（如 [AppGlassHeaderMetaText]）。
+  final Widget? trailingMeta;
   final Widget? trailing;
+
+  /// 按需附加在主控制行下方的次级条（如已生效低频筛选 chips）。
+  final Widget? secondaryBar;
 
   final FilterUpdateState filterUpdate;
   final bool hasPreviousFilterItems;
@@ -29,8 +37,25 @@ class AppGlassListHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
     final leadingWidget = leading;
+    final trailingMetaWidget = trailingMeta;
     final trailingWidget = trailing;
+    final secondaryWidget = secondaryBar;
+    final hasRight = trailingMetaWidget != null || trailingWidget != null;
+    final rightSide = hasRight
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ?trailingMetaWidget,
+              if (trailingMetaWidget != null && trailingWidget != null)
+                SizedBox(width: spacing.sm),
+              ?trailingWidget,
+            ],
+          )
+        : null;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -41,13 +66,24 @@ class AppGlassListHeader extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(minWidth: constraints.maxWidth),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: leadingWidget == null && rightSide != null
+                    ? MainAxisAlignment.end
+                    : MainAxisAlignment.spaceBetween,
                 crossAxisAlignment: CrossAxisAlignment.center,
-                children: [?leadingWidget, ?trailingWidget],
+                children: [
+                  ?leadingWidget,
+                  if (leadingWidget != null && rightSide != null)
+                    SizedBox(width: spacing.md),
+                  ?rightSide,
+                ],
               ),
             ),
           ),
         ),
+        if (secondaryWidget != null) ...[
+          SizedBox(height: spacing.sm),
+          secondaryWidget,
+        ],
         AppFilterUpdateBar(
           state: filterUpdate,
           hasPreviousItems: hasPreviousFilterItems,
@@ -58,21 +94,49 @@ class AppGlassListHeader extends StatelessWidget {
   }
 }
 
+/// 玻璃控制条右侧排序/操作组旁的只读计数或状态文本。
+class AppGlassHeaderMetaText extends StatelessWidget {
+  const AppGlassHeaderMetaText({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.appText.captionMuted.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
 /// 玻璃控制条里的一组按钮。
 class AppGlassHeaderGroup extends StatelessWidget {
-  const AppGlassHeaderGroup({super.key, required this.children});
+  const AppGlassHeaderGroup({
+    super.key,
+    required this.children,
+    this.role = AppSurfaceRole.control,
+  });
 
   static const double height = 36;
   static const double radius = height / 2;
 
   final List<Widget> children;
+  final AppSurfaceRole role;
 
   @override
   Widget build(BuildContext context) {
     if (children.isEmpty) {
       return const SizedBox.shrink();
     }
-    return AppSurfaceButtonGroup(borderRadius: radius, children: children);
+    return AppSurfaceButtonGroup(
+      borderRadius: radius,
+      role: role,
+      children: children,
+    );
   }
 }
 

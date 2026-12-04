@@ -50,7 +50,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 class PlaylistDetailContent extends ConsumerStatefulWidget {
@@ -161,6 +160,11 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     if (playlist == null) return const SizedBox.shrink();
     _ensureScopes(playlist);
 
+    final filter = ref.watch(
+      movieSummaryProvider(
+        _scope,
+      ).select((async) => async.value?.filter.playlist ?? _savedFilterState),
+    );
     final view = ref.watch(
       movieSummaryProvider(
         _scope,
@@ -193,7 +197,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             ? (_isMobile
                   ? buildMobileBatchSelectionHeader()
                   : buildGlassBatchSelectionToolbar())
-            : _buildListHeader(context, playlist, view, tagSelection),
+            : _buildListHeader(context, playlist, view, filter, tagSelection),
         headerBottomSpacing: _isMobile
             ? context.appSpacing.md
             : context.appSpacing.lg,
@@ -208,8 +212,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
                 errorMessage: view.initialError != null
                     ? _scope.errorText(l10n)
                     : null,
-                emptyMessage:
-                    !_hasTemporaryFilterChanges(_filterState, tagSelection)
+                emptyMessage: !_hasTemporaryFilterChanges(filter, tagSelection)
                     ? l10n.playlistNoMovies
                     : l10n.playlistNoMatchingMovies,
                 actions: MovieSummaryActions(
@@ -478,10 +481,10 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     BuildContext context,
     PlaylistDto playlist,
     PagedViewSnapshot<MovieListItemDto> view,
+    PlaylistFilterState filter,
     TagSelectionState tagSelection,
   ) {
     final l10n = AppLocalizations.of(context);
-    final filter = _filterState;
     final hasTempChanges = _hasTemporaryFilterChanges(filter, tagSelection);
     final total = view.isInitialLoading && view.total == 0
         ? playlist.movieCount
@@ -524,19 +527,17 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
     }
 
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !hasTempChanges,
-        onReset: _resetFilters,
-        label: filterLabel,
-        tooltip: l10n.baseFilterTooltip,
-        info: [AppGlassHeaderText(label: countLabel)],
-        panelBuilder: (context) => PlaylistFilterSectionGroup(
-          filterState: filter,
-          onChanged: _applyFilter,
-          tagSection: TagFilterSection(scope: _tagSelectionScope),
-        ),
+      leading: DesktopPlaylistFilterBar(
+        filterState: filter,
+        savedFilterState: _savedFilterState,
+        savedTagIds: _savedTagIds,
+        savedTagMatch: _savedTagMatch,
+        onChanged: _applyFilter,
+        tagSelectionScope: _tagSelectionScope,
+        hasTemporaryChanges: hasTempChanges,
+        onResetAll: _resetFilters,
       ),
+      trailingMeta: AppGlassHeaderMetaText(label: countLabel),
       trailing: AppGlassHeaderGroup(
         children: [
           _buildSortMenuButton(
@@ -551,6 +552,14 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
             onTap: enterSelection,
           ),
         ],
+      ),
+      secondaryBar: DesktopPlaylistFilterBar.buildSecondaryBar(
+        context,
+        filterState: filter,
+        savedFilterState: _savedFilterState,
+        onChanged: _applyFilter,
+        hasTemporaryChanges: hasTempChanges,
+        onResetAll: _resetFilters,
       ),
       filterUpdate: view.filterUpdate,
       hasPreviousFilterItems: view.items.isNotEmpty,

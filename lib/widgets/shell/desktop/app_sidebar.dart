@@ -167,25 +167,22 @@ class AppSidebar extends StatelessWidget {
       }
       previousSection = section;
       children.add(
-        Padding(
-          padding: EdgeInsets.only(bottom: context.appSpacing.xs),
-          child: AppSidebarItem(
-            key: Key('nav-group-${item.name}'),
-            icon: item.icon,
-            label: item.label,
-            selected: _isPrimaryPathSelected(currentPath, item.path),
-            badgeCount: item.badge == AppDrawerBadge.notifications
-                ? unreadNotificationCount
-                : null,
-            onTap: () {
-              GoRouter.optionURLReflectsImperativeAPIs = true;
-              if (item.pushMode) {
-                context.push(item.path);
-              } else {
-                context.go(item.path);
-              }
-            },
-          ),
+        AppSidebarItem(
+          key: Key('nav-group-${item.name}'),
+          icon: item.icon,
+          label: item.label,
+          selected: _isPrimaryPathSelected(currentPath, item.path),
+          badgeCount: item.badge == AppDrawerBadge.notifications
+              ? unreadNotificationCount
+              : null,
+          onTap: () {
+            GoRouter.optionURLReflectsImperativeAPIs = true;
+            if (item.pushMode) {
+              context.push(item.path);
+            } else {
+              context.go(item.path);
+            }
+          },
         ),
       );
     }

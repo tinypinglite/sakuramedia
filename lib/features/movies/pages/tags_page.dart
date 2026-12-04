@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/desktop_movie_filter_bar.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_filter_drawer.dart';
-import 'package:sakuramedia/features/movies/widgets/movie_filter_sections.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_list_content.dart';
 import 'package:sakuramedia/features/movies/widgets/tag_browse_surface.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -14,7 +14,6 @@ import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_filter_popover.dart';
 
 /// 标签页：标签浏览态 + 所选标签下的影片列表。
 ///
@@ -136,19 +135,16 @@ class _TagsPageState extends ConsumerState<TagsPage> {
   ) {
     final l10n = AppLocalizations.of(context);
     final filter = args.filterState;
+    void resetAll() => args.onApply(filter.resetFilters());
+
     return AppGlassListHeader(
-      leading: AppGlassFilterPopover(
-        scrollable: true,
-        isDefault: !filter.hasActiveFilters,
-        onReset: () => args.onApply(filter.resetFilters()),
-        label: filter.triggerLabel(l10n),
-        info: <Widget>[
-          AppGlassHeaderText(label: l10n.moviePageMovieCount(args.total)),
-        ],
-        panelBuilder: (context) => MovieFilterSectionGroup(
-          filterState: filter,
-          onChanged: args.onApply,
-        ),
+      leading: DesktopMovieFilterBar(
+        filterState: filter,
+        onChanged: args.onApply,
+        onResetAll: resetAll,
+      ),
+      trailingMeta: AppGlassHeaderMetaText(
+        label: l10n.moviePageMovieCount(args.total),
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
@@ -164,6 +160,13 @@ class _TagsPageState extends ConsumerState<TagsPage> {
               onTap: args.onEnterSelection!,
             ),
         ],
+      ),
+      secondaryBar: DesktopMovieFilterBar.buildSecondaryBar(
+        context,
+        ref,
+        filterState: filter,
+        onChanged: args.onApply,
+        onResetAll: resetAll,
       ),
       filterUpdate: args.filterUpdate,
       hasPreviousFilterItems: args.total > 0,

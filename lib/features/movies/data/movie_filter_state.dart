@@ -289,21 +289,26 @@ class MovieFilterState {
 
   static const MovieFilterState initial = MovieFilterState();
 
-  /// 是否存在生效的筛选条件。
+  /// 是否存在生效的筛选条件（相对于 [baseline]，默认对比全库初始态）。
   ///
   /// **不含排序**：排序是视图偏好，不是筛选条件；「重置筛选」和空态文案
   /// 都只应看这里。
-  bool get hasActiveFilters =>
-      status != MovieStatusFilter.all ||
-      watchStatus != MovieWatchStatusFilter.all ||
-      collectionType != MovieCollectionTypeFilter.single ||
-      numberSource != MovieNumberSourceFilter.all ||
-      years.isNotEmpty ||
-      !interaction.isDefault ||
-      actorAgeMin != null ||
-      actorAgeMax != null ||
-      resolution != null ||
-      mediaTagIds.isNotEmpty;
+  bool hasActiveFiltersComparedTo([
+    MovieFilterState baseline = MovieFilterState.initial,
+  ]) =>
+      status != baseline.status ||
+      watchStatus != baseline.watchStatus ||
+      collectionType != baseline.collectionType ||
+      numberSource != baseline.numberSource ||
+      !setEquals(years, baseline.years) ||
+      !interaction.matches(baseline.interaction) ||
+      actorAgeMin != baseline.actorAgeMin ||
+      actorAgeMax != baseline.actorAgeMax ||
+      resolution != baseline.resolution ||
+      !listEquals(mediaTagIds, baseline.mediaTagIds) ||
+      (mediaTagIds.isNotEmpty && mediaTagMatch != baseline.mediaTagMatch);
+
+  bool get hasActiveFilters => hasActiveFiltersComparedTo();
 
   /// 重置筛选条件但保留当前排序。
   MovieFilterState resetFilters() => MovieFilterState.initial.copyWith(

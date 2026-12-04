@@ -20,12 +20,14 @@ class AppNoticeCard extends StatelessWidget {
     this.title,
     required this.description,
     this.stats = const <AppNoticeStat>[],
+    this.actions = const <Widget>[],
   });
 
   final IconData? leadingIcon;
   final String? title;
   final String description;
   final List<AppNoticeStat> stats;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +89,14 @@ class AppNoticeCard extends StatelessWidget {
           if (stats.isNotEmpty) ...[
             SizedBox(height: spacing.md),
             _NoticeStatsGrid(stats: stats),
+          ],
+          if (actions.isNotEmpty) ...[
+            SizedBox(height: spacing.sm),
+            Wrap(
+              spacing: spacing.sm,
+              runSpacing: spacing.xs,
+              children: actions,
+            ),
           ],
         ],
       ),

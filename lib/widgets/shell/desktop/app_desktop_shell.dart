@@ -32,6 +32,8 @@ class AppDesktopShell extends StatefulWidget {
     this.onToggleSidebar,
     this.topBarActions,
     this.unreadNotificationCount = 0,
+    this.onOpenNotifications,
+    this.isNotificationsActive = false,
     this.onLogout,
     this.appearanceMenu,
     this.versionFooter,
@@ -52,6 +54,8 @@ class AppDesktopShell extends StatefulWidget {
   final VoidCallback? onToggleSidebar;
   final Widget? topBarActions;
   final int unreadNotificationCount;
+  final VoidCallback? onOpenNotifications;
+  final bool isNotificationsActive;
   final VoidCallback? onLogout;
   final Widget? appearanceMenu;
   final Widget? versionFooter;
@@ -147,6 +151,9 @@ class _AppDesktopShellState extends State<AppDesktopShell> {
           : AppPageInsets.desktop,
       hideActions: immersive,
       trailingActions: widget.topBarActions,
+      onOpenNotifications: widget.onOpenNotifications,
+      unreadNotificationCount: widget.unreadNotificationCount,
+      isNotificationsActive: widget.isNotificationsActive,
     );
   }
 

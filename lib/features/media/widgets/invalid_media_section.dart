@@ -252,12 +252,13 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
                 ),
               )
             : AppGlassListHeader(
-                leading: AppGlassHeaderGroup(
-                  children: <Widget>[
-                    if (!state.isInitialLoading && state.total > 0)
-                      AppGlassHeaderText(
+                trailingMeta: !state.isInitialLoading && state.total > 0
+                    ? AppGlassHeaderMetaText(
                         label: l10n.mediaListTotalItems(state.total),
-                      ),
+                      )
+                    : null,
+                trailing: AppGlassHeaderGroup(
+                  children: <Widget>[
                     if (canLoadAll)
                       AppGlassHeaderButton(
                         icon: Icons.keyboard_double_arrow_down_rounded,

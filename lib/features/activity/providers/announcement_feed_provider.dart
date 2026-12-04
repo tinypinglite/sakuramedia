@@ -6,11 +6,8 @@ import 'package:sakuramedia/app/app_version_info_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/app/providers/app_shell_providers.dart';
 import 'package:sakuramedia/app/providers/external_url_provider.dart';
-import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/activity/data/announcements_api.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 公告已读/已确认状态。生产在应用组合根注入 SharedPreferences 实现。
@@ -114,25 +111,7 @@ Future<void> openAnnouncementLink(
   BuildContext context,
   WidgetRef ref,
   String url,
-) async {
-  final uri = Uri.tryParse(url);
-  if (uri == null) {
-    return;
-  }
-  final l10n = appL10n(context);
-  final opened = await ref.read(externalUrlOpenerProvider)(uri);
-  if (opened || !context.mounted) {
-    return;
-  }
-  final copied = await copyTextToClipboard(url);
-  if (!context.mounted) {
-    return;
-  }
-  showToast(
-    copied ? l10n.shellBrowserOpenFailedCopied : l10n.shellBrowserOpenFailed,
-    tone: AppToastTone.error,
-  );
-}
+) => openExternalUrlWithFallback(context, ref, url);
 
 @immutable
 class AnnouncementFeedState {

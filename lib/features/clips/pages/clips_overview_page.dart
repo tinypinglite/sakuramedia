@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/app/providers/external_url_provider.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/clips/data/clip_collection_dto.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
@@ -23,11 +24,13 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_detai
 import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_overview_rail.dart';
+import 'package:sakuramedia/features/shared/widgets/feature_empty_guide.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
@@ -44,9 +47,12 @@ import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dar
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 class ClipsOverviewContent extends ConsumerStatefulWidget {
@@ -90,10 +96,19 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     super.dispose();
   }
 
-  /// 删除切片同步精准移除网格项，并刷新合集概览。
+  /// 删除切片同步精准移除网格项；筛选合集归属时成员变更刷新列表，并刷新合集概览。
   void _onMutation(ClipMutationChange change) {
     if (change.kind == ClipMutationKind.deleted && change.clipId != null) {
       ref.read(clipsOverviewProvider.notifier).removeClip(change.clipId!);
+    } else if (change.kind == ClipMutationKind.collectionMembershipChanged &&
+        ref
+                .read(clipsOverviewProvider)
+                .value
+                ?.filter
+                .collectionMembership
+                .isFiltered ==
+            true) {
+      ref.read(clipsOverviewProvider.notifier).refresh();
     }
     ref.read(clipCollectionsOverviewProvider.notifier).refresh();
   }
@@ -110,6 +125,14 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       next,
     ) {
       if (next.value case final change?) _onMutation(change);
+    });
+    ref.listen(clipsOverviewProvider.select((async) => async.value?.filter), (
+      previous,
+      next,
+    ) {
+      if (previous != null && next != null && previous != next) {
+        exitSelection();
+      }
     });
 
     final clipsView = ref.watch(
@@ -281,7 +304,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final headerView = ref.watch(
       clipsOverviewProvider.select(
         (asyncState) => (
-          sort: asyncState.value?.sort ?? ClipsOverview.defaultSort,
+          filter: asyncState.value?.filter ?? initialClipsFilter,
           total: asyncState.value?.paged.total ?? 0,
           filterUpdate:
               asyncState.value?.paged.filterUpdate ??
@@ -289,7 +312,8 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         ),
       ),
     );
-    final currentSort = headerView.sort;
+    final filter = headerView.filter;
+    final currentSort = filter.sort;
     final sortLabel = currentSort == ClipsOverview.defaultSort
         ? l10n.clipSortLatest
         : l10n.clipSortEarliest;
@@ -299,17 +323,27 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       return AppMobileListHeader(
         leading: AppMobileHeaderText(
           title: l10n.clipCollectionAllClipsTitle,
-          countLabel: l10n.clipListTotalCount(clips.length),
+          countLabel: l10n.clipListTotalCount(headerView.total),
         ),
         actions: <Widget>[
+          AppGlassFilterIconButton(
+            summary: filter.collectionMembership.label(l10n),
+            isActive: filter.collectionMembership.isFiltered,
+            onPressed: () => _showMobileClipFilterDrawer(
+              context,
+              current: filter,
+              onChanged: _applyFilter,
+            ),
+          ),
           AppGlassIconButton(
             tooltip: sortLabel,
             icon: Icons.swap_vert_rounded,
-            onPressed: () => _applySort(
-              currentSort == ClipsOverview.defaultSort
+            onPressed: () => _applyFilter((
+              sort: currentSort == ClipsOverview.defaultSort
                   ? 'created_at:asc'
                   : ClipsOverview.defaultSort,
-            ),
+              collectionMembership: filter.collectionMembership,
+            )),
           ),
           if (hasClips)
             AppGlassIconButton(
@@ -325,60 +359,91 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     }
 
     return AppGlassListHeader(
-      leading: AppGlassPopover(
-        triggerBuilder: (context, toggle) => AppGlassHeaderGroup(
-          children: <Widget>[
-            AppGlassHeaderButton(
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: context.appSpacing.sm,
+        children: [
+          AppGlassSegmentedStrip<CollectionMembershipFilter>(
+            items: <AppSegmentedItem<CollectionMembershipFilter>>[
+              for (final membership in CollectionMembershipFilter.values)
+                AppSegmentedItem(
+                  value: membership,
+                  label: membership.label(l10n),
+                ),
+            ],
+            selected: filter.collectionMembership,
+            onChanged: (next) =>
+                _applyFilter((sort: filter.sort, collectionMembership: next)),
+          ),
+          if (filter.collectionMembership.isFiltered)
+            AppTextButton(
+              label: l10n.baseFilterReset,
+              size: AppTextButtonSize.xSmall,
+              onPressed: () => _applyFilter((
+                sort: filter.sort,
+                collectionMembership: CollectionMembershipFilter.all,
+              )),
+            ),
+        ],
+      ),
+      trailingMeta: AppGlassHeaderMetaText(
+        label: l10n.clipListTotalCount(headerView.total),
+      ),
+      trailing: AppGlassHeaderGroup(
+        children: <Widget>[
+          AppGlassPopover(
+            width: AppGlassPopover.compactWidth,
+            triggerBuilder: (context, toggle) => AppGlassHeaderButton(
               icon: Icons.swap_vert_rounded,
               label: sortLabel,
               trailingIcon: Icons.expand_more_rounded,
               tooltip: l10n.baseSortTooltip,
               onTap: toggle,
             ),
-            AppGlassHeaderText(
-              label: l10n.clipListTotalCount(headerView.total),
-            ),
-          ],
-        ),
-        contentBuilder: (context, close) => AppFilterChoiceSection<String>(
-          title: l10n.baseSortTitle,
-          items: <AppSegmentedItem<String>>[
-            AppSegmentedItem(
-              value: ClipsOverview.defaultSort,
-              label: l10n.clipSortLatest,
-            ),
-            AppSegmentedItem(
-              value: 'created_at:asc',
-              label: l10n.clipSortEarliest,
-            ),
-          ],
-          selected: currentSort,
-          onChanged: _applySort,
-        ),
-      ),
-      trailing: hasClips
-          ? AppGlassHeaderGroup(
-              children: <Widget>[
-                AppGlassHeaderButton(
-                  icon: Icons.check_circle_outline,
-                  label: l10n.baseSelect,
-                  onTap: enterSelection,
+            contentBuilder: (context, close) => AppFilterChoiceSection<String>(
+              title: l10n.baseSortTitle,
+              items: <AppSegmentedItem<String>>[
+                AppSegmentedItem(
+                  value: ClipsOverview.defaultSort,
+                  label: l10n.clipSortLatest,
+                ),
+                AppSegmentedItem(
+                  value: 'created_at:asc',
+                  label: l10n.clipSortEarliest,
                 ),
               ],
-            )
-          : null,
+              selected: currentSort,
+              onChanged: (nextSort) {
+                _applyFilter((
+                  sort: nextSort,
+                  collectionMembership: filter.collectionMembership,
+                ));
+                close();
+              },
+            ),
+          ),
+          if (hasClips)
+            AppGlassHeaderButton(
+              icon: Icons.check_circle_outline,
+              label: l10n.baseSelect,
+              onTap: enterSelection,
+            ),
+        ],
+      ),
       filterUpdate: headerView.filterUpdate,
       hasPreviousFilterItems: hasClips,
       onRetryFilter: retryFilter,
     );
   }
 
-  void _applySort(String sort) {
-    if (ref.read(clipsOverviewProvider).value?.sort == sort) return;
+  void _applyFilter(ClipsFilter next) {
+    final current =
+        ref.read(clipsOverviewProvider).value?.filter ?? initialClipsFilter;
+    if (next == current) return;
     if (_scrollController.hasClients) {
       AppPinnedListHeader.scrollToStart(_listHeaderKey, _scrollController);
     }
-    ref.read(clipsOverviewProvider.notifier).applySort(sort);
+    ref.read(clipsOverviewProvider.notifier).applyFilter(next);
   }
 
   Widget _buildSelectionHeader(
@@ -422,6 +487,11 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     PagedViewSnapshot<MediaClipDto> view,
   ) {
     final l10n = AppLocalizations.of(context);
+    final isFiltered = ref.watch(
+      clipsOverviewProvider.select(
+        (s) => s.value?.filter.collectionMembership.isFiltered ?? false,
+      ),
+    );
     final clips = view.items;
     final isLoading = view.isInitialLoading;
     if (!isLoading && clips.isEmpty) {
@@ -442,10 +512,36 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           ),
         );
       }
+      if (isFiltered) {
+        return SliverToBoxAdapter(
+          child: AppEmptyState(message: l10n.clipEmptyFiltered),
+        );
+      }
       return SliverToBoxAdapter(
-        child: SizedBox(
-          height: 200,
-          child: AppEmptyState(message: l10n.clipEmpty),
+        child: FeatureEmptyGuide(
+          icon: Icons.content_cut_rounded,
+          title: l10n.clipEmpty,
+          description: l10n.clipEmptyGuideDescription,
+          highlights: <String>[
+            l10n.clipEmptyGuideStep1,
+            l10n.clipEmptyGuideStep2,
+            l10n.clipEmptyGuideStep3,
+          ],
+          actions: <Widget>[
+            AppButton(
+              label: l10n.featureGuideGoMoviesAction,
+              variant: AppButtonVariant.primary,
+              onPressed: () =>
+                  context.go(_mobile ? mobileMoviesPath : desktopMoviesPath),
+            ),
+            AppTextButton(
+              label: l10n.featureGuideDocsAction,
+              icon: const Icon(Icons.menu_book_outlined),
+              emphasis: AppTextButtonEmphasis.secondary,
+              onPressed: () =>
+                  openWikiGuide(context, ref, 'manual/collections'),
+            ),
+          ],
         ),
       );
     }
@@ -623,4 +719,36 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       onSubmitted: exitSelection,
     );
   }
+}
+
+/// 弹出移动端切片筛选底部抽屉，支持按合集归属筛选与重置。
+Future<void> _showMobileClipFilterDrawer(
+  BuildContext context, {
+  required ClipsFilter current,
+  required ValueChanged<ClipsFilter> onChanged,
+}) {
+  return showAppBottomDrawer<void>(
+    context: context,
+    maxHeightFactor: 0.55,
+    builder: (sheetContext) => AppMobileFilterDrawer<ClipsFilter>(
+      current: current,
+      initial: (
+        sort: current.sort,
+        collectionMembership: CollectionMembershipFilter.all,
+      ),
+      isDefault: (value) => !value.collectionMembership.isFiltered,
+      onChanged: onChanged,
+      contentBuilder: (context, local, onApply) {
+        final l10n = AppLocalizations.of(context);
+        return AppFilterOptionSection<CollectionMembershipFilter>(
+          title: l10n.collectionFilterSectionTitle,
+          options: CollectionMembershipFilter.values,
+          selectedValue: local.collectionMembership,
+          labelBuilder: (value) => value.label(l10n),
+          onSelected: (next) =>
+              onApply((sort: local.sort, collectionMembership: next)),
+        );
+      },
+    ),
+  );
 }

@@ -15,6 +15,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 class MultiVersionMoviesSection extends ConsumerStatefulWidget {
@@ -279,6 +280,12 @@ class _MultiVersionMoviesSectionState
       if (query.includeProcessed) l10n.mediaListVersionsIncludeProcessed,
     ];
 
+    void toggleQuery(MultiVersionMoviesQuery next) {
+      _selection.exitSelection();
+      ref.read(multiVersionMoviesQueryProvider.notifier).update(next);
+      _scrollToTop();
+    }
+
     final content = AppFixedHeaderLayout(
       header: _selection.selectionMode
           ? _selection.buildHeader(
@@ -295,8 +302,40 @@ class _MultiVersionMoviesSectionState
               filterLabel: filterParts.isEmpty
                   ? l10n.mediaListFilterTooltip
                   : filterParts.join(' / '),
-              filterTooltip: l10n.mediaListVersionsFilterTitle,
               isFilterActive: filterParts.isNotEmpty,
+              desktopLeading: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: context.appSpacing.sm,
+                children: [
+                  AppGlassFilterPill(
+                    label: l10n.mediaListVersionsIncludeVr,
+                    active: query.includeVr,
+                    onTap: () => toggleQuery((
+                      includeVr: !query.includeVr,
+                      includeFc2: query.includeFc2,
+                      includeProcessed: query.includeProcessed,
+                    )),
+                  ),
+                  AppGlassFilterPill(
+                    label: l10n.mediaListVersionsIncludeFc2,
+                    active: query.includeFc2,
+                    onTap: () => toggleQuery((
+                      includeVr: query.includeVr,
+                      includeFc2: !query.includeFc2,
+                      includeProcessed: query.includeProcessed,
+                    )),
+                  ),
+                  AppGlassFilterPill(
+                    label: l10n.mediaListVersionsIncludeProcessed,
+                    active: query.includeProcessed,
+                    onTap: () => toggleQuery((
+                      includeVr: query.includeVr,
+                      includeFc2: query.includeFc2,
+                      includeProcessed: !query.includeProcessed,
+                    )),
+                  ),
+                ],
+              ),
               filterPanelBuilder: _filterOptions,
               filterFooterBuilder: _filterFooter,
               onSelect: groups.isEmpty ? null : _selection.enterSelection,
