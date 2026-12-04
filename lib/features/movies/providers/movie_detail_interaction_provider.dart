@@ -48,6 +48,7 @@ class MovieDetailActionResult {
 class MovieDetailDerived {
   const MovieDetailDerived({
     required this.mediaItems,
+    required this.points,
     required this.isSubscribed,
     required this.isBlacklisted,
     required this.isCollection,
@@ -57,6 +58,7 @@ class MovieDetailDerived {
   });
 
   final List<MovieMediaItemDto> mediaItems;
+  final List<MovieMediaPointDto> points;
   final bool isSubscribed;
   final bool isBlacklisted;
   final bool isCollection;
@@ -70,7 +72,7 @@ class MovieDetailDerived {
 @immutable
 class MovieDetailInteractionState {
   const MovieDetailInteractionState({
-    this.pointOverrides = const <int, List<MovieMediaPointDto>>{},
+    this.pointsOverride,
     this.selectedMediaId,
     this.isSubscribedOverride,
     this.isBlacklistedOverride,
@@ -81,7 +83,8 @@ class MovieDetailInteractionState {
     this.activeMovieAction,
   });
 
-  final Map<int, List<MovieMediaPointDto>> pointOverrides;
+  /// 本地增删标记后的影片级时刻；null 表示沿用服务端返回。
+  final List<MovieMediaPointDto>? pointsOverride;
   final int? selectedMediaId;
   final bool? isSubscribedOverride;
   final bool? isBlacklistedOverride;
@@ -95,7 +98,7 @@ class MovieDetailInteractionState {
       isSubscriptionUpdating || activeMovieAction != null;
 
   MovieDetailInteractionState copyWith({
-    Map<int, List<MovieMediaPointDto>>? pointOverrides,
+    Object? pointsOverride = _kSentinel,
     Object? selectedMediaId = _kSentinel,
     Object? isSubscribedOverride = _kSentinel,
     Object? isBlacklistedOverride = _kSentinel,
@@ -106,7 +109,9 @@ class MovieDetailInteractionState {
     Object? activeMovieAction = _kSentinel,
   }) {
     return MovieDetailInteractionState(
-      pointOverrides: pointOverrides ?? this.pointOverrides,
+      pointsOverride: identical(pointsOverride, _kSentinel)
+          ? this.pointsOverride
+          : pointsOverride as List<MovieMediaPointDto>?,
       selectedMediaId: identical(selectedMediaId, _kSentinel)
           ? this.selectedMediaId
           : selectedMediaId as int?,
@@ -131,19 +136,8 @@ class MovieDetailInteractionState {
     );
   }
 
-  List<MovieMediaItemDto> resolveMediaItems(MovieDetailDto movie) {
-    if (pointOverrides.isEmpty) return movie.mediaItems;
-    return [
-      for (final item in movie.mediaItems)
-        if (pointOverrides[item.mediaId] case final points?)
-          item.copyWith(points: points)
-        else
-          item,
-    ];
-  }
-
   MovieDetailDerived derive(MovieDetailDto movie) {
-    final mediaItems = resolveMediaItems(movie);
+    final mediaItems = movie.mediaItems;
     final selectedMedia =
         mediaItems
             .where((item) => item.mediaId == selectedMediaId)
@@ -151,6 +145,7 @@ class MovieDetailInteractionState {
         mediaItems.firstOrNull;
     return MovieDetailDerived(
       mediaItems: mediaItems,
+      points: pointsOverride ?? movie.points,
       isSubscribed: isSubscribedOverride ?? movie.isSubscribed,
       isBlacklisted: isBlacklistedOverride ?? movie.isBlacklisted,
       isCollection: isCollectionOverride ?? movie.isCollection,
@@ -357,7 +352,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
         currentId != deletedMediaId &&
         refreshedMediaItems.any((item) => item.mediaId == currentId);
     state = state.copyWith(
-      pointOverrides: const <int, List<MovieMediaPointDto>>{},
+      pointsOverride: null,
       selectedMediaId: keepCurrent
           ? currentId
           : refreshedMediaItems.firstOrNull?.mediaId,
@@ -387,7 +382,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
   }
 
   Future<MovieDetailActionResult> toggleMediaPoint(
-    MovieMediaItemDto mediaItem,
+    int mediaId,
     MovieMediaPointDto point,
     MovieMediaPointDto? existingPoint,
   ) async {
@@ -395,14 +390,15 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
       if (existingPoint == null) {
         final createdPoint = await ref
             .read(mediaApiProvider)
-            .createMediaPoint(
-              mediaId: mediaItem.mediaId,
-              thumbnailId: point.thumbnailId,
-            );
+            .createMediaPoint(mediaId: mediaId, thumbnailId: point.thumbnailId);
         if (!ref.mounted) return const MovieDetailActionResult.ignored();
-        applyPointListOverride(mediaItem.mediaId, <MovieMediaPointDto>[
-          ...mediaItem.points,
-          movieMediaPointFromMediaPoint(createdPoint, fallback: point),
+        applyPointsOverride(<MovieMediaPointDto>[
+          ..._currentPoints(),
+          movieMediaPointFromMediaPoint(
+            createdPoint,
+            mediaId: mediaId,
+            fallback: point,
+          ),
         ]);
         return MovieDetailActionResult.success(_l10n.moviePageMarkAdded);
       }
@@ -411,12 +407,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
           .read(mediaApiProvider)
           .deleteMediaPoint(pointId: existingPoint.pointId);
       if (!ref.mounted) return const MovieDetailActionResult.ignored();
-      applyPointListOverride(
-        mediaItem.mediaId,
-        mediaItem.points
-            .where((candidate) => candidate.pointId != existingPoint.pointId)
-            .toList(),
-      );
+      removePoint(existingPoint.pointId);
       return MovieDetailActionResult.success(_l10n.moviePageMarkRemoved);
     } catch (error) {
       return MovieDetailActionResult.error(
@@ -425,28 +416,22 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
     }
   }
 
-  MovieMediaPointDto? findCurrentPoint(int mediaId, int pointId) {
-    final movie = ref.read(movieDetailProvider(movieNumber)).movie;
-    if (movie == null) return null;
-    final mediaItem = state
-        .resolveMediaItems(movie)
-        .where((item) => item.mediaId == mediaId)
-        .firstOrNull;
-    if (mediaItem == null) return null;
-    return mediaItem.points
-        .where((point) => point.pointId == pointId)
-        .firstOrNull;
+  List<MovieMediaPointDto> _currentPoints() =>
+      state.pointsOverride ??
+      ref.read(movieDetailProvider(movieNumber)).movie?.points ??
+      const <MovieMediaPointDto>[];
+
+  MovieMediaPointDto? findCurrentPoint(int pointId) =>
+      _currentPoints().where((point) => point.pointId == pointId).firstOrNull;
+
+  void applyPointsOverride(List<MovieMediaPointDto> points) {
+    if (!ref.mounted) return;
+    state = state.copyWith(pointsOverride: points);
   }
 
-  void applyPointListOverride(int mediaId, List<MovieMediaPointDto> points) {
-    if (!ref.mounted) return;
-    state = state.copyWith(
-      pointOverrides: <int, List<MovieMediaPointDto>>{
-        ...state.pointOverrides,
-        mediaId: points,
-      },
-    );
-  }
+  void removePoint(int pointId) => applyPointsOverride(
+    _currentPoints().where((point) => point.pointId != pointId).toList(),
+  );
 
   Future<MovieSubscriptionToggleResult> toggleSubscription({
     required bool isSubscribed,
@@ -659,10 +644,12 @@ String buildPointFileName(String movieNumber, MovieMediaPointDto point) {
 
 MovieMediaPointDto movieMediaPointFromMediaPoint(
   MediaPointDto point, {
+  required int mediaId,
   required MovieMediaPointDto fallback,
 }) {
   return MovieMediaPointDto(
     pointId: point.pointId,
+    mediaId: mediaId,
     thumbnailId: point.thumbnailId,
     offsetSeconds: point.offsetSeconds > 0
         ? point.offsetSeconds
@@ -673,13 +660,15 @@ MovieMediaPointDto movieMediaPointFromMediaPoint(
 
 MediaPreviewItem buildMediaPointPreviewItem({
   required String movieNumber,
-  required MovieMediaItemDto mediaItem,
+  required int mediaId,
   required MovieMediaPointDto point,
 }) {
   return MediaPreviewItem(
     imageUrl: resolvePointImageUrl(point),
     fileName: buildPointFileName(movieNumber, point),
-    mediaId: mediaItem.mediaId,
+    mediaId: mediaId,
+    // 孤儿时刻没有可查询的来源媒体，预览层靠 pointId 直接删除标记。
+    pointId: point.mediaId == null ? point.pointId : null,
     movieNumber: movieNumber,
     thumbnailId: point.thumbnailId,
     offsetSeconds: point.offsetSeconds,

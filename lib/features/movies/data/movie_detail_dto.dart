@@ -31,6 +31,7 @@ class MovieDetailDto with MovieCoverSelection {
     this.isActorsManuallyManaged = false,
     required this.tags,
     required this.mediaItems,
+    this.points = const <MovieMediaPointDto>[],
     this.mergePlaybackCandidates = const <MovieMergePlaybackCandidateDto>[],
     required this.playlists,
     this.favoritePlaylistId,
@@ -76,6 +77,9 @@ class MovieDetailDto with MovieCoverSelection {
 
   final List<MovieTagDto> tags;
   final List<MovieMediaItemDto> mediaItems;
+
+  /// 影片级时刻：各媒体时刻加上来源媒体已删除的孤儿时刻。
+  final List<MovieMediaPointDto> points;
   final List<MovieMergePlaybackCandidateDto> mergePlaybackCandidates;
   final List<MoviePlaylistSummaryDto> playlists;
 
@@ -114,6 +118,7 @@ class MovieDetailDto with MovieCoverSelection {
           json['is_actors_manually_managed'] as bool? ?? false,
       tags: asObjectList(json['tags'], MovieTagDto.fromJson),
       mediaItems: asObjectList(json['media_items'], MovieMediaItemDto.fromJson),
+      points: asObjectList(json['points'], MovieMediaPointDto.fromJson),
       mergePlaybackCandidates: asObjectList(
         json['merge_playback_candidates'],
         MovieMergePlaybackCandidateDto.fromJson,
@@ -526,12 +531,16 @@ class MovieMediaProgressDto {
 class MovieMediaPointDto {
   const MovieMediaPointDto({
     required this.pointId,
+    this.mediaId,
     required this.thumbnailId,
     required this.offsetSeconds,
     required this.image,
   });
 
   final int pointId;
+
+  /// 孤儿时刻（来源媒体已删除且尚未被认领）为 null。
+  final int? mediaId;
   final int thumbnailId;
   final int offsetSeconds;
   final MovieImageDto? image;
@@ -539,6 +548,7 @@ class MovieMediaPointDto {
   factory MovieMediaPointDto.fromJson(Map<String, dynamic> json) {
     return MovieMediaPointDto(
       pointId: asInt(json['point_id']),
+      mediaId: asIntOrNull(json['media_id']),
       thumbnailId: asInt(json['thumbnail_id']),
       offsetSeconds: asInt(json['offset_seconds']),
       image: movieImageFromJson(json['image']),

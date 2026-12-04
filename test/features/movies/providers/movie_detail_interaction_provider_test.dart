@@ -46,9 +46,10 @@ void main() {
       final movie = _movie();
       detail.applyMovie(movie);
       notifier.selectMedia(movie.mediaItems[1]);
-      notifier.applyPointListOverride(20, const <MovieMediaPointDto>[
+      notifier.applyPointsOverride(const <MovieMediaPointDto>[
         MovieMediaPointDto(
           pointId: 91,
+          mediaId: 20,
           thumbnailId: 91,
           offsetSeconds: 12,
           image: null,
@@ -57,14 +58,34 @@ void main() {
 
       final derived = state().derive(movie);
       expect(derived.selectedMedia?.mediaId, 20);
-      expect(derived.mediaItems[1].points.single.pointId, 91);
-      expect(movie.mediaItems[1].points, isEmpty);
+      expect(derived.points.single.pointId, 91);
+      expect(movie.points, isEmpty);
 
       detail.applyMovie(_movie(mediaIds: const <int>[10]));
       notifier.resetAfterRefresh(deletedMediaId: 20);
       expect(state().selectedMediaId, 10);
+      expect(state().pointsOverride, isNull);
     },
   );
+
+  test('removePoint drops a server point including an orphan', () {
+    final detail = container.read(movieDetailProvider('ABC-001').notifier);
+    final movie = MovieDetailDto.fromJson(
+      _movieJson()
+        ..['points'] = <Map<String, dynamic>>[
+          {'point_id': 1, 'media_id': 10, 'offset_seconds': 5},
+          {'point_id': 2, 'media_id': null, 'offset_seconds': 500},
+        ],
+    );
+    detail.applyMovie(movie);
+    expect(movie.points.last.mediaId, isNull);
+
+    notifier.removePoint(2);
+
+    expect(state().derive(movie).points.map((point) => point.pointId), [1]);
+    expect(notifier.findCurrentPoint(2), isNull);
+    expect(notifier.findCurrentPoint(1)?.mediaId, 10);
+  });
 
   test(
     'an in-flight movie action locks favorite and blacklist writes',

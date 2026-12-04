@@ -144,20 +144,24 @@ class MovieMediaItemList extends ConsumerWidget {
             ],
           ),
         ],
-        if (selectedItem != null && selectedItem.points.isNotEmpty) ...[
+        if (derived.points.isNotEmpty) ...[
           SizedBox(height: contentGap),
           Text(l10n.movieWidgetMomentsTitle, style: context.appText.bodySoft),
           SizedBox(height: contentGap),
           MovieMediaPointGallery(
-            points: selectedItem.points,
-            onOpenPreview: (point) =>
-                _openMediaPointPreview(context, ref, selectedItem, point),
+            points: derived.points,
+            onOpenPreview: (point) => _openMediaPointPreview(
+              context,
+              ref,
+              _resolvePointMedia(derived, point),
+              point,
+            ),
             onRequestPointMenu: (menuContext, point, globalPosition) =>
                 _showMediaPointActions(
                   menuContext,
                   context,
                   ref,
-                  selectedItem,
+                  _resolvePointMedia(derived, point),
                   point,
                   globalPosition,
                 ),
@@ -188,6 +192,26 @@ class MovieMediaItemList extends ConsumerWidget {
         ),
       ],
     );
+  }
+
+  /// 时刻对应的可操作媒体。孤儿时刻没有来源媒体，借用当前选中的媒体播放，
+  /// 但位置超出该媒体时长时不可播放，返回 null。
+  MovieMediaItemDto? _resolvePointMedia(
+    MovieDetailDerived derived,
+    MovieMediaPointDto point,
+  ) {
+    final mediaId = point.mediaId;
+    if (mediaId != null) {
+      return derived.mediaItems
+          .where((item) => item.mediaId == mediaId)
+          .firstOrNull;
+    }
+    final selected = derived.selectedMedia;
+    final inRange =
+        selected != null &&
+        (selected.durationSeconds <= 0 ||
+            point.offsetSeconds <= selected.durationSeconds);
+    return inRange ? selected : null;
   }
 
   Future<void> _deleteMedia(
@@ -223,7 +247,7 @@ class MovieMediaItemList extends ConsumerWidget {
   Future<void> _openMediaPointPreview(
     BuildContext context,
     WidgetRef ref,
-    MovieMediaItemDto media,
+    MovieMediaItemDto? media,
     MovieMediaPointDto point,
   ) async {
     final notifier = ref.read(
@@ -237,20 +261,15 @@ class MovieMediaItemList extends ConsumerWidget {
       builder: (_) => MediaPreviewDialog(
         item: buildMediaPointPreviewItem(
           movieNumber: movieNumber,
-          mediaItem: media,
+          mediaId: media?.mediaId ?? 0,
           point: point,
         ),
         availableActions: <MediaPreviewAction>{
           if (resolvePointImageUrl(point).isNotEmpty)
             MediaPreviewAction.searchSimilar,
-          if (media.hasPlayableUrl) MediaPreviewAction.play,
+          if (media != null && media.hasPlayableUrl) MediaPreviewAction.play,
         },
-        onPointRemoved: () => notifier.applyPointListOverride(
-          media.mediaId,
-          media.points
-              .where((candidate) => candidate.pointId != point.pointId)
-              .toList(),
-        ),
+        onPointRemoved: () => notifier.removePoint(point.pointId),
         closeOnPointRemoved: true,
       ),
     );
@@ -265,6 +284,7 @@ class MovieMediaItemList extends ConsumerWidget {
           mobile: mobile,
         );
       case MediaPreviewAction.play:
+        if (media == null) return;
         launchMovieDetailPlayback(
           context,
           ref,
@@ -284,17 +304,14 @@ class MovieMediaItemList extends ConsumerWidget {
     BuildContext menuContext,
     BuildContext hostContext,
     WidgetRef ref,
-    MovieMediaItemDto media,
+    MovieMediaItemDto? media,
     MovieMediaPointDto point,
     Offset globalPosition,
   ) async {
     final notifier = ref.read(
       movieDetailInteractionProvider(movieNumber).notifier,
     );
-    final currentPoint = notifier.findCurrentPoint(
-      media.mediaId,
-      point.pointId,
-    );
+    final currentPoint = notifier.findCurrentPoint(point.pointId);
     final hasImage = resolvePointImageUrl(point).isNotEmpty;
     final l10n = AppLocalizations.of(hostContext);
     final action = await showAppActionMenu<AppImageActionType>(
@@ -323,14 +340,13 @@ class MovieMediaItemList extends ConsumerWidget {
               ? Icons.bookmark_add_outlined
               : Icons.bookmark_remove_outlined,
           enabled:
-              media.mediaId > 0 &&
-              (currentPoint != null || point.thumbnailId > 0),
+              currentPoint != null || (media != null && point.thumbnailId > 0),
         ),
         AppImageActionDescriptor(
           type: AppImageActionType.play,
           label: l10n.moviePageActionPlay,
           icon: Icons.play_circle_outline_rounded,
-          enabled: media.mediaId > 0 && media.hasPlayableUrl,
+          enabled: media != null && media.hasPlayableUrl,
         ),
       ]),
     );
@@ -362,7 +378,7 @@ class MovieMediaItemList extends ConsumerWidget {
         }
       case AppImageActionType.toggleMark:
         final result = await notifier.toggleMediaPoint(
-          media,
+          media?.mediaId ?? 0,
           point,
           currentPoint,
         );
@@ -370,6 +386,7 @@ class MovieMediaItemList extends ConsumerWidget {
           showMovieDetailActionFeedback(hostContext, result);
         }
       case AppImageActionType.play:
+        if (media == null) return;
         launchMovieDetailPlayback(
           hostContext,
           ref,

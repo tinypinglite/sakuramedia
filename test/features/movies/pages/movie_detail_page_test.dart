@@ -77,6 +77,26 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('moments show movie-level points including orphans', (
+    tester,
+  ) async {
+    _primeSupportingRequests(bundle);
+    final movie = _movieJson()
+      ..['points'] = <Map<String, dynamic>>[
+        {'point_id': 1, 'media_id': 10, 'thumbnail_id': 7, 'offset_seconds': 5},
+        {'point_id': 2, 'media_id': null, 'offset_seconds': 500},
+      ];
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/ABC-001',
+      body: movie,
+    );
+    await _pumpPage(tester, bundle, mobile: true);
+
+    expect(find.text('00:05'), findsOneWidget);
+    expect(find.text('08:20'), findsOneWidget);
+  });
+
   testWidgets('loading renders skeleton before detail arrives', (tester) async {
     final detailGate = Completer<ResponseBody>();
     _primeSupportingRequests(bundle);
