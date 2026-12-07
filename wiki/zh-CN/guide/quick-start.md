@@ -184,20 +184,19 @@ docker compose ps
 
 | 宿主机硬件平台 | 推荐镜像 | 支持能力 | 选型说明 |
 | --- | --- | --- | --- |
-| **ARM 平台**（树莓派 / ARM NAS / Apple Silicon 等） | `tinyping/mobileclip-embed-service:cpu` | 仅以图搜图 | 最轻量（镜像约 362 MB、推理峰值约 263 MB 内存），默认单核推理即可达到约 13 张/秒，低功耗设备也能流畅运行 |
-| **AMD CPU / 无核显 x86 CPU**（含无 AVX/AVX2 老旧 CPU） | `tinyping/siglip2-embed-service:cpu` | 以图搜图 + 文字搜画面 | 兼顾画面检索与自然语言文字搜画面，兼容无 AVX/AVX2 的老旧处理器；若内存紧张或只需更轻快的以图搜图，也可选 `mobileclip-embed-service:cpu` |
-| **Intel 12 代以下核显**（Gen9–Gen11，如 HD 500/600、UHD 600/630） | `tinyping/siglip2-embed-service:intel` | 以图搜图 + 文字搜画面 | OpenVINO 核显加速，兼顾速度、文字搜画面与较低核显负载 |
-| **Intel 12 代及以上核显**（UHD 730/770、Iris Xe、N100/N150、Arc 等） | `tinyping/joytag-embed-service:intel` | 仅以图搜图 | 448×448 高精度模型，对实拍/人物类画面以图搜图效果最佳；12 代+ 核显算力充足 |
-| **NVIDIA 独显** | `tinyping/joytag-embed-service:cuda` | 仅以图搜图 | CUDA 加速（如 RTX A2000 约 23 张/秒、峰值显存约 1.1 GB），以图搜图效果最佳；如需「文字搜画面」可改用 `siglip2-embed-service:cuda` |
+| **无 NVIDIA 显卡（ARM / AMD / x86 纯 CPU）**<br>含树莓派、ARM NAS 及无 AVX/AVX2 老旧 x86 CPU | `tinyping/mobileclip-embed-service:cpu` | 仅以图搜图 | **无独显首选**：基于 JoyTag 蒸馏的轻量化 768 维模型，在纯 CPU 上即可获得可观的推理速度，默认单核推理，低功耗设备也能流畅运行 |
+| **Intel 核显**（Gen9 及以上：HD 500/600、UHD、Iris Xe、N100/N150、Arc 等） | `tinyping/mobileclip-embed-service:intel` | 仅以图搜图 | OpenVINO 核显加速的轻量化模型，兼顾速度与低负载；12 代及以上核显追求更高以图搜图精度也可选 `tinyping/joytag-embed-service:intel` |
+| **需要「文字搜画面」或保留现有方案** | `tinyping/siglip2-embed-service:{cpu,intel,cuda}` | 以图搜图 + 文字搜画面 | 唯一内置文本塔、支持自然语言文字搜画面的模型，可继续按宿主机硬件选用对应镜像 |
+| **NVIDIA 独显** | `tinyping/joytag-embed-service:cuda` | 仅以图搜图 | CUDA 加速（如 RTX A2000 约 23 张/秒、峰值显存约 1.1 GB），448×448 高精度模型以图搜图效果最佳；如需「文字搜画面」可改用 `siglip2-embed-service:cuda` |
 
 ::: info 模型能力与资源说明
-- **是否支持「文字搜画面 (`Tt`)」**：仅 **`SigLIP2`** 内置文本塔，支持自然语言文字搜画面；**`MobileCLIP`** 与 **`JoyTag`** 专注以图搜图，不带文本塔（发起文字搜图会返回 `503`）。
+- **是否支持「文字搜画面 (`Tt`)」**：仅 **`SigLIP2`** 内置文本塔，支持自然语言文字搜画面；**`MobileCLIP`** 与 **`JoyTag`** 专注以图搜图，不支持文字搜图（发起文字搜图会返回 `503`）。
 - **无 PyTorch、内置权重与空闲释放**：三款镜像均已内置模型权重与推理运行时（不需手动下载或挂载模型目录），且均支持空闲自动卸载推理子进程（默认 `IDLE_UNLOAD_SECONDS=300`，空闲常驻内存仅约 85–100 MB，CUDA 显存完全归零）。`MobileCLIP` 与 `JoyTag` 的 `:cpu` 镜像默认单核推理（`CPU_INFERENCE_THREADS=1`），避免拉满低配 NAS。
 :::
 
 ::: code-group
 
-```yaml [ARM 平台 (MobileCLIP CPU)]
+```yaml [无 N 卡 / 通用 CPU (MobileCLIP CPU)]
   qdrant:
     image: qdrant/qdrant:v1.20.2
     container_name: qdrant
@@ -222,7 +221,35 @@ docker compose ps
       IDLE_UNLOAD_SECONDS: "300"
 ```
 
-```yaml [AMD / 通用 CPU (SigLIP2 CPU)]
+```yaml [Intel 核显 (MobileCLIP Intel)]
+  qdrant:
+    image: qdrant/qdrant:v1.20.2
+    container_name: qdrant
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: "6333"
+      QDRANT__LOG_LEVEL: "INFO"
+    volumes:
+      - ./sakuramedia-data/image-search-index:/qdrant/storage
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+
+  mobileclip-embed:
+    image: tinyping/mobileclip-embed-service:intel
+    container_name: mobileclip-embed
+    restart: unless-stopped
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "105"   # 先在宿主机执行 getent group render 查出实际 GID 替换此处数字
+    environment:
+      CPU_CONCURRENCY: "1"
+      IDLE_UNLOAD_SECONDS: "300"
+```
+
+```yaml [文字搜图 / CPU (SigLIP2 CPU)]
   qdrant:
     image: qdrant/qdrant:v1.20.2
     container_name: qdrant
@@ -248,7 +275,7 @@ docker compose ps
       TEXT_TOWER_ENABLED: "true"
 ```
 
-```yaml [Intel 12 代以下核显 (SigLIP2 Intel)]
+```yaml [文字搜图 / Intel 核显 (SigLIP2 Intel)]
   qdrant:
     image: qdrant/qdrant:v1.20.2
     container_name: qdrant
@@ -273,34 +300,6 @@ docker compose ps
       - "105"   # 先在宿主机执行 getent group render 查出实际 GID 替换此处数字
     environment:
       CPU_CONCURRENCY: "1"
-```
-
-```yaml [Intel 12 代及以上核显 (JoyTag Intel)]
-  qdrant:
-    image: qdrant/qdrant:v1.20.2
-    container_name: qdrant
-    restart: unless-stopped
-    environment:
-      QDRANT__SERVICE__HTTP_PORT: "6333"
-      QDRANT__LOG_LEVEL: "INFO"
-    volumes:
-      - ./sakuramedia-data/image-search-index:/qdrant/storage
-    ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
-
-  joytag-embed:
-    image: tinyping/joytag-embed-service:intel
-    container_name: joytag-embed
-    restart: unless-stopped
-    devices:
-      - /dev/dri:/dev/dri
-    group_add:
-      - "105"   # 先在宿主机执行 getent group render 查出实际 GID 替换此处数字
-    environment:
-      CPU_CONCURRENCY: "1"
-      IDLE_UNLOAD_SECONDS: "300"
 ```
 
 ```yaml [NVIDIA 独显 (JoyTag CUDA)]

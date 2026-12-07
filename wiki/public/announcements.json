@@ -1,7 +1,23 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-11-15T04:10:03Z",
+  "updated_at": "2026-12-08T03:00:00Z",
   "announcements": [
+    {
+      "id": "2026-12-08-mobileclip-lightweight-model",
+      "level": "info",
+      "title_i18n": {
+        "zh-CN": "新增轻量化以图搜图模型（推荐无 NVIDIA 显卡用户切换）",
+        "en": "New lightweight image search model (recommended without an NVIDIA GPU)"
+      },
+      "body_i18n": {
+        "zh-CN": "现已推出全新的轻量化图像搜索模型（tinyping/mobileclip-embed-service），在纯 CPU 环境下也能获得可观的推理速度，推荐没有 NVIDIA 独显的用户切换到此模型。\n\n注意事项：\n1. 该模型仅支持「以图搜图」，不支持「文字搜图」。\n2. 如果你需要文字搜图，或希望保持现有方案，也可以继续使用 SigLIP2 模型。\n3. 切换模型并重启后端后，请前往桌面端 App「系统设置 → 系统维护」中重建图搜索索引，重建完成后即可正常使用。",
+        "en": "A new lightweight image search model (tinyping/mobileclip-embed-service) is now available. It delivers solid speed even on CPU-only hosts and is recommended for deployments without an NVIDIA GPU.\n\nNotes:\n1. This model supports image-to-image search only and does not support text-to-image search.\n2. You can continue using SigLIP2 if you need text search or prefer your current setup.\n3. After switching models and restarting the backend, open System Settings -> System maintenance in the desktop app and rebuild the image search index."
+      },
+      "published_at": "2026-12-08T03:00:00Z",
+      "expires_at": "2026-12-23T03:00:00Z",
+      "component": "all",
+      "link": "https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start#optional-image-search"
+    },
     {
       "id": "2026-11-15-frontend-115-playback-0-15-2",
       "level": "critical",
