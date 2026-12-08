@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import DemoVideo from './components/DemoVideo.vue'
+
+const LOCALE_PREF_KEY = 'sakuramedia.wiki.locale'
 
 type Chapter = { label: string; time: number }
 
@@ -114,6 +116,46 @@ const storyLink = computed(() =>
 const manualLink = computed(() =>
   withBase(localeIndex.value === 'root' ? '/manual/' : '/zh-CN/manual/'),
 )
+
+function readLocalePreference(): string | null {
+  try {
+    return window.localStorage.getItem(LOCALE_PREF_KEY)
+  } catch {
+    return null
+  }
+}
+
+function saveLocalePreference(locale: string): void {
+  try {
+    window.localStorage.setItem(LOCALE_PREF_KEY, locale)
+  } catch {
+    // 隐私模式或禁用存储时忽略，不阻断正常浏览。
+  }
+}
+
+function prefersChineseBrowser(): boolean {
+  const langs = navigator.languages?.length ? navigator.languages : [navigator.language]
+  const first = langs.find((item) => Boolean(item))
+  return Boolean(first && first.toLowerCase().startsWith('zh'))
+}
+
+// 保持历史 /zh-CN/ 与 / 路径不变，只在首次直达英文根首页时按浏览器语言自动进中文首页。
+onMounted(() => {
+  const rootPath = withBase('/')
+  const pathname = window.location.pathname
+  const isRootHome = pathname === rootPath || pathname === `${rootPath}index.html`
+  if (!isRootHome || readLocalePreference() !== null || !prefersChineseBrowser()) {
+    return
+  }
+  const target = `${withBase('/zh-CN/')}${window.location.search}${window.location.hash}`
+  window.location.replace(target)
+})
+
+watch(localeIndex, (next, prev) => {
+  if (prev && next !== prev) {
+    saveLocalePreference(next)
+  }
+})
 </script>
 
 <template>

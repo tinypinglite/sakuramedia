@@ -4,23 +4,23 @@
 <h1 align="center">SakuraMedia</h1>
 
 <p align="center">
-  <strong>Self-hosted JAV &amp; NSFW private media workbench: turn local disks and 115 / Guangyapan cloud drives into a searchable, subscribable, frame-navigable multi-device library.</strong>
+  <strong>自建 JAV / NSFW 私人影库工作台：把本地硬盘与 115 / 光鸭网盘里的影片，变成可刮削、可追更、可按画面跳看的多端影库。</strong>
 </p>
 <p align="center">
-  Built with Docker for NAS, mini PCs, home servers, and VPS hosts: movie-number scraping, actress release tracking, rule-based auto-downloading, thumbnail timeline playback, standalone clips, local SigLIP2 visual/text frame search, and native Windows / macOS / Linux / Android / iOS clients in one cohesive stack — standalone out of the box, with optional incremental STRM + NFO export for Emby, Jellyfin, fnOS, Kodi, and Infuse.
+  面向 NAS、迷你主机、服务器与 VPS 用户的 Docker 一体化方案：集番号识别与元数据刮削、女优追踪、可视化选种自动下载、缩略图时间轴切片、以图与文字搜画面，以及 Windows / macOS / Linux / Android / iOS 五端原生客户端于一体——无需另配刮削器或第三方播放器，也支持一键导出 STRM 接入 Emby / Jellyfin / 飞牛影视 / Infuse。
 </p>
 
 > [!WARNING]
-> **Please upgrade both the client and backend to v0.15.0 or newer. Versions prior to v0.15.0 are no longer compatible.**
+> **请将客户端与后端同步升级至 v0.15.0 及以上版本；v0.15.0 之前的旧版本已无法正常使用。**
 
 <p align="center">
-  <a href="https://github.com/tinypinglite/sakuramedia/releases/latest"><strong>Download Client</strong></a>
+  <a href="https://github.com/tinypinglite/sakuramedia/releases/latest"><strong>下载客户端</strong></a>
   ·
-  <a href="https://tinypinglite.github.io/sakuramedia/guide/quick-start"><strong>10-Min Backend Setup</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start"><strong>10 分钟部署后端</strong></a>
   ·
-  <a href="https://tinypinglite.github.io/sakuramedia/"><strong>Read the Wiki</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/"><strong>阅读完整 Wiki</strong></a>
   ·
-  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo-en.mp4"><strong>Watch 45s Demo</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo.mp4"><strong>看 45 秒演示</strong></a>
 </p>
 
 <p align="center">
@@ -29,198 +29,194 @@
 </p>
 
 <p align="center">
-  <sub><strong>English</strong> · <a href="./README.zh-CN.md"><strong>简体中文文档（完整介绍与安装说明）→</strong></a></sub>
-</p>
-<p align="center">
-  <sub><strong>自建 JAV / NSFW 私人影库（NAS / Docker 部署）</strong>：集番号识别刮削、女优追踪、选种策略自动下载、缩略图时间轴切片、以图搜画面与五端原生播放于一体，支持本地磁盘与 115 / 光鸭云盘及 STRM 导出。</sub>
+  <sub><strong>简体中文</strong> · <a href="./README.en.md">English</a></sub>
 </p>
 
 <p align="center">
-  <sub>Requires an always-on Docker host; the client apps cannot be used standalone without a SakuraMedia backend.</sub>
+  <sub>需要一台持续运行的主机 + Docker 部署后端；客户端不能脱离后端单独使用。</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/home-hero.jpg" alt="SakuraMedia desktop and mobile interface preview" width="1100" />
+  <img src="./wiki/public/images/readme/home-hero.jpg" alt="SakuraMedia 桌面端与移动端界面预览" width="1100" />
 </p>
 
 <p align="center">
-  Raw files may come and go — the moments and clips that moved you should stay forever.<br />
-  <a href="https://tinypinglite.github.io/sakuramedia/guide/collection-strategy"><strong>Why I built SakuraMedia →</strong></a>
+  原片可以有来有去，真正打动过你的时刻与片段应该留下来。<br />
+  <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/guide/collection-strategy"><strong>为什么做 SakuraMedia →</strong></a>
 </p>
 
-## Why SakuraMedia
+## 为什么选择 SakuraMedia
 
-Instead of duct-taping CLI scrapers, download managers, and third-party media servers together, SakuraMedia unifies discovery, acquisition, frame-accurate playback, and personal curation:
+从找片追更、自动入库，到时间轴选段观影与长期收藏，一套自建服务覆盖完整闭环：
 
-### 1. Jump straight to the scenes you love — and keep what matters
+### 1. 看画面挑着看，留下真正喜欢的瞬间
 
-- 🎬 **Thumbnail Timeline & Instant Shortcuts**: Every movie opens with a side-by-side keyframe timeline — click any frame to jump straight there, press `B` while watching to bookmark a **Moment**, or step frame-by-frame with `,` / `.`. Supports merged multi-part playback, split-AV fallback, external subtitles, variable speed, LAN **DLNA casting**, and launching external players (including VR players).
-- ❤️ **Lists, Orphan Moments & Standalone Clips**: Organize titles with manual Lists or dynamic filter-driven **Smart Lists**, bookmark exact timestamps as **Moments**, or select a range on the timeline to cut a standalone MP4 **Clip**. **Even if you delete a 20 GB source file to free up disk space, your Moments survive as Orphan Moments with their frame snapshots intact — and automatically re-attach whenever you re-acquire the same movie number.**
-- 🖼️ **Visual & Natural-Language Frame Search**: Optionally deploy local SigLIP2 + Qdrant to press `S` on any live video frame — or type a text description — and search across indexed thumbnails, scene stills, and movie covers across your entire library.
+- 🎬 **缩略图时间轴与快捷打标**：播放器右侧直接按时间铺开全片关键帧，点哪张就跳哪一秒；播放中按 `B` 秒标心动「时刻」，按 `,` / `.` 逐帧定位，支持多段视频合并连播、分轨异常兼容、外挂字幕、倍速、DLNA 局域网投屏与外部播放器（含 VR 影片唤起专用播放器）。
+- ❤️ **三层收藏与「孤儿时刻」保护**：用手动片单与动态聚片的 **「智能片单」** 管整片，用 **时刻** 记秒数，用圈选区间生成的独立 MP4 **切片** 永久留存精华段落。**即便删掉几十 GB 原片腾空间，时刻依然作为孤儿时刻保留截图与合集关系，日后重下同番号媒体自动认领接回。**
+- 🖼️ **以图搜画面 & 一句话搜镜头**：可选离线部署 SigLIP2 + Qdrant，播放时按 `S` 键截取当前帧，或直接输入自然语言描述，跨全库缩略图、剧情图与封面秒搜相似场景并直跳对应时间点。
 
-### 2. Effortless discovery & rule-based automated acquisition
+### 2. 轻松找片追更，按你的规矩自动下载入库
 
-- 🔍 **Discovery Hub, Roam & Actress Tracking**: Search locally or live across online metadata sources; explore personalized **Today's Picks**, an infinite **Roam** feed that resurfaces forgotten gems in your collection, and multi-source **Rankings**. Subscribing to an actress tracks her catalog quietly without auto-downloading hundreds of files.
-- 🎯 **Visual Selection Policy & Live Dry-Run**: Configure size bounds, minimum seeders, required/excluded keyword groups, and preferred release tiers under `System Settings → Selection policy` — then test any movie number live against your indexers before saving. Subscribed movies download and import automatically on schedule.
-- 📦 **Zero-Copy Hardlink Import & Auto-Tagging**: Import existing files from local drives (using instant hardlinks on the same mount so seeding stays intact) or cloud drives, automatically scrape metadata, and tag files (`4K`, `Subtitled`, etc.) via customizable filename/release rules.
+- 🔍 **发现 · 漫游与女优追踪**：按番号、片名、女优或标签检索（支持一键联网抓取）；内置「精选 | 漫游 | 榜单」发现中心，结合个人口味画像生成今日推荐与无限下拉的「漫游」混排流，唤醒吃灰老片。订阅女优只同步新作目录，绝不盲目全量下载。
+- 🎯 **可视化选种策略与实时试跑**：在「系统设置 → 选种策略」自定义体积区间、最低做种数、必含/排除词与偏好词组优先级，输入任意番号即可**免保存实时试跑预览**命中种子；后台自动推送给本地 qBittorrent 或 115 / 光鸭离线下载，完成后自动入库。
+- 📦 **存量影片一键导入与自动标签**：直接导入本地磁盘或网盘已有影片（本地同盘优先**硬链接**，秒级完成且不影响 PT 保种），自动识别番号刮削封面演职员，并按规则自动打上 `4K`、`中字` 等媒体文件标签。
 
-### 3. Hybrid local + cloud storage & open ecosystem bridges
+### 3. 本地硬盘与云盘混搭，开放联动不锁死
 
-- ☁️ **Local Disks + Cloud Drives + Lossless Transfer**: Ships with **Local Storage & qBittorrent** out of the box; install **115 Cloud Drive** or **Guangyapan** from the built-in Plugin Market. Running out of NAS space? Batch-migrate local movies to 115 via rapid upload while keeping media IDs, watch progress, thumbnails, and Moments intact.
-- 📺 **PornBox for Regular Videos**: Manage non-JAV personal videos, recordings, and short clips in a dedicated space with custom collections and a stitched cross-episode thumbnail timeline during continuous playback.
-- 🔗 **STRM Export & AI Agent Connect**: Export incremental `.strm` pointers + `movie.nfo` + artwork (with isolated read-only HMAC signatures) for **Emby, Jellyfin, fnOS, Kodi, and Infuse**; or connect AI coding/automation agents in one click via `System Settings → Connect an agent`.
+- ☁️ **多元存储与无损换仓**：官方镜像开箱内置「本地存储与 qBittorrent」，插件市场一键加装 **115 网盘** 与 **光鸭云盘**。本地硬盘满了可通过 **115 秒传批量迁往云端**，媒体 ID、观看进度、缩略图与时刻全部无损继承。
+- 📺 **PornBox 普通视频空间**：无番号的个人收藏、录屏或短片独立归入 PornBox，按合集自由排序；连播时右侧自动把多集关键帧拼成一条跨视频连续时间轴。
+- 🔗 **STRM 导出与连接 AI Agent**：支持增量导出带独立只读签名的 `.strm` + `movie.nfo` 接入 **Emby / Jellyfin / 飞牛影视 / Kodi / Infuse**；也支持在设置里一键生成连接指令，把补片与技能开发能力授权给 Claude Code / Codex 等 AI Agent。
 
 ---
 
-## Interface Preview
+## 界面实拍
 
-> Shown with copyright-free photography and fictional movie metadata.
+> 演示界面采用无版权实拍摄影素材与虚构番号数据。
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/carousel.gif" alt="SakuraMedia interface carousel" width="900" />
+  <img src="./wiki/public/images/readme/carousel.gif" alt="SakuraMedia 界面轮播" width="900" />
 </p>
 <p align="center">
-  <sub>System Overview / Discover &amp; Roam / Movie Details / Thumbnail Timeline / Clips / PornBox Collection Playback</sub>
+  <sub>系统概览 / 发现与漫游 / 影片详情 / 缩略图时间轴 / 独立切片 / PornBox 跨集连播</sub>
 </p>
 
 <p align="center">
-  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo-en.mp4"><strong>▶ Watch the full 45-second product tour</strong></a>
+  <a href="https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo.mp4"><strong>▶ 观看 45 秒完整演示视频</strong></a>
 </p>
 
 <details>
-<summary><strong>More high-resolution screenshots</strong></summary>
+<summary><strong>展开查看更多高清界面截图</strong></summary>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-overview.png" alt="System Overview" width="1100" />
+  <img src="./wiki/public/images/readme/desktop-overview.png" alt="系统概览" width="1100" />
 </p>
 <p align="center">
-  <sub>System Overview: media assets, live work queue &amp; component diagnostics, watch trends, storage usage</sub>
-</p>
-
-<p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-discover.png" alt="Discover Hub" width="49%" />
-  <img src="./wiki/public/images/readme-en/desktop-detail.png" alt="Movie Details" width="49%" />
-</p>
-<p align="center">
-  <sub>Discover Hub (Featured / Roam / Rankings) · Movie Details (cast, scene stills, moments &amp; media versions)</sub>
+  <sub>系统概览：媒体资产、实时工作队列与组件诊断、观看趋势、存储分布</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-mine.png" alt="Mine Hub" width="49%" />
-  <img src="./wiki/public/images/readme-en/desktop-roam.png" alt="Discover Roam" width="49%" />
+  <img src="./wiki/public/images/readme/desktop-discover.png" alt="发现中心" width="49%" />
+  <img src="./wiki/public/images/readme/desktop-detail.png" alt="影片详情" width="49%" />
 </p>
 <p align="center">
-  <sub>Mine Hub (Continue Watching / Recently Added / Recently Subscribed) · Discover · Roam masonry feed</sub>
+  <sub>发现中心（精选 / 漫游 / 榜单） · 影片详情（演职员 / 剧照 / 时刻 / 多版本媒体）</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-player.png" alt="Player with thumbnail timeline" width="1100" />
+  <img src="./wiki/public/images/readme/desktop-mine.png" alt="我的主页" width="49%" />
+  <img src="./wiki/public/images/readme/desktop-roam.png" alt="漫游片库" width="49%" />
 </p>
 <p align="center">
-  <sub>Player &amp; keyframe timeline: click any frame to jump, bookmark moments, or search the current frame</sub>
+  <sub>「我的」个人中心（继续观看 / 最近入库 / 最近订阅） · 「发现 · 漫游」多维混排唤醒沉睡片库</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/thumbnail-menu.png" alt="Thumbnail context menu" width="1100" />
+  <img src="./wiki/public/images/readme/desktop-player.png" alt="播放器与缩略图时间轴" width="1100" />
 </p>
 <p align="center">
-  <sub>Thumbnail context menu: Similar images, Save locally, Add marker, Play from here</sub>
+  <sub>播放器与右侧关键帧时间轴：点击任意画面直达对应秒数，底栏一键添加时刻或搜当前画面</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/thumbnail-timeline.gif" alt="Thumbnail timeline scrolling" width="400" />
-  <img src="./wiki/public/images/readme-en/clip-selection.png" alt="Selecting a clip range" width="400" />
+  <img src="./wiki/public/images/readme/thumbnail-menu.png" alt="缩略图右键菜单" width="1100" />
 </p>
 <p align="center">
-  <sub>Scrubbing the thumbnail strip / Selecting start &amp; end frames to cut a standalone MP4 clip</sub>
+  <sub>缩略图右键菜单：相似图片、保存到本地、添加标记、立即跳转播放</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/clips-page.png" alt="Clips and clip collections" width="1100" />
+  <img src="./wiki/public/images/readme/thumbnail-timeline.gif" alt="缩略图时间轴滚动演示" width="400" />
+  <img src="./wiki/public/images/readme/clip-selection.png" alt="圈选切片区间" width="400" />
 </p>
 <p align="center">
-  <sub>Clips: standalone video highlights organized into continuous-playback collections</sub>
+  <sub>时间轴自由浏览 / 圈选起止帧生成独立 MP4 切片</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/pornbox-collection.png" alt="PornBox video collection" width="1100" />
+  <img src="./wiki/public/images/readme/clips-page.png" alt="切片与切片合集" width="1100" />
 </p>
 <p align="center">
-  <sub>PornBox regular video collections: custom ordering and one-click Play All</sub>
+  <sub>切片页：独立小体积视频文件，支持归入合集无缝连播</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/pornbox-timeline.png" alt="PornBox stitched timeline" width="420" />
+  <img src="./wiki/public/images/readme/pornbox-collection.png" alt="PornBox 视频合集" width="1100" />
 </p>
 <p align="center">
-  <sub>PornBox collection playback: keyframes across episodes stitched into one timeline</sub>
+  <sub>PornBox 普通视频合集：手动编排顺序、一键播放全部</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/desktop-image-search.png" alt="Visual and text frame search" width="1100" />
+  <img src="./wiki/public/images/readme/pornbox-timeline.png" alt="PornBox 合集连播时间轴" width="420" />
 </p>
 <p align="center">
-  <sub>Visual &amp; text search across thumbnails, scene stills, and movie covers</sub>
+  <sub>PornBox 合集连播：将多集视频关键帧拼成一条长卷，跨集跳转并随时标记时刻</sub>
 </p>
 
 <p align="center">
-  <img src="./wiki/public/images/readme-en/mobile-home.png" alt="Mobile app" width="260" />
+  <img src="./wiki/public/images/readme/desktop-image-search.png" alt="以图与文字搜画面" width="1100" />
 </p>
 <p align="center">
-  <sub>Native mobile app</sub>
+  <sub>以图搜图与文字搜画面：跨缩略图、剧情图与封面检索相似镜头</sub>
 </p>
 
+<p align="center">
+  <img src="./wiki/public/images/readme/mobile-home.png" alt="移动端界面" width="260" />
+</p>
+<p align="center">
+  <sub>移动端原生体验</sub>
+</p>
 </details>
 
 ---
 
-## Storage & Download Combinations
+## 存储与下载组合怎么选
 
-A multi-bay NAS is optional — the backend runs on any Linux box, mini PC, or VPS capable of running Docker:
+不一定非要有大容量 NAS——只要有一台能长期跑 Docker 的迷你主机、软路由或 VPS，影片存本地还是存云盘完全由你决定：
 
-| Setup | Storage | Downloader | Best For |
+| 方案组合 | 媒体存哪里 | 下载靠什么 | 适合谁 |
 | --- | --- | --- | --- |
-| 💾 **Local Disk + qBittorrent** *(bundled)* | Local HDD / NAS pool | qBittorrent | NAS &amp; private-tracker users who want instant hardlinks and LAN playback |
-| ☁️ **115 Cloud Drive + Offline** *(Plugin Market)* | 115 Cloud Drive | 115 offline download | Mini PC / VPS users saving local disk space, or offloading local archives via rapid upload |
-| ☁️ **Guangyapan + Cloud Add** *(Plugin Market)* | Guangyapan Cloud | Magnet / torrent cloud add | Lightweight cloud storage with direct 302 streaming |
+| 💾 **本地磁盘 + qBittorrent** *(官方镜像内置)* | 本地机械盘 / NAS 存储池 | qBittorrent | 有本地硬盘与 PT/BT 站点，追求同盘硬链接保种与局域网满速播放 |
+| ☁️ **115 网盘 + 离线下载** *(插件市场一键安装)* | 115 网盘 | 115 云端离线 | 本地不想挂大硬盘的小主机 / VPS 玩家，或想把本地老片秒传迁上云端 |
+| ☁️ **光鸭云盘 + 云添加** *(插件市场一键安装)* | 光鸭云盘 | 光鸭磁力/种子云添加 | 轻量云存储与 302 直链流媒体观影玩家 |
 
 ---
 
-## Download & Quick Setup
+## 下载客户端与快速部署
 
-1. **Deploy the backend**: Follow the **[10-Minute Setup & First Play](https://tinypinglite.github.io/sakuramedia/guide/quick-start)** guide using Docker Compose (ships with Local Storage, JavBus/AVMOO metadata, and ranking plugins pre-installed).
-2. **Install a client**: Grab the installer for your platform from [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) and sign in to your backend:
+1. **部署后端**：按 **[10 分钟部署与首片播放](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start)** 启动 Docker Compose（官方镜像已内置本地存储、JavBus/AVMOO 元数据与常用榜单插件）。
+2. **安装客户端**：从 [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) 下载对应平台安装包连接后端即可使用：
 
-| Platform | Package | Notes |
+| 平台 | 安装包 | 说明 |
 | --- | --- | --- |
-| **Windows** | `sakuramedia-windows-<version>-setup-unsigned.exe` | Unsigned installer; click `More info → Run anyway` if SmartScreen prompts |
-| **macOS (Apple Silicon)** | `sakuramedia-macos-<version>-arm64.dmg` | For M-series Macs; fixed self-signed cert (not notarized) — allow under `Privacy & Security` |
-| **macOS (Intel)** | `sakuramedia-macos-<version>-x86_64.dmg` | For Intel Macs; allow under `Privacy & Security` on first launch |
-| **Linux (Beta)** | `sakuramedia-linux-<version>-x86_64.flatpak` | Requires Flatpak (`flatpak install --user <file>`); use manual credential login for cloud providers |
-| **Android** | `sakuramedia-android-<version>-release-signed.apk` | Direct APK install |
-| **iOS** | `sakuramedia-ios-<version>-sidestore-ready.ipa` | Requires iOS 15.0+; sideload via SideStore / AltStore or your own signing certificate |
+| **Windows** | `sakuramedia-windows-<版本>-setup-unsigned.exe` | 未商业签名；弹出 SmartScreen 时点「更多信息 → 仍要运行」 |
+| **macOS (Apple Silicon)** | `sakuramedia-macos-<版本>-arm64.dmg` | 适用于 M 系列芯片；首次打开若提示未公证，在「隐私与安全性」中允许 |
+| **macOS (Intel)** | `sakuramedia-macos-<版本>-x86_64.dmg` | 适用于 Intel 芯片 Mac；同上在「隐私与安全性」中允许 |
+| **Linux (Beta)** | `sakuramedia-linux-<版本>-x86_64.flatpak` | 需已安装 Flatpak，执行 `flatpak install --user <文件>`；网盘库请用手动凭据登录 |
+| **Android** | `sakuramedia-android-<版本>-release-signed.apk` | 直接安装 APK |
+| **iOS** | `sakuramedia-ios-<版本>-sidestore-ready.ipa` | 需 iOS 15.0+，通过 SideStore / AltStore 或自签工具侧载 |
 
-## Build from Source
+---
 
-The client is built with Flutter (development uses Flutter 3.47.9; CI release workflows pin 3.47.2). Run `flutter pub get` and `flutter gen-l10n`, execute `./scripts/test.sh` for the test suite, and build with `flutter build <platform>`. See `.github/workflows/release-*.yml` for packaging details.
+## 适合谁 / 不适合谁
 
-## Who It's For
+- **非常适合你**：手头有 7×24 开机的 NAS（群晖、飞牛 fnOS、Unraid 等）、迷你主机或 Linux 服务器，希望用一套干净的现代软件打通刮削、追更、下载、时间轴看片与片段珍藏；既可以直接用自带五端客户端观看，也可以按需通过 STRM 导出桥接给家里的电视盒子。
+- **不太适合你**：没有常开主机运行 Docker，或者期待“装个手机 App 打开就能免费在线看片”。**SakuraMedia 是纯粹的私有媒体库管理工具，本身不提供任何影片资源，也不内置任何盗版片源站点。**
 
-- **Great fit**: You run an always-on NAS (Synology, Unraid, fnOS, TrueNAS), mini PC, or Linux server with Docker and want a polished, purpose-built system for JAV/video discovery, scraping, downloading, frame-level playback, and curation — with native apps plus optional STRM export to home-theater players.
-- **Not a fit**: You don't have an always-on host for Docker, or you expect a standalone streaming app with built-in content. **SakuraMedia is strictly self-hosted library software; it provides no media files, torrents, or pirate source sites.**
+---
 
-## Community & Contributing
+## 社区、支持与参与贡献
 
-- **Troubleshooting first step**: Run `Manage → System Overview → Component diagnostics` in the client to verify media library, metadata plugin, indexer, and vector service connectivity, and check the [Troubleshooting FAQ](https://tinypinglite.github.io/sakuramedia/faq).
-- **Issues & Discussions**: Report bugs or feature requests on [GitHub Issues](https://github.com/tinypinglite/sakuramedia/issues) (include client/backend/plugin versions, reproduction steps, and sanitized logs; **never upload NSFW imagery or private data**), or join [Discussions](https://github.com/tinypinglite/sakuramedia/discussions).
-- **Contribute**: [Star the repo ⭐](https://github.com/tinypinglite/sakuramedia/stargazers), improve the [Wiki](https://tinypinglite.github.io/sakuramedia/), open client PRs, or build plugins with the [Plugin Development Guide](https://tinypinglite.github.io/sakuramedia/guide/plugin-development) and publish to [sakuramedia-plugin-market](https://github.com/tinypinglite/sakuramedia-plugin-market). No donations needed — stars and contributions mean the most.
+- **排障第一步**：遇到刮削、下载或图搜异常，先在客户端 **「管理 → 系统概览」** 运行右上角的 **「组件诊断」**，并查阅 [Wiki 常见问题排查](https://tinypinglite.github.io/sakuramedia/zh-CN/faq)。你也可以下载离线 Wiki 包喂给 AI 助手帮你快速定位配置问题。
+- **反馈 Bug 与建议**：前往 [GitHub Issues](https://github.com/tinypinglite/sakuramedia/issues)（请附上前后端与插件版本号、复现步骤及脱敏日志，**切勿上传任何违规截图、封面或隐私信息**）；日常交流欢迎来 [Discussions](https://github.com/tinypinglite/sakuramedia/discussions)。
+- **参与共建**：点亮一颗 [Star ⭐](https://github.com/tinypinglite/sakuramedia/stargazers)、改进文档、提交客户端 PR，或参考 [插件开发指南](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/plugin-development) 开发插件上架到 [sakuramedia-plugin-market](https://github.com/tinypinglite/sakuramedia-plugin-market)。本项目不接受捐赠，Star 与共建就是最好的支持。
 
-## Disclaimer & License
+## 风险与声明
 
-- This project is provided strictly for personal media management and technical research. It contains and distributes no media resources or download links.
-- Users bear sole responsibility for how they deploy and use this software.
-- Comply with all applicable laws and regulations in your jurisdiction; do not use this software where prohibited.
-- Commercial use is strictly prohibited.
+- 本项目仅用于个人媒体管理与技术交流，不提供任何影片资源、种子或下载链接。
+- 使用本软件产生的一切行为与后果由使用者自行承担，与开发者无关。
+- 请在使用前了解并严格遵守所在地法律法规；如使用行为违反当地法律，请立即停止使用。
+- 严禁将本软件用于任何商业用途。
 - License: [PolyForm Noncommercial 1.0.0](./LICENSE)
 
 <h2 align="center">Star History</h2>
