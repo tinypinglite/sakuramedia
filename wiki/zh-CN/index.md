@@ -14,16 +14,13 @@ hero:
       link: /zh-CN/guide/quick-start
     - theme: alt
       text: 下载五端客户端
-      link: https://github.com/tinypinglite/sakuramedia/releases/latest
+      link: /zh-CN/download
     - theme: alt
       text: 使用指南
       link: /zh-CN/manual/
     - theme: alt
       text: GitHub
       link: https://github.com/tinypinglite/sakuramedia
-    - theme: alt
-      text: 下载离线 Wiki
-      link: https://tinypinglite.github.io/sakuramedia/downloads/sakuramedia-wiki.zip
 
 features:
   - title: 缩略图时间轴：从心动画面开看

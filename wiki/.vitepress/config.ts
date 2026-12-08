@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 const zhNav = [
+  { text: '下载', link: '/zh-CN/download' },
   { text: '快速上手', link: '/zh-CN/guide/introduction' },
   { text: '使用指南', link: '/zh-CN/manual/' },
   { text: '运维参考', link: '/zh-CN/guide/config' },
@@ -8,6 +9,7 @@ const zhNav = [
 ]
 
 const enNav = [
+  { text: 'Download', link: '/download' },
   { text: 'Getting Started', link: '/guide/introduction' },
   { text: 'User Guide', link: '/manual/' },
   { text: 'Reference', link: '/guide/config' },

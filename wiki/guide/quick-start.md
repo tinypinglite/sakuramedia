@@ -10,16 +10,9 @@ Once basic playback is working, add **[Automatic Downloads (qBittorrent + Indexe
 
 ## Install a Client
 
-Clients connect to your self-hosted SakuraMedia backend. Download a desktop installer first from [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) (initial setup is quickest on desktop):
+Clients connect to your self-hosted SakuraMedia backend. Starting on desktop is recommended for initial library, downloader, and selection policy setup.
 
-| Platform | Package Name | Install Notes |
-|---|---|---|
-| **Windows** | `sakuramedia-windows-<version>-setup-unsigned.exe` | Unsigned build; if SmartScreen appears, click **More info → Run anyway** |
-| **macOS (Apple Silicon)** | `sakuramedia-macos-<version>-arm64.dmg` | For M-series Macs; if macOS blocks the unnotarized app on first launch, allow it in **System Settings → Privacy & Security** |
-| **macOS (Intel)** | `sakuramedia-macos-<version>-x86_64.dmg` | For Intel Macs; allow launch in **Privacy & Security** as above |
-| **Linux (Beta)** | `sakuramedia-linux-<version>-x86_64.flatpak` | Requires Flatpak; install via `flatpak install --user <file>`. Embedded web login is not yet supported—use manual credentials for cloud drive libraries |
-| **Android** | `sakuramedia-android-<version>-release-signed.apk` | Sideload the APK directly |
-| **iOS** | `sakuramedia-ios-<version>-sidestore-ready.ipa` | Requires iOS 15.0+; sideload via SideStore, AltStore, or your own signing tool |
+Visit the **[Download page](/download)** for the latest installers across Windows, macOS (Apple Silicon / Intel), Linux (Flatpak Beta), Android, and iOS, along with platform-specific first-launch notes.
 
 ---
 

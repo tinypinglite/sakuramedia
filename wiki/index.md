@@ -14,16 +14,13 @@ hero:
       link: /guide/quick-start
     - theme: alt
       text: Download Native Clients
-      link: https://github.com/tinypinglite/sakuramedia/releases/latest
+      link: /download
     - theme: alt
       text: User Guide
       link: /manual/
     - theme: alt
       text: GitHub
       link: https://github.com/tinypinglite/sakuramedia
-    - theme: alt
-      text: Download Offline Wiki
-      link: https://tinypinglite.github.io/sakuramedia/downloads/sakuramedia-wiki.zip
 
 features:
   - title: Thumbnail Timeline — Start From the Frame You Want

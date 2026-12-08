@@ -7,6 +7,9 @@ on:
       - 'wiki/**'
       - 'scripts/generate-star-history.mjs'
       - '.github/workflows/docs.yml'
+  workflow_run:
+    workflows: ['Release']
+    types: [completed]
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
@@ -22,6 +25,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -46,6 +50,9 @@ jobs:
 
       - name: Build
         working-directory: wiki
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+          REPO: ${{ github.repository }}
         run: npm run docs:build
 
       - name: Package wiki archive
@@ -68,7 +75,7 @@ jobs:
 
           站点默认英文，中文站位于 \`/zh-CN/\`，离线包两种语言都收录：
 
-          - \`index.md\` / \`faq.md\` / \`guide/\` / \`manual/\`: 英文站点内容
+          - \`index.md\` / \`download.md\` / \`faq.md\` / \`guide/\` / \`manual/\`: 英文站点内容
           - \`zh-CN/\`: 中文站点内容（同样的结构）
           - \`public/\`: 图片与品牌资源
 
@@ -80,7 +87,7 @@ jobs:
           EOF
 
           zip -r .vitepress/dist/downloads/sakuramedia-wiki.zip \
-            README.md index.md faq.md guide manual zh-CN public
+            README.md index.md download.md faq.md guide manual zh-CN public
           rm README.md
           echo "Archive size:"
           ls -lh .vitepress/dist/downloads/sakuramedia-wiki.zip

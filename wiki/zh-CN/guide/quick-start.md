@@ -10,16 +10,9 @@ outline: [2, 3]
 
 ## 准备客户端
 
-客户端需要连接已部署的 SakuraMedia 后端才能使用。建议先从 [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) 下载桌面端安装包（首次配置在桌面端最顺手）：
+客户端需要连接已部署的 SakuraMedia 后端才能使用，建议首次初始化先安装桌面端（配置媒体库、下载器与选种策略最顺手）。
 
-| 平台 | 安装包名称 | 安装提示 |
-|---|---|---|
-| **Windows** | `sakuramedia-windows-<版本>-setup-unsigned.exe` | 未购买商业代码签名；弹出 SmartScreen 时点「更多信息 → 仍要运行」 |
-| **macOS (Apple Silicon)** | `sakuramedia-macos-<版本>-arm64.dmg` | 适用于 M 系列芯片；首次打开若提示未公证，在「系统设置 → 隐私与安全性」中点击仍要打开 |
-| **macOS (Intel)** | `sakuramedia-macos-<版本>-x86_64.dmg` | 适用于 Intel 芯片 Mac；同上允许运行即可 |
-| **Linux (Beta)** | `sakuramedia-linux-<版本>-x86_64.flatpak` | 需先安装 Flatpak，执行 `flatpak install --user <文件>`；暂不支持内嵌网页登录，网盘库请用手动凭据方式登录 |
-| **Android** | `sakuramedia-android-<版本>-release-signed.apk` | 直接安装 APK |
-| **iOS** | `sakuramedia-ios-<版本>-sidestore-ready.ipa` | 需 iOS 15.0+，通过 SideStore / AltStore 或自签工具侧载 |
+前往 **[下载页](/zh-CN/download)** 获取 Windows、macOS（Apple Silicon / Intel）、Linux（Flatpak Beta）、Android 与 iOS 最新安装包及各平台首次运行放行说明。
 
 ---
 
