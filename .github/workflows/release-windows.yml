@@ -3,6 +3,12 @@ name: Release Windows
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: '可选：指定已有 tag（如 v0.17.1-beta.1）拉取对应代码并补传到该 Release'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -13,11 +19,23 @@ jobs:
     runs-on: windows-2022
 
     env:
-      INSTALLER_NAME: sakuramedia-windows-${{ github.ref_name }}-setup-unsigned.exe
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+      INSTALLER_NAME: sakuramedia-windows-${{ inputs.release_tag || github.ref_name }}-setup-unsigned.exe
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+
+      - name: Ensure unzip is available
+        # windows-2022 镜像升级 Git for Windows 2.56.1.windows.2 后 Git Bash 缺少 unzip，
+        # 会导致 subosito/flutter-action@v2 未命中缓存解压 SDK 时报 unzip: command not found。
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+          }
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -33,11 +51,11 @@ jobs:
         run: flutter pub get
 
       - name: Build Windows release
-        # shell: bash —— Windows runner 默认 pwsh，指定 bash 以解析 ${GITHUB_REF_NAME#v}
+        # shell: bash —— Windows runner 默认 pwsh，指定 bash 以解析 ${RELEASE_TAG#v}
         shell: bash
         run: |
           # 从 git tag 注入版本：v0.3.7 -> 0.3.7；pubspec 的 version 仅占位，实际以 tag 为准
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${RELEASE_TAG#v}"
           flutter build windows --release --build-name="$VERSION"
 
       - name: Package Windows installer
@@ -78,7 +96,7 @@ jobs:
             exit 1
           }
 
-          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $version = $env:RELEASE_TAG -replace '^v', ''
           & $iscc `
             "/DMyAppVersion=$version" `
             "/DReleaseDir=$((Resolve-Path $releaseDir).Path)" `
@@ -103,16 +121,18 @@ jobs:
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-release-${{ github.ref_name }}
+          name: windows-release-${{ env.RELEASE_TAG }}
           path: |
             dist/${{ env.INSTALLER_NAME }}
             dist/${{ env.INSTALLER_NAME }}.sha256
           if-no-files-found: error
 
       - name: Publish GitHub release
+        if: startsWith(env.RELEASE_TAG, 'v')
         uses: softprops/action-gh-release@v2
         with:
-          name: sakuramedia ${{ github.ref_name }}
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: sakuramedia ${{ env.RELEASE_TAG }}
           # Keep release notes generation in macOS workflow only to avoid duplicate
           # "What's Changed" sections when multiple workflows publish the same tag.
           generate_release_notes: false
