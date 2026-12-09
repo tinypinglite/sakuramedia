@@ -6639,5 +6639,167 @@
   "featureGuideCardRatingsTitle": "Custom Rating Dimensions",
   "featureGuideCardRatingsDesc": "Define your own dimensions like Visuals, Physique, and Main Scene on 5/10/100 scales and rank movies by total or single dimension.",
   "featureGuideCardVideosTitle": "Regular Videos (PornBox)",
-  "featureGuideCardVideosDesc": "Manage standalone videos outside movie catalog numbers with thumbnail grids, moment bookmarks, and video collections."
+  "featureGuideCardVideosDesc": "Manage standalone videos outside movie catalog numbers with thumbnail grids, moment bookmarks, and video collections.",
+  "downloadTabTasks": "Download Tasks",
+  "downloadTabResourceLibrary": "Resource Library",
+  "downloadResourceProtocolAll": "All protocols",
+  "downloadResourceProtocolEd2k": "eD2k",
+  "downloadResourceProtocolMagnet": "Magnet",
+  "downloadResourceProtocolTorrentMagnet": "Torrent → Magnet",
+  "downloadResourceProtocolHttp": "HTTP",
+  "downloadResourceProtocolWithCount": "{label} ({count})",
+  "@downloadResourceProtocolWithCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceAvailabilityAll": "All statuses",
+  "downloadResourceAvailabilityMissing": "Missing",
+  "downloadResourceAvailabilityAvailable": "In library",
+  "downloadResourceAvailabilityDownloading": "Downloading",
+  "downloadResourceAvailableInLibraries": "In library · {libraries}",
+  "@downloadResourceAvailableInLibraries": {
+    "placeholders": {
+      "libraries": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceBlacklistedBadge": "Blacklisted",
+  "downloadResourceFailedOnlyBadge": "Failed only",
+  "downloadResourceFilterTitle": "Filter resources",
+  "downloadResourceFilterProtocolLabel": "Protocol",
+  "downloadResourceFilterAvailabilityLabel": "Media status",
+  "downloadResourceFilterIndexerLabel": "Indexer",
+  "downloadResourceFilterAllIndexers": "All indexers",
+  "downloadResourceFilterManualIndexer": "Manual / Plugin",
+  "downloadResourceFilterDeletedClients": "Deleted clients",
+  "downloadResourceFilterOptionsLabel": "Display options",
+  "downloadResourceFilterIncludeBlacklisted": "Show blacklisted",
+  "downloadResourceFilterIncludeFailedOnly": "Show failed-only records",
+  "downloadResourceSearchHint": "Search code, title, or hash",
+  "downloadResourceTotalCount": "{count} resources",
+  "@downloadResourceTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceLoadAllTitle": "Load all resources",
+  "downloadResourceClientWithLibrary": "{clientName} · {libraryName}",
+  "@downloadResourceClientWithLibrary": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      },
+      "libraryName": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceTorrentMagnetHint": "Converted from torrent; private PT torrents may not download via public DHT",
+  "downloadResourceHttpHint": "HTTP direct link may have expired",
+  "downloadResourceLastSubmittedAt": "Last submitted {time}",
+  "@downloadResourceLastSubmittedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceDeletedClientName": "Deleted client (#{id})",
+  "@downloadResourceDeletedClientName": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceVideoBadge": "Video",
+  "downloadResourceCopyLink": "Copy link",
+  "downloadResourceLinkCopied": "Link copied",
+  "downloadResourceLinkCopyFailed": "Failed to copy link",
+  "downloadResourceLinkDialogTitle": "Resource link",
+  "downloadResourceOriginalUriLabel": "Original recorded URI",
+  "downloadResourceRedownloadUriLabel": "Redownload URI",
+  "downloadResourceRedownloadAction": "Redownload",
+  "downloadResourceBlacklistedTooltip": "Blacklisted resources cannot be redownloaded",
+  "downloadResourceRedownloadDialogTitle": "Redownload resource",
+  "downloadResourceSelectClientLabel": "Target download client",
+  "downloadResourceNoClientsAvailable": "No download clients configured. Add one in Settings first.",
+  "downloadResourceClientUnsupportedProtocol": "Does not support {protocol}",
+  "@downloadResourceClientUnsupportedProtocol": {
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceClientQuotaCooldown": "Quota cooldown",
+  "downloadResourceReuseOldClientHint": "Submitting to a previously used client; finished old task records will be cleared automatically before resubmitting.",
+  "downloadResourceRedownloadSubmit": "Submit download",
+  "downloadResourceRedownloadFailed": "Failed to submit redownload",
+  "downloadResourceBatchRedownloadAction": "Redownload ({count})",
+  "@downloadResourceBatchRedownloadAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceBatchRedownloadTitle": "Batch redownload ({count})",
+  "@downloadResourceBatchRedownloadTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceSubmitIntervalLabel": "Submit interval (seconds)",
+  "downloadResourceSubmitIntervalHint": "Seconds to wait after each submission (0–300) to avoid rate limits",
+  "downloadResourceSubmitIntervalInvalid": "Enter an integer between 0 and 300",
+  "downloadResourceSkipExistingLabel": "Skip items with valid media",
+  "downloadResourceSkipExistingHint": "Automatically skip items that already have valid media in any library",
+  "downloadResourceBatchPreviewSummary": "Estimated to submit {submittable} (Selected {selected} · Unsupported {unsupported} · Existing {existing} · Blacklisted {blacklisted})",
+  "@downloadResourceBatchPreviewSummary": {
+    "placeholders": {
+      "submittable": {
+        "type": "int"
+      },
+      "selected": {
+        "type": "int"
+      },
+      "unsupported": {
+        "type": "int"
+      },
+      "existing": {
+        "type": "int"
+      },
+      "blacklisted": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceBatchSubmitted": "Queued batch redownload task. Check progress in Task Center.",
+  "downloadResourceBatchSubmitFailed": "Failed to enqueue batch redownload",
+  "downloadResourceExportLinksAction": "Export links",
+  "downloadResourceExportSaveTitle": "Save resource links",
+  "downloadResourceExportSuccess": "Exported {count} links",
+  "@downloadResourceExportSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceExportFailed": "Failed to export links",
+  "downloadResourceEmpty": "No saved download resources yet. Submitted downloads will appear here automatically.",
+  "downloadResourceEmptyFiltered": "No resources match the current filters",
+  "downloadResourceLoadFailed": "Failed to load download resources"
 }

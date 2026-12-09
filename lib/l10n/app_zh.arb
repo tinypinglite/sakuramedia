@@ -6792,5 +6792,167 @@
   "featureGuideCardRatingsTitle": "自建评分维度",
   "featureGuideCardRatingsDesc": "按颜值、身材、正戏等维度独立设置 5/10/100 分制与权重，系统汇总总分并支持按单维度排序找片。",
   "featureGuideCardVideosTitle": "普通视频（PornBox）",
-  "featureGuideCardVideosDesc": "集中管理无番号归类的短视频与普通视频库，同样支持缩略图预览、时刻标记与视频合集分类播放。"
+  "featureGuideCardVideosDesc": "集中管理无番号归类的短视频与普通视频库，同样支持缩略图预览、时刻标记与视频合集分类播放。",
+  "downloadTabTasks": "下载任务",
+  "downloadTabResourceLibrary": "资源库",
+  "downloadResourceProtocolAll": "全部协议",
+  "downloadResourceProtocolEd2k": "eD2k",
+  "downloadResourceProtocolMagnet": "磁力",
+  "downloadResourceProtocolTorrentMagnet": "种子转磁力",
+  "downloadResourceProtocolHttp": "HTTP",
+  "downloadResourceProtocolWithCount": "{label} ({count})",
+  "@downloadResourceProtocolWithCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceAvailabilityAll": "全部状态",
+  "downloadResourceAvailabilityMissing": "当前缺失",
+  "downloadResourceAvailabilityAvailable": "已有媒体",
+  "downloadResourceAvailabilityDownloading": "下载中",
+  "downloadResourceAvailableInLibraries": "已有 · {libraries}",
+  "@downloadResourceAvailableInLibraries": {
+    "placeholders": {
+      "libraries": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceBlacklistedBadge": "已拉黑",
+  "downloadResourceFailedOnlyBadge": "仅失败",
+  "downloadResourceFilterTitle": "筛选资源库",
+  "downloadResourceFilterProtocolLabel": "资源协议",
+  "downloadResourceFilterAvailabilityLabel": "媒体状态",
+  "downloadResourceFilterIndexerLabel": "来源索引器",
+  "downloadResourceFilterAllIndexers": "全部索引器",
+  "downloadResourceFilterManualIndexer": "手动 / 插件",
+  "downloadResourceFilterDeletedClients": "已删除下载器",
+  "downloadResourceFilterOptionsLabel": "显示选项",
+  "downloadResourceFilterIncludeBlacklisted": "显示已拉黑资源",
+  "downloadResourceFilterIncludeFailedOnly": "显示仅失败记录",
+  "downloadResourceSearchHint": "搜索番号、标题或 Hash",
+  "downloadResourceTotalCount": "共 {count} 条资源",
+  "@downloadResourceTotalCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceLoadAllTitle": "加载全部资源",
+  "downloadResourceClientWithLibrary": "{clientName} · {libraryName}",
+  "@downloadResourceClientWithLibrary": {
+    "placeholders": {
+      "clientName": {
+        "type": "String"
+      },
+      "libraryName": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceTorrentMagnetHint": "由种子转换的磁力链接，私有 PT 种子在本地下载器可能无速度",
+  "downloadResourceHttpHint": "HTTP 直链可能已过期",
+  "downloadResourceLastSubmittedAt": "最近提交 {time}",
+  "@downloadResourceLastSubmittedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceDeletedClientName": "已删除下载器 (#{id})",
+  "@downloadResourceDeletedClientName": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceVideoBadge": "普通视频",
+  "downloadResourceCopyLink": "复制链接",
+  "downloadResourceLinkCopied": "链接已复制",
+  "downloadResourceLinkCopyFailed": "复制链接失败",
+  "downloadResourceLinkDialogTitle": "资源链接",
+  "downloadResourceOriginalUriLabel": "原始记录链接",
+  "downloadResourceRedownloadUriLabel": "重投使用链接",
+  "downloadResourceRedownloadAction": "重新下载",
+  "downloadResourceBlacklistedTooltip": "已拉黑资源不可重新下载",
+  "downloadResourceRedownloadDialogTitle": "重新提交下载",
+  "downloadResourceSelectClientLabel": "目标下载器",
+  "downloadResourceNoClientsAvailable": "暂无可用下载器，请先在系统配置中添加下载器。",
+  "downloadResourceClientUnsupportedProtocol": "不支持 {protocol}",
+  "@downloadResourceClientUnsupportedProtocol": {
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadResourceClientQuotaCooldown": "配额冷却中",
+  "downloadResourceReuseOldClientHint": "将提交到曾使用过的下载器；若存在已完结旧任务记录，会自动清理后再提交（不拉黑）。",
+  "downloadResourceRedownloadSubmit": "开始下载",
+  "downloadResourceRedownloadFailed": "重新提交下载失败",
+  "downloadResourceBatchRedownloadAction": "批量重下 ({count})",
+  "@downloadResourceBatchRedownloadAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceBatchRedownloadTitle": "批量重新下载 ({count} 项)",
+  "@downloadResourceBatchRedownloadTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceSubmitIntervalLabel": "提交间隔（秒）",
+  "downloadResourceSubmitIntervalHint": "每次成功提交后等待的秒数（0–300），避免触发网盘频控",
+  "downloadResourceSubmitIntervalInvalid": "请输入 0 到 300 之间的整数",
+  "downloadResourceSkipExistingLabel": "跳过已有可用媒体的影片",
+  "downloadResourceSkipExistingHint": "系统内已有有效媒体文件时自动跳过，避免重复下载",
+  "downloadResourceBatchPreviewSummary": "预计提交 {submittable} 项（已选 {selected} · 协议不兼容 {unsupported} · 已有媒体 {existing} · 已拉黑 {blacklisted}）",
+  "@downloadResourceBatchPreviewSummary": {
+    "placeholders": {
+      "submittable": {
+        "type": "int"
+      },
+      "selected": {
+        "type": "int"
+      },
+      "unsupported": {
+        "type": "int"
+      },
+      "existing": {
+        "type": "int"
+      },
+      "blacklisted": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceBatchSubmitted": "已加入后台批量重投队列，可在任务中心查看进度",
+  "downloadResourceBatchSubmitFailed": "批量重新下载提交失败",
+  "downloadResourceExportLinksAction": "导出链接",
+  "downloadResourceExportSaveTitle": "保存资源链接",
+  "downloadResourceExportSuccess": "已导出 {count} 条链接",
+  "@downloadResourceExportSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadResourceExportFailed": "导出链接失败",
+  "downloadResourceEmpty": "资源库暂无记录，提交过下载任务后会自动沉淀到这里。",
+  "downloadResourceEmptyFiltered": "当前筛选条件下没有匹配的资源",
+  "downloadResourceLoadFailed": "下载资源库加载失败"
 }

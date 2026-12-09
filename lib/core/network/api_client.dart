@@ -16,14 +16,21 @@ import 'package:sakuramedia/core/session/session_token_payload.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
 class ApiClient {
+  static const String clientPlatformHeader = 'X-Sakura-Client-Platform';
+  static const String clientVersionHeader = 'X-Sakura-Client-Version';
+
   ApiClient({
     required SessionStore sessionStore,
     void Function()? onUnauthorized,
     String Function()? languageProvider,
     AppLocalizations Function()? localizationsProvider,
+    String Function()? clientPlatformProvider,
+    Future<String?> Function()? clientVersionLoader,
   }) : _sessionStore = sessionStore,
        _languageProvider = languageProvider,
        _localizationsProvider = localizationsProvider,
+       _clientPlatformProvider = clientPlatformProvider,
+       _clientVersionLoader = clientVersionLoader,
        _dio = Dio(
          BaseOptions(
            connectTimeout: const Duration(seconds: 30),
@@ -44,6 +51,10 @@ class ApiClient {
        ) {
     _dio.interceptors.add(_languageInterceptor());
     _refreshDio.interceptors.add(_languageInterceptor());
+    if (_clientPlatformProvider != null || _clientVersionLoader != null) {
+      _dio.interceptors.add(_clientMetadataInterceptor());
+      _refreshDio.interceptors.add(_clientMetadataInterceptor());
+    }
     _dio.interceptors.add(
       AuthInterceptor(
         dio: _dio,
@@ -62,6 +73,9 @@ class ApiClient {
   final SessionStore _sessionStore;
   final String Function()? _languageProvider;
   final AppLocalizations Function()? _localizationsProvider;
+  final String Function()? _clientPlatformProvider;
+  final Future<String?> Function()? _clientVersionLoader;
+  Future<String?>? _clientVersionFuture;
   final Dio _dio;
   final Dio _refreshDio;
   final StreamController<ApiException> _connectionFailures =
@@ -79,6 +93,60 @@ class ApiClient {
         handler.next(options);
       },
     );
+  }
+
+  InterceptorsWrapper _clientMetadataInterceptor() {
+    return InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        // 直连外部地址（GitHub Release / 插件市场等）或尚未配置后端地址时不附带客户端标识头。
+        if (_shouldAttachClientMetadata(options)) {
+          final platform = _clientPlatformProvider?.call().trim() ?? '';
+          if (platform.isNotEmpty) {
+            options.headers[clientPlatformHeader] = platform;
+          }
+          final version = await _loadClientVersion();
+          if (version != null && version.isNotEmpty) {
+            options.headers[clientVersionHeader] = version;
+          }
+        }
+        handler.next(options);
+      },
+    );
+  }
+
+  bool _shouldAttachClientMetadata(RequestOptions options) {
+    final baseUri = Uri.tryParse(_sessionStore.baseUrl.trim());
+    if (baseUri == null || !baseUri.hasScheme || baseUri.host.isEmpty) {
+      return false;
+    }
+    final uri = Uri.tryParse(options.path);
+    if (uri == null || !uri.hasScheme) {
+      return true;
+    }
+    return uri.scheme == baseUri.scheme &&
+        uri.host == baseUri.host &&
+        uri.port == baseUri.port;
+  }
+
+  Future<String?> _loadClientVersion() {
+    final loader = _clientVersionLoader;
+    if (loader == null) {
+      return Future<String?>.value(null);
+    }
+    return _clientVersionFuture ??= _resolveClientVersion(loader);
+  }
+
+  Future<String?> _resolveClientVersion(
+    Future<String?> Function() loader,
+  ) async {
+    try {
+      final raw = await loader();
+      final trimmed = raw?.trim() ?? '';
+      return trimmed.isEmpty ? null : trimmed;
+    } catch (_) {
+      // 平台包信息读取失败时降级省略版本头，不阻断正常网络请求。
+      return null;
+    }
   }
 
   String _currentLanguageTag() {

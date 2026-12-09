@@ -60,3 +60,27 @@ AppPlatform resolveAppPlatform({AppPlatform? override}) {
 bool isMobileAppPlatform({AppPlatform? override}) {
   return resolveAppPlatform(override: override) == AppPlatform.mobile;
 }
+
+/// 返回后端遥测使用的规范客户端平台标识（小写）。
+String resolveClientPlatformName({
+  TargetPlatform? targetPlatform,
+  bool? isWeb,
+}) {
+  if (isWeb ?? kIsWeb) {
+    return 'web';
+  }
+  switch (targetPlatform ?? defaultTargetPlatform) {
+    case TargetPlatform.macOS:
+      return 'macos';
+    case TargetPlatform.windows:
+      return 'windows';
+    case TargetPlatform.linux:
+      return 'linux';
+    case TargetPlatform.iOS:
+      return 'ios';
+    case TargetPlatform.android:
+      return 'android';
+    case TargetPlatform.fuchsia:
+      return 'unknown';
+  }
+}

@@ -5,6 +5,7 @@ import 'package:http_parser/http_parser.dart';
 import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
+import 'package:sakuramedia/features/downloads/data/download_resource_dto.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 
 class DownloadsApi {
@@ -201,5 +202,70 @@ class DownloadsApi {
       acceptedCount: acceptedCount,
       skippedTaskIds: skippedTaskIds,
     );
+  }
+
+  /// 分页查询去重后的历史下载资源库。
+  Future<DownloadResourcePageDto> getDownloadResources({
+    int page = 1,
+    int pageSize = 20,
+    List<String>? protocols,
+    int? clientId,
+    bool deletedClientOnly = false,
+    String? indexerName,
+    String? availability,
+    String? search,
+    bool includeBlacklisted = false,
+    bool includeFailedOnly = false,
+  }) async {
+    final response = await _apiClient.get(
+      '/download-resources',
+      queryParameters: <String, dynamic>{
+        'page': page,
+        'page_size': pageSize,
+        if (protocols != null && protocols.isNotEmpty) 'protocol': protocols,
+        'client_id': ?clientId,
+        if (deletedClientOnly) 'deleted_client_only': true,
+        if (indexerName != null && indexerName.trim().isNotEmpty)
+          'indexer_name': indexerName.trim(),
+        if (availability != null && availability.trim().isNotEmpty)
+          'availability': availability.trim(),
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (includeBlacklisted) 'include_blacklisted': true,
+        if (includeFailedOnly) 'include_failed_only': true,
+      },
+    );
+    return DownloadResourcePageDto.fromJson(response);
+  }
+
+  /// 从资源库对单条资源再次提交下载（支持复用旧下载器）。
+  Future<DownloadRequestResponseDto> redownloadResource({
+    required int recordId,
+    required int clientId,
+  }) async {
+    final response = await _apiClient.post(
+      '/download-resources/$recordId/redownload',
+      data: <String, dynamic>{'client_id': clientId},
+      receiveTimeout: const Duration(minutes: 2),
+    );
+    return DownloadRequestResponseDto.fromJson(response);
+  }
+
+  /// 从资源库批量再次提交下载，入独立后台任务队列串行执行。
+  Future<DownloadResourceBatchRedownloadResultDto> batchRedownloadResources({
+    required List<int> recordIds,
+    required int clientId,
+    required int submitIntervalSeconds,
+    required bool skipExistingMedia,
+  }) async {
+    final response = await _apiClient.post(
+      '/download-resources/redownload-batch',
+      data: <String, dynamic>{
+        'record_ids': recordIds,
+        'client_id': clientId,
+        'submit_interval_seconds': submitIntervalSeconds,
+        'skip_existing_media': skipExistingMedia,
+      },
+    );
+    return DownloadResourceBatchRedownloadResultDto.fromJson(response);
   }
 }

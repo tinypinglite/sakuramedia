@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sakuramedia/app/app_version_info_state.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
+
+export 'package:sakuramedia/app/providers/api_providers.dart'
+    show AppPackageInfoLoader, appPackageInfoLoaderProvider;
 
 /// 桌面壳侧边栏折叠状态（会话内跨路由常驻）。
 final appShellSidebarCollapsedProvider =
@@ -20,12 +22,6 @@ class AppShellSidebarCollapsed extends Notifier<bool> {
     state = !state;
   }
 }
-
-typedef AppPackageInfoLoader = Future<PackageInfo> Function();
-
-final appPackageInfoLoaderProvider = Provider<AppPackageInfoLoader>(
-  (ref) => PackageInfo.fromPlatform,
-);
 
 /// 前后端版本信息。provider 本身常驻，但 [load] 仍由版本 UI 出现时显式
 /// 触发，避免仅创建应用容器就请求 `/status`。

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
+import 'package:sakuramedia/features/downloads/data/download_resource_dto.dart';
 import 'package:sakuramedia/features/downloads/data/downloads_api.dart';
 
 import '../../../support/test_api_bundle.dart';
@@ -244,6 +245,135 @@ void main() {
       expect(parse('completed').blacklistable, isFalse);
       expect(parse('failed', blacklistable: false).blacklistable, isFalse);
     });
+
+    test(
+      'getDownloadResources encodes protocol/client/deleted/indexer/availability params and parses page',
+      () async {
+        bundle.adapter.enqueueJson(
+          method: 'GET',
+          path: '/download-resources',
+          body: <String, dynamic>{
+            'items': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'record_id': 42,
+                'resource_key': 'bt:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                'media_kind': 'jav',
+                'movie_number': 'ABC-001',
+                'movie_title': '示例影片',
+                'title': 'ABC-001 4K',
+                'release_title': 'ABC-001.4K.MTeam',
+                'protocol': 'torrent_magnet',
+                'source_uri': 'https://pt.example.com/1.torrent',
+                'redownload_uri':
+                    'magnet:?xt=urn:btih:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                'redownload_source_kind': 'magnet',
+                'info_hash': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                'indexer_names': <String>['M-Team', 'manual'],
+                'client_ids': <int>[2],
+                'latest_client_id': 2,
+                'latest_client_name': '115-main',
+                'latest_library_name': '115 网盘',
+                'latest_state': 'submitted',
+                'availability': 'missing',
+                'available_library_names': const <String>[],
+                'is_blacklisted': false,
+                'last_submitted_at': '2026-12-10T08:00:00Z',
+              },
+            ],
+            'page': 1,
+            'page_size': 20,
+            'total': 1,
+            'protocol_counts': <String, int>{
+              'ed2k': 2,
+              'magnet': 3,
+              'torrent_magnet': 1,
+              'http': 0,
+            },
+            'available_indexers': <String>['M-Team', 'manual'],
+            'has_deleted_clients': true,
+          },
+        );
+
+        final page = await downloadsApi.getDownloadResources(
+          protocols: const <String>['ed2k', 'torrent_magnet'],
+          deletedClientOnly: true,
+          indexerName: 'M-Team',
+          availability: 'missing',
+          search: 'ABC-001',
+          includeBlacklisted: true,
+        );
+
+        final request = bundle.adapter.requests.single;
+        expect(request.uri.queryParametersAll['protocol'], <String>[
+          'ed2k',
+          'torrent_magnet',
+        ]);
+        expect(request.uri.queryParameters['deleted_client_only'], 'true');
+        expect(request.uri.queryParameters['indexer_name'], 'M-Team');
+        expect(request.uri.queryParameters['availability'], 'missing');
+        expect(request.uri.queryParameters['search'], 'ABC-001');
+        expect(request.uri.queryParameters['include_blacklisted'], 'true');
+        expect(page.protocolCounts.ed2k, 2);
+        expect(page.protocolCounts.torrentMagnet, 1);
+        expect(page.hasDeletedClients, isTrue);
+        expect(page.availableIndexers, <String>['M-Team', 'manual']);
+        expect(
+          page.page.items.single.protocol,
+          DownloadResourceProtocol.torrentMagnet,
+        );
+        expect(
+          page.page.items.single.availability,
+          DownloadResourceAvailability.missing,
+        );
+      },
+    );
+
+    test(
+      'redownloadResource and batchRedownloadResources post expected payloads',
+      () async {
+        bundle.adapter.enqueueJson(
+          method: 'POST',
+          path: '/download-resources/42/redownload',
+          statusCode: 201,
+          body: _downloadTaskResponse(id: 301),
+        );
+        bundle.adapter.enqueueJson(
+          method: 'POST',
+          path: '/download-resources/redownload-batch',
+          statusCode: 202,
+          body: const <String, dynamic>{
+            'task_run_id': 99,
+            'task_key': 'download_resource_batch_redownload',
+            'state': 'pending',
+          },
+        );
+
+        final single = await downloadsApi.redownloadResource(
+          recordId: 42,
+          clientId: 7,
+        );
+        final batch = await downloadsApi.batchRedownloadResources(
+          recordIds: const <int>[42, 43],
+          clientId: 7,
+          submitIntervalSeconds: 15,
+          skipExistingMedia: true,
+        );
+
+        expect(single.created, isTrue);
+        expect(single.task.id, 301);
+        expect(bundle.adapter.requests.first.body, <String, dynamic>{
+          'client_id': 7,
+        });
+        expect(batch.taskRunId, 99);
+        expect(batch.taskKey, 'download_resource_batch_redownload');
+        expect(bundle.adapter.requests.last.body, <String, dynamic>{
+          'record_ids': <int>[42, 43],
+          'client_id': 7,
+          'submit_interval_seconds': 15,
+          'skip_existing_media': true,
+        });
+      },
+    );
   });
 }
 

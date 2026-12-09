@@ -240,6 +240,8 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   Timer? _pollTimer;
   bool _pollRequested = false;
   bool _pollingEnabled = true;
+  int _buildToken = 0;
+  bool _isBuilding = false;
   List<DownloadClientOption>? _pendingClientOptions;
 
   @override
@@ -311,17 +313,28 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
   Future<DownloadTaskCenterState> build() async {
     invalidateOnSessionChange(ref);
     ref.onDispose(() => _pollTimer?.cancel());
-    _loadClientOptionsInBackground();
-    final paged = await loadInitialPage();
-    final pendingOptions = _pendingClientOptions;
+    final previousOptions =
+        state.value?.clientOptions ?? const <DownloadClientOption>[];
+    final buildToken = ++_buildToken;
+    _isBuilding = true;
     _pendingClientOptions = null;
-    final result = DownloadTaskCenterState(
-      paged: paged,
-      filter: activeFilter,
-      clientOptions: pendingOptions ?? const <DownloadClientOption>[],
-    );
-    if (_pollRequested && _pollingEnabled && ref.mounted) _beginPolling();
-    return result;
+    _loadClientOptionsInBackground(buildToken: buildToken);
+    try {
+      final paged = await loadInitialPage();
+      final pendingOptions = _pendingClientOptions;
+      _pendingClientOptions = null;
+      final result = DownloadTaskCenterState(
+        paged: paged,
+        filter: activeFilter,
+        clientOptions: pendingOptions ?? previousOptions,
+      );
+      if (_pollRequested && _pollingEnabled && ref.mounted) _beginPolling();
+      return result;
+    } finally {
+      if (_buildToken == buildToken) {
+        _isBuilding = false;
+      }
+    }
   }
 
   Future<void> applyFilter(DownloadTaskFilterState next) =>
@@ -467,7 +480,7 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
     ];
   }
 
-  Future<void> _loadClientOptionsInBackground() async {
+  Future<void> _loadClientOptionsInBackground({int? buildToken}) async {
     try {
       final clients = await ref.read(downloadClientsApiProvider).getClients();
       if (!ref.mounted) return;
@@ -475,6 +488,10 @@ class DownloadTaskCenter extends AsyncNotifier<DownloadTaskCenterState>
         for (final client in clients)
           DownloadClientOption(id: client.id, name: client.name),
       ];
+      if (_isBuilding && (buildToken == null || buildToken == _buildToken)) {
+        _pendingClientOptions = options;
+        return;
+      }
       final current = state.value;
       if (current == null) {
         _pendingClientOptions = options;

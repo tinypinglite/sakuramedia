@@ -15,6 +15,8 @@ class DownloadClientDto {
     required this.libraryId,
     this.providerConfig = const <String, dynamic>{},
     this.supportedSourceKinds = _defaultSupportedSourceKinds,
+    this.quotaExhaustedUntil,
+    this.quotaExhaustedReason,
   });
 
   final int id;
@@ -22,6 +24,12 @@ class DownloadClientDto {
   final int libraryId;
   final Map<String, dynamic> providerConfig;
   final Set<String> supportedSourceKinds;
+  final DateTime? quotaExhaustedUntil;
+  final String? quotaExhaustedReason;
+
+  bool get isQuotaExhausted =>
+      quotaExhaustedUntil != null &&
+      quotaExhaustedUntil!.isAfter(DateTime.now().toUtc());
 
   factory DownloadClientDto.fromJson(Map<String, dynamic> json) {
     return DownloadClientDto(
@@ -34,6 +42,8 @@ class DownloadClientDto {
       supportedSourceKinds: _sourceKindsFromJson(
         json['supported_source_kinds'],
       ),
+      quotaExhaustedUntil: asDateTime(json['quota_exhausted_until']),
+      quotaExhaustedReason: asStringOrNull(json['quota_exhausted_reason']),
     );
   }
 }
