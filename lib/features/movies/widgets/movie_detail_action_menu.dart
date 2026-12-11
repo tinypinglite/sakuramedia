@@ -4,6 +4,7 @@ import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_interaction_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_manual_scrape_sheet.dart';
 import 'package:sakuramedia/features/player/data/cast_director.dart';
 import 'package:sakuramedia/features/player/data/external_player_channel.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
@@ -33,6 +34,7 @@ enum MovieDetailActionType {
   markUnwatched,
   toggleBlacklist,
   refreshMetadata,
+  manualScrape,
   translateText,
 }
 
@@ -128,6 +130,11 @@ List<MovieDetailActionDescriptor> buildMovieDetailActionDescriptors({
       type: MovieDetailActionType.refreshMetadata,
       label: l10n.movieActionRefreshMetadata,
       icon: Icons.sync_rounded,
+    ),
+    MovieDetailActionDescriptor(
+      type: MovieDetailActionType.manualScrape,
+      label: l10n.movieActionManualScrape,
+      icon: Icons.manage_search_rounded,
     ),
     MovieDetailActionDescriptor(
       type: MovieDetailActionType.translateText,
@@ -425,6 +432,12 @@ Future<void> showAndExecuteMovieDetailActionMenu(
       );
       if (!context.mounted || !confirmed) return;
       await runWithFeedback(notifier.refreshMetadata);
+    case MovieDetailActionType.manualScrape:
+      await showMovieManualScrapeModal(
+        context: context,
+        movie: movie,
+        mobile: mobile,
+      );
     case MovieDetailActionType.translateText:
       await runWithFeedback(notifier.translateText);
     case MovieDetailActionType.toggleCollectionType:

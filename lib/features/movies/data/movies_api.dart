@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/network/api_sse_event.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
+import 'package:sakuramedia/features/movies/data/movie_manual_scrape_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_rating_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
@@ -196,6 +197,58 @@ class MoviesApi {
       receiveTimeout: const Duration(minutes: 2),
     );
     return MovieDetailDto.fromJson(response);
+  }
+
+  Future<List<MovieManualScrapeSourceDto>> getManualScrapeSources({
+    required String movieNumber,
+  }) async {
+    final response = await _apiClient.getList(
+      '/movies/$movieNumber/manual-scrape/sources',
+    );
+    return response.map(MovieManualScrapeSourceDto.fromJson).toList();
+  }
+
+  Future<MovieManualScrapePreviewDto> previewManualScrape({
+    required String movieNumber,
+    required String pluginId,
+    String? queryMovieNumber,
+  }) async {
+    final normalizedQuery = queryMovieNumber?.trim();
+    final response = await _apiClient.post(
+      '/movies/$movieNumber/manual-scrape/preview',
+      data: <String, dynamic>{
+        'plugin_id': pluginId,
+        if (normalizedQuery != null && normalizedQuery.isNotEmpty)
+          'query_movie_number': normalizedQuery,
+      },
+      receiveTimeout: const Duration(minutes: 2),
+    );
+    return MovieManualScrapePreviewDto.fromJson(response);
+  }
+
+  Future<MovieDetailDto> applyManualScrape({
+    required String movieNumber,
+    required String previewId,
+    required List<MovieManualScrapeField> fields,
+  }) async {
+    final response = await _apiClient.post(
+      '/movies/$movieNumber/manual-scrape/apply',
+      data: <String, dynamic>{
+        'preview_id': previewId,
+        'fields': fields.map((field) => field.wireValue).toList(),
+      },
+      receiveTimeout: const Duration(minutes: 2),
+    );
+    return MovieDetailDto.fromJson(response);
+  }
+
+  Future<void> discardManualScrapePreview({
+    required String movieNumber,
+    required String previewId,
+  }) {
+    return _apiClient.deleteNoContent(
+      '/movies/$movieNumber/manual-scrape/previews/$previewId',
+    );
   }
 
   Future<MovieTranslateResultDto> translateMovie({

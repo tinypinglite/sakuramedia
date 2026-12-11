@@ -7528,5 +7528,127 @@
   "movieActionTranslateTextTitleSuccess": "标题已翻译",
   "movieActionTranslateTextSummarySuccess": "简介已翻译",
   "movieActionTranslateTextSummaryBackfilled": "已补全简介，无需重新翻译",
-  "movieActionTranslateTextNoChanges": "当前没有可翻译的内容"
+  "movieActionTranslateTextNoChanges": "当前没有可翻译的内容",
+  "movieActionManualScrape": "手动刮削",
+  "movieManualScrapeTitle": "手动刮削",
+  "movieManualScrapeSourcesLoadFailed": "加载元数据来源失败",
+  "movieManualScrapeSourcesEmpty": "未启用任何元数据插件，请先在插件管理中启用后再试。",
+  "movieManualScrapeQueryLabel": "查询番号（仅用于本次搜索）",
+  "movieManualScrapeQueryHint": "输入要查询的番号",
+  "movieManualScrapeSourceSectionTitle": "元数据来源",
+  "movieManualScrapeSourceMatchedHint": "推荐",
+  "movieManualScrapeStartAction": "开始刮削",
+  "movieManualScrapeRescrapeAction": "重新刮削",
+  "movieManualScrapeIdleHint": "选择一个元数据插件后点击「开始刮削」，每次仅抓取单个来源并预览字段与图片，再勾选采用。",
+  "movieManualScrapeLoading": "正在从 {source} 抓取元数据与图片...",
+  "@movieManualScrapeLoading": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapePreviewFailed": "手动刮削失败，请稍后重试",
+  "movieManualScrapePreviewEmptyFields": "{source} 未返回可采用的元数据字段",
+  "@movieManualScrapePreviewEmptyFields": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapePreviewSummary": "来源：{source} · 已选 {selected}/{total}",
+  "@movieManualScrapePreviewSummary": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeSelectAll": "全选",
+  "movieManualScrapeSelectMissing": "仅选缺失",
+  "movieManualScrapeClearSelection": "清空",
+  "movieManualScrapeApplyButton": "应用所选字段",
+  "movieManualScrapeApplyCountButton": "应用所选字段（{count}）",
+  "@movieManualScrapeApplyCountButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeApplySuccess": "已应用 {count} 个字段，可继续切换其他来源刮削",
+  "@movieManualScrapeApplySuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeApplyFailed": "应用刮削结果失败，请稍后重试",
+  "movieManualScrapeCoverWarning": "封面图未采用：{reason}",
+  "@movieManualScrapeCoverWarning": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapePlotFailedWarning": "另有 {count} 张剧照下载失败或为占位图，已自动忽略。",
+  "@movieManualScrapePlotFailedWarning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeUnavailableFields": "该来源未返回：{fields}",
+  "@movieManualScrapeUnavailableFields": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapeStatusMissing": "可补全",
+  "movieManualScrapeStatusChanged": "有变化",
+  "movieManualScrapeStatusSame": "一致",
+  "movieManualScrapeCurrentValueLabel": "当前",
+  "movieManualScrapeScrapedValueLabel": "刮削",
+  "movieManualScrapeEmptyValue": "空",
+  "movieManualScrapeNoCover": "无封面",
+  "movieManualScrapePlotCount": "{count} 张",
+  "@movieManualScrapePlotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeManualActorsHint": "当前演员表为人工管理，采用后将替换为刮削结果并恢复自动管理。",
+  "movieManualScrapeDurationMinutes": "{minutes} 分钟",
+  "@movieManualScrapeDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeFieldTitle": "标题",
+  "movieManualScrapeFieldSummary": "简介",
+  "movieManualScrapeFieldCoverImage": "封面图",
+  "movieManualScrapeFieldPlotImages": "剧照",
+  "movieManualScrapeFieldReleaseDate": "发行日期",
+  "movieManualScrapeFieldDurationMinutes": "时长",
+  "movieManualScrapeFieldMakerName": "厂商",
+  "movieManualScrapeFieldDirectorName": "导演",
+  "movieManualScrapeFieldSeriesName": "系列",
+  "movieManualScrapeFieldActors": "演员",
+  "movieManualScrapeFieldTags": "标签"
 }

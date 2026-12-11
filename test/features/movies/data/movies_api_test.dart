@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/data/movie_manual_scrape_dto.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/l10n/app_localizations_en.dart';
 
@@ -382,6 +383,111 @@ void main() {
       expect(result.errorMessage, isNull);
     },
   );
+
+  test('manual scrape API methods encode payloads and parse responses', () async {
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movies/SSIS-001/manual-scrape/sources',
+      body: const <Map<String, dynamic>>[
+        <String, dynamic>{
+          'plugin_id': 'dmm',
+          'display_name': 'DMM',
+          'matches_movie_number': true,
+          'supported_number_kinds': <String>['standard'],
+          'provided_fields': <String>['title', 'summary', 'cover_image'],
+        },
+      ],
+    );
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/movies/SSIS-001/manual-scrape/preview',
+      body: const <String, dynamic>{
+        'preview_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        'expires_at': '2026-12-13T13:00:00Z',
+        'movie_number': 'SSIS-001',
+        'queried_movie_number': 'SSIS-001',
+        'source': <String, dynamic>{'plugin_id': 'dmm', 'display_name': 'DMM'},
+        'available_fields': <String>['title', 'summary', 'cover_image'],
+        'title': 'New Title',
+        'summary': 'New Summary',
+        'cover_image_url': '/files/images/manual_scrape_previews/a/cover.jpg',
+        'plot_image_urls': <String>[],
+        'actors': <Map<String, dynamic>>[],
+        'tags': <String>[],
+        'failed_plot_image_count': 0,
+      },
+    );
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/movies/SSIS-001/manual-scrape/apply',
+      body: const <String, dynamic>{
+        'id': 1,
+        'movie_number': 'SSIS-001',
+        'title': 'New Title',
+        'summary': 'New Summary',
+        'duration_minutes': 120,
+        'is_collection': false,
+        'is_subscribed': false,
+        'can_play': false,
+        'actors': <Map<String, dynamic>>[],
+        'tags': <Map<String, dynamic>>[],
+        'plot_images': <Map<String, dynamic>>[],
+        'media_items': <Map<String, dynamic>>[],
+        'playlists': <Map<String, dynamic>>[],
+      },
+    );
+    bundle.adapter.enqueueJson(
+      method: 'DELETE',
+      path:
+          '/movies/SSIS-001/manual-scrape/previews/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      statusCode: 204,
+    );
+
+    final sources = await moviesApi.getManualScrapeSources(
+      movieNumber: 'SSIS-001',
+    );
+    expect(sources.single.pluginId, 'dmm');
+    expect(sources.single.displayName, 'DMM');
+    expect(sources.single.matchesMovieNumber, isTrue);
+
+    final preview = await moviesApi.previewManualScrape(
+      movieNumber: 'SSIS-001',
+      pluginId: 'dmm',
+      queryMovieNumber: ' SSIS-001 ',
+    );
+    expect(preview.previewId, 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+    expect(preview.title, 'New Title');
+    expect(
+      preview.coverImageUrl,
+      '/files/images/manual_scrape_previews/a/cover.jpg',
+    );
+
+    final applied = await moviesApi.applyManualScrape(
+      movieNumber: 'SSIS-001',
+      previewId: preview.previewId,
+      fields: const <MovieManualScrapeField>[
+        MovieManualScrapeField.title,
+        MovieManualScrapeField.summary,
+      ],
+    );
+    expect(applied.title, 'New Title');
+    expect(applied.summary, 'New Summary');
+
+    await moviesApi.discardManualScrapePreview(
+      movieNumber: 'SSIS-001',
+      previewId: preview.previewId,
+    );
+
+    expect(bundle.adapter.requests[1].body, const <String, dynamic>{
+      'plugin_id': 'dmm',
+      'query_movie_number': 'SSIS-001',
+    });
+    expect(bundle.adapter.requests[2].body, const <String, dynamic>{
+      'preview_id': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'fields': <String>['title', 'summary'],
+    });
+    expect(bundle.adapter.requests[3].method, 'DELETE');
+  });
 }
 
 Map<String, dynamic> _emptyMoviePage() => <String, dynamic>{

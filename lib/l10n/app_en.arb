@@ -7375,5 +7375,127 @@
   "movieActionTranslateTextTitleSuccess": "Title translated",
   "movieActionTranslateTextSummarySuccess": "Summary translated",
   "movieActionTranslateTextSummaryBackfilled": "Summary backfilled; no translation needed",
-  "movieActionTranslateTextNoChanges": "No translatable content found"
+  "movieActionTranslateTextNoChanges": "No translatable content found",
+  "movieActionManualScrape": "Manual scrape",
+  "movieManualScrapeTitle": "Manual scrape",
+  "movieManualScrapeSourcesLoadFailed": "Failed to load metadata sources",
+  "movieManualScrapeSourcesEmpty": "No metadata plugins are enabled. Enable one in Plugins first.",
+  "movieManualScrapeQueryLabel": "Query number (search only)",
+  "movieManualScrapeQueryHint": "Enter movie number to query",
+  "movieManualScrapeSourceSectionTitle": "Metadata source",
+  "movieManualScrapeSourceMatchedHint": "Matched",
+  "movieManualScrapeStartAction": "Scrape",
+  "movieManualScrapeRescrapeAction": "Re-scrape",
+  "movieManualScrapeIdleHint": "Select a metadata plugin and click Scrape. Only one source is fetched at a time so you can preview fields and images before adopting them.",
+  "movieManualScrapeLoading": "Fetching metadata and images from {source}...",
+  "@movieManualScrapeLoading": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapePreviewFailed": "Manual scrape failed. Please try again.",
+  "movieManualScrapePreviewEmptyFields": "{source} returned no usable metadata fields",
+  "@movieManualScrapePreviewEmptyFields": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapePreviewSummary": "Source: {source} · Selected {selected}/{total}",
+  "@movieManualScrapePreviewSummary": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "selected": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeSelectAll": "Select all",
+  "movieManualScrapeSelectMissing": "Missing only",
+  "movieManualScrapeClearSelection": "Clear",
+  "movieManualScrapeApplyButton": "Apply selected fields",
+  "movieManualScrapeApplyCountButton": "Apply selected ({count})",
+  "@movieManualScrapeApplyCountButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeApplySuccess": "Applied {count} fields. You can switch to another source or close.",
+  "@movieManualScrapeApplySuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeApplyFailed": "Failed to apply scraped fields. Please try again.",
+  "movieManualScrapeCoverWarning": "Cover image skipped: {reason}",
+  "@movieManualScrapeCoverWarning": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapePlotFailedWarning": "{count} additional plot image(s) failed or looked invalid and were skipped.",
+  "@movieManualScrapePlotFailedWarning": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeUnavailableFields": "Not provided by this source: {fields}",
+  "@movieManualScrapeUnavailableFields": {
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "movieManualScrapeStatusMissing": "Missing",
+  "movieManualScrapeStatusChanged": "Changed",
+  "movieManualScrapeStatusSame": "Same",
+  "movieManualScrapeCurrentValueLabel": "Current",
+  "movieManualScrapeScrapedValueLabel": "Scraped",
+  "movieManualScrapeEmptyValue": "Empty",
+  "movieManualScrapeNoCover": "No cover",
+  "movieManualScrapePlotCount": "{count} images",
+  "@movieManualScrapePlotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeManualActorsHint": "Cast is currently managed manually. Adopting will replace it and restore automatic management.",
+  "movieManualScrapeDurationMinutes": "{minutes} min",
+  "@movieManualScrapeDurationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "movieManualScrapeFieldTitle": "Title",
+  "movieManualScrapeFieldSummary": "Summary",
+  "movieManualScrapeFieldCoverImage": "Cover image",
+  "movieManualScrapeFieldPlotImages": "Plot images",
+  "movieManualScrapeFieldReleaseDate": "Release date",
+  "movieManualScrapeFieldDurationMinutes": "Duration",
+  "movieManualScrapeFieldMakerName": "Maker",
+  "movieManualScrapeFieldDirectorName": "Director",
+  "movieManualScrapeFieldSeriesName": "Series",
+  "movieManualScrapeFieldActors": "Actors",
+  "movieManualScrapeFieldTags": "Tags"
 }
