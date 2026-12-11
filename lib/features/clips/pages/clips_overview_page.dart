@@ -290,7 +290,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         count: collection.clipCount,
         countIcon: Icons.video_library_rounded,
         coverUrl: collection.coverImage?.origin,
-        placeholderIcon: Icons.video_library_outlined,
         onTap: () => context.push(
           AppPaths.clipCollectionDetail(collection.id, mobile: _mobile),
         ),

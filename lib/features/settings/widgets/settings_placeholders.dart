@@ -3,12 +3,26 @@ import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
+import 'package:sakuramedia/features/settings/data/storage_connections_api.dart';
 import 'package:sakuramedia/features/settings/providers/plugin_market_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 /// 配置与插件页加载态占位数据：真实 DTO + [BoneMock] 文案，供 `AppSkeletonizer`
 /// 渲染与真实内容同形的静态骨架。
+
+List<StorageConnectionDto> storageConnectionPlaceholders({int count = 3}) {
+  return List<StorageConnectionDto>.generate(
+    count,
+    (index) => StorageConnectionDto(
+      id: -1 - index,
+      name: BoneMock.words(2),
+      providerKey: 'provider',
+      providerDisplayName: BoneMock.words(1),
+      libraryCount: 0,
+    ),
+  );
+}
 
 List<MediaLibraryDto> mediaLibraryPlaceholders({int count = 4}) {
   return List<MediaLibraryDto>.generate(

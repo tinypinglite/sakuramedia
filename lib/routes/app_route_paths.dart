@@ -30,6 +30,8 @@ const String desktopClipsPath = '/desktop/library/clips';
 const String desktopClipCollectionsPath = '/desktop/library/clip-collections';
 const String desktopVideosPath = '/desktop/library/videos';
 const String desktopVideoCollectionsPath = '/desktop/library/video-collections';
+const String desktopMediaLibrariesBrowsePath =
+    '/desktop/library/media-libraries';
 const String desktopRankingsPath = '/desktop/library/rankings';
 const String desktopSystemOverviewPath = '/desktop/system/overview';
 const String desktopActivityPath = '/desktop/system/activity';
@@ -80,6 +82,9 @@ const String mobileVideoCollectionsPath = '/mobile/library/video-collections';
 const String mobileRankingsPath = '/mobile/rankings';
 const String mobilePornboxPath = '/mobile/pornbox';
 const String mobileVideosPath = '/mobile/library/videos';
+const String mobileMediaLibrariesBrowsePath = '/mobile/library/media-libraries';
+const String mobileSettingsStorageConnectionsPath =
+    '/mobile/settings/storage-connections';
 const String mobileSettingsMediaLibrariesPath =
     '/mobile/settings/media-libraries';
 const String mobileSettingsMediaTagsPath = '/mobile/settings/media-tags';

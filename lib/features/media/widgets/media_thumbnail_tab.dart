@@ -9,6 +9,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
@@ -33,6 +34,7 @@ class MediaThumbnailTab extends ConsumerWidget {
     this.onCreateClip,
     this.glassChrome = false,
     this.thumbnailGenerationState = MediaThumbnailGenerationState.unknown,
+    this.isMediaValid = true,
   });
 
   final int? mediaId;
@@ -42,13 +44,20 @@ class MediaThumbnailTab extends ConsumerWidget {
   final VoidCallback? onCreateClip;
   final bool glassChrome;
   final MediaThumbnailGenerationState thumbnailGenerationState;
+  final bool isMediaValid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    if (mediaId == null) {
+      return Center(
+        child: AppEmptyState(message: l10n.widgetMediaThumbnailEmptyNoMedia),
+      );
+    }
+
     final state = ref.watch(movieDetailThumbnailProvider(mediaId));
     final controller = ref.read(movieDetailThumbnailProvider(mediaId).notifier);
     final thumbnails = state.thumbnails;
-    final l10n = AppLocalizations.of(context);
 
     return ThumbnailClipSelectionSection(
       state: ThumbnailSectionState(
@@ -59,6 +68,7 @@ class MediaThumbnailTab extends ConsumerWidget {
         usesAutoColumns: state.usesAutoColumns,
         activeIndex: state.activeIndex,
         thumbnailGenerationState: thumbnailGenerationState,
+        isMediaValid: isMediaValid,
       ),
       style: ThumbnailSectionStyle(
         padding: EdgeInsets.only(

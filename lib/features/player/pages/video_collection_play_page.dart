@@ -34,17 +34,22 @@ import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dar
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
-/// 视频合集连播页（桌面 / 移动双端共用）。
+/// 视频合集/目录队列连播页（桌面 / 移动双端共用）。
 class VideoCollectionPlayPage extends ConsumerStatefulWidget {
   const VideoCollectionPlayPage({
     super.key,
-    required this.collectionId,
+    this.collectionId,
+    this.initialItems,
     this.startIndex = 0,
     this.sort,
     this.mobile = false,
-  });
+  }) : assert(
+         collectionId != null || initialItems != null,
+         'Either collectionId or initialItems must be provided',
+       );
 
-  final int collectionId;
+  final int? collectionId;
+  final List<VideoCollectionItemDto>? initialItems;
   final int startIndex;
   final String? sort;
   final bool mobile;
@@ -98,16 +103,19 @@ class _VideoCollectionPlayPageState
     final mediaApi = ref.read(mediaApiProvider);
     final baseUrl = ref.read(sessionStoreProvider).baseUrl;
     try {
-      final items =
-          handoff.takeVideoItems(
-            collectionId: widget.collectionId,
-            sort: widget.sort,
-          ) ??
-          await collectionsApi.getAllCollectionItems(
-            collectionId: widget.collectionId,
-            sort: widget.sort,
-            includePlayUrl: true,
-          );
+      final List<VideoCollectionItemDto> items;
+      if (widget.initialItems != null) {
+        items = widget.initialItems!;
+      } else {
+        final cid = widget.collectionId!;
+        items =
+            handoff.takeVideoItems(collectionId: cid, sort: widget.sort) ??
+            await collectionsApi.getAllCollectionItems(
+              collectionId: cid,
+              sort: widget.sort,
+              includePlayUrl: true,
+            );
+      }
       final playUrls = <String>[];
       final playProviderKeys = <String?>[];
       final playableVideos = <VideoItemListItemDto>[];
@@ -225,6 +233,7 @@ class _VideoCollectionPlayPageState
   Widget _buildEpisodeItem(BuildContext panelContext, int index) {
     final video = _videos[index];
     final canAct = _mutatingVideoId == null;
+    final canMutateCollection = canAct && widget.collectionId != null;
     return VideoEpisodeQueueItem(
       key: ValueKey(video.id),
       video: video,
@@ -237,7 +246,7 @@ class _VideoCollectionPlayPageState
               jumpTo(index);
             }
           : null,
-      onContextActions: canAct
+      onContextActions: canMutateCollection
           ? (position) => _showEpisodeActions(
               panelContext,
               video,
@@ -245,7 +254,7 @@ class _VideoCollectionPlayPageState
               AppMenuPresentation.popup,
             )
           : null,
-      onMoreActions: canAct
+      onMoreActions: canMutateCollection
           ? (position) => _showEpisodeActions(
               panelContext,
               video,
@@ -308,6 +317,8 @@ class _VideoCollectionPlayPageState
   }
 
   Future<void> _removeEpisode(int videoId, {required bool deleteMedia}) async {
+    final cid = widget.collectionId;
+    if (cid == null) return;
     final l10n = AppLocalizations.of(context);
     final index = _videos.indexWhere((video) => video.id == videoId);
     if (index < 0 || _mutatingVideoId != null) return;
@@ -324,7 +335,7 @@ class _VideoCollectionPlayPageState
         persist: () => deleteMedia
             ? videosApi.deleteVideo(videoId)
             : collectionsApi.removeVideoFromCollection(
-                collectionId: widget.collectionId,
+                collectionId: cid,
                 videoItemId: videoId,
               ),
         onRemoved: () {
@@ -334,7 +345,7 @@ class _VideoCollectionPlayPageState
           } else {
             broadcaster.reportCollectionMembershipChanged(
               videoId: videoId,
-              collectionId: widget.collectionId,
+              collectionId: cid,
               removedFromCollection: true,
             );
           }
@@ -369,20 +380,25 @@ class _VideoCollectionPlayPageState
   void _handleBack() => popPlayerRoute(context);
 
   void _handleSearchCurrentFrame() {
+    final cid = widget.collectionId;
     quickActions.searchCurrentFrame(
       context: context,
       ref: ref,
       resolvePlayer: () => player,
       resolveFallbackThumbnail: () => filmstrip?.currentThumbnail,
       routePath: _imageSearchRoutePath,
-      resolveFallbackPath: () => AppPaths.videoCollectionPlay(
-        collectionId: widget.collectionId,
-        startIndex: currentIndex,
-        sort: widget.sort,
-        mobile: widget.mobile,
-      ),
+      resolveFallbackPath: () => cid != null
+          ? AppPaths.videoCollectionPlay(
+              collectionId: cid,
+              startIndex: currentIndex,
+              sort: widget.sort,
+              mobile: widget.mobile,
+            )
+          : (widget.mobile
+                ? mobileMediaLibrariesBrowsePath
+                : desktopMediaLibrariesBrowsePath),
       resolveFileNamePrefix: () =>
-          'video_collection_${widget.collectionId}_${player?.state.position.inSeconds ?? 0}s',
+          'video_${cid != null ? 'collection_$cid' : 'folder_queue'}_${player?.state.position.inSeconds ?? 0}s',
     );
   }
 
@@ -403,8 +419,9 @@ class _VideoCollectionPlayPageState
       ref: ref,
       thumbnail: thumbnail,
       globalPosition: globalPosition,
-      fileName:
-          'video_collection_${widget.collectionId}_${thumbnail.thumbnailId}.webp',
+      fileName: widget.collectionId != null
+          ? 'video_collection_${widget.collectionId}_${thumbnail.thumbnailId}.webp'
+          : 'video_queue_${thumbnail.mediaId}_${thumbnail.thumbnailId}.webp',
       imageSearchRoutePath: _imageSearchRoutePath,
       isStillValid: () =>
           _mutatingVideoId == null &&

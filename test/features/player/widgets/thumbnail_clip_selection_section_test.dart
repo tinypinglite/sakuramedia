@@ -223,4 +223,34 @@ void main() {
     expect(store.hasSeenPlayerThumbnailHint, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'renders neutral empty state without reload button when onRetry is omitted',
+    (tester) async {
+      await pumpWithProviders(
+        tester,
+        bundle: bundle,
+        mobile: false,
+        home: SizedBox(
+          width: 480,
+          height: 500,
+          child: ThumbnailClipSelectionSection(
+            state: const ThumbnailSectionState(
+              thumbnails: <MovieMediaThumbnailDto>[],
+              isLoading: false,
+              errorMessage: null,
+              columns: 3,
+            ),
+            onThumbnailTap: (_) {},
+            onColumnsChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('暂无缩略图'), findsOneWidget);
+      expect(find.text('重新加载'), findsNothing);
+      expect(find.textContaining('任务中心'), findsNothing);
+    },
+  );
 }

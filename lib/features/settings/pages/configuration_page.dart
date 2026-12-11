@@ -12,6 +12,7 @@ import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
 import 'package:sakuramedia/features/settings/pages/media_libraries_page.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
 import 'package:sakuramedia/features/settings/pages/plugins_page.dart';
+import 'package:sakuramedia/features/settings/pages/storage_connections_page.dart';
 import 'package:sakuramedia/features/settings/pages/strm_export_page.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/advanced_settings_section.dart';
@@ -83,6 +84,15 @@ class _DesktopConfigurationPageState
           keepAlive: false,
           builder: (active) => ExternalPlayerSettingsContent(active: active),
         ),
+      _ConfigurationTab(
+        id: _ConfigurationTabId.storageConnections,
+        label: l10n.configTabStorageConnections,
+        icon: Icons.cloud_outlined,
+        sectionLabel: media,
+        keepAlive: false,
+        builder: (active) =>
+            StorageConnectionsPage(mobile: false, active: active),
+      ),
       _ConfigurationTab(
         id: _ConfigurationTabId.mediaLibraries,
         label: l10n.configTabMediaLibraries,
@@ -480,6 +490,10 @@ enum _ConfigurationTabId {
   appearance('configuration-tab-appearance', alias: 'appearance'),
   clientProxy('configuration-tab-client-proxy', alias: 'client-proxy'),
   externalPlayer('configuration-tab-external-player', alias: 'external-player'),
+  storageConnections(
+    'configuration-tab-storage-connections',
+    alias: 'storage-connections',
+  ),
   mediaLibraries('configuration-tab-media-libraries', alias: 'media-libraries'),
   mediaTags('configuration-tab-media-tags', alias: 'media-tags'),
   metadataSources('configuration-tab-metadata-sources', alias: 'metadata-sources'),

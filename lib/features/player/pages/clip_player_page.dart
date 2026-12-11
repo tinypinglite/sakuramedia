@@ -19,10 +19,12 @@ class MobileClipPlayerPage extends ConsumerWidget {
     super.key,
     required this.streamUrl,
     required this.title,
+    this.providerKey,
   });
 
   final String streamUrl;
   final String title;
+  final String? providerKey;
 
   void _handleBack(BuildContext context) {
     final navigator = Navigator.of(context);
@@ -47,7 +49,10 @@ class MobileClipPlayerPage extends ConsumerWidget {
             baseUrl: ref.read(sessionStoreProvider).baseUrl,
           );
           if (resolvedUrl == null || resolvedUrl.isEmpty) return null;
-          return SingleMediaPlaybackTarget(url: resolvedUrl);
+          return SingleMediaPlaybackTarget(
+            url: resolvedUrl,
+            providerKey: providerKey,
+          );
         },
         loadingBuilder: (context) => wrapWithMoviePlayerBackButton(
           onBackPressed: () => _handleBack(context),

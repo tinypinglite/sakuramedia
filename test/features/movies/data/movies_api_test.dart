@@ -342,6 +342,46 @@ void main() {
       });
     },
   );
+
+  test(
+    'translateMovie posts force and backfill_summary and parses result',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/movies/ABC-001/translate',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'title': '中文标题',
+          'summary': '中文简介',
+          'title_translated': true,
+          'summary_translated': true,
+          'summary_backfilled': true,
+          'title_status': 'translated',
+          'summary_status': 'translated',
+          'error_message': null,
+        },
+      );
+
+      final result = await moviesApi.translateMovie(movieNumber: 'ABC-001');
+
+      final request = bundle.adapter.requests.single;
+      expect(request.method, 'POST');
+      expect(request.path, '/movies/ABC-001/translate');
+      expect(request.body, const <String, dynamic>{
+        'force': true,
+        'backfill_summary': true,
+      });
+      expect(result.movieNumber, 'ABC-001');
+      expect(result.title, '中文标题');
+      expect(result.summary, '中文简介');
+      expect(result.titleTranslated, isTrue);
+      expect(result.summaryTranslated, isTrue);
+      expect(result.summaryBackfilled, isTrue);
+      expect(result.titleStatus, 'translated');
+      expect(result.summaryStatus, 'translated');
+      expect(result.errorMessage, isNull);
+    },
+  );
 }
 
 Map<String, dynamic> _emptyMoviePage() => <String, dynamic>{

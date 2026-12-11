@@ -101,10 +101,16 @@ class AdvancedSchedulerConfigDto {
     'activity_cleanup',
     'gfriends_filetree_refresh',
     'strm_export_sync',
+    'movie_summary_backfill',
+    'movie_translation',
   ];
 
   /// 较晚新增、旧版后端可能不下发的 Cron 键；解析缺失时回退为空串。
-  static const Set<String> optionalCronKeys = <String>{'strm_export_sync'};
+  static const Set<String> optionalCronKeys = <String>{
+    'strm_export_sync',
+    'movie_summary_backfill',
+    'movie_translation',
+  };
 
   final Map<String, String> crons;
   final int workerDefaultConcurrency;
@@ -183,12 +189,51 @@ class OptionalServicesConfigDto {
   }
 }
 
+/// 元数据字段优先源的 6 个槽位及各自覆盖的后端字段声明。
+enum MetadataFieldGroup {
+  base('base', <String>{
+    'release_date',
+    'duration_minutes',
+    'maker_name',
+    'director_name',
+    'series_name',
+  }),
+  title('title', <String>{'title'}),
+  summary('summary', <String>{'summary'}),
+  images('images', <String>{'cover_image', 'plot_images'}),
+  actors('actors', <String>{'actors'}),
+  tags('tags', <String>{'tags'});
+
+  const MetadataFieldGroup(this.apiKey, this.fields);
+
+  final String apiKey;
+  final Set<String> fields;
+}
+
 class MetadataSourceDto {
   const MetadataSourceDto({
     required this.pluginId,
     required this.displayName,
     required this.supportsActorMovies,
+    this.supportedNumberKinds,
+    this.supportedPrefixes = const <String>[],
+    this.excludedPrefixes = const <String>[],
+    this.providedFields = allProvidedFields,
   });
+
+  static const List<String> allProvidedFields = <String>[
+    'title',
+    'release_date',
+    'duration_minutes',
+    'cover_image',
+    'summary',
+    'maker_name',
+    'director_name',
+    'series_name',
+    'actors',
+    'tags',
+    'plot_images',
+  ];
 
   final String pluginId;
   final String displayName;
@@ -196,14 +241,72 @@ class MetadataSourceDto {
   /// null 表示后端版本还没有下发该能力字段。
   final bool? supportsActorMovies;
 
+  /// null 表示不限制番号类别。
+  final List<String>? supportedNumberKinds;
+  final List<String> supportedPrefixes;
+  final List<String> excludedPrefixes;
+  final List<String> providedFields;
+
+  bool supportsFieldGroup(MetadataFieldGroup group) {
+    return providedFields.any(group.fields.contains);
+  }
+
   factory MetadataSourceDto.fromJson(Map<String, dynamic> json) {
+    final rawKinds = json['supported_number_kinds'];
+    final rawProvidedFields = json['provided_fields'];
     return MetadataSourceDto(
       pluginId: asStringOrNull(json['plugin_id'], trim: true) ?? '',
       displayName: asStringOrNull(json['display_name'], trim: true) ?? '',
       supportsActorMovies: json.containsKey('supports_actor_movies')
           ? asBool(json['supports_actor_movies'])
           : null,
+      supportedNumberKinds: rawKinds is List
+          ? asStringList(rawKinds, trim: true)
+          : null,
+      supportedPrefixes: asStringList(json['supported_prefixes'], trim: true),
+      excludedPrefixes: asStringList(json['excluded_prefixes'], trim: true),
+      // 旧版后端缺失 provided_fields 时按全字段兼容。
+      providedFields: rawProvidedFields is List
+          ? asStringList(rawProvidedFields, trim: true)
+          : allProvidedFields,
     );
+  }
+}
+
+/// `GET/PUT /system/metadata-sources/field-priorities` 对应的 6 槽位优先源配置。
+class MetadataFieldPrioritiesDto {
+  const MetadataFieldPrioritiesDto({
+    this.priorities = const <MetadataFieldGroup, List<String>>{},
+  });
+
+  final Map<MetadataFieldGroup, List<String>> priorities;
+
+  List<String> pluginIdsFor(MetadataFieldGroup group) {
+    return priorities[group] ?? const <String>[];
+  }
+
+  String? preferredPluginIdFor(MetadataFieldGroup group) {
+    final ids = pluginIdsFor(group);
+    return ids.isEmpty ? null : ids.first;
+  }
+
+  factory MetadataFieldPrioritiesDto.fromJson(Map<String, dynamic> json) {
+    final raw = asMap(json['field_priorities']);
+    return MetadataFieldPrioritiesDto(
+      priorities: <MetadataFieldGroup, List<String>>{
+        for (final group in MetadataFieldGroup.values)
+          group: asStringList(raw[group.apiKey], trim: true),
+      },
+    );
+  }
+
+  Map<String, dynamic> toRequestJson() {
+    return <String, dynamic>{
+      'field_priorities': <String, List<String>>{
+        for (final group in MetadataFieldGroup.values)
+          group.apiKey: pluginIdsFor(group),
+      },
+    };
   }
 }
 
@@ -223,6 +326,23 @@ class MetadataSourcesApi {
       '/system/metadata-sources/order',
       data: <String, dynamic>{'plugin_ids': pluginIds},
     );
+  }
+
+  Future<MetadataFieldPrioritiesDto> getFieldPriorities() async {
+    final response = await _apiClient.get(
+      '/system/metadata-sources/field-priorities',
+    );
+    return MetadataFieldPrioritiesDto.fromJson(response);
+  }
+
+  Future<MetadataFieldPrioritiesDto> updateFieldPriorities(
+    MetadataFieldPrioritiesDto priorities,
+  ) async {
+    final response = await _apiClient.put(
+      '/system/metadata-sources/field-priorities',
+      data: priorities.toRequestJson(),
+    );
+    return MetadataFieldPrioritiesDto.fromJson(response);
   }
 }
 

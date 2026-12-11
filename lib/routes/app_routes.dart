@@ -160,6 +160,18 @@ abstract final class AppPaths {
   static String videoCollections({bool mobile = false}) =>
       mobile ? mobileVideoCollectionsPath : desktopVideoCollectionsPath;
 
+  static String mediaLibrariesBrowse({bool mobile = false}) =>
+      mobile ? mobileMediaLibrariesBrowsePath : desktopMediaLibrariesBrowsePath;
+
+  static String mediaLibraryDetail(
+    int libraryId, {
+    String? tab,
+    bool mobile = false,
+  }) => buildRouteLocation(
+    '${mobile ? mobileMediaLibrariesBrowsePath : desktopMediaLibrariesBrowsePath}/$libraryId',
+    {'tab': tab},
+  );
+
   static String latestMovies({bool mobile = false}) =>
       mobile ? mobileLatestMoviesPath : desktopLatestMoviesPath;
 

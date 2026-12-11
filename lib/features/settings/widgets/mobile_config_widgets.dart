@@ -461,3 +461,48 @@ class SettingsEditorFormSheet extends StatelessWidget {
     );
   }
 }
+
+/// 设置页连通性/配置测试结果横幅：成功绿底、失败红底 + 结论标题 + 可选补充行。
+class SettingsTestResultBanner extends StatelessWidget {
+  const SettingsTestResultBanner({
+    super.key,
+    required this.ok,
+    required this.headline,
+    this.padding,
+    this.details = const <Widget>[],
+  });
+
+  final bool ok;
+  final String headline;
+  final EdgeInsetsGeometry? padding;
+  final List<Widget> details;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final colors = context.appColors;
+    final tone = ok ? AppTextTone.success : AppTextTone.error;
+    final textColor = context.appTextPalette.colorFor(tone);
+    return Container(
+      width: double.infinity,
+      padding: padding ?? EdgeInsets.all(spacing.md),
+      decoration: BoxDecoration(
+        color: ok ? colors.successSurface : colors.errorSurface,
+        borderRadius: context.appRadius.mdBorder,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            headline,
+            style: context.appText.captionMid.copyWith(color: textColor),
+          ),
+          for (final detail in details) ...[
+            SizedBox(height: spacing.xs),
+            detail,
+          ],
+        ],
+      ),
+    );
+  }
+}

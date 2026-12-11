@@ -171,6 +171,11 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
         page: page,
         pageSize: pageSize,
       ),
+      MovieSummarySource.library => moviesApi.getMovies(
+        libraryId: scope.resourceId!,
+        page: page,
+        pageSize: pageSize,
+      ),
       MovieSummarySource.playlist =>
         ref
             .read(playlistsApiProvider)
@@ -208,6 +213,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
             ? scope.filterText
             : null,
         rated: scope.source == MovieSummarySource.rated ? true : null,
+        libraryId: movie.libraryId,
         tagIds: filter.tagIds,
         tagMatch: filter.tagMatch,
         mediaTagIds: scope.source == MovieSummarySource.tags

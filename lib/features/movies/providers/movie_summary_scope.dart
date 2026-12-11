@@ -17,6 +17,7 @@ enum MovieSummarySource {
   maker,
   director,
   rated,
+  library,
 }
 
 @immutable
@@ -131,6 +132,13 @@ class MovieSummaryScope {
 
   static const MovieSummaryScope ratedList = MovieSummaryScope.rated();
 
+  const MovieSummaryScope.library({required int libraryId, int pageSize = 24})
+    : this._(
+        source: MovieSummarySource.library,
+        resourceId: libraryId,
+        pageSize: pageSize,
+      );
+
   final MovieSummarySource source;
   final int? resourceId;
   final String? instanceKey;
@@ -188,7 +196,8 @@ extension MovieSummaryScopeX on MovieSummaryScope {
       MovieSummarySource.latest => l10n.errorLatestMovieListLoadFailed,
       MovieSummarySource.movies ||
       MovieSummarySource.actor ||
-      MovieSummarySource.playlist => l10n.errorMovieListLoadFailed,
+      MovieSummarySource.playlist ||
+      MovieSummarySource.library => l10n.errorMovieListLoadFailed,
       MovieSummarySource.tags => l10n.errorTagMovieListLoadFailed,
       MovieSummarySource.subscribedActorsLatest =>
         l10n.errorFollowedMovieListLoadFailed,

@@ -35,13 +35,16 @@ extension VideoSortFieldX on VideoSortField {
   };
 }
 
-/// 视频列表的排序与合集归属筛选。
+const Object _videoFilterUnset = Object();
+
+/// 视频列表的排序、合集归属与媒体库筛选。
 @immutable
 class VideoFilterState {
   const VideoFilterState({
     this.sortField = VideoSortField.createdAt,
     this.sortDirection = SortDirection.desc,
     this.uncollected = false,
+    this.libraryId,
   });
 
   final VideoSortField sortField;
@@ -49,11 +52,12 @@ class VideoFilterState {
 
   /// 只保留不属于任何视频合集的条目（后端 `uncollected=true`）。
   final bool uncollected;
+  final int? libraryId;
 
   static const VideoFilterState initial = VideoFilterState();
 
   /// 是否存在生效的筛选条件（不含排序）。
-  bool get hasActiveFilters => uncollected;
+  bool get hasActiveFilters => uncollected || libraryId != null;
 
   String get sortExpression =>
       '${sortField.apiValue}:${sortDirection.apiValue}';
@@ -70,17 +74,22 @@ class VideoFilterState {
   bool matches(VideoFilterState other) =>
       sortField == other.sortField &&
       sortDirection == other.sortDirection &&
-      uncollected == other.uncollected;
+      uncollected == other.uncollected &&
+      libraryId == other.libraryId;
 
   VideoFilterState copyWith({
     VideoSortField? sortField,
     SortDirection? sortDirection,
     bool? uncollected,
+    Object? libraryId = _videoFilterUnset,
   }) {
     return VideoFilterState(
       sortField: sortField ?? this.sortField,
       sortDirection: sortDirection ?? this.sortDirection,
       uncollected: uncollected ?? this.uncollected,
+      libraryId: identical(libraryId, _videoFilterUnset)
+          ? this.libraryId
+          : libraryId as int?,
     );
   }
 }
@@ -178,6 +187,7 @@ class VideoSummary extends AsyncNotifier<VideoSummaryState>
           pageSize: pageSize,
           sort: activeFilter.sortExpression,
           uncollected: activeFilter.uncollected,
+          libraryId: activeFilter.libraryId,
         );
   }
 

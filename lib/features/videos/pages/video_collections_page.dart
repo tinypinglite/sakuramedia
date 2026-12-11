@@ -149,7 +149,6 @@ class _VideoCollectionsContentState
         countIcon: Icons.video_collection_rounded,
         coverUrl: collection.coverImage?.origin,
         coverFit: BoxFit.contain,
-        placeholderIcon: Icons.video_collection_outlined,
         coverBackdrop: widget.mobile,
         onTap: () => _open(context, collection),
         onEdit: () => _openEditor(context, existing: collection),

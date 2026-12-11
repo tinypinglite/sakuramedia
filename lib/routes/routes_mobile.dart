@@ -23,6 +23,8 @@ import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/home/providers/mobile_overview_tab_index_provider.dart';
 import 'package:sakuramedia/features/home/widgets/feature_guide_dialog.dart';
 import 'package:sakuramedia/features/media/pages/media_import_page.dart';
+import 'package:sakuramedia/features/media/pages/media_library_browse_page.dart';
+import 'package:sakuramedia/features/media/pages/media_library_detail_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/media/pages/media_tags_page.dart';
 import 'package:sakuramedia/features/movies/pages/creator_movies_page.dart';
@@ -38,6 +40,7 @@ import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
 import 'package:sakuramedia/features/settings/pages/media_libraries_page.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
 import 'package:sakuramedia/features/settings/pages/plugins_page.dart';
+import 'package:sakuramedia/features/settings/pages/storage_connections_page.dart';
 import 'package:sakuramedia/features/settings/pages/strm_export_page.dart';
 import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/settings/widgets/appearance_settings_content.dart';
@@ -140,6 +143,12 @@ List<AppDrawerSection> mobileDrawerSections(
       header: l10n.shellDrawerGroupMyContent,
       entries: <AppDrawerEntry>[
         AppDrawerEntry(
+          key: 'browse-media-libraries',
+          path: mobileMediaLibrariesBrowsePath,
+          label: l10n.routeMediaLibrariesBrowseTitle,
+          icon: Icons.perm_media_outlined,
+        ),
+        AppDrawerEntry(
           key: 'ratings',
           path: mobileRatingsPath,
           label: l10n.shellNavMyRatings,
@@ -192,6 +201,12 @@ List<AppDrawerSection> mobileDrawerSections(
           path: mobileMediaImportPath,
           label: l10n.shellNavMediaImport,
           icon: Icons.drive_folder_upload_outlined,
+        ),
+        AppDrawerEntry(
+          key: 'storage-connections',
+          path: mobileSettingsStorageConnectionsPath,
+          label: l10n.configTabStorageConnections,
+          icon: Icons.cloud_outlined,
         ),
         AppDrawerEntry(
           key: 'media-libraries',
@@ -310,6 +325,31 @@ List<RouteBase> buildMobileRouteTree() {
     ...buildSharedSearchRoutes(
       mobile: true,
       buildRoute: _mobileSharedSubpage(),
+    ),
+    _mobileSubpage(
+      path: mobileMediaLibrariesBrowsePath,
+      name: 'mobile-media-libraries-browse',
+      title: (l10n, _) => l10n.routeMediaLibrariesBrowseTitle,
+      glassChrome: true,
+      builder: (_, _) => const MediaLibraryBrowsePage(mobile: true),
+    ),
+    _mobileSubpage(
+      path: '$mobileMediaLibrariesBrowsePath/:libraryId',
+      name: 'mobile-media-library-detail',
+      title: (l10n, _) => l10n.routeMediaLibrariesBrowseTitle,
+      backTarget: mobileMediaLibrariesBrowsePath,
+      glassChrome: true,
+      builder: (_, state) => MediaLibraryDetailPage(
+        libraryId: routePathInt(state, 'libraryId'),
+        mobile: true,
+        initialTab: routeQueryString(state, 'tab'),
+      ),
+    ),
+    _mobileSubpage(
+      path: mobileSettingsStorageConnectionsPath,
+      name: 'mobile-settings-storage-connections',
+      title: (l10n, _) => l10n.configTabStorageConnections,
+      builder: (_, _) => const StorageConnectionsPage(mobile: true),
     ),
     _mobileSubpage(
       path: mobileSettingsMediaLibrariesPath,

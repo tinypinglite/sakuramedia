@@ -293,6 +293,7 @@ class _MovieDetailInspectorPanelState
         thumbnailGenerationState:
             widget.selectedMedia?.thumbnailGenerationState ??
             MediaThumbnailGenerationState.unknown,
+        isMediaValid: widget.selectedMedia?.valid ?? true,
       ),
     };
     return Column(

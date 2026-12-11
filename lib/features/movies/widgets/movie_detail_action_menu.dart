@@ -33,6 +33,7 @@ enum MovieDetailActionType {
   markUnwatched,
   toggleBlacklist,
   refreshMetadata,
+  translateText,
 }
 
 class MovieDetailActionDescriptor {
@@ -127,6 +128,11 @@ List<MovieDetailActionDescriptor> buildMovieDetailActionDescriptors({
       type: MovieDetailActionType.refreshMetadata,
       label: l10n.movieActionRefreshMetadata,
       icon: Icons.sync_rounded,
+    ),
+    MovieDetailActionDescriptor(
+      type: MovieDetailActionType.translateText,
+      label: l10n.movieActionTranslateText,
+      icon: Icons.translate_rounded,
     ),
   ];
 }
@@ -419,6 +425,8 @@ Future<void> showAndExecuteMovieDetailActionMenu(
       );
       if (!context.mounted || !confirmed) return;
       await runWithFeedback(notifier.refreshMetadata);
+    case MovieDetailActionType.translateText:
+      await runWithFeedback(notifier.translateText);
     case MovieDetailActionType.toggleCollectionType:
       await runWithFeedback(
         () => notifier.toggleCollection(isCollection: derived.isCollection),
@@ -492,9 +500,10 @@ Future<bool> confirmDeleteMovieMedia(
   return showAppConfirmDialog(
     context,
     title: l10n.moviePageMediaDeleteTitle,
-    message:
-        '${l10n.moviePageMediaDeleteConfirm(sourceLabel)} '
-        '${l10n.moviePageMediaDeleteWarning}',
+    message: mediaItem.isExternalScan
+        ? l10n.moviePageMediaDeleteExternalConfirm(sourceLabel)
+        : '${l10n.moviePageMediaDeleteConfirm(sourceLabel)} '
+              '${l10n.moviePageMediaDeleteWarning}',
     confirmLabel: l10n.commonDelete,
     danger: true,
     dialogKey: mobile ? null : const Key('movie-media-delete-confirm-dialog'),

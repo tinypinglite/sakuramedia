@@ -86,6 +86,7 @@ void main() {
       'movies',
       'actors',
       'tags',
+      'media-libraries',
       'videos',
       'system-overview',
       'media',
@@ -105,7 +106,7 @@ void main() {
       items
           .where((item) => item.sectionLabel == l10n.routeNavBrowseSectionLabel)
           .map((item) => item.name),
-      <String>['discover', 'movies', 'actors', 'tags', 'videos'],
+      <String>['discover', 'movies', 'actors', 'tags', 'media-libraries', 'videos'],
     );
     expect(
       items

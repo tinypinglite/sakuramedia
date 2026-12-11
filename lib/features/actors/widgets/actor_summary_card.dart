@@ -90,21 +90,29 @@ class ActorSummaryCard extends StatelessWidget {
     super.key,
     required this.actor,
     this.onTap,
+    this.onLongPress,
     this.onSubscriptionTap,
     this.isSubscriptionUpdating = false,
+    this.selection,
   });
 
   final ActorListItemDto actor;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final VoidCallback? onSubscriptionTap;
   final bool isSubscriptionUpdating;
+  final ({bool selected, VoidCallback? onToggle})? selection;
 
   @override
   Widget build(BuildContext context) {
     final componentTokens = context.appComponentTokens;
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final showSubscribeButton = onSubscriptionTap != null || actor.isSubscribed;
+    final selection = this.selection;
+    final selectionMode = selection != null;
+    final isSelected = selection?.selected ?? false;
+    final showSubscribeButton =
+        !selectionMode && (onSubscriptionTap != null || actor.isSubscribed);
     final topInset = spacing.xs + spacing.xs / 2;
 
     final imageUrl = actor.profileImage?.origin;
@@ -113,6 +121,9 @@ class ActorSummaryCard extends StatelessWidget {
         : MaskedImage(url: imageUrl, fit: BoxFit.cover);
     final card = AppCoverCard(
       coverAspectRatio: componentTokens.movieCardAspectRatio,
+      hoverEnabled: !selectionMode,
+      selectionMode: selectionMode,
+      isSelected: isSelected,
       cover: cover,
       overlays: <Widget>[
         const Positioned.fill(
@@ -156,10 +167,15 @@ class ActorSummaryCard extends StatelessWidget {
       ],
     );
 
-    if (onTap == null) {
+    final effectiveTap = selection != null ? selection.onToggle : onTap;
+    if (effectiveTap == null && onLongPress == null) {
       return card;
     }
-    return AppInteractiveSurface(onTap: onTap, child: card);
+    return AppInteractiveSurface(
+      onTap: effectiveTap,
+      onLongPress: onLongPress,
+      child: card,
+    );
   }
 
   Widget _buildBottomInfo(BuildContext context) {
@@ -250,8 +266,12 @@ class ActorSummarySliver extends StatelessWidget {
     this.errorMessage,
     this.onErrorRetry,
     this.onActorTap,
+    this.onActorLongPress,
     this.onActorSubscriptionTap,
     this.isActorSubscriptionUpdating,
+    this.selectionMode = false,
+    this.isActorSelected,
+    this.onActorSelectToggle,
     this.emptyMessage,
   });
 
@@ -259,8 +279,12 @@ class ActorSummarySliver extends StatelessWidget {
   final String? errorMessage;
   final VoidCallback? onErrorRetry;
   final ValueChanged<ActorListItemDto>? onActorTap;
+  final ValueChanged<ActorListItemDto>? onActorLongPress;
   final ValueChanged<ActorListItemDto>? onActorSubscriptionTap;
   final bool Function(ActorListItemDto actor)? isActorSubscriptionUpdating;
+  final bool selectionMode;
+  final bool Function(ActorListItemDto actor)? isActorSelected;
+  final ValueChanged<ActorListItemDto>? onActorSelectToggle;
   final String? emptyMessage;
 
   @override
@@ -275,11 +299,22 @@ class ActorSummarySliver extends StatelessWidget {
         key: ValueKey<int>(actor.id),
         actor: actor,
         onTap: onActorTap == null ? null : () => onActorTap!(actor),
+        onLongPress: onActorLongPress == null
+            ? null
+            : () => onActorLongPress!(actor),
         onSubscriptionTap: onActorSubscriptionTap == null
             ? null
             : () => onActorSubscriptionTap!(actor),
         isSubscriptionUpdating:
             isActorSubscriptionUpdating?.call(actor) ?? false,
+        selection: selectionMode
+            ? (
+                selected: isActorSelected?.call(actor) ?? false,
+                onToggle: onActorSelectToggle == null
+                    ? null
+                    : () => onActorSelectToggle!(actor),
+              )
+            : null,
       ),
     );
   }

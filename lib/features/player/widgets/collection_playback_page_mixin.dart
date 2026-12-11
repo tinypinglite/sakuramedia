@@ -457,7 +457,6 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
               onToggleScrollLock: activeFilmstrip.toggleScrollLock,
               onThumbnailTap: seekToFrame,
               onThumbnailMenuRequested: onThumbnailMenuRequested,
-              onRetry: () {},
             );
           },
         );

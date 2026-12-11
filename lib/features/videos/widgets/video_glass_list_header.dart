@@ -1,7 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
+import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/videos/providers/video_summary_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
@@ -9,9 +13,39 @@ import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
+
+List<MediaLibraryDto> _videoFilterLibraries(WidgetRef ref) {
+  return (ref.watch(mediaLibrariesProvider).value ?? const <MediaLibraryDto>[])
+      .where((lib) => lib.isManaged || lib.isVideoScan)
+      .toList();
+}
+
+Widget _buildVideoLibraryOptionSection(
+  BuildContext context,
+  List<MediaLibraryDto> libraries, {
+  required int? selectedLibraryId,
+  required ValueChanged<int?> onSelected,
+}) {
+  final l10n = AppLocalizations.of(context);
+  final libraryNames = <int, String>{
+    for (final lib in libraries) lib.id: lib.name,
+  };
+  final resolvedId = libraryNames.containsKey(selectedLibraryId)
+      ? selectedLibraryId
+      : null;
+  return AppFilterOptionSection<int?>(
+    title: l10n.mediaListFilterSectionLibrary,
+    options: <int?>[null, ...libraryNames.keys],
+    selectedValue: resolvedId,
+    labelBuilder: (id) =>
+        id == null ? l10n.mediaListFilterAllLibraries : libraryNames[id] ?? '',
+    onSelected: onSelected,
+  );
+}
 
 /// 桌面视频列表的玻璃控制条。
-class VideoGlassListHeader extends StatelessWidget {
+class VideoGlassListHeader extends ConsumerWidget {
   const VideoGlassListHeader({
     super.key,
     required this.filterState,
@@ -32,17 +66,54 @@ class VideoGlassListHeader extends StatelessWidget {
   final VoidCallback? onEnterSelection;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final libraries = _videoFilterLibraries(ref);
+    final selectedLibraryId = filterState.libraryId;
+    final libraryNames = <int, String>{
+      for (final lib in libraries) lib.id: lib.name,
+    };
+    final selectedLibraryLabel = selectedLibraryId == null
+        ? l10n.filterPillLibrary
+        : (libraryNames[selectedLibraryId] ?? l10n.filterPillLibrary);
+
     return AppGlassListHeader(
-      leading: AppGlassSegmentedStrip<bool>(
-        items: <AppSegmentedItem<bool>>[
-          AppSegmentedItem(value: false, label: l10n.videoFilterAll),
-          AppSegmentedItem(value: true, label: l10n.videoFilterNotInCollection),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppGlassSegmentedStrip<bool>(
+            items: <AppSegmentedItem<bool>>[
+              AppSegmentedItem(value: false, label: l10n.videoFilterAll),
+              AppSegmentedItem(
+                value: true,
+                label: l10n.videoFilterNotInCollection,
+              ),
+            ],
+            selected: filterState.uncollected,
+            onChanged: (uncollected) =>
+                onFilterChanged(filterState.copyWith(uncollected: uncollected)),
+          ),
+          if (libraries.isNotEmpty) ...[
+            SizedBox(width: spacing.sm),
+            AppGlassFilterPopoverPill(
+              label: selectedLibraryLabel,
+              active: selectedLibraryId != null,
+              width: AppGlassPopover.compactWidth,
+              scrollable: libraries.length > 6,
+              contentBuilder: (context, close) =>
+                  _buildVideoLibraryOptionSection(
+                    context,
+                    libraries,
+                    selectedLibraryId: selectedLibraryId,
+                    onSelected: (value) {
+                      onFilterChanged(filterState.copyWith(libraryId: value));
+                      close();
+                    },
+                  ),
+            ),
+          ],
         ],
-        selected: filterState.uncollected,
-        onChanged: (uncollected) =>
-            onFilterChanged(filterState.copyWith(uncollected: uncollected)),
       ),
       trailingMeta: AppGlassHeaderMetaText(label: l10n.videoTotalCount(total)),
       trailing: AppGlassHeaderGroup(
@@ -68,22 +139,50 @@ class VideoGlassListHeader extends StatelessWidget {
   }
 }
 
-Widget _buildVideoFilterSection(
-  BuildContext context,
-  VideoFilterState filterState,
-  ValueChanged<VideoFilterState> onChanged,
-) {
-  final l10n = AppLocalizations.of(context);
-  return AppFilterChoiceSection<bool>(
-    title: l10n.videoFilterSectionCollectionOwnership,
-    items: <AppSegmentedItem<bool>>[
-      AppSegmentedItem(value: false, label: l10n.videoFilterAll),
-      AppSegmentedItem(value: true, label: l10n.videoFilterNotInCollection),
-    ],
-    selected: filterState.uncollected,
-    onChanged: (uncollected) =>
-        onChanged(filterState.copyWith(uncollected: uncollected)),
-  );
+class _VideoFilterSection extends ConsumerWidget {
+  const _VideoFilterSection({
+    required this.filterState,
+    required this.onChanged,
+  });
+
+  final VideoFilterState filterState;
+  final ValueChanged<VideoFilterState> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final libraries = _videoFilterLibraries(ref);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppFilterChoiceSection<bool>(
+          title: l10n.videoFilterSectionCollectionOwnership,
+          items: <AppSegmentedItem<bool>>[
+            AppSegmentedItem(value: false, label: l10n.videoFilterAll),
+            AppSegmentedItem(
+              value: true,
+              label: l10n.videoFilterNotInCollection,
+            ),
+          ],
+          selected: filterState.uncollected,
+          onChanged: (uncollected) =>
+              onChanged(filterState.copyWith(uncollected: uncollected)),
+        ),
+        if (libraries.isNotEmpty) ...[
+          SizedBox(height: spacing.lg),
+          _buildVideoLibraryOptionSection(
+            context,
+            libraries,
+            selectedLibraryId: filterState.libraryId,
+            onSelected: (value) =>
+                onChanged(filterState.copyWith(libraryId: value)),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// 弹出移动端视频筛选底部抽屉，内容与桌面玻璃筛选浮层一致。
@@ -100,7 +199,8 @@ Future<void> showMobileVideoFilterDrawer(
       initial: current.resetFilters(),
       onChanged: onChanged,
       isDefault: (value) => !value.hasActiveFilters,
-      contentBuilder: _buildVideoFilterSection,
+      contentBuilder: (context, local, onApply) =>
+          _VideoFilterSection(filterState: local, onChanged: onApply),
     ),
   );
 }

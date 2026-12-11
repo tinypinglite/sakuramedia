@@ -133,6 +133,7 @@
   "commonBack": "Back",
   "commonRetry": "Retry",
   "commonClose": "Close",
+  "commonClear": "Clear",
   "commonDelete": "Delete",
   "commonCopy": "Copy",
   "commonDone": "Done",
@@ -770,8 +771,8 @@
   },
   "mediaLibraryDeleteFailed": "Failed to delete media library",
   "mediaLibraryStorageTitle": "Media library storage",
-  "mediaLibraryStorageDescriptionMobile": "A media library connects to your storage and starts empty—it does not auto-scan folders. Use Resource Import for a one-time import of existing files, and subscriptions or download clients for ongoing additions.",
-  "mediaLibraryStorageDescriptionDesktop": "A media library connects to your storage and starts empty—it does not auto-scan folders. Use Resource Import for a one-time import of existing files, and subscriptions or download clients for ongoing additions.",
+  "mediaLibraryStorageDescriptionMobile": "Media libraries attach to a Storage Connection and support Managed (subscriptions and downloader auto-import) or External Scan (read-only auto-scanning without modifying source files). Add a Storage Connection first, then create your libraries here.",
+  "mediaLibraryStorageDescriptionDesktop": "Media libraries attach to a Storage Connection and support Managed (subscriptions and downloader auto-import) or External Scan (read-only auto-scanning without modifying source files). Add a Storage Connection first, then create your libraries here.",
   "mediaLibraryAdd": "Add media library",
   "mediaLibraryProviderCatalogUnavailable": "The provider catalog is unavailable. Existing media libraries can still be managed; retry before adding or editing.",
   "providerLoginTitle": "Sign in to {provider}",
@@ -975,8 +976,8 @@
   "configTabMediaTags": "Media file tags",
   "configTabMetadataSources": "Metadata sources",
   "metadataSourcesOrderTitle": "Metadata source order",
-  "metadataSourcesOrderDescription": "Movie imports try the enabled metadata plugins in this order. The first complete result wins.",
-  "metadataSourcesOrderEmpty": "No metadata plugins are loaded. Install and enable a Host API 18 metadata plugin first.",
+  "metadataSourcesOrderDescription": "When fetching movie metadata, SakuraMedia filters enabled plugins by movie-number routing first, then fetches concurrently using the field priority sources below and this global order to merge fields. Unset fields fall back in this order.",
+  "metadataSourcesOrderEmpty": "No metadata plugins are loaded. Install and enable a compatible metadata plugin on the Plugins page first.",
   "metadataSourcesSaveOrder": "Save order",
   "metadataSourcesMoveUp": "Move up",
   "metadataSourcesMoveDown": "Move down",
@@ -984,10 +985,10 @@
   "metadataSourcesLoadFailed": "Failed to load metadata sources",
   "metadataSourcesSaveFailed": "Failed to save metadata source order",
   "metadataActorMovieSourcesTitle": "Subscribed actor movie sync sources",
-  "metadataActorMovieSourcesDescription": "The subscribed actor movie sync queries every source below and merges their movie numbers. There is no priority between them and no separate switch; discovered numbers are still fetched using the metadata source order above.",
+  "metadataActorMovieSourcesDescription": "The subscribed actor movie sync queries every source below and merges their movie numbers. There is no priority between them and no separate switch; discovered numbers are still fetched using the metadata source rules above.",
   "metadataActorMovieSourcesEmptyWarning": "No enabled metadata plugin supports this capability, so the subscribed actor movie sync will be skipped. Enable a capable plugin on the Plugins page.",
   "pluginBindingsTitle": "Stats and review sources",
-  "pluginBindingsDescription": "Stats use one bound plugin. Reviews use one bound plugin too; the review entry is hidden when none is bound. Metadata sources still fall back in the order above.",
+  "pluginBindingsDescription": "Stats use one bound plugin. Reviews use one bound plugin too; the review entry is hidden when none is bound. Metadata sources still merge fields using the routing, global order, and field priorities above.",
   "pluginBindingsStatsLabel": "Stats source",
   "pluginBindingsReviewLabel": "Review source",
   "pluginBindingsUnbound": "Not bound",
@@ -2105,7 +2106,7 @@
   "diagnosticIndexerNoneSaved": "No indexers saved yet",
   "diagnosticTorznabTestFailed": "Torznab connectivity test failed",
   "diagnosticHintMediaLibraryEmptyCause": "No media library is configured yet.",
-  "diagnosticHintMediaLibraryEmptyFix": "Create one on the Media Library page and point it at the folder that stores your movies.",
+  "diagnosticHintMediaLibraryEmptyFix": "Add a Storage Connection first, then create a media library on the Media Library page.",
   "diagnosticHintMediaLibraryProbeFailedCause": "Failed to load the media library list; the backend did not respond correctly.",
   "diagnosticHintBackendCheckRetryFix": "Make sure the backend is running, then run the check again.",
   "diagnosticHintIndexerEmptyCause": "No sites have been added yet.",
@@ -4340,8 +4341,8 @@
   "mediaImportCreateAction": "New import",
   "mediaImportTabJav": "JAV movies",
   "mediaImportTabVideo": "Videos",
-  "mediaImportPhilosophyTitle": "How import works here",
-  "mediaImportPhilosophyDescription": "• Create an empty media library first, then use Resource Import to bring in your existing videos once.\n• Imported folders are not watched or auto-scanned for later changes.\n• For ongoing additions, use in-app subscriptions or download clients to download and organize automatically instead of sorting files externally.",
+  "mediaImportPhilosophyTitle": "Resource Import is for Managed Libraries",
+  "mediaImportPhilosophyDescription": "• Managed libraries: start empty and use Resource Import for a one-time import; imported folders are not watched afterward. For ongoing additions, use subscriptions or download clients.\n• Scan libraries: if you want direct read-only indexing and scheduled auto-scanning of existing local or cloud folders without moving files, create a Scan library in Settings → Media Libraries instead.\n• Only Managed libraries appear in the target library selector when creating an import.",
   "mediaImportActiveTasksTitle": "Active imports",
   "mediaImportHistoryTitle": "Import history",
   "mediaImportHistoryCount": "{count, plural, =1{1 import} other{{count} imports}}",
@@ -4436,7 +4437,10 @@
   "widgetMediaThumbnailSecondsCompact": "{seconds}s",
   "widgetMediaThumbnailColumnCountCompact": "{columns} cols",
   "widgetMediaThumbnailLoadFailedTitle": "Failed to load thumbnails",
-  "widgetMediaThumbnailEmpty": "Thumbnails are generated on a background schedule and aren't ready yet. Wait for the next run, or run “Media thumbnail generation” in Task Center and reload.",
+  "widgetMediaThumbnailEmpty": "No thumbnails yet",
+  "widgetMediaThumbnailEmptyNoMedia": "No media resources available for thumbnails.",
+  "widgetMediaThumbnailEmptyInvalidMedia": "This media file is invalid and has no thumbnails to generate.",
+  "widgetMediaThumbnailEmptyPending": "Thumbnails are generated on a background schedule and aren't ready yet. Wait for the next run, or run “Media thumbnail generation” in Task Center and reload.",
   "widgetMediaThumbnailEmptyRetryWait": "Thumbnail generation didn't succeed last time and will retry automatically in the background. You can also run “Media thumbnail generation” in Task Center and reload.",
   "widgetMediaThumbnailEmptyFailed": "Thumbnail generation failed for this media. Go to “Media management → Media list”, filter by “Generation failed”, and retry or regenerate.",
   "widgetMediaThumbnailReload": "Reload",
@@ -4571,7 +4575,7 @@
   "widgetMediaImportKeepInPlaceTitle": "Source files stay in place",
   "widgetMediaImportKeepInPlaceDescription": "Moving, renaming, or editing source files will break the media; deleting the media record does not delete the source files.",
   "widgetMediaImportLibraryLoadFailed": "Failed to load media libraries. Try again.",
-  "widgetMediaImportNoLibraries": "No media libraries yet. Add one in settings first.",
+  "widgetMediaImportNoLibraries": "No managed libraries available. Resource Import only supports Managed libraries—add one in Settings first, or create a Scan library for existing folders.",
   "widgetMediaImportLibraryLabel": "Import to media library",
   "widgetDownloadDeleteTitle": "Delete download tasks",
   "widgetDownloadDeleteMessage": "{count, plural, =1{Delete 1 download task?} other{Delete {count} download tasks?}}",
@@ -4759,6 +4763,9 @@
   "movieWidgetFavoriteMovie": "Add to favorites",
   "movieWidgetReview": "Reviews",
   "movieWidgetThumbnail": "Thumbnails",
+  "movieWidgetThumbnailNoMedia": "No media resources yet. Thumbnails are generated after subscribing or downloading.",
+  "movieWidgetThumbnailNoMediaSubscribed": "Subscribed, but no media resources yet. Thumbnails are generated after download and import.",
+  "movieWidgetThumbnailNoMediaBlacklisted": "This movie is blacklisted and has no media resources.",
   "movieWidgetPlay": "Play",
   "movieWidgetMoreActions": "More actions",
   "movieWidgetClipCreated": "Clip created",
@@ -5186,8 +5193,6 @@
   "actorProfileCollapseTooltip": "Collapse details",
   "actorProfileExpandTooltip": "Expand details",
   "actorProfileEditorTitle": "Edit actor profile",
-  "actorProfileAliasLabel": "Alias",
-  "actorProfileAliasHint": "Add an alias; it is shown in place of the original name.",
   "actorProfileBasicSectionTitle": "Basic info",
   "actorProfileGenderLabel": "Gender",
   "actorGenderFemaleOption": "Female",
@@ -5206,7 +5211,7 @@
   "actorProfileImagePickerUnavailable": "The image picker is not loaded yet. Please fully restart the app and try again.",
   "actorProfileImageOpenFailed": "Failed to open the image picker. Please try again later.",
   "actorProfileSaveFailed": "Failed to save the actor profile. Please try again later.",
-  "actorProfileAliasTooLong": "The alias cannot be longer than 255 characters",
+  "actorProfileAliasTooLong": "The display name cannot be longer than 255 characters",
   "actorProfileBirthdayFormatInvalid": "Enter a date in YYYY-MM-DD format",
   "actorProfileBirthdayInFuture": "The birthday cannot be later than today",
   "actorProfilePositiveIntegerRequired": "Enter a positive integer",
@@ -5216,7 +5221,7 @@
   "actorMergeSearchFailed": "Failed to search for actors. Please try again later.",
   "actorMergeFailed": "Failed to merge the actors. Please try again later.",
   "actorMergeTitle": "Merge actors",
-  "actorMergeSubtitle": "The current actor is kept; the movies, subscriptions and aliases of the selected actors are merged into it. This cannot be undone.",
+  "actorMergeSubtitle": "Choose which actor to keep as primary. Movies, subscriptions, and aliases from the others will merge into it.",
   "actorMergeSubmitLabel": "Merge",
   "actorMergeSubmitLabelWithCount": "Merge {count} actors",
   "@actorMergeSubmitLabelWithCount": {
@@ -5228,17 +5233,6 @@
   },
   "actorMergeSearchLabel": "Search for actors to merge in",
   "actorMergeSearchHint": "Type a name, then pick from the results",
-  "actorMergeSelectedSummary": "{count} selected: {names}",
-  "@actorMergeSelectedSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "names": {
-        "type": "String"
-      }
-    }
-  },
   "actorMergeEmptyResult": "No matching actors found",
   "actorTasteSubscribedTitle": "Subscribed",
   "actorTasteRecommendedTitle": "You may want to follow",
@@ -6500,16 +6494,26 @@
     }
   },
   "onboardingQuickstartTitle": "Quick start",
-  "onboardingQuickstartSubtitle": "Complete these 3 steps to set up your library and start browsing or subscribing.",
+  "onboardingQuickstartSubtitle": "Follow these 4 steps to get started: add a storage connection first, then create your media library.",
   "onboardingQuickstartDismiss": "Hide for this session",
   "onboardingStepCompletedBadge": "Done",
-  "onboardingStepDiagnosticsTitle": "1. Check component health",
-  "onboardingStepDiagnosticsDesc": "Verify metadata plugins, downloaders, and image search services are ready.",
-  "onboardingStepDiagnosticsAction": "Diagnostics",
-  "onboardingStepLibraryTitle": "2. Configure library & import",
-  "onboardingStepLibraryDescDefault": "Add a media library directory and import local video files.",
-  "onboardingStepLibraryDescMissingLibrary": "No media library configured yet. Add a library path first.",
-  "onboardingStepLibraryDescReadyToImport": "{count} media libraries configured. Scan and import local files now.",
+  "onboardingStepStorageTitle": "1. Add a storage connection",
+  "onboardingStepStorageDescDefault": "Connect local disk, 115, or Guangya Cloud first. Multiple libraries can share one connection.",
+  "onboardingStepStorageDescReady": "{count} storage connections ready. Proceed to create a media library.",
+  "@onboardingStepStorageDescReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingStepStorageActionCreate": "Add connection",
+  "onboardingStepStorageActionManage": "Manage",
+  "onboardingStepLibraryTitle": "2. Create a media library",
+  "onboardingStepLibraryDescDefault": "Create a managed or read-only external scan library on your storage connection.",
+  "onboardingStepLibraryDescNeedStorage": "Complete step 1 to add a storage connection first, then create a managed or external scan library.",
+  "onboardingStepLibraryDescMissingLibrary": "Storage connection ready. Create your first managed or read-only external scan library.",
+  "onboardingStepLibraryDescReadyToImport": "{count} media libraries ready. Browse your scanned media or manage your catalog.",
   "@onboardingStepLibraryDescReadyToImport": {
     "placeholders": {
       "count": {
@@ -6517,9 +6521,12 @@
       }
     }
   },
-  "onboardingStepLibraryActionConfigure": "Settings",
-  "onboardingStepLibraryActionImport": "Import media",
-  "onboardingStepSearchTitle": "3. Search your first movie",
+  "onboardingStepLibraryActionConfigure": "Create library",
+  "onboardingStepLibraryActionBrowse": "Browse libraries",
+  "onboardingStepDiagnosticsTitle": "3. Check component health",
+  "onboardingStepDiagnosticsDesc": "Verify metadata plugins, downloaders, and image search services are ready.",
+  "onboardingStepDiagnosticsAction": "Diagnostics",
+  "onboardingStepSearchTitle": "4. Search your first movie",
   "onboardingStepSearchDesc": "Search online by movie code or actor name and subscribe.",
   "onboardingStepSearchAction": "Online search",
   "subscriptionRulesAction": "Rules",
@@ -6801,5 +6808,572 @@
   "downloadResourceExportFailed": "Failed to export links",
   "downloadResourceEmpty": "No saved download resources yet. Submitted downloads will appear here automatically.",
   "downloadResourceEmptyFiltered": "No resources match the current filters",
-  "downloadResourceLoadFailed": "Failed to load download resources"
+  "downloadResourceLoadFailed": "Failed to load download resources",
+  "routeMediaLibrariesBrowseTitle": "Libraries",
+  "configTabStorageConnections": "Storage Connections",
+  "storageConnectionTitle": "Storage Connections",
+  "storageConnectionAddAction": "Add connection",
+  "storageConnectionEditTitle": "Edit storage connection",
+  "storageConnectionCreateTitle": "New storage connection",
+  "storageConnectionNameLabel": "Connection name",
+  "storageConnectionProviderLabel": "Storage provider",
+  "storageConnectionAccountLabel": "Account: {account}",
+  "@storageConnectionAccountLabel": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConnectionLibraryCount": "{count} libraries",
+  "@storageConnectionLibraryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageConnectionTestAction": "Test connection",
+  "storageConnectionTestSuccess": "Connection healthy",
+  "storageConnectionTestFailed": "Connection test failed",
+  "storageConnectionDeleteTitle": "Delete storage connection",
+  "storageConnectionDeleteMessage": "Delete storage connection \"{name}\"? All linked libraries must be removed first.",
+  "@storageConnectionDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConnectionEmpty": "No storage connections yet. Add a local or cloud connection first, then create libraries under it.",
+  "storageConnectionLoadFailed": "Failed to load storage connections",
+  "storageConnectionSaveFailed": "Failed to save storage connection",
+  "storageConnectionDeleteFailed": "Failed to delete storage connection",
+  "mediaLibraryModeManaged": "Managed library",
+  "mediaLibraryModeManagedDesc": "Subscription & download managed: organizes downloads and manual imports into a managed folder.",
+  "mediaLibraryModeExternalScan": "Scan library",
+  "mediaLibraryModeExternalScanDesc": "External read-only indexing: watches local or cloud folders on a schedule without moving or deleting source files.",
+  "mediaLibraryContentKindJav": "JAV Movies",
+  "mediaLibraryContentKindJavDesc": "Extracts movie numbers, reads sidecar NFO & artwork first, with optional online metadata fallback.",
+  "mediaLibraryContentKindJavOnlineOnlyDesc": "Extracts movie numbers from filenames and scrapes metadata online (this storage does not read sidecar NFO, artwork, or subtitles).",
+  "mediaLibraryContentKindVideo": "Videos",
+  "mediaLibraryContentKindVideoDesc": "No online scraping; preserves directory hierarchy for folder collection cards, seasons, or tree browsing.",
+  "mediaLibraryWizardConnectionStep": "Select connection",
+  "mediaLibraryWizardModeStep": "Choose library mode",
+  "mediaLibraryWizardNoConnection": "Add at least one storage connection first.",
+  "mediaLibraryScanRootsLabel": "Scan folders",
+  "mediaLibraryScanRootsAddAction": "Add folder",
+  "mediaLibraryScanRootsEmpty": "Add at least one folder to scan",
+  "mediaLibraryScanAutoEnabled": "Enable scheduled auto-scan",
+  "mediaLibraryScanIntervalLabel": "Scan interval (minutes)",
+  "mediaLibraryScanCloudRateWarning": "Scanning cloud drives more often than every 60 minutes may trigger rate limits. Daily (1440 min) or manual scan is recommended.",
+  "mediaLibraryScanPreferNfo": "Prefer sidecar NFO and local artwork",
+  "mediaLibraryScanFallbackOnline": "Fallback to online metadata scraping when NFO is missing",
+  "mediaLibraryScanOnlineScrape": "Automatically scrape metadata online during scan",
+  "mediaLibraryScanLockNfo": "Lock NFO metadata against automatic refresh",
+  "mediaLibraryScanImportExtrafanart": "Import extrafanart images",
+  "mediaLibraryScanImportSubtitles": "Import matching sidecar subtitles",
+  "mediaLibraryDefaultViewLabel": "Default view",
+  "mediaLibraryViewFolderCollection": "Folder collections",
+  "mediaLibraryViewFlat": "Flat grid",
+  "mediaLibraryScanNowAction": "Scan now",
+  "mediaLibraryScanAllAction": "Scan all",
+  "mediaLibraryScanStarted": "Scan task #{id} submitted",
+  "@mediaLibraryScanStarted": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaLibraryScanFailed": "Failed to start scan",
+  "mediaLibraryScanningBadge": "Scanning",
+  "mediaLibraryDeleteScanConfirmMessage": "Deleting scan library \"{name}\" only removes index records in SakuraMedia and will NEVER delete original files on disk or cloud storage. Continue?",
+  "@mediaLibraryDeleteScanConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBrowseFilterAll": "All",
+  "libraryBrowseFilterScan": "Scan",
+  "libraryBrowseFilterManaged": "Managed",
+  "libraryBrowseManageAction": "Manage libraries",
+  "libraryBrowseEmpty": "No libraries yet. Add a storage connection and create a media library in Settings.",
+  "libraryBrowseItemCount": "{count} items",
+  "@libraryBrowseItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowseUnmatchedBadge": "{count} unmatched",
+  "@libraryBrowseUnmatchedBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowseTabMovies": "Movies",
+  "libraryBrowseTabFolders": "Folders",
+  "libraryBrowseTabUnmatched": "Unmatched",
+  "libraryBrowseTabFlat": "All videos",
+  "libraryBrowseSeasonAll": "All ({count})",
+  "@libraryBrowseSeasonAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowseSeasonDirect": "Current folder ({count})",
+  "@libraryBrowseSeasonDirect": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowsePlayAll": "Play all",
+  "libraryBrowseFolderEditMeta": "Edit folder info",
+  "libraryBrowseFolderDisplayName": "Custom display name (leave empty for folder name)",
+  "libraryBrowseFolderSetCover": "Set as folder cover",
+  "libraryBrowseFolderResetMeta": "Reset to default",
+  "libraryBrowseFolderEmpty": "No videos in this folder",
+  "unmatchedStatusPending": "Pending",
+  "unmatchedStatusIgnored": "Ignored",
+  "unmatchedActionPlay": "Play preview",
+  "unmatchedActionSearchMatch": "Match metadata",
+  "unmatchedActionCreateMovie": "Create movie",
+  "unmatchedActionRetry": "Retry scrape",
+  "unmatchedActionRetryAll": "Retry all",
+  "unmatchedActionIgnore": "Ignore",
+  "unmatchedActionRestore": "Restore",
+  "unmatchedEmpty": "No pending unmatched files",
+  "unmatchedIgnoredEmpty": "No ignored files",
+  "unmatchedSearchDialogTitle": "Search & match metadata",
+  "unmatchedCreateMovieDialogTitle": "Create movie manually",
+  "unmatchedCreateMovieNumberLabel": "Movie number",
+  "unmatchedCreateMovieTitleLabel": "Title",
+  "unmatchedCreateMovieSummaryLabel": "Summary (optional)",
+  "unmatchedCreateMovieReleaseDateLabel": "Release date YYYY-MM-DD (optional)",
+  "unmatchedCreateMovieMakerLabel": "Studio / Maker (optional)",
+  "unmatchedCreateMovieActorsLabel": "Actors (comma-separated, optional)",
+  "unmatchedCreateMovieTagsLabel": "Tags (comma-separated, optional)",
+  "unmatchedMatchedToast": "Matched to {number}",
+  "@unmatchedMatchedToast": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "unmatchedRetrySubmittedToast": "Retry task #{id} submitted",
+  "@unmatchedRetrySubmittedToast": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "directoryPickerSelectCurrent": "Select current folder",
+  "directoryPickerTitle": "Choose folder",
+  "actorDetailCopiedName": "Copied \"{name}\"",
+  "@actorDetailCopiedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actorDetailAliasesPrefix": "Aliases",
+  "actorProfileIdentitySectionTitle": "Names & aliases",
+  "actorProfilePrimaryNameLabel": "Primary name",
+  "actorProfilePrimaryNameHint": "Canonical name used for display and matching",
+  "actorProfilePrimaryNameRequired": "Primary name is required",
+  "actorProfilePrimaryNameTooLong": "Primary name cannot exceed 255 characters",
+  "actorProfileAliasesLabel": "Aliases",
+  "actorProfileAliasInputHint": "Type an alias, press Enter or comma",
+  "actorProfileAddAliasAction": "Add",
+  "actorProfileSetPrimaryAliasTooltip": "Set as primary",
+  "actorProfileRemoveAliasTooltip": "Remove alias",
+  "actorProfileDisplayNameLabel": "Display override (optional)",
+  "actorProfileDisplayNameHint": "Leave blank to show primary name",
+  "actorProfileCropFromMovie": "Crop from cover",
+  "actorProfileResetAvatar": "Reset avatar",
+  "actorProfileUndoResetAvatar": "Keep current",
+  "actorProfilePendingResetAvatarHint": "Custom avatar will be cleared when saved",
+  "actorCoverPickerTitle": "Crop avatar from cover",
+  "actorCoverPickerSubtitle": "Solo movie covers are shown first. Pick a cover to crop.",
+  "actorCoverPickerSoloBadge": "Solo",
+  "actorCoverPickerEmpty": "No movie covers available for this actor",
+  "actorCoverPickerLoadFailed": "Failed to load movie covers",
+  "actorCoverPickerImageLoadFailed": "Failed to load cover image. Please try again.",
+  "actorCoverPickerChangeCover": "Pick another",
+  "actorCoverPickerResetCrop": "Reset",
+  "actorCoverPickerConfirmCrop": "Use crop",
+  "actorCoverPickerZoomLabel": "Zoom",
+  "actorDeleteAction": "Delete actor",
+  "actorDeleteConfirmTitle": "Delete actor",
+  "actorDeleteConfirmMessage": "Delete \"{name}\"? This cannot be undone.",
+  "@actorDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actorDeleteBlockedByMovies": "Still linked to {count} movies; unlink them before deleting",
+  "@actorDeleteBlockedByMovies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorDeleteFailed": "Failed to delete actor. Please try again later.",
+  "actorDeletedToast": "Deleted \"{name}\"",
+  "@actorDeletedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actorSelectionCount": "{count} selected",
+  "@actorSelectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchMergeAction": "Merge",
+  "actorBatchDeleteConfirmTitle": "Delete selected actors",
+  "actorBatchDeleteConfirmMessage": "Delete {count} unlinked actors? This cannot be undone.",
+  "@actorBatchDeleteConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchDeleteConfirmSkippedMessage": "Delete {deletableCount} unlinked actors and skip {skippedCount} actors that still have linked movies?",
+  "@actorBatchDeleteConfirmSkippedMessage": {
+    "placeholders": {
+      "deletableCount": {
+        "type": "int"
+      },
+      "skippedCount": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchDeleteAllInUse": "All selected actors still have linked movies",
+  "actorBatchDeletePartialToast": "Deleted {deletedCount}, skipped {skippedCount} actors still in use or failed",
+  "@actorBatchDeletePartialToast": {
+    "placeholders": {
+      "deletedCount": {
+        "type": "int"
+      },
+      "skippedCount": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchDeleteSuccessToast": "Deleted {count} actors",
+  "@actorBatchDeleteSuccessToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorMergeSuggestionsTitle": "Suggested duplicates",
+  "actorMergeRecentViewsTitle": "Recently viewed",
+  "actorMergeSuggestionsEmpty": "Type a name above to search for actors to merge",
+  "actorMergeParticipantsTitle": "Choose primary actor to keep",
+  "actorMergeKeepBadge": "Keep",
+  "actorMergeIntoBadge": "Merge in",
+  "actorMergeReasonGfriends": "GFriends alias",
+  "actorMergeReasonSimilarName": "Similar name",
+  "actorMergeReasonSameBirthday": "Same birthday",
+  "actorMergeReasonRecentView": "Recently viewed",
+  "actorMergePreviewSummary": "Keep \"{target}\" and merge {count} actors ({sources}); approx. {movieCount} combined films.",
+  "@actorMergePreviewSummary": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "sources": {
+        "type": "String"
+      },
+      "movieCount": {
+        "type": "int"
+      }
+    }
+  },
+  "actorMergeMovieCount": "{count} films",
+  "@actorMergeMovieCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageConnectionDeleted": "Storage connection deleted",
+  "storageConnectionIntroNotice": "Manage local disk, 115, and Guangyapan connections. Multiple libraries can share one connection without session conflicts.",
+  "storageConnectionNameRequired": "Please enter a connection name",
+  "mediaLibrarySaveFailed": "Failed to save media library",
+  "mediaLibraryScanIntervalInvalid": "Scan interval must be an integer between 5 and 43200 minutes",
+  "mediaLibraryWizardCreateConnectionInline": "New Storage Connection",
+  "mediaLibraryWizardContentKindLabel": "Content Type",
+  "connectionDirectoryLoadMore": "Load More Folders",
+  "connectionDirectoryPickerEmptySubfolders": "No subfolders here. Use the button below to select this directory.",
+  "connectionDirectoryPickerRootNotSelectable": "Cannot select the cloud root directly; open a subfolder first.",
+  "connectionDirectoryPickerPickThisFolder": "Select This Folder",
+  "libraryFolderMetaSaveFailed": "Failed to save folder info",
+  "libraryBrowseMoviesEmpty": "No movies in this library yet",
+  "storageConnectionSpaceSummary": "{free} free / {total} total",
+  "@storageConnectionSpaceSummary": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConnectionLoginRequired": "Please complete web login first, or switch to manual entry",
+  "storageConnectionTestWarning": "Storage connection check completed with warnings",
+  "mediaListDeleteExternalScanMessage": "Remove the index record for “{name}”? This item belongs to an external scan library, so the source file will not be deleted.",
+  "@mediaListDeleteExternalScanMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaListBatchDeleteExternalScanMessage": "Remove index records for {count} selected external-scan items? Source files will not be deleted.",
+  "@mediaListBatchDeleteExternalScanMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaListBatchDeleteMixedMessage": "Delete {count} selected media items? Files in managed libraries will be permanently deleted, while external-scan items only have their index records removed.",
+  "@mediaListBatchDeleteMixedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaListRowActionDeleteExternalSubtitle": "Remove index record only; keeps source file",
+  "moviePageMediaDeleteExternalConfirm": "Remove index record for media “{name}”? It belongs to an external scan library, so the source file will not be deleted.",
+  "@moviePageMediaDeleteExternalConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoDeleteExternalConfirmMessage": "Remove index record for {label}? This video belongs to an external scan library, so the source file will not be deleted.",
+  "@videoDeleteExternalConfirmMessage": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "unmatchedReasonNoNumber": "Code not detected",
+  "unmatchedReasonScrapeDisabled": "Online scrape disabled",
+  "unmatchedReasonMetadataFetchFailed": "Metadata fetch failed",
+  "unmatchedReasonNfoParseFailed": "NFO parse failed",
+  "unmatchedReasonImageDownloadFailed": "Cover download failed",
+  "unmatchedSearchPrompt": "Enter a code or keyword to search both local library and metadata plugins",
+  "unmatchedSearchNoResults": "No matching local movies or metadata candidates found",
+  "unmatchedSearchLocalSection": "Existing Local Movies",
+  "unmatchedSearchExternalSection": "Metadata Plugin Candidates",
+  "unmatchedCreateMovieRequiredFields": "Please enter both code and title",
+  "unmatchedCreateMovieExistsTitle": "Movie Already Exists",
+  "unmatchedCreateMovieExistsMessage": "Movie {movieNumber} already exists in your library. Link this file to it directly?",
+  "@unmatchedCreateMovieExistsMessage": {
+    "placeholders": {
+      "movieNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "unmatchedCreateMovieLinkExistingAction": "Link Existing",
+  "mediaManagementKindUnmatched": "Unmatched",
+  "mediaLibraryBadgeManaged": "Managed",
+  "mediaLibraryBadgeScanJav": "Scan · Movies",
+  "mediaLibraryBadgeScanVideo": "Scan · Videos",
+  "metadataSourceScopeAll": "All codes",
+  "metadataSourceScopeOnly": "Only {scope}",
+  "@metadataSourceScopeOnly": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSourceScopePrefixes": "Prefix {prefixes}",
+  "@metadataSourceScopePrefixes": {
+    "placeholders": {
+      "prefixes": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSourceScopeExcluded": "Excludes {prefixes}",
+  "@metadataSourceScopeExcluded": {
+    "placeholders": {
+      "prefixes": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSourceNumberKindStandard": "Standard",
+  "metadataSourceNumberKindFc2": "FC2",
+  "metadataSourceNumberKindUncensoredNumeric": "Uncensored numeric",
+  "metadataSourceNumberKindOther": "Other",
+  "metadataSourceFieldSummary": "Summary",
+  "metadataSourceFieldPlotImages": "Plot images",
+  "metadataSourceFieldActors": "Actors",
+  "metadataSourceFieldTags": "Tags",
+  "metadataSourceFieldTitle": "Title",
+  "metadataSourceFieldCoverImage": "Cover",
+  "metadataFieldPrioritiesTitle": "Field priority sources",
+  "metadataFieldPrioritiesDescription": "Prefer a specific metadata source per field. Unset slots follow the global order above. Changes take effect immediately without restarting.",
+  "metadataFieldPrioritiesLoadFailed": "Failed to load field priority sources",
+  "metadataFieldPrioritiesEmpty": "No enabled metadata sources. Enable a metadata plugin on the Plugins page first.",
+  "metadataFieldPrioritiesFollowGlobal": "Follow global order",
+  "metadataFieldPrioritiesNoEligibleSource": "No enabled source supports this field",
+  "metadataFieldPrioritiesSourceUnavailable": "The saved priority source {source} for {slot} is unavailable and will reset to global order on save.",
+  "@metadataFieldPrioritiesSourceUnavailable": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataFieldPrioritiesSlotBase": "Base info",
+  "metadataFieldPrioritiesSlotTitle": "Title",
+  "metadataFieldPrioritiesSlotSummary": "Summary",
+  "metadataFieldPrioritiesSlotImages": "Cover & plot images",
+  "metadataFieldPrioritiesSlotActors": "Actors",
+  "metadataFieldPrioritiesSlotTags": "Tags",
+  "metadataFieldPrioritiesSave": "Save priorities",
+  "metadataFieldPrioritiesSaved": "Field priority sources saved",
+  "metadataFieldPrioritiesSaveFailed": "Failed to save field priority sources",
+  "movieTranslationTitle": "Movie title & summary translation",
+  "movieTranslationDescription": "Translate movie titles and summaries with an OpenAI-compatible API. Changes take effect immediately without restarting.",
+  "movieTranslationLoadFailed": "Failed to load translation settings",
+  "movieTranslationEnabledTitle": "Enable automatic translation",
+  "movieTranslationEnabledSubtitle": "Scheduled translation jobs use the settings below to translate titles and summaries automatically; you can also trigger translation manually on any movie detail page.",
+  "movieTranslationBaseUrlLabel": "API base URL",
+  "movieTranslationBaseUrlHint": "https://api.deepseek.com",
+  "movieTranslationBaseUrlHelper": "Enter the service root URL without /chat/completions or /responses",
+  "movieTranslationBaseUrlRequired": "API base URL is required",
+  "movieTranslationBaseUrlInvalid": "Enter a valid http(s) base URL",
+  "movieTranslationBaseUrlNoEndpointSuffix": "Enter the root URL without /chat/completions or /responses",
+  "movieTranslationApiKeyLabel": "API key",
+  "movieTranslationApiKeyConfiguredHint": "Configured (leave blank to keep)",
+  "movieTranslationApiKeyPlaceholder": "sk-...",
+  "movieTranslationApiKeyConfiguredHelper": "Leave blank to keep the saved key, or enter a new one to replace it",
+  "movieTranslationApiKeyWillClearHelper": "The saved API key will be cleared when saved",
+  "movieTranslationApiKeyClearAction": "Clear key",
+  "movieTranslationApiKeyUndoClearAction": "Keep saved key",
+  "movieTranslationModelLabel": "Model",
+  "movieTranslationModelHint": "deepseek-flash",
+  "movieTranslationModelRequired": "Model name is required",
+  "movieTranslationApiTypeLabel": "API type",
+  "movieTranslationApiTypeChatCompletions": "Chat Completions (chat_completions)",
+  "movieTranslationApiTypeResponses": "Responses (responses)",
+  "movieTranslationReasoningEffortLabel": "Reasoning effort",
+  "movieTranslationReasoningEffortNone": "None (none)",
+  "movieTranslationReasoningEffortLow": "Low (low)",
+  "movieTranslationReasoningEffortMedium": "Medium (medium)",
+  "movieTranslationReasoningEffortHigh": "High (high)",
+  "movieTranslationReasoningEffortMax": "Max (max)",
+  "movieTranslationReasoningEffortAuto": "Auto (auto)",
+  "movieTranslationTimeoutLabel": "Timeout",
+  "movieTranslationTimeoutUnit": "s",
+  "movieTranslationTimeoutRange": "Timeout must be between 0 and 300 seconds",
+  "movieTranslationMinReleaseYearLabel": "Min release year for batch",
+  "movieTranslationMinReleaseYearHint": "Leave empty for no limit",
+  "movieTranslationMinReleaseYearHelper": "Only batch-translate movies released in or after this year; leave blank for all",
+  "movieTranslationMinReleaseYearRange": "Release year must be between 1950 and 2100",
+  "movieTranslationTestAction": "Test connection",
+  "movieTranslationSaveAction": "Save translation settings",
+  "movieTranslationSaved": "Translation settings saved",
+  "movieTranslationSaveFailed": "Failed to save translation settings",
+  "movieTranslationTestSuccess": "Connection succeeded ({durationMs} ms)",
+  "@movieTranslationTestSuccess": {
+    "placeholders": {
+      "durationMs": {
+        "type": "int"
+      }
+    }
+  },
+  "movieTranslationTestSampleOutput": "Sample output: {output}",
+  "@movieTranslationTestSampleOutput": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "movieTranslationTestFailed": "Connection test failed",
+  "movieTranslationTestFailedWithDetail": "Connection test failed ({durationMs} ms): {message}",
+  "@movieTranslationTestFailedWithDetail": {
+    "placeholders": {
+      "durationMs": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNameMovieSummaryBackfill": "Movie summary backfill",
+  "taskHelpMovieSummaryBackfill": "Backfill missing original summaries using metadata sources that provide summaries.",
+  "taskNameMovieTranslationSync": "Movie title & summary translation",
+  "taskHelpMovieTranslationSync": "Translate movie titles and summaries on schedule by priority.",
+  "movieActionTranslateText": "Translate title & summary",
+  "movieActionTranslateTextFailed": "Failed to translate title and summary",
+  "movieActionTranslateTextFailedWithReason": "Translation failed: {reason}",
+  "@movieActionTranslateTextFailedWithReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "movieActionTranslateTextPartialFailed": "Partially translated; remaining failed: {reason}",
+  "@movieActionTranslateTextPartialFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "movieActionTranslateTextBothSuccess": "Title and summary translated",
+  "movieActionTranslateTextTitleSuccess": "Title translated",
+  "movieActionTranslateTextSummarySuccess": "Summary translated",
+  "movieActionTranslateTextSummaryBackfilled": "Summary backfilled; no translation needed",
+  "movieActionTranslateTextNoChanges": "No translatable content found"
 }

@@ -138,7 +138,6 @@ class _MomentCollectionsContentState
         count: collection.pointCount,
         countIcon: Icons.bookmarks_rounded,
         coverUrl: collection.coverImage?.origin,
-        placeholderIcon: Icons.bookmarks_outlined,
         onTap: () => _open(context, collection),
         onEdit: () => _edit(context, collection: collection),
         onDelete: () => _delete(context, collection),

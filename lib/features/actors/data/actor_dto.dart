@@ -92,6 +92,22 @@ class ActorListItemDto {
     return aliasName.trim().isNotEmpty ? aliasName : name;
   }
 
+  /// 按 `/` 拆出全部去重后的别名，排除与主名重复的条目。
+  List<String> get secondaryAliases {
+    final primaryKey = name.trim().toLowerCase();
+    final seen = <String>{if (primaryKey.isNotEmpty) primaryKey};
+    final result = <String>[];
+    for (final raw in aliasName.split('/')) {
+      final cleaned = raw.trim();
+      if (cleaned.isEmpty) continue;
+      final key = cleaned.toLowerCase();
+      if (seen.add(key)) {
+        result.add(cleaned);
+      }
+    }
+    return result;
+  }
+
   ActorListItemDto copyWith({bool? isSubscribed}) {
     return ActorListItemDto(
       id: id,
@@ -147,6 +163,7 @@ class ActorDetailDto {
     this.displayNameOverride,
     this.hasProfileImageOverride = false,
     this.mutationRevision = 0,
+    this.manualFields = const <String>[],
   });
 
   final ActorListItemDto summary;
@@ -163,6 +180,7 @@ class ActorDetailDto {
   final String? displayNameOverride;
   final bool hasProfileImageOverride;
   final int mutationRevision;
+  final List<String> manualFields;
 
   ActorDetailDto copyWith({ActorListItemDto? summary}) {
     return ActorDetailDto(
@@ -180,6 +198,7 @@ class ActorDetailDto {
       displayNameOverride: displayNameOverride,
       hasProfileImageOverride: hasProfileImageOverride,
       mutationRevision: mutationRevision,
+      manualFields: manualFields,
     );
   }
 
@@ -203,6 +222,47 @@ class ActorDetailDto {
       hasProfileImageOverride:
           json['has_profile_image_override'] as bool? ?? false,
       mutationRevision: asInt(json['mutation_revision']),
+      manualFields: asStringList(json['manual_fields'], trim: true),
+    );
+  }
+}
+
+enum ActorMergeCandidateReason {
+  gfriendsAlias,
+  similarName,
+  sameBirthday,
+  recentView;
+
+  static ActorMergeCandidateReason? tryParse(String? value) => switch (value) {
+    'gfriends_alias' => ActorMergeCandidateReason.gfriendsAlias,
+    'similar_name' => ActorMergeCandidateReason.similarName,
+    'same_birthday' => ActorMergeCandidateReason.sameBirthday,
+    'recent_view' => ActorMergeCandidateReason.recentView,
+    _ => null,
+  };
+}
+
+class ActorMergeCandidateDto {
+  const ActorMergeCandidateDto({
+    required this.actor,
+    this.reasons = const <ActorMergeCandidateReason>[],
+  });
+
+  final ActorListItemDto actor;
+  final List<ActorMergeCandidateReason> reasons;
+
+  factory ActorMergeCandidateDto.fromJson(Map<String, dynamic> json) {
+    final rawReasons = json['reasons'];
+    final reasons = rawReasons is List
+        ? rawReasons
+              .whereType<String>()
+              .map(ActorMergeCandidateReason.tryParse)
+              .whereType<ActorMergeCandidateReason>()
+              .toList()
+        : const <ActorMergeCandidateReason>[];
+    return ActorMergeCandidateDto(
+      actor: ActorListItemDto.fromJson(asMap(json['actor'])),
+      reasons: reasons,
     );
   }
 }

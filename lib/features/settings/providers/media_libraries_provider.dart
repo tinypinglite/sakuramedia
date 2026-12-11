@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/features/media/providers/media_library_browse_provider.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
+import 'package:sakuramedia/features/settings/providers/storage_connections_provider.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 跨桌面 configuration tab 与移动设置页共享的媒体库列表。
@@ -49,6 +51,10 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>> {
   Future<MediaLibraryDto> create(CreateMediaLibraryPayload payload) async {
     final created = await _api.createLibrary(payload);
     upsert(created);
+    if (ref.mounted) {
+      ref.invalidate(storageConnectionsProvider);
+      ref.invalidate(mediaLibraryOverviewListProvider);
+    }
     return created;
   }
 
@@ -61,17 +67,37 @@ class MediaLibraries extends AsyncNotifier<List<MediaLibraryDto>> {
       payload: payload,
     );
     upsert(updated);
+    if (ref.mounted) {
+      ref.invalidate(mediaLibraryOverviewListProvider);
+      ref.invalidate(mediaLibraryDetailProvider(libraryId));
+    }
     return updated;
   }
 
-  Future<void> delete(int libraryId) async {
-    await _api.deleteLibrary(libraryId);
+  Future<void> delete(int libraryId, {bool purgeIndex = false}) async {
+    await _api.deleteLibrary(libraryId, purgeIndex: purgeIndex);
     if (!ref.mounted) return;
+    ref.invalidate(storageConnectionsProvider);
+    ref.invalidate(mediaLibraryOverviewListProvider);
     final current = state.value;
     if (current == null) return;
     state = AsyncData(
       current.where((library) => library.id != libraryId).toList(),
     );
+  }
+
+  Future<MediaLibraryScanAcceptedDto> triggerScan(
+    int libraryId, {
+    bool allowEmptyRoot = false,
+  }) async {
+    final accepted = await _api.triggerScan(
+      libraryId,
+      allowEmptyRoot: allowEmptyRoot,
+    );
+    if (ref.mounted) {
+      await refresh();
+    }
+    return accepted;
   }
 
   void upsert(MediaLibraryDto library) {

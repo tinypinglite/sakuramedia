@@ -44,6 +44,7 @@ class MoviesApi {
     bool? blacklisted,
     bool? includeBlacklisted,
     bool? rated,
+    int? libraryId,
     String? query,
     int page = 1,
     int pageSize = 20,
@@ -104,6 +105,9 @@ class MoviesApi {
     }
     if (rated == true) {
       queryParameters['rated'] = true;
+    }
+    if (libraryId != null) {
+      queryParameters['library_id'] = libraryId;
     }
     if (tagIds != null && tagIds.isNotEmpty) {
       queryParameters['tag_ids'] = tagIds.join(',');
@@ -192,6 +196,22 @@ class MoviesApi {
       receiveTimeout: const Duration(minutes: 2),
     );
     return MovieDetailDto.fromJson(response);
+  }
+
+  Future<MovieTranslateResultDto> translateMovie({
+    required String movieNumber,
+    bool force = true,
+    bool backfillSummary = true,
+  }) async {
+    final response = await _apiClient.post(
+      '/movies/$movieNumber/translate',
+      data: <String, dynamic>{
+        'force': force,
+        'backfill_summary': backfillSummary,
+      },
+      receiveTimeout: const Duration(minutes: 2),
+    );
+    return MovieTranslateResultDto.fromJson(response);
   }
 
   /// 幂等加入演员；首次编辑后影片演员表转为人工管理。
@@ -529,5 +549,43 @@ class CatalogSearchStreamStats {
       );
     }
     return CatalogSearchStreamStats.fromJson(json);
+  }
+}
+
+class MovieTranslateResultDto {
+  const MovieTranslateResultDto({
+    required this.movieNumber,
+    required this.title,
+    required this.summary,
+    required this.titleTranslated,
+    required this.summaryTranslated,
+    required this.summaryBackfilled,
+    required this.titleStatus,
+    required this.summaryStatus,
+    this.errorMessage,
+  });
+
+  final String movieNumber;
+  final String title;
+  final String summary;
+  final bool titleTranslated;
+  final bool summaryTranslated;
+  final bool summaryBackfilled;
+  final String titleStatus;
+  final String summaryStatus;
+  final String? errorMessage;
+
+  factory MovieTranslateResultDto.fromJson(Map<String, dynamic> json) {
+    return MovieTranslateResultDto(
+      movieNumber: asStringOrNull(json['movie_number'], trim: true) ?? '',
+      title: asStringOrNull(json['title']) ?? '',
+      summary: asStringOrNull(json['summary']) ?? '',
+      titleTranslated: asBool(json['title_translated']),
+      summaryTranslated: asBool(json['summary_translated']),
+      summaryBackfilled: asBool(json['summary_backfilled']),
+      titleStatus: asStringOrNull(json['title_status'], trim: true) ?? '',
+      summaryStatus: asStringOrNull(json['summary_status'], trim: true) ?? '',
+      errorMessage: asStringOrNull(json['error_message'], trim: true),
+    );
   }
 }

@@ -7,6 +7,8 @@ import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.da
 import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
+import 'package:sakuramedia/features/settings/providers/storage_connections_provider.dart';
+import 'package:sakuramedia/features/settings/widgets/media_library_wizard.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/media_library_editor.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -81,13 +83,29 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
   }
 
   Future<void> _createLibrary() async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      final connections = await ref.read(storageConnectionsProvider.future);
+      final v21Providers = await ref.read(
+        storageProviderCatalogProvider.future,
+      );
+      if (!mounted) return;
+      if (v21Providers.isNotEmpty) {
+        await showMediaLibraryWizard(
+          context,
+          mobile: widget.mobile,
+          connections: connections,
+          providers: v21Providers,
+        );
+        return;
+      }
+    } catch (_) {
+      // 回退到旧版 Provider 目录创建向导（兼容尚未拆层的服务端测试）。
+    }
     final providers = await _loadCatalog();
     if (!mounted || providers == null) return;
     if (providers.isEmpty) {
-      showToast(
-        AppLocalizations.of(context).mediaLibraryNoProviderInstalled,
-        tone: AppToastTone.warning,
-      );
+      showToast(l10n.mediaLibraryNoProviderInstalled, tone: AppToastTone.warning);
       return;
     }
     await showMediaLibraryEditor(
@@ -98,6 +116,48 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
   }
 
   Future<void> _editLibrary(MediaLibraryDto library) async {
+    final l10n = AppLocalizations.of(context);
+    if (library.isExternalScan || library.connectionId > 0) {
+      try {
+        final connections = await ref.read(storageConnectionsProvider.future);
+        final v21Providers = await ref.read(
+          storageProviderCatalogProvider.future,
+        );
+        if (!mounted) return;
+        if (connections.any((c) => c.id == library.connectionId)) {
+          await showMediaLibraryWizard(
+            context,
+            mobile: widget.mobile,
+            connections: connections,
+            providers: v21Providers,
+            initialLibrary: library,
+          );
+          return;
+        }
+        if (library.isExternalScan) {
+          showToast(
+            l10n.storageConnectionLoadFailed,
+            tone: AppToastTone.error,
+          );
+          return;
+        }
+      } catch (error) {
+        if (library.isExternalScan) {
+          if (mounted) {
+            showToast(
+              apiErrorMessage(
+                error,
+                fallback: l10n.storageConnectionLoadFailed,
+                l10n: l10n,
+              ),
+              tone: AppToastTone.error,
+            );
+          }
+          return;
+        }
+        // 托管库读取连接失败时降级旧编辑器。
+      }
+    }
     final providers =
         await _loadCatalog(showError: false) ?? const <MediaProviderDto>[];
     if (!mounted) return;
@@ -114,12 +174,15 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     await showAppConfigDeleteConfirm(
       context: context,
       title: l10n.mediaLibraryDeleteTitle,
-      message: l10n.mediaLibraryDeleteMessage(library.name),
+      message: library.isExternalScan
+          ? l10n.mediaLibraryDeleteScanConfirmMessage(library.name)
+          : l10n.mediaLibraryDeleteMessage(library.name),
       dialogKey: widget.mobile
           ? const Key('mobile-media-library-delete-drawer')
           : null,
-      onDelete: () =>
-          ref.read(mediaLibrariesProvider.notifier).delete(library.id),
+      onDelete: () => ref
+          .read(mediaLibrariesProvider.notifier)
+          .delete(library.id, purgeIndex: library.isExternalScan),
       successToast: l10n.mediaLibraryDeleted,
       failureFallback: l10n.mediaLibraryDeleteFailed,
     );
@@ -190,10 +253,21 @@ class _MediaLibrariesPageState extends ConsumerState<MediaLibrariesPage> {
     MediaProviderDto? provider, {
     required bool catalogReady,
   }) {
-    return provider?.displayName ??
+    final base =
+        provider?.displayName ??
         (catalogReady
             ? l10n.mediaLibraryProviderUnavailable(library.providerKey)
             : library.providerKey);
+    final modeTag = library.isExternalScan
+        ? (library.isVideoScan
+              ? l10n.mediaLibraryBadgeScanVideo
+              : l10n.mediaLibraryBadgeScanJav)
+        : l10n.mediaLibraryBadgeManaged;
+    final parts = <String>[
+      modeTag,
+      if (library.connectionName.isNotEmpty) library.connectionName else base,
+    ];
+    return parts.join(' · ');
   }
 
   @override

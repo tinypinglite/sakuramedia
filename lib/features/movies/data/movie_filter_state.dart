@@ -260,6 +260,7 @@ class MovieFilterState {
     this.resolution,
     this.mediaTagIds = const <int>[],
     this.mediaTagMatch = TagMatchMode.or,
+    this.libraryId,
   });
 
   final MovieStatusFilter status;
@@ -286,6 +287,7 @@ class MovieFilterState {
   final PlaylistResolutionFilter? resolution;
   final List<int> mediaTagIds;
   final TagMatchMode mediaTagMatch;
+  final int? libraryId;
 
   static const MovieFilterState initial = MovieFilterState();
 
@@ -306,7 +308,8 @@ class MovieFilterState {
       actorAgeMax != baseline.actorAgeMax ||
       resolution != baseline.resolution ||
       !listEquals(mediaTagIds, baseline.mediaTagIds) ||
-      (mediaTagIds.isNotEmpty && mediaTagMatch != baseline.mediaTagMatch);
+      (mediaTagIds.isNotEmpty && mediaTagMatch != baseline.mediaTagMatch) ||
+      libraryId != baseline.libraryId;
 
   bool get hasActiveFilters => hasActiveFiltersComparedTo();
 
@@ -371,7 +374,8 @@ class MovieFilterState {
       actorAgeMax == other.actorAgeMax &&
       resolution == other.resolution &&
       listEquals(mediaTagIds, other.mediaTagIds) &&
-      mediaTagMatch == other.mediaTagMatch;
+      mediaTagMatch == other.mediaTagMatch &&
+      libraryId == other.libraryId;
 
   MovieFilterState copyWith({
     MovieStatusFilter? status,
@@ -388,6 +392,7 @@ class MovieFilterState {
     Object? resolution = _movieFilterUnset,
     List<int>? mediaTagIds,
     TagMatchMode? mediaTagMatch,
+    Object? libraryId = _movieFilterUnset,
   }) {
     return MovieFilterState(
       status: status ?? this.status,
@@ -416,6 +421,9 @@ class MovieFilterState {
           : actorAgeMax as int?,
       mediaTagIds: mediaTagIds ?? this.mediaTagIds,
       mediaTagMatch: mediaTagMatch ?? this.mediaTagMatch,
+      libraryId: identical(libraryId, _movieFilterUnset)
+          ? this.libraryId
+          : libraryId as int?,
     );
   }
 }

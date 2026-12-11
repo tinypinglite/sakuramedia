@@ -19,6 +19,8 @@ import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/home/pages/overview_page.dart';
 import 'package:sakuramedia/features/home/pages/system_overview_page.dart';
 import 'package:sakuramedia/features/home/widgets/feature_guide_dialog.dart';
+import 'package:sakuramedia/features/media/pages/media_library_browse_page.dart';
+import 'package:sakuramedia/features/media/pages/media_library_detail_page.dart';
 import 'package:sakuramedia/features/media/pages/media_management_page.dart';
 import 'package:sakuramedia/features/moments/pages/moments_page.dart';
 import 'package:sakuramedia/features/movies/pages/creator_movies_page.dart';
@@ -142,6 +144,13 @@ List<AppNavItem> desktopNavItems(AppLocalizations l10n) {
       label: l10n.routeTagsTitle,
       path: desktopTagsPath,
       icon: Icons.sell_outlined,
+      sectionLabel: browse,
+    ),
+    AppNavItem(
+      name: 'media-libraries',
+      label: l10n.routeMediaLibrariesBrowseTitle,
+      path: desktopMediaLibrariesBrowsePath,
+      icon: Icons.perm_media_outlined,
       sectionLabel: browse,
     ),
     AppNavItem(
@@ -277,6 +286,12 @@ List<RouteBase> buildDesktopRouteTree() {
               builder: (_, _) => const TagsPage(mobile: false),
             ),
             _desktopBranch(
+              path: desktopMediaLibrariesBrowsePath,
+              name: 'desktop-media-libraries',
+              title: (l10n) => l10n.routeMediaLibrariesBrowseTitle,
+              builder: (_, _) => const MediaLibraryBrowsePage(mobile: false),
+            ),
+            _desktopBranch(
               path: desktopVideosPath,
               name: 'desktop-videos',
               title: (l10n) => l10n.routeVideosTitle,
@@ -341,6 +356,17 @@ List<RouteBase> buildDesktopRouteTree() {
         ...buildSharedDiscoveryRoutes(
           mobile: false,
           buildRoute: _desktopShellRoute,
+        ),
+        _desktopShellRoute(
+          path: '$desktopMediaLibrariesBrowsePath/:libraryId',
+          name: 'desktop-media-library-detail',
+          title: (l10n, _) => l10n.routeMediaLibrariesBrowseTitle,
+          backTarget: desktopMediaLibrariesBrowsePath,
+          builder: (_, state) => MediaLibraryDetailPage(
+            libraryId: routePathInt(state, 'libraryId'),
+            mobile: false,
+            initialTab: routeQueryString(state, 'tab'),
+          ),
         ),
         _desktopShellRoute(
           path: desktopRatingsPath,

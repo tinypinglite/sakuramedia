@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
@@ -6,6 +7,8 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
@@ -37,6 +40,7 @@ class ActorDetailHeader extends StatelessWidget {
     final iconSize = mobile
         ? AppIconButtonSize.mini
         : AppIconButtonSize.compact;
+    final aliases = _visibleAliases();
 
     final headerRow = Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -51,14 +55,34 @@ class ActorDetailHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SelectionArea(
-                child: Text(
-                  actor.summary.displayName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: mobile ? context.appText.body : context.appText.title,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: SelectionArea(
+                      child: Text(
+                        actor.summary.displayName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: mobile
+                            ? context.appText.body
+                            : context.appText.title,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: spacing.xs),
+                  AppIconButton(
+                    icon: const Icon(Icons.copy_rounded),
+                    size: AppIconButtonSize.mini,
+                    iconColor: context.appTextPalette.muted,
+                    tooltip: l10n.commonCopy,
+                    semanticLabel: l10n.commonCopy,
+                    onPressed: () => _copyName(l10n, actor.summary.displayName),
+                  ),
+                ],
               ),
+              if (aliases.isNotEmpty) _buildAliasesRow(context, aliases, l10n),
               if (!mobile) ActorProfileDetails(actor: actor, compact: false),
               Padding(
                 padding: EdgeInsets.only(top: spacing.xs),
@@ -108,6 +132,57 @@ class ActorDetailHeader extends StatelessWidget {
         ActorProfileDetails(actor: actor, compact: true),
       ],
     );
+  }
+
+  List<String> _visibleAliases() {
+    final display = actor.summary.displayName.trim();
+    final primary = actor.summary.name.trim();
+    final seen = <String>{if (display.isNotEmpty) display.toLowerCase()};
+    final result = <String>[];
+    if (primary.isNotEmpty && seen.add(primary.toLowerCase())) {
+      result.add(primary);
+    }
+    for (final alias in actor.summary.secondaryAliases) {
+      if (seen.add(alias.toLowerCase())) {
+        result.add(alias);
+      }
+    }
+    return result;
+  }
+
+  Widget _buildAliasesRow(
+    BuildContext context,
+    List<String> aliases,
+    AppLocalizations l10n,
+  ) {
+    final spacing = context.appSpacing;
+    return Padding(
+      padding: EdgeInsets.only(top: spacing.xs),
+      child: Wrap(
+        spacing: spacing.xs,
+        runSpacing: spacing.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            '${l10n.actorDetailAliasesPrefix}:',
+            style: context.appText.micro,
+          ),
+          for (final alias in aliases)
+            AppPillButton(
+              label: alias,
+              size: AppPillSize.compact,
+              onTap: () => _copyName(l10n, alias),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _copyName(AppLocalizations l10n, String value) async {
+    final copied = await copyTextToClipboard(value);
+    if (copied) {
+      showToast(l10n.actorDetailCopiedName(value), tone: AppToastTone.info);
+    }
   }
 }
 

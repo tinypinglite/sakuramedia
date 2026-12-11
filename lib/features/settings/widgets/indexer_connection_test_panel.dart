@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
@@ -101,75 +102,52 @@ class _ResultSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
-    final colors = context.appColors;
     final l10n = AppLocalizations.of(context);
-    final backgroundColor = _isHealthy
-        ? colors.successSurface
-        : colors.errorSurface;
     final tone = _isHealthy ? AppTextTone.success : AppTextTone.error;
+    final toneColor = context.appTextPalette.colorFor(tone);
     final result = this.result;
 
-    return Container(
-      width: double.infinity,
+    return SettingsTestResultBanner(
+      ok: _isHealthy,
+      headline: _headline(l10n),
       padding: EdgeInsets.all(spacing.sm),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: context.appRadius.mdBorder,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _headline(l10n),
-            style: context.appText.captionMid.copyWith(
-              color: context.appTextPalette.colorFor(tone),
-            ),
-          ),
-          if (result != null) ...[
-            SizedBox(height: spacing.xs),
-            Wrap(
-              spacing: spacing.md,
-              runSpacing: spacing.xs,
-              children: [
-                _MetricText(
-                  label: l10n.indexerTestMetricQuery,
-                  value: result.query,
-                ),
-                _MetricText(
-                  label: l10n.indexerTestMetricIndexers,
-                  value: l10n.indexerTestCountIndexers(result.indexersChecked),
-                ),
-                _MetricText(
-                  label: l10n.indexerTestMetricResults,
-                  value: l10n.indexerTestCountResults(result.resultCount),
-                ),
-                _MetricText(
-                  label: l10n.indexerTestMetricElapsed,
-                  value: '${result.elapsedMs} ms',
-                ),
-              ],
-            ),
-            if (!_isHealthy && result.error?.type.isNotEmpty == true) ...[
-              SizedBox(height: spacing.xs),
-              Text(
-                result.error!.type,
-                style: context.appText.micro.copyWith(
-                  color: context.appTextPalette.colorFor(tone),
-                ),
+      details: [
+        if (result != null)
+          Wrap(
+            spacing: spacing.md,
+            runSpacing: spacing.xs,
+            children: [
+              _MetricText(
+                label: l10n.indexerTestMetricQuery,
+                value: result.query,
+              ),
+              _MetricText(
+                label: l10n.indexerTestMetricIndexers,
+                value: l10n.indexerTestCountIndexers(result.indexersChecked),
+              ),
+              _MetricText(
+                label: l10n.indexerTestMetricResults,
+                value: l10n.indexerTestCountResults(result.resultCount),
+              ),
+              _MetricText(
+                label: l10n.indexerTestMetricElapsed,
+                value: '${result.elapsedMs} ms',
               ),
             ],
-          ],
-          if (!_isHealthy) ...[
-            SizedBox(height: spacing.xs),
-            Text(
-              _fixHint(l10n),
-              style: context.appText.micro.copyWith(
-                color: context.appTextPalette.colorFor(tone),
-              ),
-            ),
-          ],
-        ],
-      ),
+          ),
+        if (result != null &&
+            !_isHealthy &&
+            result.error?.type.isNotEmpty == true)
+          Text(
+            result.error!.type,
+            style: context.appText.micro.copyWith(color: toneColor),
+          ),
+        if (!_isHealthy)
+          Text(
+            _fixHint(l10n),
+            style: context.appText.micro.copyWith(color: toneColor),
+          ),
+      ],
     );
   }
 

@@ -12,6 +12,7 @@ class VideosApi {
     String? query,
     String? sort,
     bool uncollected = false,
+    int? libraryId,
     int page = 1,
     int pageSize = 20,
   }) async {
@@ -25,6 +26,7 @@ class VideosApi {
           'query': trimmedQuery,
         if (sort != null && sort.isNotEmpty) 'sort': sort,
         if (uncollected) 'uncollected': true,
+        if (libraryId != null) 'library_id': libraryId,
       },
     );
     return PaginatedResponseDto<VideoItemListItemDto>.fromJson(

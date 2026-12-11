@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/actors/data/actors_api.dart';
-import 'package:sakuramedia/features/actors/providers/actor_summary_provider.dart';
 
 import '../../../support/test_api_bundle.dart';
 
@@ -147,6 +147,56 @@ void main() {
         bundle.adapter.requests.last.uri.queryParameters['expected_revision'],
         '1',
       );
+    },
+  );
+
+  test(
+    'deleteActor and getMergeCandidates parse contract and dto helpers',
+    () async {
+      bundle.adapter
+        ..enqueueJson(
+          method: 'GET',
+          path: '/actors/1/merge-candidates',
+          body: <Map<String, dynamic>>[
+            <String, dynamic>{
+              'actor': <String, dynamic>{
+                'id': 2,
+                'name': '鬼头桃菜',
+                'alias_name': '鬼头桃菜 / 鬼頭桃菜 / 鬼头桃菜 / 桃子',
+                'display_name': '鬼头桃菜',
+                'profile_image': null,
+                'is_subscribed': true,
+                'movie_count': 8,
+              },
+              'reasons': <String>['gfriends_alias', 'similar_name'],
+            },
+          ],
+        )
+        ..enqueueJson(method: 'DELETE', path: '/actors/9', statusCode: 204);
+
+      final candidates = await actorsApi.getMergeCandidates(
+        actorId: 1,
+        limit: 10,
+      );
+      await actorsApi.deleteActor(actorId: 9);
+
+      expect(candidates, hasLength(1));
+      expect(candidates.single.actor.id, 2);
+      expect(candidates.single.actor.movieCount, 8);
+      expect(candidates.single.actor.secondaryAliases, <String>['鬼頭桃菜', '桃子']);
+      expect(candidates.single.reasons, <ActorMergeCandidateReason>[
+        ActorMergeCandidateReason.gfriendsAlias,
+        ActorMergeCandidateReason.similarName,
+      ]);
+      expect(bundle.adapter.requests.first.uri.queryParameters['limit'], '10');
+      expect(bundle.adapter.requests.last.method, 'DELETE');
+      expect(bundle.adapter.requests.last.path, '/actors/9');
+
+      final detail = ActorDetailDto.fromJson(<String, dynamic>{
+        ..._actorDetailResponse(),
+        'manual_fields': <String>['height_cm', 'cup'],
+      });
+      expect(detail.manualFields, <String>['height_cm', 'cup']);
     },
   );
 }

@@ -5,6 +5,8 @@ import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
+import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
+import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -13,6 +15,39 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_range_section.dart';
+
+/// 影片筛选可选媒体库（托管库 + JAV 外部扫描库）。
+List<MediaLibraryDto> movieFilterLibraries(WidgetRef ref) {
+  return (ref.watch(mediaLibrariesProvider).value ?? const <MediaLibraryDto>[])
+      .where((lib) => lib.isManaged || lib.isJavScan)
+      .toList();
+}
+
+/// 影片筛选里的「媒体库」单选分节；无可用媒体库时返回 `null`。
+Widget? buildMovieLibraryFilterSection(
+  BuildContext context,
+  WidgetRef ref, {
+  required int? selectedLibraryId,
+  required ValueChanged<int?> onSelected,
+}) {
+  final libraries = movieFilterLibraries(ref);
+  if (libraries.isEmpty) return null;
+  final l10n = AppLocalizations.of(context);
+  final libraryNames = <int, String>{
+    for (final lib in libraries) lib.id: lib.name,
+  };
+  final resolvedId = libraryNames.containsKey(selectedLibraryId)
+      ? selectedLibraryId
+      : null;
+  return AppFilterOptionSection<int?>(
+    title: l10n.mediaListFilterSectionLibrary,
+    options: <int?>[null, ...libraryNames.keys],
+    selectedValue: resolvedId,
+    labelBuilder: (id) =>
+        id == null ? l10n.mediaListFilterAllLibraries : libraryNames[id] ?? '',
+    onSelected: onSelected,
+  );
+}
 
 /// 影片筛选的所有 section（状态 / 分辨率 / 合集类型 / 番号来源 / 互动数范围 /
 /// 出演年龄 / 年份 / 可选标签）的纵向 Column。
@@ -66,6 +101,13 @@ class MovieFilterSectionGroup extends ConsumerWidget {
     final resolvedYearOptions =
         yearOptions ?? buildDefaultMovieFilterYearOptions();
     final sections = <Widget>[
+      ?buildMovieLibraryFilterSection(
+        context,
+        ref,
+        selectedLibraryId: filterState.libraryId,
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(libraryId: value)),
+      ),
       AppFilterOptionSection<MovieStatusFilter>(
         title: l10n.widgetMovieFilterStatusTitle,
         options: MovieStatusFilter.values,

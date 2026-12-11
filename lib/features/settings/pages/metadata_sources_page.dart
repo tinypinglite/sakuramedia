@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
+import 'package:sakuramedia/features/settings/widgets/metadata_field_priorities_section.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
+import 'package:sakuramedia/features/settings/widgets/movie_translation_settings_section.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_bindings_section.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_restart_notice_dialog.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -11,9 +13,11 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 
@@ -37,24 +41,36 @@ class MetadataSourcesPage extends ConsumerStatefulWidget {
 class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   List<MetadataSourceDto>? _draftSources;
   bool _saving = false;
+  bool _fieldPrioritiesDirty = false;
+  bool _translationDirty = false;
   bool _bindingsDirty = false;
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
   bool get _orderDirty => _draftSources != null;
-  bool get _dirty => _orderDirty || _bindingsDirty;
+  bool get _dirty =>
+      _orderDirty ||
+      _fieldPrioritiesDirty ||
+      _translationDirty ||
+      _bindingsDirty;
 
   @override
   void didUpdateWidget(covariant MetadataSourcesPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active && !widget.active && !widget.mobile && _dirty) {
       _draftSources = null;
+      _fieldPrioritiesDirty = false;
+      _translationDirty = false;
       _bindingsDirty = false;
     }
   }
 
   Future<void> _refresh() async {
     if (_saving || ref.read(metadataSourcesProvider).isLoading) return;
-    await ref.read(metadataSourcesProvider.notifier).reload();
+    await Future.wait(<Future<void>>[
+      ref.read(metadataSourcesProvider.notifier).reload(),
+      ref.read(metadataFieldPrioritiesProvider.notifier).reload(),
+      ref.read(movieTranslationSettingsProvider.notifier).reload(),
+    ]);
     if (!mounted) return;
     if (_draftSources != null) {
       setState(() => _draftSources = null);
@@ -104,6 +120,18 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     );
   }
 
+  void _handleFieldPrioritiesDirtyChanged(bool dirty) {
+    if (_fieldPrioritiesDirty == dirty) return;
+    _fieldPrioritiesDirty = dirty;
+    widget.onDirtyChanged?.call(_dirty);
+  }
+
+  void _handleTranslationDirtyChanged(bool dirty) {
+    if (_translationDirty == dirty) return;
+    _translationDirty = dirty;
+    widget.onDirtyChanged?.call(_dirty);
+  }
+
   void _handleBindingsDirtyChanged(bool dirty) {
     if (_bindingsDirty == dirty) return;
     _bindingsDirty = dirty;
@@ -138,15 +166,24 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       return const Center(child: CircularProgressIndicator());
     }
     if (asyncSources.hasError && !asyncSources.hasValue) {
-      return AppSectionError(
-        title: _l10n.metadataSourcesLoadFailed,
-        message: apiErrorMessage(
-          asyncSources.error!,
-          fallback: _l10n.metadataSourcesLoadFailed,
-          l10n: _l10n,
-        ),
-        onRetry: () => ref.read(metadataSourcesProvider.notifier).reload(),
+      final message = apiErrorMessage(
+        asyncSources.error!,
+        fallback: _l10n.metadataSourcesLoadFailed,
+        l10n: _l10n,
       );
+      Future<void> retry() =>
+          ref.read(metadataSourcesProvider.notifier).reload();
+      return widget.mobile
+          ? AppMobileSectionError(
+              title: _l10n.metadataSourcesLoadFailed,
+              message: message,
+              onRetry: retry,
+            )
+          : AppSectionError(
+              title: _l10n.metadataSourcesLoadFailed,
+              message: message,
+              onRetry: retry,
+            );
     }
 
     final sources = _draftSources ?? asyncSources.requireValue;
@@ -182,6 +219,9 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                           ),
                         ),
                         displayName: sources[index].displayName,
+                        subtitle: _MetadataSourceCapabilitiesRow(
+                          source: sources[index],
+                        ),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -221,7 +261,18 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
                   ],
                 ),
         ),
+        SizedBox(height: spacing.lg),
+        MetadataFieldPrioritiesSection(
+          sources: sources,
+          mobile: widget.mobile,
+          onDirtyChanged: _handleFieldPrioritiesDirtyChanged,
+        ),
         _buildActorMovieSourcesCard(context, sources),
+        SizedBox(height: spacing.lg),
+        MovieTranslationSettingsSection(
+          mobile: widget.mobile,
+          onDirtyChanged: _handleTranslationDirtyChanged,
+        ),
         SizedBox(height: spacing.md),
         Text(_l10n.metadataSourcesPluginsHint, style: context.appText.caption),
         SizedBox(height: spacing.lg),
@@ -313,11 +364,13 @@ class _MetadataSourceTile extends StatelessWidget {
     super.key,
     required this.leading,
     required this.displayName,
+    this.subtitle,
     this.trailing,
   });
 
   final Widget leading;
   final String displayName;
+  final Widget? subtitle;
   final Widget? trailing;
 
   @override
@@ -339,11 +392,21 @@ class _MetadataSourceTile extends StatelessWidget {
           leading,
           SizedBox(width: spacing.sm),
           Expanded(
-            child: Text(
-              displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.appText.bodyMid,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.appText.bodyMid,
+                ),
+                if (subtitle != null) ...[
+                  SizedBox(height: spacing.xs),
+                  subtitle!,
+                ],
+              ],
             ),
           ),
           ?trailing,
@@ -351,4 +414,98 @@ class _MetadataSourceTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MetadataSourceCapabilitiesRow extends StatelessWidget {
+  const _MetadataSourceCapabilitiesRow({required this.source});
+
+  final MetadataSourceDto source;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final scopeSummary = _formatNumberScope(source, l10n);
+    final highlights = _highlightCapabilities(source, l10n);
+
+    return Wrap(
+      spacing: spacing.xs,
+      runSpacing: spacing.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(scopeSummary, style: context.appText.captionMuted),
+        for (final label in highlights)
+          AppBadge(
+            label: label,
+            tone: AppBadgeTone.neutral,
+            size: AppBadgeSize.compact,
+          ),
+      ],
+    );
+  }
+}
+
+String _formatNumberScope(MetadataSourceDto source, AppLocalizations l10n) {
+  final parts = <String>[];
+  final kinds = source.supportedNumberKinds;
+  final prefixes = source.supportedPrefixes;
+  final excluded = source.excludedPrefixes;
+
+  if (prefixes.isNotEmpty) {
+    parts.add(l10n.metadataSourceScopePrefixes(prefixes.join(' / ')));
+  } else if (kinds != null && kinds.isNotEmpty) {
+    final uniqueKinds = kinds.toSet();
+    if (uniqueKinds.length >= 4 &&
+        uniqueKinds.containsAll(const <String>[
+          'standard',
+          'fc2',
+          'uncensored_numeric',
+          'other',
+        ])) {
+      parts.add(l10n.metadataSourceScopeAll);
+    } else {
+      final labels = <String>[
+        for (final kind in kinds) _numberKindLabel(kind, l10n),
+      ];
+      parts.add(l10n.metadataSourceScopeOnly(labels.join(' / ')));
+    }
+  } else {
+    parts.add(l10n.metadataSourceScopeAll);
+  }
+
+  if (excluded.isNotEmpty) {
+    parts.add(l10n.metadataSourceScopeExcluded(excluded.join(' / ')));
+  }
+  return parts.join(' · ');
+}
+
+String _numberKindLabel(String kind, AppLocalizations l10n) {
+  return switch (kind) {
+    'standard' => l10n.metadataSourceNumberKindStandard,
+    'fc2' => l10n.metadataSourceNumberKindFc2,
+    'uncensored_numeric' => l10n.metadataSourceNumberKindUncensoredNumeric,
+    'other' => l10n.metadataSourceNumberKindOther,
+    _ => kind,
+  };
+}
+
+List<String> _highlightCapabilities(
+  MetadataSourceDto source,
+  AppLocalizations l10n,
+) {
+  final fields = source.providedFields.toSet();
+  final highlights = <String>[
+    if (fields.contains('summary')) l10n.metadataSourceFieldSummary,
+    if (fields.contains('plot_images')) l10n.metadataSourceFieldPlotImages,
+    if (fields.contains('actors')) l10n.metadataSourceFieldActors,
+  ];
+  if (highlights.isNotEmpty) {
+    return highlights;
+  }
+  // 专职局部源（不含简介/剧照/演员）时补充其主要字段能力。
+  return <String>[
+    if (fields.contains('tags')) l10n.metadataSourceFieldTags,
+    if (fields.contains('title')) l10n.metadataSourceFieldTitle,
+    if (fields.contains('cover_image')) l10n.metadataSourceFieldCoverImage,
+  ];
 }

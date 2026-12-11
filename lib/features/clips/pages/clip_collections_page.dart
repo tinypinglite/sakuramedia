@@ -133,7 +133,6 @@ class _ClipCollectionsContentState
         count: collection.clipCount,
         countIcon: Icons.video_library_rounded,
         coverUrl: collection.coverImage?.origin,
-        placeholderIcon: Icons.video_library_outlined,
         onTap: () => _open(context, collection),
         onEdit: () => _openEditor(context, collection: collection),
         onDelete: () => _delete(context, collection),

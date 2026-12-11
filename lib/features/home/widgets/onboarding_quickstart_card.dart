@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
+import 'package:sakuramedia/features/settings/providers/media_libraries_provider.dart';
+import 'package:sakuramedia/features/settings/providers/storage_connections_provider.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -38,7 +40,8 @@ final onboardingQuickstartStatusProvider =
       }
     });
 
-/// 冷启动三步上手引导卡：仅当首页「最近添加」与「最近订阅」均为空时展示。
+/// 冷启动四步上手引导卡：仅当首页「最近添加」与「最近订阅」均为空时展示。
+/// 顺序：1. 建立存储连接 → 2. 创建媒体库 → 3. 检查组件健康 → 4. 在线搜索首部影片。
 class OnboardingQuickstartCard extends ConsumerWidget {
   const OnboardingQuickstartCard({super.key, required this.mobile});
 
@@ -50,30 +53,72 @@ class OnboardingQuickstartCard extends ConsumerWidget {
     final spacing = context.appSpacing;
     final colors = context.appColors;
     final status = ref.watch(onboardingQuickstartStatusProvider).value;
+    final connections = ref.watch(storageConnectionsProvider).value;
+    final libraries = ref.watch(mediaLibrariesProvider).value;
 
-    final hasMediaLibrary = (status?.mediaLibraries.total ?? 0) > 0;
-    final hasPlayableMovies = (status?.movies.playable ?? 0) > 0;
+    final connectionCount = connections?.length ?? 0;
+    final libraryCount = libraries?.length ?? (status?.mediaLibraries.total ?? 0);
+    final hasMediaLibrary = libraryCount > 0;
+    final hasStorageConnection =
+        connectionCount > 0 || (connections == null && hasMediaLibrary);
     final hasAnyMovies = (status?.movies.total ?? 0) > 0;
 
-    final libraryDescription = switch (status) {
-      null => l10n.onboardingStepLibraryDescDefault,
-      _ when !hasMediaLibrary => l10n.onboardingStepLibraryDescMissingLibrary,
-      _ => l10n.onboardingStepLibraryDescReadyToImport(
-        status.mediaLibraries.total,
-      ),
-    };
+    final storageDescription = hasStorageConnection
+        ? l10n.onboardingStepStorageDescReady(connectionCount)
+        : l10n.onboardingStepStorageDescDefault;
+    final storageRoute = mobile
+        ? mobileSettingsStorageConnectionsPath
+        : AppPaths.desktopConfiguration(tab: 'storage-connections');
+
+    final libraryDescription = (status == null && libraries == null)
+        ? l10n.onboardingStepLibraryDescDefault
+        : !hasMediaLibrary && !hasStorageConnection
+        ? l10n.onboardingStepLibraryDescNeedStorage
+        : !hasMediaLibrary
+        ? l10n.onboardingStepLibraryDescMissingLibrary
+        : l10n.onboardingStepLibraryDescReadyToImport(libraryCount);
     final libraryRoute = hasMediaLibrary
-        ? AppPaths.mediaImport(mobile: mobile)
+        ? (mobile
+              ? mobileMediaLibrariesBrowsePath
+              : desktopMediaLibrariesBrowsePath)
         : (mobile
               ? mobileSettingsMediaLibrariesPath
-              : desktopConfigurationPath);
+              : AppPaths.desktopConfiguration(tab: 'media-libraries'));
     final diagnosticsRoute = mobile
         ? mobileSystemOverviewPath
         : desktopSystemDiagnosticsPath;
 
+    void navigateTo(String route) {
+      if (mobile) {
+        context.push(route);
+      } else {
+        context.go(route);
+      }
+    }
+
     final steps = <_OnboardingStepData>[
       _OnboardingStepData(
         stepIndex: 1,
+        title: l10n.onboardingStepStorageTitle,
+        description: storageDescription,
+        actionLabel: hasStorageConnection
+            ? l10n.onboardingStepStorageActionManage
+            : l10n.onboardingStepStorageActionCreate,
+        completed: hasStorageConnection,
+        onTap: () => navigateTo(storageRoute),
+      ),
+      _OnboardingStepData(
+        stepIndex: 2,
+        title: l10n.onboardingStepLibraryTitle,
+        description: libraryDescription,
+        actionLabel: hasMediaLibrary
+            ? l10n.onboardingStepLibraryActionBrowse
+            : l10n.onboardingStepLibraryActionConfigure,
+        completed: hasMediaLibrary,
+        onTap: () => navigateTo(libraryRoute),
+      ),
+      _OnboardingStepData(
+        stepIndex: 3,
         title: l10n.onboardingStepDiagnosticsTitle,
         description: l10n.onboardingStepDiagnosticsDesc,
         actionLabel: l10n.onboardingStepDiagnosticsAction,
@@ -84,23 +129,7 @@ class OnboardingQuickstartCard extends ConsumerWidget {
         ),
       ),
       _OnboardingStepData(
-        stepIndex: 2,
-        title: l10n.onboardingStepLibraryTitle,
-        description: libraryDescription,
-        actionLabel: hasMediaLibrary
-            ? l10n.onboardingStepLibraryActionImport
-            : l10n.onboardingStepLibraryActionConfigure,
-        completed: hasMediaLibrary && hasPlayableMovies,
-        onTap: () {
-          if (mobile) {
-            context.push(libraryRoute);
-          } else {
-            context.go(libraryRoute);
-          }
-        },
-      ),
-      _OnboardingStepData(
-        stepIndex: 3,
+        stepIndex: 4,
         title: l10n.onboardingStepSearchTitle,
         description: l10n.onboardingStepSearchDesc,
         actionLabel: l10n.onboardingStepSearchAction,
@@ -157,24 +186,38 @@ class OnboardingQuickstartCard extends ConsumerWidget {
           SizedBox(height: mobile ? spacing.md : spacing.lg),
           LayoutBuilder(
             builder: (context, constraints) {
-              if (!mobile && constraints.maxWidth >= 720) {
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (var i = 0; i < steps.length; i++) ...<Widget>[
-                        if (i > 0) SizedBox(width: spacing.md),
-                        Expanded(
-                          child: _OnboardingStepTile(
-                            data: steps[i],
-                            completedLabel: l10n.onboardingStepCompletedBadge,
-                            surfaceColor: colors.surfaceMuted,
-                            borderColor: colors.borderSubtle,
+              Widget buildRow(List<_OnboardingStepData> rowSteps) =>
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (var i = 0; i < rowSteps.length; i++) ...<Widget>[
+                          if (i > 0) SizedBox(width: spacing.md),
+                          Expanded(
+                            child: _OnboardingStepTile(
+                              data: rowSteps[i],
+                              completedLabel: l10n.onboardingStepCompletedBadge,
+                              surfaceColor: colors.surfaceMuted,
+                              borderColor: colors.borderSubtle,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
+                  );
+
+              if (!mobile && constraints.maxWidth >= 980) {
+                return buildRow(steps);
+              }
+              if (!mobile && constraints.maxWidth >= 600) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    buildRow(steps.sublist(0, 2)),
+                    SizedBox(height: spacing.md),
+                    buildRow(steps.sublist(2)),
+                  ],
                 );
               }
               return Column(

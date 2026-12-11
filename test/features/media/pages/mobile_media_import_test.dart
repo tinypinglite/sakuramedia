@@ -186,7 +186,8 @@ void main() {
       find.byKey(const Key('media-import-philosophy-notice')),
       findsOneWidget,
     );
-    expect(find.text('与常见影音库的导入方式不同'), findsOneWidget);
+    expect(find.text('资源导入仅用于「托管媒体库」'), findsOneWidget);
+    expect(find.textContaining('扫描媒体库'), findsOneWidget);
     expect(find.textContaining('不会持续监听或自动扫描原目录'), findsOneWidget);
     expect(find.byKey(const Key('media-import-active-section')), findsNothing);
     expect(find.byKey(const Key('media-import-history-empty')), findsOneWidget);

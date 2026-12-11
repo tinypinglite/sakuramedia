@@ -464,12 +464,7 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
               children: [
                 Expanded(child: tabs),
                 SizedBox(width: spacing.md),
-                Flexible(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: filterAndSort,
-                  ),
-                ),
+                filterAndSort,
               ],
             );
           },

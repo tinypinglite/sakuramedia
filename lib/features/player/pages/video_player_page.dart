@@ -416,6 +416,7 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
             thumbnailGenerationState:
                 _media?.thumbnailGenerationState ??
                 MediaThumbnailGenerationState.unknown,
+            isMediaValid: _media?.valid ?? true,
           ),
           onAutoColumnsResolved: (columns) {
             if (mounted &&

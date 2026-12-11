@@ -600,6 +600,72 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
     );
   }
 
+  Future<MovieDetailActionResult> translateText() {
+    return _runLockedAction(
+      MovieDetailActionType.translateText,
+      fallbackError: _l10n.movieActionTranslateTextFailed,
+      work: () async {
+        final api = ref.read(moviesApiProvider);
+        final result = await api.translateMovie(movieNumber: movieNumber);
+        if (!ref.mounted) return const MovieDetailActionResult.ignored();
+
+        final anyUpdated =
+            result.titleTranslated ||
+            result.summaryTranslated ||
+            result.summaryBackfilled;
+        final errorMessage = result.errorMessage;
+        final hasError = errorMessage != null && errorMessage.isNotEmpty;
+
+        if (anyUpdated || !hasError) {
+          try {
+            final movie = await api.getMovieDetail(movieNumber: movieNumber);
+            if (!ref.mounted) return const MovieDetailActionResult.ignored();
+            ref
+                .read(movieDetailProvider(movieNumber).notifier)
+                .applyMovie(movie);
+            ref.invalidate(movieSummaryProvider);
+          } catch (_) {
+            // 详情重拉偶发失败时保留本次翻译状态提示，避免误报翻译本身失败。
+          }
+        }
+
+        if (hasError) {
+          if (anyUpdated) {
+            return MovieDetailActionResult.warning(
+              _l10n.movieActionTranslateTextPartialFailed(errorMessage),
+            );
+          }
+          return MovieDetailActionResult.error(
+            _l10n.movieActionTranslateTextFailedWithReason(errorMessage),
+          );
+        }
+        if (result.titleTranslated && result.summaryTranslated) {
+          return MovieDetailActionResult.success(
+            _l10n.movieActionTranslateTextBothSuccess,
+          );
+        }
+        if (result.titleTranslated) {
+          return MovieDetailActionResult.success(
+            _l10n.movieActionTranslateTextTitleSuccess,
+          );
+        }
+        if (result.summaryTranslated) {
+          return MovieDetailActionResult.success(
+            _l10n.movieActionTranslateTextSummarySuccess,
+          );
+        }
+        if (result.summaryBackfilled) {
+          return MovieDetailActionResult.success(
+            _l10n.movieActionTranslateTextSummaryBackfilled,
+          );
+        }
+        return MovieDetailActionResult.warning(
+          _l10n.movieActionTranslateTextNoChanges,
+        );
+      },
+    );
+  }
+
   void setPlaybackLaunching(bool value) {
     if (!ref.mounted) return;
     state = state.copyWith(isLaunchingPlayback: value);

@@ -311,6 +311,10 @@ class MediaBrowseHeader extends ConsumerWidget {
                 value: MediaListItemKind.video,
                 label: MediaListItemKind.video.labelWith(l10n: l10n),
               ),
+              AppSegmentedItem<MediaBrowseKindFilter?>(
+                value: MediaListItemKind.unmatched,
+                label: l10n.mediaManagementKindUnmatched,
+              ),
             ],
             selected: filter.kind,
             onChanged: (value) => _applyFilter(
@@ -454,6 +458,7 @@ class MediaBrowseFilterSectionGroup extends StatelessWidget {
       (l10n.mediaListFilterAll, null),
       (l10n.mediaListKindJav, MediaListItemKind.jav),
       (MediaListItemKind.video.labelWith(l10n: l10n), MediaListItemKind.video),
+      (l10n.mediaManagementKindUnmatched, MediaListItemKind.unmatched),
     ];
     return Column(
       mainAxisSize: MainAxisSize.min,

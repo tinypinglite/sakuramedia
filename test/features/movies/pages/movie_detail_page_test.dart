@@ -8,7 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
+import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_tile.dart';
 import 'package:sakuramedia/features/movies/pages/movie_detail_page.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel.dart';
 import 'package:sakuramedia/features/player/data/external_player_models.dart';
 import 'package:sakuramedia/features/player/providers/external_player_preference_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -196,6 +198,55 @@ void main() {
   });
 
   testWidgets(
+    'translate text action triggers translation endpoint and refreshes detail',
+    (tester) async {
+      _primeContentRequests(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/movies/ABC-001/translate',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'title': '翻译后的标题',
+          'summary': '翻译后的简介内容',
+          'title_translated': true,
+          'summary_translated': true,
+          'summary_backfilled': false,
+          'title_status': 'translated',
+          'summary_status': 'translated',
+          'error_message': null,
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson(title: '翻译后的标题')..['summary'] = '翻译后的简介内容',
+      );
+      await _pumpPage(tester, bundle, mobile: false);
+
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-more-actions-button')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-action-translateText')),
+      );
+      await _pumpFrames(tester);
+
+      final translateReq = bundle.adapter.requests.singleWhere(
+        (req) =>
+            req.method == 'POST' && req.path == '/movies/ABC-001/translate',
+      );
+      expect(translateReq.body, const <String, dynamic>{
+        'force': true,
+        'backfill_summary': true,
+      });
+      expect(find.text('翻译后的标题'), findsWidgets);
+      expect(find.text('标题与简介已翻译'), findsOneWidget);
+      await _drainToast(tester);
+    },
+  );
+
+  testWidgets(
     'blacklisted movie shows notice banner and allows unblacklisting',
     (tester) async {
       _primeBlacklistedMovie(bundle);
@@ -342,8 +393,9 @@ void main() {
         routes: <RouteBase>[
           GoRoute(
             path: desktopMovieMakerPath,
-            builder: (_, state) =>
-                Scaffold(body: Text('maker:${state.uri.queryParameters['name']}')),
+            builder: (_, state) => Scaffold(
+              body: Text('maker:${state.uri.queryParameters['name']}'),
+            ),
           ),
           GoRoute(
             path: desktopMovieDirectorPath,
@@ -363,8 +415,9 @@ void main() {
           ),
           GoRoute(
             path: '$desktopPlaylistsPath/:playlistId',
-            builder: (_, state) =>
-                Scaffold(body: Text('playlist:${state.pathParameters['playlistId']}')),
+            builder: (_, state) => Scaffold(
+              body: Text('playlist:${state.pathParameters['playlistId']}'),
+            ),
           ),
         ],
       );
@@ -425,6 +478,112 @@ void main() {
       await tester.tap(customChip);
       await tester.pumpAndSettle();
       expect(find.text('playlist:42'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'tapping thumbnail without media shows status toast instead of inspector',
+    (tester) async {
+      _primeSupportingRequests(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson()
+          ..['is_subscribed'] = false
+          ..['can_play'] = false
+          ..['media_items'] = const <Map<String, dynamic>>[],
+      );
+      await _pumpPage(tester, bundle, mobile: false);
+
+      await tester.tap(find.byIcon(Icons.photo_library_outlined));
+      await tester.pump();
+      expect(find.byType(MovieDetailInspectorPanel), findsNothing);
+      expect(find.text('暂无媒体资源，订阅或下载入库后才会生成缩略图'), findsOneWidget);
+      await _drainToast(tester);
+
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/movies/ABC-001/subscription',
+        statusCode: 204,
+      );
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-subscription-icon')),
+      );
+      await _pumpFrames(tester);
+      await _drainToast(tester);
+
+      await tester.tap(find.byIcon(Icons.photo_library_outlined));
+      await tester.pump();
+      expect(find.byType(MovieDetailInspectorPanel), findsNothing);
+      expect(find.text('已订阅但暂无媒体资源，下载入库后才会生成缩略图'), findsOneWidget);
+      await _drainToast(tester);
+    },
+  );
+
+  testWidgets(
+    'tapping thumbnail on blacklisted movie without media shows blacklisted toast',
+    (tester) async {
+      _primeBlacklistedMovie(bundle);
+      await _pumpPage(tester, bundle, mobile: true);
+
+      await tester.tap(find.byIcon(Icons.photo_library_outlined));
+      await tester.pump();
+
+      expect(find.byType(MovieDetailInspectorPanel), findsNothing);
+      expect(find.text('该影片已被屏蔽，暂无媒体资源'), findsOneWidget);
+      await _drainToast(tester);
+    },
+  );
+
+  testWidgets(
+    'invalid media still loads historical thumbnails when present and shows invalid hint when empty',
+    (tester) async {
+      _primeSupportingRequests(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson()
+          ..['can_play'] = false
+          ..['media_items'] = <Map<String, dynamic>>[
+            _mediaJson(mediaId: 10, fileName: 'movie-10.mp4')
+              ..['valid'] = false,
+          ],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/media/10/thumbnails',
+        body: const <Map<String, dynamic>>[
+          <String, dynamic>{
+            'thumbnail_id': 1,
+            'media_id': 10,
+            'offset_seconds': 10,
+            'image': <String, dynamic>{'id': 1, 'origin': ''},
+          },
+        ],
+      );
+
+      await _pumpPage(tester, bundle, mobile: false);
+      await tester.tap(find.byIcon(Icons.photo_library_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MovieDetailInspectorPanel), findsOneWidget);
+      expect(bundle.adapter.hitCount('GET', '/media/10/thumbnails'), 1);
+      expect(find.byType(MovieMediaThumbnailTile), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/media/10/thumbnails',
+        body: const <Map<String, dynamic>>[],
+      );
+      await tester.tap(find.byIcon(Icons.photo_library_outlined));
+      await tester.pumpAndSettle();
+
+      expect(find.text('该媒体文件已失效且暂无缩略图，无法生成'), findsOneWidget);
+      expect(find.text('重新加载'), findsNothing);
+      expect(find.textContaining('任务中心'), findsNothing);
     },
   );
 }

@@ -403,6 +403,16 @@ _buildCronGroups(AppLocalizations l10n) => [
         label: l10n.taskNameGfriendsFiletreeRefresh,
         helper: l10n.taskHelpGfriendsFiletreeRefresh,
       ),
+      (
+        key: 'movie_summary_backfill',
+        label: l10n.taskNameMovieSummaryBackfill,
+        helper: l10n.taskHelpMovieSummaryBackfill,
+      ),
+      (
+        key: 'movie_translation',
+        label: l10n.taskNameMovieTranslationSync,
+        helper: l10n.taskHelpMovieTranslationSync,
+      ),
     ],
   ),
   (

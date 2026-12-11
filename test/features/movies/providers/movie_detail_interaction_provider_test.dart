@@ -209,6 +209,115 @@ void main() {
   );
 
   test(
+    'translateText prevents re-entry, refreshes detail on success and reports partial/full errors',
+    () async {
+      final detail = container.read(movieDetailProvider('ABC-001').notifier);
+      detail.applyMovie(_movie());
+
+      final gate = Completer<void>();
+      bundle.adapter.enqueueResponder(
+        method: 'POST',
+        path: '/movies/ABC-001/translate',
+        responder: (_, _) async {
+          await gate.future;
+          return ResponseBody.fromString(
+            '{"movie_number":"ABC-001","title":"译文标题","summary":"译文简介",'
+            '"title_translated":true,"summary_translated":true,'
+            '"summary_backfilled":false,"title_status":"translated",'
+            '"summary_status":"translated","error_message":null}',
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson(title: '译文标题')..['summary'] = '译文简介',
+      );
+
+      final firstCall = notifier.translateText();
+      await Future<void>.delayed(Duration.zero);
+      expect(state().isActionLocked, isTrue);
+
+      final concurrentCall = await notifier.translateText();
+      expect(concurrentCall.status, MovieDetailActionResultStatus.ignored);
+
+      gate.complete();
+      final ok = await firstCall;
+      expect(ok.status, MovieDetailActionResultStatus.success);
+      expect(
+        container.read(movieDetailProvider('ABC-001')).movie?.title,
+        '译文标题',
+      );
+      expect(
+        container.read(movieDetailProvider('ABC-001')).movie?.summary,
+        '译文简介',
+      );
+      expect(state().isActionLocked, isFalse);
+
+      // 部分失败：标题已译但简介失败，刷新详情并返回 warning。
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/movies/ABC-001/translate',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'title': '新标题',
+          'summary': '',
+          'title_translated': true,
+          'summary_translated': false,
+          'summary_backfilled': false,
+          'title_status': 'translated',
+          'summary_status': 'failed',
+          'error_message': 'rate limited',
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: _movieJson(title: '新标题'),
+      );
+      final partial = await notifier.translateText();
+      expect(partial.status, MovieDetailActionResultStatus.warning);
+      expect(partial.message, contains('rate limited'));
+      expect(
+        container.read(movieDetailProvider('ABC-001')).movie?.title,
+        '新标题',
+      );
+
+      // 完全失败：不重拉详情并返回 error。
+      final detailHitsBefore = bundle.adapter.hitCount(
+        'GET',
+        '/movies/ABC-001',
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/movies/ABC-001/translate',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'title': '新标题',
+          'summary': '',
+          'title_translated': false,
+          'summary_translated': false,
+          'summary_backfilled': false,
+          'title_status': 'failed',
+          'summary_status': 'failed',
+          'error_message': 'upstream timeout',
+        },
+      );
+      final failed = await notifier.translateText();
+      expect(failed.status, MovieDetailActionResultStatus.error);
+      expect(failed.message, contains('upstream timeout'));
+      expect(
+        bundle.adapter.hitCount('GET', '/movies/ABC-001'),
+        detailHitsBefore,
+      );
+    },
+  );
+
+  test(
     'subscribing clears local blacklist state and syncs blacklist events',
     () async {
       bundle.adapter.enqueueJson(

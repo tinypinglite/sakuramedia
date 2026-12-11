@@ -221,6 +221,7 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
             thumbnailGenerationState:
                 state.selectedMedia?.thumbnailGenerationState ??
                 MediaThumbnailGenerationState.unknown,
+            isMediaValid: state.selectedMedia?.valid ?? true,
           ),
           onAutoColumnsResolved: _controller.applyAutoThumbnailColumns,
           onColumnsChanged: _controller.setThumbnailColumns,

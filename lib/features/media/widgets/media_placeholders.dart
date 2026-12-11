@@ -1,3 +1,4 @@
+import 'package:sakuramedia/features/media/data/media_library_browse_api.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/data/media_point_dto.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -78,6 +79,50 @@ List<MediaPointListItemDto> mediaPointListItemPlaceholders({int count = 6}) {
       offsetSeconds: 90,
       image: null,
       createdAt: null,
+    ),
+  );
+}
+
+List<LibrarySubfolderCardDto> librarySubfolderPlaceholders({int count = 6}) {
+  return List<LibrarySubfolderCardDto>.generate(
+    count,
+    (index) => LibrarySubfolderCardDto(
+      name: BoneMock.words(2),
+      path: 'placeholder-$index',
+      itemCount: 12,
+    ),
+  );
+}
+
+List<LibraryFolderMediaItemDto> libraryFolderMediaItemPlaceholders({
+  int count = 8,
+}) {
+  return List<LibraryFolderMediaItemDto>.generate(
+    count,
+    (index) => LibraryFolderMediaItemDto(
+      mediaId: -1 - index,
+      kind: 'video',
+      title: BoneMock.words(3),
+      fileName: BoneMock.words(2),
+      relativePath: BoneMock.words(2),
+      folderPath: '',
+      durationSeconds: 1800,
+      fileSizeBytes: 1024 * 1024 * 512,
+    ),
+  );
+}
+
+List<UnmatchedMediaDto> unmatchedMediaPlaceholders({int count = 6}) {
+  return List<UnmatchedMediaDto>.generate(
+    count,
+    (index) => UnmatchedMediaDto(
+      mediaId: -1 - index,
+      libraryId: -1,
+      fileName: BoneMock.words(3),
+      relativePath: BoneMock.words(4),
+      folderPath: '',
+      fileSizeBytes: 1024 * 1024 * 1024,
+      matchErrorReason: 'no_number',
     ),
   );
 }

@@ -9,8 +9,8 @@ import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
-/// 合集封面卡：16:9 封面 + 封面内信息条（名称 + 计数），「编辑 / 删除」走右键 /
-/// 长按菜单；[onEdit] 与 [onDelete] 均为 `null` 时不接上下文菜单。
+/// 合集封面卡：16:9 封面 + 封面内信息条（名称 + 计数），默认「编辑 / 删除」
+/// 或自定义 [onContextMenu] 走右键 / 长按菜单；全部为 `null` 时不接上下文菜单。
 class CollectionCard extends StatelessWidget {
   const CollectionCard({
     super.key,
@@ -19,10 +19,10 @@ class CollectionCard extends StatelessWidget {
     required this.countIcon,
     required this.coverUrl,
     this.coverFit = BoxFit.cover,
-    required this.placeholderIcon,
     required this.onTap,
     this.onEdit,
     this.onDelete,
+    this.onContextMenu,
     this.coverBackdrop = false,
   });
 
@@ -31,10 +31,11 @@ class CollectionCard extends StatelessWidget {
   final IconData countIcon;
   final String? coverUrl;
   final BoxFit coverFit;
-  final IconData placeholderIcon;
   final VoidCallback onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
+  final Future<void> Function(BuildContext context, Offset globalPosition)?
+  onContextMenu;
 
   /// contain 封面两侧是否铺一层同图暗底，避免竖图在 16:9 框里露出两块空色。
   final bool coverBackdrop;
@@ -64,14 +65,7 @@ class CollectionCard extends StatelessWidget {
                 ),
               ],
               MaskedImage(url: cover, fit: coverFit),
-            ] else
-              Center(
-                child: Icon(
-                  placeholderIcon,
-                  color: colors.borderStrong,
-                  size: context.appComponentTokens.iconSizeLg,
-                ),
-              ),
+            ],
           ],
         ),
         overlays: <Widget>[
@@ -85,11 +79,17 @@ class CollectionCard extends StatelessWidget {
       ),
     );
 
-    if (onEdit == null && onDelete == null) {
+    if (onContextMenu == null && onEdit == null && onDelete == null) {
       return card;
     }
     return AppContextMenuTrigger(
-      onRequestMenu: (position) => _showContextMenu(context, position),
+      onRequestMenu: (position) {
+        if (onContextMenu != null) {
+          onContextMenu!(context, position);
+          return;
+        }
+        _showContextMenu(context, position);
+      },
       child: card,
     );
   }
@@ -130,15 +130,6 @@ class CollectionCard extends StatelessWidget {
         ),
       ],
     );
-    if (MediaQuery.maybeHighContrastOf(context) ?? false) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.appColors.mediaOverlayStrong.withValues(alpha: 0.86),
-          borderRadius: context.appRadius.mdBorder,
-        ),
-        child: Padding(padding: padding, child: content),
-      );
-    }
     return AppSurface(
       borderRadius: context.appRadius.mdBorder,
       padding: padding,

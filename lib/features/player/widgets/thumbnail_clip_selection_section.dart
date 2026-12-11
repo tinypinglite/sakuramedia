@@ -73,8 +73,8 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
     super.key,
     required this.state,
     required this.onThumbnailTap,
-    required this.onRetry,
     required this.onColumnsChanged,
+    this.onRetry,
     this.onAutoColumnsResolved,
     this.onThumbnailMenuRequested,
     this.onToggleScrollLock,
@@ -86,7 +86,7 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
 
   final ThumbnailSectionState state;
   final ValueChanged<int> onThumbnailTap;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
   final ValueChanged<int> onColumnsChanged;
   final ValueChanged<int>? onAutoColumnsResolved;
   final void Function(int index, Offset globalPosition)?
@@ -107,9 +107,7 @@ class ThumbnailClipSelectionSection extends StatelessWidget {
         onDismissHint: null,
       );
     }
-    return _ThumbnailUsageHintScope(
-      section: this,
-    );
+    return _ThumbnailUsageHintScope(section: this);
   }
 
   Widget _buildSectionBody(
@@ -326,8 +324,7 @@ class _ThumbnailUsageHintScopeState
       resolvedClipSelection: clip,
       showHintBar: showHintBar,
       onDismissHint: _dismissHint,
-      onToggleClipModeOverride:
-          showHintBar && toggleMode != null
+      onToggleClipModeOverride: showHintBar && toggleMode != null
           ? () {
               _dismissHint();
               toggleMode();
@@ -381,19 +378,13 @@ class _PlayerThumbnailUsageHintBar extends StatelessWidget {
             ),
             SizedBox(width: spacing.xs),
             Expanded(
-              child: Text(
-                hintText,
-                style: context.appText.captionMuted,
-              ),
+              child: Text(hintText, style: context.appText.captionMuted),
             ),
             AppIconButton(
               key: const Key('player-thumbnail-usage-hint-close'),
               tooltip: l10n.commonClose,
               onPressed: onDismiss,
-              icon: Icon(
-                Icons.close_rounded,
-                size: tokens.iconSizeXs,
-              ),
+              icon: Icon(Icons.close_rounded, size: tokens.iconSizeXs),
             ),
           ],
         ),

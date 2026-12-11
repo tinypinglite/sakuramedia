@@ -87,6 +87,9 @@ class DesktopMovieFilterBar extends ConsumerWidget {
     if (showMediaTagSection && filterState.mediaTagIds.isNotEmpty) {
       count += 1;
     }
+    if (filterState.libraryId != null) {
+      count += 1;
+    }
     return count;
   }
 
@@ -105,7 +108,23 @@ class DesktopMovieFilterBar extends ConsumerWidget {
   }) {
     final l10n = AppLocalizations.of(context);
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
+    final libraries = movieFilterLibraries(ref);
+    String? activeLibraryName;
+    if (filterState.libraryId != null) {
+      for (final lib in libraries) {
+        if (lib.id == filterState.libraryId) {
+          activeLibraryName = lib.name;
+          break;
+        }
+      }
+    }
     final chips = <AppGlassActiveFilterChip>[
+      if (filterState.libraryId != null)
+        AppGlassActiveFilterChip(
+          label:
+              '${l10n.filterPillLibrary}: ${activeLibraryName ?? '#${filterState.libraryId}'}',
+          onRemove: () => onChanged(filterState.copyWith(libraryId: null)),
+        ),
       if (compact &&
           filterState.status == MovieStatusFilter.playable &&
           filterState.resolution != null)
@@ -197,6 +216,7 @@ class DesktopMovieFilterBar extends ConsumerWidget {
         mediaTagMatch: showMediaTagSection
             ? TagMatchMode.or
             : filterState.mediaTagMatch,
+        libraryId: null,
       ),
     );
   }
@@ -367,7 +387,7 @@ class DesktopMovieFilterBar extends ConsumerWidget {
           isDefault: moreCount == 0,
           onReset: () => _resetMoreFilters(statsEnabled),
           contentBuilder: (context, _) =>
-              _buildMorePanel(context, statsEnabled),
+              _buildMorePanel(context, ref, statsEnabled),
         ),
         if (hasAnyActive && moreCount == 0)
           AppTextButton(
@@ -380,9 +400,20 @@ class DesktopMovieFilterBar extends ConsumerWidget {
     );
   }
 
-  Widget _buildMorePanel(BuildContext context, bool statsEnabled) {
+  Widget _buildMorePanel(
+    BuildContext context,
+    WidgetRef ref,
+    bool statsEnabled,
+  ) {
     final l10n = AppLocalizations.of(context);
     final sections = <Widget>[
+      ?buildMovieLibraryFilterSection(
+        context,
+        ref,
+        selectedLibraryId: filterState.libraryId,
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(libraryId: value)),
+      ),
       if (compact)
         AppFilterOptionSection<PlaylistResolutionFilter?>(
           title: l10n.widgetMovieFilterResolutionTitle,

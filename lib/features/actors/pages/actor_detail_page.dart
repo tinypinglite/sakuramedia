@@ -20,6 +20,7 @@ import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dar
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -112,12 +113,34 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
   }
 
   Future<void> _openActorEditor(ActorDetailDto actor) async {
-    final updated = await showActorProfileEditor(
+    final result = await showActorProfileEditor(
       context,
       actor: actor,
       api: ref.read(actorsApiProvider),
+      moviesApi: ref.read(moviesApiProvider),
+      fetchBytes: ref.read(apiClientProvider).getBytes,
     );
-    if (!mounted || updated == null) return;
+    if (!mounted || result == null) return;
+    if (result.deleted) {
+      ref.read(actorRemovalEventsProvider.notifier).reportRemoved(<int>[
+        widget.actorId,
+      ]);
+      showToast(
+        AppLocalizations.of(
+          context,
+        ).actorDeletedToast(actor.summary.displayName),
+        tone: AppToastTone.success,
+      );
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        router.pop();
+      } else {
+        await Navigator.of(context).maybePop();
+      }
+      return;
+    }
+    final updated = result.actor;
+    if (updated == null) return;
     ref
         .read(actorDetailProvider(widget.actorId).notifier)
         .replaceActor(updated);
@@ -131,17 +154,31 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       context,
       actor: actor,
       api: ref.read(actorsApiProvider),
+      recentViewsApi: ref.read(recentViewsApiProvider),
     );
     if (!mounted || result == null) return;
-    ref
-        .read(actorDetailProvider(widget.actorId).notifier)
-        .replaceActor(result.actor);
     ref
         .read(actorMutationEventsProvider.notifier)
         .reportUpdated(result.actor.summary);
     ref
         .read(actorRemovalEventsProvider.notifier)
         .reportRemoved(result.sourceActorIds);
+    showToast(
+      AppLocalizations.of(
+        context,
+      ).actorMergeCompleted(result.sourceActorIds.length),
+      tone: AppToastTone.success,
+    );
+    if (result.actor.summary.id != widget.actorId) {
+      GoRouter.maybeOf(context)?.pushReplacement(
+        AppPaths.actorDetail(result.actor.summary.id, mobile: widget.mobile),
+        extra: widget.mobile ? null : desktopActorsPath,
+      );
+      return;
+    }
+    ref
+        .read(actorDetailProvider(widget.actorId).notifier)
+        .replaceActor(result.actor);
     // 影片归属发生变化：重拉作品列表与懒加载的年份筛选。
     ref.invalidate(movieSummaryProvider(_scope));
     ref.invalidate(
@@ -152,12 +189,6 @@ class _ActorDetailContentState extends ConsumerState<ActorDetailContent> {
       _movieYearOptions = const <MovieFilterYearOption>[];
       _movieYearsErrorMessage = null;
     });
-    showToast(
-      AppLocalizations.of(
-        context,
-      ).actorMergeCompleted(result.sourceActorIds.length),
-      tone: AppToastTone.success,
-    );
   }
 
   Widget _buildMediaTagSection(

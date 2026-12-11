@@ -121,6 +121,57 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'renders movie_summary_backfill and movie_translation crons and includes them in PATCH',
+    (tester) async {
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/config',
+        body: _configPayload(
+          movieSummaryBackfillCron: '0 4 * * *',
+          movieTranslationCron: '30 4 * * *',
+        ),
+      );
+      bundle.adapter.enqueueJson(
+        method: 'PATCH',
+        path: '/config',
+        body: _configPayload(
+          movieSummaryBackfillCron: '15 3 * * *',
+          movieTranslationCron: '45 3 * * *',
+          restartRequired: const <String>['aps'],
+        ),
+      );
+
+      await _pumpSection(tester, bundle);
+
+      final summaryField = find.widgetWithText(AppTextField, '影片存量简介补全');
+      await tester.ensureVisible(summaryField);
+      expect(summaryField, findsOneWidget);
+      await tester.enterText(summaryField, '15 3 * * *');
+      await tester.pump();
+
+      final translationField = find.widgetWithText(AppTextField, '影片标题与简介翻译');
+      await tester.ensureVisible(translationField);
+      expect(translationField, findsOneWidget);
+      await tester.enterText(translationField, '45 3 * * *');
+      await tester.pump();
+
+      final saveButton = find.widgetWithText(AppButton, '保存').at(1);
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      final patch = bundle.adapter.requests.singleWhere(
+        (req) => req.method == 'PATCH' && req.path == '/config',
+      );
+      final scheduler = patch.body['scheduler'] as Map<String, dynamic>;
+      expect(scheduler['movie_summary_backfill_cron'], '15 3 * * *');
+      expect(scheduler['movie_translation_cron'], '45 3 * * *');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpSection(WidgetTester tester, TestApiBundle bundle) async {
@@ -137,6 +188,8 @@ Future<void> _pumpSection(WidgetTester tester, TestApiBundle bundle) async {
 
 Map<String, dynamic> _configPayload({
   String? strmExportCron,
+  String? movieSummaryBackfillCron,
+  String? movieTranslationCron,
   String mediaFileScanCron = '0 6 * * *',
   List<String> restartRequired = const <String>[],
 }) {
@@ -162,6 +215,8 @@ Map<String, dynamic> _configPayload({
         'activity_cleanup_cron': '0 12 * * *',
         'gfriends_filetree_refresh_cron': '0 13 * * *',
         'strm_export_sync_cron': ?strmExportCron,
+        'movie_summary_backfill_cron': ?movieSummaryBackfillCron,
+        'movie_translation_cron': ?movieTranslationCron,
       },
       'logging': const <String, dynamic>{'level': 'INFO'},
     },

@@ -109,6 +109,8 @@ Future<MediaManagementRowAction?> showMediaManagementRowActions({
   required String? retryThumbnailsLabel,
   String? retryThumbnailsSubtitle,
   bool showEditTags = false,
+  bool showTransfer = true,
+  bool isExternalScan = false,
 }) {
   final l10n = AppLocalizations.of(context);
   return showAppActionMenu<MediaManagementRowAction>(
@@ -139,12 +141,15 @@ Future<MediaManagementRowAction?> showMediaManagementRowActions({
         label: l10n.mediaListActionTransfer,
         subtitle: l10n.mediaListActionTransferToLibrary,
         icon: Icons.drive_file_move_outline,
+        visible: showTransfer,
       ),
       AppMenuItem(
         key: const Key('media-management-row-action-delete'),
         value: MediaManagementRowAction.delete,
         label: l10n.mediaListRowActionDelete,
-        subtitle: l10n.mediaListRowActionDeleteSubtitle,
+        subtitle: isExternalScan
+            ? l10n.mediaListRowActionDeleteExternalSubtitle
+            : l10n.mediaListRowActionDeleteSubtitle,
         icon: Icons.delete_outline_rounded,
         tone: AppTextTone.error,
       ),

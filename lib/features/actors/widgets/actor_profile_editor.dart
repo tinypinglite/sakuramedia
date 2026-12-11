@@ -1,35 +1,55 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/actors/data/actors_api.dart';
-import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
+import 'package:sakuramedia/features/actors/widgets/actor_cover_avatar_picker.dart';
+import 'package:sakuramedia/features/actors/widgets/actor_profile_editor_sections.dart';
+import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/shared/providers/file_picker_with_bytes.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
-import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
+import 'package:sakuramedia/widgets/base/forms/form_submit_state.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
 
-Future<ActorDetailDto?> showActorProfileEditor(
+typedef ActorProfileEditorResult = ({ActorDetailDto? actor, bool deleted});
+
+Future<ActorProfileEditorResult?> showActorProfileEditor(
   BuildContext context, {
   required ActorDetailDto actor,
   required ActorsApi api,
+  MoviesApi? moviesApi,
+  Future<Uint8List> Function(String url)? fetchBytes,
 }) {
-  return showAppAdaptiveModal<ActorDetailDto>(
+  return showAppAdaptiveModal<ActorProfileEditorResult>(
     context: context,
     desktopWidth: context.appLayoutTokens.dialogWidthMd,
-    builder: (_) => ActorProfileEditor(actor: actor, api: api),
+    builder: (_) => ActorProfileEditor(
+      actor: actor,
+      api: api,
+      moviesApi: moviesApi,
+      fetchBytes: fetchBytes,
+    ),
   );
 }
 
 class ActorProfileEditor extends StatefulWidget {
-  const ActorProfileEditor({super.key, required this.actor, required this.api});
+  const ActorProfileEditor({
+    super.key,
+    required this.actor,
+    required this.api,
+    this.moviesApi,
+    this.fetchBytes,
+  });
 
   final ActorDetailDto actor;
   final ActorsApi api;
+  final MoviesApi? moviesApi;
+  final Future<Uint8List> Function(String url)? fetchBytes;
 
   @override
   State<ActorProfileEditor> createState() => _ActorProfileEditorState();
@@ -42,9 +62,12 @@ typedef _NumberFieldSpec = ({
   String Function(AppLocalizations) label,
 });
 
-class _ActorProfileEditorState extends State<ActorProfileEditor> {
-  final _formKey = GlobalKey<FormState>();
+class _ActorProfileEditorState extends State<ActorProfileEditor>
+    with FormSubmitState<ActorProfileEditor> {
   PickedFileWithBytes? _selectedImage;
+  bool _clearProfileImage = false;
+  late final TextEditingController _nameController;
+  late final TextEditingController _aliasInputController;
   late final TextEditingController _displayNameController;
   late final TextEditingController _birthdayController;
   late final TextEditingController _cupController;
@@ -53,9 +76,13 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
   late final List<_NumberFieldSpec> _numberFields;
 
   late ActorDetailDto _currentActor;
+  late List<String> _aliases;
   int _gender = 0;
-  bool _isSubmitting = false;
   String? _errorMessage;
+
+  @override
+  bool get usesMobileFormValidation =>
+      AppAdaptiveModalShellScope.maybeIsDrawer(context);
 
   @override
   void initState() {
@@ -63,6 +90,9 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
     final actor = widget.actor;
     _currentActor = actor;
     _gender = actor.gender;
+    _nameController = TextEditingController(text: actor.summary.name);
+    _aliasInputController = TextEditingController();
+    _aliases = List<String>.of(actor.summary.secondaryAliases);
     _displayNameController = TextEditingController(
       text: actor.displayNameOverride ?? '',
     );
@@ -106,6 +136,8 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _aliasInputController.dispose();
     _displayNameController.dispose();
     _birthdayController.dispose();
     _cupController.dispose();
@@ -117,13 +149,76 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
     super.dispose();
   }
 
+  void _addAliasesFromInput() {
+    final raw = _aliasInputController.text;
+    if (raw.trim().isEmpty) return;
+    final parts = raw
+        .split(RegExp(r'[,，/、\n]+'))
+        .map((item) => item.trim())
+        .where((item) => item.isNotEmpty);
+    final primaryKey = _nameController.text.trim().toLowerCase();
+    final existing = <String>{
+      if (primaryKey.isNotEmpty) primaryKey,
+      ..._aliases.map((item) => item.toLowerCase()),
+    };
+    final added = <String>[];
+    for (final part in parts) {
+      final key = part.toLowerCase();
+      if (existing.add(key)) {
+        added.add(part);
+      }
+    }
+    _aliasInputController.clear();
+    if (added.isNotEmpty) {
+      setState(() => _aliases = <String>[..._aliases, ...added]);
+    }
+  }
+
+  void _promoteAliasToPrimary(String alias) {
+    final nextPrimary = alias.trim();
+    if (nextPrimary.isEmpty) return;
+    final previousPrimary = _nameController.text.trim();
+    final nextKey = nextPrimary.toLowerCase();
+    final nextAliases = _aliases
+        .where((item) => item.trim().toLowerCase() != nextKey)
+        .toList();
+    if (previousPrimary.isNotEmpty &&
+        previousPrimary.toLowerCase() != nextKey &&
+        !nextAliases.any(
+          (item) => item.trim().toLowerCase() == previousPrimary.toLowerCase(),
+        )) {
+      nextAliases.insert(0, previousPrimary);
+    }
+    setState(() {
+      _nameController.text = nextPrimary;
+      _aliases = nextAliases;
+    });
+  }
+
+  void _removeAlias(String alias) {
+    setState(() {
+      _aliases = _aliases.where((item) => item != alias).toList();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AppBottomFormSheet(
-      formKey: _formKey,
-      title: AppLocalizations.of(context).actorProfileEditorTitle,
-      body: _buildBody(context),
-      isSubmitting: _isSubmitting,
+    final title = AppLocalizations.of(context).actorProfileEditorTitle;
+    final body = _buildBody(context);
+    if (AppAdaptiveModalShellScope.maybeIsDrawer(context)) {
+      return AppBottomFormSheet(
+        formKey: formKey,
+        title: title,
+        body: body,
+        isSubmitting: isSubmitting,
+        onSubmit: _submit,
+      );
+    }
+    return AppBottomFormSheet.desktop(
+      formKey: formKey,
+      title: title,
+      body: body,
+      isSubmitting: isSubmitting,
       onSubmit: _submit,
     );
   }
@@ -138,13 +233,55 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           Text(_errorMessage!, style: context.appText.captionError),
           SizedBox(height: spacing.md),
         ],
-        _buildImageEditor(context),
-        SizedBox(height: spacing.lg),
+        ActorProfileAvatarSection(
+          actor: _currentActor,
+          selectedImage: _selectedImage,
+          clearProfileImage: _clearProfileImage,
+          canCropFromCover:
+              widget.moviesApi != null && widget.fetchBytes != null,
+          isSubmitting: isSubmitting,
+          onToggleResetAvatar: _toggleResetAvatar,
+          onPickFromMovieCover: _pickFromMovieCover,
+          onPickImage: _pickImage,
+        ),
+        SizedBox(height: spacing.xl),
+        Text(
+          l10n.actorProfileIdentitySectionTitle,
+          style: context.appText.bodyMid,
+        ),
+        SizedBox(height: spacing.md),
+        AppTextField(
+          controller: _nameController,
+          label: l10n.actorProfilePrimaryNameLabel,
+          hintText: l10n.actorProfilePrimaryNameHint,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
+          maxLines: 1,
+          validator: (value) {
+            final trimmed = value?.trim() ?? '';
+            if (trimmed.isEmpty) return l10n.actorProfilePrimaryNameRequired;
+            if (trimmed.length > 255) {
+              return l10n.actorProfilePrimaryNameTooLong;
+            }
+            return null;
+          },
+        ),
+        SizedBox(height: spacing.md),
+        ActorProfileAliasEditorSection(
+          aliases: _aliases,
+          inputController: _aliasInputController,
+          isSubmitting: isSubmitting,
+          onAddFromInput: _addAliasesFromInput,
+          onPromoteAlias: _promoteAliasToPrimary,
+          onRemoveAlias: _removeAlias,
+        ),
+        SizedBox(height: spacing.md),
         AppTextField(
           controller: _displayNameController,
-          label: l10n.actorProfileAliasLabel,
-          hintText: l10n.actorProfileAliasHint,
-          enabled: !_isSubmitting,
+          label: l10n.actorProfileDisplayNameLabel,
+          hintText: l10n.actorProfileDisplayNameHint,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
           maxLines: 1,
           validator: (value) => (value?.trim().length ?? 0) > 255
               ? l10n.actorProfileAliasTooLong
@@ -167,7 +304,7 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
             ),
             DropdownMenuItem(value: 2, child: Text(l10n.actorGenderMaleOption)),
           ],
-          onChanged: _isSubmitting
+          onChanged: isSubmitting
               ? null
               : (value) => setState(() => _gender = value ?? 0),
         ),
@@ -176,7 +313,8 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           controller: _birthdayController,
           label: l10n.actorBirthdayLabel,
           hintText: 'YYYY-MM-DD',
-          enabled: !_isSubmitting,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
           keyboardType: TextInputType.datetime,
           validator: (value) => _validateBirthday(value, l10n),
         ),
@@ -185,7 +323,8 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           AppTextField(
             controller: field.controller,
             label: field.label(l10n),
-            enabled: !_isSubmitting,
+            enabled: !isSubmitting,
+            autovalidateMode: autovalidateMode,
             keyboardType: TextInputType.number,
             validator: (value) => _validatePositiveNumber(value, l10n),
           ),
@@ -195,7 +334,8 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           controller: _cupController,
           label: l10n.actorCupLabel,
           hintText: l10n.actorProfileCupHint,
-          enabled: !_isSubmitting,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
           textInputAction: TextInputAction.next,
           validator: (value) => _validateCup(value, l10n),
         ),
@@ -203,7 +343,8 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
         AppTextField(
           controller: _birthplaceController,
           label: l10n.actorBirthplaceLabel,
-          enabled: !_isSubmitting,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
           validator: (value) => (value?.trim().length ?? 0) > 255
               ? l10n.actorProfileTextTooLong
               : null,
@@ -213,83 +354,48 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           controller: _bloodTypeController,
           label: l10n.actorBloodTypeLabel,
           hintText: l10n.actorProfileBloodTypeHint,
-          enabled: !_isSubmitting,
+          enabled: !isSubmitting,
+          autovalidateMode: autovalidateMode,
           validator: (value) => _validateBloodType(value, l10n),
+        ),
+        SizedBox(height: spacing.xl),
+        ActorProfileDangerSection(
+          movieCount: _currentActor.summary.movieCount,
+          isSubmitting: isSubmitting,
+          onDelete: _confirmDelete,
         ),
       ],
     );
   }
 
-  Widget _buildImageEditor(BuildContext context) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final avatarSize = context.appComponentTokens.iconSize3xl;
-    final image = _selectedImage == null
-        ? ActorAvatar(
-            imageUrl: _currentActor.summary.profileImage?.origin,
-            size: avatarSize,
-          )
-        : ClipOval(
-            child: AppImageMask.enabled
-                ? SizedBox.square(
-                    dimension: avatarSize,
-                    child: ColoredBox(
-                      color: AppImageMask.colorFor(
-                        context,
-                        AppImageMask.seedForBytes(_selectedImage!.bytes),
-                      ),
-                    ),
-                  )
-                : Image.memory(
-                    _selectedImage!.bytes,
-                    width: avatarSize,
-                    height: avatarSize,
-                    fit: BoxFit.cover,
-                  ),
-          );
+  void _toggleResetAvatar() {
+    setState(() {
+      if (_selectedImage != null) {
+        _selectedImage = null;
+        _clearProfileImage = false;
+      } else {
+        _clearProfileImage = !_clearProfileImage;
+      }
+      _errorMessage = null;
+    });
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            image,
-            SizedBox(width: spacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n.actorProfileCurrentAvatar,
-                    style: context.appText.body,
-                  ),
-                  SizedBox(height: spacing.xs),
-                  Text(
-                    l10n.actorProfileImageFormatHint,
-                    style: context.appText.caption,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: spacing.sm),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            AppButton(
-              label: _selectedImage == null
-                  ? l10n.actorProfilePickImage
-                  : l10n.actorProfileChangeImage,
-              icon: const Icon(Icons.image_outlined),
-              size: AppButtonSize.small,
-              onPressed: _isSubmitting ? null : _pickImage,
-            ),
-          ],
-        ),
-      ],
+  Future<void> _pickFromMovieCover() async {
+    final moviesApi = widget.moviesApi;
+    final fetchBytes = widget.fetchBytes;
+    if (moviesApi == null || fetchBytes == null) return;
+    final picked = await showActorCoverAvatarPicker(
+      context,
+      actorId: _currentActor.summary.id,
+      moviesApi: moviesApi,
+      fetchBytes: fetchBytes,
     );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedImage = picked;
+      _clearProfileImage = false;
+      _errorMessage = null;
+    });
   }
 
   Future<void> _pickImage() async {
@@ -305,6 +411,7 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
       if (picked == null || !mounted) return;
       setState(() {
         _selectedImage = picked;
+        _clearProfileImage = false;
         _errorMessage = null;
       });
     } on FilePickerWithBytesException catch (error) {
@@ -314,19 +421,37 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
     }
   }
 
+  Future<void> _confirmDelete() async {
+    if (isSubmitting) return;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.actorDeleteConfirmTitle,
+      message: l10n.actorDeleteConfirmMessage(
+        _currentActor.summary.displayName,
+      ),
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+      failureFallback: l10n.actorDeleteFailed,
+      onConfirm: () =>
+          widget.api.deleteActor(actorId: _currentActor.summary.id),
+    );
+    if (!confirmed || !mounted) return;
+    Navigator.of(context).pop((actor: null, deleted: true));
+  }
+
   Future<void> _submit() async {
-    if (_isSubmitting || !_formKey.currentState!.validate()) return;
+    _addAliasesFromInput();
+    if (isSubmitting || !validateForm()) return;
 
     final changes = _collectChanges();
-    if (changes.isEmpty && _selectedImage == null) {
-      Navigator.of(context).pop(_currentActor);
+    if (changes.isEmpty && _selectedImage == null && !_clearProfileImage) {
+      Navigator.of(context).pop((actor: _currentActor, deleted: false));
       return;
     }
 
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
+    setSubmitting(true);
+    setState(() => _errorMessage = null);
 
     try {
       var current = _currentActor;
@@ -344,16 +469,21 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
           bytes: _selectedImage!.bytes,
           fileName: _selectedImage!.fileName,
         );
+      } else if (_clearProfileImage && current.hasProfileImageOverride) {
+        current = await widget.api.clearActorProfileImage(
+          actorId: current.summary.id,
+          expectedRevision: current.mutationRevision,
+        );
       }
       _currentActor = current;
       if (mounted) {
-        Navigator.of(context).pop(current);
+        Navigator.of(context).pop((actor: current, deleted: false));
       }
     } catch (error) {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
+        setSubmitting(false);
         setState(() {
-          _isSubmitting = false;
           _errorMessage = apiErrorMessage(
             error,
             fallback: l10n.actorProfileSaveFailed,
@@ -366,6 +496,14 @@ class _ActorProfileEditorState extends State<ActorProfileEditor> {
 
   Map<String, dynamic> _collectChanges() {
     final changes = <String, dynamic>{};
+    final nextName = _nameController.text.trim();
+    if (nextName != _currentActor.summary.name) {
+      changes['name'] = nextName;
+    }
+    if (changes.containsKey('name') ||
+        !listEquals(_aliases, _currentActor.summary.secondaryAliases)) {
+      changes['alias_name'] = _aliases.isEmpty ? null : _aliases.join(' / ');
+    }
     final displayName = _nullableText(_displayNameController.text);
     if (displayName != _currentActor.displayNameOverride) {
       changes['display_name_override'] = displayName;

@@ -1,10 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
+import 'package:sakuramedia/features/actors/providers/actor_subscription_toggle_provider.dart';
 import 'package:sakuramedia/features/actors/providers/actor_summary_provider.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_filter_sections.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_list_controls.dart';
+import 'package:sakuramedia/features/actors/widgets/actor_merge_dialog.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_taste_recommendation_rail.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
@@ -16,16 +19,12 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
-import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
-import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/navigation/app_sort_menu_button.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 /// 女优列表双端共享页：桌面固定顶栏+玻璃浮层筛选，移动吸顶顶栏+底部抽屉筛选。
 class ActorsPage extends ConsumerStatefulWidget {
@@ -37,7 +36,8 @@ class ActorsPage extends ConsumerStatefulWidget {
   ConsumerState<ActorsPage> createState() => _ActorsPageState();
 }
 
-class _ActorsPageState extends ConsumerState<ActorsPage> {
+class _ActorsPageState extends ConsumerState<ActorsPage>
+    with MultiSelectStateMixin<ActorsPage, int> {
   static const _desktopScope = 'desktop:actors:list';
   static const _mobileScope = 'mobile:actors:list';
 
@@ -45,8 +45,20 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
   late final TextEditingController _searchController;
   final GlobalKey _listHeaderKey = GlobalKey();
   bool _searchExpanded = false;
+  bool _isBatchOperating = false;
 
   String get _scope => widget.mobile ? _mobileScope : _desktopScope;
+
+  @override
+  List<int> get selectionOrderedIds =>
+      ref
+          .read(actorSummaryProvider(_scope))
+          .value
+          ?.paged
+          .items
+          .map((item) => item.id)
+          .toList() ??
+      const <int>[];
 
   bool get _canAutoLoadMore =>
       ref.read(actorSummaryProvider(_scope)).value?.paged.canAutoLoadMore ??
@@ -75,6 +87,9 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     final current = ref.read(actorSummaryProvider(_scope)).value?.filter;
     if (current == nextState) {
       return;
+    }
+    if (selectionMode) {
+      exitSelection();
     }
     if ((nextState.query ?? '').isEmpty && _searchController.text.isNotEmpty) {
       _searchController.clear();
@@ -146,6 +161,99 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     );
   }
 
+  Future<void> _mergeSelectedActors(List<ActorListItemDto> visibleItems) async {
+    if (_isBatchOperating) return;
+    final selected = visibleItems.where((item) => isSelected(item.id)).toList();
+    if (selected.length < 2) return;
+    setState(() => _isBatchOperating = true);
+    final result = await showActorMergeSelectionDialog(
+      context,
+      selectedActors: selected,
+      api: ref.read(actorsApiProvider),
+    );
+    if (!mounted) return;
+    setState(() => _isBatchOperating = false);
+    if (result == null) return;
+    ref
+        .read(actorMutationEventsProvider.notifier)
+        .reportUpdated(result.actor.summary);
+    ref
+        .read(actorRemovalEventsProvider.notifier)
+        .reportRemoved(result.sourceActorIds);
+    exitSelection();
+    showToast(
+      AppLocalizations.of(
+        context,
+      ).actorMergeCompleted(result.sourceActorIds.length),
+      tone: AppToastTone.success,
+    );
+  }
+
+  Future<void> _deleteSelectedActors(
+    List<ActorListItemDto> visibleItems,
+  ) async {
+    if (_isBatchOperating) return;
+    final l10n = AppLocalizations.of(context);
+    final selected = visibleItems.where((item) => isSelected(item.id)).toList();
+    if (selected.isEmpty) return;
+    final deletable = selected.where((item) => item.movieCount == 0).toList();
+    final skippedInUse = selected.length - deletable.length;
+    if (deletable.isEmpty) {
+      showToast(l10n.actorBatchDeleteAllInUse, tone: AppToastTone.warning);
+      return;
+    }
+    final message = skippedInUse > 0
+        ? l10n.actorBatchDeleteConfirmSkippedMessage(
+            deletable.length,
+            skippedInUse,
+          )
+        : l10n.actorBatchDeleteConfirmMessage(deletable.length);
+
+    setState(() => _isBatchOperating = true);
+    final deletedIds = <int>[];
+    final failedIds = <int>[];
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.actorBatchDeleteConfirmTitle,
+      message: message,
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+      failureFallback: l10n.actorDeleteFailed,
+      onConfirm: () async {
+        final api = ref.read(actorsApiProvider);
+        for (final actor in deletable) {
+          try {
+            await api.deleteActor(actorId: actor.id);
+            deletedIds.add(actor.id);
+          } catch (_) {
+            failedIds.add(actor.id);
+          }
+        }
+        if (deletedIds.isEmpty && failedIds.isNotEmpty) {
+          throw Exception('Batch actor deletion failed');
+        }
+      },
+    );
+    if (!mounted) return;
+    setState(() => _isBatchOperating = false);
+    if (!confirmed || deletedIds.isEmpty) return;
+    ref.read(actorRemovalEventsProvider.notifier).reportRemoved(deletedIds);
+    final totalSkipped = skippedInUse + failedIds.length;
+    if (totalSkipped == 0) {
+      exitSelection();
+      showToast(
+        l10n.actorBatchDeleteSuccessToast(deletedIds.length),
+        tone: AppToastTone.success,
+      );
+    } else {
+      removeSelection(deletedIds);
+      showToast(
+        l10n.actorBatchDeletePartialToast(deletedIds.length, totalSkipped),
+        tone: AppToastTone.warning,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final summaryAsync = ref.watch(actorSummaryProvider(_scope));
@@ -157,6 +265,8 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
     final filter = summary?.filter ?? ActorFilterState.initial;
     final updatingIds = summary?.subscriptionUpdatingActorIds ?? const <int>{};
     final mobile = widget.mobile;
+    final l10n = AppLocalizations.of(context);
+    final visibleIds = snapshot.items.map((item) => item.id).toList();
 
     return MoviePagedListShell(
       mobile: mobile,
@@ -167,14 +277,66 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
       surfaceColor: mobile
           ? context.appColors.surfaceCard.withValues(alpha: 0.9)
           : null,
-      leading: mobile
-          ? AppMobilePageTitle(
-              title: AppLocalizations.of(context).routeActorsTitle,
+      leading: mobile && !selectionMode
+          ? AppMobilePageTitle(title: l10n.routeActorsTitle)
+          : null,
+      header: selectionMode
+          ? (mobile
+                ? AppMobileSelectionHeader(
+                    selectionLabel: l10n.actorSelectionCount(selectedCount),
+                    onExitSelection: _isBatchOperating ? null : exitSelection,
+                    selectAllTooltip: isAllSelected(visibleIds)
+                        ? l10n.widgetMovieDeselectAll
+                        : l10n.widgetMovieSelectAllWithCount(visibleIds.length),
+                    onToggleAll: (_isBatchOperating || visibleIds.isEmpty)
+                        ? null
+                        : () => toggleSelectAll(visibleIds),
+                  )
+                : ActorListDesktopSelectionHeader(
+                    selectedCount: selectedCount,
+                    visibleCount: visibleIds.length,
+                    allSelected: isAllSelected(visibleIds),
+                    busy: _isBatchOperating,
+                    onToggleAll: () => toggleSelectAll(visibleIds),
+                    onExitSelection: exitSelection,
+                    onMergeSelected: () => _mergeSelectedActors(snapshot.items),
+                    onDeleteSelected: () =>
+                        _deleteSelectedActors(snapshot.items),
+                  ))
+          : (mobile
+                ? ActorListMobileHeader(
+                    total: snapshot.total,
+                    hasItems: snapshot.items.isNotEmpty,
+                    filter: filter,
+                    filterUpdate: snapshot.filterUpdate,
+                    searchExpanded: _searchExpanded,
+                    searchController: _searchController,
+                    onToggleSearch: _toggleSearch,
+                    onSearchQueryChanged: _applySearchQuery,
+                    onOpenFilterDrawer: _openMobileFilterDrawer,
+                    onApplyFilter: _applyFilter,
+                    onRetryFilter: _retryFilter,
+                    onEnterSelection: enterSelection,
+                  )
+                : ActorListDesktopHeader(
+                    total: snapshot.total,
+                    hasItems: snapshot.items.isNotEmpty,
+                    filter: filter,
+                    filterUpdate: snapshot.filterUpdate,
+                    onApplyFilter: _applyFilter,
+                    onSearchQueryChanged: _applySearchQuery,
+                    onResetFilters: _resetFilters,
+                    onRetryFilter: _retryFilter,
+                    onEnterSelection: enterSelection,
+                  )),
+      bottomBar: mobile && selectionMode
+          ? ActorListMobileSelectionBottomBar(
+              selectedCount: selectedCount,
+              busy: _isBatchOperating,
+              onMergeSelected: () => _mergeSelectedActors(snapshot.items),
+              onDeleteSelected: () => _deleteSelectedActors(snapshot.items),
             )
           : null,
-      header: mobile
-          ? _buildMobileHeader(context, snapshot, filter)
-          : _buildDesktopHeader(context, snapshot, filter),
       isFilterLoading: snapshot.filterUpdate.isLoading,
       hasPreviousItems: snapshot.items.isNotEmpty,
       canLoadMore: () => _canAutoLoadMore,
@@ -186,227 +348,6 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
         filter: filter,
         updatingIds: updatingIds,
       ),
-    );
-  }
-
-  Widget _buildSearchToggle(
-    BuildContext context, {
-    required bool isActive,
-    required String tooltip,
-  }) {
-    return AppGlassIconButton(
-      icon: Icons.search_rounded,
-      tooltip: tooltip,
-      semanticLabel: tooltip,
-      foregroundColor: isActive ? Theme.of(context).colorScheme.primary : null,
-      onPressed: _toggleSearch,
-    );
-  }
-
-  String _formatActorNumericRange(
-    String title,
-    int? min,
-    int? max,
-    String suffix,
-  ) {
-    if (min != null && max != null) return '$title: $min ~ $max$suffix';
-    if (min != null) return '$title: ≥ $min$suffix';
-    return '$title: ≤ $max$suffix';
-  }
-
-  Widget _buildDesktopHeader(
-    BuildContext context,
-    PagedViewSnapshot<ActorListItemDto> snapshot,
-    ActorFilterState filter,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    final totalLabel = l10n.actorListTotalCount(snapshot.total);
-    final hasAge = filter.ageMin != null || filter.ageMax != null;
-    final hasHeight = filter.heightMin != null || filter.heightMax != null;
-    final profileCount =
-        (filter.gender != ActorGender.all ? 1 : 0) +
-        (hasAge ? 1 : 0) +
-        (hasHeight ? 1 : 0) +
-        (filter.cups.isNotEmpty ? 1 : 0);
-
-    final secondaryChips = <AppGlassActiveFilterChip>[
-      if (filter.gender != ActorGender.all)
-        AppGlassActiveFilterChip(
-          label:
-              '${l10n.widgetActorFilterGenderTitle}: ${filter.gender.label(l10n)}',
-          onRemove: () =>
-              _applyFilter(filter.copyWith(gender: ActorGender.all)),
-        ),
-      if (hasAge)
-        AppGlassActiveFilterChip(
-          label: _formatActorNumericRange(
-            l10n.widgetActorAgeLabel,
-            filter.ageMin,
-            filter.ageMax,
-            l10n.widgetActorAgeUnit,
-          ),
-          onRemove: () =>
-              _applyFilter(filter.copyWith(ageMin: null, ageMax: null)),
-        ),
-      if (hasHeight)
-        AppGlassActiveFilterChip(
-          label: _formatActorNumericRange(
-            l10n.widgetActorHeightLabel,
-            filter.heightMin,
-            filter.heightMax,
-            ' cm',
-          ),
-          onRemove: () =>
-              _applyFilter(filter.copyWith(heightMin: null, heightMax: null)),
-        ),
-      if (filter.cups.isNotEmpty)
-        AppGlassActiveFilterChip(
-          label: '${l10n.widgetActorCupLabel}: ${filter.cups.join(', ')}',
-          onRemove: () => _applyFilter(filter.copyWith(cups: const <String>[])),
-        ),
-    ];
-
-    return AppGlassListHeader(
-      leading: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: context.appSpacing.sm,
-        children: [
-          AppGlassSegmentedStrip<ActorSubscriptionStatus>(
-            items: [
-              for (final status in ActorSubscriptionStatus.values)
-                AppSegmentedItem(value: status, label: status.label(l10n)),
-            ],
-            selected: filter.subscriptionStatus,
-            onChanged: (value) =>
-                _applyFilter(filter.copyWith(subscriptionStatus: value)),
-          ),
-          AppGlassFilterPill(
-            label: l10n.widgetActorFilterHasPlayable,
-            active: filter.hasPlayableMovies,
-            onTap: () => _applyFilter(
-              filter.copyWith(hasPlayableMovies: !filter.hasPlayableMovies),
-            ),
-          ),
-          AppGlassFilterPopoverPill(
-            icon: Icons.tune_rounded,
-            label: l10n.filterPillProfile,
-            active: profileCount > 0,
-            badgeCount: profileCount,
-            width: AppGlassPopover.defaultWidth,
-            scrollable: true,
-            showResetFooter: true,
-            isDefault: profileCount == 0,
-            onReset: () => _applyFilter(
-              filter.copyWith(
-                gender: ActorGender.all,
-                ageMin: null,
-                ageMax: null,
-                heightMin: null,
-                heightMax: null,
-                cups: const <String>[],
-              ),
-            ),
-            contentBuilder: (context, _) => ActorProfileFilterSectionGroup(
-              filterState: filter,
-              onChanged: _applyFilter,
-            ),
-          ),
-          AppGlassInlineSearchField(
-            value: filter.query ?? '',
-            hintText: l10n.widgetActorSearchHint,
-            clearTooltip: l10n.widgetActorClearSearch,
-            onChanged: _applySearchQuery,
-          ),
-          if (filter.hasActiveFilters && profileCount == 0)
-            AppTextButton(
-              label: l10n.baseFilterReset,
-              size: AppTextButtonSize.xSmall,
-              onPressed: _resetFilters,
-            ),
-        ],
-      ),
-      trailingMeta: AppGlassHeaderMetaText(label: totalLabel),
-      trailing: AppGlassHeaderGroup(
-        children: <Widget>[_buildSortButton(context, filter, mobile: false)],
-      ),
-      secondaryBar: secondaryChips.isEmpty
-          ? null
-          : AppGlassActiveFilterBar(
-              chips: secondaryChips,
-              onResetAll: _resetFilters,
-            ),
-      filterUpdate: snapshot.filterUpdate,
-      hasPreviousFilterItems: snapshot.items.isNotEmpty,
-      onRetryFilter: _retryFilter,
-    );
-  }
-
-  Widget _buildSortButton(
-    BuildContext context,
-    ActorFilterState filter, {
-    required bool mobile,
-  }) {
-    final l10n = AppLocalizations.of(context);
-    final searching = filter.isSearching;
-    final relevance = filter.usesRelevanceSort;
-    return AppSortMenuButton<ActorSortField>(
-      fields: ActorSortField.values,
-      selectedField: filter.sortField,
-      fieldLabelBuilder: (value) => value.label(l10n),
-      selectedDirection: filter.sortDirection,
-      onSortChanged: searching
-          ? null
-          : (field, direction, _) => _applyFilter(
-              filter.copyWith(sortField: field!, sortDirection: direction),
-            ),
-      useDrawer: mobile,
-      glassGrouped: !mobile,
-      triggerLabel: relevance ? l10n.widgetActorSortRelevance : null,
-      tooltip: relevance
-          ? l10n.widgetActorSortRelevanceTooltip
-          : (searching
-                ? l10n.widgetActorSortDisabledWhileSearching
-                : l10n.widgetActorSort),
-    );
-  }
-
-  Widget _buildMobileHeader(
-    BuildContext context,
-    PagedViewSnapshot<ActorListItemDto> snapshot,
-    ActorFilterState filter,
-  ) {
-    final l10n = AppLocalizations.of(context);
-    final searchToggle = _buildSearchToggle(
-      context,
-      isActive: _searchExpanded || filter.query != null,
-      tooltip: _searchExpanded
-          ? l10n.actorSearchCollapseTooltip
-          : l10n.actorSearchTooltip,
-    );
-    return AppMobileListHeader(
-      leading: _searchExpanded
-          ? ActorListSearchField(
-              controller: _searchController,
-              onChanged: _applySearchQuery,
-            )
-          : AppMobileHeaderText(
-              title: l10n.actorListAllTitle,
-              countLabel: l10n.actorListTotalCount(snapshot.total),
-            ),
-      actions: _searchExpanded
-          ? <Widget>[searchToggle]
-          : <Widget>[
-              AppGlassFilterIconButton(
-                summary: filter.triggerLabel(l10n),
-                isActive: filter.hasActiveFilters,
-                onPressed: _openMobileFilterDrawer,
-              ),
-              _buildSortButton(context, filter, mobile: true),
-              searchToggle,
-            ],
-      filterUpdate: snapshot.filterUpdate,
-      hasPreviousFilterItems: snapshot.items.isNotEmpty,
-      onRetryFilter: _retryFilter,
     );
   }
 
@@ -422,7 +363,7 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
         ? l10n.errorActorListLoadFailed
         : null;
     return <Widget>[
-      if (!filter.hasActiveFilters)
+      if (!filter.hasActiveFilters && !selectionMode)
         SliverToBoxAdapter(
           child: ActorTasteRecommendationRail(onActorTap: _openActorDetail),
         ),
@@ -438,7 +379,18 @@ class _ActorsPageState extends ConsumerState<ActorsPage> {
                 errorMessage: initialErrorMessage,
                 onErrorRetry: () =>
                     ref.read(actorSummaryProvider(_scope).notifier).reload(),
-                onActorTap: (actor) => _openActorDetail(actor.id),
+                selectionMode: selectionMode,
+                isActorSelected: (actor) => isSelected(actor.id),
+                onActorSelectToggle: (actor) => handleSelectTap(actor.id),
+                onActorLongPress: widget.mobile && !selectionMode
+                    ? (actor) => enterSelection(initial: actor.id)
+                    : null,
+                onActorTap: (actor) => selectionMode
+                    ? handleSelectTap(actor.id)
+                    : selectionAwareTap(
+                        actor.id,
+                        () => _openActorDetail(actor.id),
+                      )(),
                 onActorSubscriptionTap: (actor) =>
                     _toggleSubscription(actor.id),
                 isActorSubscriptionUpdating: (actor) =>

@@ -64,6 +64,7 @@ class VideoItemListItemDto {
     this.coverHeight,
     required this.mediaCount,
     required this.canPlay,
+    this.libraryMode = 'managed',
     this.collections = const <VideoCollectionRef>[],
     this.createdAt,
     this.updatedAt,
@@ -84,6 +85,9 @@ class VideoItemListItemDto {
   final int? coverHeight;
   final int mediaCount;
   final bool canPlay;
+  final String libraryMode;
+
+  bool get isExternalScan => libraryMode == 'external_scan';
 
   /// 该视频归属的全部合集（0..N），后端按合集名升序返回。
   final List<VideoCollectionRef> collections;
@@ -117,6 +121,7 @@ class VideoItemListItemDto {
       coverHeight: asIntOrNull(json['cover_height']),
       mediaCount: asInt(json['media_count']),
       canPlay: json['can_play'] as bool? ?? false,
+      libraryMode: json['library_mode'] as String? ?? 'managed',
       collections: videoCollectionRefsFromJson(json['collections']),
       createdAt: asDateTime(json['created_at']),
       updatedAt: asDateTime(json['updated_at']),

@@ -106,7 +106,9 @@ class _DownloadersPageState extends ConsumerState<DownloadersPage>
               ? downloadClientPlaceholders()
               : const <DownloadClientDto>[]),
       libraries:
-          librariesAsync.value ??
+          (librariesAsync.value
+              ?.where((library) => library.isManaged)
+              .toList()) ??
           (withPlaceholders
               ? mediaLibraryPlaceholders()
               : const <MediaLibraryDto>[]),

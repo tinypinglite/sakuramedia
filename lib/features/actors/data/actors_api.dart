@@ -189,6 +189,24 @@ class ActorsApi {
     return _apiClient.deleteNoContent('/actors/$actorId/subscription');
   }
 
+  Future<void> deleteActor({required int actorId}) {
+    return _apiClient.deleteNoContent('/actors/$actorId');
+  }
+
+  Future<List<ActorMergeCandidateDto>> getMergeCandidates({
+    required int actorId,
+    int limit = 15,
+  }) async {
+    final response = await _apiClient.getList(
+      '/actors/$actorId/merge-candidates',
+      queryParameters: <String, dynamic>{'limit': limit},
+    );
+    return response
+        .map(ActorMergeCandidateDto.fromJson)
+        .where((item) => item.actor.id > 0)
+        .toList();
+  }
+
   Future<ActorDetailDto> mergeActors({
     required int actorId,
     required List<int> sourceActorIds,

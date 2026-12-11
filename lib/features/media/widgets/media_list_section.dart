@@ -93,10 +93,27 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final selectedIds = _selection.selectedIds.toList();
     if (selectedIds.isEmpty) return;
 
+    final loadedItems =
+        ref.read(mediaBrowseProvider).value?.paged.items ??
+        const <MediaListItemDto>[];
+    final selectedSet = selectedIds.toSet();
+    final selectedItems = loadedItems
+        .where((item) => selectedSet.contains(item.id))
+        .toList();
+    final hasExternalScan = selectedItems.any((item) => item.isExternalScan);
+    final hasManaged = selectedItems.any((item) => !item.isExternalScan);
+    final batchDeleteMessage = hasExternalScan
+        ? (hasManaged
+              ? l10n.mediaListBatchDeleteMixedMessage(selectedIds.length)
+              : l10n.mediaListBatchDeleteExternalScanMessage(
+                  selectedIds.length,
+                ))
+        : l10n.mediaListBatchDeleteMessage(selectedIds.length);
+
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.mediaListBatchDeleteTitle,
-      message: l10n.mediaListBatchDeleteMessage(selectedIds.length),
+      message: batchDeleteMessage,
       confirmLabel: l10n.commonDelete,
       danger: true,
     );
@@ -120,7 +137,9 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.mediaListDeleteTitle,
-      message: l10n.mediaListDeleteMessage(item.fileName),
+      message: item.isExternalScan
+          ? l10n.mediaListDeleteExternalScanMessage(item.fileName)
+          : l10n.mediaListDeleteMessage(item.fileName),
       confirmLabel: l10n.commonDelete,
       danger: true,
     );
@@ -395,6 +414,9 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
         _ => null,
       },
       showEditTags: item.isJav,
+      showTransfer:
+          !item.isExternalScan && item.kind != MediaListItemKind.unmatched,
+      isExternalScan: item.isExternalScan,
     );
     if (!mounted || action == null) return;
     switch (action) {
@@ -478,7 +500,10 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
                 : () => _openSingleDeleteDialog(item),
             isDeleting: isSelf && activeBusy?.kind == _MediaActionKind.delete,
             canDelete: !busy,
-            onTransfer: _selection.active
+            onTransfer:
+                _selection.active ||
+                    item.isExternalScan ||
+                    item.kind == MediaListItemKind.unmatched
                 ? null
                 : () => _submitTransfer(
                     mediaIds: [item.id],
@@ -486,7 +511,10 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
                   ),
             isTransferring:
                 isSelf && activeBusy?.kind == _MediaActionKind.transfer,
-            canTransfer: !busy,
+            canTransfer:
+                !busy &&
+                !item.isExternalScan &&
+                item.kind != MediaListItemKind.unmatched,
             onRetryThumbnails: isRetryable
                 ? () => _handleItemThumbnailAction(item)
                 : null,

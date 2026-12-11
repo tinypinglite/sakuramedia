@@ -104,10 +104,7 @@ void main() {
     testWidgets('影片数为 0 仍展示右上角胶囊，大数量使用紧凑计数格式', (tester) async {
       await pumpCard(
         tester,
-        card: ActorSummaryCard(
-          actor: buildActor(movieCount: 0),
-          onTap: () {},
-        ),
+        card: ActorSummaryCard(actor: buildActor(movieCount: 0), onTap: () {}),
       );
 
       expect(find.byType(AppMediaBadge), findsOneWidget);
@@ -313,7 +310,9 @@ void main() {
       expect(find.byType(MovieCardSubscribeButton), findsOneWidget);
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
 
-      await tester.tapAt(tester.getCenter(find.byType(MovieCardSubscribeButton)));
+      await tester.tapAt(
+        tester.getCenter(find.byType(MovieCardSubscribeButton)),
+      );
       await tester.pumpAndSettle();
       expect(cardTapped, 1);
 
@@ -357,6 +356,24 @@ void main() {
         tester.getRect(find.byType(MovieCardSubscribeButton)),
         beforeSubscribeRect,
       );
+    });
+
+    testWidgets('无头像时展示纯色占位块而非居中图标，多选态隐藏订阅按钮并触发勾选回调', (tester) async {
+      var toggled = 0;
+      await pumpCard(
+        tester,
+        card: ActorSummaryCard(
+          actor: buildActor(isSubscribed: true),
+          selection: (selected: true, onToggle: () => toggled++),
+        ),
+      );
+
+      expect(find.byIcon(Icons.person_outline_rounded), findsNothing);
+      expect(find.byType(MovieCardSubscribeButton), findsNothing);
+
+      await tester.tap(find.byType(ActorSummaryCard));
+      await tester.pumpAndSettle();
+      expect(toggled, 1);
     });
   });
 }

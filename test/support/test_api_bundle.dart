@@ -100,6 +100,35 @@ Future<TestApiBundle> createTestApiBundle([SessionStore? sessionStore]) async {
   );
   adapter.setFallbackJson(
     method: 'GET',
+    path: '/system/metadata-sources/field-priorities',
+    body: const <String, dynamic>{
+      'field_priorities': <String, List<String>>{
+        'base': <String>[],
+        'title': <String>[],
+        'summary': <String>[],
+        'images': <String>[],
+        'actors': <String>[],
+        'tags': <String>[],
+      },
+    },
+  );
+  adapter.setFallbackJson(
+    method: 'GET',
+    path: '/system/movie-translation/settings',
+    body: const <String, dynamic>{
+      'enabled': false,
+      'has_api_key': false,
+      'base_url': 'https://api.deepseek.com',
+      'model': 'deepseek-flash',
+      'api_type': 'chat_completions',
+      'reasoning_effort': 'none',
+      'timeout_seconds': 60.0,
+      'min_release_year': 2015,
+      'updated_at': null,
+    },
+  );
+  adapter.setFallbackJson(
+    method: 'GET',
     path: '/status/announcements',
     body: const <String, dynamic>{'items': <dynamic>[]},
   );

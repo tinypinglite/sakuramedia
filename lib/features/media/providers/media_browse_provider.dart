@@ -74,6 +74,7 @@ extension MediaBrowseThumbnailGenerationFilterX
 String? mediaBrowseKindWire(MediaBrowseKindFilter kind) => switch (kind) {
   MediaListItemKind.jav => 'jav',
   MediaListItemKind.video => 'video',
+  MediaListItemKind.unmatched => 'unmatched',
   MediaListItemKind.unknown || null => null,
 };
 

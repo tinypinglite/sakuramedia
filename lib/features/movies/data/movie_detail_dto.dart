@@ -283,6 +283,7 @@ class MovieMediaItemDto {
     required this.mediaId,
     required this.libraryId,
     this.libraryName,
+    this.libraryMode = 'managed',
     required this.providerKey,
     required this.playUrl,
     required this.resolution,
@@ -301,6 +302,7 @@ class MovieMediaItemDto {
   final int mediaId;
   final int? libraryId;
   final String? libraryName;
+  final String libraryMode;
   final String? providerKey;
   final String playUrl;
   final String fileName;
@@ -315,6 +317,7 @@ class MovieMediaItemDto {
   final bool isMediaTagsManuallyManaged;
   final MediaThumbnailGenerationState thumbnailGenerationState;
 
+  bool get isExternalScan => libraryMode == 'external_scan';
   bool get hasPlayableUrl => playUrl.trim().isNotEmpty;
 
   factory MovieMediaItemDto.fromJson(Map<String, dynamic> json) {
@@ -322,6 +325,7 @@ class MovieMediaItemDto {
       mediaId: asInt(json['media_id'] ?? json['id']),
       libraryId: asIntOrNull(json['library_id']),
       libraryName: asStringOrNull(json['library_name'], trim: true),
+      libraryMode: json['library_mode'] as String? ?? 'managed',
       providerKey: json['provider_key'] as String?,
       playUrl: json['play_url'] as String? ?? '',
       fileName: json['file_name'] as String? ?? '',

@@ -413,14 +413,22 @@ class ActorSummary extends AsyncNotifier<ActorSummaryState>
   void _patchActor(ActorListItemDto updated) {
     final current = state.value;
     if (current == null) return;
+    final actorLoaded = current.paged.items.any((a) => a.id == updated.id);
+    if (!actorLoaded &&
+        updated.isSubscribed &&
+        current.filter.subscriptionStatus ==
+            ActorSubscriptionStatus.subscribed) {
+      refresh();
+      return;
+    }
     final paged = current.paged.patchWhere(
       (actor) => actor.id == updated.id,
       (actor) => ActorListItemDto(
         id: actor.id,
-        name: actor.name,
-        aliasName: actor.aliasName,
+        name: updated.name,
+        aliasName: updated.aliasName,
         profileImage: updated.profileImage,
-        isSubscribed: actor.isSubscribed,
+        isSubscribed: updated.isSubscribed,
         apiDisplayName: updated.displayName,
         movieCount: updated.movieCount,
         age: updated.age,

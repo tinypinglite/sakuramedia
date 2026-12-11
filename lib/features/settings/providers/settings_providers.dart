@@ -6,6 +6,7 @@ import 'package:sakuramedia/features/activity/data/status_dto.dart';
 import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
+import 'package:sakuramedia/features/settings/data/movie_translation_api.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
 
 /// 「去修复」等入口请求配置页选中某个分类的一次性信号。
@@ -92,6 +93,74 @@ class MetadataSources extends AsyncNotifier<List<MetadataSourceDto>> {
   Future<void> reorder(List<MetadataSourceDto> ordered) async {
     await _api.reorder(ordered.map((item) => item.pluginId).toList());
     if (ref.mounted) state = AsyncData(ordered);
+  }
+}
+
+/// 元数据 6 槽位字段优先源配置。
+final metadataFieldPrioritiesProvider =
+    AsyncNotifierProvider.autoDispose<
+      MetadataFieldPriorities,
+      MetadataFieldPrioritiesDto
+    >(MetadataFieldPriorities.new, retry: kNoAsyncNotifierRetry);
+
+class MetadataFieldPriorities
+    extends AsyncNotifier<MetadataFieldPrioritiesDto> {
+  MetadataSourcesApi get _api => ref.read(metadataSourcesApiProvider);
+
+  @override
+  Future<MetadataFieldPrioritiesDto> build() {
+    invalidateOnSessionChange(ref);
+    return _api.getFieldPriorities();
+  }
+
+  Future<void> reload() async {
+    state = const AsyncLoading<MetadataFieldPrioritiesDto>();
+    final next = await AsyncValue.guard(_api.getFieldPriorities);
+    if (ref.mounted) state = next;
+  }
+
+  Future<MetadataFieldPrioritiesDto> save(
+    MetadataFieldPrioritiesDto priorities,
+  ) async {
+    final updated = await _api.updateFieldPriorities(priorities);
+    if (ref.mounted) state = AsyncData(updated);
+    return updated;
+  }
+}
+
+/// 内置影片标题与简介翻译配置。
+final movieTranslationSettingsProvider =
+    AsyncNotifierProvider.autoDispose<
+      MovieTranslationSettings,
+      MovieTranslationSettingsDto
+    >(MovieTranslationSettings.new, retry: kNoAsyncNotifierRetry);
+
+class MovieTranslationSettings
+    extends AsyncNotifier<MovieTranslationSettingsDto> {
+  MovieTranslationApi get _api => ref.read(movieTranslationApiProvider);
+
+  @override
+  Future<MovieTranslationSettingsDto> build() {
+    invalidateOnSessionChange(ref);
+    return _api.getSettings();
+  }
+
+  Future<void> reload() async {
+    state = const AsyncLoading<MovieTranslationSettingsDto>();
+    final next = await AsyncValue.guard(_api.getSettings);
+    if (ref.mounted) state = next;
+  }
+
+  Future<MovieTranslationSettingsDto> save(Map<String, dynamic> payload) async {
+    final updated = await _api.updateSettings(payload);
+    if (ref.mounted) state = AsyncData(updated);
+    return updated;
+  }
+
+  Future<MovieTranslationTestResultDto> testConnection([
+    Map<String, dynamic>? payload,
+  ]) {
+    return _api.testConnection(payload);
   }
 }
 

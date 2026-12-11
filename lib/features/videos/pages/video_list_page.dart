@@ -161,7 +161,9 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.videoDeleteTitle,
-      message: l10n.videoDeleteConfirmMessage(label),
+      message: video.isExternalScan
+          ? l10n.videoDeleteExternalConfirmMessage(label)
+          : l10n.videoDeleteConfirmMessage(label),
       danger: true,
       confirmLabel: l10n.commonDelete,
       onConfirm: () => ref.read(videosApiProvider).deleteVideo(video.id),
@@ -436,7 +438,6 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
         countIcon: Icons.video_collection_rounded,
         coverUrl: collection.coverImage?.origin,
         coverFit: BoxFit.contain,
-        placeholderIcon: Icons.video_collection_outlined,
         coverBackdrop: widget.mobile,
         onTap: () => _pushCollectionDetail(collection.id),
       ),

@@ -133,6 +133,7 @@
   "commonBack": "返回",
   "commonRetry": "重试",
   "commonClose": "关闭",
+  "commonClear": "清空",
   "commonDelete": "删除",
   "commonCopy": "复制",
   "commonDone": "完成",
@@ -770,8 +771,8 @@
   },
   "mediaLibraryDeleteFailed": "删除媒体库失败",
   "mediaLibraryStorageTitle": "媒体库存储",
-  "mediaLibraryStorageDescriptionMobile": "新建媒体库用于连接存储位置，创建后默认为空，不会自动扫描目录。已有影片请前往「资源导入」一次性导入；日常新增建议通过订阅或下载器自动整理入库。",
-  "mediaLibraryStorageDescriptionDesktop": "新建媒体库用于连接存储位置，创建后默认为空，不会自动扫描目录。已有影片请前往「资源导入」一次性导入；日常新增建议通过订阅或下载器自动整理入库。",
+  "mediaLibraryStorageDescriptionMobile": "媒体库绑定在已建好的「存储连接」上，支持托管入库（订阅/下载自动整理）和外部扫描（只读自动扫描，不删改原片）两种模式。请先在「存储连接」接入本地磁盘或网盘，再在此新建媒体库。",
+  "mediaLibraryStorageDescriptionDesktop": "媒体库绑定在已建好的「存储连接」上，支持托管入库（订阅/下载自动整理）和外部扫描（只读自动扫描，不删改原片）两种模式。请先在「存储连接」接入本地磁盘或网盘，再在此新建媒体库。",
   "mediaLibraryAdd": "新增媒体库",
   "mediaLibraryProviderCatalogUnavailable": "Provider 目录暂不可用，已存在的媒体库仍可管理；新增或编辑配置前请重试。",
   "providerLoginTitle": "登录 {provider}",
@@ -975,8 +976,8 @@
   "configTabMediaTags": "媒体文件标签",
   "configTabMetadataSources": "元数据源",
   "metadataSourcesOrderTitle": "元数据源顺序",
-  "metadataSourcesOrderDescription": "影片导入会按这里的顺序依次尝试已启用的元数据插件，第一个完整结果胜出。",
-  "metadataSourcesOrderEmpty": "当前没有已加载的元数据插件，请先安装并启用 Host API 18 的元数据插件。",
+  "metadataSourcesOrderDescription": "抓取影片资料时会先按番号路由筛选适用插件，再结合下方字段优先源与这里的全局顺序并发抓取并按字段拼接；未指定优先源的字段按此顺序回退。",
+  "metadataSourcesOrderEmpty": "当前没有已加载的元数据插件，请先在「插件」页安装并启用兼容的元数据插件。",
   "metadataSourcesSaveOrder": "保存顺序",
   "metadataSourcesMoveUp": "上移",
   "metadataSourcesMoveDown": "下移",
@@ -984,10 +985,10 @@
   "metadataSourcesLoadFailed": "元数据源加载失败",
   "metadataSourcesSaveFailed": "元数据源顺序保存失败",
   "metadataActorMovieSourcesTitle": "订阅演员影片同步源",
-  "metadataActorMovieSourcesDescription": "「订阅演员影片同步」会同时查询下面所有插件并合并番号，这些源之间没有优先级，也不需要单独开关；发现的番号仍按上方元数据源顺序抓取资料。",
+  "metadataActorMovieSourcesDescription": "「订阅演员影片同步」会同时查询下面所有插件并合并番号，这些源之间没有优先级，也不需要单独开关；发现的番号仍按上方元数据源规则抓取资料。",
   "metadataActorMovieSourcesEmptyWarning": "当前没有启用支持该能力的元数据插件，「订阅演员影片同步」将不会执行。请到「插件」页启用支持女优影片列表的插件。",
   "pluginBindingsTitle": "互动数与评论来源",
-  "pluginBindingsDescription": "互动数只使用一个绑定插件；评论也只使用一个绑定插件，未绑定时不显示评论入口。元数据来源仍按上方顺序 fallback。",
+  "pluginBindingsDescription": "互动数只使用一个绑定插件；评论也只使用一个绑定插件，未绑定时不显示评论入口。元数据来源仍按上方的路由、全局顺序与字段优先规则合并抓取。",
   "pluginBindingsStatsLabel": "互动数来源",
   "pluginBindingsReviewLabel": "评论来源",
   "pluginBindingsUnbound": "不绑定",
@@ -2105,7 +2106,7 @@
   "diagnosticIndexerNoneSaved": "尚未保存任何索引器条目",
   "diagnosticTorznabTestFailed": "Torznab 连通性测试失败",
   "diagnosticHintMediaLibraryEmptyCause": "还没有配置媒体库。",
-  "diagnosticHintMediaLibraryEmptyFix": "在「媒体库」页新建一个，指向存放影片的目录。",
+  "diagnosticHintMediaLibraryEmptyFix": "请先在「存储连接」接入本地磁盘或网盘，再前往「媒体库」页新建媒体库。",
   "diagnosticHintMediaLibraryProbeFailedCause": "读取媒体库列表失败，后端没有正常响应。",
   "diagnosticHintBackendCheckRetryFix": "确认后端正常后重新检测。",
   "diagnosticHintIndexerEmptyCause": "还没有添加任何站点。",
@@ -4340,8 +4341,8 @@
   "mediaImportCreateAction": "新建导入",
   "mediaImportTabJav": "JAV 影片",
   "mediaImportTabVideo": "视频",
-  "mediaImportPhilosophyTitle": "与常见影音库的导入方式不同",
-  "mediaImportPhilosophyDescription": "• 先建立空的媒体库，再通过「资源导入」把已有影片一次性导入库中。\n• 导入完成后不会持续监听或自动扫描原目录的新增文件。\n• 日常新片建议在软件内通过订阅或下载器自动下载并整理入库，无需在外部下载后再手动整理。",
+  "mediaImportPhilosophyTitle": "资源导入仅用于「托管媒体库」",
+  "mediaImportPhilosophyDescription": "• 托管媒体库：建库时为空，可通过「资源导入」将已有文件一次性导入；导入后不会持续监听或自动扫描原目录，日常新片建议通过订阅或下载器自动整理入库。\n• 扫描媒体库：适合像常见影音库一样直接挂载已有本地或网盘目录——在「系统设置 → 媒体库」创建扫描媒体库即可原地只读索引并定时扫描新增，无需在此导入。\n• 新建导入时的目标库下拉框仅会列出「托管媒体库」。",
   "mediaImportActiveTasksTitle": "正在进行的导入",
   "mediaImportHistoryTitle": "导入历史",
   "mediaImportHistoryCount": "共 {count} 次",
@@ -4464,7 +4465,10 @@
     }
   },
   "widgetMediaThumbnailLoadFailedTitle": "缩略图加载失败",
-  "widgetMediaThumbnailEmpty": "缩略图由后台定时生成，暂未就绪。可等待自动处理，或前往「任务中心」手动运行「媒体缩略图生成」后重新加载。",
+  "widgetMediaThumbnailEmpty": "暂无缩略图",
+  "widgetMediaThumbnailEmptyNoMedia": "暂无媒体资源，无法加载缩略图",
+  "widgetMediaThumbnailEmptyInvalidMedia": "该媒体文件已失效且暂无缩略图，无法生成",
+  "widgetMediaThumbnailEmptyPending": "缩略图由后台定时生成，暂未就绪。可等待自动处理，或前往「任务中心」手动运行「媒体缩略图生成」后重新加载。",
   "widgetMediaThumbnailEmptyRetryWait": "缩略图上次生成未成功，系统将在后台自动重试；也可前往「任务中心」手动运行「媒体缩略图生成」后重新加载。",
   "widgetMediaThumbnailEmptyFailed": "该媒体的缩略图生成失败，请前往「媒体管理 → 媒体列表」筛选「生成失败」后重试或重新生成。",
   "widgetMediaThumbnailReload": "重新加载",
@@ -4669,7 +4673,7 @@
   "widgetMediaImportKeepInPlaceTitle": "源文件保留在原位置",
   "widgetMediaImportKeepInPlaceDescription": "移动、重命名或修改源文件会导致媒体失效；删除媒体记录不会删除源文件。",
   "widgetMediaImportLibraryLoadFailed": "媒体库加载失败，请重试。",
-  "widgetMediaImportNoLibraries": "暂无媒体库，请先在系统设置中添加媒体库。",
+  "widgetMediaImportNoLibraries": "暂无可用的托管媒体库。资源导入仅支持托管媒体库，请先在系统设置中添加托管媒体库；已有外部目录请直接创建扫描媒体库。",
   "widgetMediaImportLibraryLabel": "导入到媒体库",
   "widgetDownloadDeleteTitle": "删除下载任务",
   "widgetDownloadDeleteMessage": "是否删除 {count} 个下载任务？",
@@ -4912,6 +4916,9 @@
   "movieWidgetFavoriteMovie": "收藏影片",
   "movieWidgetReview": "评论",
   "movieWidgetThumbnail": "缩略图",
+  "movieWidgetThumbnailNoMedia": "暂无媒体资源，订阅或下载入库后才会生成缩略图",
+  "movieWidgetThumbnailNoMediaSubscribed": "已订阅但暂无媒体资源，下载入库后才会生成缩略图",
+  "movieWidgetThumbnailNoMediaBlacklisted": "该影片已被屏蔽，暂无媒体资源",
   "movieWidgetPlay": "播放",
   "movieWidgetMoreActions": "更多操作",
   "movieWidgetClipCreated": "切片已生成",
@@ -5339,8 +5346,6 @@
   "actorProfileCollapseTooltip": "收起资料",
   "actorProfileExpandTooltip": "展开资料",
   "actorProfileEditorTitle": "编辑女优资料",
-  "actorProfileAliasLabel": "别名",
-  "actorProfileAliasHint": "填写一个别名，会优先展示别名。",
   "actorProfileBasicSectionTitle": "基础资料",
   "actorProfileGenderLabel": "性别",
   "actorGenderFemaleOption": "女性",
@@ -5359,7 +5364,7 @@
   "actorProfileImagePickerUnavailable": "图片选择器尚未加载，请完整重启应用后再试",
   "actorProfileImageOpenFailed": "打开图片选择器失败，请稍后再试",
   "actorProfileSaveFailed": "保存女优资料失败，请稍后重试",
-  "actorProfileAliasTooLong": "别名不能超过 255 个字符",
+  "actorProfileAliasTooLong": "显示名不能超过 255 个字符",
   "actorProfileBirthdayFormatInvalid": "请输入 YYYY-MM-DD 格式的日期",
   "actorProfileBirthdayInFuture": "生日不能晚于今天",
   "actorProfilePositiveIntegerRequired": "请输入正整数",
@@ -5369,7 +5374,7 @@
   "actorMergeSearchFailed": "搜索女优失败，请稍后重试",
   "actorMergeFailed": "合并女优失败，请稍后重试",
   "actorMergeTitle": "合并女优",
-  "actorMergeSubtitle": "当前女优作为保留方；所选女优的影片、订阅与别名将并入当前女优，且不可撤销。",
+  "actorMergeSubtitle": "选择要保留为主记录的演员，其余演员的影片、订阅与别名将合并过去，且不可撤销。",
   "actorMergeSubmitLabel": "合并",
   "actorMergeSubmitLabelWithCount": "合并 {count} 位女优",
   "@actorMergeSubmitLabelWithCount": {
@@ -5381,17 +5386,6 @@
   },
   "actorMergeSearchLabel": "搜索要合并进来的女优",
   "actorMergeSearchHint": "输入名字，从下方结果中勾选",
-  "actorMergeSelectedSummary": "已选 {count} 位：{names}",
-  "@actorMergeSelectedSummary": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "names": {
-        "type": "String"
-      }
-    }
-  },
   "actorMergeEmptyResult": "未找到匹配的女优",
   "actorTasteSubscribedTitle": "已订阅",
   "actorTasteRecommendedTitle": "你可能想关注",
@@ -6653,16 +6647,26 @@
     }
   },
   "onboardingQuickstartTitle": "快速开始",
-  "onboardingQuickstartSubtitle": "按下面 3 步完成初始化配置，即可开始浏览或订阅影片。",
+  "onboardingQuickstartSubtitle": "按下面 4 步完成初始化配置：先建立存储连接，再创建媒体库即可开始浏览或订阅。",
   "onboardingQuickstartDismiss": "本会话内收起",
   "onboardingStepCompletedBadge": "已完成",
-  "onboardingStepDiagnosticsTitle": "1. 检查组件健康状态",
-  "onboardingStepDiagnosticsDesc": "确认插件引擎、元数据来源及图搜索依赖服务可用。",
-  "onboardingStepDiagnosticsAction": "查看诊断",
-  "onboardingStepLibraryTitle": "2. 配置媒体库与导入",
-  "onboardingStepLibraryDescDefault": "创建媒体库目录并导入本地影片文件。",
-  "onboardingStepLibraryDescMissingLibrary": "当前尚未配置媒体库，请先添加存储路径后再导入影片。",
-  "onboardingStepLibraryDescReadyToImport": "已就绪 {count} 个媒体库，可直接扫描并导入本地影片。",
+  "onboardingStepStorageTitle": "1. 建立存储连接",
+  "onboardingStepStorageDescDefault": "先接入本地磁盘、115 网盘或光鸭云盘等存储连接，多个媒体库可共享同一连接。",
+  "onboardingStepStorageDescReady": "已连接 {count} 个存储位置，可继续创建媒体库。",
+  "@onboardingStepStorageDescReady": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingStepStorageActionCreate": "建立连接",
+  "onboardingStepStorageActionManage": "管理连接",
+  "onboardingStepLibraryTitle": "2. 创建媒体库",
+  "onboardingStepLibraryDescDefault": "在已建好的存储连接上创建托管库或外部只读扫描库。",
+  "onboardingStepLibraryDescNeedStorage": "请先完成第 1 步建立存储连接，再选择托管入库或外部只读扫描模式创建媒体库。",
+  "onboardingStepLibraryDescMissingLibrary": "存储连接已就绪，选择托管库或外部只读扫描库创建你的首个媒体库。",
+  "onboardingStepLibraryDescReadyToImport": "已就绪 {count} 个媒体库，可直接浏览扫描结果或管理影片。",
   "@onboardingStepLibraryDescReadyToImport": {
     "placeholders": {
       "count": {
@@ -6670,9 +6674,12 @@
       }
     }
   },
-  "onboardingStepLibraryActionConfigure": "前往设置",
-  "onboardingStepLibraryActionImport": "导入媒体",
-  "onboardingStepSearchTitle": "3. 在线搜索首部影片",
+  "onboardingStepLibraryActionConfigure": "创建媒体库",
+  "onboardingStepLibraryActionBrowse": "浏览媒体库",
+  "onboardingStepDiagnosticsTitle": "3. 检查组件健康状态",
+  "onboardingStepDiagnosticsDesc": "确认插件引擎、元数据来源及图搜索依赖服务可用。",
+  "onboardingStepDiagnosticsAction": "查看诊断",
+  "onboardingStepSearchTitle": "4. 在线搜索首部影片",
   "onboardingStepSearchDesc": "通过番号或女优名称在线检索并订阅感兴趣的作品。",
   "onboardingStepSearchAction": "在线搜索",
   "subscriptionRulesAction": "追片规则",
@@ -6954,5 +6961,572 @@
   "downloadResourceExportFailed": "导出链接失败",
   "downloadResourceEmpty": "资源库暂无记录，提交过下载任务后会自动沉淀到这里。",
   "downloadResourceEmptyFiltered": "当前筛选条件下没有匹配的资源",
-  "downloadResourceLoadFailed": "下载资源库加载失败"
+  "downloadResourceLoadFailed": "下载资源库加载失败",
+  "routeMediaLibrariesBrowseTitle": "媒体库",
+  "configTabStorageConnections": "存储连接",
+  "storageConnectionTitle": "存储连接",
+  "storageConnectionAddAction": "新增存储连接",
+  "storageConnectionEditTitle": "编辑存储连接",
+  "storageConnectionCreateTitle": "新增存储连接",
+  "storageConnectionNameLabel": "连接名称",
+  "storageConnectionProviderLabel": "存储提供方",
+  "storageConnectionAccountLabel": "账号：{account}",
+  "@storageConnectionAccountLabel": {
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConnectionLibraryCount": "{count} 个媒体库",
+  "@storageConnectionLibraryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageConnectionTestAction": "测试连接",
+  "storageConnectionTestSuccess": "连接检测通过",
+  "storageConnectionTestFailed": "连接检测失败",
+  "storageConnectionDeleteTitle": "删除存储连接",
+  "storageConnectionDeleteMessage": "确定删除存储连接「{name}」吗？该连接下不能存在关联媒体库。",
+  "@storageConnectionDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConnectionEmpty": "尚未配置存储连接。先添加一个本地或网盘连接，再基于它创建多个媒体库。",
+  "storageConnectionLoadFailed": "存储连接加载失败",
+  "storageConnectionSaveFailed": "保存存储连接失败",
+  "storageConnectionDeleteFailed": "删除存储连接失败",
+  "mediaLibraryModeManaged": "托管媒体库",
+  "mediaLibraryModeManagedDesc": "订阅下载式：适合自动追片下载、统一归档整理与手动导入。",
+  "mediaLibraryModeExternalScan": "扫描媒体库",
+  "mediaLibraryModeExternalScanDesc": "外部内容式：原地只读索引本地或网盘目录，自动定时扫描新增，删记录绝不删原文件。",
+  "mediaLibraryContentKindJav": "JAV 影片",
+  "mediaLibraryContentKindJavDesc": "识别番号，优先读取同目录 NFO 与封面，无 NFO 时可回退在线刮削。",
+  "mediaLibraryContentKindJavOnlineOnlyDesc": "识别文件名中的番号并通过在线元数据刮削入库（当前存储不支持读取同目录 NFO、封面与外挂字幕）。",
+  "mediaLibraryContentKindVideo": "普通视频",
+  "mediaLibraryContentKindVideoDesc": "不联网刮削，保留文件夹层级，支持按合集卡、分季或目录树浏览。",
+  "mediaLibraryWizardConnectionStep": "选择存储连接",
+  "mediaLibraryWizardModeStep": "选择媒体库模式",
+  "mediaLibraryWizardNoConnection": "请先在「存储连接」中至少添加一个连接。",
+  "mediaLibraryScanRootsLabel": "扫描目录",
+  "mediaLibraryScanRootsAddAction": "选择目录",
+  "mediaLibraryScanRootsEmpty": "至少添加一个扫描目录",
+  "mediaLibraryScanAutoEnabled": "开启定时自动扫描",
+  "mediaLibraryScanIntervalLabel": "自动扫描间隔（分钟）",
+  "mediaLibraryScanCloudRateWarning": "网盘库扫描间隔低于 60 分钟可能触发风控，建议设为 1440 分钟（每日一次）或手动扫描。",
+  "mediaLibraryScanPreferNfo": "优先读取同目录 NFO 与本地封面",
+  "mediaLibraryScanFallbackOnline": "无 NFO 时自动回退在线刮削",
+  "mediaLibraryScanOnlineScrape": "扫描时自动在线刮削元数据",
+  "mediaLibraryScanLockNfo": "锁定 NFO 元数据不被自动刷新覆盖",
+  "mediaLibraryScanImportExtrafanart": "同步导入 extrafanart 剧照",
+  "mediaLibraryScanImportSubtitles": "自动导入同目录外挂字幕",
+  "mediaLibraryDefaultViewLabel": "默认浏览视图",
+  "mediaLibraryViewFolderCollection": "文件夹合集视图",
+  "mediaLibraryViewFlat": "全部平铺视图",
+  "mediaLibraryScanNowAction": "立即扫描",
+  "mediaLibraryScanAllAction": "扫描全部",
+  "mediaLibraryScanStarted": "已提交扫描任务 #{id}",
+  "@mediaLibraryScanStarted": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaLibraryScanFailed": "触发扫描失败",
+  "mediaLibraryScanningBadge": "扫描中",
+  "mediaLibraryDeleteScanConfirmMessage": "删除扫描媒体库「{name}」只会清除 SakuraMedia 中的索引记录，绝不会删除外部硬盘或网盘中的任何原文件。确定继续吗？",
+  "@mediaLibraryDeleteScanConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryBrowseFilterAll": "全部",
+  "libraryBrowseFilterScan": "扫描库",
+  "libraryBrowseFilterManaged": "托管库",
+  "libraryBrowseManageAction": "管理媒体库",
+  "libraryBrowseEmpty": "还没有可浏览的媒体库，前往系统设置添加存储连接与媒体库即可开始。",
+  "libraryBrowseItemCount": "{count} 项",
+  "@libraryBrowseItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowseUnmatchedBadge": "{count} 未匹配",
+  "@libraryBrowseUnmatchedBadge": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowseTabMovies": "影片",
+  "libraryBrowseTabFolders": "文件夹",
+  "libraryBrowseTabUnmatched": "未匹配",
+  "libraryBrowseTabFlat": "全部平铺",
+  "libraryBrowseSeasonAll": "全部 ({count})",
+  "@libraryBrowseSeasonAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowseSeasonDirect": "当前目录 ({count})",
+  "@libraryBrowseSeasonDirect": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryBrowsePlayAll": "连续播放",
+  "libraryBrowseFolderEditMeta": "编辑目录信息",
+  "libraryBrowseFolderDisplayName": "自定义显示名（留空使用原目录名）",
+  "libraryBrowseFolderSetCover": "设为目录封面",
+  "libraryBrowseFolderResetMeta": "恢复默认信息",
+  "libraryBrowseFolderEmpty": "当前目录下暂无视频",
+  "unmatchedStatusPending": "待处理",
+  "unmatchedStatusIgnored": "已忽略",
+  "unmatchedActionPlay": "播放预览",
+  "unmatchedActionSearchMatch": "搜索匹配",
+  "unmatchedActionCreateMovie": "手动建片",
+  "unmatchedActionRetry": "重试刮削",
+  "unmatchedActionRetryAll": "全部重试",
+  "unmatchedActionIgnore": "忽略",
+  "unmatchedActionRestore": "恢复待匹配",
+  "unmatchedEmpty": "当前没有待处理的未匹配文件",
+  "unmatchedIgnoredEmpty": "没有已忽略的文件",
+  "unmatchedSearchDialogTitle": "手动搜索匹配元数据",
+  "unmatchedCreateMovieDialogTitle": "手动创建影片信息",
+  "unmatchedCreateMovieNumberLabel": "番号",
+  "unmatchedCreateMovieTitleLabel": "标题",
+  "unmatchedCreateMovieSummaryLabel": "简介（可选）",
+  "unmatchedCreateMovieReleaseDateLabel": "发行日期 YYYY-MM-DD（可选）",
+  "unmatchedCreateMovieMakerLabel": "厂商（可选）",
+  "unmatchedCreateMovieActorsLabel": "演员（逗号分隔，可选）",
+  "unmatchedCreateMovieTagsLabel": "标签（逗号分隔，可选）",
+  "unmatchedMatchedToast": "已成功匹配到 {number}",
+  "@unmatchedMatchedToast": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "unmatchedRetrySubmittedToast": "已提交重试任务 #{id}",
+  "@unmatchedRetrySubmittedToast": {
+    "placeholders": {
+      "id": {
+        "type": "int"
+      }
+    }
+  },
+  "directoryPickerSelectCurrent": "添加当前目录",
+  "directoryPickerTitle": "选择存储目录",
+  "actorDetailCopiedName": "已复制「{name}」",
+  "@actorDetailCopiedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actorDetailAliasesPrefix": "别名",
+  "actorProfileIdentitySectionTitle": "姓名与别名",
+  "actorProfilePrimaryNameLabel": "主名",
+  "actorProfilePrimaryNameHint": "用于展示与影片匹配的标准名称",
+  "actorProfilePrimaryNameRequired": "请输入主名",
+  "actorProfilePrimaryNameTooLong": "主名不能超过 255 个字符",
+  "actorProfileAliasesLabel": "别名列表",
+  "actorProfileAliasInputHint": "输入别名，按回车或逗号添加",
+  "actorProfileAddAliasAction": "添加",
+  "actorProfileSetPrimaryAliasTooltip": "设为主名",
+  "actorProfileRemoveAliasTooltip": "移除别名",
+  "actorProfileDisplayNameLabel": "自定义显示名（可选）",
+  "actorProfileDisplayNameHint": "留空则默认显示主名",
+  "actorProfileCropFromMovie": "从影片封面裁剪",
+  "actorProfileResetAvatar": "恢复默认头像",
+  "actorProfileUndoResetAvatar": "取消恢复",
+  "actorProfilePendingResetAvatarHint": "保存后将清除自定义头像并恢复默认头像",
+  "actorCoverPickerTitle": "从影片封面裁剪头像",
+  "actorCoverPickerSubtitle": "优先展示单人出演作品封面，选择一张后即可框选头像",
+  "actorCoverPickerSoloBadge": "单人",
+  "actorCoverPickerEmpty": "该演员暂无可用的影片封面",
+  "actorCoverPickerLoadFailed": "加载影片封面失败",
+  "actorCoverPickerImageLoadFailed": "读取封面原图失败，请重试",
+  "actorCoverPickerChangeCover": "换一张封面",
+  "actorCoverPickerResetCrop": "重置位置",
+  "actorCoverPickerConfirmCrop": "使用此裁剪",
+  "actorCoverPickerZoomLabel": "缩放",
+  "actorDeleteAction": "删除演员",
+  "actorDeleteConfirmTitle": "确认删除演员",
+  "actorDeleteConfirmMessage": "确认删除「{name}」吗？此操作不可撤销。",
+  "@actorDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actorDeleteBlockedByMovies": "仍有 {count} 部关联影片，请先从影片中移除后再删除",
+  "@actorDeleteBlockedByMovies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorDeleteFailed": "删除演员失败，请稍后重试",
+  "actorDeletedToast": "已删除「{name}」",
+  "@actorDeletedToast": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "actorSelectionCount": "已选 {count} 位",
+  "@actorSelectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchMergeAction": "合并",
+  "actorBatchDeleteConfirmTitle": "确认删除所选演员",
+  "actorBatchDeleteConfirmMessage": "确认删除 {count} 位无关联影片的演员吗？此操作不可撤销。",
+  "@actorBatchDeleteConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchDeleteConfirmSkippedMessage": "将删除 {deletableCount} 位无关联影片的演员，并跳过 {skippedCount} 位仍有关联影片的演员。",
+  "@actorBatchDeleteConfirmSkippedMessage": {
+    "placeholders": {
+      "deletableCount": {
+        "type": "int"
+      },
+      "skippedCount": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchDeleteAllInUse": "所选演员均仍有关联影片，无法直接删除",
+  "actorBatchDeletePartialToast": "已删除 {deletedCount} 位演员，跳过 {skippedCount} 位仍被引用或失败的演员",
+  "@actorBatchDeletePartialToast": {
+    "placeholders": {
+      "deletedCount": {
+        "type": "int"
+      },
+      "skippedCount": {
+        "type": "int"
+      }
+    }
+  },
+  "actorBatchDeleteSuccessToast": "已删除 {count} 位演员",
+  "@actorBatchDeleteSuccessToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actorMergeSuggestionsTitle": "疑似同一人",
+  "actorMergeRecentViewsTitle": "最近浏览",
+  "actorMergeSuggestionsEmpty": "输入名字，从上方搜索要合并的演员",
+  "actorMergeParticipantsTitle": "选择保留主记录",
+  "actorMergeKeepBadge": "保留",
+  "actorMergeIntoBadge": "并入",
+  "actorMergeReasonGfriends": "GFriends 同人别名",
+  "actorMergeReasonSimilarName": "近似名称",
+  "actorMergeReasonSameBirthday": "同生日",
+  "actorMergeReasonRecentView": "最近浏览",
+  "actorMergePreviewSummary": "保留「{target}」，并入 {count} 位演员（{sources}）；合并后共约 {movieCount} 部影片。",
+  "@actorMergePreviewSummary": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "sources": {
+        "type": "String"
+      },
+      "movieCount": {
+        "type": "int"
+      }
+    }
+  },
+  "actorMergeMovieCount": "{count} 部",
+  "@actorMergeMovieCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "storageConnectionDeleted": "存储连接已删除",
+  "storageConnectionIntroNotice": "管理本地磁盘、115 网盘、光鸭云盘等账号连接。多个媒体库可复用同一存储连接，避免网盘多库互踢。",
+  "storageConnectionNameRequired": "请输入存储连接名称",
+  "mediaLibrarySaveFailed": "保存媒体库失败",
+  "mediaLibraryScanIntervalInvalid": "扫描间隔需为 5 到 43200 之间的整数（分钟）",
+  "mediaLibraryWizardCreateConnectionInline": "新建存储连接",
+  "mediaLibraryWizardContentKindLabel": "内容类型",
+  "connectionDirectoryLoadMore": "加载更多目录",
+  "connectionDirectoryPickerEmptySubfolders": "当前目录下没有子文件夹，可直接点击下方按钮选择此目录",
+  "connectionDirectoryPickerRootNotSelectable": "不能直接选择网盘根目录，请进入子文件夹后再选择",
+  "connectionDirectoryPickerPickThisFolder": "选择此目录",
+  "libraryFolderMetaSaveFailed": "保存目录信息失败",
+  "libraryBrowseMoviesEmpty": "该媒体库暂无影片",
+  "storageConnectionSpaceSummary": "可用 {free} / 共 {total}",
+  "@storageConnectionSpaceSummary": {
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "storageConnectionLoginRequired": "请先完成网页登录，或切换为手动填写凭据",
+  "storageConnectionTestWarning": "存储连接检测存在警告",
+  "mediaListDeleteExternalScanMessage": "确认移除“{name}”的媒体索引？该媒体属于外部扫描库，仅移除索引记录，不会删除外部源文件。",
+  "@mediaListDeleteExternalScanMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mediaListBatchDeleteExternalScanMessage": "确认移除已选 {count} 条外部扫描媒体的索引记录？仅移除索引记录，不会删除外部源文件。",
+  "@mediaListBatchDeleteExternalScanMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaListBatchDeleteMixedMessage": "确认删除已选 {count} 条媒体？托管库媒体会同时删除文件且不可恢复；外部扫描库媒体仅移除索引记录，不会删除外部源文件。",
+  "@mediaListBatchDeleteMixedMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mediaListRowActionDeleteExternalSubtitle": "仅移除索引记录，不删除外部源文件",
+  "moviePageMediaDeleteExternalConfirm": "确认移除媒体“{name}”的索引记录？该媒体属于外部扫描库，不会删除外部源文件。",
+  "@moviePageMediaDeleteExternalConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "videoDeleteExternalConfirmMessage": "确认移除{label}的媒体索引？该视频属于外部扫描库，仅移除索引记录，不会删除外部源文件。",
+  "@videoDeleteExternalConfirmMessage": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "unmatchedReasonNoNumber": "未识别到番号",
+  "unmatchedReasonScrapeDisabled": "未启用在线刮削",
+  "unmatchedReasonMetadataFetchFailed": "元数据获取失败",
+  "unmatchedReasonNfoParseFailed": "NFO 解析失败",
+  "unmatchedReasonImageDownloadFailed": "封面下载失败",
+  "unmatchedSearchPrompt": "输入番号或关键词，同时检索本地主库与元数据插件",
+  "unmatchedSearchNoResults": "未找到匹配的本地影片或元数据候选",
+  "unmatchedSearchLocalSection": "本地主库已有影片",
+  "unmatchedSearchExternalSection": "外部元数据候选",
+  "unmatchedCreateMovieRequiredFields": "请填写番号和标题",
+  "unmatchedCreateMovieExistsTitle": "番号已存在",
+  "unmatchedCreateMovieExistsMessage": "本地主库已存在番号 {movieNumber}，是否直接将此文件关联到该影片？",
+  "@unmatchedCreateMovieExistsMessage": {
+    "placeholders": {
+      "movieNumber": {
+        "type": "String"
+      }
+    }
+  },
+  "unmatchedCreateMovieLinkExistingAction": "直接关联",
+  "mediaManagementKindUnmatched": "未匹配",
+  "mediaLibraryBadgeManaged": "托管库",
+  "mediaLibraryBadgeScanJav": "扫描 · 影片",
+  "mediaLibraryBadgeScanVideo": "扫描 · 视频",
+  "metadataSourceScopeAll": "全部番号",
+  "metadataSourceScopeOnly": "仅 {scope}",
+  "@metadataSourceScopeOnly": {
+    "placeholders": {
+      "scope": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSourceScopePrefixes": "前缀 {prefixes}",
+  "@metadataSourceScopePrefixes": {
+    "placeholders": {
+      "prefixes": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSourceScopeExcluded": "排除 {prefixes}",
+  "@metadataSourceScopeExcluded": {
+    "placeholders": {
+      "prefixes": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataSourceNumberKindStandard": "常规有码",
+  "metadataSourceNumberKindFc2": "FC2",
+  "metadataSourceNumberKindUncensoredNumeric": "无码数字",
+  "metadataSourceNumberKindOther": "其他番号",
+  "metadataSourceFieldSummary": "简介",
+  "metadataSourceFieldPlotImages": "剧照",
+  "metadataSourceFieldActors": "演员",
+  "metadataSourceFieldTags": "标签",
+  "metadataSourceFieldTitle": "标题",
+  "metadataSourceFieldCoverImage": "封面",
+  "metadataFieldPrioritiesTitle": "字段优先源",
+  "metadataFieldPrioritiesDescription": "按字段指定优先使用的元数据源；未指定时跟随上方全局顺序。保存后实时生效，无需重启。",
+  "metadataFieldPrioritiesLoadFailed": "字段优先源加载失败",
+  "metadataFieldPrioritiesEmpty": "暂无已启用的元数据源，请先在「插件」页启用元数据插件。",
+  "metadataFieldPrioritiesFollowGlobal": "跟随全局顺序",
+  "metadataFieldPrioritiesNoEligibleSource": "无支持该字段的已启用源",
+  "metadataFieldPrioritiesSourceUnavailable": "槽位「{slot}」原配置的优先源 {source} 当前不可用，保存后将恢复跟随全局顺序。",
+  "@metadataFieldPrioritiesSourceUnavailable": {
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "metadataFieldPrioritiesSlotBase": "基础信息",
+  "metadataFieldPrioritiesSlotTitle": "标题",
+  "metadataFieldPrioritiesSlotSummary": "简介",
+  "metadataFieldPrioritiesSlotImages": "封面与剧照",
+  "metadataFieldPrioritiesSlotActors": "演员",
+  "metadataFieldPrioritiesSlotTags": "标签",
+  "metadataFieldPrioritiesSave": "保存优先源",
+  "metadataFieldPrioritiesSaved": "字段优先源已保存",
+  "metadataFieldPrioritiesSaveFailed": "字段优先源保存失败",
+  "movieTranslationTitle": "影片标题与简介翻译",
+  "movieTranslationDescription": "使用 OpenAI 兼容接口自动翻译影片标题与简介。保存后实时生效，无需重启。",
+  "movieTranslationLoadFailed": "翻译配置加载失败",
+  "movieTranslationEnabledTitle": "启用自动翻译",
+  "movieTranslationEnabledSubtitle": "开启后，定时翻译任务将按下方配置自动翻译影片标题与简介；也可在影片详情页手动单部触发。",
+  "movieTranslationBaseUrlLabel": "API 地址",
+  "movieTranslationBaseUrlHint": "https://api.deepseek.com",
+  "movieTranslationBaseUrlHelper": "填写服务根地址，无需包含 /chat/completions 或 /responses",
+  "movieTranslationBaseUrlRequired": "请填写 API 地址",
+  "movieTranslationBaseUrlInvalid": "请输入合法的 http(s) 服务根地址",
+  "movieTranslationBaseUrlNoEndpointSuffix": "请填写服务根地址，不要包含 /chat/completions 或 /responses",
+  "movieTranslationApiKeyLabel": "API 密钥",
+  "movieTranslationApiKeyConfiguredHint": "已配置（留空保留原密钥）",
+  "movieTranslationApiKeyPlaceholder": "sk-...",
+  "movieTranslationApiKeyConfiguredHelper": "留空保存将保留已配置密钥；输入新值可覆盖",
+  "movieTranslationApiKeyWillClearHelper": "保存后将清空已配置的 API 密钥",
+  "movieTranslationApiKeyClearAction": "清空密钥",
+  "movieTranslationApiKeyUndoClearAction": "保留原密钥",
+  "movieTranslationModelLabel": "模型",
+  "movieTranslationModelHint": "deepseek-flash",
+  "movieTranslationModelRequired": "请填写模型名称",
+  "movieTranslationApiTypeLabel": "API 类型",
+  "movieTranslationApiTypeChatCompletions": "Chat Completions (chat_completions)",
+  "movieTranslationApiTypeResponses": "Responses (responses)",
+  "movieTranslationReasoningEffortLabel": "思考强度",
+  "movieTranslationReasoningEffortNone": "关闭 (none)",
+  "movieTranslationReasoningEffortLow": "低 (low)",
+  "movieTranslationReasoningEffortMedium": "中 (medium)",
+  "movieTranslationReasoningEffortHigh": "高 (high)",
+  "movieTranslationReasoningEffortMax": "最高 (max)",
+  "movieTranslationReasoningEffortAuto": "自动 (auto)",
+  "movieTranslationTimeoutLabel": "超时时间",
+  "movieTranslationTimeoutUnit": "秒",
+  "movieTranslationTimeoutRange": "超时时间需在 0 到 300 秒之间",
+  "movieTranslationMinReleaseYearLabel": "批处理最早发行年份",
+  "movieTranslationMinReleaseYearHint": "留空表示不限年份",
+  "movieTranslationMinReleaseYearHelper": "仅批处理翻译该年份及之后发行的影片，留空则不限",
+  "movieTranslationMinReleaseYearRange": "发行年份需在 1950 到 2100 之间",
+  "movieTranslationTestAction": "测试连接",
+  "movieTranslationSaveAction": "保存翻译配置",
+  "movieTranslationSaved": "翻译配置已保存",
+  "movieTranslationSaveFailed": "翻译配置保存失败",
+  "movieTranslationTestSuccess": "连接测试成功（{durationMs} ms）",
+  "@movieTranslationTestSuccess": {
+    "placeholders": {
+      "durationMs": {
+        "type": "int"
+      }
+    }
+  },
+  "movieTranslationTestSampleOutput": "返回示例：{output}",
+  "@movieTranslationTestSampleOutput": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "movieTranslationTestFailed": "连接测试失败",
+  "movieTranslationTestFailedWithDetail": "连接测试失败（{durationMs} ms）：{message}",
+  "@movieTranslationTestFailedWithDetail": {
+    "placeholders": {
+      "durationMs": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "taskNameMovieSummaryBackfill": "影片存量简介补全",
+  "taskHelpMovieSummaryBackfill": "按元数据源简介能力为存量缺失简介影片补齐原文简介。",
+  "taskNameMovieTranslationSync": "影片标题与简介翻译",
+  "taskHelpMovieTranslationSync": "定时按优先级翻译影片标题与简介。",
+  "movieActionTranslateText": "翻译标题与简介",
+  "movieActionTranslateTextFailed": "翻译标题与简介失败",
+  "movieActionTranslateTextFailedWithReason": "翻译失败：{reason}",
+  "@movieActionTranslateTextFailedWithReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "movieActionTranslateTextPartialFailed": "部分翻译完成，其余失败：{reason}",
+  "@movieActionTranslateTextPartialFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "movieActionTranslateTextBothSuccess": "标题与简介已翻译",
+  "movieActionTranslateTextTitleSuccess": "标题已翻译",
+  "movieActionTranslateTextSummarySuccess": "简介已翻译",
+  "movieActionTranslateTextSummaryBackfilled": "已补全简介，无需重新翻译",
+  "movieActionTranslateTextNoChanges": "当前没有可翻译的内容"
 }

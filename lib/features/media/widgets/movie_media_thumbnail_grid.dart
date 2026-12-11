@@ -33,6 +33,7 @@ class ThumbnailSectionState {
     this.activeIndex,
     this.isScrollLocked = false,
     this.thumbnailGenerationState = MediaThumbnailGenerationState.unknown,
+    this.isMediaValid = true,
   });
 
   final List<MovieMediaThumbnailDto> thumbnails;
@@ -43,6 +44,7 @@ class ThumbnailSectionState {
   final int? activeIndex;
   final bool isScrollLocked;
   final MediaThumbnailGenerationState thumbnailGenerationState;
+  final bool isMediaValid;
 }
 
 class MovieMediaThumbnailGrid extends StatefulWidget {
@@ -51,7 +53,7 @@ class MovieMediaThumbnailGrid extends StatefulWidget {
     required this.state,
     required this.columns,
     required this.onThumbnailTap,
-    required this.onRetry,
+    this.onRetry,
     this.onThumbnailMenuRequested,
     this.clipStartIndex,
     this.clipEndIndex,
@@ -64,7 +66,7 @@ class MovieMediaThumbnailGrid extends StatefulWidget {
   final int? clipStartIndex;
   final int? clipEndIndex;
   final ValueChanged<int> onThumbnailTap;
-  final VoidCallback onRetry;
+  final VoidCallback? onRetry;
   final void Function(int index, Offset globalPosition)?
   onThumbnailMenuRequested;
   final ThumbnailGridLayout layout;
@@ -469,19 +471,23 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       );
     }
     if (_thumbnails.isEmpty) {
-      final emptyMessage = switch (_state.thumbnailGenerationState) {
-        MediaThumbnailGenerationState.terminal =>
-          l10n.widgetMediaThumbnailEmptyFailed,
-        MediaThumbnailGenerationState.retryWait =>
-          l10n.widgetMediaThumbnailEmptyRetryWait,
-        MediaThumbnailGenerationState.pending ||
-        MediaThumbnailGenerationState.succeeded ||
-        MediaThumbnailGenerationState.unknown => l10n.widgetMediaThumbnailEmpty,
-      };
+      final emptyMessage = !_state.isMediaValid
+          ? l10n.widgetMediaThumbnailEmptyInvalidMedia
+          : switch (_state.thumbnailGenerationState) {
+              MediaThumbnailGenerationState.terminal =>
+                l10n.widgetMediaThumbnailEmptyFailed,
+              MediaThumbnailGenerationState.retryWait =>
+                l10n.widgetMediaThumbnailEmptyRetryWait,
+              MediaThumbnailGenerationState.pending =>
+                l10n.widgetMediaThumbnailEmptyPending,
+              MediaThumbnailGenerationState.succeeded ||
+              MediaThumbnailGenerationState.unknown =>
+                l10n.widgetMediaThumbnailEmpty,
+            };
       return Center(
         child: AppEmptyState(
           message: emptyMessage,
-          onRetry: widget.onRetry,
+          onRetry: _state.isMediaValid ? widget.onRetry : null,
           retryLabel: l10n.widgetMediaThumbnailReload,
         ),
       );

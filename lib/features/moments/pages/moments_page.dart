@@ -241,7 +241,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         count: collection.pointCount,
         countIcon: Icons.bookmarks_rounded,
         coverUrl: collection.coverImage?.origin,
-        placeholderIcon: Icons.bookmarks_outlined,
         onTap: () => context.push(
           AppPaths.momentCollectionDetail(collection.id, mobile: _isMobile),
         ),

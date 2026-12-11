@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
@@ -75,6 +77,34 @@ class ProviderConfigFormController {
     return result;
   }
 
+  /// 按「去空白 + 省略未填写的可选空字段」读取表单值，供存储连接与托管媒体库向导复用。
+  ///
+  /// 编辑模式下：
+  /// - 空 secret 始终省略（沿用服务端已有值）；
+  /// - 原本有值但被用户清空的非 secret 可选字段仍会带上空串，以便服务端显式清空。
+  Map<String, dynamic> toSparseProviderConfig({
+    required bool isEditing,
+    Set<String> excludedKeys = const <String>{},
+    Map<String, dynamic> initialConfig = const <String, dynamic>{},
+  }) {
+    final result = <String, dynamic>{};
+    for (final field in fields) {
+      if (field.readOnly || excludedKeys.contains(field.key)) {
+        continue;
+      }
+      final value = controllerFor(field.key).text.trim();
+      if (value.isEmpty && field.isSecret && isEditing) {
+        continue;
+      }
+      final initialRaw = initialConfig[field.key];
+      final hadInitial = initialRaw != null && '$initialRaw'.trim().isNotEmpty;
+      if (value.isNotEmpty || field.required || (isEditing && hadInitial)) {
+        result[field.key] = value;
+      }
+    }
+    return result;
+  }
+
   void dispose() {
     for (final controller in controllers.values) {
       controller.dispose();
@@ -98,6 +128,7 @@ class ProviderConfigFormFields extends StatelessWidget {
     this.fieldSpacing,
     this.excludedKeys = const <String>{},
     this.onlyKeys,
+    this.onPickDirectory,
   });
 
   final ProviderConfigFormController controller;
@@ -108,6 +139,7 @@ class ProviderConfigFormFields extends StatelessWidget {
   final double? fieldSpacing;
   final Set<String> excludedKeys;
   final Set<String>? onlyKeys;
+  final ValueChanged<ProviderConfigFieldDto>? onPickDirectory;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +190,45 @@ class ProviderConfigFormFields extends StatelessWidget {
       );
     }
 
+    final pickDirectory = field.input == ProviderConfigFieldInput.path
+        ? onPickDirectory
+        : null;
+    Widget? suffix;
+    if (pickDirectory != null) {
+      final l10n = AppLocalizations.of(context);
+      final spacing = context.appSpacing;
+      final tokens = context.appComponentTokens;
+      suffix = ValueListenableBuilder<TextEditingValue>(
+        valueListenable: fieldController,
+        builder: (context, value, _) {
+          final canClear = !field.required && value.text.trim().isNotEmpty;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (canClear) ...[
+                AppIconButton(
+                  tooltip: l10n.commonClear,
+                  size: AppIconButtonSize.compact,
+                  icon: Icon(Icons.close_rounded, size: tokens.iconSizeXs),
+                  onPressed: fieldEnabled
+                      ? () => fieldController.clear()
+                      : null,
+                ),
+                SizedBox(width: spacing.xs),
+              ],
+              AppButton(
+                label: l10n.directoryPickerTitle,
+                variant: AppButtonVariant.tonal,
+                size: AppButtonSize.small,
+                icon: Icon(Icons.folder_open_outlined, size: tokens.iconSizeXs),
+                onPressed: fieldEnabled ? () => pickDirectory(field) : null,
+              ),
+            ],
+          );
+        },
+      );
+    }
+
     return AppTextField(
       controller: fieldController,
       focusNode: fieldFocusNode,
@@ -170,6 +241,8 @@ class ProviderConfigFormFields extends StatelessWidget {
       maxLines: multiline ? 4 : 1,
       minLines: multiline ? 2 : null,
       keyboardType: multiline ? TextInputType.multiline : TextInputType.text,
+      suffix: suffix,
+      tightSuffix: suffix != null,
     );
   }
 }

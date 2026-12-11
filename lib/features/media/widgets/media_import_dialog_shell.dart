@@ -183,11 +183,17 @@ class _MediaLibrarySelectorFieldState
   }
 
   void _syncSelection(List<MediaLibraryDto> libraries) {
+    final managedLibraries = libraries
+        .where((library) => library.isManaged)
+        .toList();
     final currentId = widget.selectedLibraryId;
-    if (libraries.any((library) => library.id == currentId)) return;
+    if (managedLibraries.any((library) => library.id == currentId)) return;
+    if (currentId == null && managedLibraries.isEmpty) return;
     scheduleMicrotask(() {
       if (mounted) {
-        widget.onLibraryChanged(libraries.isEmpty ? null : libraries.first);
+        widget.onLibraryChanged(
+          managedLibraries.isEmpty ? null : managedLibraries.first,
+        );
       }
     });
   }
@@ -218,14 +224,21 @@ class _MediaLibrarySelectorFieldState
         onRetry: () => ref.read(mediaLibrariesProvider.notifier).reload(),
       );
     }
-    final libraries = librariesAsync.value ?? const <MediaLibraryDto>[];
+    final libraries = (librariesAsync.value ?? const <MediaLibraryDto>[])
+        .where((library) => library.isManaged)
+        .toList();
     if (libraries.isEmpty) {
       return AppEmptyState(message: l10n.widgetMediaImportNoLibraries);
     }
+    final selectedId = libraries.any(
+      (library) => library.id == widget.selectedLibraryId,
+    )
+        ? widget.selectedLibraryId
+        : null;
     return AppSelectField<int>(
       key: const Key('media-import-library-select'),
       label: l10n.widgetMediaImportLibraryLabel,
-      value: widget.selectedLibraryId,
+      value: selectedId,
       items: libraries
           .map(
             (library) => DropdownMenuItem<int>(

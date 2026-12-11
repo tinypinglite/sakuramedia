@@ -176,6 +176,46 @@ void main() {
 
     expect(received, <SourceDisposition>[SourceDisposition.keep]);
   });
+
+  testWidgets('skips external scan libraries when selecting default library', (
+    tester,
+  ) async {
+    final bundle = await _buildBundle();
+    addTearDown(bundle.dispose);
+    _enqueueLibraries(bundle, <Map<String, dynamic>>[
+      _library(id: 1, name: '扫描库', libraryMode: 'external_scan'),
+      _library(id: 2, name: '托管库', libraryMode: 'managed'),
+    ]);
+    _enqueueBrowse(bundle, libraryId: 2);
+
+    await _pumpHarness(tester, bundle);
+    await _openPicker(tester);
+
+    expect(find.textContaining('托管库'), findsOneWidget);
+    expect(find.textContaining('扫描库'), findsNothing);
+    final browseRequest = bundle.adapter.requests.lastWhere(
+      (request) =>
+          request.method == 'POST' && request.path == '/import-sources/browse',
+    );
+    expect(browseRequest.body['library_id'], 2);
+  });
+
+  testWidgets(
+    'shows managed-library guidance when only external scan libraries exist',
+    (tester) async {
+      final bundle = await _buildBundle();
+      addTearDown(bundle.dispose);
+      _enqueueLibraries(bundle, <Map<String, dynamic>>[
+        _library(id: 1, name: '扫描库', libraryMode: 'external_scan'),
+      ]);
+
+      await _pumpHarness(tester, bundle);
+      await _openPicker(tester);
+
+      expect(find.textContaining('暂无可用的托管媒体库'), findsOneWidget);
+      expect(bundle.adapter.hitCount('POST', '/import-sources/browse'), 0);
+    },
+  );
 }
 
 Future<TestApiBundle> _buildBundle() async {
@@ -268,16 +308,21 @@ Map<String, dynamic> _entry({
   'is_video': isVideo,
 };
 
-Map<String, dynamic> _library({bool supportsInPlace = false}) =>
-    <String, dynamic>{
-      'id': 1,
-      'name': '主媒体库',
-      'provider_key': 'provider-a',
-      'provider_config': <String, dynamic>{},
-      'supports_in_place_import': supportsInPlace,
-      'created_at': '2026-07-14T09:00:00Z',
-      'updated_at': '2026-07-14T09:00:00Z',
-    };
+Map<String, dynamic> _library({
+  int id = 1,
+  String name = '主媒体库',
+  String libraryMode = 'managed',
+  bool supportsInPlace = false,
+}) => <String, dynamic>{
+  'id': id,
+  'name': name,
+  'provider_key': 'provider-a',
+  'library_mode': libraryMode,
+  'provider_config': <String, dynamic>{},
+  'supports_in_place_import': supportsInPlace,
+  'created_at': '2026-07-14T09:00:00Z',
+  'updated_at': '2026-07-14T09:00:00Z',
+};
 
 class _PickerHarness extends StatefulWidget {
   const _PickerHarness();

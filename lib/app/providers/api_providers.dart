@@ -19,13 +19,16 @@ import 'package:sakuramedia/features/downloads/data/download_selection_policy_ap
 import 'package:sakuramedia/features/settings/data/indexer_settings_api.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
+import 'package:sakuramedia/features/settings/data/movie_translation_api.dart';
 import 'package:sakuramedia/features/settings/data/provider_login_api.dart';
 import 'package:sakuramedia/features/home/data/discovery_api.dart';
 import 'package:sakuramedia/features/downloads/data/downloads_api.dart';
 import 'package:sakuramedia/features/search/data/image_search_api.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
+import 'package:sakuramedia/features/media/data/media_library_browse_api.dart';
 import 'package:sakuramedia/features/media/data/media_tags_api.dart';
 import 'package:sakuramedia/features/media/data/media_import_api.dart';
+import 'package:sakuramedia/features/settings/data/storage_connections_api.dart';
 import 'package:sakuramedia/features/moments/data/moment_collections_api.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/playlists/data/playlists_api.dart';
@@ -145,6 +148,14 @@ final mediaLibrariesApiProvider = Provider<MediaLibrariesApi>(
   (ref) => MediaLibrariesApi(apiClient: ref.watch(apiClientProvider)),
 );
 
+final storageConnectionsApiProvider = Provider<StorageConnectionsApi>(
+  (ref) => StorageConnectionsApi(apiClient: ref.watch(apiClientProvider)),
+);
+
+final mediaLibraryBrowseApiProvider = Provider<MediaLibraryBrowseApi>(
+  (ref) => MediaLibraryBrowseApi(apiClient: ref.watch(apiClientProvider)),
+);
+
 final mediaProviderCatalogApiProvider = Provider<MediaProviderCatalogApi>(
   (ref) => MediaProviderCatalogApi(apiClient: ref.watch(apiClientProvider)),
 );
@@ -155,6 +166,10 @@ final mediaTagsApiProvider = Provider<MediaTagsApi>(
 
 final metadataSourcesApiProvider = Provider<MetadataSourcesApi>(
   (ref) => MetadataSourcesApi(apiClient: ref.watch(apiClientProvider)),
+);
+
+final movieTranslationApiProvider = Provider<MovieTranslationApi>(
+  (ref) => MovieTranslationApi(apiClient: ref.watch(apiClientProvider)),
 );
 
 final momentCollectionsApiProvider = Provider<MomentCollectionsApi>(

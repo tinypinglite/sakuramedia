@@ -36,8 +36,8 @@ class MediaTechnicalInfoDto {
   }
 }
 
-/// `GET /media` 归属划分：`jav` 关联影片番号；`video` 关联 videos 域视频。
-enum MediaListItemKind { jav, video, unknown }
+/// `GET /media` 归属划分：`jav` 关联影片番号；`video` 关联 videos 域视频；`unmatched` 未匹配外部文件。
+enum MediaListItemKind { jav, video, unmatched, unknown }
 
 extension MediaListItemKindX on MediaListItemKind {
   /// 归属标签文案（语言包）。
@@ -45,12 +45,14 @@ extension MediaListItemKindX on MediaListItemKind {
     MediaListItemKind.jav => l10n.mediaListKindJav,
     // PornBox 是产品名，中英文一致。
     MediaListItemKind.video => 'PornBox',
+    MediaListItemKind.unmatched => l10n.mediaManagementKindUnmatched,
     MediaListItemKind.unknown => l10n.mediaListKindUnknown,
   };
 
   static MediaListItemKind fromWire(dynamic value) => switch (value) {
     'jav' => MediaListItemKind.jav,
     'video' => MediaListItemKind.video,
+    'unmatched' => MediaListItemKind.unmatched,
     _ => MediaListItemKind.unknown,
   };
 }
@@ -66,6 +68,9 @@ class MediaListItemDto with MovieCoverSelection {
     this.thinCoverImage,
     this.libraryId,
     this.libraryName,
+    this.libraryMode = 'managed',
+    this.relativePath,
+    this.matchStatus = 'matched',
     required this.fileName,
     required this.fileSizeBytes,
     required this.durationSeconds,
@@ -93,6 +98,9 @@ class MediaListItemDto with MovieCoverSelection {
   final MovieImageDto? thinCoverImage;
   final int? libraryId;
   final String? libraryName;
+  final String libraryMode;
+  final String? relativePath;
+  final String matchStatus;
   final String fileName;
   final int fileSizeBytes;
   final int durationSeconds;
@@ -110,6 +118,7 @@ class MediaListItemDto with MovieCoverSelection {
 
   bool get isJav => kind == MediaListItemKind.jav;
   bool get isVideo => kind == MediaListItemKind.video;
+  bool get isExternalScan => libraryMode == 'external_scan';
 
   /// 展示用主标题：优先番号（JAV），否则视频原始标题，最后兜底为「未命名媒体」。
   String displayHeading(AppLocalizations l10n) {
@@ -147,6 +156,9 @@ class MediaListItemDto with MovieCoverSelection {
       thinCoverImage: thinCoverImage,
       libraryId: libraryId,
       libraryName: libraryName,
+      libraryMode: libraryMode,
+      relativePath: relativePath,
+      matchStatus: matchStatus,
       fileName: fileName,
       fileSizeBytes: fileSizeBytes,
       durationSeconds: durationSeconds,
@@ -178,6 +190,9 @@ class MediaListItemDto with MovieCoverSelection {
       ),
       libraryId: asIntOrNull(json['library_id']),
       libraryName: asStringOrNull(json['library_name'], trim: true),
+      libraryMode: json['library_mode'] as String? ?? 'managed',
+      relativePath: asStringOrNull(json['relative_path'], trim: true),
+      matchStatus: json['match_status'] as String? ?? 'matched',
       fileName: json['file_name'] as String? ?? '',
       fileSizeBytes: asInt(json['file_size_bytes']),
       durationSeconds: asInt(json['duration_seconds']),

@@ -1,7 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/features/settings/data/movie_translation_api.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
+import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
+import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 
 import '../../../support/pump_with_providers.dart';
 import '../../../support/test_api_bundle.dart';
@@ -117,7 +123,11 @@ void main() {
     await _selectOption(tester, label: '评论来源', option: 'Review B');
     expect(bindingsDirty, isTrue);
 
-    await tester.tap(find.byKey(const Key('plugin-bindings-save-button')));
+    final saveBindingsButton = find.byKey(
+      const Key('plugin-bindings-save-button'),
+    );
+    await tester.ensureVisible(saveBindingsButton);
+    await tester.tap(saveBindingsButton);
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
 
@@ -156,7 +166,11 @@ void main() {
     await _pumpPage(tester, bundle);
 
     await _selectOption(tester, label: '评论来源', option: 'Review B');
-    await tester.tap(find.byKey(const Key('plugin-bindings-save-button')));
+    final saveBindingsButton = find.byKey(
+      const Key('plugin-bindings-save-button'),
+    );
+    await tester.ensureVisible(saveBindingsButton);
+    await tester.tap(saveBindingsButton);
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
 
@@ -169,6 +183,279 @@ void main() {
     });
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'displays source capabilities and filters 6-slot field priorities by capability',
+    (tester) async {
+      bool? dirtyState;
+      _enqueueSources(bundle, <Map<String, dynamic>>[
+        <String, dynamic>{
+          'plugin_id': 'source_dmm',
+          'display_name': 'DMM',
+          'supports_actor_movies': true,
+          'supported_number_kinds': <String>['standard'],
+          'supported_prefixes': <String>[],
+          'excluded_prefixes': <String>['FC2-'],
+          'provided_fields': <String>[
+            'title',
+            'summary',
+            'cover_image',
+            'plot_images',
+          ],
+        },
+        <String, dynamic>{
+          'plugin_id': 'source_fc2',
+          'display_name': 'FC2 Hub',
+          'supports_actor_movies': false,
+          'supported_number_kinds': <String>['fc2'],
+          'supported_prefixes': <String>[],
+          'excluded_prefixes': <String>[],
+          'provided_fields': <String>['title', 'actors', 'tags'],
+        },
+      ]);
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/system/metadata-sources/field-priorities',
+        body: const <String, dynamic>{
+          'field_priorities': <String, List<String>>{
+            'base': <String>[],
+            'title': <String>[],
+            'summary': <String>['source_dmm'],
+            'images': <String>[],
+            'actors': <String>['source_fc2'],
+            'tags': <String>[],
+          },
+        },
+      );
+
+      await _pumpPage(
+        tester,
+        bundle,
+        onDirtyChanged: (dirty) => dirtyState = dirty,
+      );
+
+      expect(find.text('仅 常规有码 · 排除 FC2-'), findsOneWidget);
+      expect(find.text('仅 FC2'), findsOneWidget);
+
+      final summaryField = find.widgetWithText(AppSelectField<String?>, '简介');
+      await tester.ensureVisible(summaryField);
+      await tester.tap(summaryField);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppGlassMenuRow, 'DMM'), findsOneWidget);
+      expect(find.widgetWithText(AppGlassMenuRow, 'FC2 Hub'), findsNothing);
+      await tester.tap(find.widgetWithText(AppGlassMenuRow, 'DMM'));
+      await tester.pumpAndSettle();
+
+      await _selectOption(tester, label: '演员', option: 'FC2 Hub');
+      expect(dirtyState, isTrue);
+
+      final saveButton = find.widgetWithText(AppButton, '保存优先源');
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      final putReq = bundle.adapter.requests.singleWhere(
+        (item) =>
+            item.method == 'PUT' &&
+            item.path == '/system/metadata-sources/field-priorities',
+      );
+      expect(putReq.body, const <String, dynamic>{
+        'field_priorities': <String, List<String>>{
+          'base': <String>[],
+          'title': <String>[],
+          'summary': <String>['source_dmm'],
+          'images': <String>[],
+          'actors': <String>['source_fc2'],
+          'tags': <String>[],
+        },
+      });
+      expect(dirtyState, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'edits, tests, and saves built-in movie translation settings with api key semantics',
+    (tester) async {
+      bool? dirtyState;
+      _enqueueSources(bundle, <Map<String, dynamic>>[
+        <String, dynamic>{'plugin_id': 'source_a', 'display_name': 'Source A'},
+      ]);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/movie-translation/settings',
+        body: const <String, dynamic>{
+          'enabled': false,
+          'has_api_key': true,
+          'base_url': 'https://api.deepseek.com',
+          'model': 'deepseek-flash',
+          'api_type': 'chat_completions',
+          'reasoning_effort': 'none',
+          'timeout_seconds': 60.0,
+          'min_release_year': 2015,
+          'updated_at': '2026-12-13T05:00:00Z',
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/movie-translation/test',
+        body: const <String, dynamic>{
+          'ok': true,
+          'duration_ms': 245,
+          'sample_output': '你好',
+          'error_code': null,
+          'error_message': null,
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/system/movie-translation/settings',
+        body: const <String, dynamic>{
+          'enabled': true,
+          'has_api_key': false,
+          'base_url': 'https://api.deepseek.com',
+          'model': 'deepseek-chat',
+          'api_type': 'responses',
+          'reasoning_effort': 'low',
+          'timeout_seconds': 45.0,
+          'min_release_year': null,
+          'updated_at': '2026-12-13T05:10:00Z',
+        },
+      );
+
+      await _pumpPage(
+        tester,
+        bundle,
+        onDirtyChanged: (dirty) => dirtyState = dirty,
+      );
+
+      final card = find.byKey(const Key('movie-translation-settings-card'));
+      await tester.ensureVisible(card);
+
+      expect(
+        find.descendant(of: card, matching: find.text('清空密钥')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: card, matching: find.byType(AppPasswordField)),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.descendant(of: card, matching: find.byType(AppSwitch)),
+      );
+      await tester.pump();
+      expect(dirtyState, isTrue);
+
+      final modelField = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppTextField, '模型'),
+      );
+      await tester.ensureVisible(modelField);
+      await tester.enterText(modelField, 'deepseek-chat');
+      await tester.pump();
+
+      final timeoutField = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppTextField, '超时时间'),
+      );
+      await tester.ensureVisible(timeoutField);
+      await tester.enterText(timeoutField, '45');
+      await tester.pump();
+
+      final yearField = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppTextField, '批处理最早发行年份'),
+      );
+      await tester.ensureVisible(yearField);
+      await tester.enterText(yearField, '');
+      await tester.pump();
+
+      final apiTypeField = find.descendant(
+        of: card,
+        matching: find.widgetWithText(
+          AppSelectField<MovieTranslationApiType>,
+          'API 类型',
+        ),
+      );
+      await tester.ensureVisible(apiTypeField);
+      await tester.tap(apiTypeField);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Responses (responses)').last);
+      await tester.pumpAndSettle();
+
+      final effortField = find.descendant(
+        of: card,
+        matching: find.widgetWithText(
+          AppSelectField<MovieTranslationReasoningEffort>,
+          '思考强度',
+        ),
+      );
+      await tester.ensureVisible(effortField);
+      await tester.tap(effortField);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('低 (low)').last);
+      await tester.pumpAndSettle();
+
+      final testButton = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppButton, '测试连接'),
+      );
+      await tester.ensureVisible(testButton);
+      await tester.tap(testButton);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      final testReq = bundle.adapter.requests.singleWhere(
+        (item) =>
+            item.method == 'POST' &&
+            item.path == '/system/movie-translation/test',
+      );
+      expect(
+        (testReq.body as Map<String, dynamic>).containsKey('api_key'),
+        isFalse,
+      );
+      expect(testReq.body['model'], 'deepseek-chat');
+      expect(testReq.body['api_type'], 'responses');
+      expect(find.text('返回示例：你好'), findsOneWidget);
+
+      final clearKeyButton = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppButton, '清空密钥'),
+      );
+      await tester.ensureVisible(clearKeyButton);
+      await tester.tap(clearKeyButton);
+      await tester.pump();
+
+      final saveButton = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppButton, '保存翻译配置'),
+      );
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      final putReq = bundle.adapter.requests.singleWhere(
+        (item) =>
+            item.method == 'PUT' &&
+            item.path == '/system/movie-translation/settings',
+      );
+      expect(putReq.body, const <String, dynamic>{
+        'enabled': true,
+        'api_key': '',
+        'base_url': 'https://api.deepseek.com',
+        'model': 'deepseek-chat',
+        'api_type': 'responses',
+        'reasoning_effort': 'low',
+        'timeout_seconds': 45.0,
+        'min_release_year': null,
+      });
+      expect(dirtyState, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpPage(
@@ -192,7 +479,9 @@ Future<void> _selectOption(
   required String label,
   required String option,
 }) async {
-  await tester.tap(find.widgetWithText(AppSelectField<String?>, label));
+  final field = find.widgetWithText(AppSelectField<String?>, label);
+  await tester.ensureVisible(field);
+  await tester.tap(field);
   await tester.pumpAndSettle();
   await tester.tap(find.text(option).last);
   await tester.pumpAndSettle();

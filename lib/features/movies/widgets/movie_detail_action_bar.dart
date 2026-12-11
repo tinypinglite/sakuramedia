@@ -14,6 +14,7 @@ import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
@@ -166,6 +167,13 @@ class _MovieDetailActionBarState extends ConsumerState<MovieDetailActionBar> {
             pane: pane,
             mobile: widget.mobile,
           );
+    final noMediaThumbnailMessage = placeholder || selectedMedia != null
+        ? null
+        : _noMediaThumbnailMessage(
+            l10n,
+            isSubscribed: derived.isSubscribed,
+            isBlacklisted: derived.isBlacklisted,
+          );
 
     final keys = <Widget>[
       _ActionKey(
@@ -244,12 +252,16 @@ class _MovieDetailActionBarState extends ConsumerState<MovieDetailActionBar> {
           ),
         ),
       _ActionKey(
-        tooltip: l10n.movieWidgetThumbnail,
-        onTap: inspectorTap(MovieDetailInspectorPane.thumbnail),
+        tooltip: noMediaThumbnailMessage ?? l10n.movieWidgetThumbnail,
+        onTap: noMediaThumbnailMessage == null
+            ? inspectorTap(MovieDetailInspectorPane.thumbnail)
+            : () => showToast(noMediaThumbnailMessage, tone: AppToastTone.info),
         child: Icon(
           Icons.photo_library_outlined,
           size: iconSize,
-          color: secondary,
+          color: noMediaThumbnailMessage == null
+              ? secondary
+              : context.appTextPalette.muted,
         ),
       ),
       _ActionKey(
@@ -430,4 +442,14 @@ class _ActionStateSwitcher extends StatelessWidget {
       child: child,
     );
   }
+}
+
+String _noMediaThumbnailMessage(
+  AppLocalizations l10n, {
+  required bool isSubscribed,
+  required bool isBlacklisted,
+}) {
+  if (isBlacklisted) return l10n.movieWidgetThumbnailNoMediaBlacklisted;
+  if (isSubscribed) return l10n.movieWidgetThumbnailNoMediaSubscribed;
+  return l10n.movieWidgetThumbnailNoMedia;
 }
