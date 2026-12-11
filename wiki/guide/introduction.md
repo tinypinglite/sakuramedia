@@ -32,13 +32,13 @@ Not every movie deserves dozens of gigabytes of permanent storage, yet the scene
 
 <Screenshot src="/images/readme-en/clips-page.png" alt="SakuraMedia Clips page" caption="Cut your favorite few minutes into compact standalone MP4s and binge them continuously by collection." />
 
-### 3. Mix Local Drives with 115 / Guangya Cloud — and Migrate Losslessly
+### 3. Mix Local Drives with 115 / Guangya Cloud, Dual Library Modes & Lossless Transfer
 
-Storage and download engines are decoupled via plugins so you can build around the hardware you already have:
+Underlying accounts and disks are attached via standalone **Storage Connections** (so multiple libraries can share a single cloud login without kicking each other out), with two library modes available:
 
-- **Local NAS / High-Capacity Drives**: Official images ship with **Local Storage & qBittorrent** built in, using same-disk hardlinks for instant imports with zero extra storage and uninterrupted PT seeding.
-- **Cloud Drive Users**: Install **115 Cloud Drive** or **Guangya Cloud Drive** from the Plugin market to browse cloud directories, trigger cloud offline downloads, and play via 302 direct links.
-- **Hybrid Storage Migration**: Running low on local disk space? Select your media and batch-transfer to **115 via instant hash transfer**—only the underlying storage reference changes, while media IDs, watch progress, thumbnails, and moments carry over without a scratch.
+- **Local NAS / High-Capacity Drives**: Official images ship with **Local Storage & qBittorrent** built in. **Managed libraries** use same-disk hardlinks for instant imports and uninterrupted PT seeding; if you already have organized folders or NFO files, create a **read-only Scan library** to index them in place without ever touching source files.
+- **Cloud Drive Users**: Install **115 Cloud Drive** or **Guangya Cloud Drive** from the Plugin market to mount folders via read-only scan, import selectively, trigger cloud offline downloads, and stream via 302 direct links.
+- **Hybrid Storage Migration**: Running low on local disk space? Select managed media and batch-transfer to **115 via instant hash transfer**—only the underlying storage reference changes, while media IDs, watch progress, thumbnails, and moments carry over without a scratch.
 
 ### 4. Bring Thousands of Dormant Movies Back to Life
 
@@ -79,6 +79,7 @@ Keep two distinctions in mind before you start, and everything else clicks immed
 
 ## Where to Start?
 
-1. **Haven't deployed the server yet?** Follow the **[10-Minute Setup & First Play](/guide/quick-start)** to spin up a minimal Docker stack and import your first batch of movies.
-2. **Using 115 / Guangya Cloud or want subtitles, translations, or extra metadata sources?** See the **[Plugin Ecosystem & Guide](/guide/plugins)**.
-3. **Server is up and running?** Jump into the **[User Guide](/manual/)** to master daily workflows.
+1. **Haven't deployed the server yet?** Follow **[10-Minute Setup & First Play](/guide/quick-start)** to spin up a minimal Docker stack and set up your first storage connection and library.
+2. **Using 115 / Guangya Cloud, adding Chinese subtitles, or exploring the 9 built-in plugins & built-in translation?** See the **[Plugin Ecosystem & Guide](/guide/plugins)**.
+3. **Already have organized folders or NFO files to mount read-only?** Read **[Storage Connections & Scan Libraries](/manual/media-libraries)**.
+4. **Server is up and running?** Jump into the **[User Guide](/manual/)** to master daily workflows.

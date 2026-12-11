@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Plugin Development
 
-SakuraMedia plugins are Python packages running inside the backend process. This article covers the backend's current **Host API 18**; the host accepts only plugins declaring API **18**. A plugin's `manifest.json` and the `plugin_id` and `version` in the `register()` return value must match; for Host API declaration rules see [Version compatibility](#version-compatibility).
+SakuraMedia plugins are Python packages running inside the backend process. This article covers the backend's current **Host API 19**; the host accepts plugins declaring API **18–19** (plugins using newer capabilities should declare `19`). A plugin's `manifest.json` and the `plugin_id` and `version` in the `register()` return value must match; for Host API declaration rules see [Version compatibility](#version-compatibility).
 
 Runnable examples, the manifest JSON Schema and type stubs are in [`plugin-sdk/`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk) in the backend repository.
 
@@ -17,7 +17,7 @@ Plugins are not a frontend extension mechanism. You cannot currently register pa
 | Scheduled scraping, manual processing, subtitle or movie data processing | Register a background job |
 | Periodically browse media library content, auto-import, or organize collections | Register a background job and call `context.imports`, `context.videos`, and `context.collections` |
 | Detect missing movies, resolution, or file size in the media library and download automatically | Register a background job and call `context.media` and `context.downloads` |
-| Provide movie metadata by number | Register the `catalog.metadata_source` extension point (requires Host API 18) |
+| Provide movie metadata by number | Register the `catalog.metadata_source` extension point (base contract compatible with Host API 18; number routing, field capability declarations, and two-stage image download require Host API 19) |
 | Provide a ranking source | Register the `discovery.ranking_source` extension point and register your own sync job |
 | Integrate a new media storage or download platform | Register the `media.provider` extension point |
 
@@ -188,7 +188,7 @@ Both entry points use `patch(id, fields, expected_revision) -> bool` and only al
 
 Actor profile fields can be passed `None` to clear them explicitly, but plugin ownership is retained. Actor names, aliases, avatars, and subscription state are not in the write whitelist.
 
-When a field has not been taken over, there is no corresponding key in `owners`; after a plugin writes successfully, ownership becomes `plugin:<plugin_id>`, and manual edits become `host:manual`. Plugins may only write fields that are unclaimed or owned by themselves. If the record doesn't exist, the revision doesn't match, or any field ownership conflicts, `patch()` returns `False` with no changes at all; an illegal field or value raises `ValueError`. After receiving `False`, re-read and decide whether an update is still needed; don't blindly loop and retry.
+When a field has not been taken over, there is no corresponding key in `owners`; after a plugin writes successfully, ownership becomes `plugin:<plugin_id>`, manual edits become `host:manual`, built-in title/summary translation becomes `host:translation`, and locked external-scan NFO metadata becomes `host:nfo`. Plugins may only write fields that are unclaimed or owned by themselves. If the record doesn't exist, the revision doesn't match, or any field ownership conflicts, `patch()` returns `False` with no changes at all; an illegal field or value raises `ValueError`. After receiving `False`, re-read and decide whether an update is still needed; don't blindly loop and retry.
 
 ```python
 def mark_collection(context, movie_id: int) -> bool:
@@ -342,48 +342,82 @@ Plugins cannot rewrite a video's title, description, or cover, and there is no d
 
 ## Movie metadata sources
 
-### Registration and call order
+### Registration, routing declarations, and multi-source merging
 
-Register the synchronous callback `fetch_movie(movie_number) -> PluginMovieMetadata | None` through `PluginExtension(key="catalog.metadata_source", data=PluginMetadataSource(...))`. `PluginMetadataSource`, `PluginMovieMetadata`, `PluginMetadataActor`, and `METADATA_SOURCE_EXTENSION_KEY` can all be imported from `src.plugins`.
+Register a movie metadata source through `PluginExtension(key="catalog.metadata_source", data=PluginMetadataSource(...))`. Related models and constants (`PluginMetadataSource`, `PluginMovieMetadataDraft`, `PluginImageRef`, `PluginMovieMetadata`, `PluginMetadataActor`, `ALL_METADATA_FIELDS`, `METADATA_SOURCE_EXTENSION_KEY`, etc.) can all be imported from `src.plugins`.
 
-Below is a loadable registration skeleton; a real plugin needs to replace the placeholder return of `fetch_movie()` with site queries, image downloads, and result construction, and declare the manifest's `host_api_version` as `18`:
+`PluginMetadataSource` supports two fetch protocols (which may coexist):
+
+- **Two-stage protocol (recommended, Host API 19)**: provide `fetch_metadata(movie_number) -> PluginMovieMetadataDraft | None` returning text fields and image references (`PluginImageRef(url=..., referer=..., hint=...)`), plus `download_image(image_ref, target_path) -> Path` called on demand for winning images; `download_image` is required only when `provided_fields` includes `cover_image` or `plot_images`. This avoids downloading unused images during concurrent multi-source merging, manual candidate searches, and plugin capability tests.
+- **Legacy single-stage protocol (Host API 18 compatibility)**: provide only `fetch_movie(movie_number) -> PluginMovieMetadata | None`, returning all fields and already-downloaded local image paths in one call. Still fully supported by the host.
+
+A plugin can also declare **movie-number routing** and **field capabilities** on `PluginMetadataSource` so the host filters sources and assigns fields accurately before fetching:
+
+| Attribute | Type / Default | Meaning |
+|---|---|---|
+| `supported_number_kinds` | `tuple[MovieNumberKind, ...] \| None`, default `None` | Filter by the host's `classify_movie_number` kind: `"standard"`, `"fc2"`, `"uncensored_numeric"`, or `"other"`; `None` means unrestricted |
+| `supported_prefixes` | `tuple[str, ...]`, default `()` | Only handle normalized movie numbers starting with these prefixes (e.g. `("FC2-",)`); empty means unrestricted |
+| `excluded_prefixes` | `tuple[str, ...]`, default `()` | Exclude normalized movie numbers starting with these prefixes (e.g. `("FC2-",)`); exclusions take precedence over allowlists |
+| `provided_fields` | `frozenset[MetadataField]`, default `ALL_METADATA_FIELDS` | Declare the subset of fields this source can provide (11 fields: `title`, `release_date`, `duration_minutes`, `cover_image`, `summary`, `maker_name`, `director_name`, `series_name`, `actors`, `tags`, `plot_images`), grouped into 6 user-configurable priority slots (`base`, `title`, `summary`, `images`, `actors`, `tags`) |
+
+Below is a loadable Host API 19 two-stage registration skeleton; a real plugin replaces the placeholder logic with site parsing and image downloading, and sets `host_api_version` to `19` in `manifest.json`:
 
 ```python
+from pathlib import Path
+
 from src.plugins import (
+    ALL_METADATA_FIELDS,
     HOST_API_VERSION,
     METADATA_SOURCE_EXTENSION_KEY,
     PluginContext,
     PluginExtension,
+    PluginImageRef,
     PluginMetadataSource,
-    PluginMovieMetadata,
+    PluginMovieMetadataDraft,
     PluginRegistration,
 )
 
 
 def register(context: PluginContext) -> PluginRegistration:
-    def fetch_movie(movie_number: str) -> PluginMovieMetadata | None:
-        # Query the site on each call; deliver metadata and images when found, return None when not.
+    def fetch_metadata(movie_number: str) -> PluginMovieMetadataDraft | None:
+        # Stage 1: fetch text metadata and image references only; return None when not found.
         return None
+
+    def download_image(image_ref: PluginImageRef, target_path: Path) -> Path:
+        # Stage 3: download image_ref into target_path (or another file in the same directory) and return its Path.
+        raise NotImplementedError
 
     return PluginRegistration(
         plugin_id="example_plugin",
         display_name="示例插件",
         version="1.0.0",
         host_api_version=HOST_API_VERSION,
+        test_movie_number="SSIS-001",
         extensions=(
             PluginExtension(
                 key=METADATA_SOURCE_EXTENSION_KEY,
-                data=PluginMetadataSource(fetch_movie=fetch_movie),
+                data=PluginMetadataSource(
+                    fetch_metadata=fetch_metadata,
+                    download_image=download_image,
+                    supported_number_kinds=("standard",),
+                    excluded_prefixes=("FC2-",),
+                    provided_fields=ALL_METADATA_FIELDS - frozenset({"summary"}),
+                ),
             ),
         ),
     )
 ```
 
-The host calls enabled metadata sources in `plugins.enabled` order. When a plugin returns `None`, the next source is tried; exceptions or delivery validation failures are logged and the next source continues; the first valid result is used. If every source reports not found, the result is treated as not found; if sources failed and none succeeded, the source errors are returned.
+The host orchestrates metadata sources in four steps:
 
-The callback only delivers results; don't call `context.import_movie_by_number()` inside it, or you'll re-enter the same fallback chain.
+1. **Number routing**: filters enabled metadata plugins by `excluded_prefixes` → `supported_number_kinds` → `supported_prefixes`, preserving the global `plugins.enabled` order.
+2. **Per-field priority chains**: combines the user's 6-slot field priorities under **System Settings → Metadata sources** with the global order for each field, keeping only sources that declare that field in `provided_fields`.
+3. **Minimal-cover concurrent text fetch**: computes a minimal cover set of top-priority sources and fetches drafts concurrently in wave 1, then runs targeted fallback waves if required fields (`title`, `release_date`, `duration_minutes`, `cover_image`) or plot images are still missing.
+4. **On-demand image download & merge**: invokes `download_image()` only on the winning cover and plot-image sources (automatically falling back to already-fetched runners-up if an image fails or matches a known placeholder, with zero extra page scrapes), then merges fields across sources.
 
-See the runnable public example [`example_hello_metadata`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples/example_hello_metadata); the official JavBus plugin is distributed as a compiled build and its source is not public.
+If every routed source reports not found, the result is treated as not found; if errors occurred and required fields could not be assembled, source errors are returned. Callbacks only deliver results—don't call `context.import_movie_by_number()` inside them, or you'll re-enter the same fetch pipeline.
+
+See the minimal public example [`example_hello_metadata`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples/example_hello_metadata); full production implementations of the official open-source metadata plugins (JavBus, JavLibrary, DMM, AVMOO, FC2, FC2CMADB) live in [`sakuramedia-open-plugins`](https://github.com/tinypinglite/sakuramedia-open-plugins).
 
 ### Actor movie lists (optional)
 
@@ -400,13 +434,13 @@ def fetch_actor_movies(
     )
 ```
 
-`PluginActorMovieQuery` contains the local `actor` identity, a `cursor`, and `mode` (`incremental` or `full`). When returning a page, `movie_numbers` contains the movie numbers on that page and `next_cursor` points to the next page; set it to `None` when there is no next page. The host calls every enabled metadata source that declares this capability, merges and deduplicates the numbers, then imports missing local movies through the metadata source order and links them to the actor.
+`PluginActorMovieQuery` contains the local `actor` identity, a `cursor`, and `mode` (`incremental` or `full`). When returning a page, `movie_numbers` contains the movie numbers on that page and `next_cursor` points to the next page; set it to `None` when there is no next page. The host calls every enabled metadata source that declares this capability, merges and deduplicates the numbers, then imports missing local movies using the metadata source routing, global order, and field priority rules and links them to the actor.
 
 The plugin owns the incremental range and any cached external actor IDs for `incremental` mode, and stores that state under `context.data_dir`. Do not return duplicate cursors; the host limits the number of pages fetched from one source.
 
 ### Results and image delivery
 
-`PluginMovieMetadata` requires the following fields:
+In the two-stage protocol, `PluginMovieMetadataDraft` only requires a non-empty `movie_number` matching the requested number after normalization—every other field is optional (allowing partial/specialist sources to emit only their declared fields). After multi-source merging (and for single-source Host API 18 `PluginMovieMetadata`), the final assembled record requires:
 
 | Field | Requirement |
 |---|---|
@@ -414,20 +448,18 @@ The plugin owns the incremental range and any cached external actor IDs for `inc
 | `title` | non-empty title |
 | `release_date` | `datetime.date` or a strict `YYYY-MM-DD` string; timestamps or datetimes are not accepted |
 | `duration_minutes` | positive integer; strings, floats, or booleans are not accepted |
-| `cover_image_path` | local file path of the downloaded cover image; must not be a URL |
+| `cover_image` / `cover_image_path` | `PluginImageRef` downloaded via `download_image` in the two-stage protocol; local file path (not a URL) in legacy `fetch_movie` |
 
-Optional fields are `summary`, `maker_name`, `director_name`, `series_name`, `actors`, `tags`, `plot_image_paths`, `source_url`, and `source_id`. Actors are expressed as `PluginMetadataActor(name=..., alias_names=[...])`; plot images are also delivered as local file paths. This contract does not accept fabricated source IDs, ratings, or external actor IDs.
+Optional fields are `summary`, `maker_name`, `director_name`, `series_name`, `actors`, `tags`, `plot_images` / `plot_image_paths`, `source_url`, and `source_id`. Actors are expressed as `PluginMetadataActor(name=..., alias_names=[...])`. This contract does not accept fabricated source IDs, ratings, or external actor IDs.
 
 Image delivery follows these rules:
 
-1. During the callback, create a unique `context.data_dir / "metadata-tmp" / <request directory>` for each request and download the cover and plot images into that directory. Don't create directories during registration.
-2. All images of the same result must belong to the same request directory; resolved paths must still be inside this plugin's `data/metadata-tmp/` and be actual, fully decodable image files.
-3. Leave the files in place after returning; the host validates, copies, and ingests them. The host cleans up delivery files it has taken over after consumption; don't let a temporary directory context delete the images before the callback returns.
-4. Plugins clean up files left behind by download failures, `None` returns, or failed path delivery validation. Don't use long-term cache files directly as delivery files, because the host may delete them.
+1. **Two-stage protocol (`download_image(image_ref, target_path) -> Path`)**: the host pre-allocates `target_path` inside `context.data_dir / "metadata-tmp" / <request directory>`. The plugin downloads the image using its own proxy/headers plus `image_ref.referer` / `image_ref.hint`, writes to `target_path` (or a file in the same request directory), and returns the actual `Path`. The host validates the image (rejecting known placeholders and tiny thumbnails), copies it into storage, and cleans up the request directory automatically.
+2. **Legacy single-stage protocol (`fetch_movie`)**: create a unique `context.data_dir / "metadata-tmp" / <request directory>` per request and download all images for that result into that directory; leave files in place on return so the host can validate, copy, and clean them up; never hand back long-term cache files directly, and clean up temporary files on failure or `None` returns.
 
-The host stores source information and matches actors by local primary name or alias. If there is no match, it creates a local actor; when several records match at the same priority, the oldest record wins. Imported movies are ordinary local movies, and the host does not run an additional external backfill job. Metadata source delivery itself does not automatically claim field ownership.
+The host stores primary source metadata and matches actors by local primary name or alias. If there is no match, it creates a local actor; when several records match at the same priority, the oldest record wins. Imported movies are ordinary local movies, and metadata source delivery itself does not automatically claim field ownership.
 
-Declare `test_movie_number` on `PluginRegistration` when the plugin exposes metadata, stats, or review capabilities. The plugin settings page uses it for a read-only capability test against the currently loaded configuration; the test does not import a movie, persist stats, or store reviews. If omitted, the host currently falls back to `SSIS-001` for compatibility.
+Declare `test_movie_number` on `PluginRegistration` when the plugin exposes metadata, stats, or review capabilities. The plugin settings page uses it for a read-only capability test against the currently loaded configuration (two-stage metadata plugins validate text parsing and cover download only, skipping plot images); the test does not import a movie, persist stats, or store reviews. If omitted, the host currently falls back to `SSIS-001` for compatibility.
 
 ## Ranking sources
 
@@ -479,6 +511,12 @@ The following capabilities are detected by method presence and are not required 
 | Regular video covers | `open_cover_source(media=...)` | provide the video source used for cover generation as a context manager |
 | Supplement duration and resolution | `probe_duration_seconds(media=...)`, `probe_resolution(media=...)` | return integer seconds and a `"WxH"` string (or `None`) respectively; resolution may also be supplied via `StagedMedia.resolution` during import |
 | Probe original video info | `probe_video_info(media=...)` | return a JSON object or `None`, used to supplement original file technical info |
+| Native content hash probe *(API 19)* | `StorageContentHashesProvider`: `supported_content_hashes`, `probe_content_hashes(media=...)` | return `MediaContentHashes` (`md5` / `sha1` / `gcid`); `StagedMedia` can also report content hashes directly during import |
+| External read-only scan *(API 19)* | bundle's `supports_external_scan`, `supports_external_scan_sidecars`, `external_scan_config_fields`; storage implements `StorageExternalScanProvider` | implements `validate_scan_roots`, `check_scan_root_available`, `scan_external_root`, `index_external_media`, `read_sidecar_bytes`; `supports_external_scan_sidecars` indicates whether reading NFO/image/subtitle sidecars is allowed |
+
+### Storage Connection Layer Split (Host API 19)
+
+Host API 19 allows separating storage credentials from individual libraries: a bundle may declare `connection_config_fields`, `managed_library_config_fields`, `connection_login`, `prepare_connection()`, and `build_connection_ops(connection=...)` (returning a `ConnectionOperations` object with `browse`, `get_space_usage`, and `test_connection`). Legacy v18 bundles remain supported for compatibility.
 
 ### Media storage transfer
 
@@ -496,9 +534,9 @@ After staging, the host checks that the source is unchanged, then switches the m
 
 `RemoteDownloadTask.progress` is 0–1; when `state="completed"` it must carry a non-empty `completed_source_ref`, and other states must be `None`. State values are `queued`, `downloading`, `completed`, and `failed`.
 
-Expected provider failures use `ProviderOperationError(provider_key, operation, code, safe_message, retryable)`. `code` supports `invalid_config`, `authentication_failed`, `source_not_found`, `task_not_managed`, `source_blacklisted`, `unsupported`, and `unavailable`. For example, use `task_not_managed` when refusing to delete a task not managed by this download client; `safe_message` is shown externally and should not contain cookies, passwords, or internal paths.
+Expected provider failures use `ProviderOperationError(provider_key, operation, code, safe_message, retryable, reset_at=None)`. `code` supports `invalid_config`, `authentication_failed`, `source_not_found`, `task_not_managed`, `source_blacklisted`, `quota_exceeded` *(API 19)*, `unsupported`, and `unavailable`. Cloud downloaders hitting quota limits can raise `quota_exceeded` with an optional `reset_at`, and optionally implement `DownloadQuotaProvider.get_download_quota() -> DownloadQuota` *(API 19)* so the host can inspect remaining quota proactively. For example, use `task_not_managed` when refusing to delete a task not managed by this download client; `safe_message` is shown externally and should not contain cookies, passwords, or internal paths.
 
-Official providers (Local Storage & qBittorrent, 115, and others) are distributed as compiled builds with no public source; the contract and optional-capability tables above are the complete implementation reference. More runnable examples are in [`plugin-sdk/examples`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples).
+Official storage providers (Local Storage & qBittorrent, 115 Cloud Drive, and Guangya Cloud Drive) are open source in [`sakuramedia-open-plugins`](https://github.com/tinypinglite/sakuramedia-open-plugins); use them alongside the contract tables above and [`plugin-sdk/examples`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples) as references.
 
 ## Development, installation, and troubleshooting
 
@@ -507,8 +545,8 @@ Check a plugin directory inside the host container (no host source or database r
 ```bash
 docker run --rm \
   -v "/path/to/example_plugin:/work/example_plugin" \
-  tinyping/sakuramediabe:v0.15.7 \
-  python /app/cli.py plugins check /work/example_plugin
+  tinyping/sakuramediabe:latest \
+  python -m src.start.commands plugins check /work/example_plugin
 ```
 
 The mounted directory name must equal `plugin_id`, and the directory must be writable because `plugins check` creates `data/` inside it. Replace the image tag with the host version you actually run.
@@ -601,7 +639,7 @@ reporter.emit(
 
 ### Declarations and language selection
 
-New plugins should declare the manifest's `host_api_version` as `18`, and keep using the `HOST_API_VERSION` constant in `register()`; do not change the plugin's own `version` because of multilingual support.
+New plugins should set the manifest's `host_api_version` to the lowest version covering the capabilities used (`18` for baseline; `19` when using download quota, content hashes, storage connection split, external scan, or the two-stage metadata fetch protocol), and keep using the `HOST_API_VERSION` constant in `register()`; do not change the plugin's own `version` because of multilingual support.
 
 On request paths, the host determines the current language from `Accept-Language`, then the user's `User.language` preference, and finally the default `zh-CN`; background jobs have no request context and read the single account's `User.language` when they run. Plugins do not need to parse request headers themselves.
 
@@ -609,11 +647,12 @@ Use the public examples `example_hello_metadata` and `example_ranking_source` as
 
 ## Version compatibility
 
-The current host constants are `HOST_API_VERSION = 18` and `MIN_SUPPORTED_HOST_API_VERSION = 18`. Loading rules:
+The current host constants are `HOST_API_VERSION = 19` and `MIN_SUPPORTED_HOST_API_VERSION = 18`. Loading rules:
 
-- The manifest's `host_api_version` must be **18**.
-- `register()`'s `host_api_version` must also be **18**.
-- `catalog.metadata_source`, `catalog.movie_reviews`, and `catalog.movie_stats` require Host API **18**.
-- All older Host API plugins are incompatible and must be released again with API 18.
+- The manifest's `host_api_version` must be within **`[18, 19]`**:
+  - **18**: compatibility baseline (single-stage `catalog.metadata_source` via `fetch_movie`, `catalog.movie_reviews`, `catalog.movie_stats`, base `media.provider`, etc.);
+  - **19**: unifies download quota (`DownloadQuotaProvider` and `quota_exceeded` / `reset_at`), native content hashes (`StagedMedia` / `StorageContentHashesProvider`), storage connection split & external read-only scan (`ConnectionHandle` / `ConnectionOperations` / `StorageExternalScanProvider`), and metadata number routing, field capability declarations, and two-stage image download (`PluginMovieMetadataDraft` / `PluginImageRef` / `fetch_metadata` / `download_image`).
+- `register()`'s `host_api_version` must match the manifest declaration or the host's `HOST_API_VERSION` (typically pass `HOST_API_VERSION`).
+- Plugins below Host API **18** are no longer loaded and must be released again against a supported contract.
 
 Before upgrading, verify the actual host version, public types, and capabilities you use, then run the plugin check. A plugin's own `version` and the Host API version are two different concepts; the plugin `version` in the manifest and `register()` must still match exactly.

@@ -7,7 +7,7 @@ outline: [2, 3]
 The backend configuration file lives at `/data/config/config.toml` inside the container (`./sakuramedia-data/config/config.toml` on the host if you followed Quick Start). All paths below refer to **paths inside the backend container**.
 
 ::: tip What lives in the database instead?
-Frequently managed settings—including **Media libraries, Download clients, Indexers, Selection policy, Media file tags, STRM export settings, login credentials, and API keys**—are stored directly in PostgreSQL and edited through **System Settings** in the client, not in `config.toml`.
+Frequently managed settings—including **Storage connections, Media libraries, Download clients, Indexers, Selection policy, Media file tags, Metadata field priorities, Movie translation settings, STRM export settings, login credentials, and API keys**—are stored directly in PostgreSQL and take effect immediately when saved in **System Settings**, not in `config.toml`.
 :::
 
 ---
@@ -71,6 +71,7 @@ file_signature_secret = ""
 [media]
 allowed_min_video_file_size = 268435456
 import_image_root_path = "/data/cache/assets"
+# temp_dir = "/tmp/sakuramedia"
 media_clip_root_path = "/data/media-clips"
 media_clip_max_duration_seconds = 900
 ```
@@ -79,6 +80,7 @@ media_clip_max_duration_seconds = 900
 |---|---|---|
 | `allowed_min_video_file_size` | `268435456` | Minimum video file size for import (default `256 MiB`) to skip bundled trailers and samples |
 | `import_image_root_path` | `"/data/cache/assets"` | Root directory for cached covers, plot images, and thumbnails |
+| `temp_dir` | `None` | Temporary directory used during thumbnail frame extraction; defaults to `import_image_root_path/.tmp` when unset (point to a host `tmpfs` mount to reduce overlay/disk writes) |
 | `media_clip_root_path` | `"/data/media-clips"` | Storage directory for standalone user-created MP4 clips |
 | `media_clip_max_duration_seconds` | `900` | Maximum allowed length of a single clip (default 15 minutes) |
 
@@ -114,13 +116,13 @@ enabled = []
 job_crons = {}
 settings = {}
 # stats_source = "sakuramedia_javlibrary_metadata"
-# review_source = "sakuramedia_javdb_comment"
+# review_source = "sakuramedia_javlibrary_metadata"
 ```
 
 | Key | Description |
 |---|---|
 | `root_dir` | Plugin installation directory (default `/data/plugins`) |
-| `enabled` | Ordered list of enabled plugin IDs (metadata query priority is also managed under **System Settings → Metadata sources**) |
+| `enabled` | Ordered list of enabled plugin IDs (sets the global default order for metadata sources; 6-slot field priorities and built-in translation settings live in the database and take effect immediately) |
 | `stats_source` | Single plugin ID providing movie stats/heat; frontend hides heat metrics when unset |
 | `review_source` | Single plugin ID providing movie user reviews; frontend hides the review section when unset |
 | `job_crons` / `settings` | Cron overrides for plugin-registered jobs and plugin-private settings (namespaced by `plugin_id`) |
@@ -141,10 +143,14 @@ subscribed_movie_auto_download_cron = "30 2 * * *"
 download_task_sync_cron = "* * * * *"
 download_task_auto_import_cron = "* * * * *"
 media_file_hash_backfill_cron = "0 3 * * *"
+media_content_hash_backfill_cron = "15 3 * * *"
 movie_similarity_recompute_cron = "30 3 * * *"
 media_file_scan_cron = "0 4 * * *"
+movie_summary_backfill_cron = "0 4 * * *"
+external_library_auto_scan_cron = "*/5 * * * *"
 moment_recommendation_generate_cron = "0 4 * * *"
 media_point_claim_cron = "30 4 * * *"
+movie_translation_cron = "30 4 * * *"
 movie_stats_sync_cron = "0 5 * * *"
 daily_recommendation_generate_cron = "0 5 * * *"
 activity_cleanup_cron = "30 5 * * *"
@@ -159,7 +165,7 @@ activity_notification_read_retention_days = 3
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Enable or disable the built-in background scheduler |
-| `worker_default_concurrency` | `4` | Max workers for the default lane (`1–32`; import lane is fixed at `2`, transfer and batch lanes are strictly serial at `1`) |
+| `worker_default_concurrency` | `4` | Max workers for the default lane (`1–32`; `import` and `scan` lanes are fixed at `2`, while `transfer`, `batch`, and `redownload` lanes are strictly serial at `1`) |
 | `log_dir` | `"/data/logs"` | Directory for per-run task logs |
 | `*_cron` | See above | Five-field cron expressions for built-in scheduled jobs; see [Background Jobs & Scheduler](/guide/tasks) for details |
 | `activity_task_run_retention_per_key` | `200` | Maximum run history records kept per job key |
@@ -205,7 +211,7 @@ session_ttl_seconds = 600
 default_page_size = 20
 max_page_size = 100
 search_scan_batch_size = 100
-index_upsert_batch_size = 100
+index_upsert_batch_size = 500
 
 [qdrant]
 enabled = false
@@ -218,3 +224,10 @@ api_key = ""
   - `[image_search].enabled`: Enables visual frame search, text-to-frame search (requires `SigLIP2`), and cross-visual Roam cards (**requires `[qdrant].enabled = true`**).
 - `inference_base_url`: Defaults to `http://siglip2-embed:8080`; change to `http://joytag-embed:8080` or `http://mobileclip-embed:8080` when deploying `JoyTag` or `MobileCLIP`. See [Quick Start: Recommended Model by Hardware](/guide/quick-start#optional-image-search).
 - `index_upsert_batch_size`: Batch size pulled per loop for thumbnails, plot images, and covers; each job run loops until the pending queue is completely drained.
+
+---
+
+## Environment Variables (Telemetry & Proxy)
+
+- `SAKURAMEDIA_TELEMETRY_ENABLED`: Anonymous heartbeat telemetry is enabled by default to help track version and plugin compatibility; set to `false` on the backend container and restart to disable it completely.
+- `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`: Controls outbound proxy routing for metadata sites, GFriends, and cloud drives; see [Quick Start](/guide/quick-start) and [Proxy FAQ](/faq#metadata-network-proxy).

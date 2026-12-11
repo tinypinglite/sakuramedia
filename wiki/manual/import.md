@@ -6,14 +6,14 @@ outline: [2, 3]
 
 Whether your movies live on local drives or 115 / Guangya Cloud, **Media Management** is your central workspace for importing files, finding duplicates, cleaning up invalid records, and transferring media across libraries.
 
-> This page covers catalog-numbered **JAV movies**. For non-catalog personal videos and shorts, see [PornBox Regular Videos](/guide/videos).
+> This page covers JAV movie import, Media file tags, and duplicate/invalid cleanup for **Managed libraries**. If you want to mount existing folders read-only (with NFO & unmatched handling), see [Storage Connections & Scan Libraries](./media-libraries). For non-catalog personal videos and shorts, see [PornBox Regular Videos](/guide/videos).
 
 ---
 
-## Import Existing JAV Movies
+## Import Existing JAV Movies (Managed Libraries Only)
 
 1. **Open the import view**: On desktop, go to **Manage → Media Management → Media Import**. On mobile, open the left drawer and tap **Resource import**.
-2. **Choose source files**: Switch to **JAV Movies → New Import**, pick your target media library, and check the files or folders you want in the source browser (click **Select current directory** to import an entire folder).
+2. **Choose source files**: Switch to **JAV Movies → New Import**, pick a target **Managed library** (the dropdown lists managed libraries only, never scan libraries), and check the files or folders you want in the source browser (click **Select current directory** to import an entire folder).
 3. **Pick an import method and submit**:
    - **Keep source files** *(recommended)*: Automatically creates **hardlinks** on the same mount point—instant and using zero extra disk space—or falls back to copy across filesystems.
    - **Delete source files after a successful import**: Copies into the managed library, verifies the import, and deletes the originals to reclaim staging space (irreversible—never select this for active seeding files).
@@ -61,7 +61,8 @@ Before cleaning up files, understand how each action affects storage, subscripti
 
 | Action | Underlying Video File | Movie Subscription | Saved Moments & Progress |
 | --- | --- | --- | --- |
-| **Delete one media version** | Removes that file link from the managed library | **Stays subscribed** (if no media remains, auto-download may search for it again) | If another valid media version exists for the same movie, progress and moments **migrate automatically**; if none remains, moments are preserved as **orphan moments** |
+| **Delete one managed media version** | Removes that file link from the managed library | **Stays subscribed** (if no media remains, auto-download may search for it again) | If another valid media version exists for the same movie, progress and moments **migrate automatically**; if none remains, moments are preserved as **orphan moments** |
+| **Delete external-scan media or scan library** | **Never deletes** any original file on disk or cloud drives (removes index rows only) | Follows the same rule if subscribed with no remaining media | Same as above; standalone clips and orphan moments remain intact |
 | **Delete media & force unsubscribe** | Deletes all associated media files | **Unsubscribed** (stops automatic lookup) | Standalone clips remain intact; moments remain attached to the movie as orphan moments |
 | **Block movie** | Requires the movie to be unsubscribed first | Added to **Blocked movies** and hidden from recommendations and Roam; searching or re-subscribing automatically unblocks it | — |
 | **Delete record in Download Tasks** | Dialog lets you choose whether to also delete the remote torrent task and downloaded files | Unchanged | Never removes already-imported library records; however, if your library shares hardlinks or in-place paths with your download folder, be mindful of seeding |

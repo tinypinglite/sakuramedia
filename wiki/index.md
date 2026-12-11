@@ -31,10 +31,10 @@ features:
     details: Hit B to bookmark a Moment on the spot, or pick start and end frames to cut a standalone MP4 Clip. Even after you delete the original video to free disk space, orphan moments stay intact and reattach automatically if you re-download the same movie later.
     link: /manual/collections
     linkText: Explore collections
-  - title: Local Drives + 115 / Guangya Cloud Mix & Match
-    details: Pair local storage with qBittorrent hardlinks to keep seeding intact, or connect 115 / Guangya Cloud for cloud downloads and 302 direct playback. When local disks fill up, migrate media to 115 via instant transfer without losing playback progress or moments.
-    link: /guide/media-storage-transfer
-    linkText: Explore storage transfer
+  - title: Local Drives + 115 / Guangya Dual-Mode Mix & Match
+    details: Connect local disks or 115 / Guangya Cloud via shared Storage Connections. Create managed libraries for auto-downloads or read-only scan libraries (with NFO support), and migrate local media to 115 anytime without losing progress or moments.
+    link: /manual/media-libraries
+    linkText: Explore storage & scan libraries
   - title: Actor Tracking + Visual Selection Policies
     details: Subscribe to actors to quietly track new releases, then subscribe only to the movies you actually want. Filter torrents by size, seeders, and required/excluded terms, preview live matches before saving, and let unattended auto-download handle the rest.
     link: /manual/subscriptions

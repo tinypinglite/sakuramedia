@@ -26,8 +26,8 @@ Desktop uses a **three-section persistent sidebar** built for setup, bulk mainte
 | Section | Desktop Sidebar | Mobile Equivalent | What It's For |
 | --- | --- | --- | --- |
 | **Mine** | `Mine`, `Lists`, `Moments`, `Clips` | Bottom tab **Mine** (top switcher: Mine / Lists / Moments / Clips) | Continue watching, recently added & subscribed items, favorites, ratings, and personal highlights |
-| **Browse** | `Discover` (`Featured \| Roam \| Rankings`), `Movies`, `Actors`, `Tags`, `PornBox` | Bottom tabs **Discover**, **Movies**, **Actors**, **PornBox** (Tags in drawer) | Find new releases, roam your existing library, browse rankings, and filter by rich criteria |
-| **Manage** | `System Overview`, `Media Management` (includes Media Import), `Download Tasks`, `Subscription Management`, `Task Center`, `System Settings` | Tap `☰` in the top-left of **Mine** to open the slide-out drawer | Import files, run health checks & dedup, track downloads, and configure plugins & policies |
+| **Browse** | `Discover` (`Featured \| Roam \| Rankings`), `Movies`, `Actors`, `Tags`, `Libraries`, `PornBox` | Bottom tabs **Discover**, **Movies**, **Actors**, **PornBox** (Tags & Libraries in drawer) | Find new releases, roam your existing library, browse scan libraries & folders, view rankings, and filter by rich criteria |
+| **Manage** | `System Overview`, `Media Management` (includes Media Import), `Download Tasks` (Download Tasks \| Resource Library), `Subscription Management`, `Task Center`, `System Settings` (includes Storage Connections) | Tap `☰` in the top-left of **Mine** to open the slide-out drawer | Add storage connections & libraries, import files, run health checks & dedup, track/redownload resources, and configure plugins |
 
 ::: tip Global top-bar shortcuts & interface language
 Next to the desktop search bar you'll find quick buttons for **Text-to-Frame Search (`Tt`)**, **Search by image**, and the **notification bell**. The account card at the bottom left switches light/dark appearance and checks for client/server updates. Switch between English and Chinese anytime on the sign-in screen or under **System Settings → Appearance**.
@@ -39,8 +39,9 @@ Next to the desktop search bar you'll find quick buttons for **Text-to-Frame Sea
 
 | What you want to do | Go to |
 | --- | --- |
-| Import existing movies from local drives or 115 / Guangya Cloud, auto-tag 4K/subtitled files, and clean duplicates | [Import & Media Management](./import) |
-| Search catalog numbers, browse Discover · Roam, track actors, and configure automatic torrent selection | [Discovery, Subscriptions & Auto-Download](./subscriptions) |
+| Set up Storage Connections, mount read-only Scan Libraries (with NFO), and resolve unmatched files | [Storage Connections & Scan Libraries](./media-libraries) |
+| Import existing movies into Managed Libraries, auto-tag 4K/subtitled files, and clean duplicates | [Import & Media Management](./import) |
+| Search catalog numbers, browse Discover · Roam, manage actors, and configure auto-download or resource redownloads | [Discovery, Subscriptions & Auto-Download](./subscriptions) |
 | Scrub with the thumbnail timeline, master shortcuts (`B` for moment / `S` for frame search), merge segments, cast, or use external players | [Playback, Shortcuts & Casting](./playback) |
 | Search similar scenes or covers across your library using a screenshot or plain text | [Visual & Text Frame Search](./image-search) |
 | Build auto-updating Smart Lists, manage orphan moments, and cut standalone highlight clips | [Collections: Lists, Moments & Clips](./collections) |

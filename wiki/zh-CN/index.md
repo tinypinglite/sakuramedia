@@ -31,10 +31,10 @@ features:
     details: 按 B 键秒标心动「时刻」，或圈选起止帧切出独立 MP4「切片」。即便清理原片腾空间，孤儿时刻依然保留，日后重下同番号自动认领归位。
     link: /zh-CN/manual/collections
     linkText: 了解收藏体系
-  - title: 本地磁盘 + 115 / 光鸭云盘混搭
-    details: 本地硬盘配合 qBittorrent 硬链接做种，或直连 115 / 光鸭云盘离线下载与 302 播放；本地盘满了还能一键 115 秒传无损迁云，进度与时刻丝毫不丢。
-    link: /zh-CN/guide/media-storage-transfer
-    linkText: 了解跨存储迁移
+  - title: 本地磁盘 + 115 / 光鸭云盘双模式混搭
+    details: 通过统一「存储连接」接入本地硬盘或 115 / 光鸭网盘：支持自动追片整理的托管库与原地只读不删文件的扫描库（兼容 NFO），盘满了还能一键 115 秒传无损迁云。
+    link: /zh-CN/manual/media-libraries
+    linkText: 了解存储连接与扫描库
   - title: 女优追踪 + 可视化选种自动入库
     details: 订阅女优静默追踪新作目录，挑中心仪影片再点订阅；支持按体积、做种数、必含/排除词配置选种策略并实时预览命中种子，无人值守完成下载入库。
     link: /zh-CN/manual/subscriptions

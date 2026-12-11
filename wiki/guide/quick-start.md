@@ -83,7 +83,7 @@ services:
 ::: warning Three checks before starting
 1. Replace the left side of `- /mnt:/mnt` with your real host media path (for example, `/volume1/video:/mnt` on Synology).
 2. If you change `PUID` / `PGID` to a non-root user, verify that UID has read/write permissions on the mounted media directories.
-3. The built-in **JavBus** and **AVMOO** metadata plugins need the container to reach `www.javbus.com`, `avmoo.shop`, and `jp.netcdn.space`. When setting `HTTP_PROXY` on the container, always add your LAN service IPs (such as qBittorrent and indexers) to `NO_PROXY` so local traffic is not routed through the proxy. See [Metadata Plugins, Network & Proxy FAQ](/faq#metadata-network-proxy) for troubleshooting.
+3. The 6 built-in metadata plugins (**JavBus / JavLibrary / DMM / AVMOO / FC2 / FC2CMADB**) need the container to reach their upstream sites (such as `www.javbus.com`, `avmoo.shop`, `jp.netcdn.space`, `api.video.dmm.co.jp`; see FAQ for the full domain list). When setting `HTTP_PROXY` on the container, always add your LAN service IPs (such as qBittorrent and indexers) to `NO_PROXY` so local traffic is not routed through the proxy. See [Metadata Plugins, Network & Proxy FAQ](/faq#metadata-network-proxy) for troubleshooting.
 :::
 
 ### 3. Start the Stack & Sign In
@@ -102,22 +102,27 @@ First things after signing in: go to **Manage → System Settings → Account se
 
 ---
 
-## Step 2: Create a Media Library & Import Your First Movies
+## Step 2: Add a Storage Connection, Create a Library & Start Watching
 
-The official backend image ships with 5 core plugins pre-installed and enabled: **Local Storage & qBittorrent**, **JavBus Metadata**, **AVMOO Metadata**, **JavDB Rankings**, and **More Movie Rankings**. You can create a library and import right away with no extra plugin setup.
+The official backend image ships with **9 core plugins** pre-installed and enabled: **Local Storage & qBittorrent**, **6 metadata sources** (JavBus, JavLibrary, DMM / FANZA, AVMOO, FC2, and FC2CMADB, with JavLibrary auto-bound as the default stats & review source on first install), **JavDB Rankings**, and **More Movie Rankings**. You can connect storage, scrape across multiple sources, and create a library right away with no extra plugin setup.
 
-### 1. Create a Media Library
+### 1. Create a Storage Connection
 
-Open **Manage → System Settings → Media libraries** in the desktop sidebar, click Add in the top-right corner, and choose **Local Storage & qBittorrent** as the storage provider:
+Open **Manage → System Settings → Storage Connections** in the desktop sidebar, click **Add connection**, choose **Local Storage & qBittorrent**, give it a name (e.g., `Local Disk`), and save. (Multiple libraries can reuse one connection—especially helpful for cloud drives.)
 
-<Screenshot src="/images/guide-en/media-library-form.png" alt="Create local media library form" caption="Enter the container-visible paths for your managed library directory and manual import root." />
+### 2. Create a Media Library (Managed or Scan Mode)
 
-| Field | Example (container path) | Purpose |
-|---|---|---|
-| **Media library path** | `/mnt/media` | Managed directory for imported movies (maintained automatically—do not manually add or edit files inside) |
-| **Manual import root path** | `/mnt/av` | Source directory you can browse in the UI when importing existing files |
+Switch to **Manage → System Settings → Media libraries**, click **Add library**, pick the storage connection you just created, and choose the mode that fits your workflow:
 
-### 2. Import Existing Movies & Start Watching
+- **Option A: Managed library** *(recommended if you plan to use subscriptions & auto-downloads)*
+  - **Media library path**: `/mnt/media` (managed directory for imported movies—do not manually modify files inside)
+  - **Manual import root path**: `/mnt/av` (root folder browsable during manual Media Import)
+- **Option B: Scan library** *(great if you already have organized folders or NFO files and want read-only mounting)*
+  - Choose **JAV Movies** (or **Videos**), click **Add folder** to pick `/mnt/av` or another scan root, and optionally enable sidecar NFO & artwork reading. Open **Browse → Libraries** to scan and watch immediately without moving or ever deleting source files (see [Storage Connections & Scan Libraries](/manual/media-libraries)).
+
+> Note: Downloaders and manual **Media Import** only target **Managed libraries**.
+
+### 3. Import Existing Movies & Start Watching (Managed Library)
 
 1. Go to **Manage → Media Management** and switch to the rightmost **Media Import** tab (on mobile, open the left drawer and tap **Resource import**).
 2. Select **JAV Movies → New Import**, pick the media library you just created, and select folders or video files in the browser (**for your first run, pick a small folder of 2–3 movies to test the pipeline**).
@@ -336,5 +341,5 @@ After starting the containers:
 
 ## Next Steps
 
-- Connect **115 Cloud Drive, Guangya Cloud Drive, DMM, FC2, Chinese subtitles, or LLM synopsis translation**: read [Plugin Ecosystem & Guide](/guide/plugins)
+- Connect **115 Cloud Drive, Guangya Cloud Drive, Chinese subtitles, or actor profile enrichment**, or learn about the 9 built-in plugins, multi-source merging, and built-in title/summary translation: read [Plugin Ecosystem & Guide](/guide/plugins)
 - Learn everyday discovery, Roam, timeline playback, and smart organization: continue to the [User Guide](/manual/)

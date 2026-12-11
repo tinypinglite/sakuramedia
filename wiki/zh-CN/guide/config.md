@@ -7,7 +7,7 @@ outline: [2, 3]
 后端运行配置文件位于容器内的 `/data/config/config.toml`（对应快速开始挂载的 `./sakuramedia-data/config/config.toml`）。文中所有路径均指**后端容器内路径**。
 
 ::: tip 哪些配置存在数据库里？
-日常高频调整的业务配置——包括 **媒体库、下载器、索引器、选种策略、媒体文件标签、STRM 导出配置、登录账号密码与 API 密钥**——均直接持久化在 PostgreSQL 数据库中，在客户端「系统设置」保存即可，不写进 `config.toml`。
+日常高频调整的业务配置——包括 **存储连接、媒体库、下载器、索引器、选种策略、媒体文件标签、元数据字段优先源、影片标题与简介翻译配置、STRM 导出配置、登录账号密码与 API 密钥**——均直接持久化在 PostgreSQL 数据库中，在客户端「系统设置」保存即可实时生效，不写进 `config.toml`。
 :::
 
 ---
@@ -71,6 +71,7 @@ file_signature_secret = ""
 [media]
 allowed_min_video_file_size = 268435456
 import_image_root_path = "/data/cache/assets"
+# temp_dir = "/tmp/sakuramedia"
 media_clip_root_path = "/data/media-clips"
 media_clip_max_duration_seconds = 900
 ```
@@ -79,6 +80,7 @@ media_clip_max_duration_seconds = 900
 |---|---|---|
 | `allowed_min_video_file_size` | `268435456` | 导入视频的最小文件体积（默认 `256 MiB`），用于自动跳过随片附带的预告/样本小视频 |
 | `import_image_root_path` | `"/data/cache/assets"` | 封面、剧照与缩略图缓存根目录 |
+| `temp_dir` | `None` | 缩略图抽帧临时目录；未设置时默认落在 `import_image_root_path/.tmp`，若宿主机挂载了 `tmpfs` 可指向该路径减少中转写盘 |
 | `media_clip_root_path` | `"/data/media-clips"` | 用户圈选生成的独立切片 MP4 存放目录 |
 | `media_clip_max_duration_seconds` | `900` | 单段切片允许圈选的最大时长（默认 15 分钟） |
 
@@ -114,13 +116,13 @@ enabled = []
 job_crons = {}
 settings = {}
 # stats_source = "sakuramedia_javlibrary_metadata"
-# review_source = "sakuramedia_javdb_comment"
+# review_source = "sakuramedia_javlibrary_metadata"
 ```
 
 | 字段 | 说明 |
 |---|---|
 | `root_dir` | 插件安装目录（默认 `/data/plugins`） |
-| `enabled` | 当前启用的插件 ID 顺序列表（元数据查询优先级亦按「系统设置 → 元数据源」维护） |
+| `enabled` | 当前启用的插件 ID 顺序列表（同时决定元数据源的全局默认顺序；6 槽位字段优先源与内置翻译配置存库管理，保存后实时生效） |
 | `stats_source` | 影片互动数与热度的唯一来源插件 ID；未绑定时前端自动隐藏热度指标 |
 | `review_source` | 影片评论的唯一来源插件 ID；未绑定时前端隐藏评论区 |
 | `job_crons` / `settings` | 各插件注册任务的 cron 覆盖值与插件私有配置（按 `plugin_id` 命名空间隔离） |
@@ -141,10 +143,14 @@ subscribed_movie_auto_download_cron = "30 2 * * *"
 download_task_sync_cron = "* * * * *"
 download_task_auto_import_cron = "* * * * *"
 media_file_hash_backfill_cron = "0 3 * * *"
+media_content_hash_backfill_cron = "15 3 * * *"
 movie_similarity_recompute_cron = "30 3 * * *"
 media_file_scan_cron = "0 4 * * *"
+movie_summary_backfill_cron = "0 4 * * *"
+external_library_auto_scan_cron = "*/5 * * * *"
 moment_recommendation_generate_cron = "0 4 * * *"
 media_point_claim_cron = "30 4 * * *"
+movie_translation_cron = "30 4 * * *"
 movie_stats_sync_cron = "0 5 * * *"
 daily_recommendation_generate_cron = "0 5 * * *"
 activity_cleanup_cron = "30 5 * * *"
@@ -159,7 +165,7 @@ activity_notification_read_retention_days = 3
 | 字段 | 默认值 | 说明 |
 |---|---|---|
 | `enabled` | `true` | 是否启动内置后台任务调度器 |
-| `worker_default_concurrency` | `4` | 默认并发道的工作线程上限（范围 `1～32`；导入道固定 `2`，迁移与批量操作道固定 `1` 串行） |
+| `worker_default_concurrency` | `4` | 默认并发道的工作线程上限（范围 `1～32`；`import` 与 `scan` 道固定 `2`，`transfer`、`batch` 与 `redownload` 道固定 `1` 串行） |
 | `log_dir` | `"/data/logs"` | 任务独立运行日志目录 |
 | `*_cron` | 见上方示例 | 各内置定时任务的五段式 Cron 表达式，完整用途见 [后台任务与调度](/zh-CN/guide/tasks) |
 | `activity_task_run_retention_per_key` | `200` | 每类任务最多保留的历史运行记录条数 |
@@ -205,7 +211,7 @@ session_ttl_seconds = 600
 default_page_size = 20
 max_page_size = 100
 search_scan_batch_size = 100
-index_upsert_batch_size = 100
+index_upsert_batch_size = 500
 
 [qdrant]
 enabled = false
@@ -218,3 +224,10 @@ api_key = ""
   - `[image_search].enabled`：控制以图搜图、文字搜画面（需 `SigLIP2`）及视觉跨界推荐，**要求同时开启 `[qdrant].enabled`**。
 - `inference_base_url`：默认 `http://siglip2-embed:8080`；若按硬件改用 `JoyTag` 或 `MobileCLIP` 容器，对应修改为 `http://joytag-embed:8080` 或 `http://mobileclip-embed:8080`。硬件选型详见 [快速开始：视觉向量模型选型](/zh-CN/guide/quick-start#optional-image-search)。
 - `index_upsert_batch_size`：单轮循环分别拉取待索引缩略图、剧情图与封面图的批大小；单次任务会循环消费直至待索引队列清空。
+
+---
+
+## 环境变量说明（遥测与代理）
+
+- `SAKURAMEDIA_TELEMETRY_ENABLED`：后端默认开启匿名遥测心跳以辅助版本与插件兼容性统计；在容器环境变量中设置为 `false` 并重启服务即可完全关闭。
+- `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`：控制元数据站点、GFriends 与网盘等外网访问分流，配置方式见 [快速开始](/zh-CN/guide/quick-start) 与 [代理 FAQ](/zh-CN/faq#元数据插件网络与代理)。

@@ -31,6 +31,7 @@ const zhSidebar = [
     collapsed: false,
     items: [
       { text: '功能与界面导览', link: '/zh-CN/manual/' },
+      { text: '存储连接与扫描媒体库', link: '/zh-CN/manual/media-libraries' },
       { text: '导入与媒体库整理', link: '/zh-CN/manual/import' },
       { text: '发现、订阅与自动下载', link: '/zh-CN/manual/subscriptions' },
       { text: '播放、快捷键与投屏', link: '/zh-CN/manual/playback' },
@@ -78,6 +79,7 @@ const enSidebar = [
     collapsed: false,
     items: [
       { text: 'Interface & Workflow Guide', link: '/manual/' },
+      { text: 'Storage Connections & Scan Libraries', link: '/manual/media-libraries' },
       { text: 'Import & Media Management', link: '/manual/import' },
       { text: 'Discovery, Subscriptions & Auto-Download', link: '/manual/subscriptions' },
       { text: 'Playback, Shortcuts & Casting', link: '/manual/playback' },

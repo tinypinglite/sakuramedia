@@ -16,10 +16,10 @@ outline: [2, 3]
 
 ```bash
 # 交互式输入新用户名与密码
-docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
+docker exec -it --user app -w /app sakuramedia python -m src.start.commands reset-account
 
 # 或直接通过参数指定
-docker exec --user app -w /app sakuramedia python /app/cli.py reset-account \
+docker exec --user app -w /app sakuramedia python -m src.start.commands reset-account \
   --username admin --password 'your-strong-password'
 ```
 
@@ -27,20 +27,24 @@ docker exec --user app -w /app sakuramedia python /app/cli.py reset-account \
 
 ## 手动触发后台任务 (`aps`)
 
-`aps` 命令组会自动挂载全部 21 项内置任务及已启用插件注册的任务，触发后同样会进入客户端「任务中心」实时展示进度：
+`aps` 命令组会自动挂载全部 25 项内置任务及已启用插件注册的任务，触发后同样会进入客户端「任务中心」实时展示进度：
 
 ```bash
 # 查看当前所有可触发的任务子命令列表
-docker exec --user app -w /app sakuramedia python /app/cli.py aps --help
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps --help
 
 # 常用手动触发示例
-docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-subscribed-actor-movies
-docker exec --user app -w /app sakuramedia python /app/cli.py aps auto-download-subscribed-movies
-docker exec --user app -w /app sakuramedia python /app/cli.py aps scan-media-files
-docker exec --user app -w /app sakuramedia python /app/cli.py aps claim-media-points
-docker exec --user app -w /app sakuramedia python /app/cli.py aps generate-media-thumbnails
-docker exec --user app -w /app sakuramedia python /app/cli.py aps index-image-search
-docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-strm-export
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps sync-subscribed-actor-movies
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps auto-download-subscribed-movies
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps scan-media-files
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps auto-scan-external-libraries
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps backfill-media-content-hashes
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps backfill-movie-summaries
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps translate-movies
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps claim-media-points
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps generate-media-thumbnails
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps index-image-search
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps sync-strm-export
 ```
 
 ---
@@ -49,21 +53,21 @@ docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-strm-expo
 
 ```bash
 # 查看已安装插件与启用状态
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins list
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins list
 
 # 从容器内路径安装 zip 包或插件目录（默认安装后自动启用，加 --no-enable 可仅安装不启用）
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins install /data/plugin.zip
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins install /data/plugin.zip
 
 # 启用 / 停用 / 卸载指定插件
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins enable <plugin_id>
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins disable <plugin_id>
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins remove <plugin_id>
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins enable <plugin_id>
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins disable <plugin_id>
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins remove <plugin_id>
 
 # 开发调试：校验插件目录结构、manifest 与多语言包格式
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins check /path/to/plugin_dir
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins check /path/to/plugin_dir
 
 # 清理指定插件在影片或演员字段上的归属锁（卸载特定元数据插件后需要释放字段写权限时使用）
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins clear-field-owners \
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins clear-field-owners \
   --entity movie --plugin-id <plugin_id>
 ```
 
@@ -77,12 +81,12 @@ docker exec --user app -w /app sakuramedia python /app/cli.py plugins clear-fiel
 
 ```bash
 # 等待 PostgreSQL 就绪并自举持久化运行密钥
-docker exec --user app -w /app sakuramedia python /app/cli.py wait-db --timeout 60 --interval 2
+docker exec --user app -w /app sakuramedia python -m src.start.commands wait-db --timeout 60 --interval 2
 
 # 初始化全新数据库或执行增量结构迁移
-docker exec --user app -w /app sakuramedia python /app/cli.py initdb
-docker exec --user app -w /app sakuramedia python /app/cli.py migrate
+docker exec --user app -w /app sakuramedia python -m src.start.commands initdb
+docker exec --user app -w /app sakuramedia python -m src.start.commands migrate
 
 # 为存量缺少竖版薄封面的影片补裁薄封面
-docker exec --user app -w /app sakuramedia python /app/cli.py backfill-movie-thin-cover-images
+docker exec --user app -w /app sakuramedia python -m src.start.commands backfill-movie-thin-cover-images
 ```

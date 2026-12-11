@@ -10,7 +10,7 @@ SakuraMedia's five native clients give you a complete end-to-end experience on t
 
 ## STRM Export: Connect TV Boxes & Third-Party Media Servers
 
-When STRM export is enabled, the backend incrementally exports all unblocked JAV movies with valid media (**both local and 115 / Guangya Cloud libraries**, excluding PornBox regular videos) into a standard folder tree. Streams are served through SakuraMedia's backend using an isolated read-only HMAC signature.
+When STRM export is enabled, the backend incrementally exports all unblocked JAV movies with valid media (**supporting both Managed and Scan libraries across local drives and 115 / Guangya Cloud**, excluding regular videos) into a standard folder tree. Streams are served through SakuraMedia's backend using an isolated read-only HMAC signature.
 
 ### Export Directory Layout
 
@@ -31,7 +31,7 @@ When STRM export is enabled, the backend incrementally exports all unblocked JAV
 Open **Manage → System Settings → STRM export** on desktop (same entry in the mobile drawer):
 
 1. Toggle on **Enable STRM export**.
-2. **Export root path**: Enter an absolute container path (if you mounted `./sakuramedia-data:/data` per Quick Start, `/data/strm` maps to `./sakuramedia-data/strm` on the host; or mount a dedicated shared volume read-only into Emby. **Must not overlap with or contain your image cache, clips folder, or any local media library**).
+2. **Export root path**: Enter an absolute container path (if you mounted `./sakuramedia-data:/data` per Quick Start, `/data/strm` maps to `./sakuramedia-data/strm` on the host; or mount a dedicated shared volume read-only into Emby. **Must not overlap with or contain your image cache, clips folder, or any local managed/scan library roots**).
 3. **External Base URL**: Enter the address your TV app or third-party media server uses to reach SakuraMedia (e.g., `http://192.168.1.10:38000`).
 4. Optionally choose specific media libraries and whether to export `extrafanart/` plot images (keep off by default on spinning HDDs to avoid excess tiny files).
 5. Click **Save** (takes effect immediately without restart), then click **Sync now** for the initial export. Subsequent incremental syncs run automatically every day at `06:00`.

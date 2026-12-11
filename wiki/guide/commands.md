@@ -16,10 +16,10 @@ Locked out of your account? Recreate the single-user credentials and revoke all 
 
 ```bash
 # Interactive prompt for a new username and password
-docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
+docker exec -it --user app -w /app sakuramedia python -m src.start.commands reset-account
 
 # Or pass them directly via flags
-docker exec --user app -w /app sakuramedia python /app/cli.py reset-account \
+docker exec --user app -w /app sakuramedia python -m src.start.commands reset-account \
   --username admin --password 'your-strong-password'
 ```
 
@@ -27,20 +27,24 @@ docker exec --user app -w /app sakuramedia python /app/cli.py reset-account \
 
 ## Trigger Background Jobs (`aps`)
 
-The `aps` command group automatically exposes all 21 built-in jobs plus any jobs registered by enabled plugins. Triggered runs show up live in **Task Center**:
+The `aps` command group automatically exposes all 25 built-in jobs plus any jobs registered by enabled plugins. Triggered runs show up live in **Task Center**:
 
 ```bash
 # List all available job subcommands
-docker exec --user app -w /app sakuramedia python /app/cli.py aps --help
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps --help
 
 # Common manual triggers
-docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-subscribed-actor-movies
-docker exec --user app -w /app sakuramedia python /app/cli.py aps auto-download-subscribed-movies
-docker exec --user app -w /app sakuramedia python /app/cli.py aps scan-media-files
-docker exec --user app -w /app sakuramedia python /app/cli.py aps claim-media-points
-docker exec --user app -w /app sakuramedia python /app/cli.py aps generate-media-thumbnails
-docker exec --user app -w /app sakuramedia python /app/cli.py aps index-image-search
-docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-strm-export
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps sync-subscribed-actor-movies
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps auto-download-subscribed-movies
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps scan-media-files
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps auto-scan-external-libraries
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps backfill-media-content-hashes
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps backfill-movie-summaries
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps translate-movies
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps claim-media-points
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps generate-media-thumbnails
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps index-image-search
+docker exec --user app -w /app sakuramedia python -m src.start.commands aps sync-strm-export
 ```
 
 ---
@@ -49,21 +53,21 @@ docker exec --user app -w /app sakuramedia python /app/cli.py aps sync-strm-expo
 
 ```bash
 # List installed plugins and enabled state
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins list
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins list
 
 # Install from a container-local .zip archive or directory (enabled automatically unless --no-enable is passed)
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins install /data/plugin.zip
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins install /data/plugin.zip
 
 # Enable / disable / remove a plugin
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins enable <plugin_id>
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins disable <plugin_id>
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins remove <plugin_id>
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins enable <plugin_id>
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins disable <plugin_id>
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins remove <plugin_id>
 
 # Developer validation: check directory layout, manifest, and i18n catalogs
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins check /path/to/plugin_dir
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins check /path/to/plugin_dir
 
 # Clear field-ownership locks held by a plugin on movie or actor fields (useful after removing a metadata plugin)
-docker exec --user app -w /app sakuramedia python /app/cli.py plugins clear-field-owners \
+docker exec --user app -w /app sakuramedia python -m src.start.commands plugins clear-field-owners \
   --entity movie --plugin-id <plugin_id>
 ```
 
@@ -77,12 +81,12 @@ The container entrypoint automatically waits for PostgreSQL and runs schema migr
 
 ```bash
 # Wait for PostgreSQL readiness and bootstrap persistent runtime secrets
-docker exec --user app -w /app sakuramedia python /app/cli.py wait-db --timeout 60 --interval 2
+docker exec --user app -w /app sakuramedia python -m src.start.commands wait-db --timeout 60 --interval 2
 
 # Initialize a fresh database or apply incremental schema migrations
-docker exec --user app -w /app sakuramedia python /app/cli.py initdb
-docker exec --user app -w /app sakuramedia python /app/cli.py migrate
+docker exec --user app -w /app sakuramedia python -m src.start.commands initdb
+docker exec --user app -w /app sakuramedia python -m src.start.commands migrate
 
 # Crop missing vertical thin covers for legacy movies
-docker exec --user app -w /app sakuramedia python /app/cli.py backfill-movie-thin-cover-images
+docker exec --user app -w /app sakuramedia python -m src.start.commands backfill-movie-thin-cover-images
 ```

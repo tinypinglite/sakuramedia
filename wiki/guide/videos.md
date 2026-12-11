@@ -10,14 +10,25 @@ Alongside catalog-numbered JAV releases, you probably have personal videos, reco
 
 ---
 
-## Import Regular Videos
+## Two Ways to Add Regular Videos: Scan Library vs. Manual Import
+
+### Option A: Create a Video Scan Library (Best for Existing Folder Trees)
+
+If your personal videos are already organized into folders on local disks or 115 / Guangya Cloud, create a **Scan library → Videos** under **System Settings → Media libraries** (see [Storage Connections & Scan Libraries](/manual/media-libraries)):
+
+- **Zero online scraping, intact hierarchy**: Preserves your nested folders as-is with **Folder collections** (toggle **All** vs. **Current folder**, set custom folder display names and covers) and **All videos** (`flat`) views.
+- **One-click Play all per folder**: Click **Play all** inside any folder to queue the folder's videos in sequence with a stitched multi-video thumbnail timeline.
+
+### Option B: Import into a Managed Library via Media Import (PornBox)
 
 1. On desktop, open **Manage → Media Management → Media Import** (on mobile, open the left drawer and tap **Resource import**), then switch to **Videos** at the top.
-2. Click **New Import**, choose any target media library (local drive or 115 / Guangya Cloud), and select the video files or folders you want to import.
+2. Click **New Import**, choose any target **Managed library** (local drive or 115 / Guangya Cloud), and select the video files or folders you want to import.
 3. **Optional collection assignment**: Assign the batch directly to an existing video collection—or create a new collection right inside the import dialog.
 4. Review the import method (**Keep source files** is recommended; selecting **Delete source files after a successful import** removes the originals after import completes, so double-check before submitting) and click **Start import**.
 
-Once the job finishes, open **Browse → PornBox** in the sidebar to see your videos. Titles default to their source filenames and thumbnails extract automatically in the background.
+Once the job finishes, open **Browse → PornBox** in the sidebar to see your videos (titles default to their source filenames).
+
+> **Automatic thumbnail cover fallback**: Whenever thumbnails finish generating for a regular video without a cover (from either scan or import), SakuraMedia automatically copies the first local thumbnail as a standalone cover without making any outbound network requests.
 
 ---
 

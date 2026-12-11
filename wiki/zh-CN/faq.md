@@ -14,12 +14,12 @@ outline: [2, 3]
 
 不同元数据插件需要 `sakuramedia` 容器能够解析并访问对应外部域名（**宿主机能打开不代表容器内能打开**，宿主机系统代理也不会自动传进 Docker 容器）：
 
-- **镜像内置源（JavBus / AVMOO）**：`www.javbus.com`、`avmoo.shop`、`jp.netcdn.space`
-- **GFriends 演员头像**：`cdn.jsdelivr.net`
-- **可选扩展源**：
-  - DMM / FANZA：`api.video.dmm.co.jp`、`video.dmm.co.jp`、`awsimgsrc.dmm.co.jp`、`pics.dmm.co.jp`
-  - FC2 / FC2CMADB：`adult.contents.fc2.com`、`storage*.contents.fc2.com`、`contents-thumbnail*.fc2.com`、`fc2cmadb.com`
+- **镜像内置元数据源**：
+  - JavBus / AVMOO：`www.javbus.com`、`avmoo.shop`、`jp.netcdn.space`
   - JavLibrary：镜像域名可在插件设置更改（默认 `www.f101w.com`）
+  - DMM / FANZA：`api.video.dmm.co.jp`、`video.dmm.co.jp`、`awsimgsrc.dmm.co.jp`、`pics.dmm.co.jp`（需日本方向网络或代理）
+  - FC2 / FC2CMADB：`adult.contents.fc2.com`、`storage*.contents.fc2.com`、`contents-thumbnail*.fc2.com`、`fc2cmadb.com`
+- **GFriends 演员头像**：`cdn.jsdelivr.net`
 
 **排查三步曲：**
 1. 看「系统概览 → 组件诊断」结果：若显示 **「无数据」**，说明网络其实通了，只是测试番号在该站点没收录；显示 **「失败」** 才是网络、DNS 或反爬拦截问题。
@@ -49,17 +49,30 @@ NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobile
 
 ### 为什么详情页看不到热度、想看人数或用户评论？
 
-互动数/热度与影片评论均由可选插件提供（官方镜像未默认绑定）。安装 `JavLibrary 元数据` 或 `JavDB 评论` 插件后，前往 **「系统设置 → 元数据源」** 绑定互动数来源或评论来源并重启后端，前端就会自动展示对应模块。
+新部署的官方镜像首次安装内置的 `JavLibrary 元数据` 时，已自动将其绑定为**互动数来源**与**评论来源**。如果你是从早期版本升级而来，或曾清空过绑定，前往 **「系统设置 → 元数据源」** 底部重新选择 `JavLibrary 元数据` 并重启后端即可展示对应模块（注：`JavDB 评论` 插件目前因站点登录失效暂不可用）。
 
 ### 订阅影片后一直没动静，或者卡在「缺资源 / 已放弃」？
 
 自动下载需同时满足：**索引器连通 + 索引器已绑定可用下载器 + 搜到的种子通过了「选种策略」过滤**。
 - 最直观的排查法：打开 **「系统设置 → 选种策略」**，在底部预览框输入该番号跑一次实时测试——界面会直接告诉你索引器到底有没有搜出结果、哪条规则（如体积上下限、必含词、做种数）把候选筛掉了。
+- 若使用 115 / 光鸭网盘离线下载时显示 **「配额冷却中」**，表示该下载器已触发云端日/月离线配额上限，自动下载会自动暂避直至配额重置。
 - 发行满 90 天的老片连续 3 轮没找到合格资源会进入「已放弃」，在「订阅管理」点重置查询即可重新排队。
 
 ---
 
-## 导入、播放与解码 {#播放与解码}
+## 存储连接、扫描媒体库与导入 {#播放与解码}
+
+### 为什么新建媒体库需要先建「存储连接」？
+
+将 Cookie/账号鉴权拆入「存储连接」后，同一个 115 或光鸭网盘账号可以同时服务多个媒体库（例如分别建 JAV 扫描库、普通视频扫描库和托管库），共用同一份登录会话，避免多库各自登录互相踢下线。
+
+### 外部扫描媒体库删记录或删库会删掉硬盘 / 网盘原文件吗？
+
+**绝对不会。** 外部扫描库是严格只读模式，删除媒体记录或整库清索引时仅删除数据库记录，绝不触碰源文件。另外，当某个扫描根原本有 `≥ 20` 条有效媒体却意外扫出 `0` 条（例如 NAS 掉盘或挂载失效）时，系统会触发空目录保护，不会把存量记录自动标为失效。
+
+### 为什么 115 / 光鸭扫描库里没有“优先读取 NFO / 本地封面 / 外挂字幕”选项？
+
+为避免扫描网盘目录时高频请求大量 `.nfo`/图片/字幕小文件触发网盘风控，当前仅本地存储等开启了侧车能力的连接允许读取侧车文件；115 / 光鸭扫描库统一按文件名解析番号并走在线刮削。
 
 ### 导入文件夹时部分视频提示“文件太小跳过”？
 
@@ -93,7 +106,7 @@ SakuraMedia 采用**服务端签名直供流 + 客户端本地硬解**架构，�
 
 在宿主机终端运行一行容器命令即可交互式重置：
 ```bash
-docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
+docker exec -it --user app -w /app sakuramedia python -m src.start.commands reset-account
 ```
 
 ### 以图搜图提示 `502` / `503` 或搜不出东西？
@@ -101,6 +114,10 @@ docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
 1. 确认 `qdrant` 与视觉向量容器（`mobileclip-embed` / `siglip2-embed` / `joytag-embed`）正在运行，且「系统设置 → 高级设置」中两个开关均已开启、嵌入服务地址与实际容器名一致，并在保存后重启过后端。
 2. 新导入的影片需要先跑完「媒体缩略图生成」再跑「图像搜索索引构建」才能被搜到；如果部署的是仅支持以图搜图的 `MobileCLIP` / `JoyTag`，或在 `SigLIP2` 上设置了 `TEXT_TOWER_ENABLED="false"`，则文字搜画面会返回 `503`，仅支持以图搜图。
 3. 如果更换了视觉模型镜像，搜索会因向量空间变化而暂停，前往 **「系统设置 → 系统维护」** 点击 **「重建图搜索索引」** 即可恢复。
+
+### 如何关闭匿名遥测？
+
+在 `compose.yaml` 的后端 `environment` 中设置 `SAKURAMEDIA_TELEMETRY_ENABLED: "false"` 并重启容器即可完全关闭。
 
 ### 用 Emby / Jellyfin / 飞牛影视挂载 STRM 目录有什么禁忌？
 

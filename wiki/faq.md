@@ -14,12 +14,12 @@ Whenever something goes wrong, **start by opening Manage → System Overview on 
 
 Each metadata plugin requires the `sakuramedia` container itself to resolve and reach its upstream domains (**working in your host browser does not mean it works inside Docker**, and host system proxies are not inherited automatically):
 
-- **Built-in sources (JavBus / AVMOO)**: `www.javbus.com`, `avmoo.shop`, `jp.netcdn.space`
-- **GFriends actor portraits**: `cdn.jsdelivr.net`
-- **Optional plugins**:
-  - DMM / FANZA: `api.video.dmm.co.jp`, `video.dmm.co.jp`, `awsimgsrc.dmm.co.jp`, `pics.dmm.co.jp`
-  - FC2 / FC2CMADB: `adult.contents.fc2.com`, `storage*.contents.fc2.com`, `contents-thumbnail*.contents.fc2.com`, `fc2cmadb.com`
+- **Built-in metadata sources**:
+  - JavBus / AVMOO: `www.javbus.com`, `avmoo.shop`, `jp.netcdn.space`
   - JavLibrary: mirror domain configurable in plugin settings (default `www.f101w.com`)
+  - DMM / FANZA: `api.video.dmm.co.jp`, `video.dmm.co.jp`, `awsimgsrc.dmm.co.jp`, `pics.dmm.co.jp` (requires Japan-reachable network or proxy)
+  - FC2 / FC2CMADB: `adult.contents.fc2.com`, `storage*.contents.fc2.com`, `contents-thumbnail*.fc2.com`, `fc2cmadb.com`
+- **GFriends actor portraits**: `cdn.jsdelivr.net`
 
 **Three-step checklist:**
 
@@ -50,18 +50,31 @@ The top search bar searches your local database by default. On a fresh instance,
 
 ### Why don't I see heat, watcher counts, or user reviews on movie detail pages?
 
-Stats/heat and user reviews come from optional plugins (unbound by default in official images). Install `JavLibrary Metadata` or `JavDB Reviews`, bind them as Stats source or Review source under **System Settings → Metadata sources**, and restart the backend—the corresponding sections appear automatically.
+Fresh deployments of the official image automatically bind the built-in `JavLibrary Metadata` plugin as both **Stats source** and **Review source** on first install. If you upgraded from an earlier version or cleared the binding manually, open **System Settings → Metadata sources**, select `JavLibrary Metadata` at the bottom, and restart the backend—the corresponding sections will appear automatically. *(Note: the separate `JavDB Reviews` plugin is currently unavailable due to broken site login.)*
 
 ### Why is a subscribed movie doing nothing, or stuck in "No source yet" / "Abandoned"?
 
 Automatic downloads require all three: **a reachable indexer + a bound download client + at least one candidate passing your Selection policy**.
 
 - Fastest way to diagnose: open **System Settings → Selection policy**, enter that movie number in the live preview box at the bottom, and run a dry-run—it shows immediately whether the indexer returned results and which exact rule (size bounds, required terms, seeder count) rejected each candidate.
+- If a cloud download client shows **Quota cooldown**, its daily/monthly cloud offline quota was hit (`quota_exceeded`); auto-download will skip or pause that client gracefully until quota resets.
 - Older movies released more than 90 days ago move to **Abandoned** after 3 fruitless rounds; click **Reset lookup** in **Subscription Management** to queue another round.
 
 ---
 
-## Import, Playback & Decoding {#playback-decoding}
+## Storage Connections, Scan Libraries & Import {#playback-decoding}
+
+### Why do I need a Storage Connection before creating a Media Library?
+
+Extracting account credentials into **Storage Connections** allows multiple libraries (such as a JAV scan library, a Videos scan library, and a Managed library) to share one 115 or Guangya login session without kicking each other offline.
+
+### Does deleting media or a Scan Library delete files on disk or cloud drives?
+
+**Never.** External scan libraries are strictly read-only—deleting individual items or purging a scan library removes index records from SakuraMedia's database only and never deletes original files. In addition, if a scan root with `≥ 20` valid records suddenly returns `0` videos (for example, an unmounted NAS share), the empty-root guard refuses to mark existing records invalid.
+
+### Why don't 115 / Guangya scan libraries show NFO or sidecar options?
+
+To prevent small-file reads (`.nfo`, artwork, subtitles) from triggering cloud drive rate limits, sidecar reading is enabled only on providers that support it (such as local storage). Cloud scan libraries extract catalog numbers from filenames and scrape metadata online.
 
 ### Why were some videos skipped as "too small" during import?
 
@@ -98,7 +111,7 @@ Clips are saved as standalone `.mp4` files inside `/data/media-clips` (`./sakura
 Run one command on the host to reset your credentials interactively:
 
 ```bash
-docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
+docker exec -it --user app -w /app sakuramedia python -m src.start.commands reset-account
 ```
 
 ### Why does visual search return `502` / `503` or find no results?
@@ -106,6 +119,10 @@ docker exec -it --user app -w /app sakuramedia python /app/cli.py reset-account
 1. Confirm both `qdrant` and your vision embedding container (`mobileclip-embed`, `siglip2-embed`, or `joytag-embed`) are running, both toggles are enabled under **System Settings → Advanced settings**, the embedding URL matches the container name, and you restarted the backend after saving.
 2. Newly imported movies need **Media thumbnail generation** followed by **Image search index build** before they become searchable. If you run the image-only `MobileCLIP` or `JoyTag` containers—or set `TEXT_TOWER_ENABLED="false"` on `SigLIP2`—image-to-image search works normally while text-to-frame search returns `503`.
 3. If you switched to a different embedding model, visual search pauses automatically until you click **Rebuild image search index** under **System Settings → System maintenance**.
+
+### How do I disable anonymous telemetry?
+
+Add `SAKURAMEDIA_TELEMETRY_ENABLED: "false"` under `sakuramedia.environment` in `compose.yaml` and restart the container.
 
 ### What settings MUST be disabled when mounting STRM exports in Emby / Jellyfin / fnOS?
 
