@@ -32,7 +32,7 @@ features:
     link: /manual/collections
     linkText: Explore collections
   - title: Local Drives + 115 / Guangya Dual-Mode Mix & Match
-    details: Connect local disks or 115 / Guangya Cloud via shared Storage Connections. Create managed libraries for auto-downloads or read-only scan libraries (with NFO support), and migrate local media to 115 anytime without losing progress or moments.
+    details: Connect local disks or 115 / Guangya Cloud via shared Storage Connections. Create managed libraries for auto-downloads or read-only scan libraries (with NFO support), and migrate managed media to 115 / Guangya or across cloud libraries via instant transfer without losing progress or moments.
     link: /manual/media-libraries
     linkText: Explore storage & scan libraries
   - title: Actor Tracking + Visual Selection Policies

@@ -14,11 +14,13 @@ Whenever something goes wrong, **start by opening Manage → System Overview on 
 
 Each metadata plugin requires the `sakuramedia` container itself to resolve and reach its upstream domains (**working in your host browser does not mean it works inside Docker**, and host system proxies are not inherited automatically):
 
-- **Built-in metadata sources**:
+- **Built-in metadata sources (9 plugins)**:
+  - R18.dev: downloads its weekly offline SQLite snapshot from GitHub Releases (auto-falls back to built-in `gh-proxy` mirrors, or configure `mirror_url_prefix`), and fetches covers/stills on demand from `pics.dmm.co.jp`
   - JavBus / AVMOO: `www.javbus.com`, `avmoo.shop`, `jp.netcdn.space`
   - JavLibrary: mirror domain configurable in plugin settings (default `www.f101w.com`)
   - DMM / FANZA: `api.video.dmm.co.jp`, `video.dmm.co.jp`, `awsimgsrc.dmm.co.jp`, `pics.dmm.co.jp` (requires Japan-reachable network or proxy)
-  - FC2 / FC2CMADB: `adult.contents.fc2.com`, `storage*.contents.fc2.com`, `contents-thumbnail*.fc2.com`, `fc2cmadb.com`
+  - JAV321: `jp.jav321.com`, `www.jav321.com`, `image.jav321.com`, `pics.dmm.co.jp`
+  - FC2 / FC2CMADB / FC2DB: `adult.contents.fc2.com`, `storage*.contents.fc2.com`, `contents-thumbnail*.fc2.com`, `fc2cmadb.com`, `fc2db.net`, `img.fc2db.net`
 - **GFriends actor portraits**: `cdn.jsdelivr.net`
 
 **Three-step checklist:**
@@ -35,6 +37,10 @@ NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobile
 
 > Note: Connections to `Qdrant` and vision embedding services (`siglip2-embed` / `joytag-embed` / `mobileclip-embed`) always bypass `HTTP_PROXY` in code. However, qBittorrent, Jackett/Prowlarr, 115, and Guangya traffic will respect the container proxy—make sure they are excluded via `NO_PROXY` or direct rules in your proxy.
 
+### Does a slow or unfinished first-boot sync for R18.dev's offline dataset block scraping?
+
+**No.** When a fresh deployment detects that `r18dev.sqlite3` is missing, the backend automatically schedules a background sync (~80 MiB archive from GitHub Releases, with built-in `gh-proxy` mirror fallback). Until that finishes, R18.dev safely skips lookups and actor syncs so JavBus, JavLibrary, DMM, and other enabled sources handle requests normally. If downloads are slow on your network, set a custom `mirror_url_prefix` under **System Settings → Plugins → R18.dev** and trigger the sync job manually in **Task Center**.
+
 ---
 
 ## Search, Discovery & Subscriptions
@@ -50,7 +56,7 @@ The top search bar searches your local database by default. On a fresh instance,
 
 ### Why don't I see heat, watcher counts, or user reviews on movie detail pages?
 
-Fresh deployments of the official image automatically bind the built-in `JavLibrary Metadata` plugin as both **Stats source** and **Review source** on first install. If you upgraded from an earlier version or cleared the binding manually, open **System Settings → Metadata sources**, select `JavLibrary Metadata` at the bottom, and restart the backend—the corresponding sections will appear automatically. *(Note: the separate `JavDB Reviews` plugin is currently unavailable due to broken site login.)*
+Fresh deployments of the official image automatically bind the built-in `JavLibrary` plugin as both **Stats source** and **Review source** on first install. If you upgraded from an earlier version or cleared the binding manually, open **System Settings → Metadata sources**, select `JavLibrary` at the bottom, and restart the backend—the corresponding sections will appear automatically. If you prefer JavDB reviews, you can also install the optional `JavDB Reviews` plugin from the Plugin market (requires a JavDB account; login captchas are solved locally) and select it there.
 
 ### Why is a subscribed movie doing nothing, or stuck in "No source yet" / "Abandoned"?
 

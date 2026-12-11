@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # 插件开发
 
-SakuraMedia 插件是运行在后端进程内的 Python 包。本文对应当前后端的 **Host API 19**，宿主兼容声明 **18–19** 的插件（使用新能力的插件应声明 `19`）。插件的 `manifest.json` 与 `register()` 返回值中的 `plugin_id`、插件 `version` 必须一致；Host API 的声明规则见[版本兼容](#版本兼容)。
+SakuraMedia 插件是运行在后端进程内的 Python 包。本文对应当前后端的 **Host API 20**，宿主兼容声明 **18–20** 的插件（仅使用下载配额协议的插件可声明 `19`，使用内容哈希、存储连接拆层、外部扫描或两阶段元数据抓取协议的插件应声明 `20`）。插件的 `manifest.json` 与 `register()` 返回值中的 `plugin_id`、插件 `version` 必须一致；Host API 的声明规则见[版本兼容](#版本兼容)。
 
 可运行的示例、manifest JSON Schema 和类型存根见后端公开仓的 [`plugin-sdk/`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk)。
 
@@ -17,7 +17,7 @@ SakuraMedia 插件是运行在后端进程内的 Python 包。本文对应当前
 | 定时抓取、手动处理、字幕或影片数据处理 | 注册后台任务 |
 | 定时浏览媒体库内容、自动导入或整理合集 | 注册后台任务，调用 `context.imports`、`context.videos` 与 `context.collections` |
 | 按媒体库判断缺片、分辨率或文件大小并自动下载 | 注册后台任务，调用 `context.media` 与 `context.downloads` |
-| 按番号提供影片元数据 | 注册 `catalog.metadata_source` 扩展点（基础协议兼容 Host API 18；番号路由、字段能力声明与两阶段按需下图片需 Host API 19） |
+| 按番号提供影片元数据 | 注册 `catalog.metadata_source` 扩展点（基础协议兼容 Host API 18；番号路由、字段能力声明与两阶段按需下图片需 Host API 20） |
 | 提供排行榜来源 | 注册 `discovery.ranking_source` 扩展点，并自行注册同步任务 |
 | 接入一种新的媒体存储或下载平台 | 注册 `media.provider` 扩展点 |
 
@@ -282,7 +282,7 @@ result = context.downloads.submit(
 
 `context.imports`（Host API 9）让插件像前端手动导入一样浏览媒体库 provider 存储并发起导入：文件字节始终由目标媒体库的 Provider 流转，插件只处理不透明引用。
 
-- `list_libraries()`：返回全部媒体库的 `PluginLibrary`（`library_id`、`name`、`provider_key`），不包含 provider 配置与凭据；
+- `list_libraries()`：返回所有**托管媒体库**（`managed`）的 `PluginLibrary`（`library_id`、`name`、`provider_key`），不包含外部扫描库，也不包含 provider 配置与凭据；
 - `browse(library=..., parent_ref=None, cursor=None, limit=50)`：浏览目标媒体库的 provider 存储，返回 `PluginBrowsePage`；每项 `PluginBrowseEntry` 包含 provider 私有的 `source_ref`、`name`、`entry_type`、`size_bytes`、`modified_at` 和宿主判定的 `is_video`（`limit` 上限 200）；`next_cursor` 为 `None` 时结束；
 - `enqueue(media_kind, library, source_ref, collection_id=None, source_disposition="keep")`：按 provider 引用发起导入，返回 `PluginImportBatch`（`task_run_id`、`task_key`、`state`）；
 - `get(task_run_id)`：读取本插件发起的导入任务状态与结果摘要，返回 `PluginImportStatus`；任务不存在或不属于本插件时返回 `None`。
@@ -348,7 +348,7 @@ if pending_ids:
 
 `PluginMetadataSource` 支持两套抓取协议（可共存）：
 
-- **两阶段协议（Host API 19 推荐）**：提供 `fetch_metadata(movie_number) -> PluginMovieMetadataDraft | None` 返回纯文本字段与图片引用（`PluginImageRef(url=..., referer=..., hint=...)`），再按需通过 `download_image(image_ref, target_path) -> Path` 下载图片；仅当插件在 `provided_fields` 中声明了 `cover_image` 或 `plot_images` 时才必须提供 `download_image`。两阶段协议避免在多源并发拼接、人工搜索和能力测试阶段白下整套图片。
+- **两阶段协议（Host API 20 推荐）**：提供 `fetch_metadata(movie_number) -> PluginMovieMetadataDraft | None` 返回纯文本字段与图片引用（`PluginImageRef(url=..., referer=..., hint=...)`），再按需通过 `download_image(image_ref, target_path) -> Path` 下载图片；仅当插件在 `provided_fields` 中声明了 `cover_image` 或 `plot_images` 时才必须提供 `download_image`。两阶段协议避免在多源并发拼接、人工搜索和能力测试阶段白下整套图片。
 - **旧版单阶段协议（Host API 18 兼容）**：仅提供 `fetch_movie(movie_number) -> PluginMovieMetadata | None`，一次返回全部字段和已落盘的本地图片路径，宿主仍完整兼容。
 
 此外，插件可在 `PluginMetadataSource` 上声明**番号路由**与**字段能力**，供宿主在并发抓取前精准筛选和分配字段：
@@ -360,7 +360,7 @@ if pending_ids:
 | `excluded_prefixes` | `tuple[str, ...]`，默认 `()` | 排除以这些前缀开头的番号（如 `("FC2-",)`）；排除规则优先于白名单 |
 | `provided_fields` | `frozenset[MetadataField]`，默认 `ALL_METADATA_FIELDS` | 声明本源能提供的字段子集（共 11 个字段：`title`、`release_date`、`duration_minutes`、`cover_image`、`summary`、`maker_name`、`director_name`、`series_name`、`actors`、`tags`、`plot_images`），分属 6 个用户可配置的字段优先槽位（`base`、`title`、`summary`、`images`、`actors`、`tags`） |
 
-下面是 Host API 19 两阶段协议的可加载注册骨架；实际插件需补全站点解析与图片下载逻辑，并在 manifest 中将 `host_api_version` 声明为 `19`：
+下面是 Host API 20 两阶段协议的可加载注册骨架；实际插件需补全站点解析与图片下载逻辑，并在 manifest 中将 `host_api_version` 声明为 `20`：
 
 ```python
 from pathlib import Path
@@ -417,7 +417,7 @@ def register(context: PluginContext) -> PluginRegistration:
 
 全部适用来源均未找到时按未找到处理；存在失败且无法拼出必填字段时返回来源错误。回调只负责交付结果，不要在其中调用 `context.import_movie_by_number()`，否则会重入同一抓取链路。
 
-可运行的最小示例见 [`example_hello_metadata`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples/example_hello_metadata)；官方开源元数据插件（JavBus、JavLibrary、DMM、AVMOO、FC2、FC2CMADB）的完整生产实现见 [`sakuramedia-open-plugins`](https://github.com/tinypinglite/sakuramedia-open-plugins)。
+可运行的最小示例见 [`example_hello_metadata`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples/example_hello_metadata)；9 款官方开源元数据插件（R18.dev、JavBus、JavLibrary、DMM、AVMOO、JAV321、FC2、FC2CMADB、FC2DB）的完整生产实现见 [`sakuramedia-open-plugins`](https://github.com/tinypinglite/sakuramedia-open-plugins)。
 
 ### 演员作品列表（可选）
 
@@ -511,18 +511,18 @@ bundle 必须声明：
 | 普通视频封面 | `open_cover_source(media=...)` | 以上下文管理器提供封面生成使用的视频来源 |
 | 补充时长与分辨率 | `probe_duration_seconds(media=...)`、`probe_resolution(media=...)` | 分别返回整数秒和 `"WxH"` 字符串（或 `None`）；导入时也可通过 `StagedMedia.resolution` 提供分辨率 |
 | 探测原始视频信息 | `probe_video_info(media=...)` | 返回 JSON 对象或 `None`，用于补充原始文件技术信息 |
-| 原生内容哈希探测 *(API 19)* | `StorageContentHashesProvider`：`supported_content_hashes`、`probe_content_hashes(media=...)` | 返回 `MediaContentHashes`（`md5` / `sha1` / `gcid`）；同时 `StagedMedia` 也支持在导入期直接回传内容哈希 |
-| 外部只读扫描 *(API 19)* | bundle 的 `supports_external_scan`、`supports_external_scan_sidecars`、`external_scan_config_fields`；storage 实现 `StorageExternalScanProvider` | 提供 `validate_scan_roots`、`check_scan_root_available`、`scan_external_root`、`index_external_media`、`read_sidecar_bytes`；`supports_external_scan_sidecars` 声明是否允许读取 NFO/图片/字幕侧车 |
+| 原生内容哈希探测 *(API 20)* | `StorageContentHashesProvider`：`supported_content_hashes`、`probe_content_hashes(media=...)` | 返回 `MediaContentHashes`（`md5` / `sha1` / `gcid`）；同时 `StagedMedia` 也支持在导入期直接回传内容哈希 |
+| 外部只读扫描 *(API 20)* | bundle 的 `supports_external_scan`、`supports_external_scan_sidecars`、`external_scan_config_fields`；storage 实现 `StorageExternalScanProvider` | 提供 `validate_scan_roots`、`check_scan_root_available`、`scan_external_root`、`index_external_media`、`read_sidecar_bytes`；`supports_external_scan_sidecars` 声明是否允许读取 NFO/图片/字幕侧车 |
 
-### 存储连接拆层（Host API 19）
+### 存储连接拆层（Host API 20）
 
-Host API 19 支持将存储账号凭据与具体媒体库拆层管理：bundle 可声明 `connection_config_fields`、`managed_library_config_fields`、`connection_login`、`prepare_connection()` 与 `build_connection_ops(connection=...)`（返回实现 `browse`、`get_space_usage`、`test_connection` 的 `ConnectionOperations`）。未拆层的旧版 v18 bundle 仍可由宿主兼容运行。
+Host API 20 支持将存储账号凭据与具体媒体库拆层管理：bundle 可声明 `connection_config_fields`、`managed_library_config_fields`、`connection_login`、`prepare_connection()` 与 `build_connection_ops(connection=...)`（返回实现 `browse`、`get_space_usage`、`test_connection` 的 `ConnectionOperations`）。未拆层的旧版 v18 bundle 仍可由宿主兼容运行。
 
 ### 媒体存储转存
 
 转存能力按源端与目标端分别实现：
 
-- 源端 `open_transfer_source(media=...)` 返回 `MediaTransferSource` 上下文管理器。会话提供 `info`（文件名与大小）、`open_reader()`（支持 `read`/`seek`）及 `assert_unchanged()`，不向目标 Provider 暴露自身引用或凭据。
+- 源端 `open_transfer_source(media=...)` 返回 `MediaTransferSource` 上下文管理器。会话提供 `info`（文件名、大小及可选内容哈希 `content_md5` / `content_sha1` / `content_gcid`，宿主会在迁移前持久化到媒体记录以供后续跨云迁移复用）、`open_reader()`（支持 `read`/`seek`）及 `assert_unchanged()`，不向目标 Provider 暴露自身引用或凭据。
 - 当前迁移流程还要求源端实现 `cleanup_transfer_source(media=..., source=...)`，仅删除当前会话对应且未变化的源文件。
 - 目标端实现 `stage_transfer(source=..., placement=..., operation_key=...)`、`finalize_transfer(receipt=...)`、`abort_transfer(receipt=...)`。暂存按操作键幂等，完成与回滚应可安全重试。
 
@@ -637,7 +637,7 @@ reporter.emit(
 
 ### 声明与语言选择
 
-新插件建议把 manifest 的 `host_api_version` 声明为所使用的实际版本（基础能力用 `18`，使用配额、内容哈希、存储连接拆层、外部扫描或两阶段元数据抓取协议需声明 `19`），`register()` 可直接使用 `HOST_API_VERSION` 常量；不要因为多语言改动插件自身的 `version`。
+新插件建议把 manifest 的 `host_api_version` 声明为所使用的实际最低版本（基础能力用 `18`，仅用下载配额协议用 `19`，使用内容哈希、存储连接拆层、外部扫描或两阶段元数据抓取协议需声明 `20`），`register()` 可直接使用 `HOST_API_VERSION` 常量；不要因为多语言改动插件自身的 `version`。
 
 请求路径上，宿主按 `Accept-Language`、其次用户的 `User.language` 偏好、最后默认 `zh-CN` 决定当前语言；后台任务没有请求上下文，执行时读取单账号的 `User.language`。插件不需要自己解析请求头。
 
@@ -645,11 +645,12 @@ reporter.emit(
 
 ## 版本兼容
 
-当前宿主常量为 `HOST_API_VERSION = 19`、`MIN_SUPPORTED_HOST_API_VERSION = 18`，加载规则如下：
+当前宿主常量为 `HOST_API_VERSION = 20`、`MIN_SUPPORTED_HOST_API_VERSION = 18`，加载规则如下：
 
-- manifest 的 `host_api_version` 必须处于 **`[18, 19]`** 区间内：
+- manifest 的 `host_api_version` 必须处于 **`[18, 20]`** 区间内：
   - **18**：兼容基线（包含单阶段 `catalog.metadata_source` 的 `fetch_movie`、`catalog.movie_reviews`、`catalog.movie_stats`、基础 `media.provider` 等）；
-  - **19**：统一提供下载配额协议（`DownloadQuotaProvider` 与 `quota_exceeded` / `reset_at`）、原生内容哈希探测（`StagedMedia` / `StorageContentHashesProvider`）、存储连接拆层与外部只读扫描（`ConnectionHandle` / `ConnectionOperations` / `StorageExternalScanProvider`），以及元数据源番号路由、字段能力声明与两阶段按需下图片协议（`PluginMovieMetadataDraft` / `PluginImageRef` / `fetch_metadata` / `download_image`）。
+  - **19**：新增下载配额耗尽冷却协议（`DownloadQuotaProvider` 与 `quota_exceeded` / `reset_at`）；
+  - **20**：新增原生内容哈希探测（`StagedMedia` / `StorageContentHashesProvider`）、存储连接拆层与外部只读扫描（`ConnectionHandle` / `ConnectionOperations` / `StorageExternalScanProvider`），以及元数据源番号路由、字段能力声明与两阶段按需下图片协议（`PluginMovieMetadataDraft` / `PluginImageRef` / `fetch_metadata` / `download_image`）。
 - `register()` 的 `host_api_version` 必须等于 manifest 声明值或宿主当前 `HOST_API_VERSION`（通常直接传 `HOST_API_VERSION`）。
 - 低于 `18` 的旧 Host API 插件不再加载，升级前必须按新契约重新发版。
 

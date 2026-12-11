@@ -29,6 +29,8 @@ Go to **Manage → System Settings → Media libraries**, click Add, choose a St
 | **How media enters** | Auto-download, manual download, or one-shot **Media Import** | Mounts one or more existing **Scan folders** and scans on a schedule |
 | **File ownership** | Managed: organizes imported/downloaded files into the library root | **Strictly read-only**: never moves or renames files; deleting records or the library **never deletes source files** |
 | **Downloader / Import target** | **Supported** (downloaders and Media Import list managed libraries only) | Not supported (cannot be used as a download or manual-import target) |
+| **Cross-storage transfer** | **Supported** (Local → 115 / Guangya, same-cloud transfers, and 115 ↔ Guangya instant transfer for locally migrated media) | Not supported (strictly read-only; cannot act as transfer source or target) |
+| **File validity reconciliation** | Nightly `04:00` **Media file scan** job | Reconciled independently via each library's **Auto-scan external libraries** or manual scan |
 
 ::: tip Mix and match freely
 A typical setup uses a **Managed library** for new subscriptions and automatic downloads, alongside one or more **Scan libraries** pointing read-only at existing NAS archives or cloud folders.
@@ -59,6 +61,7 @@ Click **Add folder** to browse the Storage Connection's directory tree. A single
     - **Fallback to online metadata scraping when NFO is missing**: Automatically routes and merges online metadata from enabled plugins according to your **Metadata sources** rules when NFO is absent or lacks a catalog number.
     - **Lock NFO metadata against automatic refresh**: Prevents scheduled refreshes from overwriting curated NFO data; you can also enable importing `extrafanart` plot images and matching sidecar subtitles.
   - **115 / Guangya Cloud connections (online scraping only)**: To avoid excessive small-file reads and cloud rate limits, cloud providers do not read sidecars—scans extract catalog numbers from filenames and scrape metadata online.
+  - **Auto-subscribe on match**: Successfully indexed JAV movies are automatically marked as subscribed (and removed from the blocklist, matching managed imports) so auto-download won't fetch duplicate copies.
 
 ---
 

@@ -37,8 +37,8 @@ Not every movie deserves dozens of gigabytes of permanent storage, yet the scene
 Underlying accounts and disks are attached via standalone **Storage Connections** (so multiple libraries can share a single cloud login without kicking each other out), with two library modes available:
 
 - **Local NAS / High-Capacity Drives**: Official images ship with **Local Storage & qBittorrent** built in. **Managed libraries** use same-disk hardlinks for instant imports and uninterrupted PT seeding; if you already have organized folders or NFO files, create a **read-only Scan library** to index them in place without ever touching source files.
-- **Cloud Drive Users**: Install **115 Cloud Drive** or **Guangya Cloud Drive** from the Plugin market to mount folders via read-only scan, import selectively, trigger cloud offline downloads, and stream via 302 direct links.
-- **Hybrid Storage Migration**: Running low on local disk space? Select managed media and batch-transfer to **115 via instant hash transfer**—only the underlying storage reference changes, while media IDs, watch progress, thumbnails, and moments carry over without a scratch.
+- **Cloud Drive Users**: Official images also ship with **115 Cloud Drive** and **Guangya Cloud Drive** built in—sign in once under **Storage Connections** to mount folders via read-only scan, import selectively, trigger cloud offline downloads, and stream via 302 direct links.
+- **Hybrid Storage Migration**: Running low on local disk space or rebalancing cloud libraries? Batch-transfer managed media via instant hash transfer—supporting **Local → 115 / Guangya**, **same-cloud transfers (115 → 115, Guangya → Guangya)**, and **115 ↔ Guangya** for media migrated from local storage (managed libraries only)—swapping only the underlying storage reference while media IDs, watch progress, thumbnails, and moments carry over without a scratch.
 
 ### 4. Bring Thousands of Dormant Movies Back to Life
 
@@ -65,7 +65,7 @@ Keep two distinctions in mind before you start, and everything else clicks immed
 ### Subscribing to an Actor vs. Subscribing to a Movie
 
 - **Subscribe to an Actor = Track Her Catalog**: Each night, SakuraMedia fetches her new releases into **Discover → Subscribed Actor Movies**. **It never bulk-downloads hundreds of titles behind your back** or fills up your drives.
-- **Subscribe to a Movie = Fetch & Import This Title**: Only when you subscribe to a specific movie does the backend query your indexers against your [Selection policy](/manual/subscriptions#selection-policy), submit downloads, and import finished files automatically. Importing existing local or cloud files also marks the movie as subscribed.
+- **Subscribe to a Movie = Fetch & Import This Title**: Only when you subscribe to a specific movie does the backend query your indexers against your [Selection policy](/manual/subscriptions#selection-policy), submit downloads, and import finished files automatically. Importing existing files into a managed library or indexing them via an external scan library also automatically marks the movie as subscribed (and clears any block).
 
 ---
 
@@ -80,6 +80,6 @@ Keep two distinctions in mind before you start, and everything else clicks immed
 ## Where to Start?
 
 1. **Haven't deployed the server yet?** Follow **[10-Minute Setup & First Play](/guide/quick-start)** to spin up a minimal Docker stack and set up your first storage connection and library.
-2. **Using 115 / Guangya Cloud, adding Chinese subtitles, or exploring the 9 built-in plugins & built-in translation?** See the **[Plugin Ecosystem & Guide](/guide/plugins)**.
+2. **Exploring the 14 built-in plugins (including 115 / Guangya Cloud, 9 metadata sources with offline R18.dev), built-in translation, or Chinese subtitles?** See the **[Plugin Ecosystem & Guide](/guide/plugins)**.
 3. **Already have organized folders or NFO files to mount read-only?** Read **[Storage Connections & Scan Libraries](/manual/media-libraries)**.
 4. **Server is up and running?** Jump into the **[User Guide](/manual/)** to master daily workflows.

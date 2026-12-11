@@ -4,7 +4,7 @@ outline: [2, 3]
 
 # Plugin Development
 
-SakuraMedia plugins are Python packages running inside the backend process. This article covers the backend's current **Host API 19**; the host accepts plugins declaring API **18–19** (plugins using newer capabilities should declare `19`). A plugin's `manifest.json` and the `plugin_id` and `version` in the `register()` return value must match; for Host API declaration rules see [Version compatibility](#version-compatibility).
+SakuraMedia plugins are Python packages running inside the backend process. This article covers the backend's current **Host API 20**; the host accepts plugins declaring API **18–20** (plugins using only the download quota protocol may declare `19`; plugins using content hashes, storage connection split, external scan, or the two-stage metadata fetch protocol should declare `20`). A plugin's `manifest.json` and the `plugin_id` and `version` in the `register()` return value must match; for Host API declaration rules see [Version compatibility](#version-compatibility).
 
 Runnable examples, the manifest JSON Schema and type stubs are in [`plugin-sdk/`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk) in the backend repository.
 
@@ -17,7 +17,7 @@ Plugins are not a frontend extension mechanism. You cannot currently register pa
 | Scheduled scraping, manual processing, subtitle or movie data processing | Register a background job |
 | Periodically browse media library content, auto-import, or organize collections | Register a background job and call `context.imports`, `context.videos`, and `context.collections` |
 | Detect missing movies, resolution, or file size in the media library and download automatically | Register a background job and call `context.media` and `context.downloads` |
-| Provide movie metadata by number | Register the `catalog.metadata_source` extension point (base contract compatible with Host API 18; number routing, field capability declarations, and two-stage image download require Host API 19) |
+| Provide movie metadata by number | Register the `catalog.metadata_source` extension point (base contract compatible with Host API 18; number routing, field capability declarations, and two-stage image download require Host API 20) |
 | Provide a ranking source | Register the `discovery.ranking_source` extension point and register your own sync job |
 | Integrate a new media storage or download platform | Register the `media.provider` extension point |
 
@@ -282,7 +282,7 @@ For batch backfill, it's recommended to read movie pages first, then call `prese
 
 `context.imports` (Host API 9) lets plugins browse media library provider storage and start imports just like manual imports in the frontend: file bytes always flow through the target media library's provider, and the plugin only handles opaque references.
 
-- `list_libraries()`: returns all media libraries' `PluginLibrary` (`library_id`, `name`, `provider_key`), without provider configuration or credentials;
+- `list_libraries()`: returns `PluginLibrary` (`library_id`, `name`, `provider_key`) for all **managed media libraries** (`managed`), excluding external scan libraries and omitting provider configuration or credentials;
 - `browse(library=..., parent_ref=None, cursor=None, limit=50)`: browse the target media library's provider storage, returning `PluginBrowsePage`; each `PluginBrowseEntry` includes the provider-private `source_ref`, `name`, `entry_type`, `size_bytes`, `modified_at`, and the host-determined `is_video` (`limit` capped at 200); ends when `next_cursor` is `None`;
 - `enqueue(media_kind, library, source_ref, collection_id=None, source_disposition="keep")`: start an import by provider reference, returning `PluginImportBatch` (`task_run_id`, `task_key`, `state`);
 - `get(task_run_id)`: read the status and result summary of an import job started by this plugin, returning `PluginImportStatus`; returns `None` if the job doesn't exist or doesn't belong to this plugin.
@@ -348,7 +348,7 @@ Register a movie metadata source through `PluginExtension(key="catalog.metadata_
 
 `PluginMetadataSource` supports two fetch protocols (which may coexist):
 
-- **Two-stage protocol (recommended, Host API 19)**: provide `fetch_metadata(movie_number) -> PluginMovieMetadataDraft | None` returning text fields and image references (`PluginImageRef(url=..., referer=..., hint=...)`), plus `download_image(image_ref, target_path) -> Path` called on demand for winning images; `download_image` is required only when `provided_fields` includes `cover_image` or `plot_images`. This avoids downloading unused images during concurrent multi-source merging, manual candidate searches, and plugin capability tests.
+- **Two-stage protocol (recommended, Host API 20)**: provide `fetch_metadata(movie_number) -> PluginMovieMetadataDraft | None` returning text fields and image references (`PluginImageRef(url=..., referer=..., hint=...)`), plus `download_image(image_ref, target_path) -> Path` called on demand for winning images; `download_image` is required only when `provided_fields` includes `cover_image` or `plot_images`. This avoids downloading unused images during concurrent multi-source merging, manual candidate searches, and plugin capability tests.
 - **Legacy single-stage protocol (Host API 18 compatibility)**: provide only `fetch_movie(movie_number) -> PluginMovieMetadata | None`, returning all fields and already-downloaded local image paths in one call. Still fully supported by the host.
 
 A plugin can also declare **movie-number routing** and **field capabilities** on `PluginMetadataSource` so the host filters sources and assigns fields accurately before fetching:
@@ -360,7 +360,7 @@ A plugin can also declare **movie-number routing** and **field capabilities** on
 | `excluded_prefixes` | `tuple[str, ...]`, default `()` | Exclude normalized movie numbers starting with these prefixes (e.g. `("FC2-",)`); exclusions take precedence over allowlists |
 | `provided_fields` | `frozenset[MetadataField]`, default `ALL_METADATA_FIELDS` | Declare the subset of fields this source can provide (11 fields: `title`, `release_date`, `duration_minutes`, `cover_image`, `summary`, `maker_name`, `director_name`, `series_name`, `actors`, `tags`, `plot_images`), grouped into 6 user-configurable priority slots (`base`, `title`, `summary`, `images`, `actors`, `tags`) |
 
-Below is a loadable Host API 19 two-stage registration skeleton; a real plugin replaces the placeholder logic with site parsing and image downloading, and sets `host_api_version` to `19` in `manifest.json`:
+Below is a loadable Host API 20 two-stage registration skeleton; a real plugin replaces the placeholder logic with site parsing and image downloading, and sets `host_api_version` to `20` in `manifest.json`:
 
 ```python
 from pathlib import Path
@@ -417,7 +417,7 @@ The host orchestrates metadata sources in four steps:
 
 If every routed source reports not found, the result is treated as not found; if errors occurred and required fields could not be assembled, source errors are returned. Callbacks only deliver results—don't call `context.import_movie_by_number()` inside them, or you'll re-enter the same fetch pipeline.
 
-See the minimal public example [`example_hello_metadata`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples/example_hello_metadata); full production implementations of the official open-source metadata plugins (JavBus, JavLibrary, DMM, AVMOO, FC2, FC2CMADB) live in [`sakuramedia-open-plugins`](https://github.com/tinypinglite/sakuramedia-open-plugins).
+See the minimal public example [`example_hello_metadata`](https://github.com/tinypinglite/sakuramediabe/tree/main/plugin-sdk/examples/example_hello_metadata); full production implementations of all 9 official open-source metadata plugins (R18.dev, JavBus, JavLibrary, DMM, AVMOO, JAV321, FC2, FC2CMADB, FC2DB) live in [`sakuramedia-open-plugins`](https://github.com/tinypinglite/sakuramedia-open-plugins).
 
 ### Actor movie lists (optional)
 
@@ -511,18 +511,18 @@ The following capabilities are detected by method presence and are not required 
 | Regular video covers | `open_cover_source(media=...)` | provide the video source used for cover generation as a context manager |
 | Supplement duration and resolution | `probe_duration_seconds(media=...)`, `probe_resolution(media=...)` | return integer seconds and a `"WxH"` string (or `None`) respectively; resolution may also be supplied via `StagedMedia.resolution` during import |
 | Probe original video info | `probe_video_info(media=...)` | return a JSON object or `None`, used to supplement original file technical info |
-| Native content hash probe *(API 19)* | `StorageContentHashesProvider`: `supported_content_hashes`, `probe_content_hashes(media=...)` | return `MediaContentHashes` (`md5` / `sha1` / `gcid`); `StagedMedia` can also report content hashes directly during import |
-| External read-only scan *(API 19)* | bundle's `supports_external_scan`, `supports_external_scan_sidecars`, `external_scan_config_fields`; storage implements `StorageExternalScanProvider` | implements `validate_scan_roots`, `check_scan_root_available`, `scan_external_root`, `index_external_media`, `read_sidecar_bytes`; `supports_external_scan_sidecars` indicates whether reading NFO/image/subtitle sidecars is allowed |
+| Native content hash probe *(API 20)* | `StorageContentHashesProvider`: `supported_content_hashes`, `probe_content_hashes(media=...)` | return `MediaContentHashes` (`md5` / `sha1` / `gcid`); `StagedMedia` can also report content hashes directly during import |
+| External read-only scan *(API 20)* | bundle's `supports_external_scan`, `supports_external_scan_sidecars`, `external_scan_config_fields`; storage implements `StorageExternalScanProvider` | implements `validate_scan_roots`, `check_scan_root_available`, `scan_external_root`, `index_external_media`, `read_sidecar_bytes`; `supports_external_scan_sidecars` indicates whether reading NFO/image/subtitle sidecars is allowed |
 
-### Storage Connection Layer Split (Host API 19)
+### Storage Connection Layer Split (Host API 20)
 
-Host API 19 allows separating storage credentials from individual libraries: a bundle may declare `connection_config_fields`, `managed_library_config_fields`, `connection_login`, `prepare_connection()`, and `build_connection_ops(connection=...)` (returning a `ConnectionOperations` object with `browse`, `get_space_usage`, and `test_connection`). Legacy v18 bundles remain supported for compatibility.
+Host API 20 allows separating storage credentials from individual libraries: a bundle may declare `connection_config_fields`, `managed_library_config_fields`, `connection_login`, `prepare_connection()`, and `build_connection_ops(connection=...)` (returning a `ConnectionOperations` object with `browse`, `get_space_usage`, and `test_connection`). Legacy v18 bundles remain supported for compatibility.
 
 ### Media storage transfer
 
 Transfer capabilities are implemented separately for the source and target sides:
 
-- The source side's `open_transfer_source(media=...)` returns a `MediaTransferSource` context manager. The session provides `info` (file name and size), `open_reader()` (supports `read`/`seek`), and `assert_unchanged()`; it does not expose its own references or credentials to the target provider.
+- The source side's `open_transfer_source(media=...)` returns a `MediaTransferSource` context manager. The session provides `info` (file name, size, and optional content hashes `content_md5` / `content_sha1` / `content_gcid`, which the host persists on the media record for future cross-cloud transfers), `open_reader()` (supports `read`/`seek`), and `assert_unchanged()`; it does not expose its own references or credentials to the target provider.
 - The current migration flow also requires the source side to implement `cleanup_transfer_source(media=..., source=...)`, which only deletes the unchanged source file corresponding to the current session.
 - The target side implements `stage_transfer(source=..., placement=..., operation_key=...)`, `finalize_transfer(receipt=...)`, and `abort_transfer(receipt=...)`. Staging is idempotent by operation key, and completion and rollback must be safe to retry.
 
@@ -639,7 +639,7 @@ reporter.emit(
 
 ### Declarations and language selection
 
-New plugins should set the manifest's `host_api_version` to the lowest version covering the capabilities used (`18` for baseline; `19` when using download quota, content hashes, storage connection split, external scan, or the two-stage metadata fetch protocol), and keep using the `HOST_API_VERSION` constant in `register()`; do not change the plugin's own `version` because of multilingual support.
+New plugins should set the manifest's `host_api_version` to the lowest version covering the capabilities used (`18` for baseline; `19` when using only the download quota protocol; `20` when using content hashes, storage connection split, external scan, or the two-stage metadata fetch protocol), and keep using the `HOST_API_VERSION` constant in `register()`; do not change the plugin's own `version` because of multilingual support.
 
 On request paths, the host determines the current language from `Accept-Language`, then the user's `User.language` preference, and finally the default `zh-CN`; background jobs have no request context and read the single account's `User.language` when they run. Plugins do not need to parse request headers themselves.
 
@@ -647,11 +647,12 @@ Use the public examples `example_hello_metadata` and `example_ranking_source` as
 
 ## Version compatibility
 
-The current host constants are `HOST_API_VERSION = 19` and `MIN_SUPPORTED_HOST_API_VERSION = 18`. Loading rules:
+The current host constants are `HOST_API_VERSION = 20` and `MIN_SUPPORTED_HOST_API_VERSION = 18`. Loading rules:
 
-- The manifest's `host_api_version` must be within **`[18, 19]`**:
+- The manifest's `host_api_version` must be within **`[18, 20]`**:
   - **18**: compatibility baseline (single-stage `catalog.metadata_source` via `fetch_movie`, `catalog.movie_reviews`, `catalog.movie_stats`, base `media.provider`, etc.);
-  - **19**: unifies download quota (`DownloadQuotaProvider` and `quota_exceeded` / `reset_at`), native content hashes (`StagedMedia` / `StorageContentHashesProvider`), storage connection split & external read-only scan (`ConnectionHandle` / `ConnectionOperations` / `StorageExternalScanProvider`), and metadata number routing, field capability declarations, and two-stage image download (`PluginMovieMetadataDraft` / `PluginImageRef` / `fetch_metadata` / `download_image`).
+  - **19**: adds the download quota cooldown protocol (`DownloadQuotaProvider` and `quota_exceeded` / `reset_at`);
+  - **20**: adds native content hashes (`StagedMedia` / `StorageContentHashesProvider`), storage connection split & external read-only scan (`ConnectionHandle` / `ConnectionOperations` / `StorageExternalScanProvider`), and metadata number routing, field capability declarations, and two-stage image download (`PluginMovieMetadataDraft` / `PluginImageRef` / `fetch_metadata` / `download_image`).
 - `register()`'s `host_api_version` must match the manifest declaration or the host's `HOST_API_VERSION` (typically pass `HOST_API_VERSION`).
 - Plugins below Host API **18** are no longer loaded and must be released again against a supported contract.
 

@@ -6,7 +6,7 @@ outline: [2, 3]
 
 This guide takes the **shortest path to working playback**: spin up two lightweight containers (PostgreSQL + SakuraMedia backend), import movies you already have on disk, and start watching right away.
 
-Once basic playback is working, add **[Automatic Downloads (qBittorrent + Indexers)](#optional-auto-download)**, **[115 / Guangya Cloud Plugins](/guide/plugins)**, or **[Visual Search (Qdrant + Vision Embedding)](#optional-image-search)** whenever you need them.
+Once basic playback is working, add **[Automatic Downloads (qBittorrent + Indexers)](#optional-auto-download)**, **[Plugin Market Extensions (Subtitles, Actor Profiles & More)](/guide/plugins)**, or **[Visual Search (Qdrant + Vision Embedding)](#optional-image-search)** whenever you need them.
 
 ## Install a Client
 
@@ -83,7 +83,7 @@ services:
 ::: warning Three checks before starting
 1. Replace the left side of `- /mnt:/mnt` with your real host media path (for example, `/volume1/video:/mnt` on Synology).
 2. If you change `PUID` / `PGID` to a non-root user, verify that UID has read/write permissions on the mounted media directories.
-3. The 6 built-in metadata plugins (**JavBus / JavLibrary / DMM / AVMOO / FC2 / FC2CMADB**) need the container to reach their upstream sites (such as `www.javbus.com`, `avmoo.shop`, `jp.netcdn.space`, `api.video.dmm.co.jp`; see FAQ for the full domain list). When setting `HTTP_PROXY` on the container, always add your LAN service IPs (such as qBittorrent and indexers) to `NO_PROXY` so local traffic is not routed through the proxy. See [Metadata Plugins, Network & Proxy FAQ](/faq#metadata-network-proxy) for troubleshooting.
+3. The 9 built-in metadata plugins (**R18.dev / JavBus / JavLibrary / DMM / AVMOO / JAV321 / FC2 / FC2CMADB / FC2DB**) need the container to reach their upstream sites or mirrors (such as `pics.dmm.co.jp`, `www.javbus.com`, `avmoo.shop`, `jp.jav321.com`, `api.video.dmm.co.jp`; see FAQ for the full domain list). On first boot, **R18.dev** automatically downloads its ~80 MiB offline SQLite dataset in the background (with built-in GitHub mirror fallback) and safely skips until ready without blocking other sources. When setting `HTTP_PROXY` on the container, always add your LAN service IPs (such as qBittorrent and indexers) to `NO_PROXY` so local traffic is not routed through the proxy. See [Metadata Plugins, Network & Proxy FAQ](/faq#metadata-network-proxy) for troubleshooting.
 :::
 
 ### 3. Start the Stack & Sign In
@@ -104,7 +104,7 @@ First things after signing in: go to **Manage → System Settings → Account se
 
 ## Step 2: Add a Storage Connection, Create a Library & Start Watching
 
-The official backend image ships with **9 core plugins** pre-installed and enabled: **Local Storage & qBittorrent**, **6 metadata sources** (JavBus, JavLibrary, DMM / FANZA, AVMOO, FC2, and FC2CMADB, with JavLibrary auto-bound as the default stats & review source on first install), **JavDB Rankings**, and **More Movie Rankings**. You can connect storage, scrape across multiple sources, and create a library right away with no extra plugin setup.
+The official backend image ships with **14 core plugins** pre-installed and enabled: **3 storage providers** (Local Storage & qBittorrent, 115 Cloud Drive, and Guangya Cloud Drive), **9 metadata sources** (R18.dev, JavBus, JavLibrary, DMM / FANZA, AVMOO, JAV321, FC2, FC2CMADB, and FC2DB, with R18.dev auto-promoted as the default primary offline source and JavLibrary auto-bound as the default stats & review source on first install), **JavDB Rankings**, and **More Movie Rankings**. You can connect local disks or 115 / Guangya Cloud drives, scrape across multiple sources, and create libraries right away with no extra plugin setup.
 
 ### 1. Create a Storage Connection
 
@@ -341,5 +341,5 @@ After starting the containers:
 
 ## Next Steps
 
-- Connect **115 Cloud Drive, Guangya Cloud Drive, Chinese subtitles, or actor profile enrichment**, or learn about the 9 built-in plugins, multi-source merging, and built-in title/summary translation: read [Plugin Ecosystem & Guide](/guide/plugins)
+- Explore the **14 built-in plugins (including 115 / Guangya Cloud, 9 metadata sources with offline R18.dev)**, multi-source merging, built-in title/summary translation, or optional **Chinese subtitles & actor profile enrichment**: read [Plugin Ecosystem & Guide](/guide/plugins)
 - Learn everyday discovery, Roam, timeline playback, and smart organization: continue to the [User Guide](/manual/)

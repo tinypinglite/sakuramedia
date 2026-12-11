@@ -48,10 +48,10 @@ A single movie number often has multiple releases (`4K`, Chinese subtitles, unce
 
 Use the four maintenance tabs across the top of **Manage → Media Management**:
 
-- **Media list**: Filter all media across libraries by library, resolution, codec, or validity, and select items from the same source library to start a **[Cross-Storage Media Transfer](/guide/media-storage-transfer)** (such as migrating local files to 115 via instant transfer).
+- **Media list**: Filter all media across libraries by library, resolution, codec, or validity, and select items from the same managed source library to start a **[Cross-Storage Media Transfer](/guide/media-storage-transfer)** (supporting Local → 115 / Guangya, same-cloud transfers, and 115 ↔ Guangya instant transfers for locally migrated media).
 - **Duplicate media**: Uses sampled file fingerprints to catch **byte-identical redundant copies** even across folders and libraries. The cleanup view always enforces keeping at least one copy per group so you never accidentally delete the last file.
 - **Multi-version movies**: Groups catalog numbers that have 2 or more media files (for example, both `1080p` and `4K`; VR releases are excluded by default—check **Include VR** to show them) so you can compare quality and file size and keep the best version.
-- **Invalid media**: The nightly `04:00` **Media file scan** job reconciles whether underlying files still exist (115 uses rate-limited full-library manifest reconciliation to avoid per-file anti-abuse triggers). Before deleting invalid entries, **verify it isn't a disconnected NAS drive or temporary cloud outage**; delete the records only once you confirm the files are truly gone.
+- **Invalid media**: The nightly `04:00` **Media file scan** job reconciles whether underlying files in **managed libraries** still exist (115 uses rate-limited full-library manifest reconciliation to avoid per-file anti-abuse triggers; external scan libraries reconcile independently via their own scheduled/manual scans). Before deleting invalid entries, **verify it isn't a disconnected NAS drive or temporary cloud outage**; delete the records only once you confirm the files are truly gone.
 
 ---
 

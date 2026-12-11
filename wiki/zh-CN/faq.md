@@ -14,11 +14,13 @@ outline: [2, 3]
 
 不同元数据插件需要 `sakuramedia` 容器能够解析并访问对应外部域名（**宿主机能打开不代表容器内能打开**，宿主机系统代理也不会自动传进 Docker 容器）：
 
-- **镜像内置元数据源**：
+- **镜像内置元数据源（9 款）**：
+  - R18.dev：离线数据集从 GitHub Release 拉取（直连失败时自动回退内置 `gh-proxy` 加速节点，也可在插件设置指定 `mirror_url_prefix`），封面与剧照按需从 `pics.dmm.co.jp` 下载
   - JavBus / AVMOO：`www.javbus.com`、`avmoo.shop`、`jp.netcdn.space`
   - JavLibrary：镜像域名可在插件设置更改（默认 `www.f101w.com`）
   - DMM / FANZA：`api.video.dmm.co.jp`、`video.dmm.co.jp`、`awsimgsrc.dmm.co.jp`、`pics.dmm.co.jp`（需日本方向网络或代理）
-  - FC2 / FC2CMADB：`adult.contents.fc2.com`、`storage*.contents.fc2.com`、`contents-thumbnail*.fc2.com`、`fc2cmadb.com`
+  - JAV321：`jp.jav321.com`、`www.jav321.com`、`image.jav321.com`、`pics.dmm.co.jp`
+  - FC2 / FC2CMADB / FC2DB：`adult.contents.fc2.com`、`storage*.contents.fc2.com`、`contents-thumbnail*.fc2.com`、`fc2cmadb.com`、`fc2db.net`、`img.fc2db.net`
 - **GFriends 演员头像**：`cdn.jsdelivr.net`
 
 **排查三步曲：**
@@ -33,6 +35,10 @@ NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobile
 ```
 
 > 注：`Qdrant` 与视觉向量服务（`siglip2-embed` / `joytag-embed` / `mobileclip-embed`）连接在代码层已强制直连，不经过 `HTTP_PROXY`；但 qBittorrent、Jackett/Prowlarr、115、光鸭等请求会受容器代理影响，务必做好 `NO_PROXY` 或代理端直连规则。
+
+### R18.dev 离线数据集首启同步慢，或者还没同步完会影响刮削吗？
+
+**不会阻塞刮削。** 首次部署检测到本地 `r18dev.sqlite3` 缺失时，后端会在后台自动触发一次同步（压缩包约 80 MiB，默认先直连 GitHub Release，不通则自动回退内置 `gh-proxy` 加速节点）。同步完成前，R18.dev 的查询和演员同步都会安全跳过，自动交由 JavBus、JavLibrary、DMM 等后续元数据源完成抓取。如果网络较慢，可前往 **「系统设置 → 插件 → R18.dev」** 填写自定义的 `mirror_url_prefix`，再到 **「任务中心」** 手动运行一次同步任务。
 
 ---
 
@@ -49,7 +55,7 @@ NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobile
 
 ### 为什么详情页看不到热度、想看人数或用户评论？
 
-新部署的官方镜像首次安装内置的 `JavLibrary 元数据` 时，已自动将其绑定为**互动数来源**与**评论来源**。如果你是从早期版本升级而来，或曾清空过绑定，前往 **「系统设置 → 元数据源」** 底部重新选择 `JavLibrary 元数据` 并重启后端即可展示对应模块（注：`JavDB 评论` 插件目前因站点登录失效暂不可用）。
+新部署的官方镜像首次安装内置的 `JavLibrary` 时，已自动将其绑定为**互动数来源**与**评论来源**。如果你是从早期版本升级而来，或曾清空过绑定，前往 **「系统设置 → 元数据源」** 底部重新选择 `JavLibrary` 并重启后端即可展示对应模块；如需切换为 JavDB 评论，也可从插件市场安装 `JavDB 评论` 插件（需填写 JavDB 账号，已内置本地验证码识别）并在同一位置切换绑定。
 
 ### 订阅影片后一直没动静，或者卡在「缺资源 / 已放弃」？
 

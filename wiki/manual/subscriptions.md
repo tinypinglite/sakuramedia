@@ -17,6 +17,14 @@ Use the top search bar to query by **movie number, title keywords, actor name, o
 
 <Screenshot src="/images/guide-en/online-search-network-toggle.png" alt="Online search toggle on the search bar" caption="Toggle the globe icon on the right to query enabled metadata plugins live for movie numbers and actors." />
 
+### Single-Source Manual Scrape & Field Comparison {#manual-scrape}
+
+Whenever a movie's cover, plot images, synopsis, cast, or tags look incomplete—or you want to pull specific fields from a particular metadata source—open the **More (`⋯`)** menu on its detail page and select **Manual scrape**:
+
+- **Preview one source at a time**: Lists all enabled metadata plugins (sources matching the movie number's default routing rules are marked **Matched** and listed first) and lets you override the query number for that lookup. Clicking **Scrape** fetches only the selected source into a temporary preview without touching your saved movie yet.
+- **Field-by-field diff and cherry-picking**: Compares **Current** vs. **Scraped** across all 11 fields (title, summary, cover image, plot images, release date, duration, maker, director, series, actors, tags) with **Missing / Changed / Same** status badges. Use **Select all**, **Missing only**, or **Clear**, then click **Apply selected fields**.
+- **Chain multiple sources smoothly**: After applying, the sheet stays open so you can immediately switch to another source to fill remaining gaps (for example, adopting cast and artwork from R18.dev / JavBus first, then switching to DMM or JAV321 just for the summary).
+
 ---
 
 ## Discover Hub: Featured, Roam & Rankings

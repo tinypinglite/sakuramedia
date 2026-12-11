@@ -41,10 +41,10 @@ Next to the desktop search bar you'll find quick buttons for **Text-to-Frame Sea
 | --- | --- |
 | Set up Storage Connections, mount read-only Scan Libraries (with NFO), and resolve unmatched files | [Storage Connections & Scan Libraries](./media-libraries) |
 | Import existing movies into Managed Libraries, auto-tag 4K/subtitled files, and clean duplicates | [Import & Media Management](./import) |
-| Search catalog numbers, browse Discover · Roam, manage actors, and configure auto-download or resource redownloads | [Discovery, Subscriptions & Auto-Download](./subscriptions) |
+| Search catalog numbers, manually scrape & diff single sources, browse Discover · Roam, manage actors, and configure auto-download or resource redownloads | [Discovery, Subscriptions & Auto-Download](./subscriptions) |
 | Scrub with the thumbnail timeline, master shortcuts (`B` for moment / `S` for frame search), merge segments, cast, or use external players | [Playback, Shortcuts & Casting](./playback) |
 | Search similar scenes or covers across your library using a screenshot or plain text | [Visual & Text Frame Search](./image-search) |
 | Build auto-updating Smart Lists, manage orphan moments, and cut standalone highlight clips | [Collections: Lists, Moments & Clips](./collections) |
 | Organize non-catalog personal videos and play entire collections on one stitched timeline | [PornBox Regular Videos](/guide/videos) |
-| Migrate local movies to 115 Cloud Drive via instant transfer without losing progress or moments | [Cross-Storage Media Transfer](/guide/media-storage-transfer) |
+| Migrate managed movies to 115 / Guangya or across cloud libraries via instant transfer without losing progress or moments | [Cross-Storage Media Transfer](/guide/media-storage-transfer) |
 | Connect Emby, Jellyfin, fnOS, or Infuse via STRM, or let an AI Agent help find and acquire titles | [STRM Export & Agent Connect](/guide/strm-export) |

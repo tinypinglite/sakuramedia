@@ -6,7 +6,7 @@ outline: [2, 3]
 
 这篇指南按**最短可用路径**设计：先用两个轻量容器（PostgreSQL + SakuraMedia 后端）把服务跑起来，导入你硬盘里已有的影片立刻开看。
 
-跑通基础观影后，再按需选配下方的 **[自动下载与索引器](#可选一配置自动下载qbittorrent-索引器)**、**[115 / 光鸭网盘插件](/zh-CN/guide/plugins)** 或 **[以图搜图视觉向量服务](#optional-image-search)**。
+跑通基础观影后，再按需选配下方的 **[自动下载与索引器](#可选一配置自动下载qbittorrent-索引器)**、**[中文字幕等插件市场扩展](/zh-CN/guide/plugins)** 或 **[以图搜图视觉向量服务](#optional-image-search)**。
 
 ## 准备客户端
 
@@ -83,7 +83,7 @@ services:
 ::: warning 启动前核对三件事
 1. 把 `- /mnt:/mnt` 左侧改成你宿主机真实的媒体盘路径（例如群晖常见为 `/volume1/video:/mnt`）。
 2. 若修改了 `PUID` / `PGID` 以非 root 运行，请确保该 UID 对挂载的媒体目录拥有读写权限。
-3. 内置的 6 款元数据插件（**JavBus / JavLibrary / DMM / AVMOO / FC2 / FC2CMADB**）需要容器能访问对应上游站点（如 `www.javbus.com`、`avmoo.shop`、`jp.netcdn.space`、`api.video.dmm.co.jp` 等，完整域名见 FAQ）。若配置容器 `HTTP_PROXY`，务必把内网服务 IP（如 qBittorrent、索引器）一并加进 `NO_PROXY`，避免内网流量误走代理；排障详见 [元数据网络与代理 FAQ](/zh-CN/faq#元数据插件网络与代理)。
+3. 内置的 9 款元数据插件（**R18.dev / JavBus / JavLibrary / DMM / AVMOO / JAV321 / FC2 / FC2CMADB / FC2DB**）需要容器能访问对应上游站点或镜像（如 `pics.dmm.co.jp`、`www.javbus.com`、`avmoo.shop`、`jp.jav321.com`、`api.video.dmm.co.jp` 等，完整域名见 FAQ；其中 **R18.dev** 会在首次启动时自动从 GitHub Release / 内置加速节点后台拉取约 80 MiB 离线 SQLite 数据集，拉取完成前自动跳过不阻塞其他源）。若配置容器 `HTTP_PROXY`，务必把内网服务 IP（如 qBittorrent、索引器）一并加进 `NO_PROXY`，避免内网流量误走代理；排障详见 [元数据网络与代理 FAQ](/zh-CN/faq#元数据插件网络与代理)。
 :::
 
 ### 3. 启动并登录客户端
@@ -104,7 +104,7 @@ docker compose ps
 
 ## 阶段 2：建立存储连接、创建媒体库并导入第一批影片
 
-官方镜像已预装并自动启用 **9 款核心插件**：**本地存储与 qBittorrent**、**6 款元数据源**（JavBus、JavLibrary、DMM / FANZA、AVMOO、FC2、FC2CMADB，首次安装默认已将 JavLibrary 绑定为互动数与评论来源）、**JavDB 排行榜**、**更多影片榜单**，无需额外安装即可直接接入存储、多源拼接刮削并建库。
+官方镜像已预装并自动启用 **14 款核心插件**：**3 款存储 Provider**（本地存储与 qBittorrent、115 网盘、光鸭云盘）、**9 款元数据源**（R18.dev、JavBus、JavLibrary、DMM / FANZA、AVMOO、JAV321、FC2、FC2CMADB、FC2DB，首次安装默认将 R18.dev 置顶为首选离线源，并将 JavLibrary 绑定为互动数与评论来源）、**JavDB 排行榜**与 **更多影片榜单**，无需额外安装即可直接接入本地硬盘或 115 / 光鸭网盘并开始多源拼接刮削。
 
 ### 1. 先建立「存储连接」
 
@@ -341,5 +341,5 @@ docker compose ps
 
 ## 下一步阅读
 
-- 接入 **115 网盘 / 光鸭云盘 / 中文字幕 / 女优资料补全**，或了解内置 9 款插件、多源拼接与内置标题简介翻译：阅读 [插件生态与选配指南](/zh-CN/guide/plugins)
+- 了解内置 **14 款插件（含 115 / 光鸭、9 款元数据源与 R18.dev 离线集）**、多源拼接、内置标题简介翻译，或按需加装 **中文字幕 / 女优资料补全**：阅读 [插件生态与选配指南](/zh-CN/guide/plugins)
 - 掌握日常找片、漫游、时间轴播放与智能整理：进入 [使用指南](/zh-CN/manual/)

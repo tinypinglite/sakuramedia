@@ -7,7 +7,7 @@
   <strong>Self-hosted JAV &amp; NSFW private media workbench: turn local disks and 115 / Guangyapan cloud drives into a searchable, subscribable, frame-navigable multi-device library.</strong>
 </p>
 <p align="center">
-  Built with Docker for NAS, mini PCs, home servers, and VPS hosts: movie-number scraping, actress release tracking, rule-based auto-downloading, thumbnail timeline playback, standalone clips, local SigLIP2 visual/text frame search, and native Windows / macOS / Linux / Android / iOS clients in one cohesive stack — standalone out of the box, with optional incremental STRM + NFO export for Emby, Jellyfin, fnOS, Kodi, and Infuse.
+  Built with Docker for NAS, mini PCs, home servers, and VPS hosts: multi-source metadata scraping & built-in translation, dual managed/read-only scan libraries, actress release tracking, rule-based auto-downloading, thumbnail timeline playback, standalone clips, local visual/text frame search (`MobileCLIP` / `SigLIP2` / `JoyTag`), and native Windows / macOS / Linux / Android / iOS clients in one cohesive stack — standalone out of the box, with optional incremental STRM + NFO export for Emby, Jellyfin, fnOS, Kodi, and Infuse.
 </p>
 
 > [!WARNING]
@@ -53,17 +53,17 @@ Instead of duct-taping CLI scrapers, download managers, and third-party media se
 
 - 🎬 **Thumbnail Timeline & Instant Shortcuts**: Every movie opens with a side-by-side keyframe timeline — click any frame to jump straight there, press `B` while watching to bookmark a **Moment**, or step frame-by-frame with `,` / `.`. Supports merged multi-part playback, split-AV fallback, external subtitles, variable speed, LAN **DLNA casting**, and launching external players (including VR players).
 - ❤️ **Lists, Orphan Moments & Standalone Clips**: Organize titles with manual Lists or dynamic filter-driven **Smart Lists**, bookmark exact timestamps as **Moments**, or select a range on the timeline to cut a standalone MP4 **Clip**. **Even if you delete a 20 GB source file to free up disk space, your Moments survive as Orphan Moments with their frame snapshots intact — and automatically re-attach whenever you re-acquire the same movie number.**
-- 🖼️ **Visual & Natural-Language Frame Search**: Optionally deploy local SigLIP2 + Qdrant to press `S` on any live video frame — or type a text description — and search across indexed thumbnails, scene stills, and movie covers across your entire library.
+- 🖼️ **Visual & Natural-Language Frame Search**: Optionally deploy a local vision model (`MobileCLIP` / `SigLIP2` / `JoyTag`, matched to ARM, iGPU, or NVIDIA GPU) + Qdrant to press `S` on any live video frame — or type a text description with `SigLIP2` — and search across indexed thumbnails, scene stills, and movie covers across your entire library.
 
-### 2. Effortless discovery & rule-based automated acquisition
+### 2. Multi-source scraping, effortless discovery & rule-based acquisition
 
-- 🔍 **Discovery Hub, Roam & Actress Tracking**: Search locally or live across online metadata sources; explore personalized **Today's Picks**, an infinite **Roam** feed that resurfaces forgotten gems in your collection, and multi-source **Rankings**. Subscribing to an actress tracks her catalog quietly without auto-downloading hundreds of files.
+- 🔍 **9 Built-In Metadata Sources, Manual Scrape & Built-In Translation**: Ships with 9 metadata plugins (led by the offline local **R18.dev** SQLite dataset alongside JavBus, JavLibrary, DMM, AVMOO, JAV321, and 3 FC2 sources) with number routing, 6-slot field priority merging, single-source **Manual scrape** field diffing, and built-in OpenAI-compatible title & summary translation. Explore personalized **Today's Picks**, infinite **Roam**, and multi-source **Rankings**; subscribing to an actress tracks her catalog quietly without bulk auto-downloading.
 - 🎯 **Visual Selection Policy & Live Dry-Run**: Configure size bounds, minimum seeders, required/excluded keyword groups, and preferred release tiers under `System Settings → Selection policy` — then test any movie number live against your indexers before saving. Subscribed movies download and import automatically on schedule.
-- 📦 **Zero-Copy Hardlink Import & Auto-Tagging**: Import existing files from local drives (using instant hardlinks on the same mount so seeding stays intact) or cloud drives, automatically scrape metadata, and tag files (`4K`, `Subtitled`, etc.) via customizable filename/release rules.
+- 📦 **Dual-Mode Libraries: Managed Import & Read-Only Scan**: Attach disks or cloud accounts via shared **Storage Connections** — use **Managed libraries** for auto-downloads, instant hardlink imports, and auto-tagging (`4K`, `Subtitled`, etc.), or mount existing folders and NFO trees in place with **Read-only Scan libraries** (with an Unmatched resolution workflow; deleting records never deletes source files).
 
 ### 3. Hybrid local + cloud storage & open ecosystem bridges
 
-- ☁️ **Local Disks + Cloud Drives + Lossless Transfer**: Ships with **Local Storage & qBittorrent** out of the box; install **115 Cloud Drive** or **Guangyapan** from the built-in Plugin Market. Running out of NAS space? Batch-migrate local movies to 115 via rapid upload while keeping media IDs, watch progress, thumbnails, and Moments intact.
+- ☁️ **All 3 Storage Providers Built In + Lossless Transfer**: Official Docker images bundle **Local Storage & qBittorrent**, **115 Cloud Drive**, and **Guangyapan Cloud** out of the box, sharing cloud sessions cleanly across multiple libraries. Running out of NAS space? Batch-migrate local managed movies to a 115 managed library via instant transfer while keeping media IDs, watch progress, thumbnails, and Moments intact.
 - 📺 **PornBox for Regular Videos**: Manage non-JAV personal videos, recordings, and short clips in a dedicated space with custom collections and a stitched cross-episode thumbnail timeline during continuous playback.
 - 🔗 **STRM Export & AI Agent Connect**: Export incremental `.strm` pointers + `movie.nfo` + artwork (with isolated read-only HMAC signatures) for **Emby, Jellyfin, fnOS, Kodi, and Infuse**; or connect AI coding/automation agents in one click via `System Settings → Connect an agent`.
 
@@ -177,15 +177,15 @@ A multi-bay NAS is optional — the backend runs on any Linux box, mini PC, or V
 
 | Setup | Storage | Downloader | Best For |
 | --- | --- | --- | --- |
-| 💾 **Local Disk + qBittorrent** *(bundled)* | Local HDD / NAS pool | qBittorrent | NAS &amp; private-tracker users who want instant hardlinks and LAN playback |
-| ☁️ **115 Cloud Drive + Offline** *(Plugin Market)* | 115 Cloud Drive | 115 offline download | Mini PC / VPS users saving local disk space, or offloading local archives via rapid upload |
-| ☁️ **Guangyapan + Cloud Add** *(Plugin Market)* | Guangyapan Cloud | Magnet / torrent cloud add | Lightweight cloud storage with direct 302 streaming |
+| 💾 **Local Disk + qBittorrent** *(bundled)* | Local HDD / NAS pool | qBittorrent | NAS &amp; private-tracker users who want instant hardlinks, read-only NFO scan libraries, and LAN playback |
+| ☁️ **115 Cloud Drive + Offline** *(bundled)* | 115 Cloud Drive | 115 offline download | Mini PC / VPS users saving local disk space, scanning cloud folders in place, or offloading local managed archives via instant transfer |
+| ☁️ **Guangyapan + Cloud Add** *(bundled)* | Guangyapan Cloud | Magnet / torrent cloud add | Lightweight cloud storage, read-only scan mounting, and direct 302 streaming |
 
 ---
 
 ## Download & Quick Setup
 
-1. **Deploy the backend**: Follow the **[10-Minute Setup & First Play](https://tinypinglite.github.io/sakuramedia/guide/quick-start)** guide using Docker Compose (ships with Local Storage, JavBus/AVMOO metadata, and ranking plugins pre-installed).
+1. **Deploy the backend**: Follow the **[10-Minute Setup & First Play](https://tinypinglite.github.io/sakuramedia/guide/quick-start)** guide using Docker Compose (ships with 14 core plugins pre-installed: Local / 115 / Guangyapan storage, 9 metadata sources including offline R18.dev, and ranking plugins).
 2. **Install a client**: Grab the installer for your platform from [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) and sign in to your backend:
 
 | Platform | Package | Notes |

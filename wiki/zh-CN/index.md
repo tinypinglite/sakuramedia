@@ -32,7 +32,7 @@ features:
     link: /zh-CN/manual/collections
     linkText: 了解收藏体系
   - title: 本地磁盘 + 115 / 光鸭云盘双模式混搭
-    details: 通过统一「存储连接」接入本地硬盘或 115 / 光鸭网盘：支持自动追片整理的托管库与原地只读不删文件的扫描库（兼容 NFO），盘满了还能一键 115 秒传无损迁云。
+    details: 通过统一「存储连接」接入本地硬盘或 115 / 光鸭网盘：支持自动追片整理的托管库与原地只读不删文件的扫描库（兼容 NFO），盘满了还能一键秒传无损迁往 115 / 光鸭或在云盘托管库间换仓。
     link: /zh-CN/manual/media-libraries
     linkText: 了解存储连接与扫描库
   - title: 女优追踪 + 可视化选种自动入库
