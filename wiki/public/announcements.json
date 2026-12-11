@@ -1,7 +1,24 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T03:00:00Z",
+  "updated_at": "2026-12-14T04:00:00Z",
   "announcements": [
+    {
+      "id": "2026-12-14-upgrade-v0-18-0",
+      "level": "critical",
+      "title_i18n": {
+        "zh-CN": "请将服务端与客户端同步升级至 v0.18.0",
+        "en": "Please upgrade both server and app to v0.18.0"
+      },
+      "body_i18n": {
+        "zh-CN": "SakuraMedia v0.18.0 现已发布，建议尽快将后端 Docker 镜像与各端客户端同步升级至 0.18.0。\n\n升级说明：\n1. 核心插件已升级至 Host API 20（旧版后端无法在插件市场直接更新）。请直接拉取最新后端镜像，启动时会自动同步内置的 14 款核心插件，无需逐个手动更新。\n2. 现有媒体库与旧版翻译插件配置会在升级时自动迁移并保留数据，无需重新配置。\n\n本次核心更新：\n- 新增「存储连接」与只读「扫描媒体库」：115 / 光鸭账号多库共享不互踢，支持原地挂载已有目录与 NFO（删记录绝不删原文件）。\n- 镜像开箱内置 14 款核心插件：含本地 / 115 / 光鸭三套存储，以及 R18.dev 离线数据集等 9 款元数据源，支持多源并发拼接与字段优先源。\n- 内置影片标题与简介翻译，影片详情页新增「单源手动刮削」逐字段对比应用。\n- 增强女优管理，支持手动创建、合并女优与从封面裁剪头像。",
+        "en": "SakuraMedia v0.18.0 is now available. Please upgrade both the backend Docker image and your client apps to v0.18.0.\n\nUpgrade notes:\n1. Core plugins now require Host API 20 and cannot be updated from the plugin market on older backends. Pull the latest backend image directly—14 bundled core plugins will sync automatically on startup.\n2. Existing media libraries and legacy translation plugin settings are migrated automatically with your data preserved.\n\nHighlights:\n- Storage Connections & read-only Scan Libraries: share one 115 / GuangYa account across libraries, and mount existing folders & NFOs read-only without touching original files.\n- 14 bundled core plugins out of the box: Local / 115 / GuangYa storage plus 9 metadata sources (including the offline R18.dev dataset) with multi-source routing and field priorities.\n- Built-in movie title & summary translation, plus single-source manual scraping with field-level comparison.\n- Improved actor management with creation, merging, and cover avatar cropping."
+      },
+      "published_at": "2026-12-14T04:00:00Z",
+      "expires_at": null,
+      "component": "backend",
+      "resolved_in_version": "0.18.0",
+      "link": "https://tinypinglite.github.io/sakuramedia/zh-CN/download"
+    },
     {
       "id": "2026-12-08-mobileclip-lightweight-model",
       "level": "info",
