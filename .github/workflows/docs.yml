@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'wiki/**'
+      - 'web/**'
+      - 'lib/main_demo.dart'
+      - 'lib/app/demo/**'
       - 'scripts/generate-star-history.mjs'
       - '.github/workflows/docs.yml'
   workflow_run:
@@ -91,6 +94,27 @@ jobs:
           rm README.md
           echo "Archive size:"
           ls -lh .vitepress/dist/downloads/sakuramedia-wiki.zip
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+          cache: true
+
+      - name: Build Live Demo (Flutter Web)
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build web --release \
+            -t lib/main_demo.dart \
+            --no-web-resources-cdn \
+            --no-wasm-dry-run \
+            --base-href /sakuramedia/demo/
+          rm -rf wiki/.vitepress/dist/demo
+          cp -R build/web wiki/.vitepress/dist/demo
+          find wiki/.vitepress/dist/demo/canvaskit -name '*.symbols' -delete
+          du -sh wiki/.vitepress/dist/demo
 
       - name: Setup Pages
         uses: actions/configure-pages@v4

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' as fm show Material, MaterialType;
 import 'package:flutter/services.dart';
@@ -469,12 +470,26 @@ class _SakuraDesktopVideoControlsState
   }
 
   void _stepFrame({required bool forward}) {
+    if (kIsWeb) {
+      final player = _controller.player;
+      final duration = player.state.duration;
+      if (duration <= Duration.zero) return;
+      const step = Duration(milliseconds: 42);
+      final target = player.state.position + (forward ? step : -step);
+      final clamped = target < Duration.zero
+          ? Duration.zero
+          : (target > duration ? duration : target);
+      unawaited(player.pause());
+      unawaited(player.seek(clamped));
+      return;
+    }
     final platform = _controller.player.platform;
     if (platform is! NativePlayer) return;
+    final dynamic nativePlayer = platform;
     unawaited(
-      platform
-          .command(<String>[forward ? 'frame-step' : 'frame-back-step'])
-          .catchError((Object _) {}),
+      (nativePlayer.command(<String>[
+        forward ? 'frame-step' : 'frame-back-step',
+      ]) as Future<dynamic>).catchError((Object _) {}),
     );
   }
 

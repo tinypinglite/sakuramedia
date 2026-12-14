@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:sakuramedia/core/json/json_parse.dart';
+import 'package:sakuramedia/core/network/api_client_socket_stub.dart'
+    if (dart.library.io) 'package:sakuramedia/core/network/api_client_socket_io.dart';
 import 'package:sakuramedia/core/network/api_error_dto.dart';
 import 'package:sakuramedia/core/network/api_sse_event.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
@@ -668,7 +669,7 @@ class ApiClient {
       case DioExceptionType.unknown:
         // 只有真实网络栈异常才算连接失败；类型转换、解析等非网络异常
         // 不能误报为「无法连接」，否则会把排查方向带偏。
-        if (error.response == null && error.error is SocketException) {
+        if (error.response == null && isSocketException(error.error)) {
           return ApiTransportFailureKind.connection;
         }
         return null;

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SakuraMedia Live Demo — Self-hosted private media library workbench interactive preview.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="SakuraMedia Demo">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>SakuraMedia — Live Demo</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #141416;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    @media (prefers-color-scheme: light) {
+      html, body {
+        background: #f6f6f7;
+        color: #1c1c1e;
+      }
+    }
+    #demo-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 9999;
+      transition: opacity 0.25s ease;
+    }
+    #demo-splash img {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+    }
+    #demo-splash .title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    #demo-splash .sub {
+      font-size: 13px;
+      opacity: 0.65;
+    }
+    #demo-splash .bar {
+      width: 160px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.22);
+      overflow: hidden;
+    }
+    #demo-splash .bar::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: #c84b6b;
+      animation: demo-slide 1.1s ease-in-out infinite;
+    }
+    @keyframes demo-slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(260%); }
+    }
+  </style>
+</head>
+<body>
+  <div id="demo-splash">
+    <img src="favicon.png" alt="SakuraMedia">
+    <div class="title">SakuraMedia Live Demo</div>
+    <div class="bar"></div>
+    <div class="sub">正在加载交互式演示环境 · Loading interactive demo…</div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('demo-splash');
+      if (el) {
+        el.style.opacity = '0';
+        setTimeout(function () { el.remove(); }, 260);
+      }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

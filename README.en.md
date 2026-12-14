@@ -7,13 +7,12 @@
   <strong>Self-hosted JAV &amp; NSFW private media workbench: turn local disks and 115 / Guangyapan cloud drives into a searchable, subscribable, frame-navigable multi-device library.</strong>
 </p>
 <p align="center">
-  Built with Docker for NAS, mini PCs, home servers, and VPS hosts: multi-source metadata scraping & built-in translation, dual managed/read-only scan libraries, actress release tracking, rule-based auto-downloading, thumbnail timeline playback, standalone clips, local visual/text frame search (`MobileCLIP` / `SigLIP2` / `JoyTag`), and native Windows / macOS / Linux / Android / iOS clients in one cohesive stack — standalone out of the box, with optional incremental STRM + NFO export for Emby, Jellyfin, fnOS, Kodi, and Infuse.
+  Docker backend + native Windows / macOS / Linux / Android / iOS clients · multi-source scraping, thumbnail timeline &amp; visual frame search · optional STRM export for Emby / Jellyfin / Infuse
 </p>
 
-> [!WARNING]
-> **Please upgrade both the client and backend to v0.15.0 or newer. Versions prior to v0.15.0 are no longer compatible.**
-
 <p align="center">
+  <a href="https://tinypinglite.github.io/sakuramedia/demo/?lang=en"><strong>Try Live Demo</strong></a>
+  ·
   <a href="https://github.com/tinypinglite/sakuramedia/releases/latest"><strong>Download Client</strong></a>
   ·
   <a href="https://tinypinglite.github.io/sakuramedia/guide/quick-start"><strong>10-Min Backend Setup</strong></a>
@@ -30,10 +29,6 @@
 
 <p align="center">
   <sub><strong>English</strong> · <a href="./README.md">简体中文</a></sub>
-</p>
-
-<p align="center">
-  <sub>Requires an always-on Docker host; the client apps cannot be used standalone without a SakuraMedia backend.</sub>
 </p>
 
 <p align="center">
@@ -185,7 +180,9 @@ A multi-bay NAS is optional — the backend runs on any Linux box, mini PC, or V
 
 ## Download & Quick Setup
 
-1. **Deploy the backend**: Follow the **[10-Minute Setup & First Play](https://tinypinglite.github.io/sakuramedia/guide/quick-start)** guide using Docker Compose (ships with 14 core plugins pre-installed: Local / 115 / Guangyapan storage, 9 metadata sources including offline R18.dev, and ranking plugins).
+> SakuraMedia uses a client-server architecture: deploy the backend on an always-on Docker host and connect with the native clients (client apps cannot run standalone without a backend).
+
+1. **Deploy the backend**: Follow the **[10-Minute Setup & First Play](https://tinypinglite.github.io/sakuramedia/guide/quick-start)** guide using Docker Compose (official images are served from `ghcr.io` by default with a Docker Hub mirror, and ship with 14 core plugins pre-installed: Local / 115 / Guangyapan storage, 9 metadata sources including offline R18.dev, and ranking plugins).
 2. **Install a client**: Grab the installer for your platform from [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) and sign in to your backend:
 
 | Platform | Package | Notes |

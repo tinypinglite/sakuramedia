@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
+import 'package:sakuramedia/core/network/debug_capture_proxy_stub.dart'
+    if (dart.library.io) 'package:sakuramedia/core/network/debug_capture_proxy_io.dart';
 
 /// 本地抓包临时开关。默认关闭，只有显式传入以下 dart-define 才生效：
 ///
@@ -49,27 +49,5 @@ void installDebugCaptureHttpProxy() {
   if (!debugCaptureProxyActive) {
     return;
   }
-  HttpOverrides.global = _CaptureHttpOverrides();
-  debugPrint('[capture-proxy] dart-http -> $_captureProxyUrl');
-}
-
-class _CaptureHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    final proxy = Uri.parse(_captureProxyUrl);
-    client.findProxy = (uri) {
-      if (_isLoopback(uri.host)) {
-        return 'DIRECT';
-      }
-      return 'PROXY ${proxy.host}:${proxy.port}';
-    };
-    // 仅用于本地 Charles 抓包；关闭开关后不会安装这个覆盖。
-    client.badCertificateCallback = (_, _, _) => true;
-    return client;
-  }
-
-  static bool _isLoopback(String host) {
-    return host == '127.0.0.1' || host == 'localhost' || host == '::1';
-  }
+  installDebugCaptureHttpProxyImpl(_captureProxyUrl);
 }

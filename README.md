@@ -7,13 +7,12 @@
   <strong>自建 JAV / NSFW 私人影库工作台：把本地硬盘与 115 / 光鸭网盘里的影片，变成可刮削、可追更、可按画面跳看的多端影库。</strong>
 </p>
 <p align="center">
-  面向 NAS、迷你主机、服务器与 VPS 用户的 Docker 一体化方案：集多源元数据刮削与内置翻译、托管/只读扫描双模式建库、女优追踪、可视化选种自动下载、缩略图时间轴切片、以图与文字搜画面，以及 Windows / macOS / Linux / Android / iOS 五端原生客户端于一体——无需另配刮削器或第三方播放器，也支持一键导出 STRM 接入 Emby / Jellyfin / 飞牛影视 / Infuse。
+  Docker 后端 + Windows / macOS / Linux / Android / iOS 五端原生客户端 · 内置多源刮削、时间轴切片与以图搜画面 · 支持导出 STRM 接入 Emby / Jellyfin / Infuse
 </p>
 
-> [!WARNING]
-> **请将客户端与后端同步升级至 v0.15.0 及以上版本；v0.15.0 之前的旧版本已无法正常使用。**
-
 <p align="center">
+  <a href="https://tinypinglite.github.io/sakuramedia/demo/?lang=zh"><strong>在线交互体验 (Demo)</strong></a>
+  ·
   <a href="https://github.com/tinypinglite/sakuramedia/releases/latest"><strong>下载客户端</strong></a>
   ·
   <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start"><strong>10 分钟部署后端</strong></a>
@@ -30,10 +29,6 @@
 
 <p align="center">
   <sub><strong>简体中文</strong> · <a href="./README.en.md">English</a></sub>
-</p>
-
-<p align="center">
-  <sub>需要一台持续运行的主机 + Docker 部署后端；客户端不能脱离后端单独使用。</sub>
 </p>
 
 <p align="center">
@@ -184,7 +179,9 @@
 
 ## 下载客户端与快速部署
 
-1. **部署后端**：按 **[10 分钟部署与首片播放](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start)** 启动 Docker Compose（官方镜像已开箱内置 14 款核心插件：本地 / 115 / 光鸭三套存储、9 款元数据源含 R18.dev 离线集与常用榜单）。
+> SakuraMedia 采用前后端分离架构：需要一台可运行 Docker 的主机部署后端，客户端连接你的后端使用，不能脱离后端单独运行。
+
+1. **部署后端**：按 **[10 分钟部署与首片播放](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start)** 启动 Docker Compose（官方镜像默认通过 `ghcr.io` 分发，同时提供 Docker Hub 镜像；开箱内置 14 款核心插件：本地 / 115 / 光鸭三套存储、9 款元数据源含 R18.dev 离线集与常用榜单）。
 2. **安装客户端**：从 [GitHub Releases](https://github.com/tinypinglite/sakuramedia/releases/latest) 下载对应平台安装包连接后端即可使用：
 
 | 平台 | 安装包 | 说明 |

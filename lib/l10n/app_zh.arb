@@ -7650,5 +7650,12 @@
   "movieManualScrapeFieldDirectorName": "导演",
   "movieManualScrapeFieldSeriesName": "系列",
   "movieManualScrapeFieldActors": "演员",
-  "movieManualScrapeFieldTags": "标签"
+  "movieManualScrapeFieldTags": "标签",
+  "demoModeBadge": "在线体验",
+  "demoModeDescription": "模拟数据 · 改动仅保存在当前页面，刷新即重置",
+  "demoModeResetAction": "重置数据",
+  "demoModeResetSuccess": "演示数据已重置",
+  "demoModeQuickStartAction": "部署指南",
+  "demoModeCollapseTooltip": "收起演示提示",
+  "demoModeExpandTooltip": "展开演示提示"
 }

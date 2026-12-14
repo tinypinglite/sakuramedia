@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:go_router/go_router.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
@@ -60,6 +61,8 @@ class MyApp extends StatefulWidget {
     this.onboardingStore,
     this.announcementStateStore,
     this.observers,
+    this.providerOverrides = const <Override>[],
+    this.appOverlayBuilder,
   });
 
   final AppPlatform? platformOverride;
@@ -86,6 +89,12 @@ class MyApp extends StatefulWidget {
   /// 异常会被 Riverpod 收进 `AsyncError`、由页面渲染成普通错误态，从外面看不出
   /// 是「接线错了」还是「后端没连上」；挂 `providerDidFail` 才分得清。
   final List<ProviderObserver>? observers;
+
+  /// 组合根额外注入的 Riverpod overrides（供在线交互式 Demo 注入内存模拟后端）。
+  final List<Override> providerOverrides;
+
+  /// 可选全局浮层包装器，位于主题、多语言与路由之上（供在线 Demo 挂载模式提示条）。
+  final Widget Function(BuildContext context, Widget child)? appOverlayBuilder;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -171,6 +180,7 @@ class _MyAppState extends State<MyApp> {
             _activeAnnouncementStateStore,
           ),
           onboardingStoreProvider.overrideWithValue(_activeOnboardingStore),
+          ...widget.providerOverrides,
         ],
         observers: widget.observers,
         child: AppPlatformScope(
@@ -179,6 +189,7 @@ class _MyAppState extends State<MyApp> {
             platform: _platform,
             router: _router,
             onboardingStore: _activeOnboardingStore,
+            appOverlayBuilder: widget.appOverlayBuilder,
           ),
         ),
       ),
@@ -192,11 +203,13 @@ class _SakuraApp extends ConsumerStatefulWidget {
     required this.platform,
     required this.router,
     required this.onboardingStore,
+    this.appOverlayBuilder,
   });
 
   final AppPlatform platform;
   final GoRouter router;
   final OnboardingStore onboardingStore;
+  final Widget Function(BuildContext context, Widget child)? appOverlayBuilder;
 
   @override
   ConsumerState<_SakuraApp> createState() => _SakuraAppState();
@@ -369,6 +382,8 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
                     child: child ?? const SizedBox.shrink(),
                   ),
                 );
+                final wrappedContent =
+                    widget.appOverlayBuilder?.call(context, content) ?? content;
                 // Windows 无边框由 runner 原生实现，不需要 Dart 边缘热区。
                 // ignore: deprecated_member_use
                 return AppSurfaceStyleScope(
@@ -377,7 +392,7 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
                     child: OKToast(
                       child: SakuraDesktopShortcutHintScope(
                         claimHint: _claimPlayerShortcutsHint,
-                        child: content,
+                        child: wrappedContent,
                       ),
                     ),
                   ),

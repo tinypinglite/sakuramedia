@@ -10,6 +10,9 @@ hero:
   tagline: 把找片、追更、下载、时间轴选段观影与片段珍藏收进同一套系统——无需再东拼西凑刮削器与播放器。
   actions:
     - theme: brand
+      text: 在线交互体验
+      link: https://tinypinglite.github.io/sakuramedia/demo/?lang=zh
+    - theme: alt
       text: 10 分钟快速部署
       link: /zh-CN/guide/quick-start
     - theme: alt

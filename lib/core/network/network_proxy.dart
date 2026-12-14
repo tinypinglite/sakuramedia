@@ -1,6 +1,6 @@
-import 'dart:io';
-
 import 'package:sakuramedia/core/network/debug_capture_proxy.dart';
+import 'package:sakuramedia/core/network/network_proxy_stub.dart'
+    if (dart.library.io) 'package:sakuramedia/core/network/network_proxy_io.dart';
 
 /// 全局 HTTP 代理配置（设备级）。
 class NetworkProxyConfig {
@@ -68,8 +68,7 @@ bool isLoopbackHost(String host) {
   if (normalized == 'localhost' || normalized.endsWith('.localhost')) {
     return true;
   }
-  final address = InternetAddress.tryParse(normalized);
-  return address?.isLoopback ?? false;
+  return isLoopbackIpAddress(normalized);
 }
 
 /// 同步网络层读取的当前代理配置。
@@ -96,15 +95,7 @@ void installNetworkProxyOverrides(NetworkProxyConfig? initial) {
   if (debugCaptureProxyActive) {
     return;
   }
-  HttpOverrides.global = _NetworkProxyHttpOverrides();
-}
-
-class _NetworkProxyHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    final client = super.createHttpClient(context);
-    client.findProxy = (uri) =>
-        resolveProxyDirective(uri, NetworkProxyRuntime.config);
-    return client;
-  }
+  installNetworkProxyHttpOverrides(
+    (uri) => resolveProxyDirective(uri, NetworkProxyRuntime.config),
+  );
 }

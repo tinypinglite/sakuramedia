@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 const zhNav = [
+  { text: '在线体验', link: 'https://tinypinglite.github.io/sakuramedia/demo/?lang=zh' },
   { text: '下载', link: '/zh-CN/download' },
   { text: '快速上手', link: '/zh-CN/guide/introduction' },
   { text: '使用指南', link: '/zh-CN/manual/' },
@@ -9,6 +10,7 @@ const zhNav = [
 ]
 
 const enNav = [
+  { text: 'Live Demo', link: 'https://tinypinglite.github.io/sakuramedia/demo/?lang=en' },
   { text: 'Download', link: '/download' },
   { text: 'Getting Started', link: '/guide/introduction' },
   { text: 'User Guide', link: '/manual/' },

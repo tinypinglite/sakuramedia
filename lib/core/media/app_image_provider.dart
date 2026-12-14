@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,7 +64,7 @@ ImageProvider<Object> buildRemoteImageProvider(String url) {
   if (override != null) {
     return override;
   }
-  if (isTransientImage(url)) {
+  if (kIsWeb || isTransientImage(url)) {
     return NetworkImage(url);
   }
   return CachedNetworkImageProvider(

@@ -1,8 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:sakuramedia/features/search/widgets/image_search_initial_dir_stub.dart'
+    if (dart.library.io) 'package:sakuramedia/features/search/widgets/image_search_initial_dir_io.dart';
 import 'package:sakuramedia/features/shared/providers/file_picker_with_bytes.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 
@@ -94,6 +92,9 @@ Future<ImageSearchPickedFile?> _pickWithBytes({
 }
 
 Future<String?> _resolveImageSearchInitialDirectory() async {
+  if (kIsWeb) {
+    return null;
+  }
   switch (defaultTargetPlatform) {
     case TargetPlatform.macOS:
     case TargetPlatform.windows:
@@ -132,30 +133,14 @@ Future<String?> _resolveDownloadsDirectoryPath() async {
   if (debugImageSearchDownloadsDirectoryProvider case final provider?) {
     return provider();
   }
-  try {
-    return (await getDownloadsDirectory())?.path;
-  } on MissingPluginException {
-    return null;
-  } on PlatformException {
-    return null;
-  } on UnsupportedError {
-    return null;
-  }
+  return resolvePlatformDownloadsDirectoryPath();
 }
 
 Future<String?> _resolveDocumentsDirectoryPath() async {
   if (debugImageSearchDocumentsDirectoryProvider case final provider?) {
     return provider();
   }
-  try {
-    return (await getApplicationDocumentsDirectory()).path;
-  } on MissingPluginException {
-    return null;
-  } on PlatformException {
-    return null;
-  } on UnsupportedError {
-    return null;
-  }
+  return resolvePlatformDocumentsDirectoryPath();
 }
 
 String? _resolveExistingDirectoryPath(
@@ -163,8 +148,7 @@ String? _resolveExistingDirectoryPath(
   Iterable<String?> fallbackPaths = const <String?>[],
 }) {
   final checkExists =
-      debugImageSearchDirectoryExists ??
-      (String path) => Directory(path).existsSync();
+      debugImageSearchDirectoryExists ?? platformDirectoryExists;
   for (final candidate in <String?>[primaryPath, ...fallbackPaths]) {
     final normalized = candidate?.trim();
     if (normalized != null &&
@@ -178,9 +162,7 @@ String? _resolveExistingDirectoryPath(
 
 String? _lookupEnvironmentPath(String name) {
   final path =
-      (debugImageSearchEnvironmentLookup ?? (key) => Platform.environment[key])(
-        name,
-      );
+      (debugImageSearchEnvironmentLookup ?? lookupPlatformEnvironment)(name);
   final normalized = path?.trim();
   return normalized == null || normalized.isEmpty ? null : normalized;
 }

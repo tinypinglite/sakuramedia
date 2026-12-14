@@ -10,6 +10,9 @@ hero:
   tagline: Bring discovery, subscriptions, downloads, timeline scrubbing, and lasting keepsakes into one native system—no more duct-taping scrapers and players together.
   actions:
     - theme: brand
+      text: Try Live Demo
+      link: https://tinypinglite.github.io/sakuramedia/demo/?lang=en
+    - theme: alt
       text: 10-Minute Quick Start
       link: /guide/quick-start
     - theme: alt

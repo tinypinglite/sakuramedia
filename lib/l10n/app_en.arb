@@ -7497,5 +7497,12 @@
   "movieManualScrapeFieldDirectorName": "Director",
   "movieManualScrapeFieldSeriesName": "Series",
   "movieManualScrapeFieldActors": "Actors",
-  "movieManualScrapeFieldTags": "Tags"
+  "movieManualScrapeFieldTags": "Tags",
+  "demoModeBadge": "Live Demo",
+  "demoModeDescription": "Simulated data · Changes stay in memory and reset on refresh",
+  "demoModeResetAction": "Reset",
+  "demoModeResetSuccess": "Demo data reset",
+  "demoModeQuickStartAction": "Self-host Guide",
+  "demoModeCollapseTooltip": "Minimize demo bar",
+  "demoModeExpandTooltip": "Expand demo bar"
 }
