@@ -545,7 +545,7 @@ Host API 20 支持将存储账号凭据与具体媒体库拆层管理：bundle �
 ```bash
 docker run --rm \
   -v "/path/to/example_plugin:/work/example_plugin" \
-  tinyping/sakuramediabe:latest \
+  ghcr.io/tinypinglite/sakuramediabe:latest \
   python -m src.start.commands plugins check /work/example_plugin
 ```
 

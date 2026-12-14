@@ -69,7 +69,7 @@ interface PageCopy {
   installGuides: InstallGuideItem[]
 }
 
-const DOCKER_IMAGE = 'tinyping/sakuramediabe:latest'
+const DOCKER_IMAGE = 'ghcr.io/tinypinglite/sakuramediabe:latest'
 const OFFLINE_WIKI_PATH = '/downloads/sakuramedia-wiki.zip'
 
 const copyMap: Record<string, PageCopy> = {

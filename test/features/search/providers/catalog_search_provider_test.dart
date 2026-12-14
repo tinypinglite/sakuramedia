@@ -385,6 +385,65 @@ void main() {
       expect(readState().movieResults.first.watchProgress, isNull);
     },
   );
+
+  test(
+    'local search auto-falls back to online search when local catalog is empty',
+    () async {
+      _enqueueLocalSearch(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/status',
+        body: const <String, dynamic>{
+          'movies': <String, dynamic>{
+            'total': 0,
+            'subscribed': 0,
+            'playable': 0,
+          },
+        },
+      );
+      _enqueueOnlineMovieSearch(
+        bundle,
+        chunks: [
+          _sseCompletedChunk(movies: [_movieItem()]),
+        ],
+      );
+
+      await notifier.submit('abp123', useOnlineSearch: false);
+
+      expect(bundle.adapter.hitCount('GET', '/status'), 1);
+      expect(bundle.adapter.hitCount('POST', '/movies/search/parse-number'), 1);
+      expect(readState().useOnlineSearch, isTrue);
+      expect(readState().isOnlineSearchActive, isTrue);
+      expect(readState().movieResults.single.movieNumber, 'ABP-123');
+    },
+  );
+
+  test(
+    'local search stays local on zero hits when catalog already has movies',
+    () async {
+      _enqueueLocalSearch(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/status',
+        body: const <String, dynamic>{
+          'movies': <String, dynamic>{
+            'total': 12,
+            'subscribed': 3,
+            'playable': 10,
+          },
+        },
+      );
+
+      await notifier.submit('abp999', useOnlineSearch: false);
+
+      expect(bundle.adapter.hitCount('GET', '/status'), 1);
+      expect(bundle.adapter.hitCount('POST', '/movies/search/parse-number'), 0);
+      expect(readState().useOnlineSearch, isFalse);
+      expect(readState().isOnlineSearchActive, isFalse);
+      expect(readState().movieResults, isEmpty);
+      expect(readState().errorMessage, isNull);
+    },
+  );
 }
 
 Map<String, dynamic> _movieItem({

@@ -57,7 +57,9 @@ services:
       retries: 10
 
   sakuramedia:
-    image: tinyping/sakuramediabe:latest
+    image: ghcr.io/tinypinglite/sakuramediabe:latest
+    # 也可改用 Docker Hub 镜像：
+    # image: tinyping/sakuramediabe:latest
     container_name: sakuramedia
     restart: unless-stopped
     depends_on:
@@ -73,7 +75,6 @@ services:
       # HTTP_PROXY: "http://192.168.1.2:7890"
       # HTTPS_PROXY: "http://192.168.1.2:7890"
       # NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobileclip-embed"
-      MALLOC_CONF: "thp:never,dirty_decay_ms:1000,muzzy_decay_ms:1000"
     volumes:
       - ./sakuramedia-data:/data
       # 改成宿主机上包含已有影片和目标媒体库的实际父目录（必须为绝对路径）：
@@ -106,9 +107,9 @@ docker compose ps
 
 官方镜像已预装并自动启用 **14 款核心插件**：**3 款存储 Provider**（本地存储与 qBittorrent、115 网盘、光鸭云盘）、**9 款元数据源**（R18.dev、JavBus、JavLibrary、DMM / FANZA、AVMOO、JAV321、FC2、FC2CMADB、FC2DB，首次安装默认将 R18.dev 置顶为首选离线源，并将 JavLibrary 绑定为互动数与评论来源）、**JavDB 排行榜**与 **更多影片榜单**，无需额外安装即可直接接入本地硬盘或 115 / 光鸭网盘并开始多源拼接刮削。
 
-### 1. 先建立「存储连接」
+### 1. 确认或新增「存储连接」
 
-打开桌面端侧边栏 **「管理 → 系统设置 → 存储连接」**，点击新增，存储提供方选择 **「本地存储与 qBittorrent」**，填写连接名称（如 `本地磁盘`）并保存（纯本地连接可直接留空保存；115 / 光鸭网盘在此完成一次登录即可被多个库共享）。
+首次部署会自动预置一条 **「本地存储」** 连接，纯本地硬盘用户可直接跳到下一步创建媒体库；如需接入 115 / 光鸭网盘，或想限定本地目录边界，可打开桌面端侧边栏 **「管理 → 系统设置 → 存储连接」** 新增或编辑（同一网盘账号在此完成一次登录即可被多个库共享）。
 
 ### 2. 创建媒体库（选择托管或扫描模式）
 
@@ -135,7 +136,7 @@ docker compose ps
 | **原地导入** | 不硬链接也不复制，直接引用源文件当前路径；源文件路径变动会导致媒体失效 | 目录早已归档整齐、绝不再挪动文件 |
 
 4. 到 **「管理 → 任务中心」** 查看实时导入进度。导入会自动从文件名识别番号并联网刮削封面、演员与剧照（识别不了的奇葩文件名可在失败条目里点「手动匹配」）。
-5. 完成后点进影片详情，点击 **「播放」** 即可体验客户端解码与右侧缩略图时间轴（缩略图后台每 30 分钟自动生成，也可在任务中心手动点一次「媒体缩略图生成」立即出图）。
+5. 完成后点进影片详情，点击 **「播放」** 即可体验客户端解码与右侧缩略图时间轴（导入或扫库完成后后台会自动立即触发缩略图生成，同时每 30 分钟定时巡检补漏）。
 
 ---
 

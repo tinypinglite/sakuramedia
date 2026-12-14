@@ -399,6 +399,15 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       pageSize: _localSearchPageSize,
     );
     if (!_isCurrent(version)) return;
+    if (moviePage.items.isEmpty &&
+        actorPage.items.isEmpty &&
+        !state.hasActiveMovieFilters &&
+        await _isLocalMovieCatalogEmpty(version)) {
+      if (!_isCurrent(version)) return;
+      state = state.copyWith(useOnlineSearch: true, isOnlineSearchActive: true);
+      await _submitOnlineSearch(version, query);
+      return;
+    }
     final resolvedKind = moviePage.items.isNotEmpty
         ? CatalogSearchKind.movies
         : actorPage.items.isNotEmpty
@@ -420,6 +429,17 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       actorLoadMoreError: null,
       actorCandidates: const [],
     );
+  }
+
+  Future<bool> _isLocalMovieCatalogEmpty(int version) async {
+    try {
+      final status = await ref.read(statusApiProvider).getStatus();
+      if (!_isCurrent(version)) return false;
+      return status.movies.total == 0;
+    } catch (_) {
+      // 探测空库失败时退回常规本地空态，不因辅助请求阻断搜索。
+      return false;
+    }
   }
 
   Future<void> applyMovieFilter(MovieFilterState filter) async {

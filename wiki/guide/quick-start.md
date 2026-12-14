@@ -57,7 +57,9 @@ services:
       retries: 10
 
   sakuramedia:
-    image: tinyping/sakuramediabe:latest
+    image: ghcr.io/tinypinglite/sakuramediabe:latest
+    # Docker Hub mirror is also available:
+    # image: tinyping/sakuramediabe:latest
     container_name: sakuramedia
     restart: unless-stopped
     depends_on:
@@ -73,7 +75,6 @@ services:
       # HTTP_PROXY: "http://192.168.1.2:7890"
       # HTTPS_PROXY: "http://192.168.1.2:7890"
       # NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobileclip-embed"
-      MALLOC_CONF: "thp:never,dirty_decay_ms:1000,muzzy_decay_ms:1000"
     volumes:
       - ./sakuramedia-data:/data
       # Replace with the actual absolute host parent directory containing your movies and target library:
@@ -106,9 +107,9 @@ First things after signing in: go to **Manage → System Settings → Account se
 
 The official backend image ships with **14 core plugins** pre-installed and enabled: **3 storage providers** (Local Storage & qBittorrent, 115 Cloud Drive, and Guangya Cloud Drive), **9 metadata sources** (R18.dev, JavBus, JavLibrary, DMM / FANZA, AVMOO, JAV321, FC2, FC2CMADB, and FC2DB, with R18.dev auto-promoted as the default primary offline source and JavLibrary auto-bound as the default stats & review source on first install), **JavDB Rankings**, and **More Movie Rankings**. You can connect local disks or 115 / Guangya Cloud drives, scrape across multiple sources, and create libraries right away with no extra plugin setup.
 
-### 1. Create a Storage Connection
+### 1. Review or Add a Storage Connection
 
-Open **Manage → System Settings → Storage Connections** in the desktop sidebar, click **Add connection**, choose **Local Storage & qBittorrent**, give it a name (e.g., `Local Disk`), and save. (Multiple libraries can reuse one connection—especially helpful for cloud drives.)
+Fresh installs automatically create a default **Local Storage** connection, so local-disk users can jump straight to Step 2. To connect 115 / Guangya Cloud drives or restrict the allowed local root path, open **Manage → System Settings → Storage Connections** (multiple libraries can reuse one cloud connection).
 
 ### 2. Create a Media Library (Managed or Scan Mode)
 
@@ -135,7 +136,7 @@ Switch to **Manage → System Settings → Media libraries**, click **Add librar
 | **Import in place (no file copy)** | References the source file directly without copying or hardlinking; moving or renaming the source later marks the media invalid | Archives that are already organized and never moved |
 
 4. Monitor live progress in **Manage → Task Center**. Imports automatically detect catalog numbers from filenames and scrape covers, actors, and plot images (for messy filenames that fail auto-detection, click **Match manually** on the failed item).
-5. Once finished, open a movie's detail page and click **Play** to try native playback and the thumbnail timeline. Thumbnails generate automatically every 30 minutes, or you can trigger **Media thumbnail generation** immediately from Task Center.
+5. Once finished, open a movie's detail page and click **Play** to try native playback and the thumbnail timeline. Thumbnail generation triggers automatically right after import or scan completes (with a 30-minute fallback retry job).
 
 ---
 

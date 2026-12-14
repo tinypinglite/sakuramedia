@@ -47,11 +47,11 @@ NO_PROXY: "localhost,127.0.0.1,postgres,qdrant,siglip2-embed,joytag-embed,mobile
 
 ### Why is searching a movie number blank right after deployment?
 
-The top search bar searches your local database by default. On a fresh instance, toggle the **globe icon (online search)** on the right side of the search bar to scrape movies and actors into your library.
+When your local catalog is empty (0 movies), search automatically falls back to online metadata lookup and imports the result. Once your library has movies, search queries your local database first—click **Fetch from external sources** on the empty state or toggle the **globe icon (online search)** on the right side of the search bar to search externally. If online search still returns nothing, run **Component diagnostics** under **System Overview** to check metadata plugin connectivity.
 
 ### Why is "Subscribed Actor Movies" empty, or why didn't her movies auto-download?
 
-1. **Subscribed Actor Movies** is populated by the nightly `02:00` **Subscribed actor movie sync** job—if you just subscribed, trigger it manually once in **Task Center**.
+1. Subscribing to an actor immediately queues a background incremental sync for her recent catalog (and the nightly `02:00` job keeps tracking new releases). Give it a few seconds and refresh, or check progress in **Task Center**.
 2. **Subscribing to an actor only syncs her release catalog; it never auto-downloads her movies.** Click the subscribe button on the bottom-right corner of any specific movie you want to acquire.
 
 ### Why don't I see heat, watcher counts, or user reviews on movie detail pages?
@@ -72,7 +72,7 @@ Automatic downloads require all three: **a reachable indexer + a bound download 
 
 ### Why do I need a Storage Connection before creating a Media Library?
 
-Extracting account credentials into **Storage Connections** allows multiple libraries (such as a JAV scan library, a Videos scan library, and a Managed library) to share one 115 or Guangya login session without kicking each other offline.
+Fresh installs ship with a default **Local Storage** connection already created, so local-disk users can create a library immediately. Extracting account credentials into **Storage Connections** allows multiple libraries (such as a JAV scan library, a Videos scan library, and a Managed library) to share one 115 or Guangya login session without kicking each other offline.
 
 ### Does deleting media or a Scan Library delete files on disk or cloud drives?
 
