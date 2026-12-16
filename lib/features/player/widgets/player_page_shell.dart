@@ -15,7 +15,7 @@ import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
-import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_route_observer.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';

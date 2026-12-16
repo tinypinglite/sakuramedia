@@ -5,19 +5,30 @@ import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
 
 void main() {
-  test('cloud115 opts in with two concurrent windows and default headers', () {
-    final policy = playbackProxyPolicyForProvider(cloud115PlaybackProviderKey);
+  test(
+    'cloud115 opts in with global single-lane slice policy and settle debounce',
+    () {
+      final policy = playbackProxyPolicyForProvider(
+        cloud115PlaybackProviderKey,
+      );
 
-    expect(policy.enabled, isTrue);
-    expect(policy.maxConcurrentUpstreamRequests, 2);
-    expect(policy.upstreamWindowBytes, 128 * 1024 * 1024);
-    expect(policy.audioUpstreamWindowBytes, 8 * 1024 * 1024);
-    expect(policy.keepAlive, isTrue);
-    expect(policy.idleConnectionTimeout, const Duration(seconds: 1));
-    expect(policy.defaultUpstreamHeaders['Referer'], 'https://115.com/');
-  });
+      expect(policy.enabled, isTrue);
+      expect(policy.maxConcurrentUpstreamRequests, 1);
+      expect(policy.initialSliceBytes, 1 * 1024 * 1024);
+      expect(policy.maxSliceBytes, 4 * 1024 * 1024);
+      expect(policy.audioSliceBytes, 1 * 1024 * 1024);
+      expect(policy.cacheCapacityBytes, 32 * 1024 * 1024);
+      expect(policy.gracefulDrainTimeout, const Duration(milliseconds: 200));
+      expect(policy.abortCooldown, const Duration(milliseconds: 500));
+      expect(policy.rateLimitBackoff, const Duration(milliseconds: 1200));
+      expect(policy.seekSettleInterval, const Duration(milliseconds: 140));
+      expect(policy.keepAlive, isTrue);
+      expect(policy.idleConnectionTimeout, const Duration(seconds: 15));
+      expect(policy.defaultUpstreamHeaders['Referer'], 'https://115.com/');
+    },
+  );
 
-  test('local and guangyapan opt in so their ranges are observable', () {
+  test('local and guangyapan opt in to the unified slice gateway', () {
     for (final providerKey in <String>[
       localPlaybackProviderKey,
       guangyapanPlaybackProviderKey,
@@ -25,8 +36,13 @@ void main() {
       final policy = playbackProxyPolicyForProvider(providerKey);
       expect(policy.enabled, isTrue);
       expect(policy.maxConcurrentUpstreamRequests, 2);
-      expect(policy.upstreamWindowBytes, 128 * 1024 * 1024);
-      expect(policy.audioUpstreamWindowBytes, 8 * 1024 * 1024);
+      expect(policy.initialSliceBytes, 2 * 1024 * 1024);
+      expect(policy.maxSliceBytes, 8 * 1024 * 1024);
+      expect(policy.audioSliceBytes, 2 * 1024 * 1024);
+      expect(policy.cacheCapacityBytes, 32 * 1024 * 1024);
+      expect(policy.gracefulDrainTimeout, const Duration(milliseconds: 80));
+      expect(policy.abortCooldown, Duration.zero);
+      expect(policy.seekSettleInterval, Duration.zero);
       expect(policy.keepAlive, isTrue);
     }
     expect(playbackProxyPolicyForProvider('unknown').enabled, isFalse);
@@ -107,5 +123,13 @@ void main() {
     expect(first, 'cloud115:api.test/media/42/play/');
     expect(second, first);
     expect(differentIdentity, isNot(first));
+  });
+
+  test('playbackProxyUriWithRole sets stream role query parameter', () {
+    final uri = Uri.parse('http://127.0.0.1:8080/v?k=cloud115%3Atest');
+    final audio = playbackProxyUriWithRole(uri, role: playbackProxyAudioRole);
+
+    expect(audio.queryParameters['k'], 'cloud115:test');
+    expect(audio.queryParameters['r'], playbackProxyAudioRole);
   });
 }

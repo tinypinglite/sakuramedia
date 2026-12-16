@@ -12,7 +12,7 @@ import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_surface.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 
 import '../../../support/pump_with_providers.dart';
 import '../../../support/test_api_bundle.dart';

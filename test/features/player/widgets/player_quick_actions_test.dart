@@ -24,7 +24,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
-import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_route_observer.dart';
 
 import '../../../support/test_api_bundle.dart';

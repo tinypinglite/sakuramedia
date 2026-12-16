@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:oktoast/oktoast.dart';
+import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
-import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 
 import '../../../../support/test_playlist_player.dart';
@@ -536,5 +537,94 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('支持键盘快捷键，按 ? 查看'), findsNothing);
+  });
+
+  testWidgets('相对跳转快捷键在片头与片尾夹紧到 [0, duration]，不发出负时间', (tester) async {
+    nativePlayer.select(0, const Duration(seconds: 5));
+    nativePlayer.reportDuration(const Duration(seconds: 120));
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: buildVideo())));
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+    await tester.pump();
+    expect(nativePlayer.calls, <String>['seek:0', 'seek:0']);
+
+    nativePlayer.calls.clear();
+    nativePlayer.select(0, const Duration(seconds: 115));
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.pump();
+    expect(nativePlayer.calls, <String>['seek:120', 'seek:120']);
+  });
+
+  testWidgets('115 节流模式下连按 L/J 基于 pendingSeekBasePosition 连续累加并夹紧边界', (
+    tester,
+  ) async {
+    await player.open(
+      Playlist([
+        Media(
+          'http://127.0.0.1:1234/v?k=cloud115:shortcut-test',
+          extras: playbackExtrasForProvider(cloud115PlaybackProviderKey),
+          start: const Duration(seconds: 10),
+        ),
+      ]),
+    );
+    nativePlayer.reportDuration(const Duration(seconds: 120));
+    nativePlayer.calls.clear();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: buildVideo())));
+    await tester.pump();
+
+    // 140ms 尾沿防抖窗内连按 3 次 L：10 -> 20 -> 30 -> 40（稳定后仅落一次 40）。
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyL);
+    await tester.pump();
+    expect(
+      nativePlayer.calls.where((call) => !call.startsWith('property:')),
+      isEmpty,
+    );
+    expect(player.pendingSeekBasePosition, const Duration(seconds: 40));
+
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      nativePlayer.calls.where((call) => !call.startsWith('property:')),
+      <String>['seek:40'],
+    );
+
+    // 重新打开到片头 15s 后连按 3 次 J：15 -> 5 -> 0 -> 0（不负值，仅落一次 0）。
+    await player.open(
+      Playlist([
+        Media(
+          'http://127.0.0.1:1234/v?k=cloud115:shortcut-test',
+          extras: playbackExtrasForProvider(cloud115PlaybackProviderKey),
+          start: const Duration(seconds: 15),
+        ),
+      ]),
+    );
+    nativePlayer.reportDuration(const Duration(seconds: 120));
+    nativePlayer.calls.clear();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyJ);
+    await tester.pump();
+    expect(
+      nativePlayer.calls.where((call) => !call.startsWith('property:')),
+      isEmpty,
+    );
+    expect(player.pendingSeekBasePosition, Duration.zero);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      nativePlayer.calls.where((call) => !call.startsWith('property:')),
+      <String>['seek:0'],
+    );
   });
 }

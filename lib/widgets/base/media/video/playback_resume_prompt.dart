@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
@@ -274,7 +275,11 @@ Future<void> resumePlaybackToPosition({
   required bool Function() isActive,
 }) async {
   try {
-    await player.seek(position);
+    if (player is ThrottlingPlayer) {
+      await player.seek(position, immediate: true);
+    } else {
+      await player.seek(position);
+    }
     await player.play();
   } finally {
     if (isActive()) onResolved();

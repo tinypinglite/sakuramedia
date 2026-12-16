@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/media/playback_interleave.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_playback_info.dart';
-import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 
 /// 交错异常分轨兼容与无音频降级状态协调器。
 class MoviePlayerInterleaveCoordinator extends ChangeNotifier {

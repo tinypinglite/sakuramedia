@@ -36,7 +36,7 @@ import 'package:sakuramedia/widgets/base/media/video/player_screen_orientation.d
 import 'package:sakuramedia/widgets/base/media/video/player_subtitle_view_configuration.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_system_controls.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
-import 'package:sakuramedia/widgets/base/media/video/throttling_player.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 
 export 'package:sakuramedia/features/player/widgets/movie_player_status_overlays.dart'
@@ -259,7 +259,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       position,
       isSurfaceReady: _isSurfaceReady.value,
     );
-    if (retrySeek != null) _player.seek(retrySeek);
+    if (retrySeek != null) _player.seek(retrySeek, immediate: true);
     if (_resumePrompt.onPosition(position, playbackRate: _player.state.rate)) {
       _playerNotifier?.resolveResumePrompt();
     }
@@ -332,7 +332,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           play: play,
         ),
         play: _player.play,
-        seek: _player.seek,
+        seek: (position) => _player.seek(position, immediate: true),
         waitUntilFirstFrameRendered: () =>
             _controller.waitUntilFirstFrameRendered,
         resolvedUrl: playbackUrl,

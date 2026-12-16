@@ -67,9 +67,9 @@ class TestPlaylistPlayer extends PlatformPlayer {
     calls.add('remove:$index');
     final current = state.playlist.index;
     final medias = state.playlist.medias.toList()..removeAt(index);
-    final next = current > index
-        ? current - 1
-        : current.clamp(0, medias.length - 1);
+    final next = medias.isEmpty
+        ? 0
+        : (current > index ? current - 1 : current.clamp(0, medias.length - 1));
     state = state.copyWith(
       playlist: Playlist(medias, index: next),
       position: current == index ? Duration.zero : state.position,
@@ -81,6 +81,24 @@ class TestPlaylistPlayer extends PlatformPlayer {
   Future<void> jump(int index) async {
     calls.add('jump:$index');
     select(index, state.playlist.medias[index].start ?? Duration.zero);
+  }
+
+  @override
+  Future<void> next() async {
+    calls.add('next');
+    if (state.playlist.index + 1 < state.playlist.medias.length) {
+      final target = state.playlist.index + 1;
+      select(target, state.playlist.medias[target].start ?? Duration.zero);
+    }
+  }
+
+  @override
+  Future<void> previous() async {
+    calls.add('previous');
+    if (state.playlist.index - 1 >= 0 && state.playlist.medias.isNotEmpty) {
+      final target = state.playlist.index - 1;
+      select(target, state.playlist.medias[target].start ?? Duration.zero);
+    }
   }
 
   @override

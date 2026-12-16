@@ -11,6 +11,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_app_fullscreen.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
+import 'package:sakuramedia/core/media/throttling_player.dart';
 
 /// 桌面播放器浮层可暂缓控制条自动隐藏。
 ///
@@ -154,26 +155,14 @@ class _SakuraDesktopVideoControlsState
             _controller.player.playOrPause(),
         const SingleActivator(LogicalKeyboardKey.select): () =>
             _controller.player.playOrPause(),
-        const SingleActivator(LogicalKeyboardKey.keyJ): () {
-          final position =
-              _controller.player.state.position - const Duration(seconds: 10);
-          _controller.player.seek(position);
-        },
-        const SingleActivator(LogicalKeyboardKey.keyL): () {
-          final position =
-              _controller.player.state.position + const Duration(seconds: 10);
-          _controller.player.seek(position);
-        },
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
-          final position =
-              _controller.player.state.position - const Duration(seconds: 2);
-          _controller.player.seek(position);
-        },
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
-          final position =
-              _controller.player.state.position + const Duration(seconds: 2);
-          _controller.player.seek(position);
-        },
+        const SingleActivator(LogicalKeyboardKey.keyJ): () =>
+            _seekRelative(const Duration(seconds: -10)),
+        const SingleActivator(LogicalKeyboardKey.keyL): () =>
+            _seekRelative(const Duration(seconds: 10)),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _seekRelative(const Duration(seconds: -2)),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _seekRelative(const Duration(seconds: 2)),
         const SingleActivator(LogicalKeyboardKey.arrowUp): () {
           final volume = _controller.player.state.volume + 5.0;
           _controller.player.setVolume(volume.clamp(0.0, 100.0));
@@ -445,6 +434,21 @@ class _SakuraDesktopVideoControlsState
     );
   }
 
+  void _seekRelative(Duration delta) {
+    final player = _controller.player;
+    final base =
+        (player is ThrottlingPlayer ? player.pendingSeekBasePosition : null) ??
+        player.state.position;
+    final rawTarget = base + delta;
+    final duration = player.state.duration;
+    final target = rawTarget < Duration.zero
+        ? Duration.zero
+        : (duration > Duration.zero && rawTarget > duration
+              ? duration
+              : rawTarget);
+    player.seek(target);
+  }
+
   void _seekToFraction(double fraction) {
     final duration = _controller.player.state.duration;
     if (duration <= Duration.zero) return;
@@ -488,8 +492,10 @@ class _SakuraDesktopVideoControlsState
     final dynamic nativePlayer = platform;
     unawaited(
       (nativePlayer.command(<String>[
-        forward ? 'frame-step' : 'frame-back-step',
-      ]) as Future<dynamic>).catchError((Object _) {}),
+                forward ? 'frame-step' : 'frame-back-step',
+              ])
+              as Future<dynamic>)
+          .catchError((Object _) {}),
     );
   }
 
