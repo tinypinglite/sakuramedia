@@ -14,13 +14,13 @@ void main() {
 
       expect(policy.enabled, isTrue);
       expect(policy.maxConcurrentUpstreamRequests, 1);
-      expect(policy.initialSliceBytes, 1 * 1024 * 1024);
-      expect(policy.maxSliceBytes, 4 * 1024 * 1024);
+      expect(policy.initialSliceBytes, 16 * 1024 * 1024);
+      expect(policy.maxSliceBytes, 16 * 1024 * 1024);
       expect(policy.audioSliceBytes, 1 * 1024 * 1024);
       expect(policy.cacheCapacityBytes, 32 * 1024 * 1024);
       expect(policy.gracefulDrainTimeout, const Duration(milliseconds: 200));
-      expect(policy.abortCooldown, const Duration(milliseconds: 500));
-      expect(policy.rateLimitBackoff, const Duration(milliseconds: 1200));
+      expect(policy.abortCooldown, Duration.zero);
+      expect(policy.rateLimitBackoff, const Duration(seconds: 3));
       expect(policy.seekSettleInterval, const Duration(milliseconds: 140));
       expect(policy.keepAlive, isTrue);
       expect(policy.idleConnectionTimeout, const Duration(seconds: 15));
@@ -36,8 +36,8 @@ void main() {
       final policy = playbackProxyPolicyForProvider(providerKey);
       expect(policy.enabled, isTrue);
       expect(policy.maxConcurrentUpstreamRequests, 2);
-      expect(policy.initialSliceBytes, 2 * 1024 * 1024);
-      expect(policy.maxSliceBytes, 8 * 1024 * 1024);
+      expect(policy.initialSliceBytes, 16 * 1024 * 1024);
+      expect(policy.maxSliceBytes, 16 * 1024 * 1024);
       expect(policy.audioSliceBytes, 2 * 1024 * 1024);
       expect(policy.cacheCapacityBytes, 32 * 1024 * 1024);
       expect(policy.gracefulDrainTimeout, const Duration(milliseconds: 80));

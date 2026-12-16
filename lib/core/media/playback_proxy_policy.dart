@@ -11,8 +11,8 @@ class PlaybackProxyPolicy {
     required this.providerKey,
     required this.enabled,
     this.maxConcurrentUpstreamRequests = 2,
-    this.initialSliceBytes = 2 * 1024 * 1024,
-    this.maxSliceBytes = 8 * 1024 * 1024,
+    this.initialSliceBytes = 16 * 1024 * 1024,
+    this.maxSliceBytes = 16 * 1024 * 1024,
     this.audioSliceBytes = 2 * 1024 * 1024,
     this.cacheCapacityBytes = 32 * 1024 * 1024,
     this.gracefulDrainTimeout = const Duration(milliseconds: 80),
@@ -125,17 +125,15 @@ const Set<String> _signedPlaybackVolatileQueryKeys = <String>{
 const PlaybackProxyPolicy cloud115PlaybackProxyPolicy = PlaybackProxyPolicy(
   providerKey: cloud115PlaybackProviderKey,
   enabled: true,
-  // 115 直链 c=2 按文件跨节点全局计数；全局收敛为单车道串行 + 定长小切片排空保活，
-  // 避免未及时回收的强断连接叠加触发风控。
+  // 115 直链 c=2 按账号+文件计数（换直链或 UA 不重置）；不读也不关的连接会被
+  // 占用约 2 分钟才释放，单车道串行为这类残留保留 1 个名额余量。
   maxConcurrentUpstreamRequests: 1,
-  initialSliceBytes: 1 * 1024 * 1024,
-  maxSliceBytes: 4 * 1024 * 1024,
   audioSliceBytes: 1 * 1024 * 1024,
   cacheCapacityBytes: 32 * 1024 * 1024,
   gracefulDrainTimeout: Duration(milliseconds: 200),
-  abortCooldown: Duration(milliseconds: 500),
+  abortCooldown: Duration.zero,
   requestCooldown: Duration.zero,
-  rateLimitBackoff: Duration(milliseconds: 1200),
+  rateLimitBackoff: Duration(seconds: 3),
   seekSettleInterval: Duration(milliseconds: 140),
   idleConnectionTimeout: Duration(seconds: 15),
   defaultUpstreamHeaders: <String, String>{'Referer': 'https://115.com/'},
