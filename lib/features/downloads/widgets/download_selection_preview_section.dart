@@ -303,6 +303,7 @@ class _DownloadSelectionPreviewSectionState
   }) {
     final spacing = context.appSpacing;
     final evaluation = candidate.selectionEvaluation;
+    final sourceKindLabel = candidate.sourceKind?.protocolLabel(l10n);
     return Container(
       key: Key('download-selection-preview-candidate-$index'),
       padding: EdgeInsets.all(spacing.md),
@@ -335,14 +336,17 @@ class _DownloadSelectionPreviewSectionState
             runSpacing: spacing.xs,
             children: [
               Text(candidate.indexerName, style: context.appText.caption),
+              if (sourceKindLabel != null)
+                Text(sourceKindLabel, style: context.appText.caption),
               Text(
                 formatFileSize(candidate.sizeBytes),
                 style: context.appText.caption,
               ),
-              Text(
-                l10n.downloadSelectionSeedersValue(candidate.seeders),
-                style: context.appText.caption,
-              ),
+              if (candidate.showsSeeders)
+                Text(
+                  l10n.downloadSelectionSeedersValue(candidate.seeders),
+                  style: context.appText.caption,
+                ),
             ],
           ),
           if (evaluation != null) ...[

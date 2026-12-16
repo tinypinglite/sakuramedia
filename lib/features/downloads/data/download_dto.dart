@@ -93,6 +93,8 @@ class DownloadCandidateSelectionEvaluationDto {
 class DownloadCandidateDto {
   const DownloadCandidateDto({
     required this.sourceUri,
+    this.sourceKind,
+    this.hasCompatibleClient = true,
     required this.indexerName,
     required this.indexerKind,
     required this.resolvedClientId,
@@ -109,6 +111,8 @@ class DownloadCandidateDto {
   });
 
   final String sourceUri;
+  final DownloadSourceKind? sourceKind;
+  final bool hasCompatibleClient;
   final String indexerName;
   final String indexerKind;
   final int resolvedClientId;
@@ -136,8 +140,13 @@ class DownloadCandidateDto {
 
   bool get hasDownloadSource => sourceUri.trim().isNotEmpty;
 
+  bool get canSubmit => hasDownloadSource && hasCompatibleClient;
+
+  /// 仅 BT/PT 协议展示做种数；旧后端未下发 `source_kind` 时按 BT 兼容展示。
+  bool get showsSeeders => sourceKind?.hasSeeders ?? true;
+
   String get submitKey =>
-      '$indexerName|$indexerKind|$resolvedClientId|$title|$sizeBytes';
+      '$indexerName|$indexerKind|$resolvedClientId|${sourceKind?.apiValue ?? ''}|$sourceUri|$title|$sizeBytes';
 
   factory DownloadCandidateDto.fromJson(Map<String, dynamic> json) {
     final resolvedClientId = asInt(json['resolved_client_id']);
@@ -149,6 +158,10 @@ class DownloadCandidateDto {
     );
     return DownloadCandidateDto(
       sourceUri: asStringOrNull(json['source_uri']) ?? '',
+      sourceKind: DownloadSourceKind.fromWire(
+        asStringOrNull(json['source_kind']),
+      ),
+      hasCompatibleClient: asBoolOrNull(json['has_compatible_client']) ?? true,
       indexerName: asStringOrNull(json['indexer_name']) ?? '',
       indexerKind: asStringOrNull(json['indexer_kind']) ?? '',
       resolvedClientId: resolvedClientId,
@@ -325,7 +338,7 @@ class DownloadTaskFileDto {
   }
 }
 
-/// 手动或评论文本中可提交的下载来源。
+/// 下载来源协议（同时用于手动提交、评论识别与候选资源展示）。
 enum DownloadSourceKind {
   magnet,
   ed2k,
@@ -333,6 +346,17 @@ enum DownloadSourceKind {
   torrent;
 
   String get apiValue => name;
+
+  bool get hasSeeders =>
+      this == DownloadSourceKind.magnet || this == DownloadSourceKind.torrent;
+
+  static DownloadSourceKind? fromWire(String? value) => switch (value) {
+    'magnet' => DownloadSourceKind.magnet,
+    'ed2k' => DownloadSourceKind.ed2k,
+    'http' => DownloadSourceKind.http,
+    'torrent' => DownloadSourceKind.torrent,
+    _ => null,
+  };
 }
 
 class DownloadSourceLink {

@@ -14,7 +14,32 @@ export 'package:sakuramedia/features/movies/data/movie_filter_state.dart'
         TagMatchMode,
         TagMatchModeX;
 export 'package:sakuramedia/features/playlists/data/playlist_dto.dart'
-    show PlaylistResolutionFilter, PlaylistResolutionFilterX;
+    show
+        PlaylistActorCountFilter,
+        PlaylistActorCountFilterX,
+        PlaylistActorSubscriptionFilter,
+        PlaylistActorSubscriptionFilterX,
+        PlaylistResolutionFilter,
+        PlaylistResolutionFilterX;
+
+extension PlaylistActorCountFilterLabelX on PlaylistActorCountFilter {
+  String labelWith(AppLocalizations l10n) => switch (this) {
+    PlaylistActorCountFilter.one => l10n.smartPlaylistActorCountOne,
+    PlaylistActorCountFilter.two => l10n.smartPlaylistActorCountTwo,
+    PlaylistActorCountFilter.three => l10n.smartPlaylistActorCountThree,
+    PlaylistActorCountFilter.fourPlus => l10n.smartPlaylistActorCountFourPlus,
+  };
+}
+
+extension PlaylistActorSubscriptionFilterLabelX
+    on PlaylistActorSubscriptionFilter {
+  String labelWith(AppLocalizations l10n) => switch (this) {
+    PlaylistActorSubscriptionFilter.all => l10n.sharedInteractionUnlimited,
+    PlaylistActorSubscriptionFilter.subscribed => l10n.movieWidgetSubscribed,
+    PlaylistActorSubscriptionFilter.unsubscribed =>
+      l10n.actorSubscriptionStatusUnsubscribed,
+  };
+}
 
 /// 播放列表影片排序字段。普通列表与智能列表共用同一套。
 enum PlaylistSortField {
@@ -109,22 +134,48 @@ String smartPlaylistFilterSummary(
   final numberSource = MovieNumberSourceFilterX.fromApiValue(
     filter.numberSource,
   );
+  final actorCountLabels = [
+    for (final raw in filter.actorCounts)
+      if (PlaylistActorCountFilterX.fromApiValue(raw) case final v?)
+        v.labelWith(l10n),
+  ];
+  final actorSubscription = PlaylistActorSubscriptionFilterX.fromApiValue(
+    filter.actorSubscription,
+  );
 
   final parts = [
     if (statusLabels.isNotEmpty)
       summarizePlaylistLabels(statusLabels, l10n, maxVisible: 1),
     if (watchLabels.isNotEmpty)
       summarizePlaylistLabels(watchLabels, l10n, maxVisible: 1),
-    if (filter.years.isNotEmpty)
+    if (filter.releaseRecentDays != null)
+      l10n.smartPlaylistRecentReleaseSummary(filter.releaseRecentDays!)
+    else if (filter.years.isNotEmpty)
       movieFilterYearsLabel(filter.years.toSet(), l10n),
+    if (filter.addedRecentDays != null)
+      l10n.smartPlaylistRecentAddedSummary(filter.addedRecentDays!),
     if (resolutionLabels.isNotEmpty)
       summarizePlaylistLabels(resolutionLabels, l10n, maxVisible: 1),
     if (filter.tagIds.isNotEmpty)
       l10n.moviePageTagFilterCount(filter.tagIds.length),
+    if (filter.excludeTagIds.isNotEmpty)
+      l10n.smartPlaylistExcludeTagCount(filter.excludeTagIds.length),
     if (filter.mediaTagIds.isNotEmpty)
       l10n.moviePageMediaTagCount(filter.mediaTagIds.length),
     if (filter.actorIds.isNotEmpty)
       l10n.playlistSavedActorCount(filter.actorIds.length),
+    if (actorCountLabels.isNotEmpty)
+      summarizePlaylistLabels(actorCountLabels, l10n, maxVisible: 2),
+    if (actorSubscription == PlaylistActorSubscriptionFilter.subscribed)
+      l10n.smartPlaylistActorSubscriptionSubscribedSummary
+    else if (actorSubscription == PlaylistActorSubscriptionFilter.unsubscribed)
+      l10n.smartPlaylistActorSubscriptionUnsubscribedSummary,
+    if (filter.makerNames.length == 1)
+      filter.makerNames.first
+    else if (filter.makerNames.length > 1)
+      l10n.smartPlaylistMakerCount(filter.makerNames.length),
+    if (filter.seriesIds.isNotEmpty)
+      l10n.smartPlaylistSeriesCount(filter.seriesIds.length),
     if (filter.actorAgeMin != null || filter.actorAgeMax != null)
       movieActorAgeRangeLabel(filter.actorAgeMin, filter.actorAgeMax, l10n),
     if (filter.heatMin != null || filter.heatMax != null)

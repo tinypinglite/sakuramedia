@@ -13,6 +13,7 @@ import 'package:sakuramedia/features/movies/widgets/tag_selector_panel.dart';
 import 'package:sakuramedia/features/playlists/data/playlist_dto.dart';
 import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.dart';
 import 'package:sakuramedia/features/playlists/widgets/smart_playlist_draft.dart';
+import 'package:sakuramedia/features/playlists/widgets/smart_playlist_option_pickers.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -58,6 +59,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   late SmartPlaylistDraft _draft;
   final Map<int, ActorListItemDto> _actorById = {};
+  final Map<int, String> _seriesNameById = {};
 
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -81,6 +83,9 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     );
     if (_draft.actorIds.isNotEmpty) {
       _loadActors(_draft.actorIds);
+    }
+    if (_draft.seriesIds.isNotEmpty) {
+      _loadSeries(_draft.seriesIds);
     }
   }
 
@@ -134,6 +139,108 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         actorIds: [
           for (final id in _draft.actorIds)
             if (id != actorId) id,
+        ],
+      );
+    });
+  }
+
+  Future<void> _loadSeries(List<int> seriesIds) async {
+    try {
+      final items = await ref
+          .read(moviesApiProvider)
+          .getMovieSeries(ids: seriesIds);
+      if (!mounted) return;
+      setState(() {
+        for (final item in items) {
+          _seriesNameById[item.seriesId] = item.name;
+        }
+      });
+    } catch (_) {
+      // 系列名称加载失败时保留 series_ids，保存不会丢条件。
+    }
+  }
+
+  Future<void> _pickExcludeTags() async {
+    final included = ref
+        .read(tagSelectionProvider(_tagSelectionScope))
+        .selectedTagIds
+        .toSet();
+    final picked = await showSmartExcludeTagPickerSheet(
+      context,
+      tagsApi: ref.read(tagsApiProvider),
+      existingExcludeTagIds: _draft.excludeTagIds.toSet(),
+      includedTagIds: included,
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final nextIds = [..._draft.excludeTagIds];
+    for (final tag in picked) {
+      if (!nextIds.contains(tag.tagId) && !included.contains(tag.tagId)) {
+        nextIds.add(tag.tagId);
+      }
+    }
+    _updateDraft(_draft.copyWith(excludeTagIds: nextIds));
+  }
+
+  void _removeExcludeTag(int tagId) {
+    _updateDraft(
+      _draft.copyWith(
+        excludeTagIds: [
+          for (final id in _draft.excludeTagIds)
+            if (id != tagId) id,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickMakers() async {
+    final picked = await showSmartMakerPickerSheet(
+      context,
+      moviesApi: ref.read(moviesApiProvider),
+      existingMakerNames: _draft.makerNames.toSet(),
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final nextNames = [..._draft.makerNames];
+    for (final name in picked) {
+      if (!nextNames.contains(name)) nextNames.add(name);
+    }
+    _updateDraft(_draft.copyWith(makerNames: nextNames));
+  }
+
+  void _removeMaker(String name) {
+    _updateDraft(
+      _draft.copyWith(
+        makerNames: [
+          for (final item in _draft.makerNames)
+            if (item != name) item,
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickSeries() async {
+    final picked = await showSmartSeriesPickerSheet(
+      context,
+      moviesApi: ref.read(moviesApiProvider),
+      existingSeriesIds: _draft.seriesIds.toSet(),
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    final nextIds = [..._draft.seriesIds];
+    setState(() {
+      for (final item in picked) {
+        if (!nextIds.contains(item.seriesId)) nextIds.add(item.seriesId);
+        _seriesNameById[item.seriesId] = item.name;
+      }
+      _draft = _draft.copyWith(seriesIds: nextIds);
+    });
+  }
+
+  void _removeSeries(int seriesId) {
+    setState(() {
+      _seriesNameById.remove(seriesId);
+      _draft = _draft.copyWith(
+        seriesIds: [
+          for (final id in _draft.seriesIds)
+            if (id != seriesId) id,
         ],
       );
     });
@@ -216,6 +323,20 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    ref.listen(tagSelectionProvider(_tagSelectionScope), (previous, next) {
+      if (_draft.excludeTagIds.isEmpty) return;
+      final included = next.selectedTagIds.toSet();
+      if (_draft.excludeTagIds.any(included.contains)) {
+        _updateDraft(
+          _draft.copyWith(
+            excludeTagIds: [
+              for (final id in _draft.excludeTagIds)
+                if (!included.contains(id)) id,
+            ],
+          ),
+        );
+      }
+    });
     return AppBottomFormSheet(
       key: const Key('smart-playlist-editor-form'),
       formKey: _formKey,
@@ -232,6 +353,10 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   Widget _buildBody(BuildContext context, AppLocalizations l10n) {
     final spacing = context.appSpacing;
     final statsEnabled = ref.watch(statsFeaturesEnabledProvider);
+    final allTags = ref.watch(tagSelectionProvider(_tagSelectionScope)).allTags;
+    final tagNameById = <int, String>{
+      for (final tag in allTags) tag.tagId: tag.name,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: spacing.lg,
@@ -283,21 +408,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
           matchMode: _draft.watchMatch,
           onMatchChanged: (v) => _updateDraft(_draft.copyWith(watchMatch: v)),
         ),
-        _buildMultiChoiceCard<int>(
-          context,
-          title: l10n.widgetMovieFilterYearTitle,
-          keyPrefix: 'smart-playlist-year',
-          options: [
-            for (final option in buildDefaultMovieFilterYearOptions())
-              option.year,
-          ],
-          selected: _draft.years,
-          labelBuilder: (v) => '$v',
-          onToggle: (v) => _updateDraft(
-            _draft.copyWith(years: _toggledSet(_draft.years, v)),
-          ),
-          onClear: () => _updateDraft(_draft.copyWith(years: const {})),
-        ),
+        _buildTimeCard(context, l10n),
         _buildMultiChoiceCard<PlaylistResolutionFilter>(
           context,
           title: l10n.widgetMovieFilterResolutionTitle,
@@ -315,12 +426,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             _draft.copyWith(resolutions: const <PlaylistResolutionFilter>{}),
           ),
         ),
-        AppContentCard(
-          child: TagFilterSection(
-            scope: _tagSelectionScope,
-            selectionStyle: AppFilterChipSelectionStyle.accent,
-          ),
-        ),
+        _buildTagsCard(context, l10n, tagNameById),
         AppContentCard(
           child: MediaTagFilterSection(
             selectionStyle: AppFilterChipSelectionStyle.accent,
@@ -382,39 +488,163 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
       headerBottomSpacing: spacing.md,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: spacing.sm,
+        spacing: spacing.md,
         children: [
-          if (_draft.actorIds.isNotEmpty)
-            Wrap(
-              spacing: spacing.xs,
-              runSpacing: spacing.xs,
-              children: [
-                for (final actorId in _draft.actorIds)
-                  if (_actorById[actorId] case final actor?)
-                    AppInteractiveSurface(
-                      key: Key('smart-playlist-actor-chip-$actorId'),
-                      onTap: _isSubmitting ? null : () => _removeActor(actorId),
-                      focusRingRadius: context.appRadius.pillBorder,
-                      child: AppPill(
-                        label: actor.displayName,
-                        leading: ActorAvatar(
-                          imageUrl: actor.profileImage?.origin,
-                          size: tokens.iconSizeSm,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: spacing.sm,
+            children: [
+              if (_draft.actorIds.isNotEmpty)
+                Wrap(
+                  spacing: spacing.xs,
+                  runSpacing: spacing.xs,
+                  children: [
+                    for (final actorId in _draft.actorIds)
+                      if (_actorById[actorId] case final actor?)
+                        AppInteractiveSurface(
+                          key: Key('smart-playlist-actor-chip-$actorId'),
+                          onTap: _isSubmitting
+                              ? null
+                              : () => _removeActor(actorId),
+                          focusRingRadius: context.appRadius.pillBorder,
+                          child: AppPill(
+                            label: actor.displayName,
+                            leading: ActorAvatar(
+                              imageUrl: actor.profileImage?.origin,
+                              size: tokens.iconSizeSm,
+                            ),
+                            trailing: Icon(
+                              Icons.close_rounded,
+                              size: tokens.iconSizeXs,
+                            ),
+                          ),
                         ),
-                        trailing: Icon(
-                          Icons.close_rounded,
-                          size: tokens.iconSizeXs,
-                        ),
-                      ),
-                    ),
-              ],
+                  ],
+                ),
+              AppTextButton(
+                label: l10n.smartPlaylistAddActorsAction,
+                icon: const Icon(Icons.person_add_alt_1_rounded),
+                emphasis: AppTextButtonEmphasis.accent,
+                size: AppTextButtonSize.xSmall,
+                onPressed: _isSubmitting ? null : _pickActors,
+              ),
+            ],
+          ),
+          Divider(height: 1, color: context.appColors.divider),
+          _SingleChoiceChipRow<PlaylistActorSubscriptionFilter>(
+            label: l10n.smartPlaylistActorSubscriptionTitle,
+            keyPrefix: 'smart-playlist-actor-subscription',
+            options: PlaylistActorSubscriptionFilter.values,
+            selected: _draft.actorSubscription,
+            labelBuilder: (v) => v.labelWith(l10n),
+            keySuffixBuilder: (v) => v.name,
+            onSelected: (v) =>
+                _updateDraft(_draft.copyWith(actorSubscription: v)),
+          ),
+          _MultiChoiceChipRow<PlaylistActorCountFilter>(
+            label: l10n.smartPlaylistActorCountTitle,
+            keyPrefix: 'smart-playlist-actor-count',
+            options: PlaylistActorCountFilter.values,
+            selected: _draft.actorCounts,
+            labelBuilder: (v) => v.labelWith(l10n),
+            optionKeyBuilder: (v) => v.name,
+            onToggle: (v) => _updateDraft(
+              _draft.copyWith(actorCounts: _toggledSet(_draft.actorCounts, v)),
             ),
-          AppTextButton(
-            label: l10n.smartPlaylistAddActorsAction,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            emphasis: AppTextButtonEmphasis.accent,
-            size: AppTextButtonSize.xSmall,
-            onPressed: _isSubmitting ? null : _pickActors,
+            onClear: () => _updateDraft(_draft.copyWith(actorCounts: const {})),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimeCard(BuildContext context, AppLocalizations l10n) {
+    final spacing = context.appSpacing;
+    return AppContentCard(
+      title: l10n.smartPlaylistTimeSectionTitle,
+      headerBottomSpacing: spacing.md,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: spacing.md,
+        children: [
+          _SingleChoiceChipRow<int?>(
+            label: l10n.smartPlaylistReleaseRecentTitle,
+            keyPrefix: 'smart-playlist-release-recent',
+            options: const <int?>[null, ...smartPlaylistRecentDayOptions],
+            selected: _draft.releaseRecentDays,
+            labelBuilder: (days) => days == null
+                ? l10n.sharedInteractionUnlimited
+                : l10n.smartPlaylistRecentDaysOption(days),
+            keySuffixBuilder: (days) => days?.toString() ?? 'all',
+            onSelected: (days) => _updateDraft(
+              _draft.copyWith(
+                releaseRecentDays: days,
+                years: days != null ? const <int>{} : null,
+              ),
+            ),
+          ),
+          _MultiChoiceChipRow<int>(
+            label: l10n.widgetMovieFilterYearTitle,
+            keyPrefix: 'smart-playlist-year',
+            options: [
+              for (final option in buildDefaultMovieFilterYearOptions())
+                option.year,
+            ],
+            selected: _draft.years,
+            labelBuilder: (v) => '$v',
+            onToggle: (v) => _updateDraft(
+              _draft.copyWith(
+                years: _toggledSet(_draft.years, v),
+                releaseRecentDays: null,
+              ),
+            ),
+            onClear: () => _updateDraft(_draft.copyWith(years: const {})),
+          ),
+          Divider(height: 1, color: context.appColors.divider),
+          _SingleChoiceChipRow<int?>(
+            label: l10n.smartPlaylistAddedRecentTitle,
+            keyPrefix: 'smart-playlist-added-recent',
+            options: const <int?>[null, ...smartPlaylistRecentDayOptions],
+            selected: _draft.addedRecentDays,
+            labelBuilder: (days) => days == null
+                ? l10n.sharedInteractionUnlimited
+                : l10n.smartPlaylistRecentDaysOption(days),
+            keySuffixBuilder: (days) => days?.toString() ?? 'all',
+            onSelected: (days) =>
+                _updateDraft(_draft.copyWith(addedRecentDays: days)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTagsCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    Map<int, String> tagNameById,
+  ) {
+    final spacing = context.appSpacing;
+    return AppContentCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: spacing.md,
+        children: [
+          TagFilterSection(
+            scope: _tagSelectionScope,
+            selectionStyle: AppFilterChipSelectionStyle.accent,
+          ),
+          Divider(height: 1, color: context.appColors.divider),
+          _RemovablePillPickerRow<int>(
+            label: l10n.smartPlaylistExcludeTagsTitle,
+            items: _draft.excludeTagIds,
+            itemLabelBuilder: (id) => tagNameById[id] ?? '#$id',
+            itemKeyBuilder: (id) => Key('smart-playlist-exclude-tag-chip-$id'),
+            pillTone: AppPillTone.error,
+            actionLabel: l10n.smartPlaylistExcludeTagsAction,
+            actionIcon: const Icon(Icons.block_rounded),
+            enabled: !_isSubmitting,
+            onRemove: _removeExcludeTag,
+            onAdd: _pickExcludeTags,
           ),
         ],
       ),
@@ -437,29 +667,15 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     ValueChanged<TagMatchMode>? onMatchChanged,
   }) {
     final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final chips = Wrap(
-      spacing: spacing.xs,
-      runSpacing: spacing.xs,
-      children: [
-        AppFilterChip(
-          key: Key('$keyPrefix-all'),
-          label: l10n.sharedInteractionUnlimited,
-          selected: selected.isEmpty,
-          selectionStyle: AppFilterChipSelectionStyle.accent,
-          enabled: enabled,
-          onPressed: enabled ? onClear : null,
-        ),
-        for (final option in options)
-          AppFilterChip(
-            key: Key('$keyPrefix-${optionKeyBuilder?.call(option) ?? option}'),
-            label: labelBuilder(option),
-            selected: selected.contains(option),
-            selectionStyle: AppFilterChipSelectionStyle.accent,
-            enabled: enabled,
-            onPressed: enabled ? () => onToggle(option) : null,
-          ),
-      ],
+    final chips = _MultiChoiceChipsWrap<T>(
+      keyPrefix: keyPrefix,
+      options: options,
+      selected: selected,
+      labelBuilder: labelBuilder,
+      optionKeyBuilder: optionKeyBuilder,
+      enabled: enabled,
+      onToggle: onToggle,
+      onClear: onClear,
     );
 
     return AppContentCard(
@@ -543,6 +759,28 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             keySuffixBuilder: (v) => v.name,
             onSelected: (v) => _updateDraft(_draft.copyWith(numberSource: v)),
           ),
+          Divider(height: 1, color: context.appColors.divider),
+          _RemovablePillPickerRow<String>(
+            label: l10n.smartPlaylistMakersTitle,
+            items: _draft.makerNames,
+            itemLabelBuilder: (name) => name,
+            actionLabel: l10n.smartPlaylistAddMakersAction,
+            actionIcon: const Icon(Icons.apartment_rounded),
+            enabled: !_isSubmitting,
+            onRemove: _removeMaker,
+            onAdd: _pickMakers,
+          ),
+          _RemovablePillPickerRow<int>(
+            label: l10n.smartPlaylistSeriesTitle,
+            items: _draft.seriesIds,
+            itemLabelBuilder: (id) => _seriesNameById[id] ?? '#$id',
+            itemKeyBuilder: (id) => Key('smart-playlist-series-chip-$id'),
+            actionLabel: l10n.smartPlaylistAddSeriesAction,
+            actionIcon: const Icon(Icons.collections_bookmark_outlined),
+            enabled: !_isSubmitting,
+            onRemove: _removeSeries,
+            onAdd: _pickSeries,
+          ),
         ],
       ),
     );
@@ -593,6 +831,160 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   }) {
     if (selectedCount < 2) return null;
     return AppTagMatchModeToggle(matchMode: mode, onChanged: onChanged);
+  }
+}
+
+class _MultiChoiceChipsWrap<T> extends StatelessWidget {
+  const _MultiChoiceChipsWrap({
+    required this.keyPrefix,
+    required this.options,
+    required this.selected,
+    required this.labelBuilder,
+    required this.onToggle,
+    required this.onClear,
+    this.optionKeyBuilder,
+    this.enabled = true,
+  });
+
+  final String keyPrefix;
+  final List<T> options;
+  final Set<T> selected;
+  final String Function(T value) labelBuilder;
+  final String Function(T value)? optionKeyBuilder;
+  final bool enabled;
+  final ValueChanged<T> onToggle;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    final l10n = AppLocalizations.of(context);
+    return Wrap(
+      spacing: spacing.xs,
+      runSpacing: spacing.xs,
+      children: [
+        AppFilterChip(
+          key: Key('$keyPrefix-all'),
+          label: l10n.sharedInteractionUnlimited,
+          selected: selected.isEmpty,
+          selectionStyle: AppFilterChipSelectionStyle.accent,
+          enabled: enabled,
+          onPressed: enabled ? onClear : null,
+        ),
+        for (final option in options)
+          AppFilterChip(
+            key: Key('$keyPrefix-${optionKeyBuilder?.call(option) ?? option}'),
+            label: labelBuilder(option),
+            selected: selected.contains(option),
+            selectionStyle: AppFilterChipSelectionStyle.accent,
+            enabled: enabled,
+            onPressed: enabled ? () => onToggle(option) : null,
+          ),
+      ],
+    );
+  }
+}
+
+class _MultiChoiceChipRow<T> extends StatelessWidget {
+  const _MultiChoiceChipRow({
+    required this.label,
+    required this.keyPrefix,
+    required this.options,
+    required this.selected,
+    required this.labelBuilder,
+    required this.onToggle,
+    required this.onClear,
+    this.optionKeyBuilder,
+  });
+
+  final String label;
+  final String keyPrefix;
+  final List<T> options;
+  final Set<T> selected;
+  final String Function(T value) labelBuilder;
+  final String Function(T value)? optionKeyBuilder;
+  final ValueChanged<T> onToggle;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: spacing.xs,
+      children: [
+        Text(label, style: context.appText.captionMid),
+        _MultiChoiceChipsWrap<T>(
+          keyPrefix: keyPrefix,
+          options: options,
+          selected: selected,
+          labelBuilder: labelBuilder,
+          optionKeyBuilder: optionKeyBuilder,
+          onToggle: onToggle,
+          onClear: onClear,
+        ),
+      ],
+    );
+  }
+}
+
+class _RemovablePillPickerRow<T> extends StatelessWidget {
+  const _RemovablePillPickerRow({
+    required this.label,
+    required this.items,
+    required this.itemLabelBuilder,
+    required this.actionLabel,
+    required this.actionIcon,
+    required this.enabled,
+    required this.onRemove,
+    required this.onAdd,
+    this.itemKeyBuilder,
+    this.pillTone = AppPillTone.neutral,
+  });
+
+  final String label;
+  final List<T> items;
+  final String Function(T item) itemLabelBuilder;
+  final Key Function(T item)? itemKeyBuilder;
+  final AppPillTone pillTone;
+  final String actionLabel;
+  final Widget actionIcon;
+  final bool enabled;
+  final ValueChanged<T> onRemove;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.appSpacing;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: spacing.xs,
+      children: [
+        Text(label, style: context.appText.captionMid),
+        if (items.isNotEmpty)
+          Wrap(
+            spacing: spacing.xs,
+            runSpacing: spacing.xs,
+            children: [
+              for (final item in items)
+                AppPillButton(
+                  key: itemKeyBuilder?.call(item),
+                  label: itemLabelBuilder(item),
+                  tone: pillTone,
+                  trailing: const Icon(Icons.close_rounded),
+                  onTap: enabled ? () => onRemove(item) : null,
+                ),
+            ],
+          ),
+        AppTextButton(
+          label: actionLabel,
+          icon: actionIcon,
+          emphasis: AppTextButtonEmphasis.accent,
+          size: AppTextButtonSize.xSmall,
+          onPressed: enabled ? onAdd : null,
+        ),
+      ],
+    );
   }
 }
 

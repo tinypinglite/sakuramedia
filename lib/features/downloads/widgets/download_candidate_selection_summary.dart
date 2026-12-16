@@ -4,6 +4,15 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 
+extension DownloadSourceKindProtocolLabel on DownloadSourceKind {
+  String protocolLabel(AppLocalizations l10n) => switch (this) {
+    DownloadSourceKind.ed2k => l10n.downloadResourceProtocolEd2k,
+    DownloadSourceKind.magnet => l10n.downloadResourceProtocolMagnet,
+    DownloadSourceKind.torrent => l10n.downloadResourceProtocolTorrent,
+    DownloadSourceKind.http => l10n.downloadResourceProtocolHttp,
+  };
+}
+
 class DownloadCandidateSelectionSummary extends StatelessWidget {
   const DownloadCandidateSelectionSummary({
     super.key,

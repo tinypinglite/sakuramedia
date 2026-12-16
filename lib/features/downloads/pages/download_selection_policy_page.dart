@@ -305,6 +305,7 @@ class _DownloadSelectionPolicyContentState
             AppTextField(
               controller: _minSeedersController,
               label: l10n.downloadSelectionMinSeedersLabel,
+              helperText: l10n.downloadSelectionMinSeedersHelper,
               keyboardType: TextInputType.number,
               validator: _validateMinSeeders,
               onChanged: (_) => _handleNumericTextChanged(),

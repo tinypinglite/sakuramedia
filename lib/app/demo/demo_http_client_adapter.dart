@@ -225,7 +225,12 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
       'event: movie_found\ndata: ${jsonEncode(<String, dynamic>{'total': 1, 'source_errors': const []})}\n\n',
       'event: upsert_started\ndata: ${jsonEncode(<String, dynamic>{'total': 1})}\n\n',
       'event: upsert_finished\ndata: ${jsonEncode(<String, dynamic>{'total': 1, 'created_count': created, 'already_exists_count': 1 - created, 'failed_count': 0})}\n\n',
-      'event: completed\ndata: ${jsonEncode(<String, dynamic>{'success': true, 'movies': <Map<String, dynamic>>[movieJson], 'stats': <String, dynamic>{'total': 1, 'created_count': created, 'already_exists_count': 1 - created, 'failed_count': 0}, 'source_errors': const []})}\n\n',
+      'event: completed\ndata: ${jsonEncode(<String, dynamic>{
+        'success': true,
+        'movies': <Map<String, dynamic>>[movieJson],
+        'stats': <String, dynamic>{'total': 1, 'created_count': created, 'already_exists_count': 1 - created, 'failed_count': 0},
+        'source_errors': const [],
+      })}\n\n',
     ];
 
     final controller = StreamController<Uint8List>();
@@ -259,43 +264,51 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
     // ── Auth ─────────────────────────────────────────────────────────────
     if (method == 'POST' &&
         (path == '/auth/tokens' || path == '/auth/token-refreshes')) {
-      return (200, const <String, dynamic>{
-        'access_token': 'demo-access-token',
-        'refresh_token': 'demo-refresh-token',
-        'token_type': 'bearer',
-        'expires_in': 864000,
-      });
+      return (
+        200,
+        const <String, dynamic>{
+          'access_token': 'demo-access-token',
+          'refresh_token': 'demo-refresh-token',
+          'token_type': 'bearer',
+          'expires_in': 864000,
+        },
+      );
     }
 
     // ── Discovery, Recommendations & View History ────────────────────────
     if (method == 'GET' && path == '/taste-profile') {
       final sub = state.actors.where((a) => a.isSubscribed).take(3).toList();
       final unsub = state.actors.where((a) => !a.isSubscribed).take(2).toList();
-      return (200, <String, dynamic>{
-        'sample_movie_count': state.movies.length,
-        'actresses': <Map<String, dynamic>>[
-          for (var i = 0; i < sub.length; i++)
-            <String, dynamic>{
-              'actor': _serializers.actorJson(sub[i], isEn: isEn),
-              'matched_movie_count': 8 - i,
-            },
-        ],
-        'unsubscribed_actresses': <Map<String, dynamic>>[
-          for (var i = 0; i < unsub.length; i++)
-            <String, dynamic>{
-              'actor': _serializers.actorJson(unsub[i], isEn: isEn),
-              'matched_movie_count': 5 - i,
-            },
-        ],
-        'tags': <Map<String, dynamic>>[
-          for (var i = 0; i < 5; i++)
-            <String, dynamic>{
-              'tag_id': kDemoTagSeeds[i].id,
-              'name': isEn ? kDemoTagSeeds[i].nameEn : kDemoTagSeeds[i].nameZh,
-              'matched_movie_count': 10 - i,
-            },
-        ],
-      });
+      return (
+        200,
+        <String, dynamic>{
+          'sample_movie_count': state.movies.length,
+          'actresses': <Map<String, dynamic>>[
+            for (var i = 0; i < sub.length; i++)
+              <String, dynamic>{
+                'actor': _serializers.actorJson(sub[i], isEn: isEn),
+                'matched_movie_count': 8 - i,
+              },
+          ],
+          'unsubscribed_actresses': <Map<String, dynamic>>[
+            for (var i = 0; i < unsub.length; i++)
+              <String, dynamic>{
+                'actor': _serializers.actorJson(unsub[i], isEn: isEn),
+                'matched_movie_count': 5 - i,
+              },
+          ],
+          'tags': <Map<String, dynamic>>[
+            for (var i = 0; i < 5; i++)
+              <String, dynamic>{
+                'tag_id': kDemoTagSeeds[i].id,
+                'name': isEn
+                    ? kDemoTagSeeds[i].nameEn
+                    : kDemoTagSeeds[i].nameZh,
+                'matched_movie_count': 10 - i,
+              },
+          ],
+        },
+      );
     }
     if (method == 'GET' && path == '/daily-recommendations') {
       final page = int.tryParse(query['page'] ?? '') ?? 1;
@@ -332,7 +345,8 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
           page: page,
           pageSize: pageSize,
           encode: (p) {
-            final movie = state.findMovie(p.movieNumber ?? '') ?? state.movies.first;
+            final movie =
+                state.findMovie(p.movieNumber ?? '') ?? state.movies.first;
             return <String, dynamic>{
               'recommendation_id': p.pointId,
               'rank': state.points.indexOf(p) + 1,
@@ -391,14 +405,17 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         ...pool.skip(shift),
         ...pool.take(shift),
       ];
-      return (200, <String, dynamic>{
-        'seed': seed,
-        'scope': scope,
-        'has_more': false,
-        'items': rotated
-            .map((m) => _serializers.movieListItemJson(m, isEn: isEn))
-            .toList(),
-      });
+      return (
+        200,
+        <String, dynamic>{
+          'seed': seed,
+          'scope': scope,
+          'has_more': false,
+          'items': rotated
+              .map((m) => _serializers.movieListItemJson(m, isEn: isEn))
+              .toList(),
+        },
+      );
     }
     if (method == 'GET' && path == '/view-history') {
       final items = <Map<String, dynamic>>[];
@@ -435,8 +452,8 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
     }
     if (method == 'POST' && path == '/view-history') {
       final entityType = body['entity_type'] as String? ?? 'movie';
-      final target =
-          (body['movie_number'] ?? body['actor_id'] ?? '').toString();
+      final target = (body['movie_number'] ?? body['actor_id'] ?? '')
+          .toString();
       if (target.isNotEmpty) {
         state.recordView(entityType, target);
       }
@@ -445,11 +462,88 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
 
     // ── Movies ───────────────────────────────────────────────────────────
     if (method == 'GET' && path == '/movies/interaction-filter-options') {
-      return (200, const <String, dynamic>{
-        'movie_count': 24,
-        'heat': <String, dynamic>{'p999': 96, 'max': 98},
-        'heat_version': 'demo:v1',
-      });
+      return (
+        200,
+        const <String, dynamic>{
+          'movie_count': 24,
+          'heat': <String, dynamic>{'p999': 96, 'max': 98},
+          'heat_version': 'demo:v1',
+        },
+      );
+    }
+    if (method == 'GET' && path == '/movies/makers') {
+      final keyword = (query['query'] ?? '').trim().toLowerCase();
+      final limit = int.tryParse(query['limit'] ?? '') ?? 50;
+      final counts = <String, int>{};
+      for (final movie in state.movies) {
+        if (movie.isBlacklisted) continue;
+        final name = _serializers.makerName(movie.makerIndex, isEn);
+        if (keyword.isNotEmpty && !name.toLowerCase().contains(keyword)) {
+          continue;
+        }
+        counts[name] = (counts[name] ?? 0) + 1;
+      }
+      final items =
+          counts.entries
+              .map(
+                (entry) => <String, dynamic>{
+                  'name': entry.key,
+                  'movie_count': entry.value,
+                },
+              )
+              .toList()
+            ..sort((a, b) {
+              final countOrder = (b['movie_count'] as int).compareTo(
+                a['movie_count'] as int,
+              );
+              return countOrder != 0
+                  ? countOrder
+                  : (a['name'] as String).compareTo(b['name'] as String);
+            });
+      return (200, items.take(limit).toList());
+    }
+    if (method == 'GET' && path == '/movies/series') {
+      final keyword = (query['query'] ?? '').trim().toLowerCase();
+      final limit = int.tryParse(query['limit'] ?? '') ?? 50;
+      final idsParam = query['ids'];
+      final requestedIds = idsParam == null || idsParam.trim().isEmpty
+          ? null
+          : idsParam
+                .split(',')
+                .map((e) => int.tryParse(e.trim()))
+                .whereType<int>()
+                .toSet();
+      final counts = <int, int>{};
+      for (final movie in state.movies) {
+        if (movie.isBlacklisted) continue;
+        final seriesId = movie.seriesIndex + 1;
+        counts[seriesId] = (counts[seriesId] ?? 0) + 1;
+      }
+      final items = <Map<String, dynamic>>[];
+      for (var index = 0; index < kDemoSeriesNames.length; index++) {
+        final seriesId = index + 1;
+        if (requestedIds != null && !requestedIds.contains(seriesId)) {
+          continue;
+        }
+        final name = _serializers.seriesName(index, isEn);
+        if (keyword.isNotEmpty && !name.toLowerCase().contains(keyword)) {
+          continue;
+        }
+        final count = counts[seriesId] ?? 0;
+        if (requestedIds == null && count == 0) continue;
+        items.add(<String, dynamic>{
+          'series_id': seriesId,
+          'name': name,
+          'movie_count': count,
+        });
+      }
+      if (requestedIds == null) {
+        items.sort(
+          (a, b) =>
+              (b['movie_count'] as int).compareTo(a['movie_count'] as int),
+        );
+      }
+      return (200, items.take(limit).toList());
     }
     if (method == 'GET' && path == '/movies/latest') {
       final playable = state.movies.where((m) => m.canPlay).toList();
@@ -499,16 +593,22 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
     if (method == 'POST' && path == '/movies/search/parse-number') {
       final raw = (body['query'] as String? ?? '').trim();
       final match = RegExp(r'[A-Za-z]{2,6}-?\d{2,5}').firstMatch(raw);
-      final parsed = match?.group(0)!.toUpperCase().replaceAllMapped(
-        RegExp(r'^([A-Z]+)(\d+)$'),
-        (m) => '${m[1]}-${m[2]}',
+      final parsed = match
+          ?.group(0)!
+          .toUpperCase()
+          .replaceAllMapped(
+            RegExp(r'^([A-Z]+)(\d+)$'),
+            (m) => '${m[1]}-${m[2]}',
+          );
+      return (
+        200,
+        <String, dynamic>{
+          'query': raw,
+          'parsed': parsed != null,
+          'movie_number': parsed,
+          'reason': parsed == null ? 'no_match' : null,
+        },
       );
-      return (200, <String, dynamic>{
-        'query': raw,
-        'parsed': parsed != null,
-        'movie_number': parsed,
-        'reason': parsed == null ? 'no_match' : null,
-      });
     }
     if (method == 'GET' && path == '/movies') {
       return (200, _queryMovies(query, isEn: isEn));
@@ -525,12 +625,15 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
           updated++;
         }
       }
-      return (200, <String, dynamic>{
-        'requested_count': numbers.length,
-        'updated_count': updated,
-        'already_matched_count': 0,
-        'not_found_numbers': const <String>[],
-      });
+      return (
+        200,
+        <String, dynamic>{
+          'requested_count': numbers.length,
+          'updated_count': updated,
+          'already_matched_count': 0,
+          'not_found_numbers': const <String>[],
+        },
+      );
     }
     if (method == 'POST' && path == '/movies/unsubscriptions') {
       final numbers = ((body['movie_numbers'] as List?) ?? const [])
@@ -544,12 +647,15 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
           updated++;
         }
       }
-      return (200, <String, dynamic>{
-        'requested_count': numbers.length,
-        'updated_count': updated,
-        'already_matched_count': 0,
-        'not_found_numbers': const <String>[],
-      });
+      return (
+        200,
+        <String, dynamic>{
+          'requested_count': numbers.length,
+          'updated_count': updated,
+          'already_matched_count': 0,
+          'not_found_numbers': const <String>[],
+        },
+      );
     }
     if (path == '/movies/blacklist' &&
         (method == 'PUT' || method == 'DELETE')) {
@@ -572,27 +678,33 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
       for (final num in numbers) {
         state.findMovie(num)?.isCollection = isCol;
       }
-      return (200, <String, dynamic>{
-        'requested_count': numbers.length,
-        'updated_count': numbers.length,
-      });
+      return (
+        200,
+        <String, dynamic>{
+          'requested_count': numbers.length,
+          'updated_count': numbers.length,
+        },
+      );
     }
 
     // ── Movie Rating Dimensions ──────────────────────────────────────────
     if (method == 'GET' && path == '/movie-rating-dimensions') {
-      return (200, <Map<String, dynamic>>[
-        for (final dim in state.ratingDimensions)
-          <String, dynamic>{
-            'id': dim.id,
-            'name': dim.name(isEn),
-            'min_value': dim.minValue,
-            'max_value': dim.maxValue,
-            'weight': dim.weight,
-            'has_scores': state.movieRatings.values.any(
-              (r) => r.containsKey(dim.id),
-            ),
-          },
-      ]);
+      return (
+        200,
+        <Map<String, dynamic>>[
+          for (final dim in state.ratingDimensions)
+            <String, dynamic>{
+              'id': dim.id,
+              'name': dim.name(isEn),
+              'min_value': dim.minValue,
+              'max_value': dim.maxValue,
+              'weight': dim.weight,
+              'has_scores': state.movieRatings.values.any(
+                (r) => r.containsKey(dim.id),
+              ),
+            },
+        ],
+      );
     }
     if (method == 'POST' && path == '/movie-rating-dimensions') {
       final name = (body['name'] as String? ?? '').trim();
@@ -604,18 +716,23 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         maxValue: maxValue,
       );
       state.ratingDimensions.add(dim);
-      return (201, <String, dynamic>{
-        'id': dim.id,
-        'name': dim.name(isEn),
-        'min_value': dim.minValue,
-        'max_value': dim.maxValue,
-        'weight': dim.weight,
-        'has_scores': false,
-      });
+      return (
+        201,
+        <String, dynamic>{
+          'id': dim.id,
+          'name': dim.name(isEn),
+          'min_value': dim.minValue,
+          'max_value': dim.maxValue,
+          'weight': dim.weight,
+          'has_scores': false,
+        },
+      );
     }
 
     // ── Single Movie Subroutes ───────────────────────────────────────────
-    final movieSubMatch = RegExp(r'^/movies/([^/]+)(?:/(.*))?$').firstMatch(path);
+    final movieSubMatch = RegExp(
+      r'^/movies/([^/]+)(?:/(.*))?$',
+    ).firstMatch(path);
     if (movieSubMatch != null) {
       final number = Uri.decodeComponent(movieSubMatch.group(1)!);
       final sub = movieSubMatch.group(2);
@@ -635,44 +752,53 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         return (200, similar);
       }
       if (sub == 'subtitles' && method == 'GET') {
-        return (200, <String, dynamic>{
-          'movie_number': movie.movieNumber,
-          'fetch_status': 'idle',
-          'last_attempted_at': null,
-          'last_succeeded_at': null,
-          'last_error': null,
-          'items': const <Map<String, dynamic>>[],
-        });
+        return (
+          200,
+          <String, dynamic>{
+            'movie_number': movie.movieNumber,
+            'fetch_status': 'idle',
+            'last_attempted_at': null,
+            'last_succeeded_at': null,
+            'last_error': null,
+            'items': const <Map<String, dynamic>>[],
+          },
+        );
       }
       if (sub == 'reviews' && method == 'GET') {
-        return (200, <Map<String, dynamic>>[
-          <String, dynamic>{
-            'id': 1,
-            'username': 'cinema_fan',
-            'score': 5,
-            'content': isEn
-                ? 'Crisp pacing and memorable coastal cinematography.'
-                : '镜头质感细腻，海滨夜色与光影节奏非常舒服。',
-            'like_count': 28,
-            'created_at': '2026-12-01T14:20:00Z',
-          },
-          <String, dynamic>{
-            'id': 2,
-            'username': 'sakura_reviewer',
-            'score': 4,
-            'content': isEn
-                ? 'Great timeline chapters—easy to jump straight to key scenes.'
-                : '节奏流畅，配合关键帧缩略图和时刻收藏重温体验极佳。',
-            'like_count': 15,
-            'created_at': '2026-12-08T19:45:00Z',
-          },
-        ]);
+        return (
+          200,
+          <Map<String, dynamic>>[
+            <String, dynamic>{
+              'id': 1,
+              'username': 'cinema_fan',
+              'score': 5,
+              'content': isEn
+                  ? 'Crisp pacing and memorable coastal cinematography.'
+                  : '镜头质感细腻，海滨夜色与光影节奏非常舒服。',
+              'like_count': 28,
+              'created_at': '2026-12-01T14:20:00Z',
+            },
+            <String, dynamic>{
+              'id': 2,
+              'username': 'sakura_reviewer',
+              'score': 4,
+              'content': isEn
+                  ? 'Great timeline chapters—easy to jump straight to key scenes.'
+                  : '节奏流畅，配合关键帧缩略图和时刻收藏重温体验极佳。',
+              'like_count': 15,
+              'created_at': '2026-12-08T19:45:00Z',
+            },
+          ],
+        );
       }
       if (sub == 'collection-status' && method == 'GET') {
-        return (200, <String, dynamic>{
-          'movie_number': movie.movieNumber,
-          'is_collection': movie.isCollection,
-        });
+        return (
+          200,
+          <String, dynamic>{
+            'movie_number': movie.movieNumber,
+            'is_collection': movie.isCollection,
+          },
+        );
       }
       if (sub == 'subscription' && method == 'PUT') {
         movie.isSubscribed = true;
@@ -693,7 +819,10 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         return (200, const <String, dynamic>{});
       }
       if (sub == 'rating' && method == 'GET') {
-        return (200, _serializers.movieRatingJson(movie.movieNumber, isEn: isEn));
+        return (
+          200,
+          _serializers.movieRatingJson(movie.movieNumber, isEn: isEn),
+        );
       }
       if (sub == 'rating' && method == 'PUT') {
         final rawValues = body['values'];
@@ -706,7 +835,10 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
           });
           state.movieRatings[movie.movieNumber] = parsed;
         }
-        return (200, _serializers.movieRatingJson(movie.movieNumber, isEn: isEn));
+        return (
+          200,
+          _serializers.movieRatingJson(movie.movieNumber, isEn: isEn),
+        );
       }
       if (sub == 'rating' && method == 'DELETE') {
         state.movieRatings.remove(movie.movieNumber);
@@ -729,11 +861,14 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
 
     // ── Actors ───────────────────────────────────────────────────────────
     if (method == 'GET' && path == '/actors/filter-options') {
-      return (200, const <String, dynamic>{
-        'cups': <String>['C', 'D', 'E'],
-        'age': <String, dynamic>{'min': 22, 'max': 27},
-        'height_cm': <String, dynamic>{'min': 159, 'max': 167},
-      });
+      return (
+        200,
+        const <String, dynamic>{
+          'cups': <String>['C', 'D', 'E'],
+          'age': <String, dynamic>{'min': 22, 'max': 27},
+          'height_cm': <String, dynamic>{'min': 159, 'max': 167},
+        },
+      );
     }
     if (method == 'GET' && path == '/actors/gfriends/search') {
       return (200, const <Map<String, dynamic>>[]);
@@ -788,14 +923,17 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         return (200, const <int>[2026]);
       }
       if (sub == 'tags' && method == 'GET') {
-        return (200, <Map<String, dynamic>>[
-          for (final tag in kDemoTagSeeds.take(5))
-            <String, dynamic>{
-              'tag_id': tag.id,
-              'name': isEn ? tag.nameEn : tag.nameZh,
-              'movie_count': 3,
-            },
-        ]);
+        return (
+          200,
+          <Map<String, dynamic>>[
+            for (final tag in kDemoTagSeeds.take(5))
+              <String, dynamic>{
+                'tag_id': tag.id,
+                'name': isEn ? tag.nameEn : tag.nameZh,
+                'movie_count': 3,
+              },
+          ],
+        );
       }
       if (sub == 'movie-ids' && method == 'GET') {
         return (
@@ -869,11 +1007,14 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         }
         state.touchRecentlyPlayed(movie.movieNumber);
       }
-      return (200, <String, dynamic>{
-        'last_position_seconds': pos,
-        'last_watched_at': now,
-        'finished': finished,
-      });
+      return (
+        200,
+        <String, dynamic>{
+          'last_position_seconds': pos,
+          'last_watched_at': now,
+          'finished': finished,
+        },
+      );
     }
     final createClipMatch = RegExp(r'^/media/(\d+)/clips$').firstMatch(path);
     if (method == 'POST' && createClipMatch != null) {
@@ -908,8 +1049,12 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         movieNumber: movie?.movieNumber,
         startOffsetSeconds: low,
         endOffsetSeconds: high > low ? high : low + 15,
-        titleZh: rawTitle.isEmpty ? '演示切片 #${state.clips.length + 1}' : rawTitle,
-        titleEn: rawTitle.isEmpty ? 'Demo Clip #${state.clips.length + 1}' : rawTitle,
+        titleZh: rawTitle.isEmpty
+            ? '演示切片 #${state.clips.length + 1}'
+            : rawTitle,
+        titleEn: rawTitle.isEmpty
+            ? 'Demo Clip #${state.clips.length + 1}'
+            : rawTitle,
         videoSource: source,
         coverOrigin: source.thumbnailPath(closestOffset),
         createdAt: DateTime.now().toUtc().toIso8601String(),
@@ -961,9 +1106,8 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
         return (200, _serializers.mediaPointJson(existing));
       }
       final thumbs = _serializers.mediaThumbnailsJson(mediaId);
-      final matchedThumb = thumbs
-          .where((t) => t['thumbnail_id'] == thumbId)
-          .firstOrNull ??
+      final matchedThumb =
+          thumbs.where((t) => t['thumbnail_id'] == thumbId).firstOrNull ??
           thumbs.first;
       final movie = state.findMovieByMediaId(mediaId);
       final video = state.findVideoByMediaId(mediaId);
@@ -1022,9 +1166,7 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
       final pid = mColMatch.group(2) == null
           ? null
           : int.parse(mColMatch.group(2)!);
-      final col = state.momentCollections
-          .where((c) => c.id == cid)
-          .firstOrNull;
+      final col = state.momentCollections.where((c) => c.id == cid).firstOrNull;
       if (col == null) return (404, _notFound(isEn));
       if (path.endsWith('/points') && method == 'GET') {
         final pts = <Map<String, dynamic>>[];
@@ -1116,21 +1258,24 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
                   sec <= clip.endOffsetSeconds,
             )
             .toList();
-        return (200, <Map<String, dynamic>>[
-          for (var i = 0; i < offsets.length; i++)
-            <String, dynamic>{
-              'clip_id': clip.clipId,
-              'thumbnail_id': clip.clipId * 100 + i,
-              'offset_seconds': (offsets[i] - clip.startOffsetSeconds).clamp(
-                0,
-                clip.durationSeconds,
-              ),
-              'image': <String, dynamic>{
-                'id': clip.clipId * 100 + i,
-                'origin': clip.videoSource.thumbnailPath(offsets[i]),
+        return (
+          200,
+          <Map<String, dynamic>>[
+            for (var i = 0; i < offsets.length; i++)
+              <String, dynamic>{
+                'clip_id': clip.clipId,
+                'thumbnail_id': clip.clipId * 100 + i,
+                'offset_seconds': (offsets[i] - clip.startOffsetSeconds).clamp(
+                  0,
+                  clip.durationSeconds,
+                ),
+                'image': <String, dynamic>{
+                  'id': clip.clipId * 100 + i,
+                  'origin': clip.videoSource.thumbnailPath(offsets[i]),
+                },
               },
-            },
-        ]);
+          ],
+        );
       }
       if (method == 'GET') {
         return (200, _serializers.clipJson(clip, isEn: isEn, detail: true));
@@ -1188,9 +1333,7 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
       if (path.endsWith('/clips') && method == 'GET') {
         final items = <Map<String, dynamic>>[
           for (var i = 0; i < col.clipIds.length; i++)
-            if (state.clips
-                    .where((c) => c.clipId == col.clipIds[i])
-                    .firstOrNull
+            if (state.clips.where((c) => c.clipId == col.clipIds[i]).firstOrNull
                 case final clip?)
               <String, dynamic>{
                 ..._serializers.clipJson(clip, isEn: isEn),
@@ -1309,10 +1452,13 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
             added++;
           }
         }
-        return (200, <String, dynamic>{
-          'added_count': added,
-          'skipped': const <Map<String, dynamic>>[],
-        });
+        return (
+          200,
+          <String, dynamic>{
+            'added_count': added,
+            'skipped': const <Map<String, dynamic>>[],
+          },
+        );
       }
       if (movieNum != null) {
         if (method == 'PUT' && !pl.movieNumbers.contains(movieNum)) {
@@ -1368,7 +1514,10 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
       final video = state.videos.where((v) => v.id == vid).firstOrNull;
       if (video == null) return (404, _notFound(isEn));
       if (method == 'GET') {
-        return (200, _serializers.videoItemJson(video, isEn: isEn, detail: true));
+        return (
+          200,
+          _serializers.videoItemJson(video, isEn: isEn, detail: true),
+        );
       }
       if (method == 'PATCH') {
         if (body['title'] is String) {
@@ -1379,7 +1528,10 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
           video.summaryZh = body['summary'] as String;
           video.summaryEn = body['summary'] as String;
         }
-        return (200, _serializers.videoItemJson(video, isEn: isEn, detail: true));
+        return (
+          200,
+          _serializers.videoItemJson(video, isEn: isEn, detail: true),
+        );
       }
       if (method == 'DELETE') {
         state.videos.removeWhere((v) => v.id == vid);
@@ -1474,32 +1626,38 @@ class DemoHttpClientAdapter implements HttpClientAdapter {
 
     // ── Rankings ─────────────────────────────────────────────────────────
     if (method == 'GET' && path == '/ranking-sources') {
-      return (200, const <Map<String, dynamic>>[
-        <String, dynamic>{'source_key': 'javdb', 'name': 'JavDB'},
-        <String, dynamic>{'source_key': 'dmm', 'name': 'DMM / FANZA'},
-      ]);
+      return (
+        200,
+        const <Map<String, dynamic>>[
+          <String, dynamic>{'source_key': 'javdb', 'name': 'JavDB'},
+          <String, dynamic>{'source_key': 'dmm', 'name': 'DMM / FANZA'},
+        ],
+      );
     }
     final boardsMatch = RegExp(
       r'^/ranking-sources/([^/]+)/boards$',
     ).firstMatch(path);
     if (method == 'GET' && boardsMatch != null) {
       final src = boardsMatch.group(1)!;
-      return (200, <Map<String, dynamic>>[
-        <String, dynamic>{
-          'source_key': src,
-          'board_key': 'trending',
-          'name': isEn ? 'Trending' : '热播榜',
-          'supported_periods': const <String>['daily', 'weekly', 'monthly'],
-          'default_period': 'daily',
-        },
-        <String, dynamic>{
-          'source_key': src,
-          'board_key': 'top250',
-          'name': 'TOP 250',
-          'supported_periods': const <String>['all', '2026'],
-          'default_period': 'all',
-        },
-      ]);
+      return (
+        200,
+        <Map<String, dynamic>>[
+          <String, dynamic>{
+            'source_key': src,
+            'board_key': 'trending',
+            'name': isEn ? 'Trending' : '热播榜',
+            'supported_periods': const <String>['daily', 'weekly', 'monthly'],
+            'default_period': 'daily',
+          },
+          <String, dynamic>{
+            'source_key': src,
+            'board_key': 'top250',
+            'name': 'TOP 250',
+            'supported_periods': const <String>['all', '2026'],
+            'default_period': 'all',
+          },
+        ],
+      );
     }
     final rankItemsMatch = RegExp(
       r'^/ranking-sources/([^/]+)/boards/([^/]+)/items$',

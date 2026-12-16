@@ -34,6 +34,9 @@ double? asDoubleOrNull(dynamic value) {
 /// 宽松转 `bool`：非 bool 返回 `false`。
 bool asBool(dynamic value) => value is bool ? value : false;
 
+/// 宽松转 `bool?`：非 bool 返回 `null`。
+bool? asBoolOrNull(dynamic value) => value is bool ? value : null;
+
 /// 解析 ISO-8601 时间字符串；非字符串或 trim 后为空时返回 `null`。
 DateTime? asDateTime(dynamic value) {
   if (value is! String || value.trim().isEmpty) {

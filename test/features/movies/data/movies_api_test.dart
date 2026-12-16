@@ -488,6 +488,45 @@ void main() {
     });
     expect(bundle.adapter.requests[3].method, 'DELETE');
   });
+
+  test(
+    'getMovieMakers and getMovieSeries encode parameters and parse DTOs',
+    () async {
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/makers',
+        body: const <Map<String, dynamic>>[
+          <String, dynamic>{'name': 'S1', 'movie_count': 42},
+        ],
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/series',
+        body: const <Map<String, dynamic>>[
+          <String, dynamic>{'series_id': 7, 'name': '温泉系列', 'movie_count': 8},
+        ],
+      );
+
+      final makers = await moviesApi.getMovieMakers(query: ' S1 ', limit: 20);
+      final series = await moviesApi.getMovieSeries(ids: const <int>[7]);
+      final emptySeries = await moviesApi.getMovieSeries(ids: const <int>[]);
+
+      expect(makers.single.name, 'S1');
+      expect(makers.single.movieCount, 42);
+      expect(series.single.seriesId, 7);
+      expect(series.single.name, '温泉系列');
+      expect(series.single.movieCount, 8);
+      expect(emptySeries, isEmpty);
+      expect(bundle.adapter.requests[0].uri.queryParameters, <String, String>{
+        'limit': '20',
+        'query': 'S1',
+      });
+      expect(bundle.adapter.requests[1].uri.queryParameters, <String, String>{
+        'ids': '7',
+      });
+      expect(bundle.adapter.requests, hasLength(2));
+    },
+  );
 }
 
 Map<String, dynamic> _emptyMoviePage() => <String, dynamic>{

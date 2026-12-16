@@ -12,6 +12,40 @@ import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
+class MovieMakerOptionDto {
+  const MovieMakerOptionDto({required this.name, required this.movieCount});
+
+  final String name;
+  final int movieCount;
+
+  factory MovieMakerOptionDto.fromJson(Map<String, dynamic> json) {
+    return MovieMakerOptionDto(
+      name: json['name'] as String? ?? '',
+      movieCount: asInt(json['movie_count']),
+    );
+  }
+}
+
+class MovieSeriesOptionDto {
+  const MovieSeriesOptionDto({
+    required this.seriesId,
+    required this.name,
+    required this.movieCount,
+  });
+
+  final int seriesId;
+  final String name;
+  final int movieCount;
+
+  factory MovieSeriesOptionDto.fromJson(Map<String, dynamic> json) {
+    return MovieSeriesOptionDto(
+      seriesId: asInt(json['series_id']),
+      name: json['name'] as String? ?? '',
+      movieCount: asInt(json['movie_count']),
+    );
+  }
+}
+
 class MoviesApi {
   const MoviesApi({
     required ApiClient apiClient,
@@ -137,6 +171,41 @@ class MoviesApi {
   Future<MovieInteractionFilterOptionsDto> getInteractionFilterOptions() async {
     final response = await _apiClient.get('/movies/interaction-filter-options');
     return MovieInteractionFilterOptionsDto.fromJson(response);
+  }
+
+  Future<List<MovieMakerOptionDto>> getMovieMakers({
+    String? query,
+    int limit = 50,
+  }) async {
+    final trimmed = query?.trim();
+    final response = await _apiClient.getList(
+      '/movies/makers',
+      queryParameters: <String, dynamic>{
+        'limit': limit,
+        if (trimmed != null && trimmed.isNotEmpty) 'query': trimmed,
+      },
+    );
+    return response.map(MovieMakerOptionDto.fromJson).toList();
+  }
+
+  Future<List<MovieSeriesOptionDto>> getMovieSeries({
+    String? query,
+    List<int>? ids,
+    int limit = 50,
+  }) async {
+    if (ids != null && ids.isEmpty) {
+      return const <MovieSeriesOptionDto>[];
+    }
+    final trimmed = query?.trim();
+    final response = await _apiClient.getList(
+      '/movies/series',
+      queryParameters: <String, dynamic>{
+        if (ids == null) 'limit': limit,
+        if (ids != null) 'ids': ids.join(','),
+        if (trimmed != null && trimmed.isNotEmpty) 'query': trimmed,
+      },
+    );
+    return response.map(MovieSeriesOptionDto.fromJson).toList();
   }
 
   Future<PaginatedResponseDto<MovieListItemDto>> getLatestMovies({

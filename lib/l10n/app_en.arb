@@ -2766,6 +2766,104 @@
   "smartPlaylistBasicInfoTitle": "Basics",
   "smartPlaylistActorsTitle": "Actresses",
   "smartPlaylistAddActorsAction": "Add actresses",
+  "smartPlaylistActorSubscriptionTitle": "Actress subscription",
+  "smartPlaylistActorSubscriptionSubscribedSummary": "Subscribed actresses",
+  "smartPlaylistActorSubscriptionUnsubscribedSummary": "Unsubscribed actresses",
+  "smartPlaylistActorCountTitle": "Cast count",
+  "smartPlaylistActorCountOne": "1",
+  "smartPlaylistActorCountTwo": "2",
+  "smartPlaylistActorCountThree": "3",
+  "smartPlaylistActorCountFourPlus": "4+",
+  "smartPlaylistExcludeTagsTitle": "Exclude tags",
+  "smartPlaylistExcludeTagsAction": "Exclude tags",
+  "smartPlaylistExcludeTagCount": "Exclude {count} tags",
+  "@smartPlaylistExcludeTagCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistMakersTitle": "Makers",
+  "smartPlaylistAddMakersAction": "Add makers",
+  "smartPlaylistMakerSearchHint": "Search makers",
+  "smartPlaylistMakerEmpty": "No makers found",
+  "smartPlaylistMakerCount": "{count} makers",
+  "@smartPlaylistMakerCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistSeriesTitle": "Series",
+  "smartPlaylistAddSeriesAction": "Add series",
+  "smartPlaylistSeriesSearchHint": "Search series",
+  "smartPlaylistSeriesEmpty": "No series found",
+  "smartPlaylistSeriesCount": "{count} series",
+  "@smartPlaylistSeriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistOptionMovieCount": "{count} movies",
+  "@smartPlaylistOptionMovieCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistAddSelectedCount": "Add selected ({count})",
+  "@smartPlaylistAddSelectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistTimeSectionTitle": "Time range",
+  "smartPlaylistReleaseRecentTitle": "Released within",
+  "smartPlaylistAddedRecentTitle": "Added within",
+  "smartPlaylistRecentDaysOption": "Last {days}d",
+  "@smartPlaylistRecentDaysOption": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistRecentReleaseSummary": "Released last {days}d",
+  "@smartPlaylistRecentReleaseSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistRecentAddedSummary": "Added last {days}d",
+  "@smartPlaylistRecentAddedSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "smartPlaylistPickerLoadFailed": "Failed to load options. Please try again.",
+  "smartPlaylistPickerNoMatch": "No matching results",
+  "smartPlaylistSelectedOptionsSummary": "{count} selected: {names}",
+  "@smartPlaylistSelectedOptionsSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
   "smartPlaylistTypeSectionTitle": "Type",
   "smartPlaylistSortTitle": "Sort",
   "smartPlaylistSortFieldTitle": "Sort field",
@@ -4580,7 +4678,7 @@
   "widgetDownloadDeleteTitle": "Delete download tasks",
   "widgetDownloadDeleteMessage": "{count, plural, =1{Delete 1 download task?} other{Delete {count} download tasks?}}",
   "widgetDownloadDeleteFailure": "Delete failed",
-  "widgetDownloadDeleteBlacklistNotice": "{count, plural, =1{Deleting this task also blacklists its source, so the same magnet or torrent will not be submitted again.} other{Deleting these {count} tasks also blacklists their sources, so the same magnets or torrents will not be submitted again.}}",
+  "widgetDownloadDeleteBlacklistNotice": "{count, plural, =1{Deleting this task also blacklists its source, so the same resource will not be submitted again.} other{Deleting these {count} tasks also blacklists their sources, so the same resources will not be submitted again.}}",
   "widgetDownloadDeleteFilesLabel": "Also delete files from the download client",
   "widgetDownloadDeleteFilesHint": "Does not affect files already imported into media libraries",
   "widgetDownloadFilesTitle": "Task files",
@@ -5723,12 +5821,14 @@
   "widgetMovieMagnetSubmitFailed": "Failed to submit the download",
   "widgetMovieMagnetIndexerLabel": "Indexer",
   "widgetMovieMagnetTypeLabel": "Type",
+  "widgetMovieMagnetProtocolLabel": "Protocol",
   "widgetMovieMagnetSeedersLabel": "Seeders",
   "widgetMovieMagnetSizeLabel": "Size",
   "widgetMovieMagnetSourceUriLabel": "Source URL",
   "widgetMovieMagnetUriCopied": "Source URL copied",
   "widgetMovieMagnetCopyFailed": "Copy failed, please select the address manually",
   "widgetMovieMagnetSubmitDownload": "Submit download",
+  "widgetMovieMagnetNoCompatibleClient": "No compatible client",
   "widgetMovieMagnetUriMissing": "Source URL missing",
   "widgetMoviePlay": "Play",
   "widgetMovieSubscribeMovie": "Subscribe movie",
@@ -6223,6 +6323,7 @@
   "downloadSelectionSizeInvalid": "Enter a valid size",
   "downloadSelectionMaxSizeTooSmall": "Maximum size cannot be smaller than the minimum",
   "downloadSelectionMinSeedersLabel": "Minimum seeders",
+  "downloadSelectionMinSeedersHelper": "Applies to BT/PT torrents only; eD2k links ignore this limit",
   "downloadSelectionSeedersInvalid": "Seeders must be an integer greater than or equal to 0",
   "downloadSelectionMaxAgeLabel": "Maximum age in days",
   "downloadSelectionMaxAgeInvalid": "Age must be an integer from 1 to 36500 days",
@@ -6652,6 +6753,7 @@
   "downloadResourceProtocolAll": "All protocols",
   "downloadResourceProtocolEd2k": "eD2k",
   "downloadResourceProtocolMagnet": "Magnet",
+  "downloadResourceProtocolTorrent": "Torrent",
   "downloadResourceProtocolTorrentMagnet": "Torrent → Magnet",
   "downloadResourceProtocolHttp": "HTTP",
   "downloadResourceProtocolWithCount": "{label} ({count})",

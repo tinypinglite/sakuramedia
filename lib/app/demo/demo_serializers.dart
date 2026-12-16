@@ -89,8 +89,7 @@ class DemoSerializers {
       },
       'actor_names': actorNames,
       'watch_progress':
-          movie.canPlay &&
-              (movie.lastPositionSeconds != null || movie.watched)
+          movie.canPlay && (movie.lastPositionSeconds != null || movie.watched)
           ? <String, dynamic>{
               'media_id': movie.mediaId,
               'position_seconds': movie.lastPositionSeconds ?? 0,
@@ -422,7 +421,23 @@ class DemoSerializers {
     final heatMin = filter['heat_min'] as int?;
     final heatMax = filter['heat_max'] as int?;
     final tagIds = (filter['tag_ids'] as List?)?.cast<int>() ?? const [];
+    final excludeTagIds =
+        (filter['exclude_tag_ids'] as List?)?.cast<int>() ?? const [];
     final actorIds = (filter['actor_ids'] as List?)?.cast<int>() ?? const [];
+    final actorCounts =
+        (filter['actor_counts'] as List?)?.cast<String>() ?? const [];
+    final actorSubscription = filter['actor_subscription'] as String? ?? 'all';
+    final makerNames =
+        (filter['maker_names'] as List?)?.cast<String>() ?? const [];
+    final seriesIds = (filter['series_ids'] as List?)?.cast<int>() ?? const [];
+    final releaseRecentDays = filter['release_recent_days'] as int?;
+    final releaseCutoff = releaseRecentDays == null
+        ? null
+        : DateTime.now().subtract(Duration(days: releaseRecentDays));
+    final subActorIds = state.actors
+        .where((a) => a.isSubscribed)
+        .map((a) => a.id)
+        .toSet();
     final result = state.movies.where((m) {
       if (m.isBlacklisted) return false;
       if (statuses.contains('playable') && !m.canPlay) return false;
@@ -430,8 +445,40 @@ class DemoSerializers {
       if (heatMin != null && m.heat < heatMin) return false;
       if (heatMax != null && m.heat > heatMax) return false;
       if (tagIds.isNotEmpty && !m.tagIds.any(tagIds.contains)) return false;
+      if (excludeTagIds.isNotEmpty && m.tagIds.any(excludeTagIds.contains)) {
+        return false;
+      }
       if (actorIds.isNotEmpty && !m.actorIds.any(actorIds.contains)) {
         return false;
+      }
+      if (actorCounts.isNotEmpty) {
+        final count = m.actorIds.length;
+        final matchesCount =
+            (actorCounts.contains('1') && count == 1) ||
+            (actorCounts.contains('2') && count == 2) ||
+            (actorCounts.contains('3') && count == 3) ||
+            (actorCounts.contains('4+') && count >= 4);
+        if (!matchesCount) return false;
+      }
+      if (actorSubscription == 'subscribed' &&
+          !m.actorIds.any(subActorIds.contains)) {
+        return false;
+      }
+      if (actorSubscription == 'unsubscribed' &&
+          (m.actorIds.isEmpty || m.actorIds.any(subActorIds.contains))) {
+        return false;
+      }
+      if (makerNames.isNotEmpty) {
+        final zh = makerName(m.makerIndex, false);
+        final en = makerName(m.makerIndex, true);
+        if (!makerNames.contains(zh) && !makerNames.contains(en)) return false;
+      }
+      if (seriesIds.isNotEmpty && !seriesIds.contains(m.seriesIndex + 1)) {
+        return false;
+      }
+      if (releaseCutoff != null) {
+        final parsed = DateTime.tryParse(m.releaseDate);
+        if (parsed == null || parsed.isBefore(releaseCutoff)) return false;
       }
       return true;
     }).toList();
@@ -719,19 +766,26 @@ class DemoSerializers {
         );
       }
       if (seed.sizeBytes < minSize) {
-        reject('size_below_min', isEn ? 'File smaller than minimum' : '体积小于最小限制');
-      }
-      if (maxSize != null && seed.sizeBytes > maxSize) {
-        reject('size_above_max', isEn ? 'File larger than maximum' : '体积超过最大限制');
-      }
-      if (seed.seeders < minSeeders) {
         reject(
-          'seeders_below_min',
-          isEn ? 'Not enough seeders' : '做种数低于最小阈值',
+          'size_below_min',
+          isEn ? 'File smaller than minimum' : '体积小于最小限制',
         );
       }
+      if (maxSize != null && seed.sizeBytes > maxSize) {
+        reject(
+          'size_above_max',
+          isEn ? 'File larger than maximum' : '体积超过最大限制',
+        );
+      }
+      final isEd2k = seed.sourceUri.toLowerCase().startsWith('ed2k://');
+      if (!isEd2k && seed.seeders < minSeeders) {
+        reject('seeders_below_min', isEn ? 'Not enough seeders' : '做种数低于最小阈值');
+      }
       if (maxAgeDays != null && seed.ageDays > maxAgeDays) {
-        reject('age_above_max', isEn ? 'Release older than max age' : '发布时间超出限制');
+        reject(
+          'age_above_max',
+          isEn ? 'Release older than max age' : '发布时间超出限制',
+        );
       }
       for (final term in excludedTerms) {
         if (haystack.contains(term.toLowerCase())) {
@@ -754,7 +808,9 @@ class DemoSerializers {
         final label = (group['label'] as String?)?.trim();
         final hit = terms.any((t) => haystack.contains(t.toLowerCase()));
         if (hit) {
-          matchedReq.add(label != null && label.isNotEmpty ? label : '#${g + 1}');
+          matchedReq.add(
+            label != null && label.isNotEmpty ? label : '#${g + 1}',
+          );
         } else {
           reject(
             'required_group_unmatched',
@@ -773,8 +829,9 @@ class DemoSerializers {
             .toList();
         if (terms.any((t) => haystack.contains(t.toLowerCase()))) {
           final label = (group['label'] as String?)?.trim();
-          matchedPrefLabel =
-              label != null && label.isNotEmpty ? label : '#${g + 1}';
+          matchedPrefLabel = label != null && label.isNotEmpty
+              ? label
+              : '#${g + 1}';
           prefRank = g + 1;
           break;
         }
@@ -857,6 +914,11 @@ class DemoSerializers {
         for (var i = 0; i < ordered.length; i++)
           <String, dynamic>{
             'source_uri': ordered[i].seed.sourceUri,
+            'source_kind':
+                ordered[i].seed.sourceUri.toLowerCase().startsWith('ed2k://')
+                ? 'ed2k'
+                : 'magnet',
+            'has_compatible_client': true,
             'indexer_name': ordered[i].seed.indexerName,
             'indexer_kind': ordered[i].seed.indexerKind,
             'resolved_client_id': 1,

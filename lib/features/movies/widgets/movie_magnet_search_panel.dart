@@ -198,7 +198,7 @@ class MovieMagnetSearchPanel extends ConsumerWidget {
                 return _MovieMagnetCandidateCard(
                   candidate: item,
                   isSubmitting: state.submittingCandidateKey == item.submitKey,
-                  onSubmit: item.hasDownloadSource
+                  onSubmit: item.canSubmit
                       ? (clientId) => _submitCandidate(
                           context,
                           controller,
@@ -301,7 +301,13 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final sourceUri = candidate.sourceUri.trim();
+    final sourceKindLabel = candidate.sourceKind?.protocolLabel(l10n);
     final metaStyle = context.appText.caption;
+    final submitLabel = !candidate.hasDownloadSource
+        ? l10n.widgetMovieMagnetUriMissing
+        : !candidate.hasCompatibleClient
+        ? l10n.widgetMovieMagnetNoCompatibleClient
+        : l10n.widgetMovieMagnetSubmitDownload;
 
     return Container(
       width: double.infinity,
@@ -328,10 +334,16 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                 '${l10n.widgetMovieMagnetTypeLabel}: ${candidate.indexerKind.toUpperCase()}',
                 style: metaStyle,
               ),
-              Text(
-                '${l10n.widgetMovieMagnetSeedersLabel}: ${candidate.seeders}',
-                style: metaStyle,
-              ),
+              if (sourceKindLabel != null)
+                Text(
+                  '${l10n.widgetMovieMagnetProtocolLabel}: $sourceKindLabel',
+                  style: metaStyle,
+                ),
+              if (candidate.showsSeeders)
+                Text(
+                  '${l10n.widgetMovieMagnetSeedersLabel}: ${candidate.seeders}',
+                  style: metaStyle,
+                ),
               Text(
                 '${l10n.widgetMovieMagnetSizeLabel}: ${formatFileSize(candidate.sizeBytes)}',
                 style: metaStyle,
@@ -342,6 +354,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
             SizedBox(height: context.appSpacing.sm),
             DownloadCandidateSelectionSummary(
               evaluation: candidate.selectionEvaluation!,
+              showManualHint: candidate.canSubmit,
             ),
           ],
           if (sourceUri.isNotEmpty) ...[
@@ -411,7 +424,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
                         ),
                       )
                       .toList(),
-                  onChanged: widget.isSubmitting
+                  onChanged: widget.isSubmitting || !candidate.canSubmit
                       ? null
                       : (value) {
                           if (value != null) {
@@ -423,9 +436,7 @@ class _MovieMagnetCandidateCardState extends State<_MovieMagnetCandidateCard> {
               SizedBox(width: context.appSpacing.md),
               AppButton(
                 size: AppButtonSize.xSmall,
-                label: candidate.hasDownloadSource
-                    ? l10n.widgetMovieMagnetSubmitDownload
-                    : l10n.widgetMovieMagnetUriMissing,
+                label: submitLabel,
                 variant: AppButtonVariant.primary,
                 isLoading: widget.isSubmitting,
                 onPressed: widget.onSubmit == null

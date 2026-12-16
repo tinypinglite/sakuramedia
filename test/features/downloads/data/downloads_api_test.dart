@@ -374,6 +374,83 @@ void main() {
         });
       },
     );
+
+    test(
+      'searchCandidates parses source_kind and has_compatible_client with legacy defaults',
+      () async {
+        bundle.adapter.enqueueJson(
+          method: 'GET',
+          path: '/download-candidates',
+          body: <Map<String, dynamic>>[
+            <String, dynamic>{
+              'source_uri':
+                  'ed2k://|file|ABC-001.mp4|4096|0123456789abcdef0123456789abcdef|/',
+              'source_kind': 'ed2k',
+              'has_compatible_client': false,
+              'indexer_name': 'ltxlib',
+              'indexer_kind': 'bt',
+              'resolved_client_id': 1,
+              'resolved_client_name': 'qB',
+              'download_clients': const <Map<String, dynamic>>[
+                <String, dynamic>{'id': 1, 'name': 'qB'},
+              ],
+              'movie_number': 'ABC-001',
+              'title': 'ABC-001-LTX',
+              'size_bytes': 4096,
+              'seeders': 0,
+            },
+            <String, dynamic>{
+              'source_uri': 'magnet:?xt=urn:btih:abc',
+              'has_compatible_client': 'unexpected',
+              'indexer_name': 'mteam',
+              'indexer_kind': 'pt',
+              'resolved_client_id': 1,
+              'resolved_client_name': 'qB',
+              'download_clients': const <Map<String, dynamic>>[
+                <String, dynamic>{'id': 1, 'name': 'qB'},
+              ],
+              'movie_number': 'ABC-001',
+              'title': 'ABC-001-BT',
+              'size_bytes': 2048,
+              'seeders': 5,
+            },
+            <String, dynamic>{
+              'source_uri': 'magnet:?xt=urn:btih:def',
+              'indexer_name': 'mteam',
+              'indexer_kind': 'pt',
+              'resolved_client_id': 1,
+              'resolved_client_name': 'qB',
+              'download_clients': const <Map<String, dynamic>>[
+                <String, dynamic>{'id': 1, 'name': 'qB'},
+              ],
+              'movie_number': 'ABC-001',
+              'title': 'ABC-001-BT',
+              'size_bytes': 2048,
+              'seeders': 5,
+            },
+          ],
+        );
+
+        final items = await downloadsApi.searchCandidates(
+          movieNumber: 'ABC-001',
+        );
+
+        expect(items, hasLength(3));
+        expect(items[0].sourceKind, DownloadSourceKind.ed2k);
+        expect(items[0].hasCompatibleClient, isFalse);
+        expect(items[0].canSubmit, isFalse);
+        expect(items[0].showsSeeders, isFalse);
+
+        // 老后端省略新字段或返回非 bool 时保持可提交与展示做种数默认值。
+        expect(items[1].sourceKind, isNull);
+        expect(items[1].hasCompatibleClient, isTrue);
+        expect(items[1].canSubmit, isTrue);
+        expect(items[1].showsSeeders, isTrue);
+
+        // 同标题同体积但不同资源地址的候选不能撞 submitKey。
+        expect(items[1].submitKey, isNot(equals(items[2].submitKey)));
+      },
+    );
   });
 }
 

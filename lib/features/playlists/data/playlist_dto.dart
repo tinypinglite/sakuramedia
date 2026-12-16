@@ -36,6 +36,41 @@ extension PlaylistResolutionFilterX on PlaylistResolutionFilter {
           .firstOrNull;
 }
 
+/// 智能片单的出演人数档位（不区分性别，按关联演员总数统计）。
+enum PlaylistActorCountFilter { one, two, three, fourPlus }
+
+extension PlaylistActorCountFilterX on PlaylistActorCountFilter {
+  String get apiValue => switch (this) {
+    PlaylistActorCountFilter.one => '1',
+    PlaylistActorCountFilter.two => '2',
+    PlaylistActorCountFilter.three => '3',
+    PlaylistActorCountFilter.fourPlus => '4+',
+  };
+
+  static PlaylistActorCountFilter? fromApiValue(String value) =>
+      PlaylistActorCountFilter.values
+          .where((filter) => filter.apiValue == value)
+          .firstOrNull;
+}
+
+/// 智能片单的出演女优订阅状态条件。
+enum PlaylistActorSubscriptionFilter { all, subscribed, unsubscribed }
+
+extension PlaylistActorSubscriptionFilterX on PlaylistActorSubscriptionFilter {
+  String get apiValue => switch (this) {
+    PlaylistActorSubscriptionFilter.all => 'all',
+    PlaylistActorSubscriptionFilter.subscribed => 'subscribed',
+    PlaylistActorSubscriptionFilter.unsubscribed => 'unsubscribed',
+  };
+
+  static PlaylistActorSubscriptionFilter fromApiValue(String value) =>
+      switch (value) {
+        'subscribed' => PlaylistActorSubscriptionFilter.subscribed,
+        'unsubscribed' => PlaylistActorSubscriptionFilter.unsubscribed,
+        _ => PlaylistActorSubscriptionFilter.all,
+      };
+}
+
 class PlaylistDto {
   const PlaylistDto({
     required this.id,
@@ -98,13 +133,20 @@ class SmartPlaylistFilterDto {
     this.numberSource = 'all',
     this.sort,
     this.years = const <int>[],
+    this.releaseRecentDays,
+    this.addedRecentDays,
     this.resolutions = const <String>[],
     this.tagIds = const <int>[],
     this.tagMatch = 'or',
+    this.excludeTagIds = const <int>[],
     this.mediaTagIds = const <int>[],
     this.mediaTagMatch = 'or',
     this.actorIds = const <int>[],
     this.actorMatch = 'or',
+    this.actorCounts = const <String>[],
+    this.actorSubscription = 'all',
+    this.makerNames = const <String>[],
+    this.seriesIds = const <int>[],
     this.actorAgeMin,
     this.actorAgeMax,
     this.heatMin,
@@ -119,13 +161,20 @@ class SmartPlaylistFilterDto {
   final String numberSource;
   final String? sort;
   final List<int> years;
+  final int? releaseRecentDays;
+  final int? addedRecentDays;
   final List<String> resolutions;
   final List<int> tagIds;
   final String tagMatch;
+  final List<int> excludeTagIds;
   final List<int> mediaTagIds;
   final String mediaTagMatch;
   final List<int> actorIds;
   final String actorMatch;
+  final List<String> actorCounts;
+  final String actorSubscription;
+  final List<String> makerNames;
+  final List<int> seriesIds;
   final int? actorAgeMin;
   final int? actorAgeMax;
   final int? heatMin;
@@ -149,16 +198,23 @@ class SmartPlaylistFilterDto {
       numberSource: json['number_source'] as String? ?? 'all',
       sort: json['sort'] as String?,
       years: _intListFromJson(json['years']),
+      releaseRecentDays: asIntOrNull(json['release_recent_days']),
+      addedRecentDays: asIntOrNull(json['added_recent_days']),
       resolutions: _liftLegacyString(
         json['resolutions'],
         legacyValue: json['resolution'],
       ),
       tagIds: _intListFromJson(json['tag_ids']),
       tagMatch: json['tag_match'] as String? ?? 'or',
+      excludeTagIds: _intListFromJson(json['exclude_tag_ids']),
       mediaTagIds: _intListFromJson(json['media_tag_ids']),
       mediaTagMatch: json['media_tag_match'] as String? ?? 'or',
       actorIds: _intListFromJson(json['actor_ids']),
       actorMatch: json['actor_match'] as String? ?? 'or',
+      actorCounts: asStringList(json['actor_counts']),
+      actorSubscription: json['actor_subscription'] as String? ?? 'all',
+      makerNames: asStringList(json['maker_names']),
+      seriesIds: _intListFromJson(json['series_ids']),
       actorAgeMin: asIntOrNull(json['actor_age_min']),
       actorAgeMax: asIntOrNull(json['actor_age_max']),
       heatMin: asIntOrNull(json['heat_min']),

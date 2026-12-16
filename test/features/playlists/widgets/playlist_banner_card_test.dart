@@ -1,12 +1,31 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/config/app_image_config.dart';
+import 'package:sakuramedia/core/media/app_image_provider.dart';
+import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
+import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/playlists/widgets/playlist_banner_card.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
+import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
 import '../../../support/pump_with_providers.dart';
+
+final Uint8List _k1x1Png = Uint8List.fromList(const <int>[
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, //
+  0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52, //
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, //
+  0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4, //
+  0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, //
+  0x54, 0x78, 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, //
+  0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, //
+  0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, //
+  0x42, 0x60, 0x82,
+]);
 
 void main() {
   testWidgets('PlaylistBannerCard 圆角描边绘制在前景层且光栅化后无外圈暗晕', (tester) async {
@@ -108,5 +127,38 @@ void main() {
     );
 
     expect(find.byType(PlaylistBannerCard), findsOneWidget);
+  });
+
+  testWidgets('PlaylistBannerCard 在扁平风格下仍使用与液态玻璃一致的高斯模糊背景', (tester) async {
+    const coverUrl = 'https://api.example.com/covers/playlist.jpg';
+    final originalEnableBlur = AppImageConfig.enableBlur;
+    AppImageConfig.enableBlur = false;
+    final sessionStore = SessionStore.inMemory();
+    addTearDown(sessionStore.dispose);
+    debugRemoteImageOverrides[coverUrl] = MemoryImage(_k1x1Png);
+    addTearDown(() {
+      AppImageConfig.enableBlur = originalEnableBlur;
+      debugRemoteImageOverrides.clear();
+      imageCache.clear();
+      imageCache.clearLiveImages();
+    });
+
+    await pumpWithProviders(
+      tester,
+      mobile: true,
+      overrides: [sessionStoreProvider.overrideWithValue(sessionStore)],
+      home: const AppSurfaceStyleScope(
+        style: AppSurfaceStyle.flat,
+        child: PlaylistBannerCard(title: '我的收藏', coverImageUrl: coverUrl),
+      ),
+    );
+    await tester.pump();
+
+    final filtered = tester.widget<ImageFiltered>(find.byType(ImageFiltered));
+    expect(filtered.enabled, isTrue);
+    expect(filtered.imageFilter, ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14));
+    final image = tester.widget<MaskedImage>(find.byType(MaskedImage));
+    expect(image.memCacheWidth, 128);
+    expect(image.filterQuality, FilterQuality.high);
   });
 }

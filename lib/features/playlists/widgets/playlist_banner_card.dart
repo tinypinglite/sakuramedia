@@ -6,7 +6,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
-import 'package:sakuramedia/widgets/base/layout/surface/app_surface_style.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
@@ -40,7 +39,6 @@ class PlaylistBannerCard extends StatelessWidget {
     final colors = context.appColors;
     final spacing = context.appSpacing;
     final radius = context.appRadius.lgBorder;
-    final flat = AppSurfaceStyleScope.of(context) == AppSurfaceStyle.flat;
     final Widget background;
     if (coverImageUrl != null && coverImageUrl!.isNotEmpty) {
       final image = MaskedImage(
@@ -50,7 +48,7 @@ class PlaylistBannerCard extends StatelessWidget {
         filterQuality: FilterQuality.high,
         animateReveal: false,
       );
-      background = AppImageMask.enabled || flat
+      background = AppImageMask.enabled
           ? image
           : ImageFiltered(
               imageFilter: _playlistBannerBackgroundBlur,
