@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
@@ -9,7 +8,9 @@ import 'package:sakuramedia/features/downloads/providers/movie_subscription_mana
 import 'package:sakuramedia/features/downloads/widgets/movie_subscription_list_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
+import 'package:sakuramedia/widgets/base/actions/app_glass_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -289,7 +290,7 @@ void main() {
   );
 
   testWidgets(
-    'mobile exhausted tab shows reset-all button and batch reset in selection bar',
+    'mobile exhausted tab puts reset-all in list header and scopes selection bar actions',
     (tester) async {
       bundle.adapter.setFallbackJson(
         method: 'GET',
@@ -322,13 +323,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 移动端展示全量重置按钮。
+      // 移动端全量重置收口在列表头玻璃图标钮，不再放在列表正文中。
+      final resetAllButton = find.descendant(
+        of: find.byType(AppMobileListHeader),
+        matching: find.byKey(const Key('movie-subscriptions-reset-all-button')),
+      );
+      expect(resetAllButton, findsOneWidget);
+      expect(tester.widget(resetAllButton), isA<AppGlassIconButton>());
+
+      final l10n = AppLocalizations.of(tester.element(resetAllButton));
+      await tester.tap(resetAllButton);
+      await tester.pumpAndSettle();
       expect(
-        find.byKey(const Key('movie-subscriptions-reset-all-button')),
+        find.byKey(const Key('movie-subscriptions-reset-all-dialog')),
         findsOneWidget,
       );
+      await tester.tap(find.text(l10n.commonCancel));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('movie-subscriptions-reset-all-dialog')),
+        findsNothing,
+      );
 
-      // 进入多选后底部操作条新增「重置查询」，同时保留原有「重新导入」入口。
+      // 进入多选后，「已放弃」标签页底栏保留重置查询、删除任务、取消订阅，不展示无意义的重新导入。
       await tester.tap(
         find.byKey(const Key('movie-subscriptions-enter-selection-button')),
       );
@@ -340,9 +357,19 @@ void main() {
       );
       expect(
         find.byKey(
-          const Key('movie-subscriptions-batch-retrigger-imports-button'),
+          const Key('movie-subscriptions-batch-delete-downloads-button'),
         ),
         findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('movie-subscriptions-batch-unsubscribe-button')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(
+          const Key('movie-subscriptions-batch-retrigger-imports-button'),
+        ),
+        findsNothing,
       );
 
       // 选中条目并点击批量重置。
@@ -386,6 +413,91 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
     },
   );
+
+  testWidgets('mobile all tab folds secondary batch actions into more drawer', (
+    tester,
+  ) async {
+    bundle.adapter.setFallbackJson(
+      method: 'GET',
+      path: '/movie-subscriptions/status-counts',
+      body: const <String, dynamic>{'total': 1, 'import_failed': 1},
+    );
+    bundle.adapter.enqueueJson(
+      method: 'GET',
+      path: '/movie-subscriptions',
+      body: <String, dynamic>{
+        'items': <Map<String, dynamic>>[
+          _subscriptionItem(32, 'IMP-032', 'import_failed'),
+        ],
+        'page': 1,
+        'page_size': 20,
+        'total': 1,
+      },
+    );
+
+    await pumpWithProviders(
+      tester,
+      bundle: bundle,
+      mobile: true,
+      overrides: [
+        movieSubscriptionStatusSelectionProvider.overrideWith(
+          () => _PresetSubscriptionStatus(null),
+        ),
+      ],
+      home: const MovieSubscriptionListSection(mobile: true),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const Key('movie-subscriptions-enter-selection-button')),
+    );
+    await tester.pumpAndSettle();
+
+    // 「全部」标签页底栏保持 3 钮，不把 4 个按钮硬挤在同一行。
+    expect(
+      find.byKey(const Key('movie-subscriptions-batch-reset-search-button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('movie-subscriptions-batch-more-button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('movie-subscriptions-batch-unsubscribe-button')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('movie-subscription-row-IMP-032')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const Key('movie-subscriptions-batch-more-button')),
+    );
+    await tester.pumpAndSettle();
+
+    final drawer = find.byKey(
+      const Key('movie-subscriptions-batch-more-actions'),
+    );
+    expect(drawer, findsOneWidget);
+    expect(
+      find.descendant(
+        of: drawer,
+        matching: find.byKey(
+          const Key('movie-subscriptions-batch-retrigger-imports-button'),
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: drawer,
+        matching: find.byKey(
+          const Key('movie-subscriptions-batch-delete-downloads-button'),
+        ),
+      ),
+      findsOneWidget,
+    );
+  });
 
   testWidgets(
     'mobile batch reset shows loading and blocks duplicate taps while pending',

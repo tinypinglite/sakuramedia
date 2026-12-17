@@ -20,6 +20,7 @@ import 'package:sakuramedia/widgets/base/interaction/selection/selection_control
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/operations/batch/batch_progress_dialog.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
 enum SubscriptionLocalBatchOp { deleteDownloads, retriggerImports }
 
@@ -160,9 +161,10 @@ class MovieSubscriptionMobileSelectionBar extends ConsumerWidget {
         .watch(movieSubscriptionManagerProvider(status))
         .value;
     if (currentState == null) return const SizedBox.shrink();
+    final isLocalBatchRunning = runningLocalBatch != null;
     final enabled =
         !currentState.isBatchRunning &&
-        runningLocalBatch == null &&
+        !isLocalBatchRunning &&
         selection.selectedCount > 0;
     final l10n = AppLocalizations.of(context);
     final tabStatus = currentState.filter.status;
@@ -172,74 +174,159 @@ class MovieSubscriptionMobileSelectionBar extends ConsumerWidget {
           (item) => selected.contains(item.movieNumber) && item.canResetSearch,
         )
         .length;
-    final showResetSearch = tabStatus == null || tabStatus.supportsSearchReset;
 
-    return AppSelectionBottomBar(
-      actions: <Widget>[
-        if (showResetSearch)
-          AppButton(
-            key: const Key('movie-subscriptions-batch-reset-search-button'),
-            label: l10n.subscriptionActionResetSearch,
-            isLoading: currentState.isBatchActionRunning(
-              MovieSubscriptionBatchAction.resetSearch,
-            ),
-            onPressed: enabled && selectedResettableCount > 0
-                ? () => _batchResetSelectedSearches(
-                    context,
-                    ref,
-                    currentState,
-                    selection,
-                  )
-                : null,
-          ),
-        AppButton(
-          key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
-          label: l10n.subscriptionActionRetriggerImport,
-          isLoading:
-              runningLocalBatch == SubscriptionLocalBatchOp.retriggerImports,
-          onPressed: enabled
-              ? () => _retriggerSelectedImports(
-                  context,
-                  ref,
-                  currentState,
-                  selection,
-                  onLocalBatchChanged,
-                )
-              : null,
-        ),
-        AppButton(
-          key: const Key('movie-subscriptions-batch-delete-downloads-button'),
-          label: l10n.subscriptionBatchDeleteTasksLabel,
-          variant: AppButtonVariant.danger,
-          isLoading:
-              runningLocalBatch == SubscriptionLocalBatchOp.deleteDownloads,
-          onPressed: enabled
-              ? () => _deleteSelectedDownloads(
-                  context,
-                  ref,
-                  selection,
-                  onLocalBatchChanged,
-                )
-              : null,
-        ),
-        AppButton(
-          key: const Key('movie-subscriptions-batch-unsubscribe-button'),
-          label: l10n.subscriptionActionUnsubscribe,
-          variant: AppButtonVariant.danger,
-          isLoading: currentState.isBatchActionRunning(
-            MovieSubscriptionBatchAction.unsubscribe,
-          ),
-          onPressed: enabled
-              ? () => _confirmBatchUnsubscribe(
-                  context,
-                  ref,
-                  currentState,
-                  selection,
-                )
-              : null,
-        ),
-      ],
+    Widget buildResetButton() => AppButton(
+      key: const Key('movie-subscriptions-batch-reset-search-button'),
+      label: l10n.subscriptionActionResetSearch,
+      variant: AppButtonVariant.tonal,
+      size: AppButtonSize.small,
+      isLoading: currentState.isBatchActionRunning(
+        MovieSubscriptionBatchAction.resetSearch,
+      ),
+      onPressed: enabled && selectedResettableCount > 0
+          ? () => _batchResetSelectedSearches(
+              context,
+              ref,
+              currentState,
+              selection,
+            )
+          : null,
     );
+
+    Widget buildRetriggerButton() => AppButton(
+      key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
+      label: l10n.subscriptionActionRetriggerImport,
+      variant: AppButtonVariant.tonal,
+      size: AppButtonSize.small,
+      isLoading: runningLocalBatch == SubscriptionLocalBatchOp.retriggerImports,
+      onPressed: enabled
+          ? () => _retriggerSelectedImports(
+              context,
+              ref,
+              currentState,
+              selection,
+              onLocalBatchChanged,
+            )
+          : null,
+    );
+
+    Widget buildDeleteTasksButton() => AppButton(
+      key: const Key('movie-subscriptions-batch-delete-downloads-button'),
+      label: l10n.subscriptionBatchDeleteTasksLabel,
+      variant: AppButtonVariant.danger,
+      size: AppButtonSize.small,
+      isLoading: runningLocalBatch == SubscriptionLocalBatchOp.deleteDownloads,
+      onPressed: enabled
+          ? () => _deleteSelectedDownloads(
+              context,
+              ref,
+              selection,
+              onLocalBatchChanged,
+            )
+          : null,
+    );
+
+    Widget buildUnsubscribeButton() => AppButton(
+      key: const Key('movie-subscriptions-batch-unsubscribe-button'),
+      label: l10n.subscriptionActionUnsubscribe,
+      variant: AppButtonVariant.danger,
+      size: AppButtonSize.small,
+      isLoading: currentState.isBatchActionRunning(
+        MovieSubscriptionBatchAction.unsubscribe,
+      ),
+      onPressed: enabled
+          ? () =>
+                _confirmBatchUnsubscribe(context, ref, currentState, selection)
+          : null,
+    );
+
+    final actions = switch (tabStatus) {
+      null => <Widget>[
+        buildResetButton(),
+        AppButton(
+          key: const Key('movie-subscriptions-batch-more-button'),
+          label: l10n.sharedMore,
+          variant: AppButtonVariant.tonal,
+          size: AppButtonSize.small,
+          isLoading: isLocalBatchRunning,
+          onPressed: enabled
+              ? () => _openMobileMoreBatchActions(
+                  context,
+                  ref,
+                  currentState,
+                  selection,
+                  onLocalBatchChanged,
+                )
+              : null,
+        ),
+        buildUnsubscribeButton(),
+      ],
+      MovieSubscriptionStatus.exhausted ||
+      MovieSubscriptionStatus.failed ||
+      MovieSubscriptionStatus.missing => <Widget>[
+        buildResetButton(),
+        buildDeleteTasksButton(),
+        buildUnsubscribeButton(),
+      ],
+      MovieSubscriptionStatus.importFailed => <Widget>[
+        buildRetriggerButton(),
+        buildDeleteTasksButton(),
+        buildUnsubscribeButton(),
+      ],
+      MovieSubscriptionStatus.downloading || MovieSubscriptionStatus.imported =>
+        <Widget>[buildDeleteTasksButton(), buildUnsubscribeButton()],
+      MovieSubscriptionStatus.pending ||
+      MovieSubscriptionStatus.unknown => <Widget>[buildUnsubscribeButton()],
+    };
+
+    return AppSelectionBottomBar(actions: actions);
+  }
+}
+
+Future<void> _openMobileMoreBatchActions(
+  BuildContext context,
+  WidgetRef ref,
+  MovieSubscriptionManagerState state,
+  SelectionController<String> selection,
+  ValueChanged<SubscriptionLocalBatchOp?> onLocalBatchChanged,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final selected = await showAppActionMenu<Future<void> Function()>(
+    context: context,
+    presentation: AppMenuPresentation.bottomDrawer,
+    drawerKey: const Key('movie-subscriptions-batch-more-actions'),
+    title: l10n.subscriptionSelectionCount(selection.selectedCount),
+    items: <AppMenuItem<Future<void> Function()>>[
+      AppMenuItem<Future<void> Function()>(
+        key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
+        value: () => _retriggerSelectedImports(
+          context,
+          ref,
+          state,
+          selection,
+          onLocalBatchChanged,
+        ),
+        icon: Icons.refresh_rounded,
+        label: l10n.subscriptionActionRetriggerImport,
+        subtitle: l10n.subscriptionActionRetriggerImportSubtitle,
+      ),
+      AppMenuItem<Future<void> Function()>(
+        key: const Key('movie-subscriptions-batch-delete-downloads-button'),
+        value: () => _deleteSelectedDownloads(
+          context,
+          ref,
+          selection,
+          onLocalBatchChanged,
+        ),
+        icon: Icons.delete_outline_rounded,
+        label: l10n.subscriptionActionDeleteDownloads,
+        subtitle: l10n.subscriptionActionDeleteDownloadsSubtitle,
+        tone: AppTextTone.error,
+      ),
+    ],
+  );
+  if (context.mounted && selected != null) {
+    await selected();
   }
 }
 
@@ -481,58 +568,4 @@ Future<void> confirmResetAllSubscriptionsByStatus(
     l10n.subscriptionResetSearchBatchSuccess(result.affectedCount),
     tone: AppToastTone.success,
   );
-}
-
-class MovieSubscriptionMobileResetAllSliver extends ConsumerWidget {
-  const MovieSubscriptionMobileResetAllSliver({
-    super.key,
-    required this.status,
-  });
-
-  final MovieSubscriptionStatus? status;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final targetStatus = status;
-    if (targetStatus == null || !targetStatus.supportsSearchResetAll) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    final counts = ref.watch(movieSubscriptionStatusCountsProvider).value;
-    final manager = ref
-        .watch(movieSubscriptionManagerProvider(targetStatus))
-        .value;
-    final hasSearch = manager?.filter.hasSearch ?? false;
-    final count =
-        counts?.countOf(targetStatus) ??
-        (hasSearch ? 0 : manager?.paged.total ?? 0);
-    if (manager == null || count <= 0) {
-      return const SliverToBoxAdapter(child: SizedBox.shrink());
-    }
-    final isBatchRunning = manager.isBatchRunning;
-    final isResetting = manager.isBatchActionRunning(
-      MovieSubscriptionBatchAction.resetSearch,
-    );
-    final l10n = AppLocalizations.of(context);
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: context.appSpacing.md),
-        child: AppButton(
-          key: const Key('movie-subscriptions-reset-all-button'),
-          label: l10n.subscriptionResetAllAction(count),
-          icon: const Icon(Icons.restart_alt_rounded),
-          variant: AppButtonVariant.tonal,
-          size: AppButtonSize.small,
-          isLoading: isResetting,
-          onPressed: isBatchRunning
-              ? null
-              : () => confirmResetAllSubscriptionsByStatus(
-                  context,
-                  ref,
-                  status: targetStatus,
-                  count: count,
-                ),
-        ),
-      ),
-    );
-  }
 }

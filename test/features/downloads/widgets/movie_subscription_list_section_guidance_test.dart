@@ -39,7 +39,7 @@ void main() {
   tearDown(() => bundle.dispose());
 
   testWidgets(
-    'mobile MovieSubscriptionListSection shows policy and docs actions on notice card',
+    'mobile MovieSubscriptionListSection shows policy and docs actions inside rules drawer',
     (tester) async {
       final openedUris = <Uri>[];
 
@@ -57,22 +57,33 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final noticeFinder = find.byType(AppNoticeCard);
-      expect(noticeFinder, findsOneWidget);
-      final l10n = AppLocalizations.of(tester.element(noticeFinder));
+      expect(find.byType(AppNoticeCard), findsNothing);
+      final rulesButton = find.byKey(
+        const Key('movie-subscriptions-rules-button'),
+      );
+      expect(rulesButton, findsOneWidget);
+      final l10n = AppLocalizations.of(tester.element(rulesButton));
 
-      final policyInNotice = find.descendant(
-        of: noticeFinder,
+      await tester.tap(rulesButton);
+      await tester.pumpAndSettle();
+
+      final drawerFinder = find.byKey(
+        const Key('movie-subscriptions-rules-drawer'),
+      );
+      expect(drawerFinder, findsOneWidget);
+
+      final policyInDrawer = find.descendant(
+        of: drawerFinder,
         matching: find.text(l10n.subscriptionConfigureSelectionPolicyAction),
       );
-      final docsInNotice = find.descendant(
-        of: noticeFinder,
+      final docsInDrawer = find.descendant(
+        of: drawerFinder,
         matching: find.text(l10n.featureGuideDocsAction),
       );
-      expect(policyInNotice, findsOneWidget);
-      expect(docsInNotice, findsOneWidget);
+      expect(policyInDrawer, findsOneWidget);
+      expect(docsInDrawer, findsOneWidget);
 
-      await tester.tap(docsInNotice);
+      await tester.tap(docsInDrawer);
       await tester.pumpAndSettle();
 
       expect(
