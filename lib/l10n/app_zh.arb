@@ -5304,7 +5304,6 @@
       }
     }
   },
-  "subscriptionListRefreshing": "刷新中",
   "subscriptionSelectionSelectAll": "全选（{count}）",
   "@subscriptionSelectionSelectAll": {
     "placeholders": {
