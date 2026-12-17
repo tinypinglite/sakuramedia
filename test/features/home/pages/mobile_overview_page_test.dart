@@ -92,6 +92,12 @@ void main() {
       expect(find.widgetWithText(Tab, '时刻'), findsOneWidget);
       expect(find.widgetWithText(Tab, '切片'), findsOneWidget);
 
+      final pageRect = tester.getRect(find.byType(MobileOverviewPage));
+      final firstTabRect = tester.getRect(find.widgetWithText(Tab, '我的'));
+      final lastTabRect = tester.getRect(find.widgetWithText(Tab, '切片'));
+      final tabsCenterX = (firstTabRect.left + lastTabRect.right) / 2;
+      expect(tabsCenterX, moreOrLessEquals(pageRect.center.dx, epsilon: 1));
+
       final container = ProviderScope.containerOf(
         tester.element(find.byType(MobileOverviewPage)),
       );

@@ -121,6 +121,13 @@ void main() {
       expect(find.widgetWithText(Tab, '精选'), findsOneWidget);
       expect(find.widgetWithText(Tab, '漫游'), findsOneWidget);
       expect(find.widgetWithText(Tab, '榜单'), findsOneWidget);
+      expect(find.byIcon(Icons.search_rounded), findsNothing);
+
+      final pageRect = tester.getRect(find.byType(DiscoveryHubPage));
+      final firstTabRect = tester.getRect(find.widgetWithText(Tab, '精选'));
+      final lastTabRect = tester.getRect(find.widgetWithText(Tab, '榜单'));
+      final tabsCenterX = (firstTabRect.left + lastTabRect.right) / 2;
+      expect(tabsCenterX, moreOrLessEquals(pageRect.center.dx, epsilon: 1));
 
       await tester.tap(find.widgetWithText(Tab, '榜单'));
       await _pumpFrames(tester);

@@ -13,7 +13,6 @@ class HomeTopTabScaffold extends StatelessWidget {
     required this.tabs,
     required this.children,
     this.mobileLeading,
-    this.mobileTrailing,
   });
 
   final bool mobile;
@@ -22,7 +21,6 @@ class HomeTopTabScaffold extends StatelessWidget {
   final List<Widget> tabs;
   final List<Widget> children;
   final Widget? mobileLeading;
-  final Widget? mobileTrailing;
 
   @override
   Widget build(BuildContext context) {
@@ -64,27 +62,28 @@ class HomeTopTabScaffold extends StatelessWidget {
       );
     }
 
+    final topTabHeight = context.appComponentTokens.mobileTopTabHeight;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
           padding: EdgeInsets.only(top: spacing.xs, bottom: spacing.sm),
           child: SizedBox(
-            height: context.appComponentTokens.mobileTopTabHeight,
-            child: mobileLeading == null && mobileTrailing == null
+            height: topTabHeight,
+            child: mobileLeading == null
                 ? tabBar
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      if (mobileLeading != null) ...<Widget>[
-                        Center(child: mobileLeading),
-                        SizedBox(width: spacing.xs),
-                      ],
+                      SizedBox(
+                        width: topTabHeight,
+                        child: Center(child: mobileLeading),
+                      ),
+                      SizedBox(width: spacing.xs),
                       Expanded(child: tabBar),
-                      if (mobileTrailing != null) ...<Widget>[
-                        SizedBox(width: spacing.xs),
-                        Center(child: mobileTrailing),
-                      ],
+                      SizedBox(width: spacing.xs),
+                      // 右侧预留与左侧图标等宽的占位槽，保证居中标签相对整行对称。
+                      SizedBox(width: topTabHeight),
                     ],
                   ),
           ),

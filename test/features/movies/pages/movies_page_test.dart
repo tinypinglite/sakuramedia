@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/features/home/pages/discovery_overview_page.dart';
 import 'package:sakuramedia/features/movies/pages/movies_page.dart';
 import 'package:sakuramedia/features/movies/providers/tag_selection_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -176,85 +175,6 @@ void main() {
     final searchButton = find.byKey(const Key('mobile-movies-search-button'));
     expect(searchButton, findsOneWidget);
 
-    await tester.tap(searchButton);
-    await tester.pumpAndSettle();
-    expect(router.routeInformationProvider.value.uri.path, mobileSearchPath);
-  });
-
-  testWidgets('mobile discovery hub has search button routing to search', (
-    tester,
-  ) async {
-    final bundle = await createTestApiBundle();
-    addTearDown(bundle.dispose);
-    bundle.adapter.setFallbackJson(
-      method: 'GET',
-      path: '/recommendations/movies',
-      body: _emptyMoviesPage(),
-    );
-    bundle.adapter.setFallbackJson(
-      method: 'GET',
-      path: '/recommendations/moments',
-      body: _emptyMoviesPage(),
-    );
-    bundle.adapter.setFallbackJson(
-      method: 'GET',
-      path: '/discover/taste-profile',
-      body: const <String, dynamic>{
-        'top_tags': <dynamic>[],
-        'top_actors': <dynamic>[],
-        'recent_watched_count': 0,
-      },
-    );
-
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
-    GoRouter.optionURLReflectsImperativeAPIs = true;
-    final router = GoRouter(
-      initialLocation: mobileDiscoverPath,
-      routes: <RouteBase>[
-        GoRoute(
-          path: mobileDiscoverPath,
-          builder: (_, _) => const Scaffold(
-            body: SafeArea(child: DiscoveryHubPage(mobile: true)),
-          ),
-        ),
-        GoRoute(
-          path: mobileSearchPath,
-          builder: (_, _) => const Scaffold(body: Text('mobile-search-page')),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      AppSurfaceRuntime.wrap(
-        brightnessResolver: Theme.maybeBrightnessOf,
-        child: ProviderScope(
-          overrides: bundle.riverpodOverrides(),
-          child: AppPlatformScope(
-            platform: AppPlatform.mobile,
-            child: MaterialApp.router(
-              theme: sakuraMobileThemeData,
-              locale: const Locale('zh'),
-              localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-                AppLocalizations.delegate,
-                ...GlobalMaterialLocalizations.delegates,
-              ],
-              supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
-              routerConfig: router,
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-
-    final searchButton = find.byKey(
-      const Key('mobile-discovery-search-button'),
-    );
-    expect(searchButton, findsOneWidget);
     await tester.tap(searchButton);
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, mobileSearchPath);

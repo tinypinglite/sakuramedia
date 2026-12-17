@@ -124,6 +124,14 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final resolvedVariant = _resolveVariant(context);
     final spec = _spec(context, resolvedVariant);
+    final resolvedAlignment = tabAlignment ?? spec.tabAlignment;
+    final halfMobileGap = context.appSpacing.md / 2;
+    // 居中排布用左右对称内边距，避免末项多出单侧右间距导致视觉偏左。
+    final resolvedLabelPadding =
+        resolvedVariant == AppTabBarVariant.mobileTop &&
+            resolvedAlignment == TabAlignment.center
+        ? EdgeInsets.symmetric(horizontal: halfMobileGap)
+        : spec.labelPadding;
     final resolvedHeight = tabHeight ?? spec.visualTabHeight;
     final resolvedTabs = tabs
         .map((tab) => SizedBox(height: resolvedHeight, child: tab))
@@ -134,9 +142,9 @@ class AppTabBar extends StatelessWidget implements PreferredSizeWidget {
       tabs: resolvedTabs,
       onTap: onTap,
       isScrollable: spec.isScrollable,
-      tabAlignment: tabAlignment ?? spec.tabAlignment,
+      tabAlignment: resolvedAlignment,
       overlayColor: WidgetStateProperty.all(Colors.transparent),
-      labelPadding: spec.labelPadding,
+      labelPadding: resolvedLabelPadding,
       labelStyle: spec.labelStyle,
       unselectedLabelStyle: spec.unselectedLabelStyle,
       dividerColor: spec.dividerColor,
