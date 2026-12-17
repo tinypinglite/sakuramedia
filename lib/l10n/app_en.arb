@@ -5079,6 +5079,53 @@
   "subscriptionActionViewFilesSubtitle": "Check the files of the download task",
   "subscriptionActionRetriggerImport": "Re-import",
   "subscriptionActionRetriggerImportSubtitle": "Resubmit the latest failed or skipped import task",
+  "subscriptionActionResetSearch": "Reset lookup",
+  "subscriptionActionResetSearchSubtitle": "Clear attempt count and errors to search again in the next round",
+  "subscriptionResetSearchSuccess": "Lookup status reset; will search again in the next round",
+  "subscriptionResetSearchBatchSuccess": "Reset lookup status for {count} movies",
+  "@subscriptionResetSearchBatchSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionBatchResetSearchWithCount": "Reset lookup ({count})",
+  "@subscriptionBatchResetSearchWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionBatchNoResettableItems": "None of the selected movies need a lookup reset",
+  "subscriptionResetAllAction": "Reset all ({count})",
+  "@subscriptionResetAllAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionResetAllConfirmLabel": "Reset all",
+  "subscriptionResetAllExhaustedConfirmTitle": "Reset all abandoned subscriptions?",
+  "subscriptionResetAllExhaustedConfirmMessage": "{count} movies will return to the pending queue and be searched again in the next scheduled run. Dead torrents remain blacklisted and will not be retried.",
+  "@subscriptionResetAllExhaustedConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionResetAllFailedConfirmTitle": "Reset all failed lookups?",
+  "subscriptionResetAllFailedConfirmMessage": "{count} movies will clear their error status and return to the pending queue for the next scheduled run.",
+  "@subscriptionResetAllFailedConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subscriptionActionSearchMagnet": "Magnet search",
   "subscriptionActionSearchMagnetSubtitle": "Search for a source manually and submit the download",
   "subscriptionActionDeleteDownloads": "Delete download tasks",

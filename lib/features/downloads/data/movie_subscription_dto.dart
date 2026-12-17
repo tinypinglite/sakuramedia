@@ -51,6 +51,19 @@ extension MovieSubscriptionStatusX on MovieSubscriptionStatus {
     'pending' => MovieSubscriptionStatus.pending,
     _ => MovieSubscriptionStatus.unknown,
   };
+
+  /// 搜索阶段状态可手动清零预算并回到待查。
+  bool get supportsSearchReset => switch (this) {
+    MovieSubscriptionStatus.exhausted ||
+    MovieSubscriptionStatus.failed ||
+    MovieSubscriptionStatus.missing => true,
+    _ => false,
+  };
+
+  /// 全量重置只开放已放弃与查询出错，避免误清自动重试中的缺资源状态。
+  bool get supportsSearchResetAll =>
+      this == MovieSubscriptionStatus.exhausted ||
+      this == MovieSubscriptionStatus.failed;
 }
 
 /// `GET /movie-subscriptions?sort=` 的可选值。
@@ -214,6 +227,9 @@ class MovieSubscriptionListItemDto with MovieCoverSelection {
   bool get isImportedMediaRemoved =>
       status == MovieSubscriptionStatus.importFailed &&
       importStatus == 'completed';
+
+  /// 仅处于搜索阶段且存在错误/尝试记录的状态允许手动重置回待查。
+  bool get canResetSearch => status.supportsSearchReset;
 
   String displayStatusLabel(AppLocalizations l10n) => isImportedMediaRemoved
       ? l10n.subscriptionStatusMediaRemoved

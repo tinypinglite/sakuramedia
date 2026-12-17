@@ -95,9 +95,8 @@ class _MovieSubscriptionListSectionState
   @override
   Widget build(BuildContext context) {
     final mobile = widget.mobile;
-    final managerProvider = movieSubscriptionManagerProvider(
-      ref.watch(movieSubscriptionStatusSelectionProvider),
-    );
+    final status = ref.watch(movieSubscriptionStatusSelectionProvider);
+    final managerProvider = movieSubscriptionManagerProvider(status);
     final spacing = context.appSpacing;
     final effectiveScrollController = _scrollController;
     ref.listen(managerProvider.select((value) => value.value?.filter), (
@@ -171,11 +170,10 @@ class _MovieSubscriptionListSectionState
                   ),
                 ),
                 SliverToBoxAdapter(child: SizedBox(height: spacing.md)),
+                if (!_selection.active)
+                  MovieSubscriptionMobileResetAllSliver(status: status),
               ],
-              _ListBodySliver(
-                mobile: mobile,
-                selection: _selection,
-              ),
+              _ListBodySliver(mobile: mobile, selection: _selection),
               PagedLoadMoreFooterSliver(
                 watchFooter: (ref) => ref.watch(
                   managerProvider.select(
@@ -196,7 +194,7 @@ class _MovieSubscriptionListSectionState
       children: [
         Expanded(child: resultView),
         MovieSubscriptionMobileSelectionBar(
-          state: ref.read(managerProvider).value,
+          status: status,
           selection: _selection,
           runningLocalBatch: _runningLocalBatch,
           onLocalBatchChanged: _setLocalBatch,
@@ -260,6 +258,16 @@ class _ListHeader extends ConsumerWidget {
     );
 
     if (!mobile) {
+      final counts = ref.watch(movieSubscriptionStatusCountsProvider).value;
+      final resetAllCount = (status?.supportsSearchResetAll ?? false)
+          ? (counts?.countOf(status) ?? (filter.hasSearch ? 0 : total))
+          : 0;
+      final isBatchRunning = current?.isBatchRunning ?? false;
+      final isResettingAll =
+          current?.isBatchActionRunning(
+            MovieSubscriptionBatchAction.resetSearch,
+          ) ??
+          false;
       return AppGlassListHeader(
         leading: AppGlassInlineSearchField(
           value: filter.search,
@@ -276,6 +284,20 @@ class _ListHeader extends ConsumerWidget {
         ),
         trailing: AppGlassHeaderGroup(
           children: <Widget>[
+            if (current != null && resetAllCount > 0)
+              AppGlassHeaderButton(
+                key: const Key('movie-subscriptions-reset-all-button'),
+                icon: Icons.restart_alt_rounded,
+                label: l10n.subscriptionResetAllAction(resetAllCount),
+                isLoading: isResettingAll,
+                enabled: !isBatchRunning,
+                onTap: () => confirmResetAllSubscriptionsByStatus(
+                  context,
+                  ref,
+                  status: status!,
+                  count: resetAllCount,
+                ),
+              ),
             const _SubscriptionRulesPopoverButton(),
             sortButton,
             AppGlassHeaderButton(
@@ -334,10 +356,7 @@ class _ListHeader extends ConsumerWidget {
 }
 
 class _ListBodySliver extends ConsumerWidget {
-  const _ListBodySliver({
-    required this.mobile,
-    required this.selection,
-  });
+  const _ListBodySliver({required this.mobile, required this.selection});
 
   final bool mobile;
   final SelectionController<String> selection;

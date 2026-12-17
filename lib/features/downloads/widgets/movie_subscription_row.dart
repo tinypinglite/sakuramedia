@@ -196,6 +196,22 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
     showMovieSubscriptionFeedback(result, l10n: l10n);
   }
 
+  Future<void> _resetSearch() async {
+    final l10n = AppLocalizations.of(context);
+    final result = await _managerNotifier.resetSearch(widget.item);
+    if (!mounted) return;
+    if (result.hasError) {
+      showToast(result.errorMessage!, tone: AppToastTone.error);
+      return;
+    }
+    if (result.affectedCount > 0) {
+      showToast(
+        l10n.subscriptionResetSearchSuccess,
+        tone: AppToastTone.success,
+      );
+    }
+  }
+
   List<_RowAction> _buildActions(
     AppLocalizations l10n,
     List<DownloadTaskDto>? tasks,
@@ -230,6 +246,14 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
           subtitle: l10n.subscriptionActionRetriggerImportSubtitle,
           disabled: _retriggering,
           onTap: () => _retriggerImport(retriggerTask),
+        ),
+      if (widget.item.canResetSearch)
+        _RowAction(
+          id: 'reset-search',
+          icon: Icons.restart_alt_rounded,
+          label: l10n.subscriptionActionResetSearch,
+          subtitle: l10n.subscriptionActionResetSearchSubtitle,
+          onTap: widget.isSkeleton ? () {} : _resetSearch,
         ),
       _RowAction(
         id: 'magnet-search',

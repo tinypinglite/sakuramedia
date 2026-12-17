@@ -68,10 +68,13 @@ void main() {
   });
 
   test(
-    'resetAllExhausted uses the reset endpoint without legacy actions',
+    'resetAllByStatus sends target status to reset endpoint and refreshes list',
     () async {
-      _enqueuePage(adapter, [_item('A-1', 'exhausted')]);
-      await container.read(provider.future);
+      final failedProvider = movieSubscriptionManagerProvider(
+        MovieSubscriptionStatus.failed,
+      );
+      _enqueuePage(adapter, [_item('A-1', 'failed')]);
+      await container.read(failedProvider.future);
       adapter.enqueueJson(
         method: 'POST',
         path: '/movie-subscriptions/search/reset',
@@ -80,13 +83,84 @@ void main() {
       _enqueuePage(adapter, const <Map<String, dynamic>>[]);
 
       final result = await container
-          .read(provider.notifier)
-          .resetAllExhausted();
+          .read(failedProvider.notifier)
+          .resetAllByStatus(MovieSubscriptionStatus.failed);
 
       expect(result.affectedCount, 1);
+      final postRequest = adapter.requests.singleWhere(
+        (request) => request.method == 'POST',
+      );
+      expect(postRequest.body, <String, dynamic>{'status': 'failed'});
+      expect(container.read(failedProvider).requireValue.paged.items, isEmpty);
+    },
+  );
+
+  test(
+    'resetSearch and batchResetSearch only send resettable movie ids',
+    () async {
+      final allProvider = movieSubscriptionManagerProvider(null);
+      _enqueuePage(adapter, [
+        _item('A-1', 'failed'),
+        _item('A-2', 'exhausted'),
+        _item('A-3', 'import_failed'),
+      ]);
+      final initial = await container.read(allProvider.future);
+
+      // 非搜索态（import_failed）不发请求。
+      final ignored = await container
+          .read(allProvider.notifier)
+          .resetSearch(initial.paged.items[2]);
+      expect(ignored.affectedCount, 0);
       expect(
-        adapter.requests.where((request) => request.method == 'POST').length,
-        1,
+        adapter.requests.where((request) => request.method == 'POST'),
+        isEmpty,
+      );
+
+      // 单条重置 failed。
+      adapter.enqueueJson(
+        method: 'POST',
+        path: '/movie-subscriptions/search/reset',
+        body: <String, dynamic>{'reset_count': 1},
+      );
+      _enqueuePage(adapter, [
+        _item('A-1', 'pending'),
+        _item('A-2', 'exhausted'),
+        _item('A-3', 'import_failed'),
+      ]);
+      final singleResult = await container
+          .read(allProvider.notifier)
+          .resetSearch(initial.paged.items[0]);
+      expect(singleResult.affectedCount, 1);
+      expect(
+        adapter.requests
+            .where((request) => request.method == 'POST')
+            .single
+            .body,
+        <String, dynamic>{
+          'movie_ids': <int>[1],
+        },
+      );
+
+      // 批量重置只提交可重置项（跳过 pending 与 import_failed）。
+      adapter.enqueueJson(
+        method: 'POST',
+        path: '/movie-subscriptions/search/reset',
+        body: <String, dynamic>{'reset_count': 1},
+      );
+      _enqueuePage(adapter, [
+        _item('A-1', 'pending'),
+        _item('A-2', 'pending'),
+        _item('A-3', 'import_failed'),
+      ]);
+      final batchResult = await container
+          .read(allProvider.notifier)
+          .batchResetSearch(movieNumbers: const <String>['A-1', 'A-2', 'A-3']);
+      expect(batchResult.affectedCount, 1);
+      expect(
+        adapter.requests.where((request) => request.method == 'POST').last.body,
+        <String, dynamic>{
+          'movie_ids': <int>[2],
+        },
       );
     },
   );
@@ -135,19 +209,25 @@ void main() {
     expect(changes.single.fromBatch, isTrue);
   });
 
-  test('default subscription selection and first tab point to All (null)', () async {
-    expect(MovieSubscriptionFilterState.initial.status, isNull);
-    expect(kMovieSubscriptionStatusTabs.first, isNull);
-    expect(container.read(movieSubscriptionStatusSelectionProvider), isNull);
+  test(
+    'default subscription selection and first tab point to All (null)',
+    () async {
+      expect(MovieSubscriptionFilterState.initial.status, isNull);
+      expect(kMovieSubscriptionStatusTabs.first, isNull);
+      expect(container.read(movieSubscriptionStatusSelectionProvider), isNull);
 
-    _enqueuePage(adapter, [_item('A-1', 'pending')]);
-    final state = await container.read(
-      movieSubscriptionManagerProvider(null).future,
-    );
-    expect(state.filter.status, isNull);
-    expect(state.paged.items.single.movieNumber, 'A-1');
-    expect(adapter.requests.first.uri.queryParameters.containsKey('status'), isFalse);
-  });
+      _enqueuePage(adapter, [_item('A-1', 'pending')]);
+      final state = await container.read(
+        movieSubscriptionManagerProvider(null).future,
+      );
+      expect(state.filter.status, isNull);
+      expect(state.paged.items.single.movieNumber, 'A-1');
+      expect(
+        adapter.requests.first.uri.queryParameters.containsKey('status'),
+        isFalse,
+      );
+    },
+  );
 }
 
 Future<void> _settleEvent() async {

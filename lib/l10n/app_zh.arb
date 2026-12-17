@@ -5232,6 +5232,53 @@
   "subscriptionActionViewFilesSubtitle": "查看下载任务里的文件",
   "subscriptionActionRetriggerImport": "重新导入",
   "subscriptionActionRetriggerImportSubtitle": "重提最新失败或跳过的导入任务",
+  "subscriptionActionResetSearch": "重置查询",
+  "subscriptionActionResetSearchSubtitle": "清零重试次数与错误记录，下一轮重新搜索",
+  "subscriptionResetSearchSuccess": "已重置查询状态，下一轮自动重新搜索",
+  "subscriptionResetSearchBatchSuccess": "已重置 {count} 部影片的查询状态",
+  "@subscriptionResetSearchBatchSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionBatchResetSearchWithCount": "重置查询（{count}）",
+  "@subscriptionBatchResetSearchWithCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionBatchNoResettableItems": "所选影片无需重置查询",
+  "subscriptionResetAllAction": "重置全部（{count}）",
+  "@subscriptionResetAllAction": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionResetAllConfirmLabel": "全部重置",
+  "subscriptionResetAllExhaustedConfirmTitle": "重置全部已放弃的订阅？",
+  "subscriptionResetAllExhaustedConfirmMessage": "{count} 部影片将回到待查队列，下一轮定时任务重新搜索资源。已判死的种子仍在黑名单中，不会重试同一个。",
+  "@subscriptionResetAllExhaustedConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionResetAllFailedConfirmTitle": "重置全部查询出错的订阅？",
+  "subscriptionResetAllFailedConfirmMessage": "{count} 部影片将清除错误记录并回到待查队列，下一轮定时任务重新搜索资源。",
+  "@subscriptionResetAllFailedConfirmMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subscriptionActionSearchMagnet": "磁力搜索",
   "subscriptionActionSearchMagnetSubtitle": "手动搜索资源并提交下载",
   "subscriptionActionDeleteDownloads": "删除下载任务",

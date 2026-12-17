@@ -5,6 +5,7 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/sort_direction.dart';
 import 'package:sakuramedia/core/network/paginated_response_dto.dart';
 import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
+import 'package:sakuramedia/features/downloads/data/movie_subscriptions_api.dart';
 import 'package:sakuramedia/features/downloads/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/providers/movie_subscription_toggle_provider.dart';
@@ -73,7 +74,7 @@ class MovieSubscriptionFilterState {
   int get hashCode => Object.hash(status, sort, search);
 }
 
-enum MovieSubscriptionBatchAction { unsubscribe, resetAllExhausted }
+enum MovieSubscriptionBatchAction { unsubscribe, resetSearch }
 
 @immutable
 class MovieSubscriptionActionResult {
@@ -259,19 +260,93 @@ class MovieSubscriptionManager
     return super.refresh();
   }
 
-  Future<MovieSubscriptionActionResult> resetAllExhausted() async {
-    if (state.value?.isBatchRunning ?? false) {
+  Future<MovieSubscriptionActionResult> resetSearch(
+    MovieSubscriptionListItemDto item,
+  ) async {
+    final current = state.value;
+    if (current == null ||
+        current.isPending(item.movieNumber) ||
+        !item.canResetSearch) {
       return const MovieSubscriptionActionResult.success(0);
     }
-    _setBatchAction(MovieSubscriptionBatchAction.resetAllExhausted);
+    _setPending(item.movieNumber, pending: true);
     try {
-      final response = await ref
-          .read(movieSubscriptionsApiProvider)
-          .resetSearches();
-      ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh();
-      await reload();
+      return await _runSearchReset(
+        submit: () => ref
+            .read(movieSubscriptionsApiProvider)
+            .resetSearches(movieIds: <int>[item.movieId]),
+        affectedStatuses: <MovieSubscriptionStatus?>{item.status},
+      );
+    } finally {
+      if (ref.mounted) _setPending(item.movieNumber, pending: false);
+    }
+  }
+
+  Future<MovieSubscriptionActionResult> batchResetSearch({
+    required Iterable<String> movieNumbers,
+  }) async {
+    final current = state.value;
+    if (current == null || current.isBatchRunning) {
+      return const MovieSubscriptionActionResult.success(0);
+    }
+    final requested = movieNumbers.toSet();
+    final targets = [
+      for (final item in current.paged.items)
+        if (requested.contains(item.movieNumber) && item.canResetSearch) item,
+    ];
+    if (targets.isEmpty) {
+      return const MovieSubscriptionActionResult.success(0);
+    }
+    _setBatchAction(MovieSubscriptionBatchAction.resetSearch);
+    try {
+      return await _runSearchReset(
+        submit: () => ref
+            .read(movieSubscriptionsApiProvider)
+            .resetSearches(
+              movieIds: [for (final item in targets) item.movieId],
+            ),
+        affectedStatuses: targets.map((item) => item.status),
+      );
+    } finally {
+      if (ref.mounted) _setBatchAction(null);
+    }
+  }
+
+  Future<MovieSubscriptionActionResult> resetAllByStatus(
+    MovieSubscriptionStatus targetStatus,
+  ) async {
+    final current = state.value;
+    if (current == null || current.isBatchRunning) {
+      return const MovieSubscriptionActionResult.success(0);
+    }
+    _setBatchAction(MovieSubscriptionBatchAction.resetSearch);
+    try {
+      return await _runSearchReset(
+        submit: () => ref
+            .read(movieSubscriptionsApiProvider)
+            .resetSearches(status: targetStatus),
+        affectedStatuses: <MovieSubscriptionStatus?>{targetStatus},
+      );
+    } finally {
+      if (ref.mounted) _setBatchAction(null);
+    }
+  }
+
+  Future<MovieSubscriptionActionResult> _runSearchReset({
+    required Future<MovieSubscriptionSearchResetResponseDto> Function() submit,
+    required Iterable<MovieSubscriptionStatus?> affectedStatuses,
+  }) async {
+    try {
+      final response = await submit();
+      if (!ref.mounted) {
+        return MovieSubscriptionActionResult.success(response.resetCount);
+      }
+      await _afterSearchReset(affectedStatuses);
       return MovieSubscriptionActionResult.success(response.resetCount);
     } catch (error) {
+      if (!ref.mounted) {
+        return const MovieSubscriptionActionResult.success(0);
+      }
       return MovieSubscriptionActionResult.failure(
         ref.apiErrorMessage(
           error,
@@ -280,9 +355,22 @@ class MovieSubscriptionManager
               .errorResetSubscriptionSearchFailed,
         ),
       );
-    } finally {
-      _setBatchAction(null);
     }
+  }
+
+  Future<void> _afterSearchReset(
+    Iterable<MovieSubscriptionStatus?> affectedStatuses,
+  ) async {
+    ref.read(movieSubscriptionStatusCountsProvider.notifier).refresh();
+    final invalidationTargets = <MovieSubscriptionStatus?>{
+      null,
+      MovieSubscriptionStatus.pending,
+      ...affectedStatuses,
+    }..remove(status);
+    for (final target in invalidationTargets) {
+      ref.invalidate(movieSubscriptionManagerProvider(target));
+    }
+    await super.refresh();
   }
 
   Future<MovieSubscriptionToggleResult> unsubscribe(String movieNumber) async {

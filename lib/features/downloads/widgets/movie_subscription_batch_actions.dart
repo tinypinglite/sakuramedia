@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
+import 'package:sakuramedia/features/downloads/data/movie_subscription_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/features/downloads/providers/movie_subscription_manager_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_task_dialogs.dart';
@@ -63,6 +64,15 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
       );
     }
 
+    final status = state.filter.status;
+    final selected = selection.selectedIds;
+    final selectedResettableCount = state.paged.items
+        .where(
+          (item) => selected.contains(item.movieNumber) && item.canResetSearch,
+        )
+        .length;
+    final showResetSearch = status == null || status.supportsSearchReset;
+
     return AppGlassSelectionHeader(
       key: const Key('movie-subscriptions-selection-header'),
       selectionLabel: l10n.subscriptionSelectionCount(selectionCount),
@@ -70,6 +80,26 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
       onToggleAll: onToggleAll,
       onExitSelection: busy ? null : selection.exitSelection,
       actions: <AppGlassSelectionAction>[
+        if (showResetSearch)
+          AppGlassSelectionAction(
+            label: selectedResettableCount > 0
+                ? l10n.subscriptionBatchResetSearchWithCount(
+                    selectedResettableCount,
+                  )
+                : l10n.subscriptionActionResetSearch,
+            icon: Icons.restart_alt_rounded,
+            isLoading: state.isBatchActionRunning(
+              MovieSubscriptionBatchAction.resetSearch,
+            ),
+            onTap: enabled && selectedResettableCount > 0
+                ? () => _batchResetSelectedSearches(
+                    context,
+                    ref,
+                    state,
+                    selection,
+                  )
+                : null,
+          ),
         AppGlassSelectionAction(
           label: l10n.subscriptionActionRetriggerImport,
           icon: Icons.refresh_rounded,
@@ -113,28 +143,55 @@ class MovieSubscriptionSelectionHeader extends ConsumerWidget {
 class MovieSubscriptionMobileSelectionBar extends ConsumerWidget {
   const MovieSubscriptionMobileSelectionBar({
     super.key,
-    required this.state,
+    required this.status,
     required this.selection,
     required this.runningLocalBatch,
     required this.onLocalBatchChanged,
   });
 
-  final MovieSubscriptionManagerState? state;
+  final MovieSubscriptionStatus? status;
   final SelectionController<String> selection;
   final SubscriptionLocalBatchOp? runningLocalBatch;
   final ValueChanged<SubscriptionLocalBatchOp?> onLocalBatchChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final currentState = state;
+    final currentState = ref
+        .watch(movieSubscriptionManagerProvider(status))
+        .value;
     if (currentState == null) return const SizedBox.shrink();
     final enabled =
         !currentState.isBatchRunning &&
         runningLocalBatch == null &&
         selection.selectedCount > 0;
     final l10n = AppLocalizations.of(context);
+    final tabStatus = currentState.filter.status;
+    final selected = selection.selectedIds;
+    final selectedResettableCount = currentState.paged.items
+        .where(
+          (item) => selected.contains(item.movieNumber) && item.canResetSearch,
+        )
+        .length;
+    final showResetSearch = tabStatus == null || tabStatus.supportsSearchReset;
+
     return AppSelectionBottomBar(
       actions: <Widget>[
+        if (showResetSearch)
+          AppButton(
+            key: const Key('movie-subscriptions-batch-reset-search-button'),
+            label: l10n.subscriptionActionResetSearch,
+            isLoading: currentState.isBatchActionRunning(
+              MovieSubscriptionBatchAction.resetSearch,
+            ),
+            onPressed: enabled && selectedResettableCount > 0
+                ? () => _batchResetSelectedSearches(
+                    context,
+                    ref,
+                    currentState,
+                    selection,
+                  )
+                : null,
+          ),
         AppButton(
           key: const Key('movie-subscriptions-batch-retrigger-imports-button'),
           label: l10n.subscriptionActionRetriggerImport,
@@ -339,4 +396,143 @@ Future<void> _confirmBatchUnsubscribe(
   if (!context.mounted) return;
   selection.replaceSelected(result.allSkippedNumbers);
   await showMovieSubscriptionBatchFeedback(context, result, subscribe: false);
+}
+
+Future<void> _batchResetSelectedSearches(
+  BuildContext context,
+  WidgetRef ref,
+  MovieSubscriptionManagerState state,
+  SelectionController<String> selection,
+) async {
+  final selected = selection.selectedIds;
+  final resettableNumbers = [
+    for (final item in state.paged.items)
+      if (selected.contains(item.movieNumber) && item.canResetSearch)
+        item.movieNumber,
+  ];
+  if (resettableNumbers.isEmpty) {
+    showToast(
+      AppLocalizations.of(context).subscriptionBatchNoResettableItems,
+      tone: AppToastTone.warning,
+    );
+    return;
+  }
+
+  final result = await ref
+      .read(movieSubscriptionManagerProvider(state.filter.status).notifier)
+      .batchResetSearch(movieNumbers: resettableNumbers);
+  if (!context.mounted) return;
+  if (result.hasError) {
+    showToast(result.errorMessage!, tone: AppToastTone.error);
+    return;
+  }
+  if (result.affectedCount == 0) {
+    showToast(
+      AppLocalizations.of(context).subscriptionBatchNoResettableItems,
+      tone: AppToastTone.warning,
+    );
+    return;
+  }
+  selection.exitSelection();
+  showToast(
+    AppLocalizations.of(
+      context,
+    ).subscriptionResetSearchBatchSuccess(result.affectedCount),
+    tone: AppToastTone.success,
+  );
+}
+
+/// 「已放弃 / 查询出错」标签页的一键全量重置确认弹窗与执行。
+Future<void> confirmResetAllSubscriptionsByStatus(
+  BuildContext context,
+  WidgetRef ref, {
+  required MovieSubscriptionStatus status,
+  required int count,
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final (title, message) = switch (status) {
+    MovieSubscriptionStatus.failed => (
+      l10n.subscriptionResetAllFailedConfirmTitle,
+      l10n.subscriptionResetAllFailedConfirmMessage(count),
+    ),
+    _ => (
+      l10n.subscriptionResetAllExhaustedConfirmTitle,
+      l10n.subscriptionResetAllExhaustedConfirmMessage(count),
+    ),
+  };
+  final confirmed = await showAppConfirmDialog(
+    context,
+    dialogKey: const Key('movie-subscriptions-reset-all-dialog'),
+    title: title,
+    message: message,
+    confirmLabel: l10n.subscriptionResetAllConfirmLabel,
+  );
+  if (!confirmed || !context.mounted) return;
+
+  final result = await ref
+      .read(movieSubscriptionManagerProvider(status).notifier)
+      .resetAllByStatus(status);
+  if (!context.mounted) return;
+  if (result.hasError) {
+    showToast(result.errorMessage!, tone: AppToastTone.error);
+    return;
+  }
+  showToast(
+    l10n.subscriptionResetSearchBatchSuccess(result.affectedCount),
+    tone: AppToastTone.success,
+  );
+}
+
+class MovieSubscriptionMobileResetAllSliver extends ConsumerWidget {
+  const MovieSubscriptionMobileResetAllSliver({
+    super.key,
+    required this.status,
+  });
+
+  final MovieSubscriptionStatus? status;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final targetStatus = status;
+    if (targetStatus == null || !targetStatus.supportsSearchResetAll) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+    final counts = ref.watch(movieSubscriptionStatusCountsProvider).value;
+    final manager = ref
+        .watch(movieSubscriptionManagerProvider(targetStatus))
+        .value;
+    final hasSearch = manager?.filter.hasSearch ?? false;
+    final count =
+        counts?.countOf(targetStatus) ??
+        (hasSearch ? 0 : manager?.paged.total ?? 0);
+    if (manager == null || count <= 0) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+    final isBatchRunning = manager.isBatchRunning;
+    final isResetting = manager.isBatchActionRunning(
+      MovieSubscriptionBatchAction.resetSearch,
+    );
+    final l10n = AppLocalizations.of(context);
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: EdgeInsets.only(bottom: context.appSpacing.md),
+        child: AppButton(
+          key: const Key('movie-subscriptions-reset-all-button'),
+          label: l10n.subscriptionResetAllAction(count),
+          icon: const Icon(Icons.restart_alt_rounded),
+          variant: AppButtonVariant.tonal,
+          size: AppButtonSize.small,
+          isLoading: isResetting,
+          onPressed: isBatchRunning
+              ? null
+              : () => confirmResetAllSubscriptionsByStatus(
+                  context,
+                  ref,
+                  status: targetStatus,
+                  count: count,
+                ),
+        ),
+      ),
+    );
+  }
 }

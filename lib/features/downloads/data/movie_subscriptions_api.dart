@@ -43,10 +43,16 @@ class MovieSubscriptionsApi {
 
   Future<MovieSubscriptionSearchResetResponseDto> resetSearches({
     List<int>? movieIds,
+    MovieSubscriptionStatus? status,
   }) async {
+    final statusValue = status?.apiValue;
+    final data = <String, dynamic>{
+      'movie_ids': ?movieIds,
+      'status': ?statusValue,
+    };
     final response = await _apiClient.post(
       '/movie-subscriptions/search/reset',
-      data: movieIds == null ? null : <String, dynamic>{'movie_ids': movieIds},
+      data: data.isEmpty ? null : data,
     );
     return MovieSubscriptionSearchResetResponseDto.fromJson(response);
   }
