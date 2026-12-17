@@ -129,6 +129,8 @@ String describeMediaTransferReason(String code, AppLocalizations l10n) {
     'interrupted' => l10n.mediaTransferReasonInterrupted,
     'transfer_setup_failed' => l10n.mediaTransferReasonTransferSetupFailed,
     'target_not_available' => l10n.mediaTransferReasonTargetNotAvailable,
+    'source_missing_sha1' => l10n.mediaTransferReasonSourceMissingSha1,
+    'source_missing_md5' => l10n.mediaTransferReasonSourceMissingMd5,
     _ => code.isEmpty ? l10n.mediaTransferReasonUnknown : code,
   };
 }

@@ -4634,6 +4634,8 @@
   "mediaTransferReasonInterrupted": "Task interrupted",
   "mediaTransferReasonTransferSetupFailed": "Migration setup failed",
   "mediaTransferReasonTargetNotAvailable": "Target did not hit; migration was not run",
+  "mediaTransferReasonSourceMissingSha1": "Source media is missing SHA-1; migration was not run",
+  "mediaTransferReasonSourceMissingMd5": "Source media is missing MD5; migration was not run",
   "mediaTransferReasonUnknown": "Unknown reason",
   "widgetMediaImportFailedSkippedTitle": "Failed and skipped files",
   "widgetMediaImportSubtitlePendingFailures": "{count} failed",
