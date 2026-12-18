@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "How SakuraMedia's embedded single-process scheduler executes built-in jobs, external library scans, thumbnail generation, orphan moment claims, and plugin tasks."
 ---
 
 # Background Jobs & Scheduler

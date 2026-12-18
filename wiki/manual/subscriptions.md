@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Track actors quietly, configure visual torrent selection policies with live dry-run preview, and automate downloading and library imports."
 ---
 
 # Discovery, Subscriptions & Auto-Download

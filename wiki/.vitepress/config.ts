@@ -25,6 +25,8 @@ const zhSidebar = [
     items: [
       { text: '为什么选 SakuraMedia', link: '/zh-CN/guide/introduction' },
       { text: '10 分钟部署与首片播放', link: '/zh-CN/guide/quick-start' },
+      { text: '存量片库零迁移接入', link: '/zh-CN/guide/zero-migration-existing-library' },
+      { text: '与 Emby / Jellyfin / 飞牛共存', link: '/zh-CN/guide/coexist-with-emby-jellyfin' },
       { text: '插件生态与选配指南', link: '/zh-CN/guide/plugins' },
     ],
   },
@@ -73,6 +75,8 @@ const enSidebar = [
     items: [
       { text: 'Why SakuraMedia', link: '/guide/introduction' },
       { text: '10-Minute Setup & First Play', link: '/guide/quick-start' },
+      { text: 'Zero-Migration Existing Library', link: '/guide/zero-migration-existing-library' },
+      { text: 'Using With Emby / Jellyfin / fnOS', link: '/guide/coexist-with-emby-jellyfin' },
       { text: 'Plugin Ecosystem & Guide', link: '/guide/plugins' },
     ],
   },
@@ -176,11 +180,66 @@ const enSearchTranslations = {
   },
 }
 
+const SITE_ORIGIN = 'https://tinypinglite.github.io'
+const SITE_BASE = '/sakuramedia/'
+const SITE_URL = `${SITE_ORIGIN}${SITE_BASE}`
+const OG_IMAGE_URL = `${SITE_URL}images/readme/home-hero.jpg`
+
+function pagePathFromRelative(relativePath: string): string {
+  const normalized = relativePath.replace(/\\/g, '/')
+  if (normalized === 'index.md') return ''
+  if (normalized.endsWith('/index.md')) return normalized.slice(0, -'index.md'.length)
+  return normalized.replace(/\.md$/, '.html')
+}
+
 export default defineConfig({
   title: 'SakuraMedia',
   description: 'Self-hosted private media library & multi-platform player for NAS and cloud drives',
-  base: '/sakuramedia/',
+  base: SITE_BASE,
   lang: 'en',
+
+  sitemap: {
+    hostname: SITE_URL,
+    transformItems: (items) =>
+      items.filter((item) => !item.url.startsWith('public/') && !item.url.includes('/public/')),
+  },
+
+  transformHead({ pageData }) {
+    const relPath = pageData.relativePath.replace(/\\/g, '/')
+    if (relPath === '404.md' || relPath.startsWith('public/')) return []
+
+    const isZh = relPath.startsWith('zh-CN/')
+    const baseRelPath = isZh ? relPath.slice('zh-CN/'.length) : relPath
+    const enUrl = `${SITE_URL}${pagePathFromRelative(baseRelPath)}`
+    const zhUrl = `${SITE_URL}zh-CN/${pagePathFromRelative(baseRelPath)}`
+    const canonicalUrl = isZh ? zhUrl : enUrl
+    const pageTitle = pageData.title
+      ? `${pageData.title} | SakuraMedia`
+      : 'SakuraMedia'
+    const pageDescription = pageData.description || (
+      isZh
+        ? '面向 NAS 与网盘用户的自建私人影库与多端观影工作台'
+        : 'Self-hosted private media library & multi-platform player for NAS and cloud drives'
+    )
+
+    return [
+      ['link', { rel: 'canonical', href: canonicalUrl }],
+      ['link', { rel: 'alternate', hreflang: 'en', href: enUrl }],
+      ['link', { rel: 'alternate', hreflang: 'zh-CN', href: zhUrl }],
+      ['link', { rel: 'alternate', hreflang: 'x-default', href: enUrl }],
+      ['meta', { property: 'og:site_name', content: 'SakuraMedia' }],
+      ['meta', { property: 'og:type', content: 'website' }],
+      ['meta', { property: 'og:locale', content: isZh ? 'zh_CN' : 'en_US' }],
+      ['meta', { property: 'og:title', content: pageTitle }],
+      ['meta', { property: 'og:description', content: pageDescription }],
+      ['meta', { property: 'og:url', content: canonicalUrl }],
+      ['meta', { property: 'og:image', content: OG_IMAGE_URL }],
+      ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+      ['meta', { name: 'twitter:title', content: pageTitle }],
+      ['meta', { name: 'twitter:description', content: pageDescription }],
+      ['meta', { name: 'twitter:image', content: OG_IMAGE_URL }],
+    ]
+  },
 
   locales: {
     root: {

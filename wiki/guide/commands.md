@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Backend container CLI commands for SakuraMedia maintenance, including interactive account password reset and scripted operations."
 ---
 
 # CLI Commands

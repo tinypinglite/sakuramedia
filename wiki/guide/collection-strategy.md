@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Why SakuraMedia separates whole-movie lists, orphan-protected Moments, and standalone MP4 Clips so your favorite scenes survive deleting multi-GB files."
 ---
 
 # Why I Built SakuraMedia: Keeping What Actually Matters

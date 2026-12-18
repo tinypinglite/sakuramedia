@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Overview of SakuraMedia backend plugins (Host API 18–20) covering storage providers (Local, 115, Guangya), downloaders, 9 metadata scrapers, rankings, and subtitle fetchers."
 ---
 
 # Plugin Ecosystem & Guide

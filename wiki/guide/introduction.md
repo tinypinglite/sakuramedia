@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Why SakuraMedia unifies discovery, scraping, subscriptions, read-only scan libraries, keyframe thumbnail timelines, orphan moments, and frame search for NAS and cloud drive users."
 ---
 
 # Why SakuraMedia

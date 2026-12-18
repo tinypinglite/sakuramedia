@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Troubleshooting FAQ for SakuraMedia: metadata plugins and proxies, R18.dev sync, read-only scan libraries, unmatched files, playback, orphan moments, visual search, telemetry, and STRM export."
 ---
 
 # Troubleshooting FAQ
@@ -81,6 +82,15 @@ Fresh installs ship with a default **Local Storage** connection already created,
 ### Why don't 115 / Guangya scan libraries show NFO or sidecar options?
 
 To prevent small-file reads (`.nfo`, artwork, subtitles) from triggering cloud drive rate limits, sidecar reading is enabled only on providers that support it (such as local storage). Cloud scan libraries extract catalog numbers from filenames and scrape metadata online.
+
+### How do I handle "Unmatched" files in a Scan Library?
+
+Videos with messy filenames, missing catalog numbers, incomplete NFOs, or temporary scrape errors are kept out of your clean catalog and routed to the library's **Unmatched** tab:
+1. **Filename or transient scrape failure**: Rename the file or add a matching NFO so the next scan automatically re-matches it; if a proxy or network blip caused the failure, click Retry (single or Retry all).
+2. **Missing from online sources**: Use **Search & match** across local movies and enabled metadata plugins, or **Create manually** to add custom metadata and link it.
+3. **Misc videos you do not want indexed**: Move them to **Ignored** (reversible anytime) to keep the unmatched badge clean.
+
+See [Zero-Migration Guide for Existing Libraries](/guide/zero-migration-existing-library) and [Storage Connections & Scan Libraries](/manual/media-libraries) for full details.
 
 ### Why were some videos skipped as "too small" during import?
 

@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Build Python backend plugins for SakuraMedia Host API 18–20: manifest rules, storage providers, external scan primitives, metadata sources, and compatibility guidelines."
 ---
 
 # Plugin Development

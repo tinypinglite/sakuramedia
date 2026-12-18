@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "了解 SakuraMedia 如何把找片追更、多源刮削、只读扫描老库、关键帧时间轴、孤儿时刻与以图搜画面整合成一套自建私人影库工作台。"
 ---
 
 # 为什么选 SakuraMedia

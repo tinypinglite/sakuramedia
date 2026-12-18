@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Complete config.toml reference for SakuraMedia backend paths, database, media size limits, thumbnail generation, clip duration, scheduler, and optional services."
 ---
 
 # Configuration (`config.toml`)

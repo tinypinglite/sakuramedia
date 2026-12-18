@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "How quiet actor tracking, selective movie subscriptions, and live-previewed torrent policies deliver the releases you actually want without hoarding."
 ---
 
 # Ready Whenever You Are Free

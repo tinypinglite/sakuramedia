@@ -38,6 +38,10 @@
 <p align="center">
   原片可以有来有去，真正打动过你的时刻与片段应该留下来。<br />
   <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/guide/collection-strategy"><strong>为什么做 SakuraMedia →</strong></a>
+  ·
+  <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/guide/zero-migration-existing-library"><strong>存量片库零迁移接入 →</strong></a>
+  ·
+  <a href="https://tinypinglite.github.io/sakuramedia/zh-CN/guide/coexist-with-emby-jellyfin"><strong>与 Emby / Jellyfin / 飞牛共存 →</strong></a>
 </p>
 
 ## 为什么选择 SakuraMedia

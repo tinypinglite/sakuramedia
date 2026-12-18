@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Import local or 115 / Guangya cloud movies into managed libraries, detect duplicate files, clean up invalid records, and manage media tags."
 ---
 
 # Import & Media Management

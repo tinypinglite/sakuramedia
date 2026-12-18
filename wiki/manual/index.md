@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Visual map of SakuraMedia desktop and mobile navigation, helping you jump straight to libraries, discovery, subscriptions, player, visual search, and settings."
 ---
 
 # Interface & Workflow Guide

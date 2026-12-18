@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Configure Storage Connections and choose between Managed libraries (auto-download & organize) and Read-Only Scan libraries (NFO sidecars, unmatched queue, empty-root guard)."
 ---
 
 # Storage Connections & Scan Libraries

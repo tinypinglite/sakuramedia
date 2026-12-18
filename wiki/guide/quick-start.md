@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Deploy the SakuraMedia backend in 10 minutes with Docker Compose and PostgreSQL, sign in with a native client, import or scan your movies, and start watching."
 ---
 
 # 10-Minute Setup & First Play

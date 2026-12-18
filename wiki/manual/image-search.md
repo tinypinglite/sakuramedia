@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Deploy offline local vision models (MobileCLIP, SigLIP2, or JoyTag) with Qdrant to search library thumbnails, stills, and covers by frame or natural-language text."
 ---
 
 # Visual & Text Frame Search

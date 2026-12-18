@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Three-layer curation in SakuraMedia: manual & smart playlists, timestamped Moments with orphan protection across file deletions, and standalone MP4 Clips."
 ---
 
 # Collections: Lists, Moments & Clips

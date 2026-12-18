@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "SakuraMedia 后端容器常用 CLI 运维命令：忘记密码交互式重置、任务诊断与脚本化维护参考。"
 ---
 
 # CLI 常用命令

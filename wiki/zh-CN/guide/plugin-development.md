@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "SakuraMedia Python 后端插件开发指南（Host API 18–20）：manifest 规范、存储连接与外部扫描协议、两阶段元数据源及版本兼容说明。"
 ---
 
 # 插件开发

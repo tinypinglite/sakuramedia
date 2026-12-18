@@ -58,4 +58,5 @@ features:
     details: 提供 Windows / macOS / Linux / Android / iOS 原生客户端；支持增量导出 STRM + NFO 接入 Emby / 飞牛 / Infuse，也可一键把找片技能连给 AI Agent。
     link: /zh-CN/guide/strm-export
     linkText: 了解生态联动
+description: "面向 NAS 与 115 / 光鸭网盘用户的自建私人影库工作台：只读扫描老库、缩略图时间轴、孤儿时刻与独立切片、以图搜画面、自动追更及 STRM 导出，覆盖五端原生客户端。"
 ---

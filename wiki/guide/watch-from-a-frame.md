@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Why keyframe thumbnail timelines and visual frame search replace blind progress-bar scrubbing in a personal media library."
 ---
 
 # Start From a Frame You Love

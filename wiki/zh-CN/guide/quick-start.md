@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "使用 Docker Compose 与 PostgreSQL 在 10 分钟内部署 SakuraMedia 后端，登录五端原生客户端，挂载或导入影片并立即起播。"
 ---
 
 # 10 分钟部署与首片播放

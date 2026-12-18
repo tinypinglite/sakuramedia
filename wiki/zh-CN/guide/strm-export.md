@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "将托管库与扫描库增量导出为带独立只读签名的 .strm、movie.nfo、海报与字幕，接入 Emby / Jellyfin / 飞牛影视 / Kodi / Infuse，并支持一键连接 AI Agent。"
 ---
 
 # STRM 导出与连接 Agent

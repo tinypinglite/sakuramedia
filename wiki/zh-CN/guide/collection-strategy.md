@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "为什么 SakuraMedia 把收藏拆成片单、删片不丢的孤儿时刻与独立 MP4 切片，让真正打动你的画面不受硬盘容量限制。"
 ---
 
 # 为什么做 SakuraMedia：让喜欢的内容留下来

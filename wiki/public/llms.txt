@@ -1,0 +1,43 @@
+# SakuraMedia
+
+> Self-hosted private JAV / NSFW media library workbench for NAS and cloud drive users. Combines a Docker FastAPI backend with native Windows, macOS, Linux, Android, and iOS Flutter clients.
+
+SakuraMedia focuses on two core workflows:
+1. **Zero-migration read-only scan libraries** (`external_scan`) for existing local disk, 115 Cloud, or Guangya Cloud directories (compatible with Kodi/Emby/Jellyfin/MDCX/Javinizer NFO & sidecars on local storage; never moves, renames, or deletes source files; includes an Unmatched manual resolution queue and empty-root unmount protection).
+2. **Managed auto-acquisition & curation workbench** (`managed`) with multi-source metadata scraping (built-in R18.dev offline dataset, JavBus, JavLibrary, DMM, AVMOO, JAV321, FC2 sources), actor subscriptions, visual torrent selection policies with live preview, qBittorrent / 115 / Guangya offline download, lossless local-to-cloud instant transfer, keyframe thumbnail timeline playback, standalone MP4 clips, orphan moments that survive deleting the original video, optional offline visual & text frame search (MobileCLIP / SigLIP2 / JoyTag + Qdrant), PornBox regular video space, and incremental `.strm` + `movie.nfo` export for Emby, Jellyfin, fnOS, Kodi, and Infuse.
+
+License: PolyForm Noncommercial 1.0.0.
+
+## Key Links
+
+- [GitHub Repository](https://github.com/tinypinglite/sakuramedia)
+- [Interactive Live Demo (English)](https://tinypinglite.github.io/sakuramedia/demo/?lang=en)
+- [Interactive Live Demo (简体中文)](https://tinypinglite.github.io/sakuramedia/demo/?lang=zh)
+- [45-Second Demo Video](https://tinypinglite.github.io/sakuramedia/videos/sakuramedia-demo.mp4)
+- [Latest Client Downloads](https://github.com/tinypinglite/sakuramedia/releases/latest)
+
+## English Documentation
+
+- [Home](https://tinypinglite.github.io/sakuramedia/): Product overview and feature highlights
+- [Why SakuraMedia](https://tinypinglite.github.io/sakuramedia/guide/introduction): Core positioning and workflow summary
+- [10-Minute Quick Start](https://tinypinglite.github.io/sakuramedia/guide/quick-start): Docker Compose backend deployment and first playback
+- [Zero-Migration Guide for Existing Libraries](https://tinypinglite.github.io/sakuramedia/guide/zero-migration-existing-library): Connect existing local, 115 Cloud, or Guangya folders read-only in minutes
+- [Using SakuraMedia With Emby, Jellyfin, fnOS & Infuse](https://tinypinglite.github.io/sakuramedia/guide/coexist-with-emby-jellyfin): Feature comparison and STRM coexistence guide
+- [Storage Connections & Scan Libraries](https://tinypinglite.github.io/sakuramedia/manual/media-libraries): Managed vs read-only scan libraries, NFO rules, and unmatched queue
+- [STRM Export & AI Agent Connect](https://tinypinglite.github.io/sakuramedia/guide/strm-export): Incremental STRM + NFO export and anti-ban settings
+- [Visual & Text Frame Search](https://tinypinglite.github.io/sakuramedia/manual/image-search): Offline MobileCLIP / SigLIP2 / JoyTag + Qdrant scene search
+- [Collections: Lists, Moments & Clips](https://tinypinglite.github.io/sakuramedia/manual/collections): Smart playlists, orphan moments, and standalone MP4 clips
+- [Troubleshooting FAQ](https://tinypinglite.github.io/sakuramedia/faq): Common network, scraping, playback, and STRM questions
+
+## 简体中文文档
+
+- [中文首页](https://tinypinglite.github.io/sakuramedia/zh-CN/): 产品总览与核心特性
+- [为什么选 SakuraMedia](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/introduction): 定位与完整工作流
+- [10 分钟部署与首片播放](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/quick-start): Docker 后端部署与首片起播
+- [存量片库零迁移接入指南](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/zero-migration-existing-library): 已有本地硬盘 / 115 / 光鸭片库只读扫描上手
+- [与 Emby / Jellyfin / 飞牛影视 / Infuse 共存与对比](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/coexist-with-emby-jellyfin): 功能分工、互补方案与防风控配置
+- [存储连接与扫描媒体库](https://tinypinglite.github.io/sakuramedia/zh-CN/manual/media-libraries): 托管库与扫描库模式对比、NFO 与未匹配闭环
+- [STRM 导出与连接 Agent](https://tinypinglite.github.io/sakuramedia/zh-CN/guide/strm-export): 增量导出 STRM + NFO 接入第三方影视墙
+- [以图搜图与文字搜画面](https://tinypinglite.github.io/sakuramedia/zh-CN/manual/image-search): 本地视觉模型离线搜场景
+- [收藏体系：片单、时刻与切片](https://tinypinglite.github.io/sakuramedia/zh-CN/manual/collections): 智能片单、孤儿时刻与独立 MP4 切片
+- [常见问题排查 (FAQ)](https://tinypinglite.github.io/sakuramedia/zh-CN/faq): 代理、刮削、播放、STRM 与遥测说明

@@ -38,6 +38,10 @@
 <p align="center">
   Raw files may come and go — the moments and clips that moved you should stay forever.<br />
   <a href="https://tinypinglite.github.io/sakuramedia/guide/collection-strategy"><strong>Why I built SakuraMedia →</strong></a>
+  ·
+  <a href="https://tinypinglite.github.io/sakuramedia/guide/zero-migration-existing-library"><strong>Zero-migration scan guide →</strong></a>
+  ·
+  <a href="https://tinypinglite.github.io/sakuramedia/guide/coexist-with-emby-jellyfin"><strong>Use with Emby / Jellyfin / fnOS →</strong></a>
 </p>
 
 ## Why SakuraMedia

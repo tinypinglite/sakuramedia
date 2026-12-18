@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "可选离线部署 MobileCLIP / SigLIP2 / JoyTag 与 Qdrant，实现跨全库缩略图、剧照与封面的以图搜画面及一句话搜镜头。"
 ---
 
 # 以图搜图与文字搜画面

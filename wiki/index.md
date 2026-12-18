@@ -58,4 +58,5 @@ features:
     details: Native apps for Windows, macOS, Linux, Android, and iOS. Incrementally export STRM + NFO files for Emby, fnOS, or Infuse, or connect your AI Agent in one click to search and acquire titles for you.
     link: /guide/strm-export
     linkText: Explore ecosystem bridge
+description: "Self-hosted private media library & multi-platform player for NAS and 115 / Guangya cloud drives. Read-only scan libraries, thumbnail timelines, orphan moments, frame search, and STRM export."
 ---

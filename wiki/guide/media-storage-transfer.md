@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Batch-migrate managed movies from local disks to 115 or Guangya Cloud (or between cloud libraries) via instant transfer while preserving watch progress, thumbnails, and moments."
 ---
 
 # Cross-Storage Media Transfer

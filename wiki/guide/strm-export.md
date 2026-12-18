@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Export incremental .strm, movie.nfo, artwork, and subtitles with isolated read-only signatures for Emby, Jellyfin, fnOS, Kodi, and Infuse, or connect AI Agents."
 ---
 
 # STRM Export & Agent Connect

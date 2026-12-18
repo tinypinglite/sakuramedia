@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Organize non-catalog personal videos, recordings, and short clips in PornBox with folder collections, custom sorting, and continuous cross-episode thumbnail timeline playback."
 ---
 
 # PornBox Regular Videos

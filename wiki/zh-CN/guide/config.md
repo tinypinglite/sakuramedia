@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "SakuraMedia 后端 config.toml 完整配置字典：路径、数据库、最小视频体积、缩略图、切片最长时长、调度器与可选向量服务参数。"
 ---
 
 # 配置字典 (config.toml)

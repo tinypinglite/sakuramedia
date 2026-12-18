@@ -1,5 +1,6 @@
 ---
 outline: [2, 3]
+description: "Keyframe thumbnail timeline playback, keyboard shortcuts (B for Moments, S for frame search), multi-part merging, subtitles, DLNA casting, and external players."
 ---
 
 # Playback, Shortcuts & Casting
