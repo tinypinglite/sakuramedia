@@ -219,6 +219,8 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   bool _isSlowPolling = false;
   bool _pollingEnabled = true;
   int _filterEpoch = 0;
+  int _activePollEpoch = 0;
+  int _jobsEpoch = 0;
 
   ActivityApi get _api => ref.read(activityApiProvider);
   AppLocalizations get _l10n => ref.read(appLocalizationsProvider);
@@ -388,12 +390,17 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   Future<void> refreshJobs() async {
     final current = state.value;
     if (current == null || current.isLoadingJobs) return;
+    final jobsEpoch = ++_jobsEpoch;
     state = AsyncData(
       current.copyWith(isLoadingJobs: true, jobErrorMessage: null),
     );
     final result = await _fetchJobs();
     final latest = state.value;
     if (!ref.mounted || latest == null) return;
+    if (jobsEpoch != _jobsEpoch) {
+      state = AsyncData(latest.copyWith(isLoadingJobs: false));
+      return;
+    }
     state = AsyncData(
       latest.copyWith(
         jobs: result.jobs,
@@ -406,6 +413,51 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
   Future<void> refreshAll() {
     if (!state.hasValue) return reloadAll();
     return Future.wait([refreshTaskHistory(), refreshJobs()]);
+  }
+
+  Future<JobMetadataDto> updateJobSchedule(
+    String taskKey, {
+    bool? scheduleEnabled,
+    String? cronExpr,
+  }) async {
+    final updated = await _api.updateJobSchedule(
+      taskKey: taskKey,
+      scheduleEnabled: scheduleEnabled,
+      cronExpr: cronExpr,
+    );
+    final latest = state.value;
+    if (ref.mounted && latest != null) {
+      _jobsEpoch++;
+      state = AsyncData(
+        latest.copyWith(
+          jobs: [
+            for (final job in latest.jobs)
+              job.taskKey == updated.taskKey ? updated : job,
+          ],
+        ),
+      );
+    }
+    return updated;
+  }
+
+  Future<TaskRunDto> cancelTaskRun(int taskRunId) async {
+    final updated = await _api.cancelTaskRun(taskRunId);
+    final latest = state.value;
+    if (ref.mounted && latest != null) {
+      _activePollEpoch++;
+      final nextActive = updated.isActive
+          ? [
+              for (final run in latest.activeTaskRuns)
+                run.id == updated.id ? updated : run,
+            ]
+          : [
+              for (final run in latest.activeTaskRuns)
+                if (run.id != updated.id) run,
+            ];
+      state = AsyncData(latest.copyWith(activeTaskRuns: nextActive));
+      await _refreshFromPolling();
+    }
+    return updated;
   }
 
   Future<ManualJobTriggerResponseDto> triggerJob(
@@ -469,10 +521,16 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
       return;
     }
     _isSlowPolling = true;
+    final jobsEpoch = _jobsEpoch;
     try {
       final result = await _fetchJobs();
       final now = state.value;
-      if (!ref.mounted || !_pollingEnabled || now == null) return;
+      if (!ref.mounted ||
+          !_pollingEnabled ||
+          now == null ||
+          jobsEpoch != _jobsEpoch) {
+        return;
+      }
       state = AsyncData(
         now.copyWith(
           jobs: result.jobs.isEmpty && result.errorMessage != null
@@ -493,6 +551,7 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
     }
     _isPolling = true;
     final epoch = _filterEpoch;
+    final activeEpoch = _activePollEpoch;
     try {
       final filter = current.taskFilter;
       final (taskResponse, activeTaskRuns) = await (
@@ -501,8 +560,11 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
       ).wait;
       final now = state.value;
       if (!ref.mounted || !_pollingEnabled || now == null) return;
+      final nextActiveRuns = activeEpoch == _activePollEpoch
+          ? activeTaskRuns
+          : now.activeTaskRuns;
       if (epoch != _filterEpoch || !now.taskPaged.filterUpdate.isIdle) {
-        state = AsyncData(now.copyWith(activeTaskRuns: activeTaskRuns));
+        state = AsyncData(now.copyWith(activeTaskRuns: nextActiveRuns));
         return;
       }
       final PagedListState<TaskRunDto> nextPaged;
@@ -530,7 +592,7 @@ class ActivityCenter extends AsyncNotifier<ActivityCenterState>
         );
       }
       state = AsyncData(
-        now.copyWith(activeTaskRuns: activeTaskRuns, taskPaged: nextPaged),
+        now.copyWith(activeTaskRuns: nextActiveRuns, taskPaged: nextPaged),
       );
     } catch (_) {
       // 轮询失败保持上次快照，等待下一周期重试。

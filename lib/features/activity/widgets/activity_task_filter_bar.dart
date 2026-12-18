@@ -21,7 +21,7 @@ import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 class ActivityTaskFilterBar extends ConsumerWidget {
   const ActivityTaskFilterBar({super.key});
 
-  static const states = ['running', 'completed', 'failed'];
+  static const states = ['running', 'completed', 'failed', 'cancelled'];
   static const triggerTypes = [
     'scheduled',
     'manual',
@@ -125,6 +125,11 @@ class ActivityTaskFilterBar extends ConsumerWidget {
                 key: const Key('activity-filter-state-failed'),
                 value: 'failed',
                 label: l10n.activityTaskStateFailed,
+              ),
+              AppSegmentedItem(
+                key: const Key('activity-filter-state-cancelled'),
+                value: 'cancelled',
+                label: l10n.activityTaskStateCancelled,
               ),
             ],
             selected: filter.state,
@@ -341,6 +346,7 @@ class _QuickStateFilterStrip extends StatelessWidget {
       ('running', l10n.activityTaskStateRunning, null),
       ('completed', l10n.activityTaskStateCompleted, null),
       ('failed', l10n.activityTaskStateFailed, null),
+      ('cancelled', l10n.activityTaskStateCancelled, null),
     ];
 
     return Row(

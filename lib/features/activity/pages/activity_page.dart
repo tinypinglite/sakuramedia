@@ -11,6 +11,7 @@ import 'package:sakuramedia/features/activity/widgets/activity_task_filter_bar.d
 import 'package:sakuramedia/features/activity/widgets/activity_task_format.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_task_run_card.dart';
 import 'package:sakuramedia/features/activity/widgets/job_params_dialog.dart';
+import 'package:sakuramedia/features/activity/widgets/job_schedule_dialog.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -20,6 +21,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_update_bar.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
@@ -105,6 +107,31 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
       conflictMessage: l10n.activityJobAlreadyRunning,
       failureFallback: l10n.activityJobSubmitFailed,
     );
+  }
+
+  Future<void> _editJobSchedule(JobMetadataDto job) async {
+    final l10n = AppLocalizations.of(context);
+    final draft = await showJobScheduleDialog(context, job: job);
+    if (!mounted || draft == null) return;
+    try {
+      await _notifier.updateJobSchedule(
+        job.taskKey,
+        scheduleEnabled: draft.scheduleEnabled,
+        cronExpr: draft.cronExpr,
+      );
+      if (!mounted) return;
+      showToast(l10n.activityJobScheduleSaved, tone: AppToastTone.success);
+    } catch (error) {
+      if (!mounted) return;
+      showToast(
+        apiErrorMessage(
+          error,
+          fallback: l10n.activityJobScheduleSaveFailed,
+          l10n: l10n,
+        ),
+        tone: AppToastTone.error,
+      );
+    }
   }
 
   @override
@@ -193,6 +220,7 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
             ActivityExecutableJobsSliver(
               isInitialLoading: isInitialLoading,
               onTriggerJob: _triggerJob,
+              onEditSchedule: _editJobSchedule,
             ),
           ],
           ...bottomSafeAreaSliver(context),

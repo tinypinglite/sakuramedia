@@ -327,6 +327,13 @@ Widget? buildActivityTaskStatusBadge(
           : AppBadgeTone.neutral,
     );
   }
+  if (taskRun.state == 'cancelled') {
+    return AppBadge(
+      label: activityTaskStateLabel(taskRun.state, l10n),
+      size: AppBadgeSize.compact,
+      tone: AppBadgeTone.neutral,
+    );
+  }
   if (showCompleted) {
     return AppBadge(
       label: activityTaskStateLabel(taskRun.state, l10n),
@@ -360,6 +367,11 @@ class _StatusSquircleIcon extends StatelessWidget {
         colors.successSurface,
         palette.success,
         Icons.check_rounded,
+      ),
+      'cancelled' => (
+        colors.surfaceMuted,
+        palette.muted,
+        Icons.stop_circle_outlined,
       ),
       'running' => (colors.infoSurface, palette.info, Icons.autorenew_rounded),
       _ => (colors.surfaceMuted, palette.secondary, Icons.schedule_rounded),
@@ -398,6 +410,7 @@ AppStatusSemantic activityTaskStateSemantic(String state) {
   return switch (state) {
     'failed' => AppStatusSemantic.error,
     'completed' => AppStatusSemantic.success,
+    'cancelled' => AppStatusSemantic.neutral,
     'running' => AppStatusSemantic.inProgress,
     'pending' => AppStatusSemantic.queued,
     _ => AppStatusSemantic.neutral,
@@ -409,6 +422,7 @@ String activityTaskStateLabel(String value, AppLocalizations l10n) {
     'running' => l10n.activityTaskStateRunning,
     'completed' => l10n.activityTaskStateCompleted,
     'failed' => l10n.activityTaskStateFailed,
+    'cancelled' => l10n.activityTaskStateCancelled,
     'pending' => l10n.activityTaskStatePending,
     _ => value,
   };

@@ -260,7 +260,8 @@
     }
   },
   "configSchedulerTitle": "Scheduler frequency",
-  "configSchedulerTip": "Cron syntax: minute hour day month weekday (*/N for every N, comma lists, hyphen ranges). The worker concurrency controls how many ordinary tasks run at once. Changes take effect after restarting the container.",
+  "configSchedulerTip": "Worker concurrency controls how many ordinary tasks run at once and takes effect after restarting the container. Individual job toggles and schedules have moved to Task Center and apply immediately.",
+  "configSchedulerMovedHint": "Job toggles and schedules now live in Task Center. Open a job's schedule settings icon there to edit them with immediate effect.",
   "configWorkerSectionTitle": "Ordinary task execution",
   "configWorkerConcurrencyLabel": "Ordinary task concurrency",
   "configWorkerConcurrencyHelper": "Import and storage transfer tasks use separate concurrency and are not affected.",
@@ -3055,6 +3056,73 @@
   "activityTaskStateCompleted": "Completed",
   "activityTaskStateFailed": "Failed",
   "activityTaskStatePending": "Queued",
+  "activityTaskStateCancelled": "Cancelled",
+  "activityTaskCancelAction": "Cancel",
+  "activityTaskCancelling": "Cancelling…",
+  "activityTaskCancelConfirmTitle": "Cancel running task",
+  "activityTaskCancelConfirmAction": "Stop task",
+  "activityTaskCancelConfirmMessage": "\"{name}\" will stop safely after its current item finishes. Completed work is kept.",
+  "@activityTaskCancelConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityTaskCancelSubmitted": "Cancellation requested",
+  "activityTaskCancelled": "Task cancelled",
+  "activityTaskCancelFailed": "Failed to cancel task",
+  "activityJobScheduleTitle": "Schedule settings",
+  "activityJobScheduleEditTooltip": "Edit schedule",
+  "activityJobScheduleEnabledLabel": "Auto schedule",
+  "activityJobScheduleEnabledSubtitle": "Runs on schedule and via upstream pipelines. Manual runs remain available when off.",
+  "activityJobScheduleCoreWarningTitle": "Disable core task?",
+  "activityJobScheduleCoreWarningConfirm": "Disable",
+  "activityJobScheduleCoreWarningMessage": "Disabling \"{name}\" may pause download sync, auto-import, or external library scan workflows. Continue?",
+  "@activityJobScheduleCoreWarningMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityJobSchedulePaused": "Schedule off",
+  "activityJobNextRunClock": "Next {time}",
+  "@activityJobNextRunClock": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityJobScheduleModeLabel": "Frequency",
+  "activityJobScheduleModeMinutes": "Every N min",
+  "activityJobScheduleModeHours": "Every N hr",
+  "activityJobScheduleModeDaily": "Daily",
+  "activityJobScheduleModeWeekly": "Weekly",
+  "activityJobScheduleModeCustom": "Custom cron",
+  "activityJobScheduleIntervalLabel": "Interval",
+  "activityJobScheduleMinutesUnit": "min",
+  "activityJobScheduleHoursUnit": "hr",
+  "activityJobScheduleTimeLabel": "Time",
+  "activityJobScheduleWeekdayLabel": "Weekday",
+  "activityJobScheduleCronLabel": "Cron expression",
+  "activityJobScheduleCronHelper": "5-field format: minute hour day month weekday (e.g. */30 * * * *)",
+  "activityJobScheduleInvalidRange": "Enter an integer between {min} and {max}",
+  "@activityJobScheduleInvalidRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "activityJobScheduleInvalidTime": "Use 24-hour HH:mm format",
+  "activityJobScheduleSaved": "Schedule saved and applied",
+  "activityJobScheduleSaveFailed": "Failed to save schedule",
+  "activityJobScheduleCoreDisabledHint": "This job is blocked by a prerequisite service and cannot be scheduled.",
   "activityTriggerScheduled": "Scheduled",
   "activityTriggerManual": "Manual",
   "activityTriggerStartup": "Startup",

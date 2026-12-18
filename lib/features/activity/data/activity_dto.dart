@@ -123,6 +123,9 @@ class JobMetadataDto {
     required this.cronExpr,
     required this.manualTriggerAllowed,
     this.disabledReason,
+    this.isSchedulable,
+    this.scheduleEnabled = true,
+    this.nextRunAt,
     required this.paramsSchema,
     required this.lastTaskRun,
   });
@@ -133,11 +136,14 @@ class JobMetadataDto {
   final String cronExpr;
   final bool manualTriggerAllowed;
   final String? disabledReason;
+  final bool? isSchedulable;
+  final bool scheduleEnabled;
+  final DateTime? nextRunAt;
   final Map<String, dynamic>? paramsSchema;
   final TaskRunDto? lastTaskRun;
 
-  /// 配置了定时表达式即为自动任务（会被调度器按计划触发）。
-  bool get isScheduled => cronExpr.trim().isNotEmpty;
+  /// 配置了定时表达式或后端明确声明可调度，即为自动任务。
+  bool get isScheduled => isSchedulable ?? cronExpr.trim().isNotEmpty;
 
   /// 最近一次运行失败，或完成带警告。
   bool get needsAttention => lastTaskRun?.needsAttention ?? false;
@@ -150,6 +156,9 @@ class JobMetadataDto {
       cronExpr: json['cron_expr'] as String? ?? '',
       manualTriggerAllowed: json['manual_trigger_allowed'] as bool? ?? false,
       disabledReason: json['disabled_reason'] as String?,
+      isSchedulable: json['is_schedulable'] as bool?,
+      scheduleEnabled: json['schedule_enabled'] as bool? ?? true,
+      nextRunAt: asDateTime(json['next_run_at']),
       paramsSchema: asMapOrNull(json['params_schema']),
       lastTaskRun: asObjectOrNull(json['last_task_run'], TaskRunDto.fromJson),
     );
@@ -194,6 +203,8 @@ class TaskRunDto {
     required this.createdAt,
     required this.updatedAt,
     this.hasWarning = false,
+    this.cancellable = false,
+    this.cancelRequested = false,
   });
 
   final int id;
@@ -215,6 +226,12 @@ class TaskRunDto {
   /// 后端在 `completed` 结果里带警告（如部分文件失败 / 跳过超阈值）时置位。
   /// 旧后端不下发该字段，解析为 `false`。
   final bool hasWarning;
+
+  /// 当前是否支持取消（pending 始终可取消；running 取决于任务声明）。
+  final bool cancellable;
+
+  /// 已向运行中任务发出协作式取消信号。
+  final bool cancelRequested;
 
   bool get isActive => state == 'pending' || state == 'running';
 
@@ -344,6 +361,8 @@ class TaskRunDto {
       createdAt: asDateTime(json['created_at']),
       updatedAt: asDateTime(json['updated_at']),
       hasWarning: json['has_warning'] as bool? ?? false,
+      cancellable: json['cancellable'] as bool? ?? false,
+      cancelRequested: json['cancel_requested'] as bool? ?? false,
     );
   }
 
@@ -370,7 +389,9 @@ class TaskRunDto {
         other.finishedAt == finishedAt &&
         other.createdAt == createdAt &&
         other.updatedAt == updatedAt &&
-        other.hasWarning == hasWarning;
+        other.hasWarning == hasWarning &&
+        other.cancellable == cancellable &&
+        other.cancelRequested == cancelRequested;
   }
 
   @override
@@ -388,6 +409,8 @@ class TaskRunDto {
     createdAt,
     updatedAt,
     hasWarning,
+    cancellable,
+    cancelRequested,
   );
 }
 

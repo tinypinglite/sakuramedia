@@ -22,10 +22,12 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
     super.key,
     required this.isInitialLoading,
     required this.onTriggerJob,
+    this.onEditSchedule,
   });
 
   final bool isInitialLoading;
   final Future<void> Function(JobMetadataDto job) onTriggerJob;
+  final Future<void> Function(JobMetadataDto job)? onEditSchedule;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -215,6 +217,11 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
             emphasizeIcon: true,
             isTriggering: triggeringTaskKeys.contains(job.taskKey),
             onTrigger: () => onTriggerJob(job),
+            onEditSchedule: onEditSchedule != null &&
+                    job.isScheduled &&
+                    job.disabledReason == null
+                ? () => onEditSchedule!(job)
+                : null,
           ),
         ),
       ];
@@ -244,6 +251,7 @@ class ActivityExecutableJobsSliver extends ConsumerWidget {
           isPlugin: isPlugin,
           triggeringTaskKeys: triggeringTaskKeys,
           onTriggerJob: onTriggerJob,
+          onEditSchedule: onEditSchedule,
         ),
       ),
     ];
@@ -317,12 +325,14 @@ class _GroupedJobsListCard extends StatelessWidget {
     required this.isPlugin,
     required this.triggeringTaskKeys,
     required this.onTriggerJob,
+    this.onEditSchedule,
   });
 
   final List<JobMetadataDto> jobs;
   final bool isPlugin;
   final Set<String> triggeringTaskKeys;
   final Future<void> Function(JobMetadataDto job) onTriggerJob;
+  final Future<void> Function(JobMetadataDto job)? onEditSchedule;
 
   @override
   Widget build(BuildContext context) {
@@ -338,6 +348,11 @@ class _GroupedJobsListCard extends StatelessWidget {
             icon: activityJobIcon(job.taskKey, isPlugin: isPlugin),
             isTriggering: triggeringTaskKeys.contains(job.taskKey),
             onTrigger: () => onTriggerJob(job),
+            onEditSchedule: onEditSchedule != null &&
+                    job.isScheduled &&
+                    job.disabledReason == null
+                ? () => onEditSchedule!(job)
+                : null,
           ),
       ],
     );

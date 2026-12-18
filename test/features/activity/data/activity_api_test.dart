@@ -147,6 +147,81 @@ void main() {
         expect(historical.canViewMediaTransferFiles, isFalse);
       },
     );
+
+    test('equality includes cancellable and cancelRequested flags', () {
+      final a = TaskRunDto.fromJson(<String, dynamic>{
+        'id': 99,
+        'task_key': 'media_thumbnail_generation',
+        'task_name': '媒体缩略图生成',
+        'trigger_type': 'manual',
+        'state': 'running',
+        'cancellable': true,
+        'cancel_requested': false,
+      });
+      final b = TaskRunDto.fromJson(<String, dynamic>{
+        'id': 99,
+        'task_key': 'media_thumbnail_generation',
+        'task_name': '媒体缩略图生成',
+        'trigger_type': 'manual',
+        'state': 'running',
+        'cancellable': true,
+        'cancel_requested': true,
+      });
+      expect(a == b, isFalse);
+      expect(a.cancellable, isTrue);
+      expect(b.cancelRequested, isTrue);
+    });
+  });
+
+  test('updateJobSchedule and cancelTaskRun hit expected endpoints', () async {
+    final bundle = await createTestApiBundle();
+    addTearDown(bundle.dispose);
+    final activityApi = ActivityApi(apiClient: bundle.apiClient);
+
+    bundle.adapter.enqueueJson(
+      method: 'PATCH',
+      path: '/system/jobs/media_thumbnail_generation/schedule',
+      body: <String, dynamic>{
+        'task_key': 'media_thumbnail_generation',
+        'cli_help': '媒体缩略图生成',
+        'cron_expr': '0 */2 * * *',
+        'is_schedulable': true,
+        'schedule_enabled': false,
+        'next_run_at': null,
+        'manual_trigger_allowed': true,
+      },
+    );
+    final updated = await activityApi.updateJobSchedule(
+      taskKey: 'media_thumbnail_generation',
+      scheduleEnabled: false,
+      cronExpr: '0 */2 * * *',
+    );
+    expect(updated.scheduleEnabled, isFalse);
+    expect(updated.cronExpr, '0 */2 * * *');
+    final patchReq = bundle.adapter.requests.singleWhere(
+      (r) => r.method == 'PATCH',
+    );
+    expect(patchReq.body, <String, dynamic>{
+      'schedule_enabled': false,
+      'cron_expr': '0 */2 * * *',
+    });
+
+    bundle.adapter.enqueueJson(
+      method: 'POST',
+      path: '/system/task-runs/7/cancel',
+      body: <String, dynamic>{
+        'id': 7,
+        'task_key': 'media_thumbnail_generation',
+        'task_name': '媒体缩略图生成',
+        'trigger_type': 'manual',
+        'state': 'cancelled',
+        'cancellable': false,
+        'cancel_requested': false,
+      },
+    );
+    final cancelled = await activityApi.cancelTaskRun(7);
+    expect(cancelled.state, 'cancelled');
+    expect(cancelled.cancellable, isFalse);
   });
 }
 

@@ -105,6 +105,28 @@ class ActivityApi {
     return ManualJobTriggerResponseDto.fromJson(response);
   }
 
+  Future<JobMetadataDto> updateJobSchedule({
+    required String taskKey,
+    bool? scheduleEnabled,
+    String? cronExpr,
+  }) async {
+    final response = await _apiClient.patch(
+      '/system/jobs/$taskKey/schedule',
+      data: <String, dynamic>{
+        'schedule_enabled': ?scheduleEnabled,
+        'cron_expr': ?cronExpr,
+      },
+    );
+    return JobMetadataDto.fromJson(response);
+  }
+
+  Future<TaskRunDto> cancelTaskRun(int taskRunId) async {
+    final response = await _apiClient.post(
+      '/system/task-runs/$taskRunId/cancel',
+    );
+    return TaskRunDto.fromJson(response);
+  }
+
   Future<List<TaskRunDto>> getActiveTaskRuns() async {
     final response = await _apiClient.getList('/system/task-runs/active');
     return response.map(TaskRunDto.fromJson).toList();

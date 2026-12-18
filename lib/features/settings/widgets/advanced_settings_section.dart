@@ -46,10 +46,6 @@ class _DesktopAdvancedSettingsSectionState
   };
   final _minVideoSizeController = TextEditingController();
   final _workerConcurrencyController = TextEditingController();
-  final _cronControllers = {
-    for (final key in AdvancedSchedulerConfigDto.cronKeys)
-      key: TextEditingController(),
-  };
   final _qdrantUrl = TextEditingController();
   final _qdrantKey = TextEditingController();
   final _inferenceUrl = TextEditingController();
@@ -57,7 +53,6 @@ class _DesktopAdvancedSettingsSectionState
 
   final _dirtyCards = <_AdvancedCardKind>{};
   final _savingCards = <_AdvancedCardKind>{};
-  final _presentOptionalCronKeys = <String>{};
 
   bool _activated = false;
   bool _hasHydrated = false;
@@ -76,7 +71,6 @@ class _DesktopAdvancedSettingsSectionState
       _inferenceKey,
       _minVideoSizeController,
       _workerConcurrencyController,
-      ..._cronControllers.values,
     ]) {
       controller.dispose();
     }
@@ -252,12 +246,6 @@ class _DesktopAdvancedSettingsSectionState
                   'worker_default_concurrency': int.parse(
                     _workerConcurrencyController.text.trim(),
                   ),
-                  for (final key in AdvancedSchedulerConfigDto.cronKeys)
-                    if (!AdvancedSchedulerConfigDto.optionalCronKeys.contains(
-                          key,
-                        ) ||
-                        _cronControllers[key]!.text.trim().isNotEmpty)
-                      '${key}_cron': _cronControllers[key]!.text.trim(),
                 },
               },
               (values) => _applyScheduler(values.scheduler),
@@ -265,11 +253,6 @@ class _DesktopAdvancedSettingsSectionState
             children: [
               AdvancedSchedulerFields(
                 workerConcurrencyController: _workerConcurrencyController,
-                cronControllers: _cronControllers,
-                optionalEmptyCronKeys: <String>{
-                  for (final key in AdvancedSchedulerConfigDto.optionalCronKeys)
-                    if (!_presentOptionalCronKeys.contains(key)) key,
-                },
                 onChanged: () => _markDirty(_AdvancedCardKind.scheduler),
               ),
             ],
@@ -457,15 +440,6 @@ class _DesktopAdvancedSettingsSectionState
   void _applyScheduler(AdvancedSchedulerConfigDto scheduler) {
     _workerConcurrencyController.text = scheduler.workerDefaultConcurrency
         .toString();
-    _presentOptionalCronKeys.clear();
-    for (final key in AdvancedSchedulerConfigDto.cronKeys) {
-      final value = scheduler.crons[key] ?? '';
-      _cronControllers[key]!.text = value;
-      if (AdvancedSchedulerConfigDto.optionalCronKeys.contains(key) &&
-          value.trim().isNotEmpty) {
-        _presentOptionalCronKeys.add(key);
-      }
-    }
   }
 
   void _applyLogging(AdvancedLoggingConfigDto logging) {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
+import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/activity/data/activity_dto.dart';
 import 'package:sakuramedia/features/activity/providers/activity_center_provider.dart';
 import 'package:sakuramedia/features/activity/widgets/activity_placeholders.dart';
@@ -9,8 +10,10 @@ import 'package:sakuramedia/features/activity/widgets/activity_task_run_card.dar
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_tinted_surface.dart';
 
@@ -283,6 +286,10 @@ class _RunningTaskItem extends StatelessWidget {
                   SizedBox(width: spacing.md),
                   metrics,
                 ],
+                if (taskRun.cancellable) ...[
+                  SizedBox(width: spacing.sm),
+                  _CancelTaskButton(taskRun: taskRun),
+                ],
               ],
             ),
             if (isCompact && metrics != null) ...[
@@ -345,71 +352,100 @@ class _QueuedTaskItem extends StatelessWidget {
     final queuedClock = activityFormatCompactTime(taskRun.createdAt);
     final reason = (taskRun.progressText ?? '').trim();
 
-    final content = Row(
+    final content = LayoutBuilder(
       key: Key('activity-task-${taskRun.id}'),
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Container(
-          width: iconTileSize,
-          height: iconTileSize,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.surfaceCard.withValues(alpha: 0.7),
-            borderRadius: context.appRadius.mdBorder,
-            border: Border.all(color: colors.borderSubtle),
-          ),
-          child: Icon(
-            activityJobIcon(taskRun.taskKey),
-            size: context.appComponentTokens.iconSizeSm,
-            color: context.appTextPalette.muted,
-          ),
-        ),
-        SizedBox(width: spacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 460;
+        final trailing = (queuedClock != null || taskRun.cancellable)
+            ? Wrap(
                 spacing: spacing.sm,
                 runSpacing: spacing.xs,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Text(taskRun.taskName, style: context.appText.bodyMid),
-                  AppStatusChip(
-                    label: activityTaskStateLabel(taskRun.state, l10n),
-                    palette: AppStatusChipPalette.forSemantic(
-                      AppStatusSemantic.queued,
+                  if (queuedClock != null)
+                    Text(
+                      l10n.activityQueuedClock(queuedClock),
+                      style: context.appText.captionMuted.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                    dense: true,
+                  if (taskRun.cancellable) _CancelTaskButton(taskRun: taskRun),
+                ],
+              )
+            : null;
+        final mainRow = Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: iconTileSize,
+              height: iconTileSize,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.surfaceCard.withValues(alpha: 0.7),
+                borderRadius: context.appRadius.mdBorder,
+                border: Border.all(color: colors.borderSubtle),
+              ),
+              child: Icon(
+                activityJobIcon(taskRun.taskKey),
+                size: context.appComponentTokens.iconSizeSm,
+                color: context.appTextPalette.muted,
+              ),
+            ),
+            SizedBox(width: spacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: spacing.sm,
+                    runSpacing: spacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(taskRun.taskName, style: context.appText.bodyMid),
+                      AppStatusChip(
+                        label: activityTaskStateLabel(taskRun.state, l10n),
+                        palette: AppStatusChipPalette.forSemantic(
+                          AppStatusSemantic.queued,
+                        ),
+                        dense: true,
+                      ),
+                      Text(
+                        activityTriggerTypeLabel(taskRun.triggerType, l10n),
+                        style: context.appText.captionMuted,
+                      ),
+                    ],
                   ),
-                  Text(
-                    activityTriggerTypeLabel(taskRun.triggerType, l10n),
-                    style: context.appText.captionMuted,
-                  ),
+                  if (reason.isNotEmpty) ...[
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      reason,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.captionMuted,
+                    ),
+                  ],
                 ],
               ),
-              if (reason.isNotEmpty) ...[
-                SizedBox(height: spacing.xs),
-                Text(
-                  reason,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.captionMuted,
-                ),
-              ],
-            ],
-          ),
-        ),
-        if (queuedClock != null) ...[
-          SizedBox(width: spacing.md),
-          Text(
-            l10n.activityQueuedClock(queuedClock),
-            style: context.appText.captionMuted.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-          ),
-        ],
-      ],
+            if (!isCompact && trailing != null) ...[
+              SizedBox(width: spacing.md),
+              trailing,
+            ],
+          ],
+        );
+        if (!isCompact || trailing == null) return mainRow;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            mainRow,
+            SizedBox(height: spacing.sm),
+            Padding(
+              padding: EdgeInsets.only(left: iconTileSize + spacing.md),
+              child: trailing,
+            ),
+          ],
+        );
+      },
     );
 
     if (!highlighted) return content;
@@ -420,6 +456,75 @@ class _QueuedTaskItem extends StatelessWidget {
         borderRadius: context.appRadius.mdBorder,
       ),
       child: content,
+    );
+  }
+}
+
+class _CancelTaskButton extends ConsumerStatefulWidget {
+  const _CancelTaskButton({required this.taskRun});
+
+  final TaskRunDto taskRun;
+
+  @override
+  ConsumerState<_CancelTaskButton> createState() => _CancelTaskButtonState();
+}
+
+class _CancelTaskButtonState extends ConsumerState<_CancelTaskButton> {
+  bool _submitting = false;
+
+  Future<void> _handleCancel() async {
+    if (_submitting || widget.taskRun.cancelRequested) return;
+    final l10n = AppLocalizations.of(context);
+    final taskRun = widget.taskRun;
+    if (taskRun.state == 'running') {
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: l10n.activityTaskCancelConfirmTitle,
+        message: l10n.activityTaskCancelConfirmMessage(taskRun.taskName),
+        confirmLabel: l10n.activityTaskCancelConfirmAction,
+        danger: true,
+      );
+      if (!confirmed || !mounted) return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final updated = await ref
+          .read(activityCenterProvider.notifier)
+          .cancelTaskRun(taskRun.id);
+      if (!mounted) return;
+      showToast(
+        updated.state == 'cancelled'
+            ? l10n.activityTaskCancelled
+            : l10n.activityTaskCancelSubmitted,
+        tone: AppToastTone.info,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showToast(
+        apiErrorMessage(
+          error,
+          fallback: l10n.activityTaskCancelFailed,
+          l10n: l10n,
+        ),
+        tone: AppToastTone.error,
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isCancelling = _submitting || widget.taskRun.cancelRequested;
+    return AppTextButton(
+      label: isCancelling
+          ? l10n.activityTaskCancelling
+          : l10n.activityTaskCancelAction,
+      icon: const Icon(Icons.stop_circle_outlined),
+      size: AppTextButtonSize.xSmall,
+      emphasis: AppTextButtonEmphasis.secondary,
+      onPressed: isCancelling ? null : _handleCancel,
     );
   }
 }

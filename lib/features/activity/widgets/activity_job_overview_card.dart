@@ -23,6 +23,7 @@ class ActivityJobOverviewCard extends StatelessWidget {
     required this.emphasizeIcon,
     required this.isTriggering,
     required this.onTrigger,
+    this.onEditSchedule,
   });
 
   final JobMetadataDto job;
@@ -30,6 +31,7 @@ class ActivityJobOverviewCard extends StatelessWidget {
   final bool emphasizeIcon;
   final bool isTriggering;
   final VoidCallback onTrigger;
+  final VoidCallback? onEditSchedule;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +40,7 @@ class ActivityJobOverviewCard extends StatelessWidget {
     final colors = context.appColors;
     final lastTaskRun = job.lastTaskRun;
     final isRunning = lastTaskRun?.isActive ?? false;
-    final taskName = _resolvedTaskName(job);
+    final taskName = activityResolvedJobName(job);
     final statusChip = _buildJobStatusChip(l10n, job);
     final scheduleMeta = _buildScheduleMeta(job, l10n);
     final issueNote = _resolveIssueNote(job, l10n);
@@ -114,6 +116,17 @@ class ActivityJobOverviewCard extends StatelessWidget {
                         taskName: taskName,
                       ),
                     ),
+                  if (onEditSchedule != null) ...[
+                    if (lastTaskRun != null) SizedBox(width: spacing.xs),
+                    AppIconButton(
+                      tooltip: l10n.activityJobScheduleEditTooltip,
+                      semanticLabel: l10n.activityJobScheduleEditTooltip,
+                      icon: const Icon(Icons.settings_outlined),
+                      size: AppIconButtonSize.inline,
+                      iconColor: context.appTextPalette.muted,
+                      onPressed: onEditSchedule,
+                    ),
+                  ],
                   const Spacer(),
                   if (isRunning)
                     _LiveProgressReadout(taskRun: lastTaskRun!)
@@ -183,12 +196,14 @@ class ActivityJobListRow extends StatelessWidget {
     required this.icon,
     required this.isTriggering,
     required this.onTrigger,
+    this.onEditSchedule,
   });
 
   final JobMetadataDto job;
   final IconData icon;
   final bool isTriggering;
   final VoidCallback onTrigger;
+  final VoidCallback? onEditSchedule;
 
   /// 图标盒尺寸；供外部 `AppSettingsGroup.dividerIndent` 对齐文字起点。
   static double iconBoxSize(BuildContext context) => context.appSpacing.xxl;
@@ -199,7 +214,7 @@ class ActivityJobListRow extends StatelessWidget {
     final spacing = context.appSpacing;
     final lastTaskRun = job.lastTaskRun;
     final isRunning = lastTaskRun?.isActive ?? false;
-    final taskName = _resolvedTaskName(job);
+    final taskName = activityResolvedJobName(job);
     final statusChip = _buildJobStatusChip(l10n, job);
     final scheduleMeta = _buildScheduleMeta(job, l10n);
     final issueNote = _resolveIssueNote(job, l10n);
@@ -223,6 +238,17 @@ class ActivityJobListRow extends StatelessWidget {
                 taskKey: job.taskKey,
                 taskName: taskName,
               ),
+            ),
+            SizedBox(width: spacing.xs),
+          ],
+          if (onEditSchedule != null) ...[
+            AppIconButton(
+              tooltip: l10n.activityJobScheduleEditTooltip,
+              semanticLabel: l10n.activityJobScheduleEditTooltip,
+              icon: const Icon(Icons.settings_outlined),
+              size: AppIconButtonSize.inline,
+              iconColor: context.appTextPalette.muted,
+              onPressed: onEditSchedule,
             ),
             SizedBox(width: spacing.xs),
           ],
@@ -329,10 +355,13 @@ class ActivityJobListRow extends StatelessWidget {
                 SizedBox(height: spacing.sm),
                 Padding(
                   padding: EdgeInsets.only(left: narrowIndent),
-                  child: Row(
+                  child: Wrap(
+                    spacing: spacing.sm,
+                    runSpacing: spacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    alignment: WrapAlignment.spaceBetween,
                     children: [
-                      Expanded(child: _ScheduleMetaRow(label: scheduleMeta)),
-                      SizedBox(width: spacing.sm),
+                      _ScheduleMetaRow(label: scheduleMeta),
                       buildTrailingActions(),
                     ],
                   ),
@@ -464,26 +493,36 @@ class _LiveProgressReadout extends StatelessWidget {
   }
 }
 
-String _resolvedTaskName(JobMetadataDto job) =>
-    job.cliHelp.trim().isEmpty ? job.taskKey : job.cliHelp.trim();
-
 String _buildScheduleMeta(JobMetadataDto job, AppLocalizations l10n) {
-  final schedule = activityHumanizeCron(job.cronExpr, l10n);
+  final schedule = job.isScheduled && !job.scheduleEnabled
+      ? l10n.activityJobSchedulePaused
+      : activityHumanizeCron(job.cronExpr, l10n);
+  final nextRunLabel = job.scheduleEnabled && job.nextRunAt != null
+      ? activityFormatCompactTime(job.nextRunAt)
+      : null;
+  final parts = <String>[
+    schedule,
+    if (nextRunLabel != null) l10n.activityJobNextRunClock(nextRunLabel),
+  ];
   final lastRun = job.lastTaskRun;
   if (lastRun == null) {
-    return '$schedule · ${l10n.activityJobNoRuns}';
+    parts.add(l10n.activityJobNoRuns);
+    return parts.join(' · ');
   }
   if (lastRun.isActive) {
     final started = activityFormatCompactTime(
       lastRun.startedAt ?? lastRun.createdAt,
     );
-    if (started != null) {
-      return '$schedule · ${l10n.activityStartedClock(started)}';
-    }
-    return '$schedule · ${activityTaskStateLabel(lastRun.state, l10n)}';
+    parts.add(
+      started != null
+          ? l10n.activityStartedClock(started)
+          : activityTaskStateLabel(lastRun.state, l10n),
+    );
+    return parts.join(' · ');
   }
   final lastTime = activityFormatCompactTime(activityTaskRunTimestamp(lastRun));
-  return '$schedule · ${l10n.activityJobLastClock(lastTime ?? l10n.activityTimeUnknown)}';
+  parts.add(l10n.activityJobLastClock(lastTime ?? l10n.activityTimeUnknown));
+  return parts.join(' · ');
 }
 
 ({String text, bool isError})? _resolveIssueNote(
@@ -512,8 +551,7 @@ Widget? _buildJobStatusChip(AppLocalizations l10n, JobMetadataDto job) {
     );
   }
   final lastRun = job.lastTaskRun;
-  if (lastRun == null) return null;
-  if (lastRun.isActive) {
+  if (lastRun != null && lastRun.isActive) {
     return AppStatusChip(
       label: activityTaskStateLabel(lastRun.state, l10n),
       palette: AppStatusChipPalette.forSemantic(
@@ -522,17 +560,24 @@ Widget? _buildJobStatusChip(AppLocalizations l10n, JobMetadataDto job) {
       dense: true,
     );
   }
-  if (lastRun.state == 'failed') {
+  if (lastRun != null && lastRun.state == 'failed') {
     return AppStatusChip(
       label: l10n.activityJobLastFailed,
       palette: AppStatusChipPalette.error(),
       dense: true,
     );
   }
-  if (lastRun.hasWarning) {
+  if (lastRun != null && lastRun.hasWarning) {
     return AppStatusChip(
       label: l10n.activityRunCompletedWithWarning,
       palette: AppStatusChipPalette.warning(),
+      dense: true,
+    );
+  }
+  if (job.isScheduled && !job.scheduleEnabled) {
+    return AppStatusChip(
+      label: l10n.activityJobSchedulePaused,
+      palette: AppStatusChipPalette.muted(),
       dense: true,
     );
   }

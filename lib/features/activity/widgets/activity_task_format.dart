@@ -25,64 +25,134 @@ IconData activityJobIcon(String taskKey, {bool isPlugin = false}) {
   };
 }
 
-/// 将常见 5 段 cron 表达式转成自然语言调度描述；空串视为手动任务，复杂表达式原样保留。
-String activityHumanizeCron(String cronExpr, AppLocalizations l10n) {
-  final trimmed = cronExpr.trim();
-  if (trimmed.isEmpty) return l10n.activityJobManualTask;
+/// 解析任务显示名；`cliHelp` 为空时回退 `taskKey`。
+String activityResolvedJobName(JobMetadataDto job) {
+  final name = job.cliHelp.trim();
+  return name.isEmpty ? job.taskKey : name;
+}
 
-  final parts = trimmed.split(RegExp(r'\s+'));
-  if (parts.length != 5) return trimmed;
+enum ActivitySimpleCronKind { everyMinutes, everyHours, hourlyAt, dailyAt, weeklyAt }
+
+typedef ActivityParsedCron = ({
+  ActivitySimpleCronKind kind,
+  int? minutes,
+  int? hours,
+  int? minute,
+  int? hour,
+  int? weekday,
+});
+
+/// 解析常见 5 段 cron 表达式为结构化字段；不支持的复杂表达式返回 `null`。
+ActivityParsedCron? activityParseSimpleCron(String cronExpr) {
+  final parts = cronExpr.trim().split(RegExp(r'\s+'));
+  if (parts.length != 5) return null;
 
   final minute = parts[0];
   final hour = parts[1];
   final dayOfMonth = parts[2];
   final month = parts[3];
   final dayOfWeek = parts[4];
+  if (dayOfMonth != '*' || month != '*') return null;
 
-  if (dayOfMonth == '*' && month == '*') {
-    if (dayOfWeek == '*') {
-      final everyMinutes = _parseStep(minute, min: 1, max: 59);
-      if (everyMinutes != null && hour == '*') {
-        return l10n.activityCronEveryMinutes(everyMinutes);
-      }
-
-      final minuteVal = _parseIntInRange(minute, 0, 59);
-      final everyHours = _parseStep(hour, min: 1, max: 23);
-      if (minuteVal == 0 && everyHours != null) {
-        return l10n.activityCronEveryHours(everyHours);
-      }
-
-      if (minuteVal != null && hour == '*') {
-        return l10n.activityCronHourlyAt(_twoDigits(minuteVal));
-      }
-
-      final hourVal = _parseIntInRange(hour, 0, 23);
-      if (minuteVal != null && hourVal != null) {
-        return l10n.activityCronDailyAt(
-          '${_twoDigits(hourVal)}:${_twoDigits(minuteVal)}',
-        );
-      }
-    } else {
-      final minuteVal = _parseIntInRange(minute, 0, 59);
-      final hourVal = _parseIntInRange(hour, 0, 23);
-      final weekdayVal = _parseIntInRange(dayOfWeek, 0, 7);
-      if (minuteVal != null && hourVal != null && weekdayVal != null) {
-        return l10n.activityCronWeeklyAt(
-          _weekdayLabel(weekdayVal % 7, l10n),
-          '${_twoDigits(hourVal)}:${_twoDigits(minuteVal)}',
-        );
-      }
+  if (dayOfWeek == '*') {
+    final everyMinutes = _parseStep(minute, min: 1, max: 59);
+    if (everyMinutes != null && hour == '*') {
+      return (
+        kind: ActivitySimpleCronKind.everyMinutes,
+        minutes: everyMinutes,
+        hours: null,
+        minute: null,
+        hour: null,
+        weekday: null,
+      );
     }
+
+    final minuteVal = _parseIntInRange(minute, 0, 59);
+    final everyHours = _parseStep(hour, min: 1, max: 23);
+    if (minuteVal == 0 && everyHours != null) {
+      return (
+        kind: ActivitySimpleCronKind.everyHours,
+        minutes: null,
+        hours: everyHours,
+        minute: 0,
+        hour: null,
+        weekday: null,
+      );
+    }
+
+    if (minuteVal != null && hour == '*') {
+      return (
+        kind: ActivitySimpleCronKind.hourlyAt,
+        minutes: null,
+        hours: null,
+        minute: minuteVal,
+        hour: null,
+        weekday: null,
+      );
+    }
+
+    final hourVal = _parseIntInRange(hour, 0, 23);
+    if (minuteVal != null && hourVal != null) {
+      return (
+        kind: ActivitySimpleCronKind.dailyAt,
+        minutes: null,
+        hours: null,
+        minute: minuteVal,
+        hour: hourVal,
+        weekday: null,
+      );
+    }
+    return null;
   }
 
-  return trimmed;
+  final minuteVal = _parseIntInRange(minute, 0, 59);
+  final hourVal = _parseIntInRange(hour, 0, 23);
+  final weekdayVal = _parseIntInRange(dayOfWeek, 0, 7);
+  if (minuteVal != null && hourVal != null && weekdayVal != null) {
+    return (
+      kind: ActivitySimpleCronKind.weeklyAt,
+      minutes: null,
+      hours: null,
+      minute: minuteVal,
+      hour: hourVal,
+      weekday: weekdayVal % 7,
+    );
+  }
+  return null;
+}
+
+/// 将常见 5 段 cron 表达式转成自然语言调度描述；空串视为手动任务，复杂表达式原样保留。
+String activityHumanizeCron(String cronExpr, AppLocalizations l10n) {
+  final trimmed = cronExpr.trim();
+  if (trimmed.isEmpty) return l10n.activityJobManualTask;
+
+  final parsed = activityParseSimpleCron(trimmed);
+  if (parsed == null) return trimmed;
+  return switch (parsed.kind) {
+    ActivitySimpleCronKind.everyMinutes => l10n.activityCronEveryMinutes(
+      parsed.minutes!,
+    ),
+    ActivitySimpleCronKind.everyHours => l10n.activityCronEveryHours(
+      parsed.hours!,
+    ),
+    ActivitySimpleCronKind.hourlyAt => l10n.activityCronHourlyAt(
+      activityTwoDigits(parsed.minute!),
+    ),
+    ActivitySimpleCronKind.dailyAt => l10n.activityCronDailyAt(
+      '${activityTwoDigits(parsed.hour!)}:${activityTwoDigits(parsed.minute!)}',
+    ),
+    ActivitySimpleCronKind.weeklyAt => l10n.activityCronWeeklyAt(
+      activityWeekdayLabel(parsed.weekday!, l10n),
+      '${activityTwoDigits(parsed.hour!)}:${activityTwoDigits(parsed.minute!)}',
+    ),
+  };
 }
 
 /// 仅显示本地 `HH:mm`，适用于已经按日分组的历史时间线。
 String? activityFormatClockTime(DateTime? value) {
   if (value == null) return null;
   final local = value.toLocal();
-  return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+  return '${activityTwoDigits(local.hour)}:${activityTwoDigits(local.minute)}';
 }
 
 /// 当天显示 `HH:mm`，跨天显示 `MM/dd HH:mm`。
@@ -93,7 +163,7 @@ String? activityFormatCompactTime(DateTime? value, {DateTime? now}) {
   if (local.year == reference.year &&
       local.month == reference.month &&
       local.day == reference.day) {
-    return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
+    return '${activityTwoDigits(local.hour)}:${activityTwoDigits(local.minute)}';
   }
   return formatAppDateTimeCompact(local);
 }
@@ -117,7 +187,7 @@ String? activityFormatDuration(
   if (totalMinutes < 60) {
     return l10n.activityDurationMinutesSeconds(
       totalMinutes,
-      _twoDigits(seconds),
+      activityTwoDigits(seconds),
     );
   }
   final hours = totalMinutes ~/ 60;
@@ -176,9 +246,9 @@ int? _parseIntInRange(String field, int min, int max) {
   return value;
 }
 
-String _twoDigits(int value) => value.toString().padLeft(2, '0');
+String activityTwoDigits(int value) => value.toString().padLeft(2, '0');
 
-String _weekdayLabel(int weekdayIndex, AppLocalizations l10n) {
+String activityWeekdayLabel(int weekdayIndex, AppLocalizations l10n) {
   return switch (weekdayIndex) {
     0 => l10n.activityWeekdaySun,
     1 => l10n.activityWeekdayMon,
