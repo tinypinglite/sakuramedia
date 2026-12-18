@@ -228,7 +228,8 @@ api_key = ""
 
 ---
 
-## 环境变量说明（遥测与代理）
+## 环境变量说明（遥测、代理与网页包） {#environment-variables}
 
 - `SAKURAMEDIA_TELEMETRY_ENABLED`：后端默认开启匿名遥测心跳以辅助版本与插件兼容性统计；在容器环境变量中设置为 `false` 并重启服务即可完全关闭。
 - `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`：控制元数据站点、GFriends 与网盘等外网访问分流，配置方式见 [快速开始](/zh-CN/guide/quick-start) 与 [代理 FAQ](/zh-CN/faq#元数据插件网络与代理)。
+- `SAKURAMEDIA_WEB_DIR`：指定后端单端口托管的网页版静态资源目录。解析顺序为 `SAKURAMEDIA_WEB_DIR` → `/data/web` → 镜像内置 `/app/web`；若目标目录下不存在有效的 `index.html`，根路径自动回退到原有的服务状态着陆页。**内置网页版不建议使用（未经测试、不保证任何功能可用性）**，日常使用请优先安装对应平台的原生客户端。

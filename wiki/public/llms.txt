@@ -1,6 +1,6 @@
 # SakuraMedia
 
-> Self-hosted private JAV / NSFW media library workbench for NAS and cloud drive users. Combines a Docker FastAPI backend with native Windows, macOS, Linux, Android, and iOS Flutter clients.
+> Self-hosted private JAV / NSFW media library workbench for NAS and cloud drive users. Combines a Docker FastAPI backend with native Windows, macOS, Linux, Android, and iOS Flutter clients. (The backend Docker image also bundles an untested Web edition on the same port; it is not recommended and carries no guarantee of feature availability—use the native client for your platform.)
 
 SakuraMedia focuses on two core workflows:
 1. **Zero-migration read-only scan libraries** (`external_scan`) for existing local disk, 115 Cloud, or Guangya Cloud directories (compatible with Kodi/Emby/Jellyfin/MDCX/Javinizer NFO & sidecars on local storage; never moves, renames, or deletes source files; includes an Unmatched manual resolution queue and empty-root unmount protection).

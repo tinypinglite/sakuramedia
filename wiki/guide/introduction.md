@@ -76,6 +76,7 @@ Keep two distinctions in mind before you start, and everything else clicks immed
 | --- | --- |
 | **Backend Server (Docker)** | Runs 24/7 on your NAS, mini PC, or Linux host with PostgreSQL, scheduled jobs, and storage/metadata plugins. **Clients require a running backend and cannot run standalone.** |
 | **Five Native Clients** | Native installers for **Windows, macOS, Linux (Beta), Android, and iOS**, with built-in English and Chinese UI. Use desktop for initial setup, bulk maintenance, and timeline editing; use mobile for browsing, subscribing, immersive playback, and casting anywhere. |
+| **Built-in Web Edition (Not Recommended)** | Bundled on the same port with the backend Docker image as a minimal fallback only. **Untested with no guarantee of feature availability**, and restricted by browsers (no external subtitles, DLNA casting, external players, full codec support, or direct plugin downloads). Please install the native client for your platform. |
 | **Ecosystem Bridge (Optional)** | Want to watch on TV via Apple TV, Infuse, Emby, or fnOS? Enable [STRM export](/guide/strm-export) to incrementally generate `.strm` and NFO trees. Want an AI assistant to help track and acquire titles? Open [Connect an agent](/guide/strm-export#connect-ai-agent) in Settings to copy a ready-to-use skill bundle. |
 
 ## Where to Start?

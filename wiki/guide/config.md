@@ -228,7 +228,8 @@ api_key = ""
 
 ---
 
-## Environment Variables (Telemetry & Proxy)
+## Environment Variables (Telemetry, Proxy & Web Bundle) {#environment-variables}
 
 - `SAKURAMEDIA_TELEMETRY_ENABLED`: Anonymous heartbeat telemetry is enabled by default to help track version and plugin compatibility; set to `false` on the backend container and restart to disable it completely.
 - `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY`: Controls outbound proxy routing for metadata sites, GFriends, and cloud drives; see [Quick Start](/guide/quick-start) and [Proxy FAQ](/faq#metadata-network-proxy).
+- `SAKURAMEDIA_WEB_DIR`: Overrides the static Web directory served on the backend port. Resolution order is `SAKURAMEDIA_WEB_DIR` → `/data/web` → bundled `/app/web`; if no valid `index.html` is found, `/` falls back to the status landing page. **The built-in Web edition is not recommended (untested, no guarantee of feature availability)**—please install the native client for your platform.

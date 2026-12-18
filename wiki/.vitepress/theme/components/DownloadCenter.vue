@@ -98,7 +98,7 @@ const copyMap: Record<string, PageCopy> = {
     extrasHeading: '服务端镜像与离线文档',
     dockerTitle: '后端服务（Docker 镜像）',
     dockerDesc: '在 NAS、迷你主机或 Linux 服务器上通过 Docker Compose 运行，官方镜像已内置本地存储与核心元数据源。',
-    dockerNote: '包含 PostgreSQL 编排、目录硬链接规划与可选以图搜图向量服务配置。',
+    dockerNote: '包含 PostgreSQL 编排、目录硬链接规划与可选以图搜图向量服务配置。镜像同时在后端端口内置网页版（不建议使用，未经测试不保证任何功能可用性，请优先下载上方对应平台客户端）。',
     dockerCopy: '复制镜像名',
     dockerCopied: '已复制',
     dockerGuideLink: '查看完整部署指南 →',
@@ -225,7 +225,7 @@ const copyMap: Record<string, PageCopy> = {
     dockerDesc:
       'Run via Docker Compose on a NAS, mini PC, or Linux server. Local storage and built-in metadata plugins are ready out of the box.',
     dockerNote:
-      'Includes PostgreSQL orchestration, same-disk hardlink directory layout, and optional visual search containers.',
+      'Includes PostgreSQL orchestration, same-disk hardlink directory layout, and optional visual search containers. The image also bundles a Web edition on the backend port (not recommended, untested with no guarantee of feature availability—please install a native client above).',
     dockerCopy: 'Copy image',
     dockerCopied: 'Copied',
     dockerGuideLink: 'Read full setup guide →',

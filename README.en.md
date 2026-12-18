@@ -198,6 +198,8 @@ A multi-bay NAS is optional — the backend runs on any Linux box, mini PC, or V
 | **Android** | `sakuramedia-android-<version>-release-signed.apk` | Direct APK install |
 | **iOS** | `sakuramedia-ios-<version>-sidestore-ready.ipa` | Requires iOS 15.0+; sideload via SideStore / AltStore or your own signing certificate |
 
+> **About the Web edition**: The official backend image also bundles a Web edition on the same port, but it is **not recommended**—it is untested and comes with no guarantee of feature availability. Please install the native client for your platform above.
+
 ## Build from Source
 
 The client is built with Flutter (development uses Flutter 3.47.9; CI release workflows pin 3.47.2). Run `flutter pub get` and `flutter gen-l10n`, execute `./scripts/test.sh` for the test suite, and build with `flutter build <platform>`. See `.github/workflows/release-*.yml` for packaging details.

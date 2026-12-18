@@ -103,6 +103,10 @@ SakuraMedia uses **signed direct streaming from the backend + native hardware de
 1. If cloud drive 302 direct links are throttled or blocked by your ISP or client network, configure **System Settings → Client proxy** or switch the library / external player to proxy streaming mode.
 2. For poorly muxed files with bad audio/video interleaving, the player prompts to switch to compatible demuxed playback or muted fallback; on desktop and Android you can also hand playback off to IINA, PotPlayer, or MPV in one click.
 
+### Why do some videos fail to play in the Web edition, or why are external subtitles, casting, and online plugin downloads missing?
+
+Although the backend image bundles a Web edition on the same port, it is **not recommended**—it is untested and comes with no guarantee of feature availability. Due to browser sandbox and codec limits, it also lacks external subtitles, DLNA casting, external player handoff, some video codecs/containers, and direct plugin downloads. Please install the native client for your platform from the [Download page](/download). To override the static directory, see [`SAKURAMEDIA_WEB_DIR` in Configuration](/guide/config#environment-variables).
+
 ---
 
 ## Moments, Clips & Video Collections {#clips-collections}
