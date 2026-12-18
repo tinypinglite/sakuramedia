@@ -128,6 +128,15 @@ Future<void> openMoviePlayerSurface({
   markReady();
 }
 
+/// 识别浏览器自动播放策略拦截错误，避免误弹全屏播放失败遮罩。
+bool isWebAutoplayBlockedError(String error) {
+  final normalized = error.toLowerCase();
+  return normalized.contains('notallowederror') ||
+      normalized.contains("didn't interact") ||
+      normalized.contains('user agent or the current platform') ||
+      normalized.contains('autoplay');
+}
+
 /// 查询 `/media/playback-attempts/{attemptId}` 确认播放模式（直连 / 后端代理）。
 ///
 /// 超过 [maxAttempts] 仍未确定或请求异常时返回 `null`；若 [shouldContinue] 变为 `false` 立即中止。

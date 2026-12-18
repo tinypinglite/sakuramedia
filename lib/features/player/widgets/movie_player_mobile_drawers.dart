@@ -24,6 +24,7 @@ List<Widget> buildMoviePlayerMobileDrawerToggleButtons({
   speedDisplayListenable,
   required VoidCallback onSpeedButtonPressed,
   required VoidCallback onSubtitleButtonPressed,
+  bool showSubtitleControl = !kIsWeb,
 }) {
   return <Widget>[
     ValueListenableBuilder<MoviePlayerMobileSpeedDisplayState>(
@@ -41,13 +42,14 @@ List<Widget> buildMoviePlayerMobileDrawerToggleButtons({
         );
       },
     ),
-    Builder(
-      builder: (context) => MoviePlayerControlTextButton(
-        label: AppLocalizations.of(context).widgetMoviePlayerSubtitle,
-        active: activeDrawer == MoviePlayerMobileDrawerType.subtitle,
-        onTap: onSubtitleButtonPressed,
+    if (showSubtitleControl)
+      Builder(
+        builder: (context) => MoviePlayerControlTextButton(
+          label: AppLocalizations.of(context).widgetMoviePlayerSubtitle,
+          active: activeDrawer == MoviePlayerMobileDrawerType.subtitle,
+          onTap: onSubtitleButtonPressed,
+        ),
       ),
-    ),
   ];
 }
 

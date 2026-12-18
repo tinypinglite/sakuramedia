@@ -279,7 +279,7 @@ List<AppDrawerSection> mobileDrawerSections(
           path: mobileSettingsExternalPlayerPath,
           label: l10n.shellNavExternalPlayer,
           icon: Icons.open_in_new_rounded,
-          visible: () => defaultTargetPlatform == TargetPlatform.android,
+          visible: () => !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
         ),
         AppDrawerEntry(
           key: 'appearance',
@@ -292,6 +292,7 @@ List<AppDrawerSection> mobileDrawerSections(
           onTap: onClientProxyTap,
           label: l10n.clientProxyTitle,
           icon: Icons.settings_ethernet_rounded,
+          visible: () => !kIsWeb,
         ),
         AppDrawerEntry(
           key: 'account-security',

@@ -1,11 +1,11 @@
 {
-  "name": "SakuraMedia Demo",
+  "name": "SakuraMedia",
   "short_name": "SakuraMedia",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#141416",
   "theme_color": "#c84b6b",
-  "description": "SakuraMedia interactive live demo.",
+  "description": "SakuraMedia — Self-hosted private media library.",
   "icons": [
     {
       "src": "favicon.png",

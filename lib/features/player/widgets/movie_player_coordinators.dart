@@ -112,11 +112,14 @@ class MoviePlayerSubtitleCoordinator {
     loadSubtitleText,
     required VoidCallback onError,
     required void Function(int? subtitleId) onApplied,
+    this.enabled = !kIsWeb,
   }) : _stateNotifier = ValueNotifier<MoviePlayerSubtitleState>(initialState),
        _setSubtitleTrack = setSubtitleTrack,
        _loadSubtitleText = loadSubtitleText,
        _onError = onError,
        _onApplied = onApplied;
+
+  final bool enabled;
 
   final ValueNotifier<MoviePlayerSubtitleState> _stateNotifier;
   final ValueNotifier<bool> _isApplyingNotifier = ValueNotifier<bool>(false);
@@ -145,7 +148,9 @@ class MoviePlayerSubtitleCoordinator {
   }
 
   void maybeApplySelected({required bool isSurfaceReady}) {
-    if (_disposed || !isSurfaceReady || _isApplyingNotifier.value) return;
+    if (!enabled || _disposed || !isSurfaceReady || _isApplyingNotifier.value) {
+      return;
+    }
     final selectedId = _stateNotifier.value.selectedSubtitleId;
     if (selectedId == null || selectedId == _appliedSubtitleId) return;
     if (_stateNotifier.value.options.any((o) => o.subtitleId == selectedId)) {
@@ -154,7 +159,7 @@ class MoviePlayerSubtitleCoordinator {
   }
 
   Future<void> select(int? subtitleId) async {
-    if (_disposed || _isApplyingNotifier.value) return;
+    if (!enabled || _disposed || _isApplyingNotifier.value) return;
     MoviePlayerSubtitleOption? selectedOption;
     if (subtitleId != null) {
       for (final option in _stateNotifier.value.options) {

@@ -28,10 +28,16 @@ class PlayerSystemControls {
   double get initialVolume => _initialVolume;
 
   Future<void> initialize() {
+    if (kIsWeb) {
+      return Future<void>.value();
+    }
     return _initialization ??= _readInitialLevels();
   }
 
   void setBrightness(double value) {
+    if (kIsWeb) {
+      return;
+    }
     final level = _clampLevel(value);
     _initialBrightness = level;
     _brightnessChanged = true;
@@ -39,13 +45,16 @@ class PlayerSystemControls {
   }
 
   void setVolume(double value) {
+    if (kIsWeb) {
+      return;
+    }
     final level = _clampLevel(value);
     _initialVolume = level;
     _volumeWrites = _volumeWrites.then((_) => _writeVolume(level));
   }
 
   Future<void> resetBrightness() async {
-    if (!_brightnessChanged) {
+    if (kIsWeb || !_brightnessChanged) {
       return;
     }
     _brightnessChanged = false;

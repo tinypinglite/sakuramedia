@@ -8,7 +8,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 
 enum ImageSaveStatus { success, cancelled, failed }
 
-enum ImageSavePlatform { desktop, mobile, unsupported }
+enum ImageSavePlatform { desktop, mobile, web, unsupported }
 
 class ImageSaveResult {
   const ImageSaveResult({required this.status, this.savedPath, this.message});
@@ -102,6 +102,17 @@ class ImageSaveService {
             status: ImageSaveStatus.success,
             message: l10n.coreImageSaveToGallery,
           );
+        case ImageSavePlatform.web:
+          final bytes = await fetchBytes(imageUrl);
+          await saveToDesktop(
+            suggestedFileName: suggestedFileName,
+            bytes: bytes,
+            dialogTitle: dialogTitle,
+          );
+          return ImageSaveResult(
+            status: ImageSaveStatus.success,
+            message: l10n.coreImageSaveSuccess,
+          );
         case ImageSavePlatform.unsupported:
           return ImageSaveResult(
             status: ImageSaveStatus.failed,
@@ -137,6 +148,9 @@ class ImageSaveService {
   }
 
   static ImageSavePlatform _defaultResolvePlatform() {
+    if (kIsWeb) {
+      return ImageSavePlatform.web;
+    }
     return switch (defaultTargetPlatform) {
       TargetPlatform.windows ||
       TargetPlatform.macOS => ImageSavePlatform.desktop,

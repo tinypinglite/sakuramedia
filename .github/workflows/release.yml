@@ -64,3 +64,9 @@ jobs:
     needs: test
     uses: ./.github/workflows/release-ios.yml
     secrets: inherit
+
+  web:
+    name: Web
+    needs: test
+    uses: ./.github/workflows/release-web.yml
+    secrets: inherit

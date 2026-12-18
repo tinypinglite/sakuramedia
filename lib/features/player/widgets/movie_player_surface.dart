@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
@@ -112,6 +113,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
   bool _retryInFlight = false;
   bool _quickRetryAttempted = false;
   Duration? _pendingInitialSeek;
+  Completer<void>? _webAutoplayBlockedCompleter;
 
   MoviePlayer? get _playerNotifier => widget.playerScope == null
       ? null
@@ -317,6 +319,8 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           playerState?.resumePlaybackPosition != null && !retryingFromPlayback,
     );
     _isSurfaceReady.value = false;
+    final autoplayCompleter = kIsWeb ? Completer<void>() : null;
+    _webAutoplayBlockedCompleter = autoplayCompleter;
     await _interleave.configureAudioTrackBeforeOpen(_player);
     await _configureSeekFramedrop();
     if (!mounted || requestId != _openRequestId) return;
@@ -333,18 +337,24 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
         ),
         play: _player.play,
         seek: (position) => _player.seek(position, immediate: true),
-        waitUntilFirstFrameRendered: () =>
-            _controller.waitUntilFirstFrameRendered,
+        waitUntilFirstFrameRendered: () => autoplayCompleter == null
+            ? _controller.waitUntilFirstFrameRendered
+            : Future.any<void>([
+                _controller.waitUntilFirstFrameRendered,
+                autoplayCompleter.future,
+              ]),
         resolvedUrl: playbackUrl,
         initialPosition: startupPosition,
         shouldContinue: () => mounted && requestId == _openRequestId,
-        waitUntilSeekReady: () => waitUntilInitialSeekReady(
-          firstFrame: _controller.waitUntilFirstFrameRendered,
-          positionStream: _player.stream.position,
-          currentPosition: () => _player.state.position,
-          isPlaying: () => _player.state.playing,
-          isBuffering: () => _player.state.buffering,
-        ),
+        waitUntilSeekReady: kIsWeb
+            ? null
+            : () => waitUntilInitialSeekReady(
+                firstFrame: _controller.waitUntilFirstFrameRendered,
+                positionStream: _player.stream.position,
+                currentPosition: () => _player.state.position,
+                isPlaying: () => _player.state.playing,
+                isBuffering: () => _player.state.buffering,
+              ),
         onBeforeStartupSeek: () => _interleave.attachSplitAudioTrackIfNeeded(
           _player,
           resolvedUrl: widget.resolvedUrl,
@@ -446,7 +456,16 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
   }
 
   void _markPlaybackFailed(String error) {
-    if (!mounted || _hasPlaybackError) return;
+    if (!mounted) return;
+    if (kIsWeb && isWebAutoplayBlockedError(error)) {
+      final completer = _webAutoplayBlockedCompleter;
+      if (completer != null && !completer.isCompleted) {
+        completer.complete();
+      }
+      _markSurfaceReady();
+      return;
+    }
+    if (_hasPlaybackError) return;
     _setDrawers(activeDrawer: null, infoSideOpen: false);
     setState(() => _hasPlaybackError = true);
   }
@@ -741,6 +760,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
                       buildPlayerSubtitleViewConfiguration(
                         context: context,
                         preference: subtitlePreference,
+                        visible: !kIsWeb,
                       ),
                   controls: resolveMoviePlayerVideoControlsBuilder(
                     useTouchOptimizedControls: widget.useTouchOptimizedControls,

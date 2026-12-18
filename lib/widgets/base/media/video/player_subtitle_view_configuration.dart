@@ -13,9 +13,11 @@ const double _basePlayerSubtitleFontSize = 32;
 SubtitleViewConfiguration buildPlayerSubtitleViewConfiguration({
   required BuildContext context,
   required PlayerSubtitlePreference preference,
+  bool visible = true,
 }) {
   final spacing = context.appSpacing;
   return SubtitleViewConfiguration(
+    visible: visible,
     style: TextStyle(
       fontFamily: context.appText.fontFamily,
       height: 1.38,

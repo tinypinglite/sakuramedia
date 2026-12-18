@@ -40,6 +40,39 @@ void main() {
     expect(nativePlayer.calls, ['seek:15']);
   });
 
+  test('rewriteMediaForWebPlayback 强制 /media/{id}/play 使用 delivery=proxy', () {
+    final original = Media(
+      'http://api.local:38000/media/42/play/?expires=123&signature=abc&delivery=redirect&playback_attempt_id=xyz',
+      extras: const <String, dynamic>{'provider': 'cloud115'},
+      httpHeaders: const <String, String>{'User-Agent': 'custom'},
+      start: const Duration(seconds: 10),
+      end: const Duration(seconds: 60),
+    );
+    final rewritten = rewriteMediaForWebPlayback(original);
+    final uri = Uri.parse(rewritten.uri);
+
+    expect(uri.path, '/media/42/play/');
+    expect(uri.queryParameters['delivery'], 'proxy');
+    expect(uri.queryParameters['expires'], '123');
+    expect(uri.queryParameters['signature'], 'abc');
+    expect(uri.queryParameters['playback_attempt_id'], 'xyz');
+    expect(rewritten.extras, original.extras);
+    expect(rewritten.httpHeaders, original.httpHeaders);
+    expect(rewritten.start, original.start);
+    expect(rewritten.end, original.end);
+
+    final withoutDelivery = Media(
+      'http://api.local:38000/media/42/play/index.m3u8?expires=123&signature=abc',
+    );
+    expect(
+      Uri.parse(rewriteMediaForWebPlayback(withoutDelivery).uri).queryParameters['delivery'],
+      'proxy',
+    );
+
+    final untouched = Media('http://api.local:38000/media/merged-play/stream.mp4?media_ids=1,2');
+    expect(identical(rewriteMediaForWebPlayback(untouched), untouched), isTrue);
+  });
+
   test('Cloud115 打开前应用本地网关播放属性', () async {
     player = ThrottlingPlayer(
       platformPlayer: nativePlayer,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/media/media_source_metadata.dart';
 import 'package:sakuramedia/core/media/playback_interleave.dart';
@@ -7,6 +8,40 @@ import 'package:sakuramedia/core/media/playback_proxy_policy.dart';
 import 'package:sakuramedia/core/media/playback_range_proxy.dart';
 import 'package:sakuramedia/core/media/playback_source.dart';
 import 'package:sakuramedia/core/network/debug_capture_proxy.dart';
+
+final RegExp _mediaPlayPathPattern = RegExp(r'^/media/\d+/play(?:/.*)?$');
+
+/// Web 端 `<video>` 无法自定义防盗链请求头，统一改走后端 `delivery=proxy`。
+Media rewriteMediaForWebPlayback(Media media) {
+  final uri = Uri.tryParse(media.uri);
+  if (uri == null || !_mediaPlayPathPattern.hasMatch(uri.path)) {
+    return media;
+  }
+  if (uri.queryParameters['delivery'] == 'proxy') {
+    return media;
+  }
+  final updatedUri = uri.replace(
+    queryParameters: <String, String>{
+      ...uri.queryParameters,
+      'delivery': 'proxy',
+    },
+  );
+  return Media(
+    updatedUri.toString(),
+    extras: media.extras,
+    httpHeaders: media.httpHeaders,
+    start: media.start,
+    end: media.end,
+  );
+}
+
+Playable _rewritePlayableForWeb(Playable playable) => switch (playable) {
+  Media media => rewriteMediaForWebPlayback(media),
+  Playlist playlist => playlist.copyWith(
+    medias: playlist.medias.map(rewriteMediaForWebPlayback).toList(),
+  ),
+  _ => playable,
+};
 
 /// `Player` 的薄包装，负责本地切片网关挂载、`mpv` 缓冲参数配置与交互式
 /// Seek 的**尾沿稳定防抖（trailing-settle debounce）+ 在飞合并**。
@@ -136,8 +171,9 @@ class ThrottlingPlayer extends Player {
   Future<void> open(Playable playable, {bool play = true}) async {
     if (_disposed) return;
     _cancelPendingSeek();
-    _releaseUnusedProxyKeys(playable);
-    final proxied = await _proxyPlayable(playable);
+    final targetPlayable = kIsWeb ? _rewritePlayableForWeb(playable) : playable;
+    _releaseUnusedProxyKeys(targetPlayable);
+    final proxied = await _proxyPlayable(targetPlayable);
     if (_disposed) return;
     final hasLocalProxy = _mediasOf(
       proxied,
@@ -245,6 +281,9 @@ class ThrottlingPlayer extends Player {
       _isLocalRangeProxy(url) ? Uri.tryParse(url)?.queryParameters['k'] : null;
 
   Future<Playable> _proxyPlayable(Playable playable) async {
+    if (kIsWeb) {
+      return playable;
+    }
     final medias = _mediasOf(playable);
     if (!medias.any((media) => _proxyConfigFor(media) != null)) {
       return playable;

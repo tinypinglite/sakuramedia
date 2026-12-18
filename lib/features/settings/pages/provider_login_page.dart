@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform;
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -86,7 +86,8 @@ Future<ProviderLoginSessionDto?> showProviderLoginPage({
   required MediaProviderDto provider,
 }) {
   final login = provider.libraryLogin;
-  if (login == null ||
+  if (kIsWeb ||
+      login == null ||
       login.mode != 'webview' ||
       defaultTargetPlatform == TargetPlatform.linux) {
     return Future<ProviderLoginSessionDto?>.value();

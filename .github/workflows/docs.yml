@@ -6,6 +6,7 @@ on:
     paths:
       - 'wiki/**'
       - 'web/**'
+      - 'tool/demo_web/**'
       - 'lib/main_demo.dart'
       - 'lib/app/demo/**'
       - 'scripts/generate-star-history.mjs'
@@ -104,6 +105,8 @@ jobs:
 
       - name: Build Live Demo (Flutter Web)
         run: |
+          cp -R tool/demo_web/* web/
+          rm -f web/flutter_bootstrap.js
           flutter pub get
           flutter gen-l10n
           flutter build web --release \

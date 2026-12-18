@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +45,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _showFirstRunNotice = ref.read(sessionStoreProvider).baseUrl.trim().isEmpty;
+    _showFirstRunNotice =
+        !kIsWeb && ref.read(sessionStoreProvider).baseUrl.trim().isEmpty;
   }
 
   Future<void> _submitLogin({

@@ -71,6 +71,7 @@ List<Widget> buildMoviePlayerMobileBottomControls({
   required VoidCallback onSubtitleButtonPressed,
   bool includeDrawerButtons = true,
   bool compact = false,
+  bool showSubtitleControl = !kIsWeb,
 }) {
   return <Widget>[
     const MaterialPlayOrPauseButton(),
@@ -83,6 +84,7 @@ List<Widget> buildMoviePlayerMobileBottomControls({
         speedDisplayListenable: speedDisplayListenable,
         onSpeedButtonPressed: onSpeedButtonPressed,
         onSubtitleButtonPressed: onSubtitleButtonPressed,
+        showSubtitleControl: showSubtitleControl,
       ),
   ];
 }
@@ -95,6 +97,7 @@ List<Widget> buildMoviePlayerDesktopBottomControls({
   required ValueListenable<bool> isApplyingListenable,
   required Future<void> Function(int? subtitleId) onSubtitleSelected,
   List<Widget> quickActions = const <Widget>[],
+  bool showSubtitleControl = !kIsWeb,
 }) {
   return <Widget>[
     const SakuraDesktopPlayOrPauseButton(),
@@ -107,11 +110,12 @@ List<Widget> buildMoviePlayerDesktopBottomControls({
       hasExplicitSelection: hasExplicitSelection,
       onRateSelected: onRateSelected,
     ),
-    MoviePlayerSubtitleButton(
-      subtitleStateListenable: subtitleStateListenable,
-      isApplyingListenable: isApplyingListenable,
-      onSubtitleSelected: onSubtitleSelected,
-    ),
+    if (showSubtitleControl)
+      MoviePlayerSubtitleButton(
+        subtitleStateListenable: subtitleStateListenable,
+        isApplyingListenable: isApplyingListenable,
+        onSubtitleSelected: onSubtitleSelected,
+      ),
     const PlayerAppFullscreenButton(),
   ];
 }

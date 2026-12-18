@@ -7684,5 +7684,11 @@
   "demoModeResetSuccess": "Demo data reset",
   "demoModeQuickStartAction": "Self-host Guide",
   "demoModeCollapseTooltip": "Minimize demo bar",
-  "demoModeExpandTooltip": "Expand demo bar"
+  "demoModeExpandTooltip": "Expand demo bar",
+  "webUsageNoticeTitle": "Web Version Notice",
+  "webUsageNoticeDescription": "The web version is only intended as a lightweight fallback. Due to browser limitations, external subtitles, casting, some video codecs, and direct plugin downloads are unavailable. Using a native client is strongly recommended.",
+  "webUsageNoticeDownloadClient": "Download Client",
+  "webUsageNoticeContinue": "Continue on Web",
+  "pluginMarketWebDownloadUnsupported": "Direct plugin downloads are not supported on Web. Use a native client or upload the .zip package manually.",
+  "widgetMoviePlayerWebPlaybackUnavailable": "Your browser may not support this video codec, or the stream is temporarily unavailable. Try playing it in a native client."
 }

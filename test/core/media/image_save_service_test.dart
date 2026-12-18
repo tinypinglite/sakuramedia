@@ -226,6 +226,50 @@ void main() {
     expect(result.status, ImageSaveStatus.success);
     expect(result.message, en.coreImageSaveToGallery);
   });
+
+  test('web save succeeds even when file picker returns null', () async {
+    final original = FilePickerPlatform.instance;
+    final picker = _NullSaveFilePicker();
+    FilePickerPlatform.instance = picker;
+    addTearDown(() => FilePickerPlatform.instance = original);
+
+    final service = ImageSaveService(
+      fetchBytes: (_) async => Uint8List.fromList([7, 8, 9]),
+      resolvePlatform: () => ImageSavePlatform.web,
+    );
+
+    final result = await service.saveImageFromUrl(
+      imageUrl: '/images/cover.png',
+      l10n: zh,
+    );
+
+    expect(result.status, ImageSaveStatus.success);
+    expect(result.message, zh.coreImageSaveSuccess);
+    expect(picker.fileName, 'cover.png');
+    expect(picker.bytes, [7, 8, 9]);
+  });
+}
+
+class _NullSaveFilePicker extends FilePickerPlatform {
+  String? fileName;
+  Uint8List? bytes;
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    Function(FilePickerStatus)? onFileSaving,
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    this.fileName = fileName;
+    this.bytes = bytes;
+    return null;
+  }
 }
 
 class _SaveFilePicker extends FilePickerPlatform {

@@ -374,6 +374,8 @@ class MoviePlayerPlaybackErrorOverlay extends StatelessWidget {
       MoviePlayerInterleaveMode.normal =>
         interleaveAbnormal
             ? l10n.widgetMoviePlayerInterleaveErrorHint
+            : kIsWeb
+            ? l10n.widgetMoviePlayerWebPlaybackUnavailable
             : l10n.widgetMoviePlayerPlaybackUnavailable,
     };
 

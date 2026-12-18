@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/app/network_permission_hint.dart';
 import 'package:sakuramedia/app/network_proxy_store.dart';
 import 'package:sakuramedia/app/onboarding_store.dart';
+import 'package:sakuramedia/app/web_usage_notice.dart';
 import 'package:sakuramedia/app/providers/appearance_providers.dart';
 import 'package:sakuramedia/app/providers/network_proxy_providers.dart';
 import 'package:sakuramedia/app/window_bootstrap_desktop.dart'
@@ -63,6 +65,7 @@ class MyApp extends StatefulWidget {
     this.observers,
     this.providerOverrides = const <Override>[],
     this.appOverlayBuilder,
+    this.showWebUsageNotice = kIsWeb,
   });
 
   final AppPlatform? platformOverride;
@@ -95,6 +98,9 @@ class MyApp extends StatefulWidget {
 
   /// 可选全局浮层包装器，位于主题、多语言与路由之上（供在线 Demo 挂载模式提示条）。
   final Widget Function(BuildContext context, Widget child)? appOverlayBuilder;
+
+  /// 是否在每次打开应用时弹出 Web 端使用提示与客户端下载引导。
+  final bool showWebUsageNotice;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -190,6 +196,7 @@ class _MyAppState extends State<MyApp> {
             router: _router,
             onboardingStore: _activeOnboardingStore,
             appOverlayBuilder: widget.appOverlayBuilder,
+            showWebUsageNotice: widget.showWebUsageNotice,
           ),
         ),
       ),
@@ -204,12 +211,14 @@ class _SakuraApp extends ConsumerStatefulWidget {
     required this.router,
     required this.onboardingStore,
     this.appOverlayBuilder,
+    this.showWebUsageNotice = false,
   });
 
   final AppPlatform platform;
   final GoRouter router;
   final OnboardingStore onboardingStore;
   final Widget Function(BuildContext context, Widget child)? appOverlayBuilder;
+  final bool showWebUsageNotice;
 
   @override
   ConsumerState<_SakuraApp> createState() => _SakuraAppState();
@@ -333,7 +342,11 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
       ),
     };
 
-    return NetworkPermissionHintHost(
+    return WebUsageNoticeHost(
+      enabled: widget.showWebUsageNotice,
+      platform: widget.platform,
+      navigatorKey: _rootNavigatorKey,
+      child: NetworkPermissionHintHost(
       platform: widget.platform,
       navigatorKey: _rootNavigatorKey,
       child: CriticalAnnouncementHost(
@@ -401,6 +414,7 @@ class _SakuraAppState extends ConsumerState<_SakuraApp>
             ),
           ),
         ),
+      ),
       ),
     );
   }

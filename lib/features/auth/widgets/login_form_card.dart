@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/session/providers/credential_store_provider.dart';
@@ -14,6 +15,24 @@ import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 
 final RegExp _schemePrefixPattern = RegExp(r'^(https?)://');
+
+/// Web 端首次打开且未保存过服务器地址时，默认预填当前页面同源地址。
+String resolveInitialLoginBaseUrl({
+  required String savedBaseUrl,
+  required bool isWeb,
+  Uri? baseUri,
+}) {
+  final trimmed = savedBaseUrl.trim();
+  if (trimmed.isNotEmpty || !isWeb) {
+    return trimmed;
+  }
+  final resolved = baseUri ?? Uri.base;
+  if ((resolved.scheme == 'http' || resolved.scheme == 'https') &&
+      resolved.host.isNotEmpty) {
+    return resolved.origin;
+  }
+  return '';
+}
 
 typedef LoginSubmitCallback =
     Future<void> Function({
@@ -63,7 +82,10 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
   @override
   void initState() {
     super.initState();
-    final savedBaseUrl = ref.read(sessionStoreProvider).baseUrl.trim();
+    final savedBaseUrl = resolveInitialLoginBaseUrl(
+      savedBaseUrl: ref.read(sessionStoreProvider).baseUrl,
+      isWeb: kIsWeb,
+    );
     final match = _schemePrefixPattern.firstMatch(savedBaseUrl);
     if (match != null) {
       _protocol = match.group(1)!;
@@ -386,6 +408,7 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
   Widget _buildErrorBlock(BuildContext context, AppLocalizations l10n) {
     final spacing = context.appSpacing;
     final showAppleLocalNetworkHint =
+        !kIsWeb &&
         widget.showDeployHelp &&
         (defaultTargetPlatform == TargetPlatform.macOS ||
             defaultTargetPlatform == TargetPlatform.iOS);

@@ -202,6 +202,7 @@ class _SakuraDemoRootState extends State<_SakuraDemoRoot> {
       languageStore: _languageStore,
       onboardingStore: _onboardingStore,
       providerOverrides: _buildOverrides(),
+      showWebUsageNotice: false,
       appOverlayBuilder: (context, child) => DemoModeOverlay(
         onReset: () => unawaited(_resetDemo()),
         child: child,

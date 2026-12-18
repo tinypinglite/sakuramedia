@@ -92,34 +92,36 @@ class AppearanceSettingsContent extends ConsumerWidget {
               ),
           ],
         ),
-        SizedBox(height: spacing.xl),
-        Text(l10n.appearanceSurfaceStyle, style: context.appText.bodyMid),
-        SizedBox(height: spacing.sm),
-        AppSettingsGroup(
-          footer: l10n.appearanceSurfaceStyleDescription,
-          children: [
-            AppSettingCell(
-              key: const Key('appearance-surface-liquid'),
-              icon: Icons.auto_awesome_rounded,
-              title: l10n.appearanceSurfaceLiquid,
-              subtitle: l10n.appearanceSurfaceLiquidDescription,
-              trailing: appearance.surfaceStyle == AppSurfaceStyle.liquid
-                  ? const _SelectionCheckMark()
-                  : null,
-              onTap: () => controller.setSurfaceStyle(AppSurfaceStyle.liquid),
-            ),
-            AppSettingCell(
-              key: const Key('appearance-surface-flat'),
-              icon: Icons.layers_outlined,
-              title: l10n.appearanceSurfaceFlat,
-              subtitle: l10n.appearanceSurfaceFlatDescription,
-              trailing: appearance.surfaceStyle == AppSurfaceStyle.flat
-                  ? const _SelectionCheckMark()
-                  : null,
-              onTap: () => controller.setSurfaceStyle(AppSurfaceStyle.flat),
-            ),
-          ],
-        ),
+        if (!kIsWeb) ...[
+          SizedBox(height: spacing.xl),
+          Text(l10n.appearanceSurfaceStyle, style: context.appText.bodyMid),
+          SizedBox(height: spacing.sm),
+          AppSettingsGroup(
+            footer: l10n.appearanceSurfaceStyleDescription,
+            children: [
+              AppSettingCell(
+                key: const Key('appearance-surface-liquid'),
+                icon: Icons.auto_awesome_rounded,
+                title: l10n.appearanceSurfaceLiquid,
+                subtitle: l10n.appearanceSurfaceLiquidDescription,
+                trailing: appearance.surfaceStyle == AppSurfaceStyle.liquid
+                    ? const _SelectionCheckMark()
+                    : null,
+                onTap: () => controller.setSurfaceStyle(AppSurfaceStyle.liquid),
+              ),
+              AppSettingCell(
+                key: const Key('appearance-surface-flat'),
+                icon: Icons.layers_outlined,
+                title: l10n.appearanceSurfaceFlat,
+                subtitle: l10n.appearanceSurfaceFlatDescription,
+                trailing: appearance.surfaceStyle == AppSurfaceStyle.flat
+                    ? const _SelectionCheckMark()
+                    : null,
+                onTap: () => controller.setSurfaceStyle(AppSurfaceStyle.flat),
+              ),
+            ],
+          ),
+        ],
         if (isMacOS) ...[
           SizedBox(height: spacing.xl),
           Text(l10n.appearanceMacosWindow, style: context.appText.bodyMid),

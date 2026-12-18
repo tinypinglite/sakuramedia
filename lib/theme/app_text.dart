@@ -17,6 +17,9 @@ enum AppTextTone {
 /// Windows 上统一用单个中文字体族，避免逐字形回退。
 const kAppWindowsFontFamily = 'Microsoft YaHei';
 
+/// Web 端按需预加载的裁剪字体族（来源于 `web/fonts/ui/`）。
+const kAppWebFontFamily = 'SakuraWebSans';
+
 /// 代码 / JSON 编辑区的等宽字体回退链。
 const List<String> kAppMonospaceFontFallback = <String>[
   'Menlo',

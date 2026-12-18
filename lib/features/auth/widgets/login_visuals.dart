@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/app_language.dart';
@@ -46,37 +47,40 @@ class LoginTopBar extends ConsumerWidget {
           spacing: spacing.sm,
           runSpacing: spacing.xs,
           children: [
-            _AnchoredChoiceMenu<AppSurfaceStyle>(
-              options: [
-                (
-                  AppSurfaceStyle.liquid,
-                  l10n.appearanceSurfaceLiquid,
-                  Icons.auto_awesome_rounded,
+            if (!kIsWeb)
+              _AnchoredChoiceMenu<AppSurfaceStyle>(
+                options: [
+                  (
+                    AppSurfaceStyle.liquid,
+                    l10n.appearanceSurfaceLiquid,
+                    Icons.auto_awesome_rounded,
+                  ),
+                  (
+                    AppSurfaceStyle.flat,
+                    l10n.appearanceSurfaceFlat,
+                    Icons.layers_outlined,
+                  ),
+                ],
+                selected: currentSurface,
+                width: 180,
+                estimatedHeight: 88,
+                maxHeight: 220,
+                borderRadius: context.appRadius.mdBorder,
+                onSelected: ref
+                    .read(appearanceProvider.notifier)
+                    .setSurfaceStyle,
+                triggerBuilder: (_, toggle) => _TopBarPillButton(
+                  tooltip: l10n.appearanceSurfaceStyle,
+                  icon: isFlat
+                      ? Icons.layers_outlined
+                      : Icons.auto_awesome_rounded,
+                  label: isFlat
+                      ? l10n.appearanceSurfaceFlat
+                      : l10n.appearanceSurfaceLiquid,
+                  enabled: enabled,
+                  onTap: toggle,
                 ),
-                (
-                  AppSurfaceStyle.flat,
-                  l10n.appearanceSurfaceFlat,
-                  Icons.layers_outlined,
-                ),
-              ],
-              selected: currentSurface,
-              width: 180,
-              estimatedHeight: 88,
-              maxHeight: 220,
-              borderRadius: context.appRadius.mdBorder,
-              onSelected: ref.read(appearanceProvider.notifier).setSurfaceStyle,
-              triggerBuilder: (_, toggle) => _TopBarPillButton(
-                tooltip: l10n.appearanceSurfaceStyle,
-                icon: isFlat
-                    ? Icons.layers_outlined
-                    : Icons.auto_awesome_rounded,
-                label: isFlat
-                    ? l10n.appearanceSurfaceFlat
-                    : l10n.appearanceSurfaceLiquid,
-                enabled: enabled,
-                onTap: toggle,
               ),
-            ),
             _AnchoredChoiceMenu<AppLanguage>(
               options: [
                 (
@@ -102,15 +106,16 @@ class LoginTopBar extends ConsumerWidget {
                 onTap: toggle,
               ),
             ),
-            _TopBarPillButton(
-              tooltip: l10n.clientProxyTitle,
-              icon: Icons.settings_ethernet_rounded,
-              label: l10n.clientProxyTitle,
-              enabled: enabled,
-              showArrow: false,
-              showLabel: false,
-              onTap: () => showNetworkProxyDialog(context),
-            ),
+            if (!kIsWeb)
+              _TopBarPillButton(
+                tooltip: l10n.clientProxyTitle,
+                icon: Icons.settings_ethernet_rounded,
+                label: l10n.clientProxyTitle,
+                enabled: enabled,
+                showArrow: false,
+                showLabel: false,
+                onTap: () => showNetworkProxyDialog(context),
+              ),
           ],
         ),
       ],

@@ -180,7 +180,8 @@ class _MediaLibraryEditorState extends ConsumerState<_MediaLibraryEditor>
   @override
   bool get usesMobileFormValidation => widget.mobile;
 
-  bool get _webLoginSupported => defaultTargetPlatform != TargetPlatform.linux;
+  bool get _webLoginSupported =>
+      !kIsWeb && defaultTargetPlatform != TargetPlatform.linux;
 
   MediaProviderDto? get _selectedProvider =>
       widget.providers.findByKey(_selectedProviderKey ?? '');

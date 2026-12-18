@@ -1,0 +1,67 @@
+name: Release Web
+
+on:
+  workflow_call:
+    inputs:
+      publish_release:
+        required: false
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the Web bundle to the GitHub Release
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Web bundle and publish release
+    runs-on: ubuntu-latest
+
+    env:
+      WEB_ARCHIVE_NAME: sakuramedia-web-${{ github.ref_name }}.tar.gz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.2
+          cache: true
+
+      - name: Build and archive Web bundle
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          bash scripts/build_web.sh \
+            --build-name="$VERSION" \
+            --archive "dist/${WEB_ARCHIVE_NAME}"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-release-${{ github.ref_name }}
+          path: |
+            dist/${{ env.WEB_ARCHIVE_NAME }}
+            dist/${{ env.WEB_ARCHIVE_NAME }}.sha256
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: ${{ inputs.publish_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          name: sakuramedia ${{ github.ref_name }}
+          # Keep release notes generation in macOS workflow only to avoid duplicate
+          # "What's Changed" sections when multiple workflows publish the same tag.
+          generate_release_notes: false
+          files: |
+            dist/${{ env.WEB_ARCHIVE_NAME }}
+            dist/${{ env.WEB_ARCHIVE_NAME }}.sha256

@@ -1,0 +1,16 @@
+{
+  "name": "SakuraMedia Demo",
+  "short_name": "SakuraMedia",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#141416",
+  "theme_color": "#c84b6b",
+  "description": "SakuraMedia interactive live demo.",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

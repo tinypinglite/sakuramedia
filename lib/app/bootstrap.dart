@@ -5,6 +5,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/config/app_image_config.dart';
 import 'package:sakuramedia/core/network/debug_capture_proxy.dart';
+import 'package:sakuramedia/app/web_font_loader.dart';
 import 'package:sakuramedia/app/window_bootstrap_desktop.dart'
     as window_bootstrap;
 
@@ -19,6 +20,7 @@ Future<void> bootstrapApplication() async {
   }
   configureImageCacheBudget();
   MediaKit.ensureInitialized();
+  await loadWebUiFonts();
 
   if (resolveAppPlatform() != AppPlatform.desktop) {
     return;

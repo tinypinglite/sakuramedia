@@ -192,6 +192,13 @@ class PluginManagementActions {
     PluginSummaryDto plugin,
     PluginReleaseUpdate update,
   ) async {
+    if (kIsWeb) {
+      showToast(
+        _l10n.pluginMarketWebDownloadUnsupported,
+        tone: AppToastTone.info,
+      );
+      return;
+    }
     final notes = update.notes.trim();
     final confirmed = await showAppConfirmDialog(
       context,
@@ -264,6 +271,13 @@ class PluginManagementActions {
 
   /// 从插件市场下载并安装未安装的插件。
   Future<void> installFromMarket(PluginMarketItemDto plugin) async {
+    if (kIsWeb) {
+      showToast(
+        _l10n.pluginMarketWebDownloadUnsupported,
+        tone: AppToastTone.info,
+      );
+      return;
+    }
     final release = plugin.latest;
     if (release == null) {
       return;
@@ -309,6 +323,13 @@ class PluginManagementActions {
     PluginMarketItemDto plugin,
     String installedVersion,
   ) async {
+    if (kIsWeb) {
+      showToast(
+        _l10n.pluginMarketWebDownloadUnsupported,
+        tone: AppToastTone.info,
+      );
+      return;
+    }
     final release = plugin.latest;
     if (release == null) {
       return;

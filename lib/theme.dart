@@ -73,12 +73,12 @@ ThemeData _buildSakuraThemeData({
     brightness: brightness,
     accent: brand.accent,
   );
-  final appText = AppText(
-    fontFamily: !kIsWeb && defaultTargetPlatform == TargetPlatform.windows
-        ? kAppWindowsFontFamily
-        : null,
-    palette: textPalette,
-  );
+  final fontFamily = kIsWeb
+      ? kAppWebFontFamily
+      : defaultTargetPlatform == TargetPlatform.windows
+      ? kAppWindowsFontFamily
+      : null;
+  final appText = AppText(fontFamily: fontFamily, palette: textPalette);
   final shadows = brightness == Brightness.dark
       ? const AppShadows.dark()
       : const AppShadows.defaults();
@@ -117,7 +117,11 @@ ThemeData _buildSakuraThemeData({
     splashFactory: NoSplash.splashFactory,
   );
 
-  return ThemeData(brightness: brightness, useMaterial3: true).copyWith(
+  return ThemeData(
+    brightness: brightness,
+    useMaterial3: true,
+    fontFamily: fontFamily,
+  ).copyWith(
     scaffoldBackgroundColor: colors.surfacePage,
     splashFactory: NoSplash.splashFactory,
     splashColor: Colors.transparent,

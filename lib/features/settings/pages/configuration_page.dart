@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/auth/widgets/account_security_content.dart';
@@ -68,13 +69,14 @@ class _DesktopConfigurationPageState
         sectionLabel: general,
         builder: (active) => const AppearanceSettingsContent(),
       ),
-      _ConfigurationTab(
-        id: _ConfigurationTabId.clientProxy,
-        label: l10n.clientProxyTitle,
-        icon: Icons.settings_ethernet_rounded,
-        sectionLabel: general,
-        builder: (active) => const ClientProxySettingsContent(),
-      ),
+      if (!kIsWeb)
+        _ConfigurationTab(
+          id: _ConfigurationTabId.clientProxy,
+          label: l10n.clientProxyTitle,
+          icon: Icons.settings_ethernet_rounded,
+          sectionLabel: general,
+          builder: (active) => const ClientProxySettingsContent(),
+        ),
       if (const ExternalPlayerChannel().isSupported)
         _ConfigurationTab(
           id: _ConfigurationTabId.externalPlayer,

@@ -13,12 +13,14 @@ class ExternalPlayerChannel {
     'sakuramedia/external_player',
   );
 
-  bool get isSupported => switch (defaultTargetPlatform) {
-    TargetPlatform.android ||
-    TargetPlatform.macOS ||
-    TargetPlatform.windows => true,
-    _ => false,
-  };
+  bool get isSupported =>
+      !kIsWeb &&
+      switch (defaultTargetPlatform) {
+        TargetPlatform.android ||
+        TargetPlatform.macOS ||
+        TargetPlatform.windows => true,
+        _ => false,
+      };
 
   /// 列出系统中可播放视频的应用。
   ///

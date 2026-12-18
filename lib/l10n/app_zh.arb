@@ -7837,5 +7837,11 @@
   "demoModeResetSuccess": "演示数据已重置",
   "demoModeQuickStartAction": "部署指南",
   "demoModeCollapseTooltip": "收起演示提示",
-  "demoModeExpandTooltip": "展开演示提示"
+  "demoModeExpandTooltip": "展开演示提示",
+  "webUsageNoticeTitle": "网页版使用提示",
+  "webUsageNoticeDescription": "网页版仅作为临时轻量入口，受浏览器限制不支持外挂字幕、投屏、部分视频编码及在线插件下载，不建议作为主力端长期使用。推荐使用原生客户端以获得完整体验。",
+  "webUsageNoticeDownloadClient": "下载客户端",
+  "webUsageNoticeContinue": "继续使用网页版",
+  "pluginMarketWebDownloadUnsupported": "网页版暂不支持在线下载插件，请使用原生客户端或手动下载 .zip 后上传安装",
+  "widgetMoviePlayerWebPlaybackUnavailable": "浏览器可能不支持当前视频编码，或视频源暂时不可用。建议使用原生客户端播放。"
 }

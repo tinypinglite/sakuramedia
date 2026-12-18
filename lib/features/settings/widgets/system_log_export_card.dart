@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
@@ -188,7 +189,7 @@ class _SystemLogExportCardState extends ConsumerState<SystemLogExportCard> {
         bytes: bytes,
         mimeType: 'application/zip',
       );
-      if (mounted && savedUri != null) {
+      if (mounted && (kIsWeb || savedUri != null)) {
         showToast(l10n.systemLogsExportSuccess, tone: AppToastTone.success);
       }
     } catch (error) {

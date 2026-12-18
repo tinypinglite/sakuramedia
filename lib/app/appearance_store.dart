@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sakuramedia/theme/app_theme_color.dart';
@@ -9,14 +10,14 @@ class AppearanceSettings {
   const AppearanceSettings({
     required this.themeMode,
     required this.themeColor,
-    this.surfaceStyle = AppSurfaceStyle.liquid,
+    this.surfaceStyle = kIsWeb ? AppSurfaceStyle.flat : AppSurfaceStyle.liquid,
     this.windowVibrancy = true,
   });
 
   static const AppearanceSettings defaults = AppearanceSettings(
     themeMode: ThemeMode.system,
     themeColor: AppThemeColor.crimson,
-    surfaceStyle: AppSurfaceStyle.liquid,
+    surfaceStyle: kIsWeb ? AppSurfaceStyle.flat : AppSurfaceStyle.liquid,
     windowVibrancy: true,
   );
 
@@ -80,9 +81,9 @@ class SharedPreferencesAppearanceStore implements AppearanceStore {
     return AppearanceSettings(
       themeMode: _themeModeFromId(_preferences.getString(themeModeKey)),
       themeColor: AppThemeColor.fromId(_preferences.getString(themeColorKey)),
-      surfaceStyle: _surfaceStyleFromId(
-        _preferences.getString(surfaceStyleKey),
-      ),
+      surfaceStyle: kIsWeb
+          ? AppSurfaceStyle.flat
+          : _surfaceStyleFromId(_preferences.getString(surfaceStyleKey)),
       windowVibrancy: _preferences.getBool(windowVibrancyKey) ?? true,
     );
   }

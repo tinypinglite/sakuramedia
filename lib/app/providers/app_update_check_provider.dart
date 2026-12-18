@@ -70,7 +70,7 @@ class AppUpdateCheck extends Notifier<AppUpdateCheckState> {
             frontendVersion: frontendVersion,
             backendVersion: backendVersion,
           );
-          if (frontendVersion.isNotEmpty) {
+          if (!kIsWeb && frontendVersion.isNotEmpty) {
             frontendUpdate = result.frontendUpdateVersion;
           }
           if (backendVersion.isNotEmpty) {
