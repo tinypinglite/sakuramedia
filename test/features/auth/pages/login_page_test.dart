@@ -203,6 +203,7 @@ void main() {
 
     expect(find.byKey(const Key('login-error-message')), findsOneWidget);
     expect(find.text('用户名或密码错误'), findsOneWidget);
+    expect(find.text('初始默认：account'), findsNWidgets(2));
     expect(
       find.byKey(const Key('login-local-network-permission-hint')),
       findsNothing,

@@ -23,6 +23,7 @@
   "loginServerHelper": "Use the address of the machine running the backend, e.g. 192.168.1.10:38000",
   "loginUsername": "Username",
   "loginPassword": "Password",
+  "loginDefaultCredentialHelper": "Default: account",
   "loginShowPassword": "Show password",
   "loginHidePassword": "Hide password",
   "loginSubmitting": "Signing in...",

@@ -23,6 +23,7 @@
   "loginServerHelper": "填运行后端的机器地址，例如 192.168.1.10:38000",
   "loginUsername": "用户名",
   "loginPassword": "密码",
+  "loginDefaultCredentialHelper": "初始默认：account",
   "loginShowPassword": "显示密码",
   "loginHidePassword": "隐藏密码",
   "loginSubmitting": "登录中...",

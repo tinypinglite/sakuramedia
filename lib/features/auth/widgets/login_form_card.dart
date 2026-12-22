@@ -362,6 +362,7 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
         focusNode: _usernameFocus,
         label: l10n.loginUsername,
         hintText: l10n.loginUsername,
+        helperText: l10n.loginDefaultCredentialHelper,
         action: TextInputAction.next,
         validator: (value) => (value ?? '').trim().isEmpty
             ? l10n.loginFieldRequired(l10n.loginUsername)
@@ -378,6 +379,7 @@ class _LoginFormCardState extends ConsumerState<LoginFormCard> {
         focusNode: _passwordFocus,
         label: l10n.loginPassword,
         hintText: l10n.loginPassword,
+        helperText: l10n.loginDefaultCredentialHelper,
         obscureText: _isPasswordObscured,
         action: TextInputAction.done,
         validator: (value) => (value ?? '').trim().isEmpty
