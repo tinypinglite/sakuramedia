@@ -76,6 +76,17 @@ class ImageSearchApi {
     return ImageSearchSessionDto.fromJson(response, target: target);
   }
 
+  Future<List<ImageSearchResultItemDto>> getPlotSimilarThumbnails({
+    required int mediaId,
+    required int imageId,
+  }) async {
+    final response = await _apiClient.getList(
+      '/media/$mediaId/plot-similar-thumbnails',
+      queryParameters: <String, dynamic>{'image_id': imageId},
+    );
+    return response.map(ImageSearchResultItemDto.fromJson).toList();
+  }
+
   Map<String, dynamic> _commonFields({
     required int pageSize,
     required List<int>? movieIds,

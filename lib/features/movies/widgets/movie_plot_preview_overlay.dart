@@ -29,6 +29,7 @@ Future<void> showMoviePlotPreviewOverlay({
   required int initialIndex,
   Future<void> Function(BuildContext context, int index, Offset globalPosition)?
   onRequestImageMenu,
+  Widget? Function(BuildContext context, int index)? headerActionBuilder,
   AppAdaptiveModalVariant variant = AppAdaptiveModalVariant.dialog,
   MoviePlotPreviewThumbnailStripLayout thumbnailStripLayout =
       MoviePlotPreviewThumbnailStripLayout.adaptive,
@@ -63,6 +64,7 @@ Future<void> showMoviePlotPreviewOverlay({
       plotImages: plotImages,
       initialIndex: initialIndex,
       onRequestImageMenu: onRequestImageMenu,
+      headerActionBuilder: headerActionBuilder,
       thumbnailStripLayout: thumbnailStripLayout,
       enablePinchToFullscreen:
           AppAdaptiveModalShellScope.maybeIsDrawer(modalContext) &&
@@ -76,6 +78,7 @@ class _MoviePlotPreviewContent extends StatefulWidget {
     required this.plotImages,
     required this.initialIndex,
     required this.onRequestImageMenu,
+    required this.headerActionBuilder,
     required this.thumbnailStripLayout,
     required this.enablePinchToFullscreen,
   });
@@ -88,6 +91,7 @@ class _MoviePlotPreviewContent extends StatefulWidget {
     Offset globalPosition,
   )?
   onRequestImageMenu;
+  final Widget? Function(BuildContext context, int index)? headerActionBuilder;
   final MoviePlotPreviewThumbnailStripLayout thumbnailStripLayout;
   final bool enablePinchToFullscreen;
 
@@ -263,6 +267,10 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
       for (final image in widget.plotImages)
         AppFullscreenImageItem(url: image.origin),
     ];
+    final headerAction = widget.headerActionBuilder?.call(
+      context,
+      _currentIndex,
+    );
 
     return KeyboardListener(
       focusNode: _focusNode,
@@ -281,6 +289,15 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                     style: context.appText.caption,
                   ),
                 ),
+                if (headerAction != null)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      end: AppAdaptiveModalShellScope.maybeIsDrawer(context)
+                          ? 0
+                          : tokens.buttonHeightMd,
+                    ),
+                    child: headerAction,
+                  ),
               ],
             ),
           ),

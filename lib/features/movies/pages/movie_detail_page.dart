@@ -177,7 +177,8 @@ class _MovieDetailBody extends StatelessWidget {
         MoviePlotGallery(
           movieNumber: movieNumber,
           mobile: mobile,
-          plotImages: movie.plotImages,
+          movie: movie,
+          isPlaceholder: isPlaceholder,
         ),
       ],
       SizedBox(height: context.appComponentTokens.movieDetailSectionGap),

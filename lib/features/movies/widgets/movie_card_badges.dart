@@ -6,7 +6,6 @@ import 'package:sakuramedia/core/platform/haptic_feedback.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
-import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/badges/app_media_badge.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
@@ -194,66 +193,18 @@ class MovieCardSubscribeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final tokens = context.appComponentTokens;
+    final heartColor = context.appColors.subscriptionHeartIcon;
     final onMedia = context.appTextPalette.onMedia;
-    final heartColor = colors.subscriptionHeartIcon;
-    final hitSize = tokens.subscriptionHeartHitSize;
-    final visualSize = tokens.movieCardSubscribeButtonSize;
-    final subscribedRim = Color.lerp(heartColor, onMedia, 0.28)!;
-
-    final circle = AppMediaBadgeSurface(
-      width: visualSize,
-      height: visualSize,
-      subtle: !isSubscribed,
-      rimColor: isSubscribed ? subscribedRim : onMedia,
-      child: isUpdating
-          ? AppInlineSpinner(color: isSubscribed ? heartColor : onMedia)
-          : Icon(
-              isSubscribed
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              size: tokens.iconSizeXs,
-              color: isSubscribed
-                  ? heartColor
-                  : onMedia.withValues(alpha: 0.85),
-            ),
+    return AppMediaBadgeToggleButton(
+      isActive: isSubscribed,
+      isUpdating: isUpdating,
+      activeIcon: Icons.favorite_rounded,
+      inactiveIcon: Icons.favorite_border_rounded,
+      activeColor: heartColor,
+      activeRimColor: Color.lerp(heartColor, onMedia, 0.28)!,
+      tooltip: tooltip,
+      onTap: onTap,
     );
-
-    if (onTap == null) {
-      return IgnorePointer(
-        child: SizedBox(
-          width: hitSize,
-          height: hitSize,
-          child: Center(child: circle),
-        ),
-      );
-    }
-
-    // 更新中仍保留命中吸收，防止用户快速连点穿透到外层卡片误进详情页。
-    final interactive = AppInteractiveSurface(
-      pressedOpacity: isUpdating ? 1 : 0.7,
-      focusRingRadius: context.appRadius.pillBorder,
-      semanticLabel: tooltip,
-      onTap: () {
-        if (isUpdating) {
-          return;
-        }
-        triggerSelectionHaptic();
-        onTap!();
-      },
-      child: SizedBox(
-        width: hitSize,
-        height: hitSize,
-        child: Center(child: circle),
-      ),
-    );
-
-    final tooltipText = tooltip;
-    if (tooltipText == null || tooltipText.isEmpty) {
-      return interactive;
-    }
-    return Tooltip(message: tooltipText, child: interactive);
   }
 }
 

@@ -7803,5 +7803,7 @@
       }
     }
   },
-  "moviePlayerSubtitleOffsetReset": "归零"
+  "moviePlayerSubtitleOffsetReset": "归零",
+  "movieActionFindSimilarInMedia": "查找正片相似画面",
+  "moviePlotSimilarEmpty": "未在当前媒体中找到相似画面，请确认缩略图已完成向量索引"
 }

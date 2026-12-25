@@ -150,16 +150,18 @@ class MovieDetailPillWrap extends StatelessWidget {
   const MovieDetailPillWrap({
     super.key,
     required this.items,
-    required this.emptyMessage,
+    this.emptyMessage,
   });
 
   final List<MovieDetailPillItem> items;
-  final String emptyMessage;
+  final String? emptyMessage;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) {
-      return Text(emptyMessage, style: context.appText.bodySoft);
+      return emptyMessage == null
+          ? const SizedBox.shrink()
+          : Text(emptyMessage!, style: context.appText.bodySoft);
     }
 
     final tokens = context.appComponentTokens;

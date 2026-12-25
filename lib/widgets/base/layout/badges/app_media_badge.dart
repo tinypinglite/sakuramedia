@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
+import 'package:sakuramedia/core/platform/haptic_feedback.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
 enum AppMediaBadgeSize { compact, prominent }
 
@@ -66,6 +69,85 @@ class AppMediaBadgeSurface extends StatelessWidget {
       surface = SizedBox(width: width, height: height, child: surface);
     }
     return surface;
+  }
+}
+
+/// 封面角落圆形光学玻璃切换按钮：视觉直径沿用 `movieCardSubscribeButtonSize`，
+/// 点击热区外扩至 `subscriptionHeartHitSize`。
+///
+/// [onTap] 为空时退化为只读圆标（不拦整卡点击）；更新中仍保留命中吸收防止穿透。
+class AppMediaBadgeToggleButton extends StatelessWidget {
+  const AppMediaBadgeToggleButton({
+    super.key,
+    required this.isActive,
+    this.isUpdating = false,
+    required this.activeIcon,
+    required this.inactiveIcon,
+    required this.activeColor,
+    this.activeRimColor,
+    this.onTap,
+    this.tooltip,
+  });
+
+  final bool isActive;
+  final bool isUpdating;
+  final IconData activeIcon;
+  final IconData inactiveIcon;
+  final Color activeColor;
+  final Color? activeRimColor;
+  final VoidCallback? onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.appComponentTokens;
+    final onMedia = context.appTextPalette.onMedia;
+    final hitSize = tokens.subscriptionHeartHitSize;
+    final visualSize = tokens.movieCardSubscribeButtonSize;
+
+    final circle = AppMediaBadgeSurface(
+      width: visualSize,
+      height: visualSize,
+      subtle: !isActive,
+      rimColor: isActive ? (activeRimColor ?? activeColor) : onMedia,
+      child: isUpdating
+          ? AppInlineSpinner(color: isActive ? activeColor : onMedia)
+          : Icon(
+              isActive ? activeIcon : inactiveIcon,
+              size: tokens.iconSizeXs,
+              color: isActive ? activeColor : onMedia.withValues(alpha: 0.85),
+            ),
+    );
+
+    if (onTap == null) {
+      return IgnorePointer(
+        child: SizedBox.square(
+          dimension: hitSize,
+          child: Center(child: circle),
+        ),
+      );
+    }
+
+    final interactive = AppInteractiveSurface(
+      pressedOpacity: isUpdating ? 1 : 0.7,
+      focusRingRadius: context.appRadius.pillBorder,
+      semanticLabel: tooltip,
+      onTap: () {
+        if (isUpdating) return;
+        triggerSelectionHaptic();
+        onTap!();
+      },
+      child: SizedBox.square(
+        dimension: hitSize,
+        child: Center(child: circle),
+      ),
+    );
+
+    final tooltipText = tooltip;
+    if (tooltipText == null || tooltipText.isEmpty) {
+      return interactive;
+    }
+    return Tooltip(message: tooltipText, child: interactive);
   }
 }
 
