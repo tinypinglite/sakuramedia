@@ -289,6 +289,7 @@ Future<void> _addToCollection(
         ? AppAdaptiveModalVariant.drawer
         : AppAdaptiveModalVariant.dialog,
   );
+  if (!context.mounted) return;
   ref
       .read(videoMutationEventsProvider.notifier)
       .reportCollectionMembershipChanged(videoId: videoItemId);

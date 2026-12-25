@@ -6,14 +6,8 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_form_sheet.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_dialog.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
-
-enum CollectionEditorPresentation { dialog, drawer, bottomFormSheet, adaptive }
 
 const double _drawerMaxHeightFactor = 0.62;
 
@@ -37,14 +31,12 @@ class CollectionEditorCopy {
 
 class CollectionEditorConfig<T> {
   const CollectionEditorConfig({
-    required this.presentation,
     required this.copy,
     required this.onSubmit,
     this.initialName = '',
     this.initialDescription = '',
   });
 
-  final CollectionEditorPresentation presentation;
   final CollectionEditorCopy copy;
   final Future<T> Function(WidgetRef ref, String name, String description)
   onSubmit;
@@ -55,44 +47,33 @@ class CollectionEditorConfig<T> {
 Future<T?> showCollectionEditor<T>(
   BuildContext context, {
   required CollectionEditorConfig<T> config,
-}) {
-  Widget scrollInDrawer(Widget child) => AppBottomDrawerScrollRegion(
-    builder: (_, controller) =>
-        SingleChildScrollView(controller: controller, child: child),
-  );
-
-  return switch (config.presentation) {
-    CollectionEditorPresentation.dialog => showAppDialog<T>(
+}) async {
+  final dismissController = AppModalDismissController();
+  try {
+    return await showAppAdaptiveModal<T>(
       context: context,
-      builder: (_) => CollectionEditorDialog<T>(config: config),
-    ),
-    CollectionEditorPresentation.drawer => showAppBottomDrawer<T>(
-      context: context,
-      maxHeightFactor: _drawerMaxHeightFactor,
-      builder: (_) => scrollInDrawer(CollectionEditorDialog<T>(config: config)),
-    ),
-    CollectionEditorPresentation.bottomFormSheet => showAppBottomDrawer<T>(
-      context: context,
-      maxHeightFactor: _drawerMaxHeightFactor,
-      builder: (_) => CollectionEditorDialog<T>(config: config),
-    ),
-    CollectionEditorPresentation.adaptive => showAppAdaptiveModal<T>(
-      context: context,
+      desktopWidth: context.appComponentTokens.playlistDialogWidth,
       mobileMaxHeightFactor: _drawerMaxHeightFactor,
-      builder: (modalContext) {
-        final child = CollectionEditorDialog<T>(config: config);
-        return AppAdaptiveModalShellScope.maybeIsDrawer(modalContext)
-            ? scrollInDrawer(child)
-            : SingleChildScrollView(child: child);
-      },
-    ),
-  };
+      dismissController: dismissController,
+      builder: (modalContext) => CollectionEditorDialog<T>(
+        config: config,
+        dismissController: dismissController,
+      ),
+    );
+  } finally {
+    dismissController.dispose();
+  }
 }
 
 class CollectionEditorDialog<T> extends ConsumerStatefulWidget {
-  const CollectionEditorDialog({super.key, required this.config});
+  const CollectionEditorDialog({
+    super.key,
+    required this.config,
+    this.dismissController,
+  });
 
   final CollectionEditorConfig<T> config;
+  final AppModalDismissController? dismissController;
 
   @override
   ConsumerState<CollectionEditorDialog<T>> createState() =>
@@ -104,23 +85,10 @@ class _CollectionEditorDialogState<T>
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _descriptionController;
-  final AppModalDismissController _dismissController =
-      AppModalDismissController();
   bool _isSubmitting = false;
   bool _hasAttemptedSubmit = false;
 
   CollectionEditorConfig<T> get _config => widget.config;
-
-  bool get _isDrawer {
-    if (_config.presentation == CollectionEditorPresentation.drawer ||
-        _config.presentation == CollectionEditorPresentation.bottomFormSheet) {
-      return true;
-    }
-    if (_config.presentation == CollectionEditorPresentation.adaptive) {
-      return AppAdaptiveModalShellScope.maybeIsDrawer(context);
-    }
-    return false;
-  }
 
   AutovalidateMode get _autovalidateMode => _hasAttemptedSubmit
       ? AutovalidateMode.onUserInteraction
@@ -137,7 +105,6 @@ class _CollectionEditorDialogState<T>
 
   @override
   void dispose() {
-    _dismissController.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
     super.dispose();
@@ -145,51 +112,26 @@ class _CollectionEditorDialogState<T>
 
   @override
   Widget build(BuildContext context) {
-    switch (_config.presentation) {
-      case CollectionEditorPresentation.dialog:
-        return AppDesktopDialog(
-          width: context.appComponentTokens.playlistDialogWidth,
-          child: _buildForm(context),
-        );
-      case CollectionEditorPresentation.bottomFormSheet:
-        return AppBottomFormSheet(
-          formKey: _formKey,
-          title: _config.copy.title,
-          submitLabel: _config.copy.submitLabel,
-          isSubmitting: _isSubmitting,
-          onSubmit: _submit,
-          body: _buildFields(context),
-        );
-      case CollectionEditorPresentation.drawer:
-      case CollectionEditorPresentation.adaptive:
-        return _buildForm(context);
+    final isDrawer = AppAdaptiveModalShellScope.maybeIsDrawer(context);
+    if (isDrawer) {
+      return AppBottomFormSheet(
+        formKey: _formKey,
+        title: _config.copy.title,
+        submitLabel: _config.copy.submitLabel,
+        isSubmitting: _isSubmitting,
+        dismissController: widget.dismissController,
+        onSubmit: _submit,
+        body: _buildFields(context),
+      );
     }
-  }
-
-  Widget _buildForm(BuildContext context) {
-    final spacing = context.appSpacing;
-    return AppModalDismissScope(
-      controller: _dismissController,
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(_config.copy.title, style: context.appText.subtitle),
-            SizedBox(height: spacing.md),
-            _buildFields(context),
-            SizedBox(height: spacing.md),
-            AppModalActionRow(
-              submitLabel: _config.copy.submitLabel,
-              isSubmitting: _isSubmitting,
-              showCancel: false,
-              equalWidth: _isDrawer,
-              onSubmit: _submit,
-            ),
-          ],
-        ),
-      ),
+    return AppBottomFormSheet.desktop(
+      formKey: _formKey,
+      title: _config.copy.title,
+      submitLabel: _config.copy.submitLabel,
+      isSubmitting: _isSubmitting,
+      dismissController: widget.dismissController,
+      onSubmit: _submit,
+      body: _buildFields(context),
     );
   }
 
@@ -233,7 +175,7 @@ class _CollectionEditorDialogState<T>
       return;
     }
 
-    _dismissController.setLocked(true);
+    widget.dismissController?.setLocked(true);
     setState(() => _isSubmitting = true);
     try {
       final result = await _config.onSubmit(
@@ -244,6 +186,7 @@ class _CollectionEditorDialogState<T>
       if (!mounted) {
         return;
       }
+      widget.dismissController?.setLocked(false);
       Navigator.of(context).pop(result);
     } catch (error) {
       if (!mounted) {
@@ -258,7 +201,7 @@ class _CollectionEditorDialogState<T>
         ),
         tone: AppToastTone.error,
       );
-      _dismissController.setLocked(false);
+      widget.dismissController?.setLocked(false);
       setState(() => _isSubmitting = false);
     }
   }

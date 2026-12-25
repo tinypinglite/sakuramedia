@@ -2,7 +2,7 @@
 
 ## 应用壳层
 
-- `AppDesktopShell`：`lib/widgets/shell/desktop/app_desktop_shell.dart`，桌面工作台容器。`AppShellLayout.immersive` 变体用于播放页等全出血场景：内容区去掉圆角与外边距，顶栏隐藏。macOS / Windows 下由 `DesktopAmbientBackdrop` 在侧栏和内容后面提供主题色对角光与环境底；桌面 `DesktopAmbientBackdrop` 与移动 `AppMobileAmbientBackdrop` 共用 `AppAmbientBackdrop`，由 `mobile` 布尔选择光斑位置、尺寸、透明度和测试 Key。玻璃桌面页内容区透明，由卡片和分区承载层级，不再由壳层或页面铺整块全高底色。玻璃侧栏展开时，页面和标准顶栏左内边距收到 `lg`，与侧栏面板自身的外侧 margin 合成 24px gutter；收起时恢复桌面页面边距。非玻璃桌面由壳层提供 `surfaceElevated` 底色，页面不再重复铺根背景。
+- `AppDesktopShell`：`lib/widgets/shell/desktop/app_desktop_shell.dart`，桌面工作台容器。`AppShellLayout.immersive` 变体用于播放页等全出血场景：内容区去掉圆角与外边距，顶栏隐藏。macOS / Windows 下由 `AppAmbientBackdrop` 在侧栏和内容后面提供主题色对角光与环境底；桌面（`mobile: false`）与移动（`mobile: true`）共用 `AppAmbientBackdrop`，由该布尔值选择光斑位置、尺寸、透明度和测试 Key。玻璃桌面页内容区透明，由卡片和分区承载层级，不再由壳层或页面铺整块全高底色。玻璃侧栏展开时，页面和标准顶栏左内边距收到 `lg`，与侧栏面板自身的外侧 margin 合成 24px gutter；收起时恢复桌面页面边距。非玻璃桌面由壳层提供 `surfaceElevated` 底色，页面不再重复铺根背景。
 - `AppSidebar`：`app_sidebar.dart`，桌面侧栏骨架，直接渲染扁平的 `AppNavItem` 列表并按 `sectionLabel` 插入分区标题；`AppSidebarItem` 在 `app_sidebar_item.dart`，`SidebarNavScrollArea` 在 `app_sidebar_nav_scroll_area.dart`。macOS / Windows 展开态是一块从窗口边缘内收 `outerInset`、使用 `panelRadius` 圆角的 `AppSurface` 浮板；红绿灯和收起按钮仍固定在窗口坐标系，自然落在玻璃内。侧栏收起时面板、边距和内容一起归零，导航区用 `Offstage` 隐藏并保留状态（不是卸载）。导航项 hover 显示比选中态更浅的 120ms 背景胶囊，由 `AppInteractiveSurface.onHoverChanged` 驱动，不打开 InkWell 自带 hover 色；展开/收起由 `AppShellSidebarCollapsed` 驱动。
 - `AppSidebarAccountCard`：`app_sidebar_account_card.dart`，桌面侧栏和移动概览抽屉共用的底部账户卡，承载产品名、登录状态、固定产品首字母 `S`、明暗/主题色入口、版本行和退出按钮。移动概览抽屉贴屏幕左缘和上下边、只保留右侧圆角，菜单分组直接铺在同一层玻璃上，不再为每组套白色卡片。
 - `SidebarAppearanceMenu`：`sidebar_appearance_menu.dart`，账户卡内的明暗模式三态切换图标与主题色菜单；读写 `appearanceProvider`，沿用设置页持久化。
@@ -11,9 +11,9 @@
 - `AppTopBar`：`app_top_bar.dart`，桌面页面顶栏布局和操作区；搜索框固定显示在顶栏右侧（不再在侧栏），聚焦时 Esc 清空并失焦，不再提供折叠/展开搜索的图标按钮。搜索/图搜逻辑在 `features/search/presentation/widgets/top_bar_search_actions.dart`，返回按钮在 `widgets/base/navigation/app_back_button.dart`，刷新按钮在 `widgets/shell/desktop/top_bar_refresh_button.dart`。玻璃桌面页使用透明顶栏、同高（32）的 `AppTopBarGlassSearchField`（保留文字图搜 / 图片图搜后缀）；非玻璃桌面继续使用标准 `CatalogSearchField`。高对比度下搜索框回退 solid，玻璃刷新和返回回退普通控件。
 - `SidebarVersionFooter`：`sidebar_version_footer.dart`，provider-free 的版本行展示件；`SidebarVersionInfo`（`widgets/domain/updates/sidebar_version_info.dart`）负责读取版本/更新/插件状态并注入数据。有更新时 info 图标带小圆点，点开菜单显示客户端 / 服务端版本、更新提示、发布页和插件更新入口。
 - 版本更新检查状态由 `appUpdateCheckProvider`（`lib/app/providers/app_update_check_provider.dart`）统一提供：每小时轮询、单项失败静默保留旧值；桌面侧栏与移动抽屉共用，不要再在组件内各写一份 Timer。
-- `AppMobileShell`、`AppMobileSubpageShell`：`lib/widgets/shell/mobile/`，移动一级入口和子页面容器。子页导航栏、返回拦截和标题信箱分别在 `mobile_subpage_app_bar.dart`、`mobile_subpage_back_interceptor.dart`、`mobile_subpage_title.dart`。所有一级分支统一使用 `AppMobileAmbientBackdrop`，页面根背景保持透明。iOS / Android 底栏统一使用 `AppGlassTabBar` 浮动玻璃胶囊，仅高对比度回退为实色 `CupertinoTabBar`。玻璃底栏通过 `Scaffold.extendBody` 让页面内容从 Dock 后方滚过，底栏高度由 body 的 `MediaQuery.padding.bottom` 传给滚动页，末尾留白统一由 `bottomSafeAreaSliver` 补齐；实色兜底栏不开启穿底。`AppMobileSubpageShell(glassChrome: true)` 使用透明页面底、常驻 AppBar 和 44×44 玻璃返回钮；全部内容列表子页启用，非列表的设置、搜索、插件和导入页仍使用普通页面底。所有移动子页的返回钮统一 44×44 液态玻璃，沉浸页继续用顶部渐变保证封面上的可见性。所有移动子页的状态栏颜色都是透明的：玻璃子页露出环境底，普通子页露出页面底色，不再出现独立白条。
+- `AppMobileShell`、`AppMobileSubpageShell`：`lib/widgets/shell/mobile/`，移动一级入口和子页面容器。子页导航栏、返回拦截和标题信箱分别在 `mobile_subpage_app_bar.dart`、`mobile_subpage_back_interceptor.dart`、`mobile_subpage_title.dart`。所有一级分支统一使用 `AppAmbientBackdrop(mobile: true)`，页面根背景保持透明。iOS / Android 底栏统一使用 `AppGlassTabBar` 浮动玻璃胶囊，仅高对比度回退为实色 `CupertinoTabBar`。玻璃底栏通过 `Scaffold.extendBody` 让页面内容从 Dock 后方滚过，底栏高度由 body 的 `MediaQuery.padding.bottom` 传给滚动页，末尾留白统一由 `bottomSafeAreaSliver` 补齐；实色兜底栏不开启穿底。非沉浸移动子页统一包裹 `AppAmbientBackdrop(mobile: true)`，使用透明页面底、常驻 AppBar、`subtitle` 标题和 44×44 玻璃返回钮；沉浸页（如影片详情）保留透明穿底、顶部渐变与 44×44 玻璃返回钮，不再区分布局上的 `glassChrome` 分支。所有移动子页的状态栏颜色都是透明的，直接露出环境底或沉浸封面。
 - `AppWindowDragArea`：`lib/widgets/shell/window/`，桌面窗口拖拽区。
-- Windows 窗口是不透明的（没有系统毛玻璃），窗口底色只在重绘间隙可见；`DesktopAmbientBackdrop` 在 Windows 上作为纯渐变氛围层使用，不承诺原生模糊。
+- Windows 窗口是不透明的（没有系统毛玻璃），窗口底色只在重绘间隙可见；`AppAmbientBackdrop` 在 Windows 上作为纯渐变氛围层使用，不承诺原生模糊。
   无边框由 runner 原生实现（`win32_window.cpp` 接管 `WM_NCCALCSIZE`，可见框
   去掉、`WS_THICKFRAME` 保留），resize/阴影走 DWM 原生。
 
@@ -22,7 +22,7 @@
 ## 页面和卡片容器
 
 - `AppContentCard`：承载一组内容或表单的卡片。
-- `AppSettingsGroup`、`AppSettingCell`、`AppSettingIconBox`、`AppSettingCellChevron`、`AppSettingCreateCell`、`AppSettingInlineActions`、`AppSettingsRail`：设置页分组、条目、新建行、行尾编辑/删除动作和桌面设置导航。
+- `AppSettingsGroup`、`AppSettingCell`、`AppSettingIconBox`、`AppSettingCellChevron`、`AppSettingCreateCell`、`AppSettingsRail`：设置页分组、条目、新建行和桌面设置导航。
 - `AppNoticeCard` / `AppNoticeStat`：页面顶部说明和统计摘要。
 - `AppStatTile`：突出数字统计；`AppInfoBlock`：标签和值的普通信息块。
 - `AppBadge`：小型徽标或状态标记。
@@ -59,7 +59,7 @@
 
 ## 移动子页 AppBar
 
-`AppMobileSubpageShell(autoHideAppBar: true)` 让子页的 AppBar 随滚动收起：滚离顶部隐藏，向上滚不恢复，回到顶部才恢复。普通子页的 AppBar 高度动画到 0，内容区同步上移；immersive 子页的返回栏本来就悬浮在内容上，收起时只淡出，正文保持全幅铺底不位移。页面主滚动和 `TabBarView` / `PageView` 里的纵向列表都会驱动；更深的嵌套滚动不驱动。普通子页顶部 `SafeArea` 保持不变，内容不会进入状态栏区域。移动路由层对所有子页默认开启；个别需要常驻 AppBar 的子页可在路由数据里覆盖 `autoHideAppBar => false`。直接使用 shell 时该参数默认 false。
+`AppMobileSubpageShell` 的非沉浸子页导航栏始终固定，不再随滚动收起。仅当 `immersive: true` 且 `autoHideAppBar: true`（例如影片详情）时，悬浮返回栏会随滚动淡出：滚离顶部淡出并屏蔽命中/语义，回到顶部恢复，正文保持全幅铺底不位移。页面主滚动和 `TabBarView` / `PageView` 里的纵向列表都会驱动；更深的嵌套滚动不驱动。非沉浸子页顶部 `SafeArea` 保持不变，内容不会进入状态栏区域。移动路由层仅在沉浸详情页（如影片详情）显式传 `autoHideAppBar: true`；路由层与 shell 本身默认均为 false。
 
 页面保留自己的滚动控制器、缓存键、Provider 和分页回调；不通过嵌套纵向列表或全量 `shrinkWrap` 网格实现固定栏。移动合集详情使用单个 `CustomScrollView` 承载封面、控制栏和成员瀑布流；封面与「播放全部」随内容滚走并在控制条下缘被裁切，排序控制条透明吸顶，底部批量操作条单独固定。
 

@@ -45,7 +45,17 @@ class _DesktopConfigurationPageState
   AppBackGuardController? _backGuard;
   AppBackGuardRegistration? _backGuardRegistration;
   bool _isConfirmingBack = false;
-  int _strmExportDiscardRevision = 0;
+  final Map<_ConfigurationTabId, int> _discardRevisions =
+      <_ConfigurationTabId, int>{};
+
+  int _discardRevisionFor(_ConfigurationTabId tabId) =>
+      _discardRevisions[tabId] ?? 0;
+
+  void _incrementDiscardRevisions(Iterable<_ConfigurationTabId> tabIds) {
+    for (final tabId in tabIds) {
+      _discardRevisions[tabId] = _discardRevisionFor(tabId) + 1;
+    }
+  }
 
   // 顺序即右侧 IndexedStack 的索引。
   List<_ConfigurationTab> _buildTabs(AppLocalizations l10n) {
@@ -117,6 +127,9 @@ class _DesktopConfigurationPageState
         sectionLabel: media,
         keepAlive: false,
         builder: (active) => MetadataSourcesPage(
+          key: ValueKey<int>(
+            _discardRevisionFor(_ConfigurationTabId.metadataSources),
+          ),
           active: active,
           onDirtyChanged: (dirty) => _handleTabDirtyChanged(
             _ConfigurationTabId.metadataSources,
@@ -131,7 +144,9 @@ class _DesktopConfigurationPageState
         sectionLabel: media,
         keepAlive: false,
         builder: (active) => StrmExportPage(
-          key: ValueKey<int>(_strmExportDiscardRevision),
+          key: ValueKey<int>(
+            _discardRevisionFor(_ConfigurationTabId.strmExport),
+          ),
           mobile: false,
           active: active,
           onDirtyChanged: (dirty) =>
@@ -172,6 +187,9 @@ class _DesktopConfigurationPageState
         rendersOwnHeader: true,
         builder: (active) => active
             ? DownloadSelectionPolicyContent(
+                key: ValueKey<int>(
+                  _discardRevisionFor(_ConfigurationTabId.downloadSelection),
+                ),
                 mobile: false,
                 onDirtyChanged: (dirty) => _handleTabDirtyChanged(
                   _ConfigurationTabId.downloadSelection,
@@ -215,6 +233,7 @@ class _DesktopConfigurationPageState
         icon: Icons.tune_outlined,
         sectionLabel: system,
         builder: (active) => DesktopAdvancedSettingsSection(
+          key: ValueKey<int>(_discardRevisionFor(_ConfigurationTabId.advanced)),
           active: active,
           onDirtyChanged: (dirty) =>
               _handleTabDirtyChanged(_ConfigurationTabId.advanced, dirty),
@@ -257,6 +276,9 @@ class _DesktopConfigurationPageState
     );
   }
 
+  bool get _isDownloadSelectionSaving =>
+      ref.read(downloadSelectionPolicyProvider).value?.isSaving == true;
+
   Future<void> _select(int index) async {
     final tabs = _tabs;
     if (index < 0 || index >= tabs.length) return;
@@ -265,7 +287,12 @@ class _DesktopConfigurationPageState
     if (leavingTabId == targetId) {
       return;
     }
-    if (_dirtyTabs.contains(leavingTabId)) {
+    if (leavingTabId == _ConfigurationTabId.downloadSelection &&
+        _isDownloadSelectionSaving) {
+      return;
+    }
+    final wasDirty = _dirtyTabs.contains(leavingTabId);
+    if (wasDirty) {
       if (_isConfirmingBack) {
         return;
       }
@@ -280,10 +307,16 @@ class _DesktopConfigurationPageState
         return;
       }
       if (leavingTabId == _ConfigurationTabId.downloadSelection) {
+        if (_isDownloadSelectionSaving) {
+          return;
+        }
         ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
       }
     }
     setState(() {
+      if (wasDirty) {
+        _incrementDiscardRevisions(<_ConfigurationTabId>[leavingTabId]);
+      }
       _dirtyTabs.remove(leavingTabId);
       _selectedTabId = targetId;
     });
@@ -378,22 +411,25 @@ class _DesktopConfigurationPageState
     if (_isConfirmingBack) {
       return false;
     }
+    if (_dirtyTabs.contains(_ConfigurationTabId.downloadSelection) &&
+        _isDownloadSelectionSaving) {
+      return false;
+    }
     _isConfirmingBack = true;
     try {
       final confirmed = await _confirmLeaveUnsaved();
       if (!confirmed || !mounted) {
         return false;
       }
-      if (_dirtyTabs.contains(_ConfigurationTabId.downloadSelection)) {
+      final dirtySnapshot = Set<_ConfigurationTabId>.of(_dirtyTabs);
+      if (dirtySnapshot.contains(_ConfigurationTabId.downloadSelection)) {
+        if (_isDownloadSelectionSaving) {
+          return false;
+        }
         ref.read(downloadSelectionPolicyProvider.notifier).discardDraft();
       }
-      final discardStrmExport = _dirtyTabs.contains(
-        _ConfigurationTabId.strmExport,
-      );
       setState(() {
-        if (discardStrmExport) {
-          _strmExportDiscardRevision += 1;
-        }
+        _incrementDiscardRevisions(dirtySnapshot);
         _dirtyTabs.clear();
       });
       _syncBackGuard();
@@ -488,7 +524,10 @@ class _DesktopConfigurationPageState
 }
 
 enum _ConfigurationTabId {
-  accountSecurity('configuration-tab-account-security', alias: 'account-security'),
+  accountSecurity(
+    'configuration-tab-account-security',
+    alias: 'account-security',
+  ),
   appearance('configuration-tab-appearance', alias: 'appearance'),
   clientProxy('configuration-tab-client-proxy', alias: 'client-proxy'),
   externalPlayer('configuration-tab-external-player', alias: 'external-player'),
@@ -498,7 +537,10 @@ enum _ConfigurationTabId {
   ),
   mediaLibraries('configuration-tab-media-libraries', alias: 'media-libraries'),
   mediaTags('configuration-tab-media-tags', alias: 'media-tags'),
-  metadataSources('configuration-tab-metadata-sources', alias: 'metadata-sources'),
+  metadataSources(
+    'configuration-tab-metadata-sources',
+    alias: 'metadata-sources',
+  ),
   strmExport('configuration-tab-strm-export', alias: 'strm-export'),
   blacklistedMovies(
     'configuration-tab-blacklisted-movies',

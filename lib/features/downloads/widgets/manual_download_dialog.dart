@@ -12,7 +12,6 @@ import 'package:sakuramedia/features/settings/data/download_clients_api.dart';
 import 'package:sakuramedia/features/settings/providers/download_clients_provider.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/shared/providers/file_picker_with_bytes.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/videos/providers/video_collections_overview_provider.dart';
 import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -276,12 +275,7 @@ class _ManualDownloadDialogState extends ConsumerState<_ManualDownloadDialog> {
   }
 
   Future<void> _createCollection() async {
-    final created = await showVideoCollectionDialog(
-      context,
-      presentation: _isMobile
-          ? CollectionEditorPresentation.bottomFormSheet
-          : CollectionEditorPresentation.dialog,
-    );
+    final created = await showVideoCollectionDialog(context);
     if (created == null || !mounted) return;
     setState(() => _collectionId = created.id);
     await ref.read(videoCollectionsOverviewProvider.notifier).refresh();

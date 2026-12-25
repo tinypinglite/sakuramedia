@@ -13,6 +13,9 @@ import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
+import 'package:sakuramedia/features/videos/providers/video_mutation_events_provider.dart';
+import 'package:sakuramedia/features/videos/widgets/video_actions_panel.dart';
+import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dart';
 import 'package:sakuramedia/features/videos/widgets/video_placeholders.dart';
 import 'package:sakuramedia/features/videos/widgets/video_summary_card.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -28,6 +31,7 @@ import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dar
 import 'package:sakuramedia/widgets/base/media/images/app_cover_bottom_shade.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
 /// 媒体库详情页的「影片」标签页列表。
 class LibraryMoviesSliver extends ConsumerWidget {
@@ -116,6 +120,48 @@ class LibraryVideosFlatSliver extends ConsumerWidget {
     context.push(AppPaths.videoPlayer(videoId: video.id, mobile: mobile));
   }
 
+  void _openThumbnails(BuildContext context, int videoId) {
+    context.push<void>(AppPaths.videoThumbnail(videoId, mobile: mobile));
+  }
+
+  Future<void> _addToCollection(
+    BuildContext context,
+    WidgetRef ref,
+    VideoItemListItemDto video,
+  ) async {
+    await showAddToVideoCollectionDialog(
+      context,
+      videoItemId: video.id,
+      collectedRefs: video.collections,
+      presentation: mobile
+          ? AppAdaptiveModalVariant.drawer
+          : AppAdaptiveModalVariant.dialog,
+    );
+    if (!context.mounted) return;
+    ref
+        .read(videoMutationEventsProvider.notifier)
+        .reportCollectionMembershipChanged(videoId: video.id);
+  }
+
+  void _openActions(
+    BuildContext context,
+    WidgetRef ref,
+    VideoItemListItemDto video,
+  ) {
+    showVideoActions(
+      context,
+      video: video,
+      onPlay: () => _playVideo(context, video),
+      onThumbnails: () => _openThumbnails(context, video.id),
+      onAddToCollection: () => _addToCollection(context, ref, video),
+      collections: video.collections,
+      onCollectionTap: (collectionRef) => context.push(
+        AppPaths.videoCollectionDetail(collectionRef.id, mobile: mobile),
+      ),
+      variant: AppAdaptiveModalVariant.drawer,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -151,6 +197,18 @@ class LibraryVideosFlatSliver extends ConsumerWidget {
               key: ValueKey<int>(video.id),
               video: video,
               onTap: isLoading ? null : () => _playVideo(context, video),
+              onLongPress: !isLoading && mobile
+                  ? () => _openActions(context, ref, video)
+                  : null,
+              onPlay: !isLoading && !mobile
+                  ? () => _playVideo(context, video)
+                  : null,
+              onThumbnails: !isLoading && !mobile
+                  ? () => _openThumbnails(context, video.id)
+                  : null,
+              onAddToCollection: !isLoading && !mobile
+                  ? () => _addToCollection(context, ref, video)
+                  : null,
             ),
           ),
         ),

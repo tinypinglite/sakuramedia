@@ -17,7 +17,6 @@ import 'package:sakuramedia/features/player/widgets/clip_playback.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_member_views.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -34,6 +33,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
@@ -102,6 +102,7 @@ class _ClipCollectionDetailContentState
     } else {
       final isLoading = state == null;
       final displayState = state ?? clipCollectionDetailPlaceholder();
+      final description = displayState.collection.description.trim();
       final submitting = selectionMode
           ? watchBatchOperationSubmitting(ref, _batchTypes)
           : false;
@@ -112,7 +113,19 @@ class _ClipCollectionDetailContentState
           children: [
             if (!_isMobile) ...[
               _buildTitleBlock(context, displayState),
+              if (!selectionMode && description.isNotEmpty) ...[
+                SizedBox(height: context.appSpacing.xs),
+                Text(description, style: context.appText.bodySoft),
+              ],
               SizedBox(height: context.appSpacing.md),
+            ] else if (!selectionMode && description.isNotEmpty) ...[
+              Text(
+                description,
+                style: context.appText.bodySoft,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: context.appSpacing.sm),
             ],
             if (selectionMode)
               _buildSelectionHeader(
@@ -128,8 +141,9 @@ class _ClipCollectionDetailContentState
               CollectionBatchBottomBar(
                 enabled: selectedCount > 0 && !submitting,
                 submitting: submitting,
-                addToCollectionLabel:
-                    AppLocalizations.of(context).clipCollectionAddToCollection,
+                addToCollectionLabel: AppLocalizations.of(
+                  context,
+                ).clipCollectionAddToCollection,
                 onAddToCollection: _batchAddToOtherCollection,
                 removeLabel: AppLocalizations.of(context).clipCollectionRemove,
                 onRemove: _batchRemove,
@@ -223,7 +237,10 @@ class _ClipCollectionDetailContentState
       );
     }
     return AppMobileListHeader(
-      leading: AppMobileHeaderText(title: l10n.clipCollectionAllClipsTitle),
+      leading: AppMobileHeaderText(
+        title: l10n.clipCollectionAllClipsTitle,
+        countLabel: l10n.clipListTotalCount(state.clips.length),
+      ),
       actions: <Widget>[
         if (hasClips)
           AppGlassIconButton(
@@ -241,6 +258,12 @@ class _ClipCollectionDetailContentState
           onPressed: _editCollection,
           icon: Icons.edit_outlined,
         ),
+        if (hasClips)
+          AppGlassIconButton(
+            tooltip: l10n.baseSelect,
+            icon: Icons.check_circle_outline,
+            onPressed: enterSelection,
+          ),
       ],
     );
   }
@@ -261,35 +284,77 @@ class _ClipCollectionDetailContentState
           : l10n.clipCollectionSelectAll,
       onToggleAll: () => toggleSelectAll(clipIds),
       onExitSelection: exitSelection,
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          label: l10n.clipCollectionRemoveFromCollection,
-          icon: Icons.playlist_remove_rounded,
-          isLoading: submitting,
-          onTap: enabled ? _batchRemove : null,
-        ),
-        AppGlassSelectionAction(
-          label: l10n.clipCollectionDeleteClips,
-          icon: Icons.delete_outline_rounded,
-          foregroundColor: context.appTextPalette.error,
-          isLoading: submitting,
-          onTap: enabled ? _batchDelete : null,
-        ),
-      ],
+      actions: _isMobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                label: l10n.clipCollectionAddToCollection,
+                icon: Icons.playlist_add_rounded,
+                isLoading: submitting,
+                onTap: enabled ? _batchAddToOtherCollection : null,
+              ),
+              AppGlassSelectionAction(
+                label: l10n.clipCollectionRemoveFromCollection,
+                icon: Icons.playlist_remove_rounded,
+                isLoading: submitting,
+                onTap: enabled ? _batchRemove : null,
+              ),
+              AppGlassSelectionAction(
+                label: l10n.clipCollectionDeleteClips,
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                isLoading: submitting,
+                onTap: enabled ? _batchDelete : null,
+              ),
+            ],
     );
   }
 
   Widget _buildClips(BuildContext context, ClipCollectionDetailState state) {
     final l10n = AppLocalizations.of(context);
-    if (state.clips.isEmpty) {
-      return AppEmptyState(
-        message: _isMobile
-            ? l10n.clipCollectionNoClipsMobile
-            : l10n.clipCollectionNoClipsDesktop,
+    final spacing = context.appSpacing;
+    if (_isMobile) {
+      final clips = state.clips;
+      return AppAdaptiveRefreshScrollView(
+        onRefresh: ref.read(_providerRef.notifier).refresh,
+        slivers: <Widget>[
+          if (clips.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: AppEmptyState(message: l10n.clipCollectionNoClipsMobile),
+            )
+          else
+            SliverLayoutBuilder(
+              builder: (context, constraints) {
+                final columns = resolveAppCardGridColumnCount(
+                  context,
+                  width: constraints.crossAxisExtent,
+                  spacing: spacing.md,
+                  orientation: AppCardGridOrientation.landscape,
+                );
+                return SliverPadding(
+                  padding: EdgeInsets.only(bottom: spacing.lg),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: spacing.md,
+                      crossAxisSpacing: spacing.md,
+                      childAspectRatio: 16 / 9,
+                    ),
+                    itemCount: clips.length,
+                    itemBuilder: (context, index) =>
+                        _buildMobileClipCard(clips[index]),
+                  ),
+                );
+              },
+            ),
+        ],
       );
     }
+    if (state.clips.isEmpty) {
+      return AppEmptyState(message: l10n.clipCollectionNoClipsDesktop);
+    }
     final clips = state.clips;
-    final spacing = context.appSpacing;
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = resolveAppCardGridColumnCount(
@@ -299,11 +364,7 @@ class _ClipCollectionDetailContentState
           orientation: AppCardGridOrientation.landscape,
         );
         return GridView.builder(
-          padding: _isMobile
-              ? EdgeInsets.only(
-                  bottom: spacing.lg + MediaQuery.paddingOf(context).bottom,
-                )
-              : EdgeInsets.zero,
+          padding: EdgeInsets.zero,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: spacing.md,
@@ -313,38 +374,20 @@ class _ClipCollectionDetailContentState
           itemCount: clips.length,
           itemBuilder: (context, index) {
             final clip = clips[index];
-            if (_isMobile) {
-              return ClipGridCard(
-                key: ValueKey<int>(clip.clipId),
-                clip: clip,
-                selectionMode: selectionMode,
-                isSelected: isSelected(clip.clipId),
-                onSelectedChanged: selectionChangedHandler(clip.clipId),
-                onTap: selectionAwareTap(
-                  clip.clipId,
-                  () => _openMemberActions(clip),
-                ),
-                onLongPress: selectionMode
-                    ? null
-                    : selectionLongPressHandler(clip.clipId),
-              );
-            }
             final openMovie = _openMovieCallback(clip);
             return CollectionMemberCard(
               key: ValueKey<int>(clip.clipId),
               coverUrl: clip.coverImage?.origin,
               title: clip.displayNumber(l10n),
               subtitle: formatMediaTimecode(clip.durationSeconds),
-              onTap: selectionAwareTap(
-                clip.clipId,
-                () => _openMemberActions(clip),
-              ),
+              onTap: selectionAwareTap(clip.clipId, () => _playSingle(clip)),
               selectionMode: selectionMode,
               isSelected: isSelected(clip.clipId),
               actions: [
                 CollectionMemberAction(
                   icon: Icons.play_arrow_rounded,
                   tooltip: l10n.widgetCollectionMemberPlay,
+                  menuLabel: l10n.widgetCollectionMemberPlay,
                   primary: true,
                   onTap: () => _playSingle(clip),
                 ),
@@ -358,6 +401,7 @@ class _ClipCollectionDetailContentState
                 CollectionMemberAction(
                   icon: Icons.playlist_add_rounded,
                   tooltip: l10n.widgetCollectionMemberAddToCollection,
+                  menuLabel: l10n.widgetCollectionMemberAddToCollection,
                   onTap: () => _addToOtherCollection(clip),
                 ),
                 CollectionMemberAction(
@@ -382,6 +426,18 @@ class _ClipCollectionDetailContentState
     );
   }
 
+  Widget _buildMobileClipCard(MediaClipDto clip) {
+    return ClipGridCard(
+      key: ValueKey<int>(clip.clipId),
+      clip: clip,
+      selectionMode: selectionMode,
+      isSelected: isSelected(clip.clipId),
+      onSelectedChanged: selectionChangedHandler(clip.clipId),
+      onTap: selectionAwareTap(clip.clipId, () => _playSingle(clip)),
+      onLongPress: selectionMode ? null : () => _openMemberActions(clip),
+    );
+  }
+
   void _playSingle(MediaClipDto clip) {
     launchClipPlayback(context, streamUrl: clip.streamUrl, title: clip.title);
   }
@@ -392,9 +448,14 @@ class _ClipCollectionDetailContentState
       clip: clip,
       onPlay: () => _playSingle(clip),
       onOpenMovie: _openMovieCallback(clip),
+      onAddToCollection: () => _addToOtherCollection(clip),
+      onEnterSelection: () {
+        enterSelection();
+        handleSelectTap(clip.clipId);
+      },
       onRemoveFromCollection: () => _removeClip(clip),
       onDelete: () => _deleteClip(clip),
-      variant: _modalVariant,
+      variant: AppAdaptiveModalVariant.drawer,
     );
   }
 
@@ -498,9 +559,6 @@ class _ClipCollectionDetailContentState
     final updated = await showClipCollectionEditor(
       context,
       collection: collection,
-      presentation: _isMobile
-          ? CollectionEditorPresentation.drawer
-          : CollectionEditorPresentation.dialog,
     );
     if (!mounted || updated == null) return;
     ref.read(_providerRef.notifier).applyCollectionMeta(updated);
@@ -557,9 +615,7 @@ class _ClipCollectionDetailContentState
       ids: ids,
       title: l10n.clipCollectionRemoveFromCollection,
       message: l10n.clipCollectionBatchRemoveMessage(ids.length),
-      confirmLabel: _isMobile
-          ? l10n.clipCollectionRemove
-          : l10n.clipCollectionConfirm,
+      confirmLabel: l10n.clipCollectionRemove,
       failureFallback: l10n.clipCollectionDeleteFailed,
       operation: BatchOperationType.clipCollectionRemove,
       targetCollectionId: widget.collectionId,
@@ -576,9 +632,7 @@ class _ClipCollectionDetailContentState
       ids: ids,
       title: l10n.clipCollectionDeleteClips,
       message: l10n.clipCollectionBatchDeleteMessage(ids.length),
-      confirmLabel: _isMobile
-          ? l10n.commonDelete
-          : l10n.clipCollectionConfirm,
+      confirmLabel: l10n.commonDelete,
       failureFallback: l10n.clipCollectionDeleteFailed,
       operation: BatchOperationType.clipDelete,
       onSubmitted: exitSelection,

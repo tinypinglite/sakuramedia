@@ -80,6 +80,7 @@ Future<IndexerEntryDto?> showIndexerEntryEditor(
   required List<IndexerEntryDto> existingEntries,
   required List<DownloadClientDto> downloadClients,
   IndexerEntryDto? initialEntry,
+  int? editingIndex,
 }) {
   return showSettingsEditorModal<IndexerEntryDto>(
     context,
@@ -90,6 +91,7 @@ Future<IndexerEntryDto?> showIndexerEntryEditor(
       existingEntries: existingEntries,
       downloadClients: downloadClients,
       initialEntry: initialEntry,
+      editingIndex: editingIndex,
       dismissController: dismissController,
     ),
   );
@@ -101,6 +103,7 @@ class _IndexerEntryEditor extends ConsumerStatefulWidget {
     required this.existingEntries,
     required this.downloadClients,
     this.initialEntry,
+    this.editingIndex,
     this.dismissController,
   });
 
@@ -108,6 +111,7 @@ class _IndexerEntryEditor extends ConsumerStatefulWidget {
   final List<IndexerEntryDto> existingEntries;
   final List<DownloadClientDto> downloadClients;
   final IndexerEntryDto? initialEntry;
+  final int? editingIndex;
   final AppModalDismissController? dismissController;
 
   @override
@@ -187,20 +191,22 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
     return entry;
   }
 
-  void _submitDesktop() {
-    final entry = _validateAndBuildEntry();
-    if (entry != null) Navigator.of(context).pop(entry);
-  }
-
-  Future<void> _submitMobile() async {
-    if (isSubmitting) return;
+  Future<void> _submit() async {
+    if (isSubmitting || widget.downloadClients.isEmpty) return;
     final entry = _validateAndBuildEntry();
     if (entry == null) return;
     final l10n = AppLocalizations.of(context);
     final nextEntries = List<IndexerEntryDto>.of(widget.existingEntries);
-    final existingIndex = nextEntries.indexWhere(
-      (item) => item.id == widget.initialEntry?.id,
-    );
+    final editingIndex = widget.editingIndex;
+    final existingIndex = _isEditing
+        ? (editingIndex != null &&
+                  editingIndex >= 0 &&
+                  editingIndex < nextEntries.length
+              ? editingIndex
+              : nextEntries.indexWhere(
+                  (item) => item.id == widget.initialEntry!.id,
+                ))
+        : -1;
     if (existingIndex >= 0) {
       nextEntries[existingIndex] = entry;
     } else {
@@ -242,10 +248,11 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
           kind: _kind,
           existingEntries: widget.existingEntries,
           editingEntryId: widget.initialEntry?.id,
+          editingIndex: widget.editingIndex,
           enabled: !isSubmitting,
           autovalidateMode: autovalidateMode,
           onKindChanged: (value) => setState(() => _kind = value),
-          onSubmitted: widget.mobile ? _submitMobile : _submitDesktop,
+          onSubmitted: _submit,
         ),
         SizedBox(height: context.appSpacing.lg),
         IndexerDownloadClientBindingField(
@@ -263,13 +270,9 @@ class _IndexerEntryEditorState extends ConsumerState<_IndexerEntryEditor>
       mobile: widget.mobile,
       formKey: formKey,
       title: title,
-      isSubmitting: widget.mobile && isSubmitting,
+      isSubmitting: isSubmitting,
       dismissController: widget.dismissController,
-      onSubmit: widget.mobile
-          ? _submitMobile
-          : widget.downloadClients.isEmpty
-          ? null
-          : _submitDesktop,
+      onSubmit: widget.downloadClients.isEmpty ? null : _submit,
       body: fields,
     );
   }

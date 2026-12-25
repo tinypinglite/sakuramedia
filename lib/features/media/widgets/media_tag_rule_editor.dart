@@ -3,45 +3,43 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/media/data/media_tag_dto.dart';
 import 'package:sakuramedia/features/media/providers/media_tags_provider.dart';
+import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_modal_action_row.dart';
+import 'package:sakuramedia/widgets/base/forms/form_submit_state.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_modal_dismiss_controller.dart';
 
 Future<MediaTagDto?> showMediaTagRuleEditor(
   BuildContext context, {
   required bool mobile,
   MediaTagDto? initialTag,
-}) async {
-  final dismissController = AppModalDismissController();
-  try {
-    return await showAppAdaptiveModal<MediaTagDto>(
-      context: context,
-      variant: mobile
-          ? AppAdaptiveModalVariant.drawer
-          : AppAdaptiveModalVariant.dialog,
-      dialogKey: const Key('media-tag-rule-editor-dialog'),
-      drawerKey: const Key('media-tag-rule-editor-drawer'),
-      desktopConstraints: const BoxConstraints(maxWidth: 620, maxHeight: 760),
-      mobileHeightFactor: 0.88,
+}) {
+  return showSettingsEditorModal<MediaTagDto>(
+    context,
+    mobile: mobile,
+    mobileHeightFactor: 0.88,
+    dialogKey: const Key('media-tag-rule-editor-dialog'),
+    drawerKey: const Key('media-tag-rule-editor-drawer'),
+    desktopWidth: context.appLayoutTokens.dialogWidthLg,
+    builder: (dismissController) => _MediaTagRuleEditor(
+      mobile: mobile,
+      initialTag: initialTag,
       dismissController: dismissController,
-      builder: (_) => _MediaTagRuleEditor(
-        initialTag: initialTag,
-        dismissController: dismissController,
-      ),
-    );
-  } finally {
-    dismissController.dispose();
-  }
+    ),
+  );
 }
 
 class _MediaTagRuleEditor extends ConsumerStatefulWidget {
-  const _MediaTagRuleEditor({this.initialTag, required this.dismissController});
+  const _MediaTagRuleEditor({
+    required this.mobile,
+    this.initialTag,
+    required this.dismissController,
+  });
 
+  final bool mobile;
   final MediaTagDto? initialTag;
   final AppModalDismissController dismissController;
 
@@ -50,20 +48,17 @@ class _MediaTagRuleEditor extends ConsumerStatefulWidget {
       _MediaTagRuleEditorState();
 }
 
-class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
-  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor>
+    with FormSubmitState<_MediaTagRuleEditor> {
   late final TextEditingController _nameController;
   late final TextEditingController _includeController;
   late final TextEditingController _excludeController;
   late bool _enabled;
-  bool _hasAttemptedSubmit = false;
-  bool _isSubmitting = false;
 
   bool get _isEditing => widget.initialTag != null;
 
-  AutovalidateMode get _autovalidateMode => _hasAttemptedSubmit
-      ? AutovalidateMode.onUserInteraction
-      : AutovalidateMode.disabled;
+  @override
+  bool get usesMobileFormValidation => widget.mobile;
 
   @override
   void initState() {
@@ -100,9 +95,8 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
   }
 
   Future<void> _submit() async {
-    if (_isSubmitting) return;
-    setState(() => _hasAttemptedSubmit = true);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (isSubmitting) return;
+    if (!validateForm()) return;
     final l10n = AppLocalizations.of(context);
     final payload = MediaTagUpsertPayload(
       name: _nameController.text,
@@ -111,7 +105,7 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
       enabled: _enabled,
     );
     widget.dismissController.setLocked(true);
-    setState(() => _isSubmitting = true);
+    setSubmitting(true);
     try {
       final notifier = ref.read(mediaTagsProvider.notifier);
       final saved = _isEditing
@@ -139,7 +133,7 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
         tone: AppToastTone.error,
       );
       widget.dismissController.setLocked(false);
-      setState(() => _isSubmitting = false);
+      setSubmitting(false);
     }
   }
 
@@ -147,97 +141,79 @@ class _MediaTagRuleEditorState extends ConsumerState<_MediaTagRuleEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    return Form(
-      key: _formKey,
-      child: Column(
+    return SettingsEditorFormSheet(
+      mobile: widget.mobile,
+      formKey: formKey,
+      title: _isEditing ? l10n.mediaTagsEditTitle : l10n.mediaTagsAdd,
+      isSubmitting: isSubmitting,
+      dismissController: widget.dismissController,
+      onSubmit: _submit,
+      body: Column(
         key: const Key('media-tag-rule-editor'),
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _isEditing ? l10n.mediaTagsEditTitle : l10n.mediaTagsAdd,
-            style: context.appText.title,
+          AppTextField(
+            controller: _nameController,
+            label: l10n.mediaTagsNameLabel,
+            hintText: l10n.mediaTagsNameHint,
+            textInputAction: TextInputAction.next,
+            autovalidateMode: autovalidateMode,
+            validator: (value) => value == null || value.trim().isEmpty
+                ? l10n.mediaTagsNameRequired
+                : null,
           ),
           SizedBox(height: spacing.lg),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppTextField(
-                    controller: _nameController,
-                    label: l10n.mediaTagsNameLabel,
-                    hintText: l10n.mediaTagsNameHint,
-                    textInputAction: TextInputAction.next,
-                    autovalidateMode: _autovalidateMode,
-                    validator: (value) => value == null || value.trim().isEmpty
-                        ? l10n.mediaTagsNameRequired
-                        : null,
-                  ),
-                  SizedBox(height: spacing.lg),
-                  AppTextField(
-                    controller: _includeController,
-                    label: l10n.mediaTagsIncludeTermsLabel,
-                    hintText: l10n.mediaTagsIncludeTermsHint,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    minLines: 4,
-                    maxLines: 8,
-                    autovalidateMode: _autovalidateMode,
-                    validator: (_) => _parseTerms(_includeController).isEmpty
-                        ? l10n.mediaTagsIncludeTermsRequired
-                        : null,
-                  ),
-                  SizedBox(height: spacing.lg),
-                  AppTextField(
-                    controller: _excludeController,
-                    label: l10n.mediaTagsExcludeTermsLabel,
-                    hintText: l10n.mediaTagsExcludeTermsHint,
-                    keyboardType: TextInputType.multiline,
-                    textInputAction: TextInputAction.newline,
-                    minLines: 3,
-                    maxLines: 6,
-                  ),
-                  SizedBox(height: spacing.lg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.mediaTagsEnabledLabel,
-                              style: context.appText.body,
-                            ),
-                            SizedBox(height: spacing.xs),
-                            Text(
-                              l10n.mediaTagsEnabledDescription,
-                              style: context.appText.captionMuted,
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: spacing.md),
-                      AppSwitch(
-                        key: const Key('media-tag-enabled-switch'),
-                        value: _enabled,
-                        onChanged: _isSubmitting
-                            ? null
-                            : (value) => setState(() => _enabled = value),
-                      ),
-                    ],
-                  ),
-                ],
+          AppTextField(
+            controller: _includeController,
+            label: l10n.mediaTagsIncludeTermsLabel,
+            hintText: l10n.mediaTagsIncludeTermsHint,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            minLines: 4,
+            maxLines: 8,
+            autovalidateMode: autovalidateMode,
+            validator: (_) => _parseTerms(_includeController).isEmpty
+                ? l10n.mediaTagsIncludeTermsRequired
+                : null,
+          ),
+          SizedBox(height: spacing.lg),
+          AppTextField(
+            controller: _excludeController,
+            label: l10n.mediaTagsExcludeTermsLabel,
+            hintText: l10n.mediaTagsExcludeTermsHint,
+            keyboardType: TextInputType.multiline,
+            textInputAction: TextInputAction.newline,
+            minLines: 3,
+            maxLines: 6,
+          ),
+          SizedBox(height: spacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.mediaTagsEnabledLabel,
+                      style: context.appText.body,
+                    ),
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      l10n.mediaTagsEnabledDescription,
+                      style: context.appText.captionMuted,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          SizedBox(height: spacing.lg),
-          AppModalActionRow(
-            submitLabel: l10n.commonSave,
-            isSubmitting: _isSubmitting,
-            showCancel: false,
-            equalWidth: AppAdaptiveModalShellScope.maybeIsDrawer(context),
-            onSubmit: _submit,
+              SizedBox(width: spacing.md),
+              AppSwitch(
+                key: const Key('media-tag-enabled-switch'),
+                value: _enabled,
+                onChanged: isSubmitting
+                    ? null
+                    : (value) => setState(() => _enabled = value),
+              ),
+            ],
           ),
         ],
       ),

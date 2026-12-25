@@ -27,7 +27,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
-import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_sliver.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
@@ -397,16 +396,12 @@ class _MediaLibraryDetailPageState extends ConsumerState<MediaLibraryDetailPage>
               tabBar: tabBar,
             );
 
-      final slivers = <Widget>[
-        _buildBodySliver(library, tab),
-        ...bottomSafeAreaSliver(context),
-      ];
+      final slivers = <Widget>[_buildBodySliver(library, tab)];
 
       final scrollView = widget.mobile
           ? AppAdaptiveRefreshScrollView(
               controller: _scrollController,
               onRefresh: _refresh,
-              physics: const AlwaysScrollableScrollPhysics(),
               slivers: slivers,
             )
           : CustomScrollView(controller: _scrollController, slivers: slivers);

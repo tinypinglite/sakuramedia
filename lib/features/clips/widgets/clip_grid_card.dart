@@ -9,13 +9,14 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_cover_card.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
-enum _ClipCardAction { openMovie, addToCollection, rename, delete }
+enum _ClipCardAction { play, openMovie, addToCollection, rename, delete }
 
 /// 切片卡：整卡即封面，桌面端指针悬停时底部渐显单行「标题 + 番号 · 时长 ·
 /// 大小」与动作按钮，收起态不铺任何文字。
 ///
-/// 桌面端传入动作回调时启用悬停披露与右键/长按上下文菜单；移动端不传动作回调、
-/// 整卡点击弹操作抽屉、长按进入多选。选择模式下整卡点击切换选中、屏蔽菜单。
+/// 整卡点击直接播放切片；桌面端传入动作回调且未传 [onLongPress] 时启用悬停披露
+/// 与右键上下文菜单；移动端传 [onLongPress] 弹出底部操作抽屉，不重复挂载
+/// [AppContextMenuTrigger]。选择模式下整卡点击切换选中、屏蔽菜单。
 class ClipGridCard extends StatelessWidget {
   const ClipGridCard({
     super.key,
@@ -34,13 +35,13 @@ class ClipGridCard extends StatelessWidget {
 
   final MediaClipDto clip;
 
-  /// 整卡点击回调：桌面弹操作弹窗，移动端弹抽屉。
+  /// 整卡点击回调：非选择模式下直接播放切片。
   final VoidCallback onTap;
 
-  /// 悬停面板里的播放主按钮回调；为 `null` 时不显示按钮。
+  /// 悬停面板与右键菜单里的播放主动作回调；为 `null` 时不显示。
   final VoidCallback? onPlay;
 
-  /// 菜单相关回调，任一非空且非选择模式时挂载右键 / 长按菜单。
+  /// 菜单相关回调，任一非空、非选择模式且未传 [onLongPress] 时挂载右键菜单。
   final VoidCallback? onRename;
   final VoidCallback? onDelete;
   final VoidCallback? onAddToCollection;
@@ -52,10 +53,11 @@ class ClipGridCard extends StatelessWidget {
   final bool isSelected;
   final ValueChanged<bool>? onSelectedChanged;
 
-  /// 整卡长按（移动端进入多选），走 [AppInteractiveSurface] 的统一触感。
+  /// 整卡长按（移动端打开操作抽屉），走 [AppInteractiveSurface] 的统一触感。
   final VoidCallback? onLongPress;
 
   bool get _hasMenu =>
+      onPlay != null ||
       onRename != null ||
       onDelete != null ||
       onAddToCollection != null ||
@@ -86,7 +88,7 @@ class ClipGridCard extends StatelessWidget {
       ),
     );
 
-    if (selectionMode || !_hasMenu) {
+    if (selectionMode || onLongPress != null || !_hasMenu) {
       return card;
     }
     return AppContextMenuTrigger(
@@ -155,6 +157,11 @@ class ClipGridCard extends StatelessWidget {
       context: context,
       globalPosition: globalPosition,
       items: [
+        if (onPlay != null)
+          AppMenuItem(
+            value: _ClipCardAction.play,
+            label: l10n.widgetClipActionPlay,
+          ),
         if (onOpenMovie != null)
           AppMenuItem(
             value: _ClipCardAction.openMovie,
@@ -180,6 +187,8 @@ class ClipGridCard extends StatelessWidget {
       ],
     );
     switch (action) {
+      case _ClipCardAction.play:
+        onPlay?.call();
       case _ClipCardAction.openMovie:
         onOpenMovie?.call();
       case _ClipCardAction.addToCollection:

@@ -8,8 +8,9 @@ import 'package:sakuramedia/features/media/widgets/media_preview_action_grid.dar
 
 /// 切片操作面板：封面预览 + 标题/元信息 + 横向操作格。
 ///
-/// 移动端点击切片卡后从底部弹出，桌面端点击切片或合集成员后居中弹窗；
-/// 封面 / 番号 / 时长 / 大小本地都有，无需额外请求。动作按调用方传入的回调动态展示。
+/// 移动端长按切片卡后从底部弹出（也可按 variant 以居中弹窗展示）；
+/// 封面 / 番号 / 时长 / 大小本地都有，无需额外请求。
+/// 动作按调用方传入的回调动态展示。
 class ClipActionsPanel extends StatelessWidget {
   const ClipActionsPanel({
     super.key,
@@ -18,6 +19,7 @@ class ClipActionsPanel extends StatelessWidget {
     this.onOpenMovie,
     this.onAddToCollection,
     this.onRename,
+    this.onEnterSelection,
     this.onDelete,
     this.onRemoveFromCollection,
   });
@@ -27,6 +29,7 @@ class ClipActionsPanel extends StatelessWidget {
   final VoidCallback? onOpenMovie;
   final VoidCallback? onAddToCollection;
   final VoidCallback? onRename;
+  final VoidCallback? onEnterSelection;
   final VoidCallback? onDelete;
   final VoidCallback? onRemoveFromCollection;
 
@@ -40,6 +43,7 @@ class ClipActionsPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
+    final isDrawer = AppAdaptiveModalShellScope.maybeIsDrawer(context);
 
     return SingleChildScrollView(
       child: Column(
@@ -56,9 +60,11 @@ class ClipActionsPanel extends StatelessWidget {
           ),
           SizedBox(height: spacing.lg),
           MediaPreviewActionGrid(
-            layout: MediaPreviewActionGridLayout.horizontalScroll,
-            spacing: spacing.xs,
-            tileWidth: 64,
+            layout: isDrawer
+                ? MediaPreviewActionGridLayout.wrap
+                : MediaPreviewActionGridLayout.horizontalScroll,
+            spacing: isDrawer ? spacing.sm : spacing.xs,
+            tileWidth: isDrawer ? 76 : 64,
             actions: <MediaPreviewActionItem>[
               MediaPreviewActionItem(
                 label: l10n.widgetClipActionPlay,
@@ -89,6 +95,12 @@ class ClipActionsPanel extends StatelessWidget {
                   icon: Icons.playlist_remove_rounded,
                   onTap: () => _run(context, onRemoveFromCollection!),
                 ),
+              if (onEnterSelection != null)
+                MediaPreviewActionItem(
+                  label: l10n.baseSelect,
+                  icon: Icons.check_circle_outline,
+                  onTap: () => _run(context, onEnterSelection!),
+                ),
               if (onDelete != null)
                 MediaPreviewActionItem(
                   label: l10n.commonDelete,
@@ -111,6 +123,7 @@ Future<void> showClipActions(
   VoidCallback? onOpenMovie,
   VoidCallback? onAddToCollection,
   VoidCallback? onRename,
+  VoidCallback? onEnterSelection,
   VoidCallback? onDelete,
   VoidCallback? onRemoveFromCollection,
   AppAdaptiveModalVariant variant = AppAdaptiveModalVariant.auto,
@@ -121,13 +134,14 @@ Future<void> showClipActions(
     dialogKey: const Key('clip-actions-dialog'),
     drawerKey: const Key('mobile-clip-actions-sheet'),
     desktopWidth: context.appComponentTokens.playlistDialogWidth,
-    mobileMaxHeightFactor: 0.62,
+    mobileMaxHeightFactor: 0.8,
     builder: (_) => ClipActionsPanel(
       clip: clip,
       onPlay: onPlay,
       onOpenMovie: onOpenMovie,
       onAddToCollection: onAddToCollection,
       onRename: onRename,
+      onEnterSelection: onEnterSelection,
       onDelete: onDelete,
       onRemoveFromCollection: onRemoveFromCollection,
     ),

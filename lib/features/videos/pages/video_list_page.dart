@@ -8,7 +8,6 @@ import 'package:sakuramedia/features/shared/providers/batch_operation_submission
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_overview_rail.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
@@ -119,11 +118,15 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       onPlay: () => _playVideo(video),
       onThumbnails: () => _pushThumbnail(video.id),
       onAddToCollection: () => _addToCollection(video),
+      onEnterSelection: () {
+        enterSelection();
+        handleSelectTap(video.id);
+      },
       onDelete: () => _deleteVideo(video),
       collections: video.collections,
       onCollectionTap: (collectionRef) =>
           _pushCollectionDetail(collectionRef.id),
-      variant: _modalVariant,
+      variant: AppAdaptiveModalVariant.drawer,
     );
   }
 
@@ -209,22 +212,15 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
   }
 
   Future<void> _createCollection() async {
-    final created = await showVideoCollectionDialog(
-      context,
-      presentation: widget.mobile
-          ? CollectionEditorPresentation.bottomFormSheet
-          : CollectionEditorPresentation.dialog,
-    );
+    final created = await showVideoCollectionDialog(context);
     if (!mounted || created == null) return;
     ref
         .read(videoCollectionsOverviewProvider.notifier)
         .insertCollection(created);
-    if (widget.mobile) {
-      showToast(
-        AppLocalizations.of(context).videoCollectionCreated,
-        tone: AppToastTone.success,
-      );
-    }
+    showToast(
+      AppLocalizations.of(context).videoCollectionCreated,
+      tone: AppToastTone.success,
+    );
   }
 
   Future<void> _viewAllCollections() async {
@@ -372,9 +368,9 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           video: video,
           onTap: selectionMode
               ? null
-              : selectionAwareTap(video.id, () => _openActions(video)),
+              : selectionAwareTap(video.id, () => _playVideo(video)),
           onLongPress: widget.mobile && !selectionMode
-              ? selectionLongPressHandler(video.id)
+              ? () => _openActions(video)
               : null,
           onPlay: widget.mobile ? null : () => _playVideo(video),
           onThumbnails: widget.mobile ? null : () => _pushThumbnail(video.id),
@@ -405,30 +401,19 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
       emptyMessage: l10n.videoCollectionsEmptyHint,
       onRetry: ref.read(videoCollectionsOverviewProvider.notifier).refresh,
       headerActions: <Widget>[
-        if (hasCollections)
-          widget.mobile
-              ? AppGlassIconButton(
-                  tooltip: l10n.videoViewAll,
-                  icon: Icons.chevron_right_rounded,
-                  onPressed: _viewAllCollections,
-                )
-              : AppTextButton(
-                  label: l10n.videoViewAll,
-                  size: AppTextButtonSize.small,
-                  trailingIcon: const Icon(Icons.chevron_right_rounded),
-                  emphasis: AppTextButtonEmphasis.secondary,
-                  onPressed: _viewAllCollections,
-                ),
-        if (!widget.mobile) ...[
-          SizedBox(width: context.appSpacing.sm),
-          AppGlassHeaderGroup(
-            children: <Widget>[
-              AppGlassHeaderButton(
-                icon: Icons.add_rounded,
-                label: l10n.videoNewCollection,
-                onTap: _createCollection,
-              ),
-            ],
+        AppTextButton(
+          label: l10n.videoNewCollection,
+          size: AppTextButtonSize.small,
+          onPressed: _createCollection,
+        ),
+        if (hasCollections) ...[
+          SizedBox(width: context.appSpacing.xs),
+          AppTextButton(
+            label: l10n.videoViewAll,
+            size: AppTextButtonSize.small,
+            trailingIcon: const Icon(Icons.chevron_right_rounded),
+            emphasis: AppTextButtonEmphasis.secondary,
+            onPressed: _viewAllCollections,
           ),
         ],
       ],
@@ -516,11 +501,12 @@ class _VideoListPageState extends ConsumerState<VideoListPage>
           onChanged: _applyFilter,
           useDrawer: true,
         ),
-        AppGlassIconButton(
-          tooltip: l10n.videoNewCollection,
-          icon: Icons.add_rounded,
-          onPressed: _createCollection,
-        ),
+        if (paged.items.isNotEmpty)
+          AppGlassIconButton(
+            tooltip: l10n.baseSelect,
+            icon: Icons.check_circle_outline,
+            onPressed: enterSelection,
+          ),
       ],
       filterUpdate: paged.filterUpdate,
       hasPreviousFilterItems: paged.items.isNotEmpty,

@@ -21,7 +21,6 @@ import 'package:sakuramedia/features/shared/providers/batch_operation_submission
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_detail_controls.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_overview_rail.dart';
 import 'package:sakuramedia/features/shared/widgets/feature_empty_guide.dart';
@@ -53,7 +52,6 @@ import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_sca
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
 
 class ClipsOverviewContent extends ConsumerStatefulWidget {
   const ClipsOverviewContent({super.key, required this.mobile});
@@ -144,22 +142,6 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final submitting = selectionMode
         ? watchBatchOperationSubmitting(ref, _batchTypes)
         : false;
-
-    if (!_mobile && clipsView.initialError != null) {
-      final l10n = AppLocalizations.of(context);
-      return AppPageRefreshScope(
-        onRefresh: _refresh,
-        child: AppErrorState(
-          title: l10n.errorClipLoadFailed,
-          message: apiErrorMessage(
-            clipsView.initialError!,
-            fallback: l10n.errorClipLoadFailed,
-            l10n: l10n,
-          ),
-          onRetry: () => ref.read(clipsOverviewProvider.notifier).refresh(),
-        ),
-      );
-    }
 
     final autoLoadEnabled =
         !_mobile || ref.watch(mobileOverviewTabIndexProvider) == 3;
@@ -281,6 +263,8 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           AppTextButton(
             label: l10n.clipCollectionViewAll,
             size: AppTextButtonSize.small,
+            emphasis: AppTextButtonEmphasis.secondary,
+            trailingIcon: const Icon(Icons.chevron_right_rounded),
             onPressed: _viewAllCollections,
           ),
         ],
@@ -316,6 +300,13 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
     final sortLabel = currentSort == ClipsOverview.defaultSort
         ? l10n.clipSortLatest
         : l10n.clipSortEarliest;
+    final sortItems = <AppSegmentedItem<String>>[
+      AppSegmentedItem(
+        value: ClipsOverview.defaultSort,
+        label: l10n.clipSortLatest,
+      ),
+      AppSegmentedItem(value: 'created_at:asc', label: l10n.clipSortEarliest),
+    ];
     final retryFilter = ref.read(clipsOverviewProvider.notifier).retryFilter;
 
     if (_mobile) {
@@ -337,12 +328,16 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           AppGlassIconButton(
             tooltip: sortLabel,
             icon: Icons.swap_vert_rounded,
-            onPressed: () => _applyFilter((
-              sort: currentSort == ClipsOverview.defaultSort
-                  ? 'created_at:asc'
-                  : ClipsOverview.defaultSort,
-              collectionMembership: filter.collectionMembership,
-            )),
+            onPressed: () => showMobileChoiceSortDrawer<String>(
+              context,
+              title: l10n.baseSortTitle,
+              items: sortItems,
+              selected: currentSort,
+              onChanged: (nextSort) => _applyFilter((
+                sort: nextSort,
+                collectionMembership: filter.collectionMembership,
+              )),
+            ),
           ),
           if (hasClips)
             AppGlassIconButton(
@@ -390,36 +385,16 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          AppGlassPopover(
-            width: AppGlassPopover.compactWidth,
-            triggerBuilder: (context, toggle) => AppGlassHeaderButton(
-              icon: Icons.swap_vert_rounded,
-              label: sortLabel,
-              trailingIcon: Icons.expand_more_rounded,
-              tooltip: l10n.baseSortTooltip,
-              onTap: toggle,
-            ),
-            contentBuilder: (context, close) => AppFilterChoiceSection<String>(
-              title: l10n.baseSortTitle,
-              items: <AppSegmentedItem<String>>[
-                AppSegmentedItem(
-                  value: ClipsOverview.defaultSort,
-                  label: l10n.clipSortLatest,
-                ),
-                AppSegmentedItem(
-                  value: 'created_at:asc',
-                  label: l10n.clipSortEarliest,
-                ),
-              ],
-              selected: currentSort,
-              onChanged: (nextSort) {
-                _applyFilter((
-                  sort: nextSort,
-                  collectionMembership: filter.collectionMembership,
-                ));
-                close();
-              },
-            ),
+          CollectionChoiceSortPopover<String>(
+            title: l10n.baseSortTitle,
+            label: sortLabel,
+            tooltip: l10n.baseSortTooltip,
+            items: sortItems,
+            selected: currentSort,
+            onChanged: (nextSort) => _applyFilter((
+              sort: nextSort,
+              collectionMembership: filter.collectionMembership,
+            )),
           ),
           if (hasClips)
             AppGlassHeaderButton(
@@ -556,7 +531,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
         itemBuilder: (context, clip, _) => ClipGridCard(
           key: ValueKey<int>(clip.clipId),
           clip: clip,
-          onTap: selectionAwareTap(clip.clipId, () => _openClipActions(clip)),
+          onTap: selectionAwareTap(clip.clipId, () => _playClip(clip)),
           onPlay: _mobile ? null : () => _playClip(clip),
           onRename: _mobile ? null : () => _renameClip(clip),
           onDelete: _mobile ? null : () => _deleteClip(clip),
@@ -566,7 +541,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
           isSelected: isSelected(clip.clipId),
           onSelectedChanged: selectionChangedHandler(clip.clipId),
           onLongPress: _mobile && !selectionMode
-              ? selectionLongPressHandler(clip.clipId)
+              ? () => _openClipActions(clip)
               : null,
         ),
       ),
@@ -589,9 +564,13 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       onPlay: () => _playClip(clip),
       onAddToCollection: () => _addToCollection(clip),
       onRename: () => _renameClip(clip),
+      onEnterSelection: () {
+        enterSelection();
+        handleSelectTap(clip.clipId);
+      },
       onDelete: () => _deleteClip(clip),
       onOpenMovie: _openMovieCallback(clip),
-      variant: _modalVariant,
+      variant: AppAdaptiveModalVariant.drawer,
     );
   }
 
@@ -611,9 +590,11 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
       final updated = await ref
           .read(clipsApiProvider)
           .updateClipTitle(clipId: clip.clipId, title: newTitle);
+      if (!mounted) return;
       ref.read(clipsOverviewProvider.notifier).replaceClip(updated);
-      if (mounted) showToast(l10n.clipRenamed, tone: AppToastTone.success);
+      showToast(l10n.clipRenamed, tone: AppToastTone.success);
     } catch (error) {
+      if (!mounted) return;
       showToast(
         apiErrorMessage(error, fallback: l10n.clipRenameFailed, l10n: l10n),
         tone: AppToastTone.error,
@@ -655,12 +636,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   }
 
   Future<void> _createCollection() async {
-    final created = await showClipCollectionEditor(
-      context,
-      presentation: _mobile
-          ? CollectionEditorPresentation.drawer
-          : CollectionEditorPresentation.dialog,
-    );
+    final created = await showClipCollectionEditor(context);
     if (!mounted || created == null) return;
     ref
         .read(clipCollectionsOverviewProvider.notifier)
@@ -672,11 +648,7 @@ class _ClipsOverviewContentState extends ConsumerState<ClipsOverviewContent>
   }
 
   Future<void> _viewAllCollections() async {
-    if (_mobile) {
-      context.push(AppPaths.clipCollections(mobile: true));
-      return;
-    }
-    await context.push<void>(AppPaths.clipCollections());
+    await context.push<void>(AppPaths.clipCollections(mobile: _mobile));
     if (mounted) {
       await ref.read(clipCollectionsOverviewProvider.notifier).refresh();
     }

@@ -49,7 +49,7 @@ void main() {
       _Host(
         label: '打开创建合集',
         onPressed: (context) async {
-          result = await showCreateClipCollectionDialog(context);
+          result = await showClipCollectionEditor(context);
         },
       ),
     );
@@ -127,12 +127,11 @@ void main() {
       _Host(
         label: '打开视频合集',
         onPressed: (context) async {
-          result = await showVideoCollectionDialog(
-            context,
-            presentation: CollectionEditorPresentation.bottomFormSheet,
-          );
+          result = await showVideoCollectionDialog(context);
         },
       ),
+      appPlatform: AppPlatform.mobile,
+      theme: buildSakuraMobileThemeData(),
     );
     await tester.enterText(
       find
@@ -175,15 +174,21 @@ class _Host extends StatelessWidget {
 Future<void> _pumpAndOpen(
   WidgetTester tester,
   TestApiBundle bundle,
-  Widget host,
-) async {
+  Widget host, {
+  AppPlatform appPlatform = AppPlatform.desktop,
+  ThemeData? theme,
+}) async {
   await pumpPreviewApp(
     tester,
     home: host,
-    size: const Size(1100, 760),
-    theme: buildSakuraDesktopThemeData(),
-    platform: TargetPlatform.macOS,
-    appPlatform: AppPlatform.desktop,
+    size: appPlatform == AppPlatform.mobile
+        ? const Size(390, 844)
+        : const Size(1100, 760),
+    theme: theme ?? buildSakuraDesktopThemeData(),
+    platform: appPlatform == AppPlatform.mobile
+        ? TargetPlatform.iOS
+        : TargetPlatform.macOS,
+    appPlatform: appPlatform,
     bundle: bundle,
     settle: false,
   );

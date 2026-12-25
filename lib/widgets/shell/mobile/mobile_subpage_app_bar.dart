@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
 
-/// 移动子页导航栏：标准、玻璃、沉浸和随滚动收起四种形态。
+/// 移动子页导航栏：非沉浸子页固定透明栏与标题，沉浸子页悬浮返回键并支持淡出。
 class AppMobileSubpageAppBar extends StatelessWidget
     implements PreferredSizeWidget {
   const AppMobileSubpageAppBar({
@@ -12,7 +12,6 @@ class AppMobileSubpageAppBar extends StatelessWidget
     required this.titleOverride,
     required this.onBack,
     this.immersive = false,
-    this.glassChrome = false,
     this.autoHide = false,
     this.hidden = false,
     this.animationDuration = const Duration(milliseconds: 180),
@@ -25,13 +24,10 @@ class AppMobileSubpageAppBar extends StatelessWidget
   /// 沉浸详情：透明底 + 返回栏悬浮在内容之上（影片详情用）。
   final bool immersive;
 
-  /// 透明页面背景 + 液态玻璃返回按钮的子页导航栏。
-  final bool glassChrome;
-
-  /// 子页是否随滚动收起 AppBar。
+  /// 沉浸子页是否随滚动淡出悬浮返回栏；非沉浸子页始终常驻。
   final bool autoHide;
 
-  /// [autoHide] 为 true 时，当前是否已滚离顶部。
+  /// [autoHide] 为 true 且处于沉浸模式时，当前是否已滚离顶部。
   final bool hidden;
   final Duration animationDuration;
 
@@ -40,35 +36,22 @@ class AppMobileSubpageAppBar extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
-    final useGlassChrome = glassChrome && !immersive;
-    final useAutoHide = autoHide && !useGlassChrome;
-    final appBar = _buildAppBar(context, useGlassChrome: useGlassChrome);
+    final useAutoHide = autoHide && immersive;
+    final appBar = _buildAppBar(context);
     if (!useAutoHide) {
       return appBar;
     }
-    if (immersive) {
-      return _AutoHideOverlayAppBar(
-        hidden: hidden,
-        duration: animationDuration,
-        child: appBar,
-      );
-    }
-    return AnimatedSize(
+    return _AutoHideOverlayAppBar(
+      hidden: hidden,
       duration: animationDuration,
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: hidden
-          ? const SizedBox(width: double.infinity)
-          : SizedBox(height: kToolbarHeight, child: appBar),
+      child: appBar,
     );
   }
 
-  AppBar _buildAppBar(BuildContext context, {required bool useGlassChrome}) {
+  AppBar _buildAppBar(BuildContext context) {
     return AppBar(
       key: const Key('mobile-subpage-topbar'),
-      backgroundColor: immersive || useGlassChrome
-          ? Colors.transparent
-          : context.appColors.surfaceCard,
+      backgroundColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       flexibleSpace: immersive
@@ -116,9 +99,7 @@ class AppMobileSubpageAppBar extends StatelessWidget
                   key: const Key('mobile-subpage-title'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: useGlassChrome
-                      ? context.appText.subtitle
-                      : context.appText.bodyMid,
+                  style: context.appText.subtitle,
                 );
               },
             ),
@@ -128,9 +109,9 @@ class AppMobileSubpageAppBar extends StatelessWidget
 
 /// 沉浸子页的悬浮返回栏：滚离顶部时淡出，正文保持全幅铺底不位移。
 ///
-/// 与普通子页不同，这里不能用高度动画——沉浸页的 AppBar 是叠在内容上的，
-/// 高度归零不会让内容上移，反而会闪一次布局。淡出期间仍保留 preferredSize，
-/// 隐藏后屏蔽命中和语义，避免透明返回键被点到或读屏读到。
+/// 沉浸页的 AppBar 是叠在内容上的，因此不能用高度动画——高度归零不会
+/// 让内容上移，反而会闪一次布局。淡出期间仍保留 preferredSize，隐藏后
+/// 屏蔽命中和语义，避免透明返回键被点到或读屏读到。
 class _AutoHideOverlayAppBar extends StatelessWidget
     implements PreferredSizeWidget {
   const _AutoHideOverlayAppBar({

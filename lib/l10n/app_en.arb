@@ -149,7 +149,6 @@
   "commonCollapseSearch": "Collapse search",
   "commonUnknown": "Unknown",
   "commonApiKey": "API Key",
-  "commonProvider": "Provider",
   "commonSubmittingPleaseWait": "Submitting, please wait…",
   "accountTitle": "Account",
   "accountProfileTitle": "Account profile",
@@ -498,31 +497,12 @@
   "indexerLoadFailedTitle": "Failed to load indexers",
   "indexerOverviewTitle": "Torznab indexers find candidate releases and send download requests to the selected download client.",
   "indexerOverviewDescription": "Each indexer can have its own API key; requests to sites with no key omit apikey.",
-  "indexerApiKeyConfigured": "API key configured",
-  "indexerCountLabel": "Indexers",
   "indexerBoundDownloadClientsLabel": "Bound download clients",
-  "indexerCountValue": "{count}",
-  "@indexerCountValue": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "indexerGuideCreateDownloaderTitle": "Create a download client first",
   "indexerGuideCreateDownloaderDescription": "Indexers must be bound to a download client before movie detail download requests can work.",
-  "indexerGuideGoToDownloaders": "Go to download clients",
   "indexerEmpty": "No indexers configured yet",
   "indexerApiKeyLine": "API key: {value}",
   "@indexerApiKeyLine": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "indexerBoundDownloadClientsLine": "Bound download clients: {value}",
-  "@indexerBoundDownloadClientsLine": {
     "placeholders": {
       "value": {
         "type": "String"
@@ -555,8 +535,6 @@
   "indexerCreated": "Indexer created",
   "indexerUpdateFailed": "Failed to update indexer",
   "indexerCreateFailed": "Failed to create indexer",
-  "indexerKindLabel": "Kind",
-  "indexerBoundDownloadClientLabel": "Bound download client",
   "indexerTestPanelTitle": "Torznab connectivity",
   "indexerTestPanelDescription": "Run a real Torznab search with the saved configuration; indexer data is not modified.",
   "indexerTestAgain": "Test again",
@@ -665,26 +643,12 @@
   },
   "downloaderDeleted": "Download client deleted",
   "downloaderDeleteFailed": "Failed to delete download client",
-  "downloaderTabDownloaders": "Download clients",
-  "downloaderTabGuide": "Setup guide",
   "downloaderAdd": "Add download client",
   "downloaderOverviewTitle": "Download clients hand resource requests from indexers to the matching provider.",
   "downloaderOverviewDescription": "Choose a media library that supports downloads, then fill in the fields provided by its provider.",
-  "downloaderConfiguredCount": "Download clients",
-  "downloaderAvailableLibraries": "Available media libraries",
   "downloaderProviderUnavailable": "The provider catalog is unavailable. Existing download clients can still be managed; restore the plugin directory to create or edit provider settings.",
   "downloaderLoadFailedTitle": "Failed to load download clients",
   "downloaderEmpty": "No download clients configured yet",
-  "downloaderGuideLibrariesTitle": "Prepare a media library first",
-  "downloaderGuideLibrariesDescription": "A download client must be bound to a media library that supports downloads; its settings come from the matching provider.",
-  "downloaderGuideLibrariesTip": "If the list is empty, install and configure a provider that supports downloads first.",
-  "downloaderGuideConfigured": "Configured",
-  "downloaderGuidePending": "Not configured",
-  "downloaderGuideGoToLibraries": "Go to media libraries",
-  "downloaderGuideConfigureTitle": "Configure download clients",
-  "downloaderGuideConfigureDescription": "Choose a target media library, then fill in the fields defined by the provider catalog.",
-  "downloaderGuideSensitiveHint": "Sensitive fields left empty keep their existing values.",
-  "downloaderGuideSwitchToDownloaders": "Switch to download clients",
   "downloaderUnknownProvider": "Unknown provider",
   "downloaderUnmatchedLibrary": "Not matched ({id})",
   "@downloaderUnmatchedLibrary": {
@@ -694,7 +658,6 @@
       }
     }
   },
-  "downloaderMediaLibraryLabel": "Media library",
   "downloaderUpdated": "Download client updated",
   "downloaderCreated": "Download client created",
   "downloaderUpdateFailed": "Failed to update download client",
@@ -804,23 +767,12 @@
       }
     }
   },
-  "mediaLibraryUpdatedAt": "Updated: {time}",
-  "@mediaLibraryUpdatedAt": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "mediaLibraryMoreActions": "More actions",
   "mediaLibraryEditTitle": "Edit media library",
   "mediaLibraryEditSubtitleUnavailable": "The current provider is unavailable; only the name can be changed.",
   "mediaLibraryUpdated": "Media library updated",
   "mediaLibraryCreated": "Media library created",
   "mediaLibraryUpdateFailed": "Failed to update media library",
   "mediaLibraryCreateFailed": "Failed to create media library",
-  "mediaLibraryEditAction": "Edit media library",
-  "mediaLibraryDeleteAction": "Delete media library",
   "mediaLibraryUnavailable": "Unavailable",
   "mediaLibraryNameRequired": "Enter a media library name",
   "mediaLibraryNameLabel": "Name",
@@ -999,7 +951,6 @@
   "mediaTagsExcludeTermsHint": "One per line; optional",
   "mediaTagsEnabledLabel": "Enable automatic matching",
   "mediaTagsEnabledDescription": "When disabled, the rule stops matching automatically. Tags already assigned manually remain unchanged.",
-  "mediaTagsMoreActions": "More actions",
   "mediaTagsDeleteTitle": "Delete media file tag",
   "mediaTagsDeleteMessage": "Deleting \"{name}\" also removes it from every media file. This cannot be undone.",
   "@mediaTagsDeleteMessage": {
@@ -1141,8 +1092,6 @@
   "indexerUrlMustBeHttp": "Indexer URL must be a valid http/https URL",
   "indexerDownloadersInvalid": "The download client bound to this indexer is no longer available. Select another one.",
   "indexerSaveFailed": "Failed to save indexer configuration",
-  "indexerListTitle": "Indexers",
-  "indexerCreateDownloaderHint": "Create a download client on the Download clients tab first",
   "indexerEmptyNoMatch": "No matching indexers",
   "indexerDownloaderLine": "Download clients: {downloaders}",
   "@indexerDownloaderLine": {
@@ -1410,17 +1359,9 @@
   "pluginsCheckUpdates": "Check for updates",
   "pluginsZipSupport": "Upload a .zip plugin package",
   "pluginsEmptyTitle": "No plugins installed yet",
-  "pluginsEmptyMessage": "Click \"Install plugin\" above to upload a zip package. You'll need to restart the backend container later after installing, then fully quit and reopen the app.",
+  "pluginsEmptyMessage": "Click \"Install plugin\" below to upload a zip package. You'll need to restart the backend container later after installing, then fully quit and reopen the app.",
   "pluginsEmptyMessageMobile": "Click \"Install plugin\" below to upload a zip package. You'll need to restart the backend container later after installing, then fully quit and reopen the app.",
   "pluginsInstalledTitle": "Installed plugins",
-  "pluginsCount": "{count}",
-  "@pluginsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "pluginsLoadErrorTooltip": "Failed to load plugin",
   "pluginsLoadErrorBadge": "Load failed",
   "pluginsUpdateAction": "Update",
@@ -1445,9 +1386,6 @@
       }
     }
   },
-  "pluginsMarket": "Plugin market",
-  "pluginsEnabled": "Enabled",
-  "pluginsDisabled": "Disabled",
   "pluginsUpdateAvailable": "Update available",
   "pluginsMoreActions": "More actions",
   "pluginsManageSemantic": "Manage {name}",
@@ -1763,7 +1701,6 @@
   "videoRemoveFromCollection": "Remove from collection",
   "videoRemoveFromCollectionTitle": "Remove from collection",
   "videoRemove": "Remove",
-  "videoConfirm": "Confirm",
   "videoSelect": "Select",
   "videoSelectAll": "Select all",
   "videoDeselectAll": "Clear selection",
@@ -1844,7 +1781,6 @@
     }
   },
   "videoDeleteFailed": "Failed to delete. Please try again.",
-  "videoDeleteFailedLater": "Failed to delete. Please try again later.",
   "videoDeletedToast": "Video deleted",
   "videoEpisodeDeleteTitle": "Delete episode",
   "videoEpisodeDeleteMessage": "This deletes the video and all related media files, and removes it from every collection. This cannot be undone.",
@@ -1896,7 +1832,7 @@
   "videoCollectionsEmpty": "No collections yet. Tap “New collection” to create one.",
   "videoCollectionsNoMatch": "No matching collections",
   "videoCollectionsEmptyHint": "No collections yet. Tap “New collection” to group videos into a playlist.",
-  "videoCollectionsEmptyMobile": "No collections yet. Tap “New collection” below to start.",
+  "videoCollectionsEmptyMobile": "No collections yet. Tap “New collection” in the top right to start.",
   "videoCollectionsLoadFailed": "Failed to load collections. Please try again later.",
   "videoCollectionsLoadFailedShort": "Failed to load collections",
   "videoCollectionCreated": "Collection created",
@@ -2333,6 +2269,7 @@
   "momentAddAction": "Add",
   "momentRemoveAction": "Remove",
   "momentSelectAction": "Select",
+  "momentPreviewAction": "View details",
   "momentSelectAll": "Select all",
   "momentDeselectAll": "Deselect all",
   "momentSelectedCount": "{count} selected",
@@ -2492,7 +2429,7 @@
     }
   },
   "momentCollectionEmptyDesktop": "No collections yet. Tap “New collection” in the top right to get started.",
-  "momentCollectionEmptyMobile": "No collections yet. Tap “New collection” below to get started.",
+  "momentCollectionEmptyMobile": "No collections yet. Tap “New collection” in the top right to get started.",
   "momentCollectionEmptyHint": "No collections yet. Tap “New” to gather your favorite moments into one collection.",
   "momentCollectionEmptyAddDialog": "No collections yet. Use the create action to get started.",
   "momentCollectionNoMatch": "No matching collections",
@@ -2507,7 +2444,7 @@
   "clipCollectionLoadFailed": "Collections could not be loaded. Please try again later.",
   "clipCollectionDetailLoadFailed": "Collection details could not be loaded. Please try again later.",
   "clipCollectionEmptyDesktop": "No collections yet. Tap \"New collection\" in the top right to get started.",
-  "clipCollectionEmptyMobile": "No collections yet. Tap \"New collection\" below to get started.",
+  "clipCollectionEmptyMobile": "No collections yet. Tap \"New collection\" in the top right to get started.",
   "clipCollectionNoMatch": "No matching collections",
   "clipCollectionCreatedToast": "Collection created",
   "clipCollectionDeletedToast": "Collection deleted",
@@ -2598,7 +2535,6 @@
       }
     }
   },
-  "clipCollectionConfirm": "Confirm",
   "clipCollectionNoPlayableClips": "There are no playable clips in this collection",
   "clipCollectionPlayLoadFailed": "The collection could not be loaded. Please try again later.",
   "clipCollectionContinuousPlay": "Continuous playback",

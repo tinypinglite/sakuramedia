@@ -165,17 +165,18 @@ class VideoCollectionListHeader extends StatelessWidget {
         leading: AppMobileHeaderText(countLabel: countLabel),
         actions: <Widget>[
           sortButton,
-          if (state.items.isNotEmpty)
+          if (state.items.isNotEmpty) ...[
             AppGlassIconButton(
               tooltip: l10n.videoPlayAll,
               icon: Icons.play_arrow_rounded,
               onPressed: onPlayAll,
             ),
-          AppGlassIconButton(
-            tooltip: l10n.videoSelect,
-            icon: Icons.check_circle_outline,
-            onPressed: onEnterSelection,
-          ),
+            AppGlassIconButton(
+              tooltip: l10n.videoSelect,
+              icon: Icons.check_circle_outline,
+              onPressed: onEnterSelection,
+            ),
+          ],
         ],
         filterUpdate: state.filterUpdate,
         hasPreviousFilterItems: state.items.isNotEmpty,
@@ -213,6 +214,7 @@ class VideoCollectionListHeader extends StatelessWidget {
           AppGlassHeaderButton(
             icon: Icons.check_circle_outline,
             label: l10n.videoSelect,
+            enabled: state.items.isNotEmpty,
             onTap: onEnterSelection,
           ),
         ],

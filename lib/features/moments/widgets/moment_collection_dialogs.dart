@@ -20,7 +20,6 @@ Future<MomentCollectionDto?> showMomentCollectionEditor(
   return showCollectionEditor<MomentCollectionDto>(
     context,
     config: CollectionEditorConfig<MomentCollectionDto>(
-      presentation: CollectionEditorPresentation.adaptive,
       copy: CollectionEditorCopy(
         title: isEditing
             ? l10n.momentCollectionEditTitle

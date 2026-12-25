@@ -16,7 +16,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
@@ -151,52 +150,49 @@ class _DownloadSelectionPolicyContentState
 
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    return ColoredBox(
-      color: widget.mobile ? context.appColors.surfaceCard : Colors.transparent,
-      child: Column(
-        children: [
-          if (!widget.mobile) _buildDesktopHeader(policyState, dirty),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.only(
-                top: widget.mobile ? spacing.md : 0,
-                right: widget.mobile ? 0 : spacing.lg,
-                bottom: spacing.xxl,
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AppNoticeCard(
-                      leadingIcon: Icons.filter_alt_outlined,
-                      title: l10n.downloadSelectionOverviewTitle,
-                      description: l10n.downloadSelectionOverviewDescription,
-                    ),
-                    if (policyState.hasVersionConflict) ...[
-                      SizedBox(height: spacing.md),
-                      _buildVersionConflictBanner(context),
-                    ],
-                    SizedBox(height: spacing.lg),
-                    _buildScopeSection(policyState.draft),
-                    SizedBox(height: spacing.lg),
-                    DownloadSelectionRuleSections(
-                      mobile: widget.mobile,
-                      showRuleErrors: _showRuleErrors,
-                    ),
-                    SizedBox(height: spacing.lg),
-                    DownloadSelectionPreviewSection(
-                      onValidateRules: () => _validateFormAndRules(policyState),
-                      discardRevision: _discardRevision,
-                    ),
+    return Column(
+      children: [
+        if (!widget.mobile) _buildDesktopHeader(policyState, dirty),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.only(
+              top: widget.mobile ? spacing.md : 0,
+              right: widget.mobile ? 0 : spacing.lg,
+              bottom: spacing.xxl,
+            ),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppNoticeCard(
+                    leadingIcon: Icons.filter_alt_outlined,
+                    title: l10n.downloadSelectionOverviewTitle,
+                    description: l10n.downloadSelectionOverviewDescription,
+                  ),
+                  if (policyState.hasVersionConflict) ...[
+                    SizedBox(height: spacing.md),
+                    _buildVersionConflictBanner(context),
                   ],
-                ),
+                  SizedBox(height: spacing.lg),
+                  _buildScopeSection(policyState.draft),
+                  SizedBox(height: spacing.lg),
+                  DownloadSelectionRuleSections(
+                    mobile: widget.mobile,
+                    showRuleErrors: _showRuleErrors,
+                  ),
+                  SizedBox(height: spacing.lg),
+                  DownloadSelectionPreviewSection(
+                    onValidateRules: () => _validateFormAndRules(policyState),
+                    discardRevision: _discardRevision,
+                  ),
+                ],
               ),
             ),
           ),
-          if (widget.mobile) _buildSaveFooter(policyState, dirty),
-        ],
-      ),
+        ),
+        if (widget.mobile) _buildSaveFooter(policyState, dirty),
+      ],
     );
   }
 
@@ -434,11 +430,10 @@ class _DownloadSelectionPolicyContentState
     );
   }
 
-  Widget _buildUnsavedBadge() => AppBadge(
+  Widget _buildUnsavedBadge() => AppPill(
     key: const Key('download-selection-unsaved-badge'),
     label: AppLocalizations.of(context).configUnsavedBadge,
-    tone: AppBadgeTone.warning,
-    size: AppBadgeSize.compact,
+    tone: AppPillTone.warning,
   );
 
   List<Widget> _buildPolicyButtons(

@@ -27,8 +27,20 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/grid_column_resolver.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+
+enum _MomentDetailMobileAction {
+  preview,
+  play,
+  openMovie,
+  addToCollection,
+  select,
+  remove,
+  delete,
+}
 
 const List<BatchOperationType> _detailBatchOperations = <BatchOperationType>[
   BatchOperationType.momentCollectionAdd,
@@ -94,6 +106,7 @@ class _MomentCollectionDetailContentState
     } else {
       final isLoading = state == null;
       final displayState = state ?? momentCollectionDetailPlaceholder();
+      final description = displayState.collection.description.trim();
       final submitting = selectionMode
           ? watchBatchOperationSubmitting(ref, _detailBatchOperations)
           : false;
@@ -104,7 +117,19 @@ class _MomentCollectionDetailContentState
           children: [
             if (!_isMobile) ...[
               _buildTitleBlock(context, displayState),
+              if (!selectionMode && description.isNotEmpty) ...[
+                SizedBox(height: context.appSpacing.xs),
+                Text(description, style: context.appText.bodySoft),
+              ],
               SizedBox(height: context.appSpacing.md),
+            ] else if (!selectionMode && description.isNotEmpty) ...[
+              Text(
+                description,
+                style: context.appText.bodySoft,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+              SizedBox(height: context.appSpacing.sm),
             ],
             if (selectionMode)
               _buildSelectionHeader(
@@ -119,8 +144,9 @@ class _MomentCollectionDetailContentState
             if (_isMobile && selectionMode)
               CollectionBatchBottomBar(
                 enabled: selectedCount > 0 && !submitting,
-                addToCollectionLabel:
-                    AppLocalizations.of(context).momentAddToCollection,
+                addToCollectionLabel: AppLocalizations.of(
+                  context,
+                ).momentAddToCollection,
                 onAddToCollection: _batchAddToOtherCollection,
                 removeLabel: AppLocalizations.of(context).momentRemoveAction,
                 onRemove: _batchRemove,
@@ -198,7 +224,10 @@ class _MomentCollectionDetailContentState
       );
     }
     return AppMobileListHeader(
-      leading: AppMobileHeaderText(title: l10n.momentCollectionAllMomentsTitle),
+      leading: AppMobileHeaderText(
+        title: l10n.momentCollectionAllMomentsTitle,
+        countLabel: l10n.momentCountLabel(state.points.length),
+      ),
       actions: <Widget>[
         AppGlassIconButton(
           tooltip: l10n.momentAddAction,
@@ -210,6 +239,12 @@ class _MomentCollectionDetailContentState
           onPressed: _editCollection,
           icon: Icons.edit_outlined,
         ),
+        if (state.points.isNotEmpty)
+          AppGlassIconButton(
+            tooltip: l10n.momentSelectAction,
+            icon: Icons.check_circle_outline,
+            onPressed: enterSelection,
+          ),
       ],
     );
   }
@@ -230,33 +265,80 @@ class _MomentCollectionDetailContentState
           : l10n.momentSelectAll,
       onToggleAll: () => toggleSelectAll(pointIds),
       onExitSelection: exitSelection,
-      actions: <AppGlassSelectionAction>[
-        AppGlassSelectionAction(
-          label: l10n.momentCollectionRemoveAction,
-          icon: Icons.playlist_remove_rounded,
-          onTap: canSubmit ? _batchRemove : null,
-        ),
-        AppGlassSelectionAction(
-          label: l10n.momentDeleteTitle,
-          icon: Icons.delete_outline_rounded,
-          foregroundColor: context.appTextPalette.error,
-          onTap: canSubmit ? _batchDelete : null,
-        ),
-      ],
+      actions: _isMobile
+          ? const <AppGlassSelectionAction>[]
+          : <AppGlassSelectionAction>[
+              AppGlassSelectionAction(
+                label: l10n.momentAddToCollection,
+                icon: Icons.playlist_add_rounded,
+                isLoading: submitting,
+                onTap: canSubmit ? _batchAddToOtherCollection : null,
+              ),
+              AppGlassSelectionAction(
+                label: l10n.momentCollectionRemoveAction,
+                icon: Icons.playlist_remove_rounded,
+                isLoading: submitting,
+                onTap: canSubmit ? _batchRemove : null,
+              ),
+              AppGlassSelectionAction(
+                label: l10n.momentDeleteTitle,
+                icon: Icons.delete_outline_rounded,
+                foregroundColor: context.appTextPalette.error,
+                isLoading: submitting,
+                onTap: canSubmit ? _batchDelete : null,
+              ),
+            ],
     );
   }
 
   Widget _buildPoints(BuildContext context, MomentCollectionDetailState state) {
     final points = state.points;
-    if (points.isEmpty) {
-      final l10n = AppLocalizations.of(context);
-      return AppEmptyState.section(
-        message: _isMobile
-            ? l10n.momentCollectionEmptyDetailMobile
-            : l10n.momentCollectionEmptyDetailDesktop,
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    if (_isMobile) {
+      return AppAdaptiveRefreshScrollView(
+        onRefresh: ref.read(_providerRef.notifier).refresh,
+        slivers: <Widget>[
+          if (points.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: AppEmptyState.section(
+                message: l10n.momentCollectionEmptyDetailMobile,
+              ),
+            )
+          else
+            SliverLayoutBuilder(
+              builder: (context, constraints) {
+                final columns = resolveAppCardGridColumnCount(
+                  context,
+                  width: constraints.crossAxisExtent,
+                  spacing: spacing.md,
+                  orientation: AppCardGridOrientation.landscape,
+                );
+                return SliverPadding(
+                  padding: EdgeInsets.only(bottom: spacing.lg),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      mainAxisSpacing: spacing.md,
+                      crossAxisSpacing: spacing.md,
+                      childAspectRatio: 16 / 9,
+                    ),
+                    itemCount: points.length,
+                    itemBuilder: (context, index) =>
+                        _buildGridCard(context, points[index]),
+                  ),
+                );
+              },
+            ),
+        ],
       );
     }
-    final spacing = context.appSpacing;
+    if (points.isEmpty) {
+      return AppEmptyState.section(
+        message: l10n.momentCollectionEmptyDetailDesktop,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = resolveAppCardGridColumnCount(
@@ -266,11 +348,7 @@ class _MomentCollectionDetailContentState
           orientation: AppCardGridOrientation.landscape,
         );
         return GridView.builder(
-          padding: _isMobile
-              ? EdgeInsets.only(
-                  bottom: spacing.lg + MediaQuery.paddingOf(context).bottom,
-                )
-              : EdgeInsets.zero,
+          padding: EdgeInsets.zero,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisSpacing: spacing.md,
@@ -296,7 +374,7 @@ class _MomentCollectionDetailContentState
       onTap: selectionAwareTap(point.pointId, () => _preview(item)),
       selectionMode: selectionMode,
       onLongPress: _isMobile && !selectionMode
-          ? selectionLongPressHandler(point.pointId)
+          ? () => _openMobilePointActions(point, item)
           : null,
       isSelected: isSelected(point.pointId),
       actions: _isMobile
@@ -306,6 +384,7 @@ class _MomentCollectionDetailContentState
                 CollectionMemberAction(
                   icon: Icons.play_arrow_rounded,
                   tooltip: l10n.widgetCollectionMemberPlay,
+                  menuLabel: l10n.widgetCollectionMemberPlay,
                   primary: true,
                   onTap: () => playMomentItem(
                     context: context,
@@ -325,6 +404,12 @@ class _MomentCollectionDetailContentState
                   ),
                 ),
               CollectionMemberAction(
+                icon: Icons.playlist_add_rounded,
+                tooltip: l10n.widgetCollectionMemberAddToCollection,
+                menuLabel: l10n.widgetCollectionMemberAddToCollection,
+                onTap: () => addMomentItemToCollection(context, item: item),
+              ),
+              CollectionMemberAction(
                 icon: Icons.playlist_remove_rounded,
                 tooltip: l10n.widgetCollectionMemberRemoveFromCollection,
                 menuLabel: l10n.widgetCollectionMemberRemoveFromCollection,
@@ -340,6 +425,87 @@ class _MomentCollectionDetailContentState
               ),
             ],
     );
+  }
+
+  Future<void> _openMobilePointActions(
+    MomentCollectionPointDto point,
+    MomentListItem item,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showAppActionMenu<_MomentDetailMobileAction>(
+      context: context,
+      presentation: AppMenuPresentation.bottomDrawer,
+      title: item.localizedDisplayLabel(l10n),
+      items: <AppMenuItem<_MomentDetailMobileAction>>[
+        AppMenuItem(
+          value: _MomentDetailMobileAction.preview,
+          label: l10n.momentPreviewAction,
+          icon: Icons.visibility_outlined,
+        ),
+        if (item.mediaId > 0)
+          AppMenuItem(
+            value: _MomentDetailMobileAction.play,
+            label: l10n.widgetMomentActionPlay,
+            icon: Icons.play_arrow_rounded,
+          ),
+        if (item.hasSourceMovie)
+          AppMenuItem(
+            value: _MomentDetailMobileAction.openMovie,
+            label: l10n.momentSourceMovie,
+            icon: Icons.movie_outlined,
+          ),
+        AppMenuItem(
+          value: _MomentDetailMobileAction.addToCollection,
+          label: l10n.widgetCollectionMemberAddToCollection,
+          icon: Icons.playlist_add_rounded,
+        ),
+        AppMenuItem(
+          value: _MomentDetailMobileAction.select,
+          label: l10n.baseSelect,
+          icon: Icons.check_circle_outline,
+        ),
+        AppMenuItem(
+          value: _MomentDetailMobileAction.remove,
+          label: l10n.widgetCollectionMemberRemoveFromCollection,
+          icon: Icons.playlist_remove_rounded,
+          showDividerBefore: true,
+        ),
+        AppMenuItem(
+          value: _MomentDetailMobileAction.delete,
+          label: l10n.momentDeleteTitle,
+          icon: Icons.delete_outline_rounded,
+          tone: AppTextTone.error,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _MomentDetailMobileAction.preview:
+        await _preview(item);
+      case _MomentDetailMobileAction.play:
+        playMomentItem(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        );
+      case _MomentDetailMobileAction.openMovie:
+        openMomentSourceMovie(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        );
+      case _MomentDetailMobileAction.addToCollection:
+        await addMomentItemToCollection(context, item: item);
+      case _MomentDetailMobileAction.select:
+        enterSelection();
+        handleSelectTap(point.pointId);
+      case _MomentDetailMobileAction.remove:
+        await _removePoint(point);
+      case _MomentDetailMobileAction.delete:
+        await _deletePoint(point);
+      case null:
+        break;
+    }
   }
 
   Future<void> _preview(MomentListItem item) {
@@ -440,7 +606,7 @@ class _MomentCollectionDetailContentState
       ids: ids,
       title: l10n.momentCollectionRemoveAction,
       message: l10n.momentCollectionBatchRemoveMessage(ids.length),
-      confirmLabel: _isMobile ? l10n.momentRemoveAction : l10n.momentConfirm,
+      confirmLabel: l10n.momentRemoveAction,
       failureFallback: l10n.momentErrorDeleteFailed,
       operation: BatchOperationType.momentCollectionRemove,
       targetCollectionId: widget.collectionId,
@@ -457,7 +623,7 @@ class _MomentCollectionDetailContentState
       ids: ids,
       title: l10n.momentDeleteTitle,
       message: l10n.momentBatchDeleteConfirmMessage(ids.length),
-      confirmLabel: _isMobile ? l10n.commonDelete : l10n.momentConfirm,
+      confirmLabel: l10n.commonDelete,
       failureFallback: l10n.momentErrorDeleteFailed,
       operation: BatchOperationType.mediaPointDelete,
       onSubmitted: exitSelection,

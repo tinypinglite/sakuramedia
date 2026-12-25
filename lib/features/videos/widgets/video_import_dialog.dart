@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/media/data/media_import_dto.dart';
 import 'package:sakuramedia/features/videos/data/video_dto.dart';
 import 'package:sakuramedia/features/videos/providers/video_collections_overview_provider.dart';
@@ -8,7 +7,6 @@ import 'package:sakuramedia/features/videos/widgets/video_collection_dialogs.dar
 import 'package:sakuramedia/features/videos/widgets/video_collection_picker_field.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/media/widgets/media_import_dialog_shell.dart';
 
 const _videoImportBrowserHeight = 220.0;
@@ -60,12 +58,7 @@ class _VideoImportDialogState extends ConsumerState<VideoImportDialog> {
   }
 
   Future<void> _createCollection() async {
-    final created = await showVideoCollectionDialog(
-      context,
-      presentation: AppPlatformScope.maybeOf(context) == AppPlatform.mobile
-          ? CollectionEditorPresentation.bottomFormSheet
-          : CollectionEditorPresentation.dialog,
-    );
+    final created = await showVideoCollectionDialog(context);
     if (created == null || !mounted) {
       return;
     }

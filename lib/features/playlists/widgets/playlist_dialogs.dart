@@ -15,15 +15,12 @@ import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 Future<PlaylistDto?> showPlaylistEditor(
   BuildContext context, {
   PlaylistDto? playlist,
-  CollectionEditorPresentation presentation =
-      CollectionEditorPresentation.dialog,
 }) async {
   final l10n = AppLocalizations.of(context);
   final isEditing = playlist != null;
   final result = await showCollectionEditor<PlaylistDto>(
     context,
     config: CollectionEditorConfig<PlaylistDto>(
-      presentation: presentation,
       copy: CollectionEditorCopy(
         title: isEditing ? l10n.playlistEditTitle : l10n.playlistCreateTitle,
         nameHint: l10n.playlistNameHint,

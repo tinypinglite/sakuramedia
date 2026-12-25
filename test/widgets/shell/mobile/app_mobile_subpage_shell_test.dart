@@ -32,72 +32,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('glass and immersive chromes stay mounted on scroll', (
+  testWidgets('non-immersive subpage stays pinned and visible on scroll', (
     tester,
   ) async {
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await _pumpShell(
       tester,
-      glassChrome: true,
       autoHideAppBar: true,
       child: _longList(controller),
     );
 
     final topBar = find.byKey(const Key('mobile-subpage-topbar'));
+    final title = find.byKey(const Key('mobile-subpage-title'));
     expect(topBar, findsOneWidget);
-    expect(find.byKey(const Key('mobile-subpage-title')), findsOneWidget);
+    expect(title, findsOneWidget);
 
-    controller.jumpTo(200);
-    await tester.pumpAndSettle();
-    expect(topBar, findsOneWidget);
+    for (final offset in [200.0, 120.0, 0.0]) {
+      controller.jumpTo(offset);
+      await tester.pumpAndSettle();
+      expect(topBar, findsOneWidget);
+      expect(title, findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
 
-    final immersiveController = ScrollController();
-    addTearDown(immersiveController.dispose);
+  testWidgets('immersive subpage fades overlay bar on scroll and restores', (
+    tester,
+  ) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
     await _pumpShell(
       tester,
       immersive: true,
       autoHideAppBar: true,
-      child: _longList(immersiveController),
-    );
-
-    expect(topBar, findsOneWidget);
-    expect(find.byKey(const Key('mobile-subpage-title')), findsNothing);
-    immersiveController.jumpTo(200);
-    await tester.pumpAndSettle();
-    expect(topBar, findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('auto-hide collapses away from top and restores at top', (
-    tester,
-  ) async {
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
-    await _pumpShell(
-      tester,
-      autoHideAppBar: true,
       child: _longList(controller),
     );
 
     final topBar = find.byKey(const Key('mobile-subpage-topbar'));
+    final ignorePointerFinder = find
+        .ancestor(of: topBar, matching: find.byType(IgnorePointer))
+        .first;
+    final opacityFinder = find
+        .ancestor(of: topBar, matching: find.byType(AnimatedOpacity))
+        .first;
+
     expect(topBar, findsOneWidget);
+    expect(find.byKey(const Key('mobile-subpage-title')), findsNothing);
+    expect(tester.widget<IgnorePointer>(ignorePointerFinder).ignoring, isFalse);
+    expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1);
 
     controller.jumpTo(200);
     await tester.pumpAndSettle();
-    expect(topBar, findsNothing);
-
-    controller.jumpTo(120);
-    await tester.pumpAndSettle();
-    expect(topBar, findsNothing);
+    expect(topBar, findsOneWidget);
+    expect(tester.widget<IgnorePointer>(ignorePointerFinder).ignoring, isTrue);
+    expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 0);
 
     controller.jumpTo(0);
     await tester.pumpAndSettle();
-    expect(topBar, findsOneWidget);
+    expect(tester.widget<IgnorePointer>(ignorePointerFinder).ignoring, isFalse);
+    expect(tester.widget<AnimatedOpacity>(opacityFinder).opacity, 1);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('TabBarView nested list drives auto-hide and tab switch restores', (
+  testWidgets('TabBarView nested list keeps non-immersive bar pinned', (
     tester,
   ) async {
     final controller = ScrollController();
@@ -129,13 +127,16 @@ void main() {
     );
 
     final topBar = find.byKey(const Key('mobile-subpage-topbar'));
+    final title = find.byKey(const Key('mobile-subpage-title'));
     controller.jumpTo(300);
     await tester.pumpAndSettle();
-    expect(topBar, findsNothing);
+    expect(topBar, findsOneWidget);
+    expect(title, findsOneWidget);
 
     await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
     expect(topBar, findsOneWidget);
+    expect(title, findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -267,7 +268,6 @@ Future<void> _pumpShell(
   String defaultLocation = '/home',
   bool immersive = false,
   bool autoHideAppBar = false,
-  bool glassChrome = false,
 }) {
   return _pump(
     tester,
@@ -278,7 +278,6 @@ Future<void> _pumpShell(
         defaultLocation: defaultLocation,
         immersive: immersive,
         autoHideAppBar: autoHideAppBar,
-        glassChrome: glassChrome,
         child: child,
       ),
     ),

@@ -10,19 +10,16 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_edito
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
 
-/// 新建或编辑切片合集，成功返回最新合集。
+/// 新建或编辑切片合集，成功返回最新合集（桌面弹窗、移动抽屉自适应）。
 Future<ClipCollectionDto?> showClipCollectionEditor(
   BuildContext context, {
   ClipCollectionDto? collection,
-  CollectionEditorPresentation presentation =
-      CollectionEditorPresentation.dialog,
 }) {
   final l10n = AppLocalizations.of(context);
   final isEditing = collection != null;
   return showCollectionEditor<ClipCollectionDto>(
     context,
     config: CollectionEditorConfig<ClipCollectionDto>(
-      presentation: presentation,
       copy: CollectionEditorCopy(
         title: isEditing ? l10n.clipCollectionEdit : l10n.clipCollectionCreate,
         nameHint: l10n.clipCollectionNameHint,
@@ -53,13 +50,6 @@ Future<ClipCollectionDto?> showClipCollectionEditor(
     ),
   );
 }
-
-/// 兼容 `test/features/shared/widgets/collection_editor_dialog_test.dart` 的新建入口。
-Future<ClipCollectionDto?> showCreateClipCollectionDialog(
-  BuildContext context, {
-  CollectionEditorPresentation presentation =
-      CollectionEditorPresentation.dialog,
-}) => showClipCollectionEditor(context, presentation: presentation);
 
 /// 弹出「加入合集」选择器，勾选切换切片与合集的归属（即时生效）。
 Future<void> showAddToClipCollectionDialog(
@@ -95,12 +85,7 @@ Future<void> showAddToClipCollectionDialog(
       remove: (ref, collectionId) => ref
           .read(clipCollectionsApiProvider)
           .removeClipFromCollection(collectionId: collectionId, clipId: clipId),
-      createCollection: (context, ref) => showClipCollectionEditor(
-        context,
-        presentation: _editorPresentation(
-          AppAdaptiveModalShellScope.maybeIsDrawer(context),
-        ),
-      ),
+      createCollection: (context, ref) => showClipCollectionEditor(context),
       idOf: (collection) => collection.id,
       nameOf: (collection) => collection.name,
       trailingTextOf: (collection) => collection.clipCount > 0
@@ -129,13 +114,6 @@ Future<ClipCollectionDto?> showPickClipCollectionDialog(
     countTextOf: (collection) =>
         l10n.clipCollectionClipCount(collection.clipCount),
     excludedCollectionId: excludedCollectionId,
-    onCreate: (context, isDrawer) => showClipCollectionEditor(
-      context,
-      presentation: _editorPresentation(isDrawer),
-    ),
+    onCreate: (context, _) => showClipCollectionEditor(context),
   );
 }
-
-CollectionEditorPresentation _editorPresentation(bool isDrawer) => isDrawer
-    ? CollectionEditorPresentation.drawer
-    : CollectionEditorPresentation.dialog;

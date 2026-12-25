@@ -16,6 +16,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
     required this.result,
     required this.requestError,
     this.disabledMessage,
+    this.showTitle = true,
   });
 
   final bool isTesting;
@@ -24,6 +25,7 @@ class IndexerConnectionTestPanel extends StatelessWidget {
   final IndexerConnectionTestResultDto? result;
   final String? requestError;
   final String? disabledMessage;
+  final bool showTitle;
 
   bool get _hasResult => result != null || requestError != null;
 
@@ -41,35 +43,54 @@ class IndexerConnectionTestPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
+    final statusChip = AppStatusChip(
+      label: _statusLabel(l10n),
+      palette: AppStatusChipPalette.forSemantic(
+        isTesting
+            ? AppStatusSemantic.inProgress
+            : !_hasResult
+            ? AppStatusSemantic.neutral
+            : _isHealthy
+            ? AppStatusSemantic.success
+            : AppStatusSemantic.error,
+      ),
+      isBusy: isTesting,
+      dense: true,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.indexerTestPanelTitle,
-                style: context.appText.bodyBold,
+        if (showTitle) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.indexerTestPanelTitle,
+                  style: context.appText.bodyBold,
+                ),
               ),
-            ),
-            AppStatusChip(
-              label: _statusLabel(l10n),
-              palette: AppStatusChipPalette.forSemantic(
-                isTesting
-                    ? AppStatusSemantic.inProgress
-                    : !_hasResult
-                    ? AppStatusSemantic.neutral
-                    : _isHealthy
-                    ? AppStatusSemantic.success
-                    : AppStatusSemantic.error,
+              statusChip,
+            ],
+          ),
+          SizedBox(height: spacing.xs),
+          Text(
+            l10n.indexerTestPanelDescription,
+            style: context.appText.caption,
+          ),
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.indexerTestPanelDescription,
+                  style: context.appText.caption,
+                ),
               ),
-              isBusy: isTesting,
-              dense: true,
-            ),
-          ],
-        ),
-        SizedBox(height: spacing.xs),
-        Text(l10n.indexerTestPanelDescription, style: context.appText.caption),
+              SizedBox(width: spacing.sm),
+              statusChip,
+            ],
+          ),
         SizedBox(height: spacing.md),
         AppButton(
           label: _hasResult ? l10n.indexerTestAgain : l10n.indexerTestStart,

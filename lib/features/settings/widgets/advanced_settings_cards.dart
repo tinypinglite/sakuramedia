@@ -8,6 +8,8 @@ import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 
 const _workerConcurrencyMin = 1;
@@ -65,10 +67,7 @@ class AdvancedSettingsCard extends StatelessWidget {
             tone: AppBadgeTone.warning,
           ),
           if (isDirty)
-            AppBadge(
-              label: l10n.configUnsavedBadge,
-              tone: AppBadgeTone.warning,
-            ),
+            AppPill(label: l10n.configUnsavedBadge, tone: AppPillTone.warning),
         ],
       ),
       child: Form(
@@ -76,29 +75,7 @@ class AdvancedSettingsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(spacing.md),
-              decoration: BoxDecoration(
-                color: context.appColors.noticeSurface,
-                borderRadius: context.appRadius.mdBorder,
-                border: Border.all(color: context.appColors.borderSubtle),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    tipIcon,
-                    size: context.appComponentTokens.iconSizeSm,
-                    color: context.appTextPalette.muted,
-                  ),
-                  SizedBox(width: spacing.sm),
-                  Expanded(
-                    child: Text(tipMessage, style: context.appText.caption),
-                  ),
-                ],
-              ),
-            ),
+            AppNoticeCard(leadingIcon: tipIcon, description: tipMessage),
             SizedBox(height: tipBottomSpacing ?? spacing.lg),
             ...children,
             SizedBox(height: spacing.lg),
@@ -317,7 +294,10 @@ class AdvancedSchedulerFields extends StatelessWidget {
           ],
         ),
         SizedBox(height: spacing.md),
-        Text(l10n.configSchedulerMovedHint, style: context.appText.captionMuted),
+        Text(
+          l10n.configSchedulerMovedHint,
+          style: context.appText.captionMuted,
+        ),
       ],
     );
   }

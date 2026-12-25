@@ -84,15 +84,13 @@ class _MomentCollectionsContentState
       await ref
           .read(momentCollectionsApiProvider)
           .deleteCollection(collectionId: collection.id);
+      if (!mounted) {
+        return;
+      }
       ref
           .read(momentCollectionsOverviewProvider.notifier)
           .removeCollection(collection.id);
-      if (mounted) {
-        showToast(
-          l10n.momentCollectionDeletedToast,
-          tone: AppToastTone.success,
-        );
-      }
+      showToast(l10n.momentCollectionDeletedToast, tone: AppToastTone.success);
     } catch (error) {
       if (!mounted) {
         return;

@@ -24,7 +24,6 @@ class AppMobileSubpageShell extends StatefulWidget {
     this.bodyPadding = AppPageInsets.compactStandard,
     this.immersive = false,
     this.autoHideAppBar = false,
-    this.glassChrome = false,
   });
 
   final String title;
@@ -37,20 +36,11 @@ class AppMobileSubpageShell extends StatefulWidget {
   /// 沉浸详情：透明底 + 返回栏悬浮在内容之上（影片详情用）。
   final bool immersive;
 
-  /// 子页是否随滚动收起 AppBar：滚离顶部隐藏，回到顶部才恢复。
+  /// 沉浸子页是否随滚动淡出悬浮返回栏：滚离顶部淡出，回到顶部才恢复。
   ///
-  /// 非沉浸子页收起时 AppBar 高度归零、内容随之上移；沉浸子页的返回栏本来
-  /// 就悬浮在内容上，收起只做淡出，正文不位移。
-  ///
-  /// 移动路由层对所有子页传 true；直接使用 shell 时默认 false，
-  /// 需要滚动收起时显式开启。
+  /// 仅在 [immersive] 为 true 时生效；非沉浸子页导航栏始终固定并保留标题，
+  /// 正文统一铺在环境背景上。
   final bool autoHideAppBar;
-
-  /// 透明页面背景 + 液态玻璃返回按钮的子页导航栏。
-  ///
-  /// 只改导航层和页面底色；子页内容仍是普通内容层。开启后 AppBar 常驻，
-  /// 不跟随滚动收起，避免玻璃返回键在滚动中消失。
-  final bool glassChrome;
 
   @override
   State<AppMobileSubpageShell> createState() => _AppMobileSubpageShellState();
@@ -103,15 +93,13 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
   @override
   Widget build(BuildContext context) {
     final immersive = widget.immersive;
-    final useGlassChrome = widget.glassChrome && !immersive;
-    final autoHideAppBar = widget.autoHideAppBar && !useGlassChrome;
+    final autoHideAppBar = widget.autoHideAppBar && immersive;
     final router = GoRouter.maybeOf(context);
     final appBar = AppMobileSubpageAppBar(
       title: widget.title,
       titleOverride: _titleOverride,
       onBack: () => _handleBack(context),
       immersive: immersive,
-      glassChrome: useGlassChrome,
       autoHide: autoHideAppBar,
       hidden: _appBarHidden,
       animationDuration: _appBarAnimationDuration,
@@ -130,29 +118,12 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
       padding: widget.bodyPadding,
       child: AppMobileSubpageTitle(notifier: _titleOverride, child: pageChild),
     );
-    final Widget scaffold;
-    if (autoHideAppBar && !immersive) {
-      scaffold = Scaffold(
-        backgroundColor: useGlassChrome
-            ? Colors.transparent
-            : context.appColors.surfaceCard,
-        body: Column(
-          children: [
-            appBar,
-            Expanded(child: body),
-          ],
-        ),
-      );
-    } else {
-      scaffold = Scaffold(
-        backgroundColor: immersive || useGlassChrome
-            ? Colors.transparent
-            : context.appColors.surfaceCard,
-        extendBodyBehindAppBar: immersive,
-        appBar: appBar,
-        body: body,
-      );
-    }
+    final scaffold = Scaffold(
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: immersive,
+      appBar: appBar,
+      body: body,
+    );
     final content = ValueListenableBuilder<bool>(
       valueListenable: _backInterceptor.canPop,
       builder: (context, canPop, child) {
@@ -177,27 +148,22 @@ class _AppMobileSubpageShellState extends State<AppMobileSubpageShell> {
             : resolveMobileSystemOverlayStyle(
                 context,
               ).copyWith(statusBarColor: Colors.transparent),
-        child: ColoredBox(
-          color: immersive || useGlassChrome
-              ? Colors.transparent
-              : context.appColors.surfaceCard,
-          child: SafeArea(
-            // 沉浸时顶边不留安全区：封面从状态栏下开始铺。
-            top: !immersive,
-            // 底边一律不留：内容铺到屏幕物理底边（沉浸页的封面背景因此盖住
-            // home indicator 区，非沉浸页由外壳底色兜底）。底部安全区改由内容
-            // 层自己留——滚动页在滚动末尾补 `MediaQuery.paddingOf().bottom`
-            //（`AppAdaptiveRefreshScrollView` / `BoxScrollView` 已统一处理），
-            // 贴底操作条自带 `SafeArea(top: false)`。新加子页面时别忘了这一条。
-            bottom: false,
-            child: scaffold,
-          ),
+        child: SafeArea(
+          // 沉浸时顶边不留安全区：封面从状态栏下开始铺。
+          top: !immersive,
+          // 底边一律不留：内容铺到屏幕物理底边（沉浸页的封面背景因此盖住
+          // home indicator 区，非沉浸页由 AppAmbientBackdrop(mobile: true) 兜底）。底部安全区改由内容
+          // 层自己留——滚动页在滚动末尾补 `MediaQuery.paddingOf().bottom`
+          //（`AppAdaptiveRefreshScrollView` / `BoxScrollView` 已统一处理），
+          // 贴底操作条自带 `SafeArea(top: false)`。新加子页面时别忘了这一条。
+          bottom: false,
+          child: scaffold,
         ),
       ),
     );
-    final themedContent = useGlassChrome
-        ? AppAmbientBackdrop(mobile: true, child: content)
-        : content;
+    final themedContent = immersive
+        ? content
+        : AppAmbientBackdrop(mobile: true, child: content);
     final guardedContent = AppBackGuardScope(
       controller: _backGuard,
       child: themedContent,

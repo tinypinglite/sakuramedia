@@ -21,7 +21,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
@@ -153,10 +152,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
 
     final content = _buildContent(context, asyncSettings, asyncLibraries);
     if (widget.mobile) {
-      return ColoredBox(
-        color: context.appColors.surfaceCard,
-        child: MobileConfigRefreshBody(onRefresh: _refresh, child: content),
-      );
+      return MobileConfigRefreshBody(onRefresh: _refresh, child: content);
     }
     return AppPageRefreshScope(onRefresh: _refresh, child: content);
   }
@@ -249,7 +245,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
       padding: EdgeInsets.all(spacing.lg),
       headerBottomSpacing: spacing.md,
       headerTrailing: isDirty
-          ? AppBadge(label: l10n.configUnsavedBadge, tone: AppBadgeTone.warning)
+          ? AppPill(label: l10n.configUnsavedBadge, tone: AppPillTone.warning)
           : null,
       child: Form(
         key: _formKey,
@@ -557,6 +553,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
     ]);
     if (!mounted) return;
     final settingsError = results[0];
+    final librariesError = results[1];
     if (settingsError != null) {
       showToast(settingsError, tone: AppToastTone.error);
       return;
@@ -565,6 +562,9 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
     if (latest != null) {
       setState(() => _hydrate(latest));
       _syncDirty(latest);
+    }
+    if (librariesError != null) {
+      showToast(librariesError, tone: AppToastTone.error);
     }
   }
 

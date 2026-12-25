@@ -18,8 +18,8 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 
 const _timeoutMaxSeconds = 300.0;
@@ -32,10 +32,12 @@ class MovieTranslationSettingsSection extends ConsumerStatefulWidget {
     super.key,
     this.mobile,
     this.onDirtyChanged,
+    this.onSavingChanged,
   });
 
   final bool? mobile;
   final ValueChanged<bool>? onDirtyChanged;
+  final ValueChanged<bool>? onSavingChanged;
 
   @override
   ConsumerState<MovieTranslationSettingsSection> createState() =>
@@ -199,6 +201,7 @@ class _MovieTranslationSettingsSectionState
     if (_saving || _testing || !_dirty) return;
     if (!_validateForm(forTest: false)) return;
     setState(() => _saving = true);
+    widget.onSavingChanged?.call(true);
 
     try {
       final updated = await ref
@@ -209,11 +212,13 @@ class _MovieTranslationSettingsSectionState
         _saving = false;
         _hydrate(updated);
       });
+      widget.onSavingChanged?.call(false);
       _syncDirty();
       showToast(_l10n.movieTranslationSaved, tone: AppToastTone.success);
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      widget.onSavingChanged?.call(false);
       showToast(
         apiErrorMessage(
           error,
@@ -355,7 +360,7 @@ class _MovieTranslationSettingsSectionState
       key: const Key('movie-translation-settings-card'),
       title: l10n.movieTranslationTitle,
       headerTrailing: _dirty
-          ? AppBadge(label: l10n.configUnsavedBadge, tone: AppBadgeTone.warning)
+          ? AppPill(label: l10n.configUnsavedBadge, tone: AppPillTone.warning)
           : null,
       child: Form(
         key: _formKey,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
+import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/metadata_field_priorities_section.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
@@ -12,6 +13,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
@@ -20,6 +22,8 @@ import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_sc
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
+import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 class MetadataSourcesPage extends ConsumerStatefulWidget {
   const MetadataSourcesPage({
@@ -39,11 +43,18 @@ class MetadataSourcesPage extends ConsumerStatefulWidget {
 }
 
 class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
+  AppMobileSubpageBackInterceptorController? _backInterceptor;
+  late final AppMobileSubpageBackHandler _backHandler = _handleMobileBack;
+
   List<MetadataSourceDto>? _draftSources;
   bool _saving = false;
   bool _fieldPrioritiesDirty = false;
   bool _translationDirty = false;
   bool _bindingsDirty = false;
+  bool _fieldPrioritiesSaving = false;
+  bool _translationSaving = false;
+  bool _bindingsSaving = false;
+  int _refreshRevision = 0;
 
   AppLocalizations get _l10n => AppLocalizations.of(context);
   bool get _orderDirty => _draftSources != null;
@@ -54,6 +65,18 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _bindingsDirty;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!widget.mobile) return;
+    final interceptor = AppMobileSubpageBackInterceptor.maybeOf(context);
+    if (identical(interceptor, _backInterceptor)) return;
+    _backInterceptor?.detach(_backHandler);
+    _backInterceptor = interceptor;
+    interceptor?.attach(_backHandler);
+    interceptor?.setCanPop(!_dirty);
+  }
+
+  @override
   void didUpdateWidget(covariant MetadataSourcesPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.active && !widget.active && !widget.mobile && _dirty) {
@@ -61,21 +84,85 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _fieldPrioritiesDirty = false;
       _translationDirty = false;
       _bindingsDirty = false;
+      // 避免在 build/didUpdateWidget 期间同步触发父级 setState。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_dirty) {
+          _notifyDirtyChanged();
+        }
+      });
     }
   }
 
+  @override
+  void dispose() {
+    _backInterceptor?.detach(_backHandler);
+    super.dispose();
+  }
+
+  Future<bool> _handleMobileBack() async {
+    if (!_dirty) return true;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.configUnsavedChangesTitle,
+      message: l10n.configLeaveUnsavedMessage,
+      confirmLabel: l10n.configLeaveConfirm,
+    );
+    if (!mounted || !confirmed) return false;
+    setState(() {
+      _draftSources = null;
+      _fieldPrioritiesDirty = false;
+      _translationDirty = false;
+      _bindingsDirty = false;
+    });
+    _notifyDirtyChanged();
+    return true;
+  }
+
+  void _notifyDirtyChanged() {
+    final dirty = _dirty;
+    _backInterceptor?.setCanPop(!dirty);
+    widget.onDirtyChanged?.call(dirty);
+  }
+
   Future<void> _refresh() async {
-    if (_saving || ref.read(metadataSourcesProvider).isLoading) return;
+    if (_saving ||
+        _fieldPrioritiesSaving ||
+        _translationSaving ||
+        _bindingsSaving ||
+        ref.read(metadataSourcesProvider).isLoading ||
+        ref.read(metadataFieldPrioritiesProvider).isLoading ||
+        ref.read(movieTranslationSettingsProvider).isLoading ||
+        ref.read(pluginBindingsProvider).isLoading) {
+      return;
+    }
+    if (_dirty) {
+      final confirmed = await showAppConfirmDialog(
+        context,
+        title: _l10n.configUnsavedChangesTitle,
+        message: _l10n.configLeaveUnsavedMessage,
+        confirmLabel: _l10n.configLeaveConfirm,
+      );
+      if (!mounted || !confirmed) return;
+    }
+    ref.invalidate(pluginBindingsProvider);
     await Future.wait(<Future<void>>[
       ref.read(metadataSourcesProvider.notifier).reload(),
       ref.read(metadataFieldPrioritiesProvider.notifier).reload(),
       ref.read(movieTranslationSettingsProvider.notifier).reload(),
+      ref
+          .read(pluginBindingsProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
     ]);
     if (!mounted) return;
-    if (_draftSources != null) {
-      setState(() => _draftSources = null);
-    }
-    widget.onDirtyChanged?.call(_dirty);
+    setState(() {
+      _draftSources = null;
+      _fieldPrioritiesDirty = false;
+      _translationDirty = false;
+      _bindingsDirty = false;
+      _refreshRevision++;
+    });
+    _notifyDirtyChanged();
   }
 
   void _move(List<MetadataSourceDto> current, int index, int delta) {
@@ -85,7 +172,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     final item = next.removeAt(index);
     next.insert(target, item);
     setState(() => _draftSources = next);
-    widget.onDirtyChanged?.call(_dirty);
+    _notifyDirtyChanged();
   }
 
   Future<void> _save() async {
@@ -99,7 +186,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
         _saving = false;
         _draftSources = null;
       });
-      widget.onDirtyChanged?.call(_dirty);
+      _notifyDirtyChanged();
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -123,19 +210,19 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   void _handleFieldPrioritiesDirtyChanged(bool dirty) {
     if (_fieldPrioritiesDirty == dirty) return;
     _fieldPrioritiesDirty = dirty;
-    widget.onDirtyChanged?.call(_dirty);
+    _notifyDirtyChanged();
   }
 
   void _handleTranslationDirtyChanged(bool dirty) {
     if (_translationDirty == dirty) return;
     _translationDirty = dirty;
-    widget.onDirtyChanged?.call(_dirty);
+    _notifyDirtyChanged();
   }
 
   void _handleBindingsDirtyChanged(bool dirty) {
     if (_bindingsDirty == dirty) return;
     _bindingsDirty = dirty;
-    widget.onDirtyChanged?.call(_dirty);
+    _notifyDirtyChanged();
   }
 
   @override
@@ -146,13 +233,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
     return AppPageRefreshScope(
       onRefresh: _refresh,
       child: widget.mobile
-          ? ColoredBox(
-              color: context.appColors.surfaceCard,
-              child: MobileConfigRefreshBody(
-                onRefresh: _refresh,
-                child: content,
-              ),
-            )
+          ? MobileConfigRefreshBody(onRefresh: _refresh, child: content)
           : content,
     );
   }
@@ -195,9 +276,15 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
           title: _l10n.metadataSourcesOrderTitle,
           description: _l10n.metadataSourcesOrderDescription,
         ),
-        SizedBox(height: spacing.lg),
+        SizedBox(height: widget.mobile ? spacing.md : spacing.lg),
         AppContentCard(
           title: _l10n.metadataSourcesOrderTitle,
+          headerTrailing: _orderDirty
+              ? AppPill(
+                  label: _l10n.configUnsavedBadge,
+                  tone: AppPillTone.warning,
+                )
+              : null,
           child: sources.isEmpty
               ? AppEmptyState(
                   key: const Key('metadata-sources-empty-state'),
@@ -263,20 +350,28 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
         ),
         SizedBox(height: spacing.lg),
         MetadataFieldPrioritiesSection(
+          key: ValueKey<String>('field-priorities-$_refreshRevision'),
           sources: sources,
           mobile: widget.mobile,
           onDirtyChanged: _handleFieldPrioritiesDirtyChanged,
+          onSavingChanged: (saving) => _fieldPrioritiesSaving = saving,
         ),
         _buildActorMovieSourcesCard(context, sources),
         SizedBox(height: spacing.lg),
         MovieTranslationSettingsSection(
+          key: ValueKey<String>('movie-translation-$_refreshRevision'),
           mobile: widget.mobile,
           onDirtyChanged: _handleTranslationDirtyChanged,
+          onSavingChanged: (saving) => _translationSaving = saving,
         ),
         SizedBox(height: spacing.md),
         Text(_l10n.metadataSourcesPluginsHint, style: context.appText.caption),
         SizedBox(height: spacing.lg),
-        PluginBindingsSection(onDirtyChanged: _handleBindingsDirtyChanged),
+        PluginBindingsSection(
+          key: ValueKey<String>('plugin-bindings-$_refreshRevision'),
+          onDirtyChanged: _handleBindingsDirtyChanged,
+          onSavingChanged: (saving) => _bindingsSaving = saving,
+        ),
       ],
     );
   }

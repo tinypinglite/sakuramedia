@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_bordered_clip.dart';
 
@@ -117,6 +115,10 @@ class AppSettingCell extends StatelessWidget {
 
   static const double _kIconBox = 32;
 
+  /// 带左图标盒的行分隔线左缩进量，使分隔线对齐到标题起点。
+  static double iconDividerIndent(BuildContext context) =>
+      context.appSpacing.lg + _kIconBox + context.appSpacing.md;
+
   @override
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
@@ -212,52 +214,6 @@ class AppSettingCellChevron extends StatelessWidget {
   }
 }
 
-/// 设置行右侧的编辑 / 删除图标对。
-class AppSettingInlineActions extends StatelessWidget {
-  const AppSettingInlineActions({
-    super.key,
-    required this.editKey,
-    required this.deleteKey,
-    required this.onEdit,
-    required this.onDelete,
-    this.deleteIcon = Icons.delete_outline_rounded,
-  });
-
-  final Key editKey;
-  final Key deleteKey;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-  final IconData deleteIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = context.appSpacing;
-    final iconColor = context.appTextPalette.secondary;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AppIconButton(
-          key: editKey,
-          icon: const Icon(Icons.edit_outlined),
-          tooltip: AppLocalizations.of(context).commonEdit,
-          size: AppIconButtonSize.inline,
-          iconColor: iconColor,
-          onPressed: onEdit,
-        ),
-        SizedBox(width: spacing.xs),
-        AppIconButton(
-          key: deleteKey,
-          icon: Icon(deleteIcon),
-          tooltip: AppLocalizations.of(context).commonDelete,
-          size: AppIconButtonSize.inline,
-          iconColor: iconColor,
-          onPressed: onDelete,
-        ),
-      ],
-    );
-  }
-}
-
 /// 设置分组末尾的「新建 / 添加」行。
 class AppSettingCreateCell extends StatelessWidget {
   const AppSettingCreateCell({
@@ -273,14 +229,17 @@ class AppSettingCreateCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = enabled && onTap != null;
     return AppSettingCell(
       icon: Icons.add_rounded,
-      iconColor: Theme.of(context).colorScheme.primary,
+      iconColor: isEnabled
+          ? Theme.of(context).colorScheme.primary
+          : context.appTextPalette.muted,
       title: title,
-      titleTone: AppTextTone.accent,
+      titleTone: isEnabled ? AppTextTone.accent : AppTextTone.muted,
       titleWeight: FontWeight.w500,
       trailing: const AppSettingCellChevron(),
-      onTap: enabled ? onTap : null,
+      onTap: isEnabled ? onTap : null,
     );
   }
 }

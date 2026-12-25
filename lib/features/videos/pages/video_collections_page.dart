@@ -13,7 +13,6 @@ import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 class VideoCollectionsContent extends ConsumerStatefulWidget {
@@ -41,13 +40,7 @@ class _VideoCollectionsContentState
     BuildContext context, {
     VideoCollectionDto? existing,
   }) async {
-    final saved = await showVideoCollectionDialog(
-      context,
-      existing: existing,
-      presentation: widget.mobile
-          ? CollectionEditorPresentation.bottomFormSheet
-          : CollectionEditorPresentation.dialog,
-    );
+    final saved = await showVideoCollectionDialog(context, existing: existing);
     if (!mounted || saved == null) {
       return;
     }
@@ -56,9 +49,6 @@ class _VideoCollectionsContentState
       notifier.insertCollection(saved);
     } else {
       notifier.replaceCollection(saved);
-    }
-    if (!widget.mobile) {
-      return;
     }
     final l10n = AppLocalizations.of(this.context);
     showToast(
@@ -76,11 +66,9 @@ class _VideoCollectionsContentState
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.videoDeleteCollectionTitle,
-      message: widget.mobile
-          ? l10n.videoDeleteCollectionConfirmMessageNamed(
-              name.isEmpty ? l10n.videoGenericCollection : '“$name”',
-            )
-          : l10n.videoDeleteCollectionConfirmMessage(collection.name),
+      message: l10n.videoDeleteCollectionConfirmMessageNamed(
+        name.isEmpty ? l10n.videoGenericCollection : '“$name”',
+      ),
       danger: true,
       confirmLabel: l10n.commonDelete,
     );
@@ -103,13 +91,7 @@ class _VideoCollectionsContentState
         return;
       }
       showToast(
-        widget.mobile
-            ? apiErrorMessage(
-                error,
-                fallback: l10n.videoDeleteFailed,
-                l10n: l10n,
-              )
-            : l10n.videoDeleteFailedLater,
+        apiErrorMessage(error, fallback: l10n.videoDeleteFailed, l10n: l10n),
         tone: AppToastTone.error,
       );
     }

@@ -22,7 +22,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_over
 import 'package:sakuramedia/widgets/base/feedback/app_filter_update_bar.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
@@ -31,6 +30,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_bottom_safe_area_s
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_fixed_header_layout.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_footer.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_scope.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
 
 /// 任务中心：概览（实时队列 + 可执行任务）与按日分组的任务历史两个视图。
 class DesktopActivityPage extends ConsumerStatefulWidget {
@@ -43,27 +43,16 @@ class DesktopActivityPage extends ConsumerStatefulWidget {
 
 class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
     with SingleTickerProviderStateMixin {
-  late final _tabController = TabController(length: 2, vsync: this)
-    ..addListener(_handleTabChange);
+  late final _tabController = TabController(length: 2, vsync: this);
   final _overviewScrollController = ScrollController();
   final _historyScrollController = ScrollController();
-  int _selectedTabIndex = 0;
   bool? _isPageVisible;
 
   ActivityCenter get _notifier => ref.read(activityCenterProvider.notifier);
 
-  void _handleTabChange() {
-    if (_tabController.index != _selectedTabIndex && mounted) {
-      setState(() => _selectedTabIndex = _tabController.index);
-    }
-  }
-
   void _selectTab(int index) {
     if (_tabController.index != index) {
       _tabController.animateTo(index);
-    }
-    if (_selectedTabIndex != index) {
-      setState(() => _selectedTabIndex = index);
     }
   }
 
@@ -85,9 +74,7 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
 
   @override
   void dispose() {
-    _tabController
-      ..removeListener(_handleTabChange)
-      ..dispose();
+    _tabController.dispose();
     _overviewScrollController.dispose();
     _historyScrollController.dispose();
     super.dispose();
@@ -170,7 +157,7 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _ActivityCommandBar(
-            selectedTabIndex: _selectedTabIndex,
+            tabController: _tabController,
             isInitialLoading: pageView.isInitialLoading,
             onTabChanged: _selectTab,
           ),
@@ -311,12 +298,12 @@ class _DesktopActivityPageState extends ConsumerState<DesktopActivityPage>
 
 class _ActivityCommandBar extends ConsumerWidget {
   const _ActivityCommandBar({
-    required this.selectedTabIndex,
+    required this.tabController,
     required this.isInitialLoading,
     required this.onTabChanged,
   });
 
-  final int selectedTabIndex;
+  final TabController tabController;
   final bool isInitialLoading;
   final ValueChanged<int> onTabChanged;
 
@@ -340,24 +327,18 @@ class _ActivityCommandBar extends ConsumerWidget {
       }),
     );
 
-    final switcher = AppSegmentedControl<int>(
+    final switcher = AppTabBar(
       key: const Key('activity-tabs'),
-      selected: selectedTabIndex,
-      onChanged: onTabChanged,
-      size: AppSegmentedSize.regular,
-      layout: AppSegmentedLayout.scrollable,
-      items: [
-        AppSegmentedItem<int>(
-          value: 0,
+      controller: tabController,
+      onTap: onTabChanged,
+      tabs: [
+        Tab(
           key: const Key('activity-tab-overview'),
-          icon: const Icon(Icons.bolt_rounded),
-          label: l10n.activityTabOverview,
+          text: l10n.activityTabOverview,
         ),
-        AppSegmentedItem<int>(
-          value: 1,
+        Tab(
           key: const Key('activity-tab-history'),
-          icon: const Icon(Icons.history_rounded),
-          label: l10n.activityTabHistory,
+          text: l10n.activityTabHistory,
         ),
       ],
     );
@@ -419,7 +400,7 @@ class _ActivityCommandBar extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              switcher,
+              SizedBox(width: double.infinity, child: switcher),
               if (telemetryStrip != null) ...[
                 SizedBox(height: spacing.sm),
                 telemetryStrip,
@@ -429,7 +410,13 @@ class _ActivityCommandBar extends ConsumerWidget {
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: [switcher, const Spacer(), ?telemetryStrip],
+          children: [
+            Expanded(child: switcher),
+            if (telemetryStrip != null) ...[
+              SizedBox(width: spacing.md),
+              telemetryStrip,
+            ],
+          ],
         );
       },
     );

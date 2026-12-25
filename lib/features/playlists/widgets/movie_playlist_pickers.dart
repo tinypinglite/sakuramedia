@@ -6,13 +6,8 @@ import 'package:sakuramedia/features/playlists/providers/playlists_overview_prov
 import 'package:sakuramedia/features/playlists/widgets/playlist_dialogs.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
-
-CollectionEditorPresentation _editorPresentation(bool isDrawer) => isDrawer
-    ? CollectionEditorPresentation.drawer
-    : CollectionEditorPresentation.dialog;
 
 /// 单部影片勾选所属播放列表（即时增删）。
 Future<void> showMoviePlaylistPickerDialog(
@@ -54,12 +49,7 @@ Future<void> showMoviePlaylistPickerDialog(
             playlistId: playlistId,
             movieNumber: movieNumber,
           ),
-      createCollection: (context, ref) => showPlaylistEditor(
-        context,
-        presentation: _editorPresentation(
-          AppAdaptiveModalShellScope.maybeIsDrawer(context),
-        ),
-      ),
+      createCollection: (context, ref) => showPlaylistEditor(context),
       idOf: (playlist) => playlist.id,
       nameOf: (playlist) => playlist.name,
       trailingTextOf: (playlist) =>
@@ -89,9 +79,6 @@ Future<PlaylistDto?> showMoviePlaylistTargetPicker(
     emptyMessage: l10n.moviePlaylistTargetEmpty,
     noMatchMessage: l10n.moviePlaylistTargetNoMatch,
     createAndAddLabel: l10n.moviePlaylistTargetCreateAndAdd,
-    onCreate: (context, isDrawer) => showPlaylistEditor(
-      context,
-      presentation: _editorPresentation(isDrawer),
-    ),
+    onCreate: (context, _) => showPlaylistEditor(context),
   );
 }

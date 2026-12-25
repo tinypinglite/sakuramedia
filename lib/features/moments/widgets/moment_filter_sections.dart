@@ -59,18 +59,6 @@ Future<void> showMobileMomentFilterDrawer(
                 collectionMembership: next,
               )),
             ),
-            SizedBox(height: context.appSpacing.lg),
-            AppFilterOptionSection<MomentSortOrder>(
-              title: l10n.momentFilterSortTitle,
-              options: MomentSortOrder.values,
-              selectedValue: local.sortOrder,
-              labelBuilder: (value) => value.label(l10n),
-              onSelected: (next) => onApply((
-                sortOrder: next,
-                kindFilter: local.kindFilter,
-                collectionMembership: local.collectionMembership,
-              )),
-            ),
           ],
         );
       },

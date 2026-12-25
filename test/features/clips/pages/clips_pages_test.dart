@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -173,6 +174,30 @@ void main() {
     },
   );
 
+  testWidgets('mobile sort drawer updates sort query and preserves filter', (
+    tester,
+  ) async {
+    _enqueueInitial(bundle);
+    await _pumpPage(tester, bundle, mobile: true);
+
+    await tester.tap(find.byIcon(Icons.swap_vert_rounded));
+    await _pumpFrames(tester);
+
+    expect(find.byType(AppFilterChoiceSection<String>), findsOneWidget);
+    _enqueueClipsPage(bundle, <int>[1, 2]);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppFilterChoiceSection<String>),
+        matching: find.text('最早'),
+      ),
+    );
+    await _pumpFrames(tester);
+
+    expect(find.byType(AppFilterChoiceSection<String>), findsNothing);
+    expect(_clipQueries(bundle).last['sort'], 'created_at:asc');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'collection membership mutation refreshes clips only when collection filter is active',
     (tester) async {
@@ -229,21 +254,28 @@ Future<void> _verifySingleDelete(
 
   await _pumpPage(tester, bundle, mobile: mobile);
 
-  await tester.tap(find.byType(ClipGridCard).first);
-  await _pumpFrames(tester);
-  expect(
-    find.byKey(
-      Key(mobile ? 'mobile-clip-actions-sheet' : 'clip-actions-dialog'),
-    ),
-    findsOneWidget,
+  final l10n = AppLocalizations.of(
+    tester.element(find.byType(ClipsOverviewContent)),
   );
-
-  await tester.tap(
-    find.descendant(
-      of: find.byType(ClipActionsPanel),
-      matching: find.text('删除'),
-    ),
-  );
+  if (mobile) {
+    await tester.longPress(find.byType(ClipGridCard).first);
+    await _pumpFrames(tester);
+    expect(find.byKey(const Key('mobile-clip-actions-sheet')), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ClipActionsPanel),
+        matching: find.text(l10n.commonDelete),
+      ),
+    );
+  } else {
+    await tester.tap(
+      find.byType(ClipGridCard).first,
+      buttons: kSecondaryMouseButton,
+    );
+    await _pumpFrames(tester);
+    expect(find.text(l10n.widgetClipActionPlay), findsOneWidget);
+    await tester.tap(find.text(l10n.commonDelete));
+  }
   await _pumpFrames(tester);
   await tester.tap(
     find.descendant(

@@ -20,7 +20,6 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/shell/window/app_windows_caption.dart';
 
 const double _wideViewportMinHeight = 700;
-const double _scrollFallbackMinHeight = 560;
 const double _largeTextThreshold = 1.25;
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -143,11 +142,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         context.appLayoutTokens.breakpointDesktop &&
                     constraints.maxHeight >= _wideViewportMinHeight &&
                     !largeText;
-                final scrollFallback =
-                    viewInsets.bottom > 0 ||
-                    largeText ||
-                    constraints.maxHeight < _scrollFallbackMinHeight ||
-                    _submitError != null;
                 final padding = EdgeInsets.fromLTRB(
                   wide ? spacing.xxxl + spacing.xl : spacing.lg,
                   wide ? spacing.xxl + spacing.md : spacing.lg,
@@ -189,21 +183,20 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                           context,
                           topBar: topBar,
                           centerVertically:
-                              !scrollFallback &&
+                              viewInsets.bottom == 0 &&
+                              !largeText &&
                               constraints.maxHeight > constraints.maxWidth,
                           formCard: formCard,
                         ),
                 );
 
-                return scrollFallback
-                    ? SingleChildScrollView(
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        physics: const ClampingScrollPhysics(),
-                        padding: padding,
-                        child: content,
-                      )
-                    : Padding(padding: padding, child: content);
+                return SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  physics: const ClampingScrollPhysics(),
+                  padding: padding,
+                  child: content,
+                );
               },
             ),
           ),
@@ -242,20 +235,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
 
     return Column(
+      mainAxisAlignment: centerVertically
+          ? MainAxisAlignment.spaceBetween
+          : MainAxisAlignment.start,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         topBar,
-        if (centerVertically)
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: spacing.lg),
-              child: Center(child: compactContainer),
-            ),
-          )
-        else ...[
-          SizedBox(height: spacing.lg),
-          Center(child: compactContainer),
-        ],
+        Padding(
+          padding: EdgeInsets.only(top: spacing.lg),
+          child: Center(child: compactContainer),
+        ),
+        if (centerVertically) const SizedBox.shrink(),
       ],
     );
   }

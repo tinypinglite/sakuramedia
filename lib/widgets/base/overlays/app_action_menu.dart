@@ -654,7 +654,18 @@ class _AppActionMenuDrawer<T> extends StatelessWidget {
                 ],
               ),
             ),
-            for (final item in items) _buildRow(context, item, iconSize),
+            for (var index = 0; index < items.length; index++) ...[
+              if (index > 0 && items[index].showDividerBefore)
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: spacing.lg),
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: context.appColors.divider,
+                  ),
+                ),
+              _buildRow(context, items[index], iconSize),
+            ],
           ],
         ),
       ),

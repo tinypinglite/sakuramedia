@@ -282,9 +282,8 @@ void main() {
         tester,
         home: ValueListenableBuilder<String?>(
           valueListenable: targetTab,
-          builder: (_, tab, _) => Scaffold(
-            body: DesktopConfigurationPage(initialTab: tab),
-          ),
+          builder: (_, tab, _) =>
+              Scaffold(body: DesktopConfigurationPage(initialTab: tab)),
         ),
         bundle: bundle,
         theme: sakuraDesktopThemeData,
@@ -315,6 +314,132 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(AgentConnectCard), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'confirming tab switch discards dirty advanced and metadata sources drafts',
+    (tester) async {
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/media-libraries',
+        body: const <dynamic>[],
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/config',
+        body: <String, dynamic>{
+          'values': <String, dynamic>{
+            'media': const <String, dynamic>{
+              'allowed_min_video_file_size': 100 * 1024 * 1024,
+            },
+            'scheduler': const <String, dynamic>{
+              'worker_default_concurrency': 4,
+              'actor_subscription_sync_cron': '0 2 * * *',
+              'subscribed_movie_auto_download_cron': '0 3 * * *',
+              'download_task_sync_cron': '*/5 * * * *',
+              'download_task_auto_import_cron': '*/10 * * * *',
+              'movie_stats_sync_cron': '0 4 * * *',
+              'media_file_hash_backfill_cron': '0 5 * * *',
+              'media_file_scan_cron': '0 6 * * *',
+              'media_thumbnail_cron': '0 7 * * *',
+              'image_search_index_cron': '0 8 * * *',
+              'movie_similarity_recompute_cron': '0 9 * * *',
+              'moment_recommendation_generate_cron': '0 10 * * *',
+              'daily_recommendation_generate_cron': '0 11 * * *',
+              'activity_cleanup_cron': '0 12 * * *',
+              'gfriends_filetree_refresh_cron': '0 13 * * *',
+            },
+            'logging': const <String, dynamic>{'level': 'INFO'},
+          },
+          'restart_required': const <String>[],
+        },
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/system/metadata-sources',
+        body: const <Map<String, dynamic>>[
+          <String, dynamic>{
+            'plugin_id': 'source_a',
+            'display_name': 'Source A',
+          },
+          <String, dynamic>{
+            'plugin_id': 'source_b',
+            'display_name': 'Source B',
+          },
+        ],
+      );
+
+      await pumpWithProviders(
+        tester,
+        home: const Scaffold(body: DesktopConfigurationPage()),
+        bundle: bundle,
+        theme: sakuraDesktopThemeData,
+        physicalSize: const Size(1200, 1200),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('configuration-tab-advanced')));
+      await tester.pumpAndSettle();
+      final concurrencyField = find.widgetWithText(AppTextField, '普通任务并发数');
+      await tester.ensureVisible(concurrencyField);
+      await tester.enterText(concurrencyField, '6');
+      await tester.pump();
+
+      await tester.tap(
+        find.byKey(const Key('configuration-tab-metadata-sources')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('configuration-advanced-leave-confirm-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(
+            const Key('configuration-advanced-leave-confirm-dialog'),
+          ),
+          matching: find.text('确认离开'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('metadata-source-down-source_a')));
+      await tester.pump();
+      expect(find.text('未保存'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('configuration-tab-advanced')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('configuration-advanced-leave-confirm-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(
+            const Key('configuration-advanced-leave-confirm-dialog'),
+          ),
+          matching: find.text('确认离开'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final resetConcurrencyField = tester.widget<AppTextField>(
+        find.widgetWithText(AppTextField, '普通任务并发数'),
+      );
+      expect(resetConcurrencyField.controller?.text, '4');
+      expect(find.text('未保存'), findsNothing);
+
+      await tester.tap(
+        find.byKey(const Key('configuration-tab-metadata-sources')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('configuration-advanced-leave-confirm-dialog')),
+        findsNothing,
+      );
+      expect(find.text('未保存'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

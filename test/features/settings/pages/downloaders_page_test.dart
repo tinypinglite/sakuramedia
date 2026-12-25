@@ -92,6 +92,42 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'mobile renders unified list without guide tab and opens editor on row tap',
+    (tester) async {
+      _enqueueDownloaders(bundle);
+
+      await pumpWithProviders(
+        tester,
+        home: const DownloadersPage(mobile: true),
+        bundle: bundle,
+        mobile: true,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('mobile-settings-downloaders')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('mobile-downloaders-tab-guide')),
+        findsNothing,
+      );
+      expect(find.byKey(const Key('download-client-card-1')), findsOneWidget);
+      expect(find.byKey(const Key('download-client-delete-1')), findsOneWidget);
+      expect(
+        find.byKey(const Key('configuration-download-client-create-button')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('download-client-card-1')));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppTextField, '名称'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 void _enqueueDownloaders(TestApiBundle bundle) {

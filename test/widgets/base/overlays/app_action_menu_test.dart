@@ -230,6 +230,42 @@ void main() {
     expect(scrollable.position.pixels, greaterThan(0));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('底部抽屉菜单在 showDividerBefore 项前渲染分隔线', (tester) async {
+    Future<String?>? result;
+    await _pumpHost(
+      tester,
+      onPressed: (context) {
+        result = showAppActionMenu<String>(
+          context: context,
+          presentation: AppMenuPresentation.bottomDrawer,
+          title: '操作',
+          items: const <AppMenuItem<String>>[
+            AppMenuItem(key: _editKey, value: 'edit', label: '编辑'),
+            AppMenuItem(
+              key: _deleteKey,
+              value: 'delete',
+              label: '删除',
+              tone: AppTextTone.error,
+              showDividerBefore: true,
+            ),
+          ],
+        );
+      },
+    );
+
+    await tester.tap(find.byKey(_triggerKey));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(_editKey), findsOneWidget);
+    expect(find.byKey(_deleteKey), findsOneWidget);
+    expect(find.byType(Divider), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(_deleteKey));
+    await tester.pumpAndSettle();
+    expect(await result, 'delete');
+  });
 }
 
 Future<void> _pumpHost(

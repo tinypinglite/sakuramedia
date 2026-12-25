@@ -30,6 +30,9 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_section_header.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+
+enum _DiscoveryMomentAction { play, openMovie, addToCollection }
 
 /// 发现中心双端统一入口：精选 | 漫游 | 榜单 三标签页。
 class DiscoveryHubPage extends StatefulWidget {
@@ -406,21 +409,28 @@ class _DiscoveryOverviewContentState
             .map((item) => item.toMomentListItem())
             .toList(),
         onItemTap: _openMomentPreview,
-        onItemPlay: (item) => playMomentItem(
-          context: context,
-          item: item,
-          fallbackPath: _fallbackPath,
-        ),
-        onItemOpenMovie: (item) => openMomentSourceMovie(
-          context: context,
-          item: item,
-          fallbackPath: _fallbackPath,
-        ),
-        onItemAddToCollection: (item) => addMomentItemToCollection(
-          context,
-          item: item,
-          isRecommendation: true,
-        ),
+        onItemPlay: widget.mobile
+            ? null
+            : (item) => playMomentItem(
+                context: context,
+                item: item,
+                fallbackPath: _fallbackPath,
+              ),
+        onItemOpenMovie: widget.mobile
+            ? null
+            : (item) => openMomentSourceMovie(
+                context: context,
+                item: item,
+                fallbackPath: _fallbackPath,
+              ),
+        onItemAddToCollection: widget.mobile
+            ? null
+            : (item) => addMomentItemToCollection(
+                context,
+                item: item,
+                isRecommendation: true,
+              ),
+        onItemLongPress: widget.mobile ? _openMobileMomentActions : null,
       );
     }
     return _buildSection(
@@ -474,5 +484,56 @@ class _DiscoveryOverviewContentState
       fallbackPath: _fallbackPath,
       isRecommendation: true,
     );
+  }
+
+  Future<void> _openMobileMomentActions(MomentListItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showAppActionMenu<_DiscoveryMomentAction>(
+      context: context,
+      presentation: AppMenuPresentation.bottomDrawer,
+      title: item.localizedDisplayLabel(l10n),
+      items: <AppMenuItem<_DiscoveryMomentAction>>[
+        if (item.mediaId > 0)
+          AppMenuItem(
+            value: _DiscoveryMomentAction.play,
+            label: l10n.widgetMomentActionPlay,
+            icon: Icons.play_arrow_rounded,
+          ),
+        if (item.hasSourceMovie)
+          AppMenuItem(
+            value: _DiscoveryMomentAction.openMovie,
+            label: l10n.momentSourceMovie,
+            icon: Icons.movie_outlined,
+          ),
+        AppMenuItem(
+          value: _DiscoveryMomentAction.addToCollection,
+          label: l10n.widgetMomentActionAddToCollection,
+          icon: Icons.playlist_add_rounded,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _DiscoveryMomentAction.play:
+        await playMomentItem(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        );
+      case _DiscoveryMomentAction.openMovie:
+        openMomentSourceMovie(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        );
+      case _DiscoveryMomentAction.addToCollection:
+        await addMomentItemToCollection(
+          context,
+          item: item,
+          isRecommendation: true,
+        );
+      case null:
+        break;
+    }
   }
 }

@@ -1,7 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/settings/pages/indexers_page.dart';
-import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
+import 'package:sakuramedia/features/settings/providers/indexer_settings_provider.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 
 import '../../../support/pump_with_providers.dart';
@@ -22,7 +23,7 @@ void main() {
     _enqueueIndexers(bundle);
     await _pumpPage(tester, bundle, mobile: false);
 
-    await tester.tap(find.byKey(const Key('indexer-entry-edit-0')));
+    await tester.tap(find.byKey(const Key('indexer-entry-row-0')));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(AppTextField, '例如: 馒头'), findsOneWidget);
 
@@ -34,21 +35,58 @@ void main() {
     await _drainToast(tester);
   });
 
-  testWidgets('mobile editor stays open when save fails', (tester) async {
+  testWidgets('desktop editor stays open when save fails', (tester) async {
     _enqueueIndexers(bundle, saveStatusCode: 500);
-    await _pumpPage(tester, bundle, mobile: true);
+    await _pumpPage(tester, bundle, mobile: false);
 
-    await tester.tap(find.widgetWithText(MobileEntityListCard, 'MTeam'));
+    await tester.tap(find.byKey(const Key('indexer-entry-row-0')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const Key('mobile-indexer-detail-edit-button')),
+    await tester.enterText(
+      find.widgetWithText(AppTextField, '例如: 馒头'),
+      'MTeam Edited',
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
 
     expect(find.text('保存'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('indexer-entry-row-0')),
+        matching: find.text('MTeam'),
+      ),
+      findsOneWidget,
+    );
+    expect(_isDirty(tester), isFalse);
+    expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
+    await _drainToast(tester);
+  });
+
+  testWidgets('mobile editor stays open when save fails', (tester) async {
+    _enqueueIndexers(bundle, saveStatusCode: 500);
+    await _pumpPage(tester, bundle, mobile: true);
+
+    await tester.tap(find.byKey(const Key('indexer-entry-row-0')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(AppTextField, '例如: 馒头'),
+      'MTeam Edited',
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('保存'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('indexer-entry-row-0')),
+        matching: find.text('MTeam'),
+      ),
+      findsOneWidget,
+    );
+    expect(_isDirty(tester), isFalse);
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
     await _drainToast(tester);
   });
@@ -59,7 +97,11 @@ void main() {
     _enqueueIndexers(bundle, saveStatusCode: 500);
     await _pumpPage(tester, bundle, mobile: true);
 
-    await _confirmMobileDelete(tester, 'MTeam');
+    await _confirmDelete(
+      tester,
+      index: 0,
+      dialogKey: const Key('mobile-indexer-delete-drawer'),
+    );
 
     expect(
       find.descendant(
@@ -68,6 +110,14 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('indexer-entry-row-0')),
+        matching: find.text('MTeam'),
+      ),
+      findsOneWidget,
+    );
+    expect(_isDirty(tester), isFalse);
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
     await _drainToast(tester);
   });
@@ -86,36 +136,106 @@ void main() {
     );
     await _pumpPage(tester, bundle, mobile: true);
 
-    await _confirmMobileDelete(tester, 'MTeam');
+    await _confirmDelete(
+      tester,
+      index: 0,
+      dialogKey: const Key('mobile-indexer-delete-drawer'),
+    );
 
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
-    expect(find.widgetWithText(MobileEntityListCard, 'Broken'), findsOneWidget);
+    expect(find.text('Broken'), findsOneWidget);
     await _drainToast(tester);
   });
 
-  testWidgets('desktop delete closes confirmation before a failed save', (
+  testWidgets('desktop delete keeps confirmation open when save fails', (
     tester,
   ) async {
     _enqueueIndexers(bundle, saveStatusCode: 500);
     await _pumpPage(tester, bundle, mobile: false);
 
-    await tester.tap(find.byKey(const Key('indexer-entry-delete-0')));
-    await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
-        of: find.byKey(const Key('configuration-indexer-delete-dialog')),
-        matching: find.text('删除'),
-      ),
+    await _confirmDelete(
+      tester,
+      index: 0,
+      dialogKey: const Key('configuration-indexer-delete-dialog'),
     );
-    await tester.pumpAndSettle();
 
     expect(
       find.byKey(const Key('configuration-indexer-delete-dialog')),
-      findsNothing,
+      findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('indexer-entry-row-0')),
+        matching: find.text('MTeam'),
+      ),
+      findsOneWidget,
+    );
+    expect(_isDirty(tester), isFalse);
     expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
     await _drainToast(tester);
   });
+
+  testWidgets('editing duplicate id=0 entries updates and validates by index', (
+    tester,
+  ) async {
+    final indexers = <Map<String, dynamic>>[
+      _indexerJson(id: 0, name: 'First', url: 'https://first.example.com'),
+      _indexerJson(id: 0, name: 'Second', url: 'https://second.example.com'),
+    ];
+    final updatedIndexers = <Map<String, dynamic>>[
+      indexers[0],
+      _indexerJson(
+        id: 0,
+        name: 'Second Updated',
+        url: 'https://second.example.com',
+      ),
+    ];
+    _enqueueIndexers(
+      bundle,
+      indexers: indexers,
+      savedIndexers: updatedIndexers,
+    );
+    await _pumpPage(tester, bundle, mobile: false);
+
+    await tester.tap(find.byKey(const Key('indexer-entry-row-1')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(AppTextField, '例如: 馒头'),
+      'First',
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('索引器名称重复'), findsOneWidget);
+    expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 0);
+
+    await tester.enterText(
+      find.widgetWithText(AppTextField, '例如: 馒头'),
+      'Second Updated',
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(bundle.adapter.hitCount('PATCH', '/indexer-settings'), 1);
+    final patchReq = bundle.adapter.requests.singleWhere(
+      (item) => item.method == 'PATCH' && item.path == '/indexer-settings',
+    );
+    final sent = (patchReq.body as Map<String, dynamic>)['indexers'] as List;
+    expect(
+      sent.map((item) => (item as Map<String, dynamic>)['name']).toList(),
+      <String>['First', 'Second Updated'],
+    );
+    expect(_isDirty(tester), isFalse);
+    await _drainToast(tester);
+  });
+}
+
+bool _isDirty(WidgetTester tester) {
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(IndexersPage)),
+  );
+  return container.read(indexerSettingsProvider).value!.isDirty;
 }
 
 Future<void> _pumpPage(
@@ -132,18 +252,15 @@ Future<void> _pumpPage(
   await tester.pumpAndSettle();
 }
 
-Future<void> _confirmMobileDelete(WidgetTester tester, String name) async {
-  await tester.tap(find.widgetWithText(MobileEntityListCard, name));
+Future<void> _confirmDelete(
+  WidgetTester tester, {
+  required int index,
+  required Key dialogKey,
+}) async {
+  await tester.tap(find.byKey(Key('indexer-entry-delete-$index')));
   await tester.pumpAndSettle();
   await tester.tap(
-    find.byKey(const Key('mobile-indexer-detail-delete-button')),
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(
-    find.descendant(
-      of: find.byKey(const Key('mobile-indexer-delete-drawer')),
-      matching: find.text('删除'),
-    ),
+    find.descendant(of: find.byKey(dialogKey), matching: find.text('删除')),
   );
   await tester.pumpAndSettle();
 }

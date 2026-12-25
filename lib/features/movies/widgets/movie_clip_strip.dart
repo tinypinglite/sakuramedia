@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
 import 'package:sakuramedia/features/clips/providers/clip_mutation_events_provider.dart';
 import 'package:sakuramedia/features/clips/widgets/clip_actions_panel.dart';
@@ -62,6 +63,7 @@ class MovieClipStrip extends ConsumerWidget {
             ref.read(movieClipsProvider(movieNumber).notifier).retry(),
       );
     } else {
+      final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
       content = MovieDetailStripScroller(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -71,11 +73,29 @@ class MovieClipStrip extends ConsumerWidget {
               child: ClipGridCard(
                 key: ValueKey<int>(clip.clipId),
                 clip: clip,
-                onTap: () => _openActions(context, ref, clip),
-                onPlay: () => _playClip(context, clip),
-                onRename: () => _renameClip(context, ref, clip),
-                onDelete: () => _deleteClip(context, ref, clip),
-                onAddToCollection: () => _addToCollection(context, ref, clip),
+                onTap: () => _playClip(context, clip),
+                onPlay: isMobile ? null : () => _playClip(context, clip),
+                onRename: isMobile
+                    ? null
+                    : () => _renameClip(context, ref, clip),
+                onDelete: isMobile
+                    ? null
+                    : () => _deleteClip(context, ref, clip),
+                onAddToCollection: isMobile
+                    ? null
+                    : () => _addToCollection(context, ref, clip),
+                onLongPress: isMobile
+                    ? () => showClipActions(
+                        context,
+                        clip: clip,
+                        onPlay: () => _playClip(context, clip),
+                        onAddToCollection: () =>
+                            _addToCollection(context, ref, clip),
+                        onRename: () => _renameClip(context, ref, clip),
+                        onDelete: () => _deleteClip(context, ref, clip),
+                        variant: AppAdaptiveModalVariant.drawer,
+                      )
+                    : null,
               ),
             ),
         ],
@@ -98,24 +118,6 @@ class MovieClipStrip extends ConsumerWidget {
             child: ClipGridCard(clip: clip, onTap: () {}),
           ),
       ],
-    );
-  }
-
-  Future<void> _openActions(
-    BuildContext context,
-    WidgetRef ref,
-    MediaClipDto clip,
-  ) {
-    return showAppAdaptiveModal<void>(
-      context: context,
-      mobileMaxHeightFactor: 0.62,
-      builder: (_) => ClipActionsPanel(
-        clip: clip,
-        onPlay: () => _playClip(context, clip),
-        onAddToCollection: () => _addToCollection(context, ref, clip),
-        onRename: () => _renameClip(context, ref, clip),
-        onDelete: () => _deleteClip(context, ref, clip),
-      ),
     );
   }
 

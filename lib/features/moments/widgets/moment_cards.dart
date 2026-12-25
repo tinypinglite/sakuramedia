@@ -2,17 +2,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_context_menu_trigger.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_cover_card.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_scroll_rail.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+
+enum _MomentCardAction { play, openMovie, addToCollection, delete }
 
 /// 时刻卡：整卡即封面，收起态不铺任何文字；桌面端指针悬停时底部渐显单行
-/// 「番号 / 视频号 + 内容类型 · 时刻位置」与动作行。
+/// 「番号 / 视频号 + 内容类型 · 时刻位置」与动作行，并在未传 [onLongPress] 时
+/// 挂载右键菜单。
 ///
-/// 触摸端没有 hover（移动端靠点击预览与长按多选），触屏停在收起态。
+/// 触摸端没有 hover（移动端靠点击预览、长按打开操作抽屉），触屏停在收起态。
 class MomentCard extends StatelessWidget {
   const MomentCard({
     super.key,
@@ -39,6 +45,12 @@ class MomentCard extends StatelessWidget {
   final ValueChanged<bool>? onSelectedChanged;
   final VoidCallback? onLongPress;
 
+  bool get _hasMenu =>
+      (onPlay != null && item.mediaId > 0) ||
+      onOpenMovie != null ||
+      onAddToCollection != null ||
+      onDelete != null;
+
   @override
   Widget build(BuildContext context) {
     final handleTap = selectionMode
@@ -46,7 +58,7 @@ class MomentCard extends StatelessWidget {
               ? null
               : () => onSelectedChanged!(!isSelected)
         : onTap;
-    return AppInteractiveSurface(
+    final card = AppInteractiveSurface(
       onTap: handleTap,
       onLongPress: onLongPress,
       child: AppCoverCard(
@@ -57,6 +69,60 @@ class MomentCard extends StatelessWidget {
         infoBuilder: _buildHoverInfo,
       ),
     );
+    if (selectionMode || onLongPress != null || !_hasMenu) {
+      return card;
+    }
+    return AppContextMenuTrigger(
+      onRequestMenu: (position) => _showContextMenu(context, position),
+      child: card,
+    );
+  }
+
+  Future<void> _showContextMenu(
+    BuildContext context,
+    Offset globalPosition,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showAppActionMenu<_MomentCardAction>(
+      context: context,
+      globalPosition: globalPosition,
+      items: <AppMenuItem<_MomentCardAction>>[
+        if (onPlay != null && item.mediaId > 0)
+          AppMenuItem(
+            value: _MomentCardAction.play,
+            label: l10n.widgetMomentActionPlay,
+          ),
+        if (onOpenMovie != null)
+          AppMenuItem(
+            value: _MomentCardAction.openMovie,
+            label: l10n.widgetMomentActionMovie,
+          ),
+        if (onAddToCollection != null)
+          AppMenuItem(
+            value: _MomentCardAction.addToCollection,
+            label: l10n.widgetMomentActionAddToCollection,
+          ),
+        if (onDelete != null)
+          AppMenuItem(
+            value: _MomentCardAction.delete,
+            label: l10n.widgetMomentActionDelete,
+            tone: AppTextTone.error,
+            showDividerBefore: true,
+          ),
+      ],
+    );
+    switch (action) {
+      case _MomentCardAction.play:
+        onPlay?.call();
+      case _MomentCardAction.openMovie:
+        onOpenMovie?.call();
+      case _MomentCardAction.addToCollection:
+        onAddToCollection?.call();
+      case _MomentCardAction.delete:
+        onDelete?.call();
+      case null:
+        break;
+    }
   }
 
   Widget _buildHoverInfo(BuildContext context) {
@@ -164,6 +230,7 @@ class MomentRail extends StatelessWidget {
     this.onItemPlay,
     this.onItemOpenMovie,
     this.onItemAddToCollection,
+    this.onItemLongPress,
   });
 
   final List<MomentListItem> items;
@@ -171,6 +238,7 @@ class MomentRail extends StatelessWidget {
   final ValueChanged<MomentListItem>? onItemPlay;
   final ValueChanged<MomentListItem>? onItemOpenMovie;
   final ValueChanged<MomentListItem>? onItemAddToCollection;
+  final ValueChanged<MomentListItem>? onItemLongPress;
 
   static const double _mobileCardWidth = 200;
   static const double _desktopCardWidth = 240;
@@ -198,6 +266,9 @@ class MomentRail extends StatelessWidget {
             onAddToCollection: onItemAddToCollection == null
                 ? null
                 : () => onItemAddToCollection!(item),
+            onLongPress: onItemLongPress == null
+                ? null
+                : () => onItemLongPress!(item),
           ),
         );
       },

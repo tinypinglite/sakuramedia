@@ -12,13 +12,13 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
 /// 存储连接设置页（桌面与移动双端共用）。
 class StorageConnectionsPage extends ConsumerStatefulWidget {
@@ -64,7 +64,10 @@ class _StorageConnectionsPageState
     }
     if (!mounted) return;
     if (providers.isEmpty) {
-      showToast(l10n.mediaLibraryNoProviderInstalled, tone: AppToastTone.warning);
+      showToast(
+        l10n.mediaLibraryNoProviderInstalled,
+        tone: AppToastTone.warning,
+      );
       return;
     }
     await showStorageConnectionEditor(
@@ -84,7 +87,7 @@ class _StorageConnectionsPageState
       showToast(
         apiErrorMessage(
           error,
-          fallback: l10n.storageConnectionLoadFailed,
+          fallback: l10n.mediaLibraryProviderCatalogLoadFailed,
           l10n: l10n,
         ),
         tone: AppToastTone.error,
@@ -155,43 +158,6 @@ class _StorageConnectionsPageState
     );
   }
 
-  Future<void> _showActions(StorageConnectionDto connection) async {
-    final l10n = AppLocalizations.of(context);
-    final action = await showAppActionMenu<String>(
-      context: context,
-      presentation: AppMenuPresentation.bottomDrawer,
-      title: connection.name,
-      items: [
-        if (connection.supportsConnectionBrowse)
-          AppMenuItem<String>(
-            value: 'test',
-            label: l10n.storageConnectionTestAction,
-            icon: Icons.network_check_rounded,
-          ),
-        AppMenuItem<String>(
-          value: 'edit',
-          label: l10n.commonEdit,
-          icon: Icons.edit_outlined,
-        ),
-        AppMenuItem<String>(
-          value: 'delete',
-          label: l10n.commonDelete,
-          icon: Icons.delete_outline_rounded,
-          tone: AppTextTone.error,
-          showDividerBefore: true,
-        ),
-      ],
-    );
-    if (!mounted || action == null) return;
-    if (action == 'test') {
-      await _testConnection(connection);
-    } else if (action == 'edit') {
-      await _editConnection(connection);
-    } else if (action == 'delete') {
-      await _deleteConnection(connection);
-    }
-  }
-
   String _subtitle(AppLocalizations l10n, StorageConnectionDto conn) {
     final parts = <String>[
       conn.providerDisplayName ?? conn.providerKey,
@@ -211,33 +177,35 @@ class _StorageConnectionsPageState
     return parts.join(' · ');
   }
 
-  IconData _iconFor(StorageConnectionDto conn) =>
-      conn.providerKey == 'local'
+  IconData _iconFor(StorageConnectionDto conn) => conn.providerKey == 'local'
       ? Icons.storage_outlined
       : Icons.cloud_queue_rounded;
 
   @override
   Widget build(BuildContext context) {
     if (!widget.active) return const SizedBox.shrink();
-    return widget.mobile ? _buildMobile(context) : _buildDesktop(context);
-  }
-
-  Widget _buildDesktop(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final asyncConnections = ref.watch(storageConnectionsProvider);
 
     final Widget body;
-    if (asyncConnections.hasError) {
-      body = AppSectionError(
-        title: l10n.storageConnectionLoadFailed,
-        message: apiErrorMessage(
-          asyncConnections.error!,
-          fallback: l10n.storageConnectionLoadFailed,
-          l10n: l10n,
-        ),
-        onRetry: _refresh,
+    if (asyncConnections.hasError && asyncConnections.value == null) {
+      final message = apiErrorMessage(
+        asyncConnections.error!,
+        fallback: l10n.storageConnectionLoadFailed,
+        l10n: l10n,
       );
+      body = widget.mobile
+          ? AppMobileSectionError(
+              title: l10n.storageConnectionLoadFailed,
+              message: message,
+              onRetry: _refresh,
+            )
+          : AppSectionError(
+              title: l10n.storageConnectionLoadFailed,
+              message: message,
+              onRetry: _refresh,
+            );
     } else {
       final isLoading =
           asyncConnections.isLoading && asyncConnections.value == null;
@@ -247,25 +215,27 @@ class _StorageConnectionsPageState
       body = AppSkeletonizer(
         enabled: isLoading,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AppNoticeCard(
               leadingIcon: Icons.cloud_outlined,
               title: l10n.storageConnectionTitle,
               description: l10n.storageConnectionIntroNotice,
             ),
-            SizedBox(height: spacing.lg),
+            SizedBox(height: widget.mobile ? spacing.md : spacing.lg),
             if (items.isEmpty)
               AppEmptyState(message: l10n.storageConnectionEmpty)
             else
               AppSettingsGroup(
-                dividerIndent: spacing.lg + spacing.xxl + spacing.md,
+                dividerIndent: AppSettingCell.iconDividerIndent(context),
                 children: [
                   for (final conn in items)
                     AppSettingCell(
+                      key: Key('storage-connection-row-${conn.id}'),
                       icon: _iconFor(conn),
                       title: conn.name,
                       subtitle: _subtitle(l10n, conn),
+                      onTap: isLoading ? null : () => _editConnection(conn),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -274,20 +244,24 @@ class _StorageConnectionsPageState
                               tooltip: l10n.storageConnectionTestAction,
                               size: AppIconButtonSize.inline,
                               icon: const Icon(Icons.network_check_rounded),
-                              onPressed: _testingIds.contains(conn.id)
+                              onPressed:
+                                  isLoading || _testingIds.contains(conn.id)
                                   ? null
                                   : () => _testConnection(conn),
                             ),
                             SizedBox(width: spacing.xs),
                           ],
-                          AppSettingInlineActions(
-                            editKey: Key('storage-connection-edit-${conn.id}'),
-                            deleteKey: Key(
-                              'storage-connection-delete-${conn.id}',
-                            ),
-                            onEdit: () => _editConnection(conn),
-                            onDelete: () => _deleteConnection(conn),
+                          AppIconButton(
+                            key: Key('storage-connection-delete-${conn.id}'),
+                            tooltip: l10n.commonDelete,
+                            size: AppIconButtonSize.inline,
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: isLoading
+                                ? null
+                                : () => _deleteConnection(conn),
                           ),
+                          SizedBox(width: spacing.xs),
+                          const AppSettingCellChevron(),
                         ],
                       ),
                     ),
@@ -297,8 +271,10 @@ class _StorageConnectionsPageState
             AppSettingsGroup(
               children: [
                 AppSettingCreateCell(
+                  key: const Key('storage-connection-create-button'),
                   title: l10n.storageConnectionAddAction,
-                  onTap: _createConnection,
+                  enabled: !isLoading,
+                  onTap: isLoading ? null : _createConnection,
                 ),
               ],
             ),
@@ -307,90 +283,9 @@ class _StorageConnectionsPageState
       );
     }
 
+    if (widget.mobile) {
+      return MobileConfigRefreshBody(onRefresh: _refresh, child: body);
+    }
     return AppPageRefreshScope(onRefresh: _refresh, child: body);
-  }
-
-  Widget _buildMobile(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final spacing = context.appSpacing;
-    final asyncConnections = ref.watch(storageConnectionsProvider);
-
-    return ColoredBox(
-      color: context.appColors.surfaceCard,
-      child: Column(
-        children: [
-          Expanded(
-            child: MobileConfigRefreshBody(
-              onRefresh: _refresh,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppNoticeCard(
-                    leadingIcon: Icons.cloud_outlined,
-                    title: l10n.storageConnectionTitle,
-                    description: l10n.storageConnectionIntroNotice,
-                  ),
-                  SizedBox(height: spacing.md),
-                  MobileConfigListBody<StorageConnectionDto>(
-                    loading:
-                        asyncConnections.isLoading &&
-                        asyncConnections.value == null,
-                    error: asyncConnections.error,
-                    items:
-                        asyncConnections.value ??
-                        const <StorageConnectionDto>[],
-                    loadingBuilder: (_) =>
-                        MobileConfigSkeletonList<StorageConnectionDto>(
-                          items: storageConnectionPlaceholders(),
-                          itemBuilder: _buildMobileCard,
-                        ),
-                    errorTitle: l10n.storageConnectionLoadFailed,
-                    errorMessage: asyncConnections.hasError
-                        ? apiErrorMessage(
-                            asyncConnections.error!,
-                            fallback: l10n.storageConnectionLoadFailed,
-                            l10n: l10n,
-                          )
-                        : '',
-                    emptyMessage: l10n.storageConnectionEmpty,
-                    onRetry: _refresh,
-                    cardBuilder: _buildMobileCard,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          MobileConfigBottomAction(
-            label: l10n.storageConnectionAddAction,
-            onPressed: _createConnection,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMobileCard(BuildContext context, StorageConnectionDto conn) {
-    final spacing = context.appSpacing;
-    final colors = context.appColors;
-    final l10n = AppLocalizations.of(context);
-    return MobileEntityListCard(
-      leading: MobileConfigIconBox(
-        icon: _iconFor(conn),
-        color: Theme.of(context).colorScheme.primary,
-      ),
-      title: Text(conn.name, style: context.appText.bodyBold),
-      body: [
-        SizedBox(height: spacing.xs),
-        Text(_subtitle(l10n, conn), style: context.appText.caption),
-      ],
-      onTap: () => _editConnection(conn),
-      trailingAction: AppIconButton(
-        tooltip: l10n.mediaLibraryMoreActions,
-        backgroundColor: colors.surfaceMuted,
-        borderColor: colors.borderSubtle,
-        onPressed: () => _showActions(conn),
-        icon: const Icon(Icons.more_horiz_rounded),
-      ),
-    );
   }
 }

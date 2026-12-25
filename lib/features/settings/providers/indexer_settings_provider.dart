@@ -88,7 +88,9 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState> {
     );
   }
 
-  Future<IndexerSettingsDto> save() async {
+  Future<IndexerSettingsDto> _saveIndexers(
+    List<IndexerEntryDto> indexers,
+  ) async {
     final current = state.value;
     if (current == null || current.isSaving) {
       return current?.saved ??
@@ -97,7 +99,7 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState> {
     state = AsyncData(current.copyWith(isSaving: true));
     try {
       final saved = await _api.updateSettings(
-        UpdateIndexerSettingsPayload(indexers: current.draft.indexers),
+        UpdateIndexerSettingsPayload(indexers: indexers),
       );
       if (ref.mounted) {
         state = AsyncData(IndexerSettingsState.fromDto(saved));
@@ -109,12 +111,20 @@ class IndexerSettings extends AsyncNotifier<IndexerSettingsState> {
     }
   }
 
-  /// 提交完整 settings 并回写 saved/draft。
+  Future<IndexerSettingsDto> save() async {
+    final current = state.value;
+    if (current == null || current.isSaving) {
+      return current?.saved ??
+          const IndexerSettingsDto(indexers: <IndexerEntryDto>[]);
+    }
+    return _saveIndexers(current.draft.indexers);
+  }
+
+  /// 提交完整 settings，仅在成功后回写 saved/draft。
   Future<IndexerSettingsDto> saveDraft({
     required List<IndexerEntryDto> indexers,
-  }) async {
-    updateDraft(indexers: indexers);
-    return save();
+  }) {
+    return _saveIndexers(indexers);
   }
 }
 

@@ -17,6 +17,7 @@ Future<void> showVideoActions(
   VoidCallback? onAddToCollection,
   VoidCallback? onDelete,
   VoidCallback? onRemoveFromCollection,
+  VoidCallback? onEnterSelection,
   List<VideoCollectionRef> collections = const <VideoCollectionRef>[],
   ValueChanged<VideoCollectionRef>? onCollectionTap,
   AppAdaptiveModalVariant variant = AppAdaptiveModalVariant.auto,
@@ -34,6 +35,7 @@ Future<void> showVideoActions(
         onAddToCollection: onAddToCollection,
         onDelete: onDelete,
         onRemoveFromCollection: onRemoveFromCollection,
+        onEnterSelection: onEnterSelection,
         collections: collections,
         onCollectionTap: onCollectionTap,
       ),
@@ -52,6 +54,7 @@ class VideoActionsPanel extends StatelessWidget {
     this.onAddToCollection,
     this.onDelete,
     this.onRemoveFromCollection,
+    this.onEnterSelection,
     this.collections = const <VideoCollectionRef>[],
     this.onCollectionTap,
   });
@@ -63,6 +66,7 @@ class VideoActionsPanel extends StatelessWidget {
   final VoidCallback? onAddToCollection;
   final VoidCallback? onDelete;
   final VoidCallback? onRemoveFromCollection;
+  final VoidCallback? onEnterSelection;
   final List<VideoCollectionRef> collections;
   final ValueChanged<VideoCollectionRef>? onCollectionTap;
 
@@ -156,6 +160,12 @@ class VideoActionsPanel extends StatelessWidget {
                 label: l10n.videoRemoveFromCollection,
                 icon: Icons.playlist_remove_rounded,
                 onTap: () => _run(context, onRemoveFromCollection!),
+              ),
+            if (onEnterSelection != null)
+              MediaPreviewActionItem(
+                label: l10n.baseSelect,
+                icon: Icons.check_circle_outline,
+                onTap: () => _run(context, onEnterSelection!),
               ),
             if (onDelete != null)
               MediaPreviewActionItem(

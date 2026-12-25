@@ -13,7 +13,6 @@ import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_card.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_list_content.dart';
 
 class ClipCollectionsContent extends ConsumerStatefulWidget {
@@ -28,10 +27,6 @@ class ClipCollectionsContent extends ConsumerStatefulWidget {
 
 class _ClipCollectionsContentState
     extends ConsumerState<ClipCollectionsContent> {
-  CollectionEditorPresentation get _editorPresentation => widget.mobile
-      ? CollectionEditorPresentation.drawer
-      : CollectionEditorPresentation.dialog;
-
   Future<void> _refresh() =>
       ref.read(clipCollectionsOverviewProvider.notifier).refresh();
 
@@ -48,7 +43,6 @@ class _ClipCollectionsContentState
     final saved = await showClipCollectionEditor(
       context,
       collection: collection,
-      presentation: _editorPresentation,
     );
     if (!mounted || saved == null) return;
     final notifier = ref.read(clipCollectionsOverviewProvider.notifier);
@@ -83,12 +77,11 @@ class _ClipCollectionsContentState
       await ref
           .read(clipCollectionsApiProvider)
           .deleteCollection(collectionId: collection.id);
+      if (!mounted) return;
       ref
           .read(clipCollectionsOverviewProvider.notifier)
           .removeCollection(collection.id);
-      if (mounted) {
-        showToast(l10n.clipCollectionDeletedToast, tone: AppToastTone.success);
-      }
+      showToast(l10n.clipCollectionDeletedToast, tone: AppToastTone.success);
     } catch (error) {
       if (!mounted) return;
       showToast(

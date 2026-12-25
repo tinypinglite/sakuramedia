@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,7 +94,10 @@ void main() {
       );
       await _pumpFrames(tester);
 
-      expect(find.byType(AppFilterChoiceSection<MomentSortOrder>), findsNothing);
+      expect(
+        find.byType(AppFilterChoiceSection<MomentSortOrder>),
+        findsNothing,
+      );
       queries = _pointQueries(bundle);
       expect(queries.last['in_collection'], 'true');
       expect(queries.last['sort'], 'created_at:asc');
@@ -193,18 +197,23 @@ void main() {
       _enqueueInitial(bundle);
       await _pumpPage(tester, bundle, mobile: true);
 
-      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await tester.tap(find.byIcon(Icons.swap_vert_rounded));
       await _pumpFrames(tester);
 
       _enqueuePointsPage(bundle, <int>[1, 2]);
       final oldestOption = find.descendant(
-        of: find.byType(AppFilterOptionSection<MomentSortOrder>),
+        of: find.byType(AppFilterChoiceSection<MomentSortOrder>),
         matching: find.text('最早'),
       );
-      await tester.ensureVisible(oldestOption);
-      await tester.pumpAndSettle();
       await tester.tap(oldestOption);
       await _pumpFrames(tester);
+
+      await tester.tap(find.byIcon(Icons.tune_rounded));
+      await _pumpFrames(tester);
+      expect(
+        find.byType(AppFilterOptionSection<MomentSortOrder>),
+        findsNothing,
+      );
 
       _enqueuePointsPage(bundle, <int>[2]);
       final uncollectedOption = find.descendant(
@@ -234,6 +243,78 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('mobile sort drawer updates sort query and closes', (
+    tester,
+  ) async {
+    _enqueueInitial(bundle);
+    await _pumpPage(tester, bundle, mobile: true);
+
+    await tester.tap(find.byIcon(Icons.swap_vert_rounded));
+    await _pumpFrames(tester);
+
+    expect(
+      find.byType(AppFilterChoiceSection<MomentSortOrder>),
+      findsOneWidget,
+    );
+    _enqueuePointsPage(bundle, <int>[1, 2]);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppFilterChoiceSection<MomentSortOrder>),
+        matching: find.text('最早'),
+      ),
+    );
+    await _pumpFrames(tester);
+
+    expect(find.byType(AppFilterChoiceSection<MomentSortOrder>), findsNothing);
+    expect(_pointQueries(bundle).last['sort'], 'created_at:asc');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'mobile long-press opens action drawer and enters selection mode',
+    (tester) async {
+      _enqueueInitial(bundle);
+      await _pumpPage(tester, bundle, mobile: true);
+
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(MomentsContent)),
+      );
+      await tester.longPress(find.byType(MomentCard).first);
+      await _pumpFrames(tester);
+
+      expect(find.text(l10n.widgetMomentActionPlay), findsOneWidget);
+      expect(find.text(l10n.widgetMomentActionAddToCollection), findsOneWidget);
+      expect(find.text(l10n.baseSelect), findsOneWidget);
+      expect(find.text(l10n.commonDelete), findsOneWidget);
+
+      await tester.tap(find.text(l10n.baseSelect));
+      await _pumpFrames(tester);
+
+      expect(find.text(l10n.momentSelectedCount(1)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('desktop right-click opens moment context menu', (tester) async {
+    _enqueueInitial(bundle);
+    await _pumpPage(tester, bundle, mobile: false);
+
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(MomentsContent)),
+    );
+    await tester.tap(
+      find.byType(MomentCard).first,
+      buttons: kSecondaryMouseButton,
+    );
+    await _pumpFrames(tester);
+
+    expect(find.text(l10n.widgetMomentActionPlay), findsOneWidget);
+    expect(find.text(l10n.widgetMomentActionMovie), findsOneWidget);
+    expect(find.text(l10n.widgetMomentActionAddToCollection), findsOneWidget);
+    expect(find.text(l10n.widgetMomentActionDelete), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 Future<void> _pumpPage(

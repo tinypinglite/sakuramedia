@@ -35,7 +35,6 @@ import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_filter_result_loading_overlay.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
@@ -45,7 +44,9 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header
 import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_glass_popover.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
+
+enum _MomentMobileAction { play, openMovie, addToCollection, select, delete }
 
 const List<BatchOperationType> _momentBatchOperations = <BatchOperationType>[
   BatchOperationType.momentCollectionAdd,
@@ -113,7 +114,7 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       previous,
       next,
     ) {
-      if (previous != null && next != null) exitSelection();
+      if (previous != null && next != null && previous != next) exitSelection();
     });
 
     final paged = ref.watch(
@@ -174,7 +175,6 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             ? AppAdaptiveRefreshScrollView(
                 onRefresh: _handleRefresh,
                 controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
                 slivers: <Widget>[sliver],
               )
             : CustomScrollView(
@@ -231,8 +231,9 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
           AppTextButton(
             label: l10n.momentViewAll,
             size: AppTextButtonSize.small,
-            onPressed: () =>
-                context.push(AppPaths.momentCollections(mobile: _isMobile)),
+            emphasis: AppTextButtonEmphasis.secondary,
+            trailingIcon: const Icon(Icons.chevron_right_rounded),
+            onPressed: _viewAllCollections,
           ),
         ],
       ],
@@ -246,6 +247,13 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
         ),
       ),
     );
+  }
+
+  Future<void> _viewAllCollections() async {
+    await context.push<void>(AppPaths.momentCollections(mobile: _isMobile));
+    if (mounted) {
+      await ref.read(momentCollectionsOverviewProvider.notifier).refresh();
+    }
   }
 
   Future<void> _createCollection() async {
@@ -304,16 +312,15 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
     if (_isMobile) {
       return AppMobileListHeader(
         leading: AppMobileHeaderText(
+          title: l10n.routeMomentsTitle,
           countLabel: l10n.momentCountLabel(paged.total),
         ),
         actions: <Widget>[
           AppGlassFilterIconButton(
             summary: filter.collectionMembership.isFiltered
                 ? '${filter.kindFilter.label(l10n)} · '
-                      '${filter.collectionMembership.label(l10n)} · '
-                      '${filter.sortOrder.label(l10n)}'
-                : '${filter.kindFilter.label(l10n)} · '
-                      '${filter.sortOrder.label(l10n)}',
+                      '${filter.collectionMembership.label(l10n)}'
+                : filter.kindFilter.label(l10n),
             isActive:
                 filter.kindFilter != MomentKindFilter.jav ||
                 filter.collectionMembership.isFiltered,
@@ -321,6 +328,26 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
               context,
               current: filter,
               onChanged: (next) => _applyFilter((_) => next),
+            ),
+          ),
+          AppGlassIconButton(
+            tooltip: filter.sortOrder.label(l10n),
+            icon: Icons.swap_vert_rounded,
+            onPressed: () => showMobileChoiceSortDrawer<MomentSortOrder>(
+              context,
+              title: l10n.momentFilterSortTitle,
+              items: <AppSegmentedItem<MomentSortOrder>>[
+                for (final order in MomentSortOrder.values)
+                  AppSegmentedItem(value: order, label: order.label(l10n)),
+              ],
+              selected: filter.sortOrder,
+              onChanged: (next) => _applyFilter(
+                (c) => (
+                  sortOrder: next,
+                  kindFilter: c.kindFilter,
+                  collectionMembership: c.collectionMembership,
+                ),
+              ),
             ),
           ),
           if (paged.items.isNotEmpty)
@@ -394,34 +421,22 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
       ),
       trailing: AppGlassHeaderGroup(
         children: <Widget>[
-          AppGlassPopover(
-            width: AppGlassPopover.compactWidth,
-            triggerBuilder: (context, toggle) => AppGlassHeaderButton(
-              icon: Icons.swap_vert_rounded,
-              label: filter.sortOrder.label(l10n),
-              trailingIcon: Icons.expand_more_rounded,
-              tooltip: l10n.baseSortTooltip,
-              onTap: toggle,
+          CollectionChoiceSortPopover<MomentSortOrder>(
+            title: l10n.momentFilterSortTitle,
+            label: filter.sortOrder.label(l10n),
+            tooltip: l10n.baseSortTooltip,
+            items: <AppSegmentedItem<MomentSortOrder>>[
+              for (final order in MomentSortOrder.values)
+                AppSegmentedItem(value: order, label: order.label(l10n)),
+            ],
+            selected: filter.sortOrder,
+            onChanged: (next) => _applyFilter(
+              (c) => (
+                sortOrder: next,
+                kindFilter: c.kindFilter,
+                collectionMembership: c.collectionMembership,
+              ),
             ),
-            contentBuilder: (context, close) =>
-                AppFilterChoiceSection<MomentSortOrder>(
-                  title: l10n.momentFilterSortTitle,
-                  items: <AppSegmentedItem<MomentSortOrder>>[
-                    for (final order in MomentSortOrder.values)
-                      AppSegmentedItem(value: order, label: order.label(l10n)),
-                  ],
-                  selected: filter.sortOrder,
-                  onChanged: (next) {
-                    _applyFilter(
-                      (c) => (
-                        sortOrder: next,
-                        kindFilter: c.kindFilter,
-                        collectionMembership: c.collectionMembership,
-                      ),
-                    );
-                    close();
-                  },
-                ),
           ),
           if (paged.items.isNotEmpty)
             AppGlassHeaderButton(
@@ -517,27 +532,96 @@ class _MomentsContentState extends ConsumerState<MomentsContent>
             onPointRemoved: _refreshAfterPointDelete,
           ),
         )(),
-        onItemPlay: (item) => playMomentItem(
-          context: context,
-          item: item,
-          fallbackPath: _fallbackPath,
-        ),
-        onItemOpenMovie: (item) => openMomentSourceMovie(
-          context: context,
-          item: item,
-          fallbackPath: _fallbackPath,
-        ),
-        onItemAddToCollection: (item) =>
-            addMomentItemToCollection(context, item: item),
-        onItemDelete: _deleteItem,
+        onItemPlay: _isMobile
+            ? null
+            : (item) => playMomentItem(
+                context: context,
+                item: item,
+                fallbackPath: _fallbackPath,
+              ),
+        onItemOpenMovie: _isMobile
+            ? null
+            : (item) => openMomentSourceMovie(
+                context: context,
+                item: item,
+                fallbackPath: _fallbackPath,
+              ),
+        onItemAddToCollection: _isMobile
+            ? null
+            : (item) => addMomentItemToCollection(context, item: item),
+        onItemDelete: _isMobile ? null : _deleteItem,
         selectionMode: selectionMode,
         isSelected: (item) => isSelected(item.pointId),
         onSelectedChanged: (item) => handleSelectTap(item.pointId),
         onLongPress: _isMobile && !selectionMode
-            ? (item) => selectionLongPressHandler(item.pointId)()
+            ? _openMobileItemActions
             : null,
       ),
     );
+  }
+
+  Future<void> _openMobileItemActions(MomentListItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showAppActionMenu<_MomentMobileAction>(
+      context: context,
+      presentation: AppMenuPresentation.bottomDrawer,
+      title: item.localizedDisplayLabel(l10n),
+      items: <AppMenuItem<_MomentMobileAction>>[
+        if (item.mediaId > 0)
+          AppMenuItem(
+            value: _MomentMobileAction.play,
+            label: l10n.widgetMomentActionPlay,
+            icon: Icons.play_arrow_rounded,
+          ),
+        if (item.hasSourceMovie)
+          AppMenuItem(
+            value: _MomentMobileAction.openMovie,
+            label: l10n.momentSourceMovie,
+            icon: Icons.movie_outlined,
+          ),
+        AppMenuItem(
+          value: _MomentMobileAction.addToCollection,
+          label: l10n.widgetMomentActionAddToCollection,
+          icon: Icons.playlist_add_rounded,
+        ),
+        AppMenuItem(
+          value: _MomentMobileAction.select,
+          label: l10n.baseSelect,
+          icon: Icons.check_circle_outline,
+        ),
+        AppMenuItem(
+          value: _MomentMobileAction.delete,
+          label: l10n.commonDelete,
+          icon: Icons.delete_outline_rounded,
+          tone: AppTextTone.error,
+          showDividerBefore: true,
+        ),
+      ],
+    );
+    if (!mounted) return;
+    switch (action) {
+      case _MomentMobileAction.play:
+        playMomentItem(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        );
+      case _MomentMobileAction.openMovie:
+        openMomentSourceMovie(
+          context: context,
+          item: item,
+          fallbackPath: _fallbackPath,
+        );
+      case _MomentMobileAction.addToCollection:
+        await addMomentItemToCollection(context, item: item);
+      case _MomentMobileAction.select:
+        enterSelection();
+        handleSelectTap(item.pointId);
+      case _MomentMobileAction.delete:
+        await _deleteItem(item);
+      case null:
+        break;
+    }
   }
 
   Future<void> _deleteItem(MomentListItem item) async {

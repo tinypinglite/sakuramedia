@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_restart_notice_dialog.dart';
@@ -9,30 +10,53 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 
 class PluginBindingsSection extends ConsumerWidget {
-  const PluginBindingsSection({super.key, this.onDirtyChanged});
+  const PluginBindingsSection({
+    super.key,
+    this.onDirtyChanged,
+    this.onSavingChanged,
+  });
 
   final ValueChanged<bool>? onDirtyChanged;
+  final ValueChanged<bool>? onSavingChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bindings = ref.watch(pluginBindingsProvider);
+    final l10n = AppLocalizations.of(context);
+    final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
     return bindings.when(
       loading: () => const AppSkeletonizer(
         child: _PluginBindingsForm(data: PluginBindingsDto(), loading: true),
       ),
-      error: (_, _) => AppSectionError(
-        title: AppLocalizations.of(context).pluginBindingsTitle,
-        message: AppLocalizations.of(context).pluginBindingsLoadFailed,
-        onRetry: () async => ref.invalidate(pluginBindingsProvider),
-      ),
+      error: (error, _) {
+        final message = apiErrorMessage(
+          error,
+          fallback: l10n.pluginBindingsLoadFailed,
+          l10n: l10n,
+        );
+        Future<void> retry() async => ref.invalidate(pluginBindingsProvider);
+        return isMobile
+            ? AppMobileSectionError(
+                title: l10n.pluginBindingsTitle,
+                message: message,
+                onRetry: retry,
+              )
+            : AppSectionError(
+                title: l10n.pluginBindingsTitle,
+                message: message,
+                onRetry: retry,
+              );
+      },
       data: (data) => _PluginBindingsForm(
         key: ValueKey(
           '${data.statsSource}-${data.reviewSource}-'
@@ -41,6 +65,7 @@ class PluginBindingsSection extends ConsumerWidget {
         ),
         data: data,
         onDirtyChanged: onDirtyChanged,
+        onSavingChanged: onSavingChanged,
       ),
     );
   }
@@ -51,11 +76,13 @@ class _PluginBindingsForm extends ConsumerStatefulWidget {
     super.key,
     required this.data,
     this.onDirtyChanged,
+    this.onSavingChanged,
     this.loading = false,
   });
 
   final PluginBindingsDto data;
   final ValueChanged<bool>? onDirtyChanged;
+  final ValueChanged<bool>? onSavingChanged;
   final bool loading;
 
   @override
@@ -84,6 +111,7 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
   Future<void> _save() async {
     if (_saving || !_dirty) return;
     setState(() => _saving = true);
+    widget.onSavingChanged?.call(true);
     try {
       await ref
           .read(pluginsApiProvider)
@@ -99,11 +127,13 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
           );
       if (!mounted) return;
       setState(() => _saving = false);
+      widget.onSavingChanged?.call(false);
       widget.onDirtyChanged?.call(false);
       ref.invalidate(pluginBindingsProvider);
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      widget.onSavingChanged?.call(false);
       showToast(
         apiErrorMessage(
           error,
@@ -175,12 +205,14 @@ class _PluginBindingsFormState extends ConsumerState<_PluginBindingsForm> {
     return AppContentCard(
       key: const Key('plugin-bindings-card'),
       title: _l10n.pluginBindingsTitle,
+      headerTrailing: _dirty
+          ? AppPill(label: _l10n.configUnsavedBadge, tone: AppPillTone.warning)
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppNoticeCard(
             leadingIcon: Icons.hub_outlined,
-            title: _l10n.pluginBindingsTitle,
             description: _l10n.pluginBindingsDescription,
           ),
           SizedBox(height: spacing.lg),

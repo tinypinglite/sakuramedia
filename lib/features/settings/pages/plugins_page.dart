@@ -1,16 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_market_content.dart';
 import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -23,21 +20,25 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_status_chip.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_tab_bar.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
-import 'package:skeletonizer/skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
 /// 插件管理页（桌面设置分栏 + 移动独立页共用，通过 [mobile] 区分布局）。
 class PluginsPage extends ConsumerStatefulWidget {
-  const PluginsPage({super.key, required this.mobile, this.active = true});
+  const PluginsPage({
+    super.key,
+    required this.mobile,
+    this.active = true,
+    this.initialTabIndex = 0,
+  });
 
   final bool mobile;
   final bool active;
+  final int initialTabIndex;
 
   @override
   ConsumerState<PluginsPage> createState() => _PluginsPageState();
@@ -45,7 +46,8 @@ class PluginsPage extends ConsumerStatefulWidget {
 
 class _PluginsPageState extends ConsumerState<PluginsPage>
     with SingleTickerProviderStateMixin {
-  TabController? _tabController;
+  late final TabController _tabController;
+  late int _activeTabIndex;
 
   PluginManagementActions get _actions =>
       PluginManagementActions(context: context, ref: ref);
@@ -53,30 +55,83 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
   @override
   void initState() {
     super.initState();
-    if (!widget.mobile) {
-      _tabController = TabController(length: 2, vsync: this);
+    _activeTabIndex = widget.initialTabIndex.clamp(0, 1);
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: _activeTabIndex,
+    )..addListener(_handleTabChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant PluginsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTabIndex != oldWidget.initialTabIndex) {
+      final targetIndex = widget.initialTabIndex.clamp(0, 1);
+      _activeTabIndex = targetIndex;
+      if (_tabController.index != targetIndex) {
+        _tabController.index = targetIndex;
+      }
+    }
+  }
+
+  void _handleTabChange() {
+    if (_tabController.index != _activeTabIndex && mounted) {
+      setState(() => _activeTabIndex = _tabController.index);
     }
   }
 
   @override
   void dispose() {
-    _tabController?.dispose();
+    _tabController
+      ..removeListener(_handleTabChange)
+      ..dispose();
     super.dispose();
   }
 
   Future<void> _onRefresh() {
-    if (!widget.mobile && _tabController?.index == 1) {
+    if (_activeTabIndex == 1) {
       return _actions.refreshMarket();
     }
     return _actions.refresh();
   }
 
   Future<void> _showMobileActions(PluginSummaryDto plugin) async {
+    final l10n = AppLocalizations.of(context);
     final update = ref.read(pluginsProvider).value?.updates[plugin.pluginId];
-    final action = await _showMobilePluginActionsDrawer(
-      context,
-      plugin: plugin,
-      update: update,
+    final action = await showAppActionMenu<_MobilePluginAction>(
+      context: context,
+      presentation: AppMenuPresentation.bottomDrawer,
+      title: plugin.displayName,
+      titleSubtitle: l10n.pluginsActionsTitle,
+      items: [
+        AppMenuItem(
+          value: _MobilePluginAction.toggle,
+          label: plugin.enabled ? l10n.pluginsDisable : l10n.pluginsEnable,
+          icon: plugin.enabled
+              ? Icons.pause_circle_outline_rounded
+              : Icons.play_circle_outline_rounded,
+        ),
+        if (update != null)
+          AppMenuItem(
+            value: _MobilePluginAction.update,
+            label: l10n.pluginsUpdateTo(update.version),
+            icon: Icons.system_update_outlined,
+          ),
+        if (_canTestPlugin(plugin))
+          AppMenuItem(
+            value: _MobilePluginAction.test,
+            label: l10n.pluginsTestCapabilities,
+            icon: Icons.science_outlined,
+          ),
+        AppMenuItem(
+          value: _MobilePluginAction.delete,
+          label: l10n.pluginDeleteTitle,
+          icon: Icons.delete_outline_rounded,
+          tone: AppTextTone.error,
+          showDividerBefore: true,
+        ),
+      ],
     );
     if (!mounted || action == null) return;
     switch (action) {
@@ -104,38 +159,47 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
 
+    final tabBarRow = Row(
+      children: [
+        Expanded(
+          child: AppTabBar(
+            key: const Key('plugins-tab-bar'),
+            controller: _tabController,
+            tabs: [
+              Tab(text: l10n.pluginsTabInstalled),
+              Tab(text: l10n.pluginsTabMarket),
+            ],
+          ),
+        ),
+      ],
+    );
+    final activeTab = _activeTabIndex == 0
+        ? _buildInstalled(context, asyncPlugins)
+        : PluginMarketContent(mobile: widget.mobile);
+
     if (!widget.mobile) {
       return AppPageRefreshScope(
         onRefresh: _onRefresh,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: AppTabBar(
-                    key: const Key('plugins-tab-bar'),
-                    controller: _tabController!,
-                    onTap: (_) => setState(() {}),
-                    tabs: [
-                      Tab(text: l10n.pluginsTabInstalled),
-                      Tab(text: l10n.pluginsTabMarket),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+            tabBarRow,
             SizedBox(height: spacing.lg),
-            if (_tabController!.index == 0)
-              _buildInstalled(context, asyncPlugins)
-            else
-              const PluginMarketContent(mobile: false),
+            activeTab,
           ],
         ),
       );
     }
 
-    return _buildInstalled(context, asyncPlugins);
+    return Column(
+      key: const Key('mobile-settings-plugins'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tabBarRow,
+        SizedBox(height: spacing.xs),
+        Expanded(child: activeTab),
+      ],
+    );
   }
 
   Widget _buildInstalled(
@@ -162,15 +226,12 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       );
     }
 
-    final isLoading = mobile
-        ? asyncPlugins.isLoading && state == null
-        : state == null;
+    final isLoading = asyncPlugins.isLoading && state == null;
     final display = isLoading ? pluginsPlaceholderState() : state;
     final installBusy =
         state?.isInstalling == true || state?.busyPluginIds.isNotEmpty == true;
     final busy = installBusy || state?.isCheckingUpdates == true;
-    final actionUnavailable =
-        mobile && (asyncPlugins.isLoading || asyncPlugins.hasError);
+    final actionUnavailable = asyncPlugins.isLoading || asyncPlugins.hasError;
 
     final noticeCard = AppNoticeCard(
       key: Key(
@@ -210,16 +271,36 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       onPressed: actionUnavailable || busy ? null : _actions.checkUpdates,
     );
 
-    final installButton = AppButton(
-      key: Key(
-        mobile ? 'mobile-plugins-install-button' : 'plugins-install-button',
-      ),
-      label: l10n.pluginInstallTitle,
-      variant: AppButtonVariant.primary,
-      size: mobile ? AppButtonSize.medium : AppButtonSize.small,
-      icon: const Icon(Icons.upload_file_outlined),
-      isLoading: state?.isInstalling == true,
-      onPressed: actionUnavailable || installBusy ? null : _actions.install,
+    final checkUpdatesBar = Row(
+      children: [
+        if (mobile) Expanded(child: checkUpdatesButton) else checkUpdatesButton,
+        SizedBox(width: spacing.sm),
+        Expanded(
+          child: Text(
+            state == null
+                ? l10n.pluginsLoadingList
+                : state.updates.isEmpty
+                ? l10n.pluginsCheckReleaseUpdates
+                : l10n.pluginsUpdatesFound(state.updates.length),
+            textAlign: TextAlign.end,
+            style: context.appText.captionMuted,
+          ),
+        ),
+      ],
+    );
+
+    final installGroup = AppSettingsGroup(
+      footer: l10n.pluginsZipSupport,
+      children: [
+        AppSettingCreateCell(
+          key: Key(
+            mobile ? 'mobile-plugins-install-button' : 'plugins-install-button',
+          ),
+          title: l10n.pluginInstallTitle,
+          enabled: !(actionUnavailable || installBusy),
+          onTap: _actions.install,
+        ),
+      ],
     );
 
     final emptyState = AppEmptyState(
@@ -236,38 +317,18 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       return AppSkeletonizer(
         enabled: isLoading,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             noticeCard,
             SizedBox(height: spacing.lg),
-            Row(
-              children: [
-                checkUpdatesButton,
-                SizedBox(width: spacing.sm),
-                // 主行动保留品牌底色会显得「加载中也可用」，用 shade 随骨架一起灰化。
-                Skeleton.shade(child: installButton),
-                SizedBox(width: spacing.md),
-                Text(
-                  l10n.pluginsZipSupport,
-                  style: context.appText.captionMuted,
-                ),
-              ],
-            ),
+            checkUpdatesBar,
             SizedBox(height: spacing.lg),
             if (loaded.plugins.isEmpty)
               emptyState
             else
-              AppContentCard(
-                key: const Key('plugins-list-card'),
-                title: l10n.pluginsInstalledTitle,
-                headerTrailing: AppBadge(
-                  label: l10n.pluginsCount(loaded.plugins.length),
-                  tone: AppBadgeTone.neutral,
-                ),
-                padding: EdgeInsets.all(spacing.lg),
-                headerBottomSpacing: spacing.sm,
-                child: _buildPluginList(context, loaded),
-              ),
+              _buildPluginList(context, loaded, isLoading: isLoading),
+            SizedBox(height: spacing.lg),
+            installGroup,
           ],
         ),
       );
@@ -277,7 +338,7 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
     if (isLoading || (state != null && state.plugins.isNotEmpty)) {
       mobileBody = AppSkeletonizer(
         enabled: isLoading,
-        child: _buildPluginList(context, display!),
+        child: _buildPluginList(context, display!, isLoading: isLoading),
       );
     } else if (errorMessage != null) {
       mobileBody = AppMobileSectionError(
@@ -298,107 +359,56 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       );
     }
 
-    return ColoredBox(
-      key: const Key('mobile-settings-plugins'),
-      color: context.appColors.surfaceCard,
-      child: Column(
-        children: [
-          Expanded(
-            child: AppAdaptiveRefreshScrollView(
-              onRefresh: _actions.refresh,
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.lg),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        noticeCard,
-                        SizedBox(height: spacing.md),
-                        Row(
-                          children: [
-                            Expanded(child: checkUpdatesButton),
-                            SizedBox(width: spacing.sm),
-                            Expanded(
-                              child: Text(
-                                state == null
-                                    ? l10n.pluginsLoadingList
-                                    : state.updates.isEmpty
-                                    ? l10n.pluginsCheckReleaseUpdates
-                                    : l10n.pluginsUpdatesFound(
-                                        state.updates.length,
-                                      ),
-                                textAlign: TextAlign.end,
-                                style: context.appText.captionMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: spacing.md),
-                        mobileBody,
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.md),
-            child: Row(
+    return AppAdaptiveRefreshScrollView(
+      onRefresh: _actions.refresh,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.lg),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: AppButton(
-                    key: const Key('mobile-plugins-market-button'),
-                    label: l10n.pluginsMarket,
-                    variant: AppButtonVariant.secondary,
-                    icon: const Icon(Icons.storefront_outlined),
-                    onPressed: () =>
-                        context.push(mobileSettingsPluginMarketPath),
-                  ),
-                ),
-                SizedBox(width: spacing.sm),
-                Expanded(child: installButton),
+                noticeCard,
+                SizedBox(height: spacing.md),
+                checkUpdatesBar,
+                SizedBox(height: spacing.md),
+                mobileBody,
+                SizedBox(height: spacing.md),
+                installGroup,
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _buildPluginList(BuildContext context, PluginsState state) {
-    final spacing = context.appSpacing;
+  Widget _buildPluginList(
+    BuildContext context,
+    PluginsState state, {
+    required bool isLoading,
+  }) {
+    final l10n = AppLocalizations.of(context);
     final actions = _actions;
     final globalBusy = state.isInstalling || state.isCheckingUpdates;
-    return Column(
-      crossAxisAlignment: widget.mobile
-          ? CrossAxisAlignment.stretch
-          : CrossAxisAlignment.start,
+    return AppSettingsGroup(
+      key: const Key('plugins-list-card'),
+      header: l10n.pluginsInstalledTitle,
+      dividerIndent: AppSettingCell.iconDividerIndent(context),
       children: [
-        for (var i = 0; i < state.plugins.length; i++) ...[
-          if (i > 0)
-            widget.mobile
-                ? SizedBox(height: spacing.sm)
-                : Divider(
-                    height: 1,
-                    indent: spacing.xl,
-                    color: context.appColors.borderSubtle,
-                  ),
-          () {
-            final plugin = state.plugins[i];
-            final busy = state.busyPluginIds.contains(plugin.pluginId);
-            return _buildPluginItem(
-              context,
-              plugin: plugin,
-              update: state.updates[plugin.pluginId],
-              busy: busy,
-              disabled: busy || globalBusy,
-              actions: actions,
-            );
-          }(),
-        ],
+        for (final plugin in state.plugins)
+          _buildPluginItem(
+            context,
+            plugin: plugin,
+            update: state.updates[plugin.pluginId],
+            busy: state.busyPluginIds.contains(plugin.pluginId),
+            disabled:
+                isLoading ||
+                state.busyPluginIds.contains(plugin.pluginId) ||
+                globalBusy,
+            actions: actions,
+          ),
       ],
     );
   }
@@ -439,97 +449,69 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
       'v${plugin.version} · ${plugin.pluginId}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: mobile ? context.appText.caption : context.appText.captionMuted,
+      style: context.appText.captionMuted,
     );
-
-    if (mobile) {
-      return MobileEntityListCard(
-        leading: MobileConfigIconBox(
-          icon: Icons.extension_outlined,
-          color: context.appTextPalette.secondary,
-        ),
-        title: Wrap(
-          spacing: spacing.xs,
-          runSpacing: spacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            titleText,
-            AppStatusChip(
-              label: plugin.enabled
-                  ? l10n.pluginsEnabled
-                  : l10n.pluginsDisabled,
-              palette: plugin.enabled
-                  ? AppStatusChipPalette.success()
-                  : AppStatusChipPalette.neutral(),
-              dense: true,
-            ),
-            ?loadErrorChip,
-            if (update != null)
-              AppStatusChip(
-                label: l10n.pluginsUpdateAvailable,
-                palette: AppStatusChipPalette.warning(),
-                dense: true,
-              ),
-          ],
-        ),
-        body: [
-          SizedBox(height: spacing.xs),
-          versionLine,
-          if (loadError != null && loadError.isNotEmpty) ...[
-            SizedBox(height: spacing.xs),
-            Text(
-              plugin.loadError!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.appText.captionError,
-            ),
-          ],
-        ],
-        onTap: openSettings,
-        trailingAction: AppIconButton(
-          key: Key('mobile-plugin-more-${plugin.pluginId}'),
-          tooltip: l10n.pluginsMoreActions,
-          semanticLabel: l10n.pluginsManageSemantic(plugin.displayName),
-          icon: const Icon(Icons.more_horiz_rounded),
-          onPressed: disabled ? null : () => _showMobileActions(plugin),
-        ),
-      );
-    }
+    final switchControl = busy
+        ? const AppInlineSpinner()
+        : AppSwitch(
+            key: Key('plugin-enabled-switch-${plugin.pluginId}'),
+            value: plugin.enabled,
+            onChanged: disabled
+                ? null
+                : (enabled) => actions.toggle(plugin, enabled),
+          );
 
     return AppInteractiveSurface(
       enabled: !disabled,
       key: Key('plugin-row-${plugin.pluginId}'),
       onTap: openSettings,
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: spacing.md),
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.lg,
+          vertical: spacing.md,
+        ),
         child: Row(
           children: [
-            Icon(
-              Icons.extension_outlined,
-              size: context.appComponentTokens.iconSizeMd,
-              color: context.appTextPalette.muted,
+            AppSettingIconBox(
+              icon: Icons.extension_outlined,
+              color: context.appTextPalette.secondary,
             ),
-            SizedBox(width: spacing.sm),
+            SizedBox(width: spacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: spacing.xs,
+                    runSpacing: spacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Flexible(child: titleText),
-                      if (loadErrorChip != null) ...[
-                        SizedBox(width: spacing.sm),
-                        loadErrorChip,
-                      ],
+                      titleText,
+                      ?loadErrorChip,
+                      if (mobile && update != null)
+                        AppStatusChip(
+                          label: l10n.pluginsUpdateAvailable,
+                          palette: AppStatusChipPalette.warning(),
+                          dense: true,
+                        ),
                     ],
                   ),
                   SizedBox(height: spacing.xs / 2),
                   versionLine,
+                  if (loadError != null && loadError.isNotEmpty) ...[
+                    SizedBox(height: spacing.xs),
+                    Text(
+                      plugin.loadError!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.captionError,
+                    ),
+                  ],
                 ],
               ),
             ),
             SizedBox(width: spacing.md),
-            if (update != null) ...[
+            if (!mobile && update != null) ...[
               AppButton(
                 key: Key('plugin-upgrade-button-${plugin.pluginId}'),
                 label: l10n.pluginsUpdateAction,
@@ -541,41 +523,38 @@ class _PluginsPageState extends ConsumerState<PluginsPage>
               ),
               SizedBox(width: spacing.xs),
             ],
-            if (busy)
-              const AppInlineSpinner()
-            else
-              AppSwitch(
-                key: Key('plugin-enabled-switch-${plugin.pluginId}'),
-                value: plugin.enabled,
-                onChanged: disabled
-                    ? null
-                    : (enabled) => actions.toggle(plugin, enabled),
-              ),
+            switchControl,
             SizedBox(width: spacing.xs),
-            if (_canTestPlugin(plugin)) ...[
+            if (mobile)
               AppIconButton(
-                key: Key('plugin-test-button-${plugin.pluginId}'),
-                tooltip: l10n.pluginsTestCapabilities,
-                semanticLabel: l10n.pluginsTestCapabilities,
-                icon: const Icon(Icons.science_outlined),
-                onPressed: disabled ? null : () => actions.openTest(plugin),
+                key: Key('mobile-plugin-more-${plugin.pluginId}'),
+                tooltip: l10n.pluginsMoreActions,
+                semanticLabel: l10n.pluginsManageSemantic(plugin.displayName),
+                icon: const Icon(Icons.more_horiz_rounded),
+                onPressed: disabled ? null : () => _showMobileActions(plugin),
+              )
+            else ...[
+              if (_canTestPlugin(plugin)) ...[
+                AppIconButton(
+                  key: Key('plugin-test-button-${plugin.pluginId}'),
+                  tooltip: l10n.pluginsTestCapabilities,
+                  semanticLabel: l10n.pluginsTestCapabilities,
+                  icon: const Icon(Icons.science_outlined),
+                  onPressed: disabled ? null : () => actions.openTest(plugin),
+                ),
+                SizedBox(width: spacing.xs),
+              ],
+              AppIconButton(
+                key: Key('plugin-remove-button-${plugin.pluginId}'),
+                tooltip: l10n.pluginDeleteTitle,
+                semanticLabel: l10n.pluginsDeleteSemantic(plugin.displayName),
+                icon: const Icon(Icons.delete_outline_rounded),
+                iconColor: context.appTextPalette.error,
+                onPressed: disabled ? null : () => actions.remove(plugin),
               ),
               SizedBox(width: spacing.xs),
+              const AppSettingCellChevron(),
             ],
-            AppIconButton(
-              key: Key('plugin-remove-button-${plugin.pluginId}'),
-              tooltip: l10n.pluginDeleteTitle,
-              semanticLabel: l10n.pluginsDeleteSemantic(plugin.displayName),
-              icon: const Icon(Icons.delete_outline_rounded),
-              iconColor: context.appTextPalette.error,
-              onPressed: disabled ? null : () => actions.remove(plugin),
-            ),
-            SizedBox(width: spacing.xs),
-            Icon(
-              Icons.chevron_right_rounded,
-              size: context.appComponentTokens.iconSizeSm,
-              color: context.appTextPalette.muted,
-            ),
           ],
         ),
       ),
@@ -589,98 +568,3 @@ bool _canTestPlugin(PluginSummaryDto plugin) =>
     plugin.testCapabilities.isNotEmpty;
 
 enum _MobilePluginAction { toggle, update, test, delete }
-
-Future<_MobilePluginAction?> _showMobilePluginActionsDrawer(
-  BuildContext context, {
-  required PluginSummaryDto plugin,
-  required PluginReleaseUpdate? update,
-}) {
-  return showAppBottomDrawer<_MobilePluginAction>(
-    context: context,
-    maxHeightFactor: 0.58,
-    builder: (drawerContext) {
-      final spacing = drawerContext.appSpacing;
-      final l10n = AppLocalizations.of(drawerContext);
-      final palette = drawerContext.appTextPalette;
-      final rows = [
-        (
-          icon: plugin.enabled
-              ? Icons.pause_circle_outline_rounded
-              : Icons.play_circle_outline_rounded,
-          label: plugin.enabled ? l10n.pluginsDisable : l10n.pluginsEnable,
-          action: _MobilePluginAction.toggle,
-          danger: false,
-        ),
-        if (update != null)
-          (
-            icon: Icons.system_update_outlined,
-            label: l10n.pluginsUpdateTo(update.version),
-            action: _MobilePluginAction.update,
-            danger: false,
-          ),
-        if (_canTestPlugin(plugin))
-          (
-            icon: Icons.science_outlined,
-            label: l10n.pluginsTestCapabilities,
-            action: _MobilePluginAction.test,
-            danger: false,
-          ),
-        (
-          icon: Icons.delete_outline_rounded,
-          label: l10n.pluginDeleteTitle,
-          action: _MobilePluginAction.delete,
-          danger: true,
-        ),
-      ];
-
-      return AppBottomDrawerScrollRegion(
-        builder: (context, controller) => SingleChildScrollView(
-          controller: controller,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(plugin.displayName, style: context.appText.subtitle),
-              SizedBox(height: spacing.xs),
-              Text(l10n.pluginsActionsTitle, style: context.appText.caption),
-              SizedBox(height: spacing.md),
-              for (final row in rows)
-                Material(
-                  color: Colors.transparent,
-                  child: AppInteractiveSurface(
-                    onTap: () => Navigator.of(drawerContext).pop(row.action),
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(vertical: spacing.md),
-                      child: Row(
-                        children: [
-                          Icon(
-                            row.icon,
-                            color: row.danger ? palette.error : palette.primary,
-                          ),
-                          SizedBox(width: spacing.md),
-                          Expanded(
-                            child: Text(
-                              row.label,
-                              style: row.danger
-                                  ? drawerContext.appText.body.copyWith(
-                                      color: palette.error,
-                                    )
-                                  : drawerContext.appText.body,
-                            ),
-                          ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: palette.muted,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}

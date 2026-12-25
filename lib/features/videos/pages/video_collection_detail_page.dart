@@ -31,6 +31,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/interaction/selection/multi_select_state_mixin.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
+import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_pinned_list_header.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_list_header.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
@@ -205,16 +206,24 @@ class _VideoCollectionDetailContentState
                 : context.appColors.surfaceElevated,
             isLoading: state.filterUpdate.isLoading,
             hasPreviousItems: state.items.isNotEmpty,
-            child: CustomScrollView(
-              controller: _itemsScrollController,
-              slivers: slivers,
-            ),
+            child: _isMobile
+                ? AppAdaptiveRefreshScrollView(
+                    controller: _itemsScrollController,
+                    onRefresh: ref.read(_providerRef.notifier).refresh,
+                    slivers: slivers,
+                  )
+                : CustomScrollView(
+                    controller: _itemsScrollController,
+                    slivers: slivers,
+                  ),
           ),
         ),
         if (_isMobile && selectionMode)
           CollectionBatchBottomBar(
             enabled: selectedCount > 0 && !submitting,
-            addToCollectionLabel: AppLocalizations.of(context).videoAddToCollection,
+            addToCollectionLabel: AppLocalizations.of(
+              context,
+            ).videoAddToCollection,
             onAddToCollection: _batchAddToOtherCollection,
             removeLabel: AppLocalizations.of(context).videoRemove,
             onRemove: _batchRemove,
@@ -311,9 +320,7 @@ class _VideoCollectionDetailContentState
     if (!_isMobile) return <Widget>[grid];
     return <Widget>[
       SliverPadding(
-        padding: EdgeInsets.only(
-          bottom: context.appSpacing.lg + MediaQuery.paddingOf(context).bottom,
-        ),
+        padding: EdgeInsets.only(bottom: context.appSpacing.lg),
         sliver: grid,
       ),
     ];
@@ -324,7 +331,7 @@ class _VideoCollectionDetailContentState
     return CollectionMemberCard(
       key: ValueKey<int>(video.id),
       onLongPress: _isMobile && !selectionMode
-          ? selectionLongPressHandler(video.id)
+          ? () => _openMemberActions(context, video)
           : null,
       coverUrl: video.coverImage?.origin,
       coverAspectRatio: null,
@@ -332,10 +339,7 @@ class _VideoCollectionDetailContentState
       subtitle: video.releaseDate == null
           ? null
           : formatAppDate(video.releaseDate!),
-      onTap: selectionAwareTap(
-        video.id,
-        () => _openMemberActions(context, video),
-      ),
+      onTap: selectionAwareTap(video.id, () => _playSingle(video)),
       selectionMode: selectionMode,
       isSelected: isSelected(video.id),
       actions: _isMobile
@@ -344,17 +348,20 @@ class _VideoCollectionDetailContentState
               CollectionMemberAction(
                 icon: Icons.play_arrow_rounded,
                 tooltip: l10n.widgetCollectionMemberPlay,
+                menuLabel: l10n.widgetCollectionMemberPlay,
                 primary: true,
                 onTap: () => _playSingle(video),
               ),
               CollectionMemberAction(
                 icon: Icons.photo_library_outlined,
                 tooltip: l10n.widgetCollectionMemberThumbnails,
+                menuLabel: l10n.widgetCollectionMemberThumbnails,
                 onTap: () => _openThumbnails(video.id),
               ),
               CollectionMemberAction(
                 icon: Icons.playlist_add_rounded,
                 tooltip: l10n.widgetCollectionMemberAddToCollection,
+                menuLabel: l10n.widgetCollectionMemberAddToCollection,
                 onTap: () => _addToOtherCollection(video.id),
               ),
               CollectionMemberAction(
@@ -381,7 +388,12 @@ class _VideoCollectionDetailContentState
       video: video,
       onPlay: () => _playSingle(video),
       onThumbnails: () => _openThumbnails(video.id),
+      onAddToCollection: () => _addToOtherCollection(video.id),
       onRemoveFromCollection: () => _removeVideo(video.id),
+      onEnterSelection: () {
+        enterSelection();
+        handleSelectTap(video.id);
+      },
       onDelete: () => _deleteVideo(video),
       collections: video.collections
           .where((ref) => ref.id != widget.collectionId)
@@ -389,7 +401,7 @@ class _VideoCollectionDetailContentState
       onCollectionTap: (ref) => context.push(
         AppPaths.videoCollectionDetail(ref.id, mobile: _isMobile),
       ),
-      variant: _modalVariant,
+      variant: AppAdaptiveModalVariant.drawer,
     );
   }
 
@@ -434,7 +446,9 @@ class _VideoCollectionDetailContentState
     final confirmed = await showAppConfirmDialog(
       context,
       title: l10n.videoDeleteTitle,
-      message: l10n.videoDeleteConfirmMessage(label),
+      message: video.isExternalScan
+          ? l10n.videoDeleteExternalConfirmMessage(label)
+          : l10n.videoDeleteConfirmMessage(label),
       danger: true,
       confirmLabel: l10n.commonDelete,
       onConfirm: () => notifier.deleteVideo(video.id),
@@ -518,7 +532,7 @@ class _VideoCollectionDetailContentState
       ids: ids,
       title: l10n.videoRemoveFromCollectionTitle,
       message: l10n.videoBatchRemoveConfirmMessage(ids.length),
-      confirmLabel: _isMobile ? l10n.videoRemove : l10n.videoConfirm,
+      confirmLabel: l10n.videoRemove,
       failureFallback: l10n.videoDeleteFailed,
       operation: BatchOperationType.videoCollectionRemove,
       targetCollectionId: widget.collectionId,
@@ -535,7 +549,7 @@ class _VideoCollectionDetailContentState
       ids: ids,
       title: l10n.videoDeleteTitle,
       message: l10n.videoBatchDeleteConfirmMessage(ids.length),
-      confirmLabel: _isMobile ? l10n.commonDelete : l10n.videoConfirm,
+      confirmLabel: l10n.commonDelete,
       failureFallback: l10n.videoDeleteFailed,
       operation: BatchOperationType.videoDelete,
       onSubmitted: exitSelection,

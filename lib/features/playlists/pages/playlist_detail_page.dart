@@ -25,7 +25,6 @@ import 'package:sakuramedia/features/playlists/widgets/smart_playlist_editor.dar
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
 import 'package:sakuramedia/features/shared/providers/provider_helpers.dart';
-import 'package:sakuramedia/features/shared/widgets/collections/collection_editor_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
@@ -435,13 +434,7 @@ class _PlaylistDetailContentState extends ConsumerState<PlaylistDetailContent>
   Future<void> _editPlaylist(PlaylistDto playlist) async {
     final updated = playlist.isSmart
         ? await showSmartPlaylistEditor(context, playlist: playlist)
-        : await showPlaylistEditor(
-            context,
-            playlist: playlist,
-            presentation: _isMobile
-                ? CollectionEditorPresentation.drawer
-                : CollectionEditorPresentation.dialog,
-          );
+        : await showPlaylistEditor(context, playlist: playlist);
     if (!mounted || updated == null) return;
     ref
         .read(playlistDetailProvider(widget.playlistId).notifier)

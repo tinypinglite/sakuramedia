@@ -16,19 +16,23 @@ String? validateIndexerNameField(
   required AppLocalizations l10n,
   List<IndexerEntryDto> existingEntries = const <IndexerEntryDto>[],
   int? editingEntryId,
+  int? editingIndex,
 }) {
   final trimmed = value?.trim() ?? '';
   if (trimmed.isEmpty) {
     return l10n.indexerNameRequired;
   }
-  final duplicates = existingEntries.where((item) {
-    if (editingEntryId != null && item.id == editingEntryId) {
-      return false;
+  final normalized = trimmed.toLowerCase();
+  for (var index = 0; index < existingEntries.length; index++) {
+    if (editingIndex != null) {
+      if (index == editingIndex) continue;
+    } else if (editingEntryId != null &&
+        existingEntries[index].id == editingEntryId) {
+      continue;
     }
-    return item.name.trim().toLowerCase() == trimmed.toLowerCase();
-  });
-  if (duplicates.isNotEmpty) {
-    return l10n.indexerNameDuplicate;
+    if (existingEntries[index].name.trim().toLowerCase() == normalized) {
+      return l10n.indexerNameDuplicate;
+    }
   }
   return null;
 }
@@ -98,6 +102,7 @@ class IndexerEntryFormFields extends StatelessWidget {
     required this.onKindChanged,
     this.existingEntries = const <IndexerEntryDto>[],
     this.editingEntryId,
+    this.editingIndex,
     this.enabled = true,
     this.autovalidateMode,
     this.onSubmitted,
@@ -108,6 +113,7 @@ class IndexerEntryFormFields extends StatelessWidget {
   final ValueChanged<String> onKindChanged;
   final List<IndexerEntryDto> existingEntries;
   final int? editingEntryId;
+  final int? editingIndex;
   final bool enabled;
   final AutovalidateMode? autovalidateMode;
   final VoidCallback? onSubmitted;
@@ -134,6 +140,7 @@ class IndexerEntryFormFields extends StatelessWidget {
             l10n: l10n,
             existingEntries: existingEntries,
             editingEntryId: editingEntryId,
+            editingIndex: editingIndex,
           ),
         ),
         SizedBox(height: spacing.lg),

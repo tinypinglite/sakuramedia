@@ -14,8 +14,8 @@ import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 
 /// 6 槽位元数据字段优先源配置卡片（实时生效，无需重启）。
 class MetadataFieldPrioritiesSection extends ConsumerStatefulWidget {
@@ -24,11 +24,13 @@ class MetadataFieldPrioritiesSection extends ConsumerStatefulWidget {
     required this.sources,
     this.mobile,
     this.onDirtyChanged,
+    this.onSavingChanged,
   });
 
   final List<MetadataSourceDto> sources;
   final bool? mobile;
   final ValueChanged<bool>? onDirtyChanged;
+  final ValueChanged<bool>? onSavingChanged;
 
   @override
   ConsumerState<MetadataFieldPrioritiesSection> createState() =>
@@ -88,6 +90,7 @@ class _MetadataFieldPrioritiesSectionState
     final draft = _draft;
     if (_saving || draft == null) return;
     setState(() => _saving = true);
+    widget.onSavingChanged?.call(true);
 
     final payload = MetadataFieldPrioritiesDto(
       priorities: <MetadataFieldGroup, List<String>>{
@@ -106,11 +109,13 @@ class _MetadataFieldPrioritiesSectionState
         _saving = false;
         _draft = null;
       });
+      widget.onSavingChanged?.call(false);
       _reportDirty(false);
       showToast(_l10n.metadataFieldPrioritiesSaved, tone: AppToastTone.success);
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
+      widget.onSavingChanged?.call(false);
       showToast(
         apiErrorMessage(
           error,
@@ -188,10 +193,7 @@ class _MetadataFieldPrioritiesSectionState
       key: const Key('metadata-field-priorities-card'),
       title: _l10n.metadataFieldPrioritiesTitle,
       headerTrailing: _dirty
-          ? AppBadge(
-              label: _l10n.configUnsavedBadge,
-              tone: AppBadgeTone.warning,
-            )
+          ? AppPill(label: _l10n.configUnsavedBadge, tone: AppPillTone.warning)
           : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

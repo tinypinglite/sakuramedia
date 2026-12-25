@@ -12,23 +12,16 @@ import 'package:sakuramedia/features/shared/widgets/collections/collection_edito
 import 'package:sakuramedia/features/shared/widgets/collections/collection_membership_dialog.dart';
 import 'package:sakuramedia/features/shared/widgets/collections/collection_target_picker.dart';
 
-CollectionEditorPresentation _editorPresentation(bool isDrawer) => isDrawer
-    ? CollectionEditorPresentation.bottomFormSheet
-    : CollectionEditorPresentation.dialog;
-
 /// 打开视频合集创建/编辑对话框。[existing] 为空表示创建。返回最新 [VideoCollectionDto]。
 Future<VideoCollectionDto?> showVideoCollectionDialog(
   BuildContext context, {
   VideoCollectionDto? existing,
-  CollectionEditorPresentation presentation =
-      CollectionEditorPresentation.dialog,
 }) {
   final l10n = AppLocalizations.of(context);
   final isEditing = existing != null;
   return showCollectionEditor<VideoCollectionDto>(
     context,
     config: CollectionEditorConfig<VideoCollectionDto>(
-      presentation: presentation,
       copy: CollectionEditorCopy(
         title: isEditing ? l10n.videoEditCollection : l10n.videoNewCollection,
         nameHint: l10n.videoCollectionNameHint,
@@ -95,12 +88,7 @@ Future<void> showAddToVideoCollectionDialog(
             collectionId: collectionId,
             videoItemId: videoItemId,
           ),
-      createCollection: (context, ref) => showVideoCollectionDialog(
-        context,
-        presentation: _editorPresentation(
-          AppAdaptiveModalShellScope.maybeIsDrawer(context),
-        ),
-      ),
+      createCollection: (context, ref) => showVideoCollectionDialog(context),
       idOf: (collection) => collection.id,
       nameOf: (collection) => collection.name,
       trailingTextOf: (collection) => collection.itemCount > 0
@@ -126,10 +114,7 @@ Future<VideoCollectionDto?> showPickVideoCollectionDialog(
     countTextOf: (collection) =>
         l10n.videoCollectionVideoCount(collection.itemCount),
     excludedCollectionId: excludedCollectionId,
-    onCreate: (context, isDrawer) => showVideoCollectionDialog(
-      context,
-      presentation: _editorPresentation(isDrawer),
-    ),
+    onCreate: (context, _) => showVideoCollectionDialog(context),
   );
 }
 

@@ -6,7 +6,6 @@ import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugin_market_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
-import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_management_actions.dart';
 import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -23,6 +22,7 @@ import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_adaptive_refresh_scroll_view.dart';
 
 /// 插件市场内容：桌面分栏与移动页面共用，仅通过 [mobile] 区分布局。
@@ -58,7 +58,7 @@ class PluginMarketContent extends ConsumerWidget {
       );
     }
 
-    final isLoading = marketState == null;
+    final isLoading = marketState == null && error == null;
     final state = marketState ?? pluginMarketPlaceholderState();
     final notice = AppNoticeCard(
       leadingIcon: Icons.storefront_outlined,
@@ -79,7 +79,7 @@ class PluginMarketContent extends ConsumerWidget {
             ]
           : const <AppNoticeStat>[],
     );
-    const search = PluginMarketSearchField();
+    final search = PluginMarketSearchField(enabled: marketState != null);
 
     Widget body;
     if (error != null) {
@@ -88,13 +88,14 @@ class PluginMarketContent extends ConsumerWidget {
         message: errorMessage!,
         onRetry: actions.refreshMarket,
       );
-    } else if (mobile) {
-      body = AppSkeletonizer(
-        enabled: isLoading,
-        child: _buildItems(context, l10n, state, installedById),
-      );
     } else {
-      body = _buildItems(context, l10n, state, installedById);
+      body = _buildItems(
+        context,
+        l10n,
+        state,
+        installedById,
+        isLoading: isLoading,
+      );
     }
 
     final content = Column(
@@ -127,21 +128,19 @@ class PluginMarketContent extends ConsumerWidget {
       ],
     );
 
+    final skeletonized = AppSkeletonizer(enabled: isLoading, child: content);
     if (!mobile) {
-      return AppSkeletonizer(enabled: isLoading, child: content);
+      return skeletonized;
     }
-    return ColoredBox(
-      color: context.appColors.surfaceCard,
-      child: AppAdaptiveRefreshScrollView(
-        onRefresh: actions.refreshMarket,
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.lg),
-            sliver: SliverToBoxAdapter(child: content),
-          ),
-        ],
-      ),
+    return AppAdaptiveRefreshScrollView(
+      onRefresh: actions.refreshMarket,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.only(top: spacing.sm, bottom: spacing.lg),
+          sliver: SliverToBoxAdapter(child: skeletonized),
+        ),
+      ],
     );
   }
 
@@ -149,63 +148,53 @@ class PluginMarketContent extends ConsumerWidget {
     BuildContext context,
     AppLocalizations l10n,
     PluginMarketState state,
-    Map<String, PluginSummaryDto> installedById,
-  ) {
+    Map<String, PluginSummaryDto> installedById, {
+    required bool isLoading,
+  }) {
     final spacing = context.appSpacing;
     final visiblePlugins = state.visiblePlugins;
     if (visiblePlugins.isEmpty) {
       final noKeyword = state.keyword.trim().isEmpty;
-      return AppEmptyState(
+      final emptyState = AppEmptyState(
         icon: Icons.storefront_outlined,
         title: noKeyword ? l10n.pluginMarketEmpty : l10n.pluginMarketNoMatch,
         message: noKeyword
             ? l10n.pluginMarketEmptyDescription
             : l10n.pluginMarketNoMatchDescription,
       );
+      if (!mobile) {
+        return emptyState;
+      }
+      return AppContentCard(
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.md,
+          vertical: spacing.xl,
+        ),
+        child: emptyState,
+      );
     }
-    final list = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: mobile
-          ? CrossAxisAlignment.stretch
-          : CrossAxisAlignment.start,
+    return AppSettingsGroup(
+      header: l10n.pluginMarketInstallablePlugins,
+      dividerIndent: AppSettingCell.iconDividerIndent(context),
       children: [
-        for (var index = 0; index < visiblePlugins.length; index++) ...[
-          if (index > 0)
-            mobile
-                ? SizedBox(height: spacing.sm)
-                : Divider(
-                    height: 1,
-                    indent: spacing.xl,
-                    color: context.appColors.borderSubtle,
-                  ),
+        for (final plugin in visiblePlugins)
           PluginMarketItemCard(
-            plugin: visiblePlugins[index],
-            installed: installedById[visiblePlugins[index].pluginId],
-            busy: state.busyPluginIds.contains(visiblePlugins[index].pluginId),
+            plugin: plugin,
+            installed: installedById[plugin.pluginId],
+            busy: state.busyPluginIds.contains(plugin.pluginId),
             mobile: mobile,
+            isLoading: isLoading,
           ),
-        ],
       ],
-    );
-    if (mobile) {
-      return list;
-    }
-    return AppContentCard(
-      title: l10n.pluginMarketInstallablePlugins,
-      headerTrailing: AppBadge(
-        label: l10n.pluginsCount(visiblePlugins.length),
-        tone: AppBadgeTone.neutral,
-      ),
-      padding: EdgeInsets.all(spacing.lg),
-      headerBottomSpacing: spacing.sm,
-      child: list,
     );
   }
 }
 
 /// 插件市场搜索框：输入内容直接写入市场 provider 的关键词。
 class PluginMarketSearchField extends ConsumerStatefulWidget {
-  const PluginMarketSearchField({super.key});
+  const PluginMarketSearchField({super.key, this.enabled = true});
+
+  final bool enabled;
 
   @override
   ConsumerState<PluginMarketSearchField> createState() =>
@@ -235,6 +224,7 @@ class _PluginMarketSearchFieldState
     final l10n = AppLocalizations.of(context);
     return AppTextField(
       controller: _controller,
+      enabled: widget.enabled,
       hintText: l10n.pluginMarketSearchHint,
       prefix: Icon(
         Icons.search_rounded,
@@ -246,7 +236,7 @@ class _PluginMarketSearchFieldState
   }
 }
 
-/// 插件市场条目：桌面为列表行，移动端为独立卡片。
+/// 插件市场条目：桌面与移动端均作为 [AppSettingsGroup] 内的行，仅布局随 [mobile] 调整。
 class PluginMarketItemCard extends ConsumerWidget {
   const PluginMarketItemCard({
     super.key,
@@ -254,12 +244,14 @@ class PluginMarketItemCard extends ConsumerWidget {
     required this.installed,
     required this.busy,
     required this.mobile,
+    this.isLoading = false,
   });
 
   final PluginMarketItemDto plugin;
   final PluginSummaryDto? installed;
   final bool busy;
   final bool mobile;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -270,16 +262,10 @@ class PluginMarketItemCard extends ConsumerWidget {
     final status = pluginMarketStatus(plugin, installed);
     final displayName = plugin.localizedDisplayName(language);
 
-    final icon = mobile
-        ? MobileConfigIconBox(
-            icon: Icons.extension_outlined,
-            color: context.appTextPalette.secondary,
-          )
-        : Icon(
-            Icons.extension_outlined,
-            size: context.appComponentTokens.iconSizeMd,
-            color: context.appTextPalette.muted,
-          );
+    final icon = AppSettingIconBox(
+      icon: Icons.extension_outlined,
+      color: context.appTextPalette.secondary,
+    );
 
     final title = mobile
         ? Wrap(
@@ -311,7 +297,9 @@ class PluginMarketItemCard extends ConsumerWidget {
             tooltip: l10n.pluginMarketCopyHomepage,
             semanticLabel: l10n.pluginMarketCopyHomepageSemantic(displayName),
             icon: const Icon(Icons.content_copy_rounded),
-            onPressed: () => actions.copyHomepageFromMarket(plugin),
+            onPressed: isLoading
+                ? null
+                : () => actions.copyHomepageFromMarket(plugin),
           ),
           if (!mobile) SizedBox(width: spacing.xs),
         ],
@@ -324,11 +312,14 @@ class PluginMarketItemCard extends ConsumerWidget {
 
     if (!mobile) {
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: spacing.md),
+        padding: EdgeInsets.symmetric(
+          horizontal: spacing.lg,
+          vertical: spacing.md,
+        ),
         child: Row(
           children: [
             icon,
-            SizedBox(width: spacing.sm),
+            SizedBox(width: spacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,8 +339,11 @@ class PluginMarketItemCard extends ConsumerWidget {
       );
     }
 
-    return AppContentCard(
-      padding: EdgeInsets.all(spacing.md),
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: spacing.lg,
+        vertical: spacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -426,7 +420,7 @@ class PluginMarketItemCard extends ConsumerWidget {
         label: l10n.pluginInstallConfirm,
         variant: AppButtonVariant.primary,
         size: AppButtonSize.xSmall,
-        onPressed: release == null
+        onPressed: isLoading || release == null
             ? null
             : () => actions.installFromMarket(plugin),
       ),
@@ -434,7 +428,9 @@ class PluginMarketItemCard extends ConsumerWidget {
         label: l10n.pluginUpgradeConfirm,
         variant: AppButtonVariant.primary,
         size: AppButtonSize.xSmall,
-        onPressed: () => actions.upgradeFromMarket(plugin, installed!.version),
+        onPressed: isLoading
+            ? null
+            : () => actions.upgradeFromMarket(plugin, installed!.version),
       ),
       PluginMarketStatus.installed => AppStatusChip(
         label: l10n.pluginMarketInstalled,

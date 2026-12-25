@@ -18,6 +18,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
+import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
 
 enum SystemMaintenanceContentVariant { desktop, mobile }
 
@@ -52,10 +53,7 @@ class _SystemMaintenanceContentState
     final asyncStatus = ref.watch(imageSearchStatusProvider);
     final content = _buildContent(context, asyncStatus);
     if (_isMobile) {
-      return ColoredBox(
-        color: context.appColors.surfaceCard,
-        child: MobileConfigRefreshBody(onRefresh: _reload, child: content),
-      );
+      return MobileConfigRefreshBody(onRefresh: _reload, child: content);
     }
     return AppPageRefreshScope(onRefresh: _reload, child: content);
   }
@@ -107,10 +105,12 @@ class _SystemMaintenanceContentState
         SystemLogExportCard(isMobile: _isMobile),
         SizedBox(height: spacing.xl),
         _buildImageSearchSection(context, asyncStatus),
-        for (final task in tasks) ...[
-          SizedBox(height: spacing.xl),
-          _buildMaintenanceTaskCard(context, task),
-        ],
+        SizedBox(height: spacing.xl),
+        AppSettingsGroup(
+          children: [
+            for (final task in tasks) _buildMaintenanceTaskCell(context, task),
+          ],
+        ),
       ],
     );
   }
@@ -176,7 +176,8 @@ class _SystemMaintenanceContentState
         : l10n.systemMaintenanceRebuildIndex;
     final button = AppButton(
       label: actionLabel,
-      variant: _isMobile ? AppButtonVariant.danger : AppButtonVariant.primary,
+      variant: AppButtonVariant.danger,
+      size: _isMobile ? AppButtonSize.medium : AppButtonSize.small,
       onPressed: actualStatus == null || isRebuilding || !actualStatus.enabled
           ? null
           : () => _confirmImageSearchReset(actualStatus),
@@ -216,44 +217,25 @@ class _SystemMaintenanceContentState
     );
   }
 
-  Widget _buildMaintenanceTaskCard(
+  Widget _buildMaintenanceTaskCell(
     BuildContext context,
     _MaintenanceTask task,
   ) {
     final l10n = AppLocalizations.of(context);
     final isSubmitting = _submittingTaskKey == task.taskKey;
-    final button = AppButton(
-      label: isSubmitting
-          ? l10n.systemMaintenanceSubmit
-          : l10n.systemMaintenanceRunNow,
-      variant: AppButtonVariant.primary,
-      size: _isMobile ? AppButtonSize.medium : AppButtonSize.small,
-      isLoading: isSubmitting,
-      onPressed: _submittingTaskKey != null ? null : () => _triggerTask(task),
-    );
-    final descriptionText = Text(
-      task.description,
-      style: context.appText.bodySoft,
-    );
-
-    return AppContentCard(
+    return AppSettingCell(
       title: task.title,
-      child: _isMobile
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                descriptionText,
-                SizedBox(height: context.appSpacing.lg),
-                button,
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(child: descriptionText),
-                SizedBox(width: context.appSpacing.lg),
-                button,
-              ],
-            ),
+      subtitle: task.description,
+      subtitleMaxLines: 3,
+      trailing: AppButton(
+        label: isSubmitting
+            ? l10n.systemMaintenanceSubmit
+            : l10n.systemMaintenanceRunNow,
+        variant: AppButtonVariant.primary,
+        size: _isMobile ? AppButtonSize.xSmall : AppButtonSize.small,
+        isLoading: isSubmitting,
+        onPressed: _submittingTaskKey != null ? null : () => _triggerTask(task),
+      ),
     );
   }
 

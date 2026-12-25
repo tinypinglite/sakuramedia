@@ -29,8 +29,8 @@ class CollectionMemberAction {
 }
 
 /// 合集「成员」（切片 / 视频 / 时刻）在详情页的共享网格卡：
-/// 桌面悬停披露标题与动作按钮，右键/长按弹出上下文菜单（无菜单项或处于
-/// 多选模式时禁用上下文菜单）。
+/// 桌面悬停披露标题与动作按钮，右键弹出上下文菜单（无菜单项、已有长按回调
+/// 或处于多选模式时禁用上下文菜单）。
 class CollectionMemberCard extends StatelessWidget {
   const CollectionMemberCard({
     super.key,
@@ -73,7 +73,7 @@ class CollectionMemberCard extends StatelessWidget {
     );
 
     final menuActions = actions.where((a) => a.menuLabel != null).toList();
-    if (selectionMode || menuActions.isEmpty) {
+    if (selectionMode || onLongPress != null || menuActions.isEmpty) {
       return card;
     }
     return AppContextMenuTrigger(

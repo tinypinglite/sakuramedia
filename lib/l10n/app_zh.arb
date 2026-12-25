@@ -149,7 +149,6 @@
   "commonCollapseSearch": "收起搜索",
   "commonUnknown": "未知",
   "commonApiKey": "API Key",
-  "commonProvider": "Provider",
   "commonSubmittingPleaseWait": "正在提交，请稍候…",
   "accountTitle": "账号",
   "accountProfileTitle": "账号资料",
@@ -498,31 +497,12 @@
   "indexerLoadFailedTitle": "索引器加载失败",
   "indexerOverviewTitle": "Torznab 索引器负责搜索候选资源，并把资源请求投递到对应下载器。",
   "indexerOverviewDescription": "每个索引器可独立配置 API Key；留空的站点请求不会携带 apikey。",
-  "indexerApiKeyConfigured": "API Key 已配置",
-  "indexerCountLabel": "索引器数",
   "indexerBoundDownloadClientsLabel": "已绑定下载器",
-  "indexerCountValue": "{count} 个",
-  "@indexerCountValue": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "indexerGuideCreateDownloaderTitle": "请先在下载器页创建下载器",
   "indexerGuideCreateDownloaderDescription": "索引器需要先绑定下载器，影片详情里的资源投递才能生效。",
-  "indexerGuideGoToDownloaders": "前往下载器",
   "indexerEmpty": "还没有索引器配置",
   "indexerApiKeyLine": "API Key: {value}",
   "@indexerApiKeyLine": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
-  "indexerBoundDownloadClientsLine": "绑定下载器: {value}",
-  "@indexerBoundDownloadClientsLine": {
     "placeholders": {
       "value": {
         "type": "String"
@@ -555,8 +535,6 @@
   "indexerCreated": "索引器已创建",
   "indexerUpdateFailed": "更新索引器失败",
   "indexerCreateFailed": "创建索引器失败",
-  "indexerKindLabel": "类别",
-  "indexerBoundDownloadClientLabel": "绑定下载器",
   "indexerTestPanelTitle": "Torznab 连通性",
   "indexerTestPanelDescription": "使用已保存的配置执行一次真实 Torznab 搜索，不会修改索引器数据。",
   "indexerTestAgain": "重新测试",
@@ -665,26 +643,12 @@
   },
   "downloaderDeleted": "下载器已删除",
   "downloaderDeleteFailed": "删除下载器失败",
-  "downloaderTabDownloaders": "下载器",
-  "downloaderTabGuide": "接入说明",
   "downloaderAdd": "新增下载器",
   "downloaderOverviewTitle": "下载器把索引器推送的资源请求交给对应 Provider 执行。",
   "downloaderOverviewDescription": "先选择支持下载的媒体库，再填写该 Provider 提供的配置字段。",
-  "downloaderConfiguredCount": "已配置下载器数",
-  "downloaderAvailableLibraries": "可用媒体库数",
   "downloaderProviderUnavailable": "Provider 目录暂不可用，已有下载器仍可管理；恢复插件目录后才能新建或编辑 Provider 配置。",
   "downloaderLoadFailedTitle": "下载器加载失败",
   "downloaderEmpty": "还没有下载器配置",
-  "downloaderGuideLibrariesTitle": "先准备媒体库",
-  "downloaderGuideLibrariesDescription": "下载器必须绑定一个支持下载的媒体库，配置由对应 Provider 提供。",
-  "downloaderGuideLibrariesTip": "如果列表为空，请先安装并配置支持下载的 Provider。",
-  "downloaderGuideConfigured": "已配置",
-  "downloaderGuidePending": "待配置",
-  "downloaderGuideGoToLibraries": "前往媒体库",
-  "downloaderGuideConfigureTitle": "配置下载器",
-  "downloaderGuideConfigureDescription": "选择目标媒体库后，填写 Provider 目录定义的配置字段。",
-  "downloaderGuideSensitiveHint": "敏感字段留空保存时会沿用已有值。",
-  "downloaderGuideSwitchToDownloaders": "切换到下载器",
   "downloaderUnknownProvider": "未知 Provider",
   "downloaderUnmatchedLibrary": "未匹配 ({id})",
   "@downloaderUnmatchedLibrary": {
@@ -694,7 +658,6 @@
       }
     }
   },
-  "downloaderMediaLibraryLabel": "媒体库",
   "downloaderUpdated": "下载器已更新",
   "downloaderCreated": "下载器已创建",
   "downloaderUpdateFailed": "更新下载器失败",
@@ -804,23 +767,12 @@
       }
     }
   },
-  "mediaLibraryUpdatedAt": "更新时间: {time}",
-  "@mediaLibraryUpdatedAt": {
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "mediaLibraryMoreActions": "更多操作",
   "mediaLibraryEditTitle": "编辑媒体库",
   "mediaLibraryEditSubtitleUnavailable": "当前 Provider 不可用，仅可修改媒体库名称。",
   "mediaLibraryUpdated": "媒体库已更新",
   "mediaLibraryCreated": "媒体库已创建",
   "mediaLibraryUpdateFailed": "更新媒体库失败",
   "mediaLibraryCreateFailed": "创建媒体库失败",
-  "mediaLibraryEditAction": "编辑媒体库",
-  "mediaLibraryDeleteAction": "删除媒体库",
   "mediaLibraryUnavailable": "不可用",
   "mediaLibraryNameRequired": "请输入媒体库名称",
   "mediaLibraryNameLabel": "名称",
@@ -999,7 +951,6 @@
   "mediaTagsExcludeTermsHint": "每行一个，可留空",
   "mediaTagsEnabledLabel": "启用自动匹配",
   "mediaTagsEnabledDescription": "关闭后不再参与自动规则；已手工分配的标签仍会保留。",
-  "mediaTagsMoreActions": "更多操作",
   "mediaTagsDeleteTitle": "删除媒体文件标签",
   "mediaTagsDeleteMessage": "删除「{name}」后，所有媒体上的该标签关联也会移除。此操作不可恢复。",
   "@mediaTagsDeleteMessage": {
@@ -1141,8 +1092,6 @@
   "indexerUrlMustBeHttp": "索引器 URL 必须是合法的 http/https 地址",
   "indexerDownloadersInvalid": "索引器绑定的下载器已失效，请重新选择",
   "indexerSaveFailed": "保存索引器配置失败",
-  "indexerListTitle": "索引器列表",
-  "indexerCreateDownloaderHint": "请先在下载器 Tab 创建下载器",
   "indexerEmptyNoMatch": "没有匹配的索引站",
   "indexerDownloaderLine": "下载器: {downloaders}",
   "@indexerDownloaderLine": {
@@ -1410,17 +1359,9 @@
   "pluginsCheckUpdates": "检查更新",
   "pluginsZipSupport": "支持上传 .zip 插件包",
   "pluginsEmptyTitle": "还没有安装插件",
-  "pluginsEmptyMessage": "点击上方「安装插件」上传 zip 插件包；安装后，稍后需要重启后端容器，重启完成后请完全退出 App 后重新打开。",
+  "pluginsEmptyMessage": "点击下方「安装插件」上传 zip 插件包；安装后，稍后需要重启后端容器，重启完成后请完全退出 App 后重新打开。",
   "pluginsEmptyMessageMobile": "点击下方「安装插件」上传 zip 插件包；安装后，稍后需要重启后端容器，重启完成后请完全退出 App 后重新打开。",
   "pluginsInstalledTitle": "已安装插件",
-  "pluginsCount": "{count} 个",
-  "@pluginsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "pluginsLoadErrorTooltip": "插件加载失败",
   "pluginsLoadErrorBadge": "加载失败",
   "pluginsUpdateAction": "更新",
@@ -1445,9 +1386,6 @@
       }
     }
   },
-  "pluginsMarket": "插件市场",
-  "pluginsEnabled": "已启用",
-  "pluginsDisabled": "已停用",
   "pluginsUpdateAvailable": "有更新",
   "pluginsMoreActions": "更多操作",
   "pluginsManageSemantic": "管理 {name}",
@@ -1763,7 +1701,6 @@
   "videoRemoveFromCollection": "移出合集",
   "videoRemoveFromCollectionTitle": "从合集移除",
   "videoRemove": "移除",
-  "videoConfirm": "确认",
   "videoSelect": "选择",
   "videoSelectAll": "全选",
   "videoDeselectAll": "取消全选",
@@ -1844,7 +1781,6 @@
     }
   },
   "videoDeleteFailed": "删除失败，请重试",
-  "videoDeleteFailedLater": "删除失败，请稍后重试",
   "videoDeletedToast": "已删除视频",
   "videoEpisodeDeleteTitle": "删除选集",
   "videoEpisodeDeleteMessage": "将删除该视频及全部关联媒体文件，并从所有合集中移除。此操作不可恢复。",
@@ -1896,7 +1832,7 @@
   "videoCollectionsEmpty": "暂无合集，点击「新建合集」创建",
   "videoCollectionsNoMatch": "没有匹配的合集",
   "videoCollectionsEmptyHint": "还没有合集，点「新建合集」把视频攒成一个连播合集吧",
-  "videoCollectionsEmptyMobile": "还没有合集，点下方「新建合集」开始吧",
+  "videoCollectionsEmptyMobile": "还没有合集，点右上角「新建合集」开始吧",
   "videoCollectionsLoadFailed": "合集加载失败，请稍后重试",
   "videoCollectionsLoadFailedShort": "合集加载失败",
   "videoCollectionCreated": "已创建合集",
@@ -2333,6 +2269,7 @@
   "momentAddAction": "添加",
   "momentRemoveAction": "移除",
   "momentSelectAction": "选择",
+  "momentPreviewAction": "查看详情",
   "momentSelectAll": "全选",
   "momentDeselectAll": "取消全选",
   "momentSelectedCount": "已选 {count} 个",
@@ -2492,7 +2429,7 @@
     }
   },
   "momentCollectionEmptyDesktop": "还没有合集，点右上角「新建合集」开始吧",
-  "momentCollectionEmptyMobile": "还没有合集，点下方「新建合集」开始吧",
+  "momentCollectionEmptyMobile": "还没有合集，点右上角「新建合集」开始吧",
   "momentCollectionEmptyHint": "还没有合集，点「新建」把喜欢的时刻攒成一个合集吧",
   "momentCollectionEmptyAddDialog": "暂无合集，点击新建入口创建",
   "momentCollectionNoMatch": "没有匹配的合集",
@@ -2507,7 +2444,7 @@
   "clipCollectionLoadFailed": "合集暂时无法加载，请稍后重试",
   "clipCollectionDetailLoadFailed": "合集详情暂时无法加载，请稍后重试",
   "clipCollectionEmptyDesktop": "还没有合集，点右上角「新建合集」开始吧",
-  "clipCollectionEmptyMobile": "还没有合集，点下方「新建合集」开始吧",
+  "clipCollectionEmptyMobile": "还没有合集，点右上角「新建合集」开始吧",
   "clipCollectionNoMatch": "没有匹配的合集",
   "clipCollectionCreatedToast": "已创建合集",
   "clipCollectionDeletedToast": "已删除合集",
@@ -2598,7 +2535,6 @@
       }
     }
   },
-  "clipCollectionConfirm": "确认",
   "clipCollectionNoPlayableClips": "合集内没有可播放的切片",
   "clipCollectionPlayLoadFailed": "合集加载失败，请稍后重试",
   "clipCollectionContinuousPlay": "连播",

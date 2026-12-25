@@ -1,13 +1,22 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oktoast/oktoast.dart';
+import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/settings/data/movie_translation_api.dart';
 import 'package:sakuramedia/features/settings/pages/metadata_sources_page.dart';
+import 'package:sakuramedia/l10n/app_localizations.dart';
+import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
 import 'package:sakuramedia/widgets/base/forms/app_password_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_select_field.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
+import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
+import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
+import 'package:sakuramedia/widgets/shell/mobile/app_mobile_subpage_shell.dart';
 
 import '../../../support/pump_with_providers.dart';
 import '../../../support/test_api_bundle.dart';
@@ -55,6 +64,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('metadata-source-down-source_a')));
     await tester.pump();
+    expect(find.text('未保存'), findsOneWidget);
     await tester.tap(find.byKey(const Key('metadata-sources-save-button')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 4));
@@ -66,6 +76,7 @@ void main() {
     expect(request.body, <String, dynamic>{
       'plugin_ids': <String>['source_b', 'source_a'],
     });
+    expect(find.text('未保存'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -456,6 +467,222 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('mobile intercepts unsaved back navigation when order is dirty', (
+    tester,
+  ) async {
+    _enqueueSources(bundle, const <Map<String, dynamic>>[
+      <String, dynamic>{'plugin_id': 'source_a', 'display_name': 'Source A'},
+      <String, dynamic>{'plugin_id': 'source_b', 'display_name': 'Source B'},
+    ]);
+
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: <RouteBase>[
+        GoRoute(
+          path: '/home',
+          builder: (context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => context.push('/metadata-sources'),
+                child: const Text('open-metadata-sources'),
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/metadata-sources',
+          builder: (_, _) => const AppMobileSubpageShell(
+            title: '元数据来源',
+            defaultLocation: '/home',
+            child: MetadataSourcesPage(active: true, mobile: true),
+          ),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await _pumpMobileRouter(tester, bundle, router);
+
+    await tester.tap(find.text('open-metadata-sources'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('未保存'), findsNothing);
+    await tester.tap(find.byKey(const Key('metadata-source-down-source_a')));
+    await tester.pump();
+    expect(find.text('未保存'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('mobile-subpage-back-button')));
+    await tester.pumpAndSettle();
+    expect(find.text('有未保存的改动'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(AppButton, '取消'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const Key('metadata-source-down-source_a')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('mobile-subpage-back-button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(AppButton, '确认离开'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('open-metadata-sources'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'refresh confirms when plugin bindings are dirty, reloads bindings, and clears dirty state',
+    (tester) async {
+      bool? dirtyState;
+      AppPageRefreshCallback? onRefresh;
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/system/metadata-sources',
+        body: const <Map<String, dynamic>>[
+          <String, dynamic>{
+            'plugin_id': 'source_a',
+            'display_name': 'Source A',
+          },
+        ],
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/system/plugins/bindings',
+        body: const <String, dynamic>{
+          'stats_source': 'stats_a',
+          'review_source': 'review_a',
+          'stats_source_available': true,
+          'review_source_available': true,
+          'stats_fields': <Map<String, dynamic>>[],
+          'available_stats_sources': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'plugin_id': 'stats_a',
+              'display_name': 'Stats A',
+            },
+            <String, dynamic>{
+              'plugin_id': 'stats_b',
+              'display_name': 'Stats B',
+            },
+          ],
+          'available_review_sources': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'plugin_id': 'review_a',
+              'display_name': 'Review A',
+            },
+          ],
+        },
+      );
+
+      await pumpWithProviders(
+        tester,
+        bundle: bundle,
+        mobile: false,
+        physicalSize: const Size(1000, 1000),
+        wrap: (child) => AppPageRefreshRegistrarScope(
+          registrar: AppPageRefreshRegistrar(
+            register: (callback) => onRefresh = callback,
+            unregister: (_) {},
+          ),
+          child: Scaffold(body: SingleChildScrollView(child: child)),
+        ),
+        home: MetadataSourcesPage(
+          active: true,
+          onDirtyChanged: (dirty) => dirtyState = dirty,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _selectOption(tester, label: '互动数来源', option: 'Stats B');
+      expect(dirtyState, isTrue);
+      expect(find.text('未保存'), findsOneWidget);
+
+      final initialBindingsHits = bundle.adapter.requests
+          .where(
+            (item) =>
+                item.method == 'GET' && item.path == '/system/plugins/bindings',
+          )
+          .length;
+      expect(onRefresh, isNotNull);
+
+      final cancelledRefresh = onRefresh!();
+      await tester.pumpAndSettle();
+      expect(find.text('有未保存的改动'), findsOneWidget);
+      await tester.tap(find.widgetWithText(AppButton, '取消'));
+      await tester.pumpAndSettle();
+      await cancelledRefresh;
+
+      expect(dirtyState, isTrue);
+      expect(find.text('未保存'), findsOneWidget);
+      expect(
+        bundle.adapter.requests
+            .where(
+              (item) =>
+                  item.method == 'GET' &&
+                  item.path == '/system/plugins/bindings',
+            )
+            .length,
+        initialBindingsHits,
+      );
+
+      final confirmedRefresh = onRefresh!();
+      await tester.pumpAndSettle();
+      expect(find.text('有未保存的改动'), findsOneWidget);
+      await tester.tap(find.widgetWithText(AppButton, '确认离开'));
+      await tester.pumpAndSettle();
+      await confirmedRefresh;
+
+      expect(
+        bundle.adapter.requests
+            .where(
+              (item) =>
+                  item.method == 'GET' &&
+                  item.path == '/system/plugins/bindings',
+            )
+            .length,
+        initialBindingsHits + 1,
+      );
+      expect(dirtyState, isFalse);
+      expect(find.text('未保存'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+Future<void> _pumpMobileRouter(
+  WidgetTester tester,
+  TestApiBundle bundle,
+  GoRouter router,
+) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  await tester.pumpWidget(
+    AppSurfaceRuntime.wrap(
+      brightnessResolver: Theme.maybeBrightnessOf,
+      child: ProviderScope(
+        overrides: bundle.riverpodOverrides(),
+        child: AppPlatformScope(
+          platform: AppPlatform.mobile,
+          child: MaterialApp.router(
+            theme: sakuraMobileThemeData.copyWith(platform: TargetPlatform.iOS),
+            locale: const Locale('zh'),
+            localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: const <Locale>[Locale('zh'), Locale('en')],
+            builder: (context, child) =>
+                OKToast(child: child ?? const SizedBox.shrink()),
+            routerConfig: router,
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 Future<void> _pumpPage(

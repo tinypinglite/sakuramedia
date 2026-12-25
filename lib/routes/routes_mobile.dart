@@ -45,7 +45,6 @@ import 'package:sakuramedia/features/settings/pages/strm_export_page.dart';
 import 'package:sakuramedia/features/settings/widgets/agent_connect_card.dart';
 import 'package:sakuramedia/features/settings/widgets/appearance_settings_content.dart';
 import 'package:sakuramedia/features/settings/widgets/network_proxy_dialog.dart';
-import 'package:sakuramedia/features/settings/widgets/plugin_market_content.dart';
 import 'package:sakuramedia/features/settings/widgets/system_maintenance_content.dart';
 import 'package:sakuramedia/features/videos/pages/video_list_page.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -279,7 +278,8 @@ List<AppDrawerSection> mobileDrawerSections(
           path: mobileSettingsExternalPlayerPath,
           label: l10n.shellNavExternalPlayer,
           icon: Icons.open_in_new_rounded,
-          visible: () => !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+          visible: () =>
+              !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
         ),
         AppDrawerEntry(
           key: 'appearance',
@@ -331,7 +331,6 @@ List<RouteBase> buildMobileRouteTree() {
       path: mobileMediaLibrariesBrowsePath,
       name: 'mobile-media-libraries-browse',
       title: (l10n, _) => l10n.routeMediaLibrariesBrowseTitle,
-      glassChrome: true,
       builder: (_, _) => const MediaLibraryBrowsePage(mobile: true),
     ),
     _mobileSubpage(
@@ -339,7 +338,6 @@ List<RouteBase> buildMobileRouteTree() {
       name: 'mobile-media-library-detail',
       title: (l10n, _) => l10n.routeMediaLibrariesBrowseTitle,
       backTarget: mobileMediaLibrariesBrowsePath,
-      glassChrome: true,
       builder: (_, state) => MediaLibraryDetailPage(
         libraryId: routePathInt(state, 'libraryId'),
         mobile: true,
@@ -385,14 +383,13 @@ List<RouteBase> buildMobileRouteTree() {
     _mobileSubpage(
       path: mobileSettingsPluginMarketPath,
       name: 'mobile-settings-plugin-market',
-      title: (l10n, _) => l10n.pluginMarketTitle,
-      builder: (_, _) => const PluginMarketContent(mobile: true),
+      title: (l10n, _) => l10n.configTabPlugins,
+      builder: (_, _) => const PluginsPage(mobile: true, initialTabIndex: 1),
     ),
     _mobileSubpage(
       path: mobileRatingsPath,
       name: 'mobile-rated-movies',
       title: (l10n, _) => l10n.routeRatingsTitle,
-      glassChrome: true,
       builder: (_, _) => const RatedMoviesPage(mobile: true),
     ),
     _mobileSubpage(
@@ -411,35 +408,30 @@ List<RouteBase> buildMobileRouteTree() {
       path: mobileActivityPath,
       name: 'mobile-activity',
       title: (l10n, _) => l10n.routeTaskCenterTitle,
-      glassChrome: true,
       builder: (_, _) => const DesktopActivityPage(),
     ),
     _mobileSubpage(
       path: mobileDownloadTasksPath,
       name: 'mobile-download-tasks',
       title: (l10n, _) => l10n.routeDownloadTasksTitle,
-      glassChrome: true,
       builder: (_, state) => buildDownloadTasksPage(state),
     ),
     _mobileSubpage(
       path: mobileNotificationsPath,
       name: 'mobile-notifications',
       title: (l10n, _) => l10n.routeMessagesTitle,
-      glassChrome: true,
       builder: (_, _) => const NotificationsPage(mobile: true),
     ),
     _mobileSubpage(
       path: mobileMediaManagementPath,
       name: 'mobile-media-management',
       title: (l10n, _) => l10n.routeMediaManagementTitle,
-      glassChrome: true,
       builder: (_, _) => const MediaManagementContent(mobile: true),
     ),
     _mobileSubpage(
       path: mobileMovieSubscriptionsPath,
       name: 'mobile-movie-subscriptions',
       title: (l10n, _) => l10n.routeSubscriptionManagementTitle,
-      glassChrome: true,
       builder: (_, _) => const MovieSubscriptionsPage(mobile: true),
     ),
     _mobileSubpage(
@@ -458,16 +450,15 @@ List<RouteBase> buildMobileRouteTree() {
       path: mobileSettingsDownloadSelectionPath,
       name: 'mobile-settings-download-selection',
       title: (l10n, _) => l10n.configTabDownloadSelection,
-      autoHideAppBar: false,
       builder: (_, _) => const MobileDownloadSelectionPolicyPage(),
     ),
     _mobileSubpage(
       path: mobileAgentConnectPath,
       name: 'mobile-agent-connect',
       title: (l10n, _) => l10n.agentConnectTitle,
-      builder: (_, _) => const SingleChildScrollView(
-        key: Key('agent-connect-page'),
-        child: AgentConnectCard(isMobile: true),
+      builder: (_, _) => ListView(
+        key: const Key('agent-connect-page'),
+        children: const <Widget>[AgentConnectCard(isMobile: true)],
       ),
     ),
     _mobileSubpage(
@@ -507,7 +498,6 @@ List<RouteBase> buildMobileRouteTree() {
       path: mobileTagsPath,
       name: 'mobile-tags',
       title: (l10n, _) => l10n.routeTagsTitle,
-      glassChrome: true,
       builder: (_, _) => const TagsPage(mobile: true),
     ),
     _mobileSubpage(
@@ -515,12 +505,11 @@ List<RouteBase> buildMobileRouteTree() {
       name: 'mobile-rankings',
       title: (l10n, _) => l10n.routeRankingsBoardTitle,
       backTarget: mobileDiscoverPath,
-      glassChrome: true,
       builder: (_, _) => const RankingsPage(mobile: true, embedded: true),
     ),
     ...buildSharedLibraryRoutes(
       mobile: true,
-      buildRoute: _mobileSharedSubpage(glassChrome: true),
+      buildRoute: _mobileSharedSubpage(),
     ),
 
     // 移动端 5 底栏主壳
@@ -537,7 +526,6 @@ List<RouteBase> buildMobileRouteTree() {
               name: 'mobile-playlist-detail',
               parentNavigatorKey: mobileRootNavigatorKey,
               title: (l10n, _) => l10n.routePlaylistDetailsTitle,
-              glassChrome: true,
               builder: (_, state) => PlaylistDetailContent(
                 playlistId: routePathInt(state, 'playlistId'),
                 mobile: true,
@@ -555,7 +543,6 @@ List<RouteBase> buildMobileRouteTree() {
               mobile: true,
               buildRoute: _mobileSharedSubpage(
                 parentNavigatorKey: mobileRootNavigatorKey,
-                glassChrome: true,
               ),
             ),
           ],
@@ -573,7 +560,6 @@ List<RouteBase> buildMobileRouteTree() {
               parentNavigatorKey: mobileRootNavigatorKey,
               title: (l10n, _) => l10n.routeSeriesMoviesTitle,
               backTarget: mobileMoviesPath,
-              glassChrome: true,
               builder: (_, state) => buildSeriesMoviesPage(state, mobile: true),
             ),
             _mobileSubpage(
@@ -582,7 +568,6 @@ List<RouteBase> buildMobileRouteTree() {
               parentNavigatorKey: mobileRootNavigatorKey,
               title: (l10n, _) => l10n.routeMakerMoviesTitle,
               backTarget: mobileMoviesPath,
-              glassChrome: true,
               builder: (_, state) => buildCreatorMoviesPage(
                 state,
                 kind: CreatorMoviesKind.maker,
@@ -595,7 +580,6 @@ List<RouteBase> buildMobileRouteTree() {
               parentNavigatorKey: mobileRootNavigatorKey,
               title: (l10n, _) => l10n.routeDirectorMoviesTitle,
               backTarget: mobileMoviesPath,
-              glassChrome: true,
               builder: (_, state) => buildCreatorMoviesPage(
                 state,
                 kind: CreatorMoviesKind.director,
@@ -610,6 +594,7 @@ List<RouteBase> buildMobileRouteTree() {
               backTarget: mobileMoviesPath,
               bodyPadding: AppPageInsets.zero,
               immersive: true,
+              autoHideAppBar: true,
               builder: (_, state) => MovieDetailPage(
                 movieNumber: state.pathParameters['movieNumber']!,
                 mobile: true,
@@ -629,7 +614,6 @@ List<RouteBase> buildMobileRouteTree() {
               parentNavigatorKey: mobileRootNavigatorKey,
               title: (l10n, _) => l10n.routeActorDetailsTitle,
               backTarget: mobileActorsPath,
-              glassChrome: true,
               builder: (_, state) => ActorDetailContent(
                 actorId: routePathInt(state, 'actorId'),
                 mobile: true,
@@ -692,7 +676,6 @@ GoRoute _mobileCupertinoRoute({
 
 SharedShellRouteBuilder _mobileSharedSubpage({
   GlobalKey<NavigatorState>? parentNavigatorKey,
-  bool glassChrome = false,
 }) =>
     ({
       required String path,
@@ -709,7 +692,6 @@ SharedShellRouteBuilder _mobileSharedSubpage({
       builder: builder,
       backTarget: backTarget ?? mobileOverviewPath,
       parentNavigatorKey: parentNavigatorKey,
-      glassChrome: glassChrome,
     );
 
 GoRoute _mobileSubpage({
@@ -721,8 +703,7 @@ GoRoute _mobileSubpage({
   GlobalKey<NavigatorState>? parentNavigatorKey,
   EdgeInsetsGeometry bodyPadding = AppPageInsets.compactStandard,
   bool immersive = false,
-  bool glassChrome = false,
-  bool autoHideAppBar = true,
+  bool autoHideAppBar = false,
 }) {
   return GoRoute(
     path: path,
@@ -742,7 +723,6 @@ GoRoute _mobileSubpage({
           currentPath: state.uri.path,
           bodyPadding: bodyPadding,
           immersive: immersive,
-          glassChrome: glassChrome,
           autoHideAppBar: autoHideAppBar,
           child: builder(context, state),
         ),

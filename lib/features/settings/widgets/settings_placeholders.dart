@@ -68,7 +68,7 @@ List<IndexerEntryDto> indexerPlaceholders({int count = 3}) {
       id: -1 - index,
       name: BoneMock.words(2),
       url: 'https://indexer.example.com',
-      kind: 'torznab',
+      kind: 'pt',
       downloadClients: const <IndexerBoundClientDto>[],
     ),
   );

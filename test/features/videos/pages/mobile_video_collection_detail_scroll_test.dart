@@ -66,7 +66,6 @@ void main() {
           title: '视频合集详情',
           defaultLocation: '/videos',
           currentPath: '/videos/collections/3',
-          glassChrome: true,
           autoHideAppBar: false,
           child: VideoCollectionDetailContent(collectionId: 3, mobile: true),
         ),

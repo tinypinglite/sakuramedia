@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
@@ -13,10 +12,8 @@ import 'package:sakuramedia/features/settings/widgets/indexer_entry_form.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
 import 'package:sakuramedia/features/settings/widgets/settings_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
-import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
-import 'package:sakuramedia/widgets/base/actions/app_button.dart';
-import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
+import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
@@ -25,11 +22,8 @@ import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
-import 'package:sakuramedia/widgets/base/layout/cards/app_info_block.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_settings_group.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
-import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer_scroll_region.dart';
 
 typedef _IndexersData = ({
   List<IndexerEntryDto> indexers,
@@ -41,7 +35,7 @@ typedef _IndexersData = ({
   bool isDirty,
 });
 
-/// 索引器设置页：桌面分类页与移动子页共用 provider、动作和编辑表单。
+/// 索引器设置页：桌面分类页与移动子页共用同一套列表、搜索、连通性测试和编辑器。
 class IndexersPage extends ConsumerStatefulWidget {
   const IndexersPage({super.key, required this.mobile, this.active = true});
 
@@ -94,104 +88,39 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     );
   }
 
-  Future<void> _saveDesktopEdit(_IndexersData data, {int? editIndex}) async {
-    final entry = await showIndexerEntryEditor(
+  Future<void> _openEditor(
+    _IndexersData data, {
+    IndexerEntryDto? initialEntry,
+    int? editIndex,
+  }) {
+    return showIndexerEntryEditor(
       context,
-      mobile: false,
+      mobile: widget.mobile,
       existingEntries: data.indexers,
       downloadClients: data.clients,
-      initialEntry: editIndex == null ? null : data.indexers[editIndex],
-    );
-    if (entry == null || !mounted) return;
-    final next = List<IndexerEntryDto>.of(data.indexers);
-    if (editIndex == null) {
-      next.add(entry);
-    } else {
-      next[editIndex] = entry;
-    }
-    final l10n = AppLocalizations.of(context);
-    await saveIndexerDraft(
-      ref: ref,
-      context: context,
-      indexers: next,
-      successToast: editIndex == null
-          ? l10n.indexerCreated
-          : l10n.indexerUpdated,
+      initialEntry: initialEntry,
+      editingIndex: editIndex,
     );
   }
 
-  Future<void> _deleteIndexer(
-    int index,
-    _IndexersData data, {
-    bool mobile = false,
-  }) async {
+  Future<void> _deleteIndexer(int index, _IndexersData data) async {
     final entry = data.indexers[index];
     final l10n = AppLocalizations.of(context);
     final nextIndexers = List<IndexerEntryDto>.of(data.indexers)
       ..removeAt(index);
-    if (mobile) {
-      await showAppConfigDeleteConfirm(
-        context: context,
-        title: l10n.indexerDeleteTitle,
-        message: l10n.indexerDeleteMessage(entry.name),
-        dialogKey: const Key('mobile-indexer-delete-drawer'),
-        onDelete: () => ref
-            .read(indexerSettingsProvider.notifier)
-            .saveDraft(indexers: nextIndexers),
-        successToast: l10n.indexerDeleted,
-        failureFallback: l10n.indexerDeleteFailed,
-      );
-      return;
-    }
-    final confirmed = await showAppConfirmDialog(
-      context,
+    await showAppConfigDeleteConfirm(
+      context: context,
       title: l10n.indexerDeleteTitle,
       message: l10n.indexerDeleteMessage(entry.name),
-      confirmLabel: l10n.commonDelete,
-      danger: true,
-      dialogKey: const Key('configuration-indexer-delete-dialog'),
-    );
-    if (!confirmed || !mounted) return;
-    await saveIndexerDraft(
-      ref: ref,
-      context: context,
-      indexers: nextIndexers,
+      dialogKey: widget.mobile
+          ? const Key('mobile-indexer-delete-drawer')
+          : const Key('configuration-indexer-delete-dialog'),
+      onDelete: () => ref
+          .read(indexerSettingsProvider.notifier)
+          .saveDraft(indexers: nextIndexers),
       successToast: l10n.indexerDeleted,
+      failureFallback: l10n.indexerDeleteFailed,
     );
-  }
-
-  Future<void> _openMobileEditor(
-    _IndexersData data, {
-    IndexerEntryDto? initialEntry,
-  }) {
-    return showIndexerEntryEditor(
-      context,
-      mobile: true,
-      existingEntries: data.indexers,
-      downloadClients: data.clients,
-      initialEntry: initialEntry,
-    );
-  }
-
-  Future<void> _handleMobileDetail(
-    IndexerEntryDto entry,
-    _IndexersData data,
-  ) async {
-    final hasInvalidBinding = !_boundClientsStillExist(entry, data.clientIds);
-    final action = await showAppBottomDrawer<_IndexerDetailAction>(
-      context: context,
-      heightFactor: 0.58,
-      builder: (drawerContext) =>
-          _buildMobileDetailDrawer(drawerContext, entry, hasInvalidBinding),
-    );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case _IndexerDetailAction.edit:
-        await _openMobileEditor(data, initialEntry: entry);
-      case _IndexerDetailAction.delete:
-        final index = data.indexers.indexWhere((item) => item.id == entry.id);
-        if (index >= 0) await _deleteIndexer(index, data, mobile: true);
-    }
   }
 
   _IndexersData _readData({bool withPlaceholders = false}) {
@@ -220,11 +149,7 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     );
   }
 
-  Widget _buildConnectionTestCard(
-    BuildContext context,
-    _IndexersData data, {
-    required bool mobile,
-  }) {
+  Widget _buildConnectionTestCard(BuildContext context, _IndexersData data) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final connectionTest = ref.watch(
@@ -233,23 +158,24 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
     final panel = IndexerConnectionTestPanel(
       isTesting: connectionTest.isTesting,
       isTestEnabled:
+          !data.loading &&
           !data.isSaving &&
-          (!mobile || !data.isDirty) &&
+          (!widget.mobile || !data.isDirty) &&
           !connectionTest.isTesting,
+      showTitle: widget.mobile,
       onTest: _testConnection,
       result: connectionTest.result,
       requestError: connectionTest.requestError,
-      disabledMessage: mobile && data.isDirty
+      disabledMessage: widget.mobile && data.isDirty
           ? l10n.indexerUnsavedTestHint
           : null,
     );
-    return mobile
-        ? AppContentCard(padding: EdgeInsets.all(spacing.md), child: panel)
-        : AppContentCard(
-            title: l10n.indexerTestPanelTitle,
-            headerBottomSpacing: spacing.md,
-            child: panel,
-          );
+    return AppContentCard(
+      title: widget.mobile ? null : l10n.indexerTestPanelTitle,
+      padding: widget.mobile ? EdgeInsets.all(spacing.md) : null,
+      headerBottomSpacing: widget.mobile ? null : spacing.md,
+      child: panel,
+    );
   }
 
   @override
@@ -265,78 +191,73 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
             .invalidate();
       }
     });
-    return widget.mobile ? _buildMobile(context) : _buildDesktop(context);
-  }
 
-  Widget _buildDesktop(BuildContext context) {
     final data = _readData(withPlaceholders: true);
     final l10n = AppLocalizations.of(context);
     final Widget child;
     if (!data.loading && data.error != null) {
-      child = AppSectionError(
-        title: l10n.indexerConfigLoadFailed,
-        message: apiErrorMessage(
-          data.error!,
-          fallback: l10n.indexerConfigLoadFailedFallback,
-          l10n: l10n,
-        ),
-        onRetry: _refresh,
+      final message = apiErrorMessage(
+        data.error!,
+        fallback: widget.mobile
+            ? l10n.indexerLoadFailedFallback
+            : l10n.indexerConfigLoadFailedFallback,
+        l10n: l10n,
       );
+      child = widget.mobile
+          ? AppMobileSectionError(
+              title: l10n.indexerLoadFailedTitle,
+              message: message,
+              onRetry: _refresh,
+            )
+          : AppSectionError(
+              title: l10n.indexerConfigLoadFailed,
+              message: message,
+              onRetry: _refresh,
+            );
     } else {
       child = AppSkeletonizer(
         enabled: data.loading,
-        child: _buildDesktopContent(context, data),
+        child: _buildContent(context, data),
       );
+    }
+
+    if (widget.mobile) {
+      return MobileConfigRefreshBody(onRefresh: _refresh, child: child);
     }
     return AppPageRefreshScope(onRefresh: _refresh, child: child);
   }
 
-  Widget _buildDesktopContent(BuildContext context, _IndexersData data) {
+  Widget _buildContent(BuildContext context, _IndexersData data) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
+    final sectionGap = widget.mobile ? spacing.md : spacing.lg;
     final query = _searchController.text.trim().toLowerCase();
-    final filteredIndexers = query.isEmpty
-        ? data.indexers
-        : data.indexers.where((item) {
-            final source =
-                '${item.name} ${item.url} ${item.kind} '
-                        '${item.apiKey ?? ''} ${item.downloadClientNames}'
-                    .toLowerCase();
-            return source.contains(query);
-          }).toList();
+    final filteredIndexers = <(int, IndexerEntryDto)>[
+      for (var i = 0; i < data.indexers.length; i++)
+        if (query.isEmpty || _matchesQuery(data.indexers[i], query))
+          (i, data.indexers[i]),
+    ];
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildConnectionTestCard(context, data, mobile: false),
-        SizedBox(height: spacing.lg),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.indexerListTitle,
-                style: context.appText.captionMuted,
-              ),
-            ),
-            AppButton(
-              onPressed: data.clients.isEmpty || data.isSaving
-                  ? null
-                  : () => _saveDesktopEdit(data),
-              icon: const Icon(Icons.add_rounded),
-              label: l10n.indexerAddAction,
-              size: AppButtonSize.small,
-              variant: AppButtonVariant.primary,
-            ),
-          ],
+        AppNoticeCard(
+          leadingIcon: Icons.travel_explore_outlined,
+          title: l10n.indexerOverviewTitle,
+          description: l10n.indexerOverviewDescription,
         ),
-        if (data.clients.isEmpty) ...[
-          SizedBox(height: spacing.sm),
-          Text(
-            l10n.indexerCreateDownloaderHint,
-            style: context.appText.captionMuted,
+        if (!data.loading && data.clients.isEmpty) ...[
+          SizedBox(height: sectionGap),
+          AppNoticeCard(
+            key: const Key('indexers-no-downloader-warning'),
+            leadingIcon: Icons.warning_amber_rounded,
+            title: l10n.indexerGuideCreateDownloaderTitle,
+            description: l10n.indexerGuideCreateDownloaderDescription,
           ),
         ],
-        SizedBox(height: spacing.md),
+        SizedBox(height: sectionGap),
+        _buildConnectionTestCard(context, data),
+        SizedBox(height: sectionGap),
         AppTextField(
           controller: _searchController,
           hintText: l10n.indexerSearchHint,
@@ -354,322 +275,101 @@ class _IndexersPageState extends ConsumerState<IndexersPage> {
         ),
         SizedBox(height: spacing.md),
         if (filteredIndexers.isEmpty)
-          AppContentCard(
-            padding: EdgeInsets.symmetric(
-              horizontal: spacing.xl,
-              vertical: spacing.xxxl,
-            ),
-            child: AppEmptyState(
-              icon: Icons.travel_explore_outlined,
-              message: query.isEmpty
-                  ? l10n.indexerEmptyDesktop
-                  : l10n.indexerEmptyNoMatch,
-            ),
+          AppEmptyState(
+            key: const Key('indexers-empty-state'),
+            icon: Icons.travel_explore_outlined,
+            message: query.isEmpty
+                ? l10n.indexerEmptyDesktop
+                : l10n.indexerEmptyNoMatch,
           )
         else
           AppSettingsGroup(
+            dividerIndent: AppSettingCell.iconDividerIndent(context),
             children: [
-              for (final item in filteredIndexers)
-                _buildDesktopCard(
-                  context,
-                  item,
-                  data.indexers.indexOf(item),
-                  data,
-                ),
+              for (final (index, item) in filteredIndexers)
+                _buildIndexerRow(context, item, index, data),
             ],
           ),
+        SizedBox(height: spacing.lg),
+        AppSettingsGroup(
+          children: [
+            AppSettingCreateCell(
+              key: const Key('indexer-create-button'),
+              title: l10n.indexerAddAction,
+              enabled:
+                  !data.loading && !data.isSaving && data.clients.isNotEmpty,
+              onTap: data.loading || data.isSaving || data.clients.isEmpty
+                  ? null
+                  : () => _openEditor(data),
+            ),
+          ],
+        ),
       ],
     );
   }
 
-  Widget _buildDesktopCard(
+  bool _matchesQuery(IndexerEntryDto item, String query) {
+    final source =
+        '${item.name} ${item.url} ${item.kind} '
+                '${item.apiKey ?? ''} ${item.downloadClientNames}'
+            .toLowerCase();
+    return source.contains(query);
+  }
+
+  Widget _buildIndexerRow(
     BuildContext context,
     IndexerEntryDto entry,
     int index,
     _IndexersData data,
   ) {
     final spacing = context.appSpacing;
-    return Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: spacing.lg,
-        vertical: spacing.md,
-      ),
-      child: Row(
-        children: [
-          IndexerSourceAvatar(kind: entry.kind),
-          SizedBox(width: spacing.md),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        entry.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.appText.bodyMid,
-                      ),
-                    ),
-                    SizedBox(width: spacing.sm),
-                    IndexerKindBadge(kind: entry.kind),
-                  ],
-                ),
-                ..._buildIndexerMetaLines(context, entry, mobile: false),
-              ],
-            ),
-          ),
-          SizedBox(width: spacing.md),
-          AppSettingInlineActions(
-            editKey: Key('indexer-entry-edit-$index'),
-            deleteKey: Key('indexer-entry-delete-$index'),
-            onEdit: () {
-              if (!data.isSaving) _saveDesktopEdit(data, editIndex: index);
-            },
-            onDelete: () {
-              if (!data.isSaving) _deleteIndexer(index, data);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMobile(BuildContext context) {
-    final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final data = _readData();
-    return ColoredBox(
-      color: context.appColors.surfaceCard,
-      child: Column(
-        children: [
-          Expanded(
-            child: MobileConfigRefreshBody(
-              onRefresh: _refresh,
-              child: _buildMobileBody(context, data),
-            ),
-          ),
-          MobileConfigBottomAction(
-            label: l10n.indexerAdd,
-            padding: EdgeInsets.symmetric(vertical: spacing.md),
-            onPressed: !data.loading && data.clients.isNotEmpty
-                ? () => _openMobileEditor(data)
-                : null,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMobileBody(BuildContext context, _IndexersData data) {
-    final l10n = AppLocalizations.of(context);
-    if (!data.loading &&
-        data.error != null &&
-        data.indexers.isEmpty &&
-        data.clients.isEmpty) {
-      return AppMobileSectionError(
-        title: l10n.indexerLoadFailedTitle,
-        message: apiErrorMessage(
-          data.error!,
-          fallback: l10n.indexerLoadFailedFallback,
-          l10n: l10n,
-        ),
-        onRetry: _refresh,
-      );
-    }
-
-    final spacing = context.appSpacing;
-    final displayIndexers = data.loading
-        ? indexerPlaceholders(count: 3)
-        : data.indexers;
-
-    return AppSkeletonizer(
-      enabled: data.loading,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AppNoticeCard(
-            title: l10n.indexerOverviewTitle,
-            description: l10n.indexerOverviewDescription,
-            stats: [
-              AppNoticeStat(
-                label: l10n.indexerApiKeyConfigured,
-                value: l10n.indexerCountValue(
-                  displayIndexers.where((entry) => entry.hasApiKey).length,
-                ),
-              ),
-              AppNoticeStat(
-                label: l10n.indexerCountLabel,
-                value: '${displayIndexers.length}',
-              ),
-              AppNoticeStat(
-                label: l10n.indexerBoundDownloadClientsLabel,
-                value:
-                    '${displayIndexers.where((entry) => _boundClientsStillExist(entry, data.clientIds)).length}',
-              ),
-            ],
-          ),
-          SizedBox(height: spacing.md),
-          _buildConnectionTestCard(context, data, mobile: true),
-          SizedBox(height: spacing.md),
-          if (!data.loading && data.clients.isEmpty) ...[
-            MobileConfigOnboardingCard(
-              title: l10n.indexerGuideCreateDownloaderTitle,
-              description: l10n.indexerGuideCreateDownloaderDescription,
-              actionLabel: l10n.indexerGuideGoToDownloaders,
-              onActionTap: () =>
-                  GoRouter.of(context).push(mobileSettingsDownloadersPath),
-            ),
-            SizedBox(height: spacing.md),
-          ],
-          if (displayIndexers.isEmpty)
-            MobileConfigEmptyCard(message: l10n.indexerEmpty)
-          else
-            for (var index = 0; index < displayIndexers.length; index++) ...[
-              if (index > 0) SizedBox(height: spacing.sm),
-              _buildMobileCard(context, displayIndexers[index], data),
-            ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMobileCard(
-    BuildContext context,
-    IndexerEntryDto entry,
-    _IndexersData data,
-  ) {
     final hasInvalidBinding =
         !data.loading && !_boundClientsStillExist(entry, data.clientIds);
-    return MobileEntityListCard(
-      leading: IndexerSourceAvatar(kind: entry.kind),
-      title: Text(entry.name, style: context.appText.bodyBold),
-      titleTrailing: IndexerKindBadge(kind: entry.kind),
-      body: [
-        ..._buildIndexerMetaLines(context, entry, mobile: true),
-        if (hasInvalidBinding) ...[
-          SizedBox(height: context.appSpacing.sm),
-          _buildInvalidBindingBanner(context),
+    final subtitle = [
+      entry.url,
+      '${l10n.indexerApiKeyLine(_apiKeyStatus(l10n, entry))} · '
+          '${l10n.indexerDownloaderLine(_boundClientsLabel(l10n, entry))}',
+    ].join('\n');
+
+    final cell = AppSettingCell(
+      key: Key('indexer-entry-row-$index'),
+      icon: Icons.travel_explore_outlined,
+      title: entry.name,
+      subtitle: subtitle,
+      subtitleMaxLines: 3,
+      onTap: data.loading || data.isSaving
+          ? null
+          : () => _openEditor(data, initialEntry: entry, editIndex: index),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IndexerKindBadge(kind: entry.kind),
+          SizedBox(width: spacing.xs),
+          AppIconButton(
+            key: Key('indexer-entry-delete-$index'),
+            tooltip: l10n.commonDelete,
+            size: AppIconButtonSize.inline,
+            icon: const Icon(Icons.delete_outline_rounded),
+            onPressed: data.loading || data.isSaving
+                ? null
+                : () => _deleteIndexer(index, data),
+          ),
+          SizedBox(width: spacing.xs),
+          const AppSettingCellChevron(),
         ],
-      ],
-      onTap: data.loading ? () {} : () => _handleMobileDetail(entry, data),
+      ),
     );
-  }
-
-  List<Widget> _buildIndexerMetaLines(
-    BuildContext context,
-    IndexerEntryDto entry, {
-    required bool mobile,
-  }) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final lineGap = mobile ? spacing.sm : spacing.xs;
-    final metaStyle = mobile
-        ? context.appText.caption
-        : context.appText.captionMuted;
-    final lines = [
-      (text: entry.url, style: context.appText.caption),
-      (
-        text: l10n.indexerApiKeyLine(_apiKeyStatus(l10n, entry)),
-        style: metaStyle,
-      ),
-      (
-        text: mobile
-            ? l10n.indexerBoundDownloadClientsLine(
-                _boundClientsLabel(l10n, entry),
-              )
-            : l10n.indexerDownloaderLine(entry.downloadClientNames),
-        style: metaStyle,
-      ),
-    ];
-    return [
-      for (var i = 0; i < lines.length; i++) ...[
-        SizedBox(height: i == 0 ? spacing.xs : lineGap),
-        Text(
-          lines[i].text,
-          maxLines: mobile ? null : 1,
-          overflow: mobile ? null : TextOverflow.ellipsis,
-          style: lines[i].style,
+    if (!hasInvalidBinding) return cell;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        cell,
+        Padding(
+          padding: EdgeInsets.fromLTRB(spacing.lg, 0, spacing.lg, spacing.md),
+          child: _buildInvalidBindingBanner(context),
         ),
       ],
-    ];
-  }
-
-  Widget _buildMobileDetailDrawer(
-    BuildContext context,
-    IndexerEntryDto entry,
-    bool hasInvalidBinding,
-  ) {
-    final spacing = context.appSpacing;
-    final l10n = AppLocalizations.of(context);
-    final infoRows = [
-      (label: l10n.indexerKindLabel, value: entry.kind.toUpperCase()),
-      (label: l10n.commonApiKey, value: _apiKeyStatus(l10n, entry)),
-      (
-        label: l10n.indexerBoundDownloadClientLabel,
-        value: _boundClientsLabel(l10n, entry),
-      ),
-    ];
-    return AppBottomDrawerScrollRegion(
-      builder: (context, controller) => SingleChildScrollView(
-        controller: controller,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(entry.name, style: context.appText.subtitle),
-                      SizedBox(height: spacing.xs),
-                      Text(entry.url, style: context.appText.caption),
-                    ],
-                  ),
-                ),
-                IndexerKindBadge(kind: entry.kind),
-              ],
-            ),
-            SizedBox(height: spacing.lg),
-            for (var i = 0; i < infoRows.length; i++) ...[
-              if (i > 0) SizedBox(height: spacing.sm),
-              AppInfoBlock(label: infoRows[i].label, value: infoRows[i].value),
-            ],
-            if (hasInvalidBinding) ...[
-              SizedBox(height: spacing.sm),
-              _buildInvalidBindingBanner(context),
-            ],
-            SizedBox(height: spacing.xl),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    key: const Key('mobile-indexer-detail-edit-button'),
-                    label: l10n.commonEdit,
-                    variant: AppButtonVariant.primary,
-                    onPressed: () =>
-                        Navigator.of(context).pop(_IndexerDetailAction.edit),
-                  ),
-                ),
-                SizedBox(width: spacing.md),
-                Expanded(
-                  child: AppButton(
-                    key: const Key('mobile-indexer-detail-delete-button'),
-                    label: l10n.commonDelete,
-                    variant: AppButtonVariant.danger,
-                    onPressed: () =>
-                        Navigator.of(context).pop(_IndexerDetailAction.delete),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -703,5 +403,3 @@ String _boundClientsLabel(AppLocalizations l10n, IndexerEntryDto entry) =>
     entry.downloadClientNames.isEmpty
     ? l10n.indexerNotMatched
     : entry.downloadClientNames;
-
-enum _IndexerDetailAction { edit, delete }
