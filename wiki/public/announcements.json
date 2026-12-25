@@ -1,7 +1,24 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T04:00:00Z",
+  "updated_at": "2026-12-26T13:20:00Z",
   "announcements": [
+    {
+      "id": "2026-12-26-guangyapan-upgrade-v0-18-8",
+      "level": "critical",
+      "title_i18n": {
+        "zh-CN": "光鸭云盘用户请尽快升级后端至 v0.18.8",
+        "en": "GuangYa Cloud users: please upgrade the backend to v0.18.8"
+      },
+      "body_i18n": {
+        "zh-CN": "由于光鸭云盘近期调整了接口分页限制，v0.18.8 之前的后端版本在目录扫描与文件巡检时，可能会将有效文件误识别为无效文件，导致无法正常使用。\n\n请使用光鸭云盘的用户尽快拉取并升级至后端 v0.18.8（启动时会自动同步已修复的光鸭云盘插件）。\n\n注意事项：\n1. 该问题仅影响系统内的状态标记，不会删除云盘中的原始文件。\n2. 升级完成前，请勿手动清理被误标为无效的媒体记录。\n3. 升级至 v0.18.8 后，重新执行一次「媒体文件巡检」（扫描媒体库重新扫描即可），被误标的记录会自动恢复为有效。",
+        "en": "Due to a recent pagination limit change on GuangYa Cloud, backend versions prior to v0.18.8 may misidentify valid files as invalid during directory scans and file checks, preventing normal use.\n\nIf you use GuangYa Cloud, please upgrade your backend to v0.18.8 as soon as possible (the bundled GuangYa Cloud plugin will update automatically on startup).\n\nNotes:\n1. This only affects status flags inside SakuraMedia and will not delete any original files in your cloud drive.\n2. Before upgrading, do not manually remove media records mistakenly marked as invalid.\n3. After upgrading to v0.18.8, run \"Media file scan\" again (or rescan your scan libraries) to automatically restore those records."
+      },
+      "published_at": "2026-12-26T13:20:00Z",
+      "expires_at": null,
+      "component": "backend",
+      "resolved_in_version": "0.18.8",
+      "link": "https://tinypinglite.github.io/sakuramedia/zh-CN/download"
+    },
     {
       "id": "2026-12-14-upgrade-v0-18-0",
       "level": "critical",
