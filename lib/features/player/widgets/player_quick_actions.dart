@@ -29,6 +29,7 @@ class PlayerQuickActionController {
     required BuildContext context,
     required WidgetRef ref,
     required MovieMediaThumbnailDto? Function() resolveThumbnail,
+    ValueChanged<MovieMediaThumbnailDto>? onMomentSaved,
     MediaThumbnailGenerationState thumbnailGenerationState =
         MediaThumbnailGenerationState.unknown,
   }) async {
@@ -55,6 +56,7 @@ class PlayerQuickActionController {
             mediaId: thumbnail.mediaId,
             thumbnailId: thumbnail.thumbnailId,
           );
+      onMomentSaved?.call(thumbnail);
       if (!context.mounted) return;
       final timecode = formatMediaTimecode(thumbnail.offsetSeconds);
       if (result.created) {

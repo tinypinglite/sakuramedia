@@ -55,7 +55,7 @@ double? resolveMoviePlayerThumbnailAspectRatio({
   return imageWidth / imageHeight;
 }
 
-/// 缩略图网格的单格：高亮边框、当前帧/切片端点徽标、自适应图片与点击/菜单触发。
+/// 缩略图网格的单格：高亮边框、当前帧/切片端点/已标记时刻徽标、自适应图片与点击/菜单触发。
 class MovieMediaThumbnailTile extends StatelessWidget {
   const MovieMediaThumbnailTile({
     super.key,
@@ -65,6 +65,7 @@ class MovieMediaThumbnailTile extends StatelessWidget {
     required this.isClipStart,
     required this.isClipEnd,
     required this.isInClipBand,
+    this.isMarked = false,
     required this.onTap,
     this.onMenuRequested,
   });
@@ -75,6 +76,7 @@ class MovieMediaThumbnailTile extends StatelessWidget {
   final bool isClipStart;
   final bool isClipEnd;
   final bool isInClipBand;
+  final bool isMarked;
   final VoidCallback onTap;
   final ValueChanged<Offset>? onMenuRequested;
 
@@ -92,6 +94,8 @@ class MovieMediaThumbnailTile extends StatelessWidget {
             primary.withValues(alpha: 0.45),
             1.5,
           )
+        : isMarked
+        ? (primary.withValues(alpha: 0.14), primary, 2.0)
         : (context.appColors.surfaceCard, context.appColors.borderSubtle, 1.0);
 
     final decodeHint = resolveMoviePlayerThumbnailDecodeHint(
@@ -118,7 +122,7 @@ class MovieMediaThumbnailTile extends StatelessWidget {
           );
 
     final radius = context.appRadius.xsBorder;
-    final Widget tileContent = isClipEndpoint || isActive
+    final Widget tileContent = isClipEndpoint || isActive || isMarked
         ? Stack(
             fit: StackFit.expand,
             children: [
@@ -150,9 +154,21 @@ class MovieMediaThumbnailTile extends StatelessWidget {
                 Positioned(
                   top: context.appSpacing.xs,
                   right: context.appSpacing.xs,
-                  child: IgnorePointer(child: _ActiveThumbnailBadge()),
+                  child: const IgnorePointer(
+                    child: _ThumbnailCornerBadge(
+                      icon: Icons.play_arrow_rounded,
+                    ),
+                  ),
                 ),
               ],
+              if (isMarked)
+                Positioned(
+                  bottom: context.appSpacing.xs,
+                  right: context.appSpacing.xs,
+                  child: const IgnorePointer(
+                    child: _ThumbnailCornerBadge(icon: Icons.bookmark_rounded),
+                  ),
+                ),
             ],
           )
         : image;
@@ -222,8 +238,10 @@ class MovieMediaThumbnailGridSkeleton extends StatelessWidget {
   }
 }
 
-class _ActiveThumbnailBadge extends StatelessWidget {
-  const _ActiveThumbnailBadge();
+class _ThumbnailCornerBadge extends StatelessWidget {
+  const _ThumbnailCornerBadge({required this.icon});
+
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +258,7 @@ class _ActiveThumbnailBadge extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          Icons.play_arrow_rounded,
+          icon,
           size: context.appComponentTokens.iconSize2xs,
           color: colorScheme.onPrimary,
         ),

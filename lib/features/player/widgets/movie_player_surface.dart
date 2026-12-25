@@ -587,6 +587,10 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       context: context,
       ref: ref,
       resolveThumbnail: _resolveCurrentThumbnail,
+      onMomentSaved: (thumbnail) => _playerNotifier?.setThumbnailMarked(
+        thumbnail.thumbnailId,
+        marked: true,
+      ),
       thumbnailGenerationState:
           _playerState?.selectedMedia?.thumbnailGenerationState ??
           MediaThumbnailGenerationState.unknown,

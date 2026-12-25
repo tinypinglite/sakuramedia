@@ -236,6 +236,7 @@ Future<void> showPlayerThumbnailActionMenu({
   required String fileName,
   required String imageSearchRoutePath,
   required Future<void> Function() onPlay,
+  ValueChanged<bool>? onMarkChanged,
   String? currentMovieNumber,
   String? imageSearchFallbackPath,
   bool Function()? isStillValid,
@@ -272,6 +273,7 @@ Future<void> showPlayerThumbnailActionMenu({
     action: action,
     point: point,
     fileName: fileName,
+    onMarkChanged: onMarkChanged,
     onSearchSimilar: () => launchImageSearchFromUrl(
       context,
       imageUrl: thumbnail.image.origin,

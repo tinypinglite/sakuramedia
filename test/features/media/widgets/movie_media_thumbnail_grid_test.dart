@@ -199,4 +199,35 @@ void main() {
     expect(currentOffset(), isNot(manualOffset));
     expect(currentOffset(), greaterThan(300));
   });
+
+  testWidgets('markedThumbnailIds 中的缩略图显示已标记角标', (tester) async {
+    await pumpWithProviders(
+      tester,
+      mobile: false,
+      overrides: [
+        sessionStoreProvider.overrideWithValue(SessionStore.inMemory()),
+      ],
+      home: MovieMediaThumbnailGrid(
+        state: ThumbnailSectionState(
+          thumbnails: [
+            for (final id in [1, 2])
+              MovieMediaThumbnailDto(
+                thumbnailId: id,
+                mediaId: 10,
+                offsetSeconds: id * 10,
+                image: const MovieImageDto(id: 1, origin: ''),
+              ),
+          ],
+          isLoading: false,
+          errorMessage: null,
+          columns: 2,
+          markedThumbnailIds: const {2},
+        ),
+        columns: 2,
+        onThumbnailTap: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+  });
 }

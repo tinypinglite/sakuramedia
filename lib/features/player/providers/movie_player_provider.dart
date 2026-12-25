@@ -91,6 +91,7 @@ class MoviePlayerState {
     this.movie,
     this.selectedMedia,
     this.thumbnails = const <MovieMediaThumbnailDto>[],
+    this.markedThumbnailIds = const <int>{},
     this.isLoading = true,
     this.isThumbnailLoading = false,
     this.isThumbnailScrollLocked = true,
@@ -110,6 +111,7 @@ class MoviePlayerState {
   final MovieDetailDto? movie;
   final MovieMediaItemDto? selectedMedia;
   final List<MovieMediaThumbnailDto> thumbnails;
+  final Set<int> markedThumbnailIds;
   final bool isLoading;
   final bool isThumbnailLoading;
   final bool isThumbnailScrollLocked;
@@ -155,6 +157,7 @@ class MoviePlayerState {
 
   MoviePlayerState _copyWith({
     List<MovieMediaThumbnailDto>? thumbnails,
+    Set<int>? markedThumbnailIds,
     bool? isLoading,
     bool? isThumbnailLoading,
     bool? isThumbnailScrollLocked,
@@ -173,6 +176,7 @@ class MoviePlayerState {
       movie: movie,
       selectedMedia: selectedMedia,
       thumbnails: thumbnails ?? this.thumbnails,
+      markedThumbnailIds: markedThumbnailIds ?? this.markedThumbnailIds,
       isLoading: isLoading ?? this.isLoading,
       isThumbnailLoading: isThumbnailLoading ?? this.isThumbnailLoading,
       isThumbnailScrollLocked:
@@ -286,6 +290,10 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       state = MoviePlayerState(
         movie: movie,
         selectedMedia: selectedMedia,
+        markedThumbnailIds: {
+          for (final point in selectedMedia?.points ?? const [])
+            if (point.thumbnailId > 0) point.thumbnailId,
+        },
         isLoading: state.isLoading,
         isThumbnailScrollLocked: state.isThumbnailScrollLocked,
         thumbnailColumns: state.thumbnailColumns,
@@ -474,6 +482,16 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   void clearClipSelection() {
     if (state.clipStartIndex == null && state.clipEndIndex == null) return;
     state = state._copyWith(clipStartIndex: null, clipEndIndex: null);
+  }
+
+  void setThumbnailMarked(int thumbnailId, {required bool marked}) {
+    final ids = state.markedThumbnailIds;
+    if (thumbnailId <= 0 || ids.contains(thumbnailId) == marked) return;
+    state = state._copyWith(
+      markedThumbnailIds: marked
+          ? {...ids, thumbnailId}
+          : ids.where((id) => id != thumbnailId).toSet(),
+    );
   }
 
   void setSelectedSubtitleId(int? subtitleId) {

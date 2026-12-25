@@ -32,6 +32,7 @@ class ThumbnailSectionState {
     required this.columns,
     this.usesAutoColumns = false,
     this.activeIndex,
+    this.markedThumbnailIds = const <int>{},
     this.isScrollLocked = false,
     this.thumbnailGenerationState = MediaThumbnailGenerationState.unknown,
     this.isMediaValid = true,
@@ -43,6 +44,7 @@ class ThumbnailSectionState {
   final int? columns;
   final bool usesAutoColumns;
   final int? activeIndex;
+  final Set<int> markedThumbnailIds;
   final bool isScrollLocked;
   final MediaThumbnailGenerationState thumbnailGenerationState;
   final bool isMediaValid;
@@ -326,6 +328,9 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       isClipStart: widget.clipStartIndex == index,
       isClipEnd: widget.clipEndIndex == index,
       isInClipBand: _isWithinClipBand(index),
+      isMarked: _state.markedThumbnailIds.contains(
+        _thumbnails[index].thumbnailId,
+      ),
       onTap: () {
         _clearManualBrowseHold();
         widget.onThumbnailTap(index);

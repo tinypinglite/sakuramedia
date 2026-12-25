@@ -89,6 +89,7 @@ Future<void> handleMediaThumbnailAction({
   required AppImageActionType action,
   required MediaPointDto? point,
   required String fileName,
+  ValueChanged<bool>? onMarkChanged,
   Future<void> Function()? onSearchSimilar,
   Future<void> Function()? onPlay,
   Future<void> Function()? onSetCover,
@@ -129,6 +130,7 @@ Future<void> handleMediaThumbnailAction({
                 mediaId: thumbnail.mediaId,
                 thumbnailId: thumbnail.thumbnailId,
               );
+          onMarkChanged?.call(true);
           if (context.mounted) {
             showToast(l10n.widgetMediaMarkAdded, tone: AppToastTone.success);
           }
@@ -136,6 +138,7 @@ Future<void> handleMediaThumbnailAction({
           await ref
               .read(mediaApiProvider)
               .deleteMediaPoint(pointId: point.pointId);
+          onMarkChanged?.call(false);
           if (context.mounted) {
             showToast(l10n.widgetMediaMarkRemoved, tone: AppToastTone.success);
           }

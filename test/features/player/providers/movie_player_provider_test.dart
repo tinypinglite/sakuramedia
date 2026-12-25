@@ -63,6 +63,7 @@ void main() {
       lastPositionSeconds: 12,
       lastWatchedAt: null,
     ),
+    List<MovieMediaPointDto> points = const <MovieMediaPointDto>[],
   }) => MovieMediaItemDto(
     mediaId: mediaId,
     libraryId: 1,
@@ -74,7 +75,7 @@ void main() {
     durationSeconds: 7200,
     valid: true,
     progress: progress,
-    points: const <MovieMediaPointDto>[],
+    points: points,
   );
 
   MovieDetailDto buildMovieDetail({List<MovieMediaItemDto>? mediaItems}) =>
@@ -427,5 +428,25 @@ void main() {
         expect(p.read().clipEndIndex, isNull);
       },
     );
+  });
+
+  test('markedThumbnailIds 取自媒体时刻并可增删', () async {
+    MovieMediaPointDto point(int thumbnailId) => MovieMediaPointDto(
+      pointId: thumbnailId,
+      mediaId: 100,
+      thumbnailId: thumbnailId,
+      offsetSeconds: 20,
+      image: null,
+    );
+    final p = await buildLoaded(
+      mediaItems: [
+        mediaItem(points: [point(2), point(0)]),
+      ],
+    );
+    expect(p.read().markedThumbnailIds, {2});
+
+    p.notifier.setThumbnailMarked(3, marked: true);
+    p.notifier.setThumbnailMarked(2, marked: false);
+    expect(p.read().markedThumbnailIds, {3});
   });
 }
