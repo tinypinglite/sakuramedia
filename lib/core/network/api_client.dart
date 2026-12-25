@@ -100,7 +100,7 @@ class ApiClient {
     return InterceptorsWrapper(
       onRequest: (options, handler) async {
         // 直连外部地址（GitHub Release / 插件市场等）或尚未配置后端地址时不附带客户端标识头。
-        if (_shouldAttachClientMetadata(options)) {
+        if (_isBackendRequest(options)) {
           final platform = _clientPlatformProvider?.call().trim() ?? '';
           if (platform.isNotEmpty) {
             options.headers[clientPlatformHeader] = platform;
@@ -115,7 +115,7 @@ class ApiClient {
     );
   }
 
-  bool _shouldAttachClientMetadata(RequestOptions options) {
+  bool _isBackendRequest(RequestOptions options) {
     final baseUri = Uri.tryParse(_sessionStore.baseUrl.trim());
     if (baseUri == null || !baseUri.hasScheme || baseUri.host.isEmpty) {
       return false;
@@ -639,7 +639,8 @@ class ApiClient {
         baseUrl: _requestTarget(error.requestOptions),
       );
       final shouldReportConnectionFailure =
-          error.requestOptions.extra['reportConnectionFailure'] != false;
+          error.requestOptions.extra['reportConnectionFailure'] != false &&
+          _isBackendRequest(error.requestOptions);
       if (transportFailureKind == ApiTransportFailureKind.connection &&
           shouldReportConnectionFailure &&
           !_connectionFailures.isClosed) {

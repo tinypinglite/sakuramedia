@@ -1,12 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/media/providers/player_subtitle_preference_provider.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_video_controls.dart';
 
@@ -226,20 +228,13 @@ class MoviePlayerSpeedOptionList extends StatelessWidget {
 class MoviePlayerSubtitleMenuBody extends StatefulWidget {
   const MoviePlayerSubtitleMenuBody({
     super.key,
-    this.subtitleStateListenable,
-    this.subtitleState,
-    required this.isApplyingListenable,
+    required this.coordinator,
     required this.onSubtitleSelected,
     this.focusRing = true,
     this.disableSettingsWhileApplying = true,
-  }) : assert(
-         subtitleStateListenable != null || subtitleState != null,
-         'Either subtitleStateListenable or subtitleState must be provided.',
-       );
+  });
 
-  final ValueListenable<MoviePlayerSubtitleState>? subtitleStateListenable;
-  final MoviePlayerSubtitleState? subtitleState;
-  final ValueListenable<bool> isApplyingListenable;
+  final MoviePlayerSubtitleCoordinator coordinator;
   final ValueChanged<int> onSubtitleSelected;
   final bool focusRing;
   final bool disableSettingsWhileApplying;
@@ -256,26 +251,35 @@ class _MoviePlayerSubtitleMenuBodyState
   @override
   Widget build(BuildContext context) {
     final overlayTokens = context.appOverlayTokens;
+    final coordinator = widget.coordinator;
     if (_showSettings) {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: context.appSpacing.md),
         child: MoviePlayerSubtitleSettingsView(
           onBack: () => setState(() => _showSettings = false),
+          coordinator: coordinator,
         ),
       );
     }
     final selectedColor = context.appTextPalette.colorFor(AppTextTone.accent);
-    final listenables = <Listenable>[
-      ?widget.subtitleStateListenable,
-      widget.isApplyingListenable,
-    ];
+    final onSearchOnline = coordinator.onSearchOnlineSubtitles;
     return AnimatedBuilder(
-      animation: Listenable.merge(listenables),
+      animation: Listenable.merge(<Listenable>[
+        coordinator.stateListenable,
+        coordinator.isApplyingListenable,
+      ]),
       builder: (context, _) {
-        final subtitleState =
-            widget.subtitleStateListenable?.value ?? widget.subtitleState!;
-        final isApplying = widget.isApplyingListenable.value;
+        final subtitleState = coordinator.currentState;
+        final isApplying = coordinator.isApplyingListenable.value;
         final options = subtitleState.options;
+        final searchStatus = subtitleState.onlineSearchStatus;
+        final isSearchingOnline =
+            searchStatus == MoviePlayerOnlineSubtitleSearchStatus.searching;
+        final l10n = AppLocalizations.of(context);
+        final divider = Divider(
+          height: overlayTokens.menuItemHeight / 2,
+          color: context.appColors.divider,
+        );
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,7 +289,7 @@ class _MoviePlayerSubtitleMenuBodyState
                 height: overlayTokens.menuItemHeight,
                 child: Center(
                   child: Text(
-                    AppLocalizations.of(context).widgetMoviePlayerNoSubtitle,
+                    l10n.widgetMoviePlayerNoSubtitle,
                     style: context.appText.bodyMuted,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -312,10 +316,46 @@ class _MoviePlayerSubtitleMenuBodyState
                     maxLines: 1,
                   ),
                 ),
-            Divider(
-              height: overlayTokens.menuItemHeight / 2,
-              color: context.appColors.divider,
-            ),
+            // 已有在线字幕时不再展示检索入口；空结果和失败可点此重试。
+            if (onSearchOnline != null &&
+                !options.any((item) => item.isOnline)) ...[
+              divider,
+              AppInteractiveSurface(
+                enabled: !isSearchingOnline && !isApplying,
+                focusRing: widget.focusRing,
+                focusRingRadius: widget.focusRing
+                    ? context.appRadius.smBorder
+                    : null,
+                onTap: onSearchOnline,
+                child: MoviePlayerMenuItemRow(
+                  label: switch (searchStatus) {
+                    MoviePlayerOnlineSubtitleSearchStatus.idle =>
+                      l10n.moviePlayerSubtitleSearchOnline,
+                    MoviePlayerOnlineSubtitleSearchStatus.searching =>
+                      l10n.moviePlayerSubtitleSearchingOnline,
+                    MoviePlayerOnlineSubtitleSearchStatus.loaded =>
+                      l10n.moviePlayerSubtitleOnlineEmpty,
+                    MoviePlayerOnlineSubtitleSearchStatus.failed =>
+                      l10n.moviePlayerSubtitleOnlineFailed,
+                  },
+                  selected: false,
+                  checkColor: selectedColor,
+                  trailing: isSearchingOnline
+                      ? const AppInlineSpinner()
+                      : Icon(
+                          searchStatus ==
+                                  MoviePlayerOnlineSubtitleSearchStatus.idle
+                              ? Icons.travel_explore_rounded
+                              : Icons.refresh_rounded,
+                          size: overlayTokens.controlCheckIconSize,
+                          color: context.appTextPalette.secondary,
+                        ),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+            ],
+            divider,
             AppInteractiveSurface(
               enabled: !widget.disableSettingsWhileApplying || !isApplying,
               focusRing: widget.focusRing,
@@ -324,9 +364,7 @@ class _MoviePlayerSubtitleMenuBodyState
                   : null,
               onTap: () => setState(() => _showSettings = true),
               child: MoviePlayerMenuItemRow(
-                label: AppLocalizations.of(
-                  context,
-                ).moviePlayerSubtitleSettingsTitle,
+                label: l10n.moviePlayerSubtitleSettingsTitle,
                 selected: false,
                 checkColor: selectedColor,
                 trailing: Icon(
@@ -347,9 +385,14 @@ class _MoviePlayerSubtitleMenuBodyState
 
 /// 播放器字幕设置内容；桌面浮层和移动抽屉共用。
 class MoviePlayerSubtitleSettingsView extends ConsumerWidget {
-  const MoviePlayerSubtitleSettingsView({super.key, required this.onBack});
+  const MoviePlayerSubtitleSettingsView({
+    super.key,
+    required this.onBack,
+    required this.coordinator,
+  });
 
   final VoidCallback onBack;
+  final MoviePlayerSubtitleCoordinator coordinator;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -362,62 +405,141 @@ class MoviePlayerSubtitleSettingsView extends ConsumerWidget {
       playerSubtitlePreferenceControllerProvider.notifier,
     );
 
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        coordinator.stateListenable,
+        coordinator.offsetSecondsListenable,
+      ]),
+      builder: (context, _) {
+        final hasSelectedSubtitle =
+            coordinator.currentState.selectedSubtitleId != null;
+        final offset = coordinator.currentOffsetSeconds;
+        return Column(
+          key: const Key('movie-player-subtitle-settings'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                AppIconButton(
+                  key: const Key('movie-player-subtitle-settings-back'),
+                  size: AppIconButtonSize.mini,
+                  tooltip: l10n.commonBack,
+                  onPressed: onBack,
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                SizedBox(width: spacing.sm),
+                Expanded(
+                  child: Text(
+                    l10n.moviePlayerSubtitleSettingsTitle,
+                    style: context.appText.bodyBold,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: spacing.md),
+            Column(
+              key: const Key('movie-player-subtitle-settings-scale'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${l10n.moviePlayerSubtitleSizeLabel}  '
+                  '${preference.scale.toStringAsFixed(2)}x',
+                  style: context.appText.caption,
+                ),
+                Slider(
+                  key: const Key('movie-player-subtitle-settings-scale-slider'),
+                  value: preference.scale.clamp(
+                    PlayerSubtitlePreference.minScale,
+                    PlayerSubtitlePreference.maxScale,
+                  ),
+                  min: PlayerSubtitlePreference.minScale,
+                  max: PlayerSubtitlePreference.maxScale,
+                  divisions: 25,
+                  onChanged: controller.setScale,
+                ),
+              ],
+            ),
+            SizedBox(height: spacing.sm),
+            _buildOffsetControls(context, offset, enabled: hasSelectedSubtitle),
+            SizedBox(height: spacing.md),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppTextButton(
+                key: const Key('movie-player-subtitle-settings-reset'),
+                label: l10n.moviePlayerSubtitleSettingsReset,
+                size: AppTextButtonSize.small,
+                onPressed: () {
+                  controller.reset();
+                  if (hasSelectedSubtitle || offset != 0) {
+                    coordinator.setOffsetSeconds(0);
+                  }
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  static const _offsetStepRows = [
+    [(-0.5, '-0.5s'), (0.5, '+0.5s')],
+    [(-10.0, '-10s'), (10.0, '+10s')],
+  ];
+
+  Widget _buildOffsetControls(
+    BuildContext context,
+    double offset, {
+    required bool enabled,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+    final magnitude = offset.abs().toStringAsFixed(1);
+    final status = offset == 0
+        ? l10n.moviePlayerSubtitleOffsetSynced
+        : offset < 0
+        ? l10n.moviePlayerSubtitleOffsetEarlier(magnitude)
+        : l10n.moviePlayerSubtitleOffsetLater(magnitude);
     return Column(
-      key: const Key('movie-player-subtitle-settings'),
-      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: spacing.xs,
       children: [
         Row(
           children: [
-            AppIconButton(
-              key: const Key('movie-player-subtitle-settings-back'),
-              size: AppIconButtonSize.mini,
-              tooltip: l10n.commonBack,
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back_rounded),
-            ),
-            SizedBox(width: spacing.sm),
             Expanded(
               child: Text(
-                l10n.moviePlayerSubtitleSettingsTitle,
-                style: context.appText.bodyBold,
+                '${l10n.moviePlayerSubtitleOffsetLabel}  $status',
+                style: context.appText.caption,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
-          ],
-        ),
-        SizedBox(height: spacing.md),
-        Column(
-          key: const Key('movie-player-subtitle-settings-scale'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '${l10n.moviePlayerSubtitleSizeLabel}  '
-              '${preference.scale.toStringAsFixed(2)}x',
-              style: context.appText.caption,
-            ),
-            Slider(
-              key: const Key('movie-player-subtitle-settings-scale-slider'),
-              value: preference.scale.clamp(
-                PlayerSubtitlePreference.minScale,
-                PlayerSubtitlePreference.maxScale,
+            if (enabled && offset != 0)
+              AppTextButton(
+                label: l10n.moviePlayerSubtitleOffsetReset,
+                size: AppTextButtonSize.small,
+                onPressed: () => coordinator.setOffsetSeconds(0),
               ),
-              min: PlayerSubtitlePreference.minScale,
-              max: PlayerSubtitlePreference.maxScale,
-              divisions: 25,
-              onChanged: controller.setScale,
-            ),
           ],
         ),
-        SizedBox(height: spacing.md),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppTextButton(
-            key: const Key('movie-player-subtitle-settings-reset'),
-            label: l10n.moviePlayerSubtitleSettingsReset,
-            size: AppTextButtonSize.small,
-            onPressed: controller.reset,
+        for (final row in _offsetStepRows)
+          Row(
+            spacing: spacing.xs,
+            children: [
+              for (final (delta, label) in row)
+                Expanded(
+                  child: AppButton(
+                    label: label,
+                    variant: AppButtonVariant.tonal,
+                    size: AppButtonSize.xSmall,
+                    onPressed: enabled
+                        ? () => coordinator.adjustOffsetSeconds(delta)
+                        : null,
+                  ),
+                ),
+            ],
           ),
-        ),
       ],
     );
   }

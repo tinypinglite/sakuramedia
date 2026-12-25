@@ -268,37 +268,133 @@ void main() {
   });
 
   group('MoviePlayerSubtitleCoordinator', () {
-    test('does not touch notifiers or callback if disposed mid-apply', () async {
+    test(
+      'does not touch notifiers or callback if disposed mid-apply',
+      () async {
+        final fake = _FakePlaybackFunctions();
+        final completer = Completer<String>();
+        var appliedCalled = false;
+        const option = MoviePlayerSubtitleOption(
+          subtitleId: 501,
+          label: 'ABC-001.zh.srt',
+          resolvedUrl: 'https://example.com/subtitles/501.srt',
+        );
+        final coordinator = MoviePlayerSubtitleCoordinator(
+          initialState: const MoviePlayerSubtitleState(
+            options: <MoviePlayerSubtitleOption>[option],
+            selectedSubtitleId: null,
+            isLoading: false,
+            fetchStatus: 'ready',
+            errorMessage: null,
+          ),
+          setSubtitleTrack: fake.setSubtitleTrack,
+          loadSubtitleText: (_) => completer.future,
+          onError: () {},
+          onApplied: (_) => appliedCalled = true,
+        );
+
+        final pending = coordinator.select(501);
+        expect(coordinator.isApplyingListenable.value, isTrue);
+
+        coordinator.dispose();
+        completer.complete('1\n00:00:01,000 --> 00:00:02,000\nhello\n');
+        await pending;
+
+        expect(appliedCalled, isFalse);
+      },
+    );
+
+    test('偏移取整与下发：同轨重载保留，换轨或换媒体时归零，失败回滚且连点乱序不丢步', () async {
       final fake = _FakePlaybackFunctions();
-      final completer = Completer<String>();
-      var appliedCalled = false;
-      const option = MoviePlayerSubtitleOption(
-        subtitleId: 501,
-        label: 'ABC-001.zh.srt',
-        resolvedUrl: 'https://example.com/subtitles/501.srt',
-      );
+      final delays = <double>[];
+      var nativeOk = true;
+      MoviePlayerSubtitleState stateWith(List<int> ids, int? selectedId) =>
+          MoviePlayerSubtitleState(
+            options: [
+              for (final id in ids)
+                MoviePlayerSubtitleOption(
+                  subtitleId: id,
+                  label: '$id',
+                  resolvedUrl: 'https://example.com/$id.srt',
+                ),
+            ],
+            selectedSubtitleId: selectedId,
+            isLoading: false,
+            fetchStatus: 'ready',
+            errorMessage: null,
+          );
       final coordinator = MoviePlayerSubtitleCoordinator(
-        initialState: const MoviePlayerSubtitleState(
-          options: <MoviePlayerSubtitleOption>[option],
-          selectedSubtitleId: null,
-          isLoading: false,
-          fetchStatus: 'ready',
-          errorMessage: null,
-        ),
+        initialState: stateWith([501, -1], 501),
         setSubtitleTrack: fake.setSubtitleTrack,
-        loadSubtitleText: (_) => completer.future,
+        loadSubtitleText: (_) async => '1\n00:00:01,000 --> 00:00:02,000\nhi\n',
+        setSubtitleDelay: (value) async {
+          delays.add(value);
+          return nativeOk;
+        },
         onError: () {},
-        onApplied: (_) => appliedCalled = true,
+        onApplied: (_) {},
+        enabled: true,
       );
+      addTearDown(coordinator.dispose);
 
-      final pending = coordinator.select(501);
-      expect(coordinator.isApplyingListenable.value, isTrue);
+      await coordinator.select(501);
+      await coordinator.setOffsetSeconds(-10.54);
+      expect(coordinator.currentOffsetSeconds, -10.5);
 
-      coordinator.dispose();
-      completer.complete('1\n00:00:01,000 --> 00:00:02,000\nhello\n');
-      await pending;
+      // 原生下发失败时回滚到上次确认值。
+      nativeOk = false;
+      await coordinator.setOffsetSeconds(3);
+      expect(coordinator.currentOffsetSeconds, -10.5);
+      nativeOk = true;
 
-      expect(appliedCalled, isFalse);
+      coordinator.resetApplied();
+      coordinator.maybeApplySelected(isSurfaceReady: true);
+      await Future<void>.delayed(Duration.zero);
+      expect((coordinator.currentOffsetSeconds, delays.last), (-10.5, -10.5));
+
+      await coordinator.select(-1);
+      expect(coordinator.currentOffsetSeconds, 0);
+
+      await coordinator.setOffsetSeconds(2);
+      await coordinator.resetForNewMedia();
+      expect(coordinator.currentOffsetSeconds, 0);
+      expect(delays.last, 0);
+
+      // 连点累加：前一次原生 IPC 尚未完成且乱序返回时，显示值不丢步也不回退。
+      final pending = <Completer<bool>>[];
+      final raceCoordinator = MoviePlayerSubtitleCoordinator(
+        initialState: stateWith([501], 501),
+        setSubtitleTrack: fake.setSubtitleTrack,
+        loadSubtitleText: (_) async => '1\n00:00:01,000 --> 00:00:02,000\nhi\n',
+        setSubtitleDelay: (_) {
+          final completer = Completer<bool>();
+          pending.add(completer);
+          return completer.future;
+        },
+        onError: () {},
+        onApplied: (_) {},
+        enabled: true,
+      );
+      addTearDown(raceCoordinator.dispose);
+
+      final first = raceCoordinator.adjustOffsetSeconds(0.5);
+      final second = raceCoordinator.adjustOffsetSeconds(0.5);
+      expect(raceCoordinator.currentOffsetSeconds, 1.0);
+      expect(pending, hasLength(2));
+
+      pending[1].complete(true);
+      await second;
+      expect(raceCoordinator.currentOffsetSeconds, 1.0);
+
+      pending[0].complete(false);
+      await first;
+      expect(raceCoordinator.currentOffsetSeconds, 1.0);
+
+      final failed = raceCoordinator.adjustOffsetSeconds(10);
+      expect(raceCoordinator.currentOffsetSeconds, 11.0);
+      pending[2].complete(false);
+      await failed;
+      expect(raceCoordinator.currentOffsetSeconds, 1.0);
     });
   });
 }

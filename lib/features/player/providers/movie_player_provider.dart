@@ -8,6 +8,7 @@ import 'package:sakuramedia/core/media/playback_resume_policy.dart';
 import 'package:sakuramedia/core/network/api_exception.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
+import 'package:sakuramedia/features/player/data/online_subtitle_source.dart';
 
 /// 一次播放器路由实例的稳定身份与启动参数。
 @immutable
@@ -45,18 +46,22 @@ class MoviePlayerScope {
   );
 }
 
+enum MoviePlayerOnlineSubtitleSearchStatus { idle, searching, loaded, failed }
+
 class MoviePlayerSubtitleOption {
   const MoviePlayerSubtitleOption({
     required this.subtitleId,
     required this.label,
     required this.resolvedUrl,
     this.title,
+    this.isOnline = false,
   });
 
   final int subtitleId;
   final String label;
   final String resolvedUrl;
   final String? title;
+  final bool isOnline;
 }
 
 class MoviePlayerSubtitleState {
@@ -66,6 +71,7 @@ class MoviePlayerSubtitleState {
     required this.isLoading,
     required this.fetchStatus,
     required this.errorMessage,
+    this.onlineSearchStatus = MoviePlayerOnlineSubtitleSearchStatus.idle,
   });
 
   static const MoviePlayerSubtitleState empty = MoviePlayerSubtitleState(
@@ -81,6 +87,29 @@ class MoviePlayerSubtitleState {
   final bool isLoading;
   final String fetchStatus;
   final String? errorMessage;
+  final MoviePlayerOnlineSubtitleSearchStatus onlineSearchStatus;
+
+  MoviePlayerSubtitleState _copyWith({
+    List<MoviePlayerSubtitleOption>? options,
+    Object? selectedSubtitleId = _unset,
+    bool? isLoading,
+    String? fetchStatus,
+    Object? errorMessage = _unset,
+    MoviePlayerOnlineSubtitleSearchStatus? onlineSearchStatus,
+  }) {
+    return MoviePlayerSubtitleState(
+      options: options ?? this.options,
+      selectedSubtitleId: identical(selectedSubtitleId, _unset)
+          ? this.selectedSubtitleId
+          : selectedSubtitleId as int?,
+      isLoading: isLoading ?? this.isLoading,
+      fetchStatus: fetchStatus ?? this.fetchStatus,
+      errorMessage: identical(errorMessage, _unset)
+          ? this.errorMessage
+          : errorMessage as String?,
+      onlineSearchStatus: onlineSearchStatus ?? this.onlineSearchStatus,
+    );
+  }
 }
 
 const Object _unset = Object();
@@ -226,6 +255,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
   int _loadVersion = 0;
   int _thumbnailVersion = 0;
   int _subtitleVersion = 0;
+  int _onlineSubtitleVersion = 0;
 
   @override
   MoviePlayerState build() {
@@ -259,6 +289,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     final requestVersion = ++_loadVersion;
     _thumbnailVersion += 1;
     _subtitleVersion += 1;
+    _onlineSubtitleVersion += 1;
     _scrollLockBeforeClipMode = null;
     _progressController.reset();
     state = state._copyWith(
@@ -372,37 +403,39 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     }
   }
 
-  /// 重新拉取字幕列表，并保留用户已有的选择。
+  /// 重新拉取字幕列表，并保留用户已有的选择与在线字幕状态。
   Future<void> loadSubtitles() async {
     final requestVersion = ++_subtitleVersion;
     final previous = state.subtitleState;
     state = state._copyWith(
-      subtitleState: MoviePlayerSubtitleState(
-        options: previous.options,
-        selectedSubtitleId: previous.selectedSubtitleId,
-        isLoading: true,
-        fetchStatus: previous.fetchStatus,
-        errorMessage: null,
-      ),
+      subtitleState: previous._copyWith(isLoading: true, errorMessage: null),
     );
     try {
       final result = await ref
           .read(moviesApiProvider)
           .getMovieSubtitles(movieNumber: scope.movieNumber);
       if (!_isCurrentSubtitle(requestVersion)) return;
-      final options = result.items
+      final serverOptions = result.items
           .map(_buildSubtitleOption)
           .whereType<MoviePlayerSubtitleOption>()
           .toList();
+      final latest = state.subtitleState;
+      final onlineOptions = latest.options
+          .where((item) => item.isOnline)
+          .toList();
+      final options = <MoviePlayerSubtitleOption>[
+        ...serverOptions,
+        ...onlineOptions,
+      ];
       final keepsPrevious = options.any(
-        (item) => item.subtitleId == previous.selectedSubtitleId,
+        (item) => item.subtitleId == latest.selectedSubtitleId,
       );
       final fetchStatus = result.fetchStatus.trim();
       state = state._copyWith(
-        subtitleState: MoviePlayerSubtitleState(
+        subtitleState: latest._copyWith(
           options: options,
           selectedSubtitleId: keepsPrevious
-              ? previous.selectedSubtitleId
+              ? latest.selectedSubtitleId
               : null,
           isLoading: false,
           fetchStatus: fetchStatus.isEmpty ? 'pending' : fetchStatus,
@@ -411,15 +444,77 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
       );
     } catch (_) {
       if (!_isCurrentSubtitle(requestVersion)) return;
+      final latest = state.subtitleState;
+      final onlineOptions = latest.options
+          .where((item) => item.isOnline)
+          .toList();
+      final keepsPrevious = onlineOptions.any(
+        (item) => item.subtitleId == latest.selectedSubtitleId,
+      );
       state = state._copyWith(
-        subtitleState: MoviePlayerSubtitleState(
-          options: const <MoviePlayerSubtitleOption>[],
-          selectedSubtitleId: null,
+        subtitleState: latest._copyWith(
+          options: onlineOptions,
+          selectedSubtitleId: keepsPrevious
+              ? latest.selectedSubtitleId
+              : null,
           isLoading: false,
           fetchStatus: 'failed',
           errorMessage: ref
               .read(appLocalizationsProvider)
               .movieProviderRetryLater,
+        ),
+      );
+    }
+  }
+
+  /// 按需检索在线字幕并追加到字幕选项列表。
+  Future<void> searchOnlineSubtitles() async {
+    final current = state.subtitleState;
+    if (current.onlineSearchStatus ==
+            MoviePlayerOnlineSubtitleSearchStatus.searching ||
+        current.options.any((item) => item.isOnline)) {
+      return;
+    }
+
+    final requestVersion = ++_onlineSubtitleVersion;
+    state = state._copyWith(
+      subtitleState: current._copyWith(
+        onlineSearchStatus: MoviePlayerOnlineSubtitleSearchStatus.searching,
+      ),
+    );
+    try {
+      final subtitles = await fetchOnlineSubtitles(
+        ref.read(apiClientProvider),
+        movieNumber: scope.movieNumber,
+        targetDurationSeconds: state.selectedMedia?.durationSeconds,
+      );
+      if (!_isCurrentOnlineSubtitle(requestVersion)) return;
+      final latest = state.subtitleState;
+      state = state._copyWith(
+        subtitleState: latest._copyWith(
+          options: <MoviePlayerSubtitleOption>[
+            ...latest.options,
+            for (var index = 0; index < subtitles.length; index++)
+              MoviePlayerSubtitleOption(
+                // 在线字幕不落库，使用负 ID 与后端正数 subtitleId 区分。
+                subtitleId: -(index + 1),
+                label: subtitles[index].label,
+                resolvedUrl: subtitles[index].url,
+                title: subtitles[index].label,
+                isOnline: true,
+              ),
+          ],
+          onlineSearchStatus: MoviePlayerOnlineSubtitleSearchStatus.loaded,
+        ),
+      );
+    } catch (error) {
+      debugPrint(
+        '[online-subtitles] search failed for ${scope.movieNumber}: $error',
+      );
+      if (!_isCurrentOnlineSubtitle(requestVersion)) return;
+      state = state._copyWith(
+        subtitleState: state.subtitleState._copyWith(
+          onlineSearchStatus: MoviePlayerOnlineSubtitleSearchStatus.failed,
         ),
       );
     }
@@ -502,13 +597,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
     }
     if (current.selectedSubtitleId == subtitleId) return;
     state = state._copyWith(
-      subtitleState: MoviePlayerSubtitleState(
-        options: current.options,
-        selectedSubtitleId: subtitleId,
-        isLoading: current.isLoading,
-        fetchStatus: current.fetchStatus,
-        errorMessage: current.errorMessage,
-      ),
+      subtitleState: current._copyWith(selectedSubtitleId: subtitleId),
     );
   }
 
@@ -615,4 +704,7 @@ class MoviePlayer extends Notifier<MoviePlayerState> {
 
   bool _isCurrentSubtitle(int requestVersion) =>
       ref.mounted && requestVersion == _subtitleVersion;
+
+  bool _isCurrentOnlineSubtitle(int requestVersion) =>
+      ref.mounted && requestVersion == _onlineSubtitleVersion;
 }

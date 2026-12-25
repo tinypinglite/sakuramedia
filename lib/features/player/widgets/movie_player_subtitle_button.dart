@@ -1,6 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_menu_widgets.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -8,16 +7,9 @@ import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_glass_anchored_menu.dart';
 
 class MoviePlayerSubtitleButton extends StatefulWidget {
-  const MoviePlayerSubtitleButton({
-    super.key,
-    required this.subtitleStateListenable,
-    required this.isApplyingListenable,
-    required this.onSubtitleSelected,
-  });
+  const MoviePlayerSubtitleButton({super.key, required this.coordinator});
 
-  final ValueListenable<MoviePlayerSubtitleState> subtitleStateListenable;
-  final ValueListenable<bool> isApplyingListenable;
-  final Future<void> Function(int? subtitleId) onSubtitleSelected;
+  final MoviePlayerSubtitleCoordinator coordinator;
 
   @override
   State<MoviePlayerSubtitleButton> createState() =>
@@ -37,30 +29,36 @@ class _MoviePlayerSubtitleButtonState extends State<MoviePlayerSubtitleButton>
   @override
   void initState() {
     super.initState();
-    _isApplying = widget.isApplyingListenable.value;
-    widget.isApplyingListenable.addListener(_handleApplyingStateChanged);
+    _isApplying = widget.coordinator.isApplyingListenable.value;
+    widget.coordinator.isApplyingListenable.addListener(
+      _handleApplyingStateChanged,
+    );
   }
 
   @override
   void didUpdateWidget(covariant MoviePlayerSubtitleButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isApplyingListenable != widget.isApplyingListenable) {
-      oldWidget.isApplyingListenable.removeListener(
+    if (oldWidget.coordinator != widget.coordinator) {
+      oldWidget.coordinator.isApplyingListenable.removeListener(
         _handleApplyingStateChanged,
       );
-      _isApplying = widget.isApplyingListenable.value;
-      widget.isApplyingListenable.addListener(_handleApplyingStateChanged);
+      _isApplying = widget.coordinator.isApplyingListenable.value;
+      widget.coordinator.isApplyingListenable.addListener(
+        _handleApplyingStateChanged,
+      );
     }
   }
 
   @override
   void dispose() {
-    widget.isApplyingListenable.removeListener(_handleApplyingStateChanged);
+    widget.coordinator.isApplyingListenable.removeListener(
+      _handleApplyingStateChanged,
+    );
     super.dispose();
   }
 
   void _handleApplyingStateChanged() {
-    _isApplying = widget.isApplyingListenable.value;
+    _isApplying = widget.coordinator.isApplyingListenable.value;
     if (_isApplying) {
       _menuController.close();
     }
@@ -75,7 +73,7 @@ class _MoviePlayerSubtitleButtonState extends State<MoviePlayerSubtitleButton>
     }
     setState(() => _isSelectingSubtitle = true);
     try {
-      await widget.onSubtitleSelected(subtitleId);
+      await widget.coordinator.select(subtitleId);
     } finally {
       _menuController.close();
       if (mounted) {
@@ -112,8 +110,7 @@ class _MoviePlayerSubtitleButtonState extends State<MoviePlayerSubtitleButton>
           vertical: overlayTokens.menuVerticalPadding,
         ),
         child: MoviePlayerSubtitleMenuBody(
-          subtitleStateListenable: widget.subtitleStateListenable,
-          isApplyingListenable: widget.isApplyingListenable,
+          coordinator: widget.coordinator,
           onSubtitleSelected: _handleSubtitleSelected,
         ),
       ),

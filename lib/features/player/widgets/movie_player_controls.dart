@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_speed_button.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_subtitle_button.dart';
@@ -93,9 +93,7 @@ List<Widget> buildMoviePlayerDesktopBottomControls({
   required double currentRate,
   required bool hasExplicitSelection,
   required Future<void> Function(double rate) onRateSelected,
-  required ValueListenable<MoviePlayerSubtitleState> subtitleStateListenable,
-  required ValueListenable<bool> isApplyingListenable,
-  required Future<void> Function(int? subtitleId) onSubtitleSelected,
+  required MoviePlayerSubtitleCoordinator subtitleCoordinator,
   List<Widget> quickActions = const <Widget>[],
   bool showSubtitleControl = !kIsWeb,
 }) {
@@ -111,11 +109,7 @@ List<Widget> buildMoviePlayerDesktopBottomControls({
       onRateSelected: onRateSelected,
     ),
     if (showSubtitleControl)
-      MoviePlayerSubtitleButton(
-        subtitleStateListenable: subtitleStateListenable,
-        isApplyingListenable: isApplyingListenable,
-        onSubtitleSelected: onSubtitleSelected,
-      ),
+      MoviePlayerSubtitleButton(coordinator: subtitleCoordinator),
     const PlayerAppFullscreenButton(),
   ];
 }

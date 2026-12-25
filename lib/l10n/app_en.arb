@@ -7627,5 +7627,28 @@
   "webUsageNoticeDownloadClient": "Download Client",
   "webUsageNoticeContinue": "Continue on Web",
   "pluginMarketWebDownloadUnsupported": "Direct plugin downloads are not supported on Web. Use a native client or upload the .zip package manually.",
-  "widgetMoviePlayerWebPlaybackUnavailable": "Your browser may not support this video codec, or the stream is temporarily unavailable. Try playing it in a native client."
+  "widgetMoviePlayerWebPlaybackUnavailable": "Your browser may not support this video codec, or the stream is temporarily unavailable. Try playing it in a native client.",
+  "moviePlayerSubtitleSearchOnline": "Search online subtitles",
+  "moviePlayerSubtitleSearchingOnline": "Searching online subtitles…",
+  "moviePlayerSubtitleOnlineEmpty": "No online subtitles found (tap to retry)",
+  "moviePlayerSubtitleOnlineFailed": "Online subtitle search failed (tap to retry)",
+  "moviePlayerSubtitleOffsetLabel": "Subtitle offset",
+  "moviePlayerSubtitleOffsetSynced": "Synced 0.0s",
+  "moviePlayerSubtitleOffsetEarlier": "{seconds}s earlier",
+  "@moviePlayerSubtitleOffsetEarlier": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "moviePlayerSubtitleOffsetLater": "{seconds}s later",
+  "@moviePlayerSubtitleOffsetLater": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "moviePlayerSubtitleOffsetReset": "Zero"
 }

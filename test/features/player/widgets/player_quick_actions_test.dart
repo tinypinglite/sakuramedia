@@ -16,6 +16,7 @@ import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
 import 'package:sakuramedia/features/player/widgets/collection_filmstrip_controller.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/search/providers/image_search_provider.dart';
@@ -499,12 +500,15 @@ void main() {
   });
 
   testWidgets('桌面顶栏快捷键按钮紧挨播放信息按钮且底栏倍速带快捷键提示', (tester) async {
-    final subtitleNotifier = ValueNotifier<MoviePlayerSubtitleState>(
-      MoviePlayerSubtitleState.empty,
+    final subtitleCoordinator = MoviePlayerSubtitleCoordinator(
+      initialState: MoviePlayerSubtitleState.empty,
+      setSubtitleTrack: (_) async {},
+      loadSubtitleText: (_) async => '',
+      onError: () {},
+      onApplied: (_) {},
+      enabled: true,
     );
-    final applyingNotifier = ValueNotifier<bool>(false);
-    addTearDown(subtitleNotifier.dispose);
-    addTearDown(applyingNotifier.dispose);
+    addTearDown(subtitleCoordinator.dispose);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -529,9 +533,7 @@ void main() {
                   currentRate: 1.0,
                   hasExplicitSelection: false,
                   onRateSelected: (_) async {},
-                  subtitleStateListenable: subtitleNotifier,
-                  isApplyingListenable: applyingNotifier,
-                  onSubtitleSelected: (_) async {},
+                  subtitleCoordinator: subtitleCoordinator,
                   quickActions: buildDesktopPlayerQuickActionButtons(
                     controller: quickActions,
                     onAddMoment: () {},

@@ -1,12 +1,29 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
+import 'package:sakuramedia/core/network/api_client.dart';
 import 'package:sakuramedia/features/media/data/media_api.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+
+class _FakeApiClient extends Fake implements ApiClient {
+  _FakeApiClient(this.onGetText);
+
+  final Future<String> Function(String url, bool auth) onGetText;
+
+  @override
+  Future<String> getText(
+    String pathOrUrl, {
+    bool requiresAuth = true,
+    Duration? connectTimeout,
+    Duration? receiveTimeout,
+  }) => onGetText(pathOrUrl, requiresAuth);
+}
 
 class _FakeMoviesApi extends Fake implements MoviesApi {
   _FakeMoviesApi({required this.detail, required this.subtitles});
@@ -147,6 +164,7 @@ void main() {
     List<MovieMediaItemDto>? mediaItems,
     bool failThumbnails = false,
     bool failSubtitles = false,
+    ApiClient? apiClient,
   }) async {
     final progressReports = <Map<String, Object?>>[];
     final thumbnailRequests = <int>[];
@@ -158,6 +176,7 @@ void main() {
     );
     final container = ProviderContainer(
       overrides: [
+        if (apiClient != null) apiClientProvider.overrideWithValue(apiClient),
         moviesApiProvider.overrideWithValue(
           _FakeMoviesApi(
             detail: () async => buildMovieDetail(mediaItems: mediaItems),
@@ -428,6 +447,142 @@ void main() {
         expect(p.read().clipEndIndex, isNull);
       },
     );
+  });
+
+  test('在线字幕按需检索、已有在线结果时不重复请求、空结果或失败后可重试', () async {
+    final requests = <(String?, bool)>[];
+    var mode = 'empty';
+    final p = await buildLoaded(
+      apiClient: _FakeApiClient((url, auth) async {
+        requests.add((Uri.parse(url).queryParameters['name'], auth));
+        return switch (mode) {
+          'fail' => throw Exception('network error'),
+          'empty' => jsonEncode({'code': 0, 'data': []}),
+          _ => jsonEncode({
+            'code': 0,
+            'data': [
+              {
+                'cid': 'CID_${requests.length}',
+                'url': 'https://subtitle.example.com/${requests.length}.srt',
+                'ext': 'srt',
+                'name': 'ABC-001.srt',
+              },
+            ],
+          }),
+        };
+      }),
+    );
+    MoviePlayerSubtitleState subtitles() => p.read().subtitleState;
+    expect(requests, isEmpty);
+
+    await p.notifier.searchOnlineSubtitles();
+    expect(requests.single, ('ABC-001', false));
+    expect(
+      subtitles().onlineSearchStatus,
+      MoviePlayerOnlineSubtitleSearchStatus.loaded,
+    );
+    expect(subtitles().options.map((item) => item.subtitleId), [501]);
+
+    mode = 'fail';
+    await p.notifier.searchOnlineSubtitles();
+    expect(requests, hasLength(2));
+    expect(
+      subtitles().onlineSearchStatus,
+      MoviePlayerOnlineSubtitleSearchStatus.failed,
+    );
+
+    mode = 'hit';
+    await p.notifier.searchOnlineSubtitles();
+    expect(requests, hasLength(3));
+    expect(
+      subtitles().options.map((item) => (item.subtitleId, item.isOnline)),
+      [(501, false), (-1, true)],
+    );
+
+    await p.notifier.searchOnlineSubtitles();
+    expect(requests, hasLength(3));
+  });
+
+  test('loadSubtitles 成功或失败都不会清空已检索的在线字幕、状态和当前选中项', () async {
+    var failBackend = false;
+    final container = ProviderContainer(
+      overrides: [
+        apiClientProvider.overrideWithValue(
+          _FakeApiClient((url, auth) async {
+            return jsonEncode({
+              'code': 0,
+              'data': [
+                {
+                  'cid': 'CID_KEEP',
+                  'url': 'https://subtitle.example.com/keep.srt',
+                  'ext': 'srt',
+                  'name': 'ABC-001.srt',
+                },
+              ],
+            });
+          }),
+        ),
+        moviesApiProvider.overrideWithValue(
+          _FakeMoviesApi(
+            detail: () async => buildMovieDetail(),
+            subtitles: () async {
+              if (failBackend) throw Exception('boom');
+              return MovieSubtitleListDto(
+                movieNumber: 'ABC-001',
+                fetchStatus: 'ready',
+                lastAttemptedAt: null,
+                lastSucceededAt: null,
+                lastError: null,
+                items: [
+                  MovieSubtitleItemDto(
+                    subtitleId: 501,
+                    fileName: 'ABC-001.zh.srt',
+                    createdAt: null,
+                    url: '/subtitles/501/content',
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        mediaApiProvider.overrideWithValue(
+          _FakeMediaApi(
+            thumbnails: (_) async => const [],
+            progress: (_, positionSeconds) async => MovieMediaProgressDto(
+              lastPositionSeconds: positionSeconds,
+              lastWatchedAt: null,
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    const scope = MoviePlayerScope(
+      movieNumber: 'ABC-001',
+      baseUrl: 'https://example.com',
+    );
+    final notifier = container.read(moviePlayerProvider(scope).notifier);
+    await notifier.load();
+    await notifier.searchOnlineSubtitles();
+    notifier.setSelectedSubtitleId(-1);
+
+    await notifier.loadSubtitles();
+    var state = container.read(moviePlayerProvider(scope)).subtitleState;
+    expect(state.onlineSearchStatus, MoviePlayerOnlineSubtitleSearchStatus.loaded);
+    expect(state.selectedSubtitleId, -1);
+    expect(state.options.map((e) => (e.subtitleId, e.isOnline)), [
+      (501, false),
+      (-1, true),
+    ]);
+
+    failBackend = true;
+    await notifier.loadSubtitles();
+    state = container.read(moviePlayerProvider(scope)).subtitleState;
+    expect(state.onlineSearchStatus, MoviePlayerOnlineSubtitleSearchStatus.loaded);
+    expect(state.selectedSubtitleId, -1);
+    expect(state.options.map((e) => (e.subtitleId, e.isOnline)), [
+      (-1, true),
+    ]);
   });
 
   test('markedThumbnailIds 取自媒体时刻并可增删', () async {

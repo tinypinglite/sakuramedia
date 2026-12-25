@@ -1,10 +1,9 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/app_localizations_provider.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
+import 'package:sakuramedia/core/media/subtitle_text_decoder.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_provider.dart';
@@ -203,7 +202,7 @@ class _MovieSubtitleViewerContentState
       }
 
       final bytes = await ref.read(apiClientProvider).getBytes(resolvedUrl);
-      final text = utf8.decode(bytes);
+      final text = decodeSubtitleBytes(bytes, allowEmpty: true);
       if (!mounted) {
         return;
       }

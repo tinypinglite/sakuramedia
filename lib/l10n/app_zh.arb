@@ -7780,5 +7780,28 @@
   "webUsageNoticeDownloadClient": "下载客户端",
   "webUsageNoticeContinue": "继续使用网页版",
   "pluginMarketWebDownloadUnsupported": "网页版暂不支持在线下载插件，请使用原生客户端或手动下载 .zip 后上传安装",
-  "widgetMoviePlayerWebPlaybackUnavailable": "浏览器可能不支持当前视频编码，或视频源暂时不可用。建议使用原生客户端播放。"
+  "widgetMoviePlayerWebPlaybackUnavailable": "浏览器可能不支持当前视频编码，或视频源暂时不可用。建议使用原生客户端播放。",
+  "moviePlayerSubtitleSearchOnline": "搜索在线字幕",
+  "moviePlayerSubtitleSearchingOnline": "正在搜索在线字幕…",
+  "moviePlayerSubtitleOnlineEmpty": "未找到在线字幕，点击重试",
+  "moviePlayerSubtitleOnlineFailed": "在线字幕搜索失败，点击重试",
+  "moviePlayerSubtitleOffsetLabel": "字幕偏移",
+  "moviePlayerSubtitleOffsetSynced": "同步 0.0s",
+  "moviePlayerSubtitleOffsetEarlier": "提前 {seconds}s",
+  "@moviePlayerSubtitleOffsetEarlier": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "moviePlayerSubtitleOffsetLater": "延后 {seconds}s",
+  "@moviePlayerSubtitleOffsetLater": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "moviePlayerSubtitleOffsetReset": "归零"
 }

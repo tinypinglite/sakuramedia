@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_menu_widgets.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_playback_info.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -56,9 +56,8 @@ List<Widget> buildMoviePlayerMobileDrawerToggleButtons({
 Widget buildMoviePlayerMobileDrawerOverlay({
   required BuildContext context,
   required MoviePlayerMobileDrawerType? activeDrawer,
-  required MoviePlayerSubtitleState subtitleState,
   required double currentRate,
-  required ValueListenable<bool> isApplyingSubtitleListenable,
+  required MoviePlayerSubtitleCoordinator subtitleCoordinator,
   required VoidCallback onDismiss,
   required Future<void> Function(double rate) onRateSelected,
   required Future<void> Function(int subtitleId) onSubtitleSelected,
@@ -96,8 +95,7 @@ Widget buildMoviePlayerMobileDrawerOverlay({
           child: Padding(
             padding: verticalPadding,
             child: MoviePlayerSubtitleMenuBody(
-              subtitleState: subtitleState,
-              isApplyingListenable: isApplyingSubtitleListenable,
+              coordinator: subtitleCoordinator,
               focusRing: false,
               disableSettingsWhileApplying: false,
               onSubtitleSelected: onSubtitleSelected,

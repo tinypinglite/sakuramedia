@@ -103,7 +103,7 @@ class MoviePlayerStartupSeekCoordinator {
   }
 }
 
-/// 字幕状态与外部字幕加载应用协调器。
+/// 字幕状态、时间轴偏移与外部字幕加载应用协调器。
 class MoviePlayerSubtitleCoordinator {
   MoviePlayerSubtitleCoordinator({
     required MoviePlayerSubtitleState initialState,
@@ -112,31 +112,69 @@ class MoviePlayerSubtitleCoordinator {
     loadSubtitleText,
     required VoidCallback onError,
     required void Function(int? subtitleId) onApplied,
+    Future<bool> Function(double offsetSeconds)? setSubtitleDelay,
+    this.onSearchOnlineSubtitles,
     this.enabled = !kIsWeb,
   }) : _stateNotifier = ValueNotifier<MoviePlayerSubtitleState>(initialState),
        _setSubtitleTrack = setSubtitleTrack,
        _loadSubtitleText = loadSubtitleText,
        _onError = onError,
-       _onApplied = onApplied;
+       _onApplied = onApplied,
+       _setSubtitleDelay = setSubtitleDelay;
+
+  static const double _maxOffsetSeconds = 600;
 
   final bool enabled;
 
   final ValueNotifier<MoviePlayerSubtitleState> _stateNotifier;
   final ValueNotifier<bool> _isApplyingNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<double> _offsetSecondsNotifier = ValueNotifier<double>(0);
   final Future<void> Function(SubtitleTrack track) _setSubtitleTrack;
   final Future<String> Function(MoviePlayerSubtitleOption option)
   _loadSubtitleText;
   final VoidCallback _onError;
   final void Function(int? subtitleId) _onApplied;
+  final Future<bool> Function(double offsetSeconds)? _setSubtitleDelay;
+  VoidCallback? onSearchOnlineSubtitles;
   int? _appliedSubtitleId;
+  double _confirmedOffsetSeconds = 0;
+  int _offsetVersion = 0;
   bool _disposed = false;
 
   ValueListenable<MoviePlayerSubtitleState> get stateListenable =>
       _stateNotifier;
   ValueListenable<bool> get isApplyingListenable => _isApplyingNotifier;
+  ValueListenable<double> get offsetSecondsListenable => _offsetSecondsNotifier;
   MoviePlayerSubtitleState get currentState => _stateNotifier.value;
+  double get currentOffsetSeconds => _offsetSecondsNotifier.value;
 
   void resetApplied() => _appliedSubtitleId = null;
+
+  Future<void> resetForNewMedia() async {
+    _appliedSubtitleId = null;
+    _confirmedOffsetSeconds = 0;
+    await setOffsetSeconds(0);
+  }
+
+  /// 基于当前显示值做相对偏移调整，避免连点时读取旧值丢步。
+  Future<void> adjustOffsetSeconds(double delta) =>
+      setOffsetSeconds(_offsetSecondsNotifier.value + delta);
+
+  /// 按 0.1s 取整并限制在 ±10 分钟；乐观更新显示值，原生下发失败时回滚到上次确认值。
+  Future<void> setOffsetSeconds(double value) async {
+    if (!enabled || _disposed) return;
+    final next =
+        (value.clamp(-_maxOffsetSeconds, _maxOffsetSeconds) * 10).round() / 10;
+    final version = ++_offsetVersion;
+    _offsetSecondsNotifier.value = next;
+    final applied = await (_setSubtitleDelay?.call(next) ?? Future.value(true));
+    if (_disposed || version != _offsetVersion) return;
+    if (applied || next == 0) {
+      _confirmedOffsetSeconds = next;
+    } else {
+      _offsetSecondsNotifier.value = _confirmedOffsetSeconds;
+    }
+  }
 
   void updateState(
     MoviePlayerSubtitleState nextState, {
@@ -154,11 +192,11 @@ class MoviePlayerSubtitleCoordinator {
     final selectedId = _stateNotifier.value.selectedSubtitleId;
     if (selectedId == null || selectedId == _appliedSubtitleId) return;
     if (_stateNotifier.value.options.any((o) => o.subtitleId == selectedId)) {
-      select(selectedId);
+      select(selectedId, resetOffset: false);
     }
   }
 
-  Future<void> select(int? subtitleId) async {
+  Future<void> select(int? subtitleId, {bool resetOffset = true}) async {
     if (!enabled || _disposed || _isApplyingNotifier.value) return;
     MoviePlayerSubtitleOption? selectedOption;
     if (subtitleId != null) {
@@ -170,6 +208,10 @@ class MoviePlayerSubtitleCoordinator {
       }
       if (selectedOption == null) return;
     }
+    // 换轨时偏移归零；同轨重载（重试、重开流）沿用并重新下发当前偏移。
+    final offset = resetOffset && subtitleId != _appliedSubtitleId
+        ? 0.0
+        : currentOffsetSeconds;
     _isApplyingNotifier.value = true;
     try {
       final nextSubtitleId = await applyMoviePlayerSubtitleSelection(
@@ -179,6 +221,10 @@ class MoviePlayerSubtitleCoordinator {
         onError: _onError,
       );
       if (_disposed) return;
+      if (offset != 0 || currentOffsetSeconds != 0) {
+        await setOffsetSeconds(offset);
+        if (_disposed) return;
+      }
       _appliedSubtitleId = nextSubtitleId;
       _onApplied(nextSubtitleId);
     } finally {
@@ -191,5 +237,6 @@ class MoviePlayerSubtitleCoordinator {
     _disposed = true;
     _stateNotifier.dispose();
     _isApplyingNotifier.dispose();
+    _offsetSecondsNotifier.dispose();
   }
 }

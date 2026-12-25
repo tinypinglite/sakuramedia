@@ -145,6 +145,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.2"
+  enough_convert:
+    dependency: "direct main"
+    description:
+      name: enough_convert
+      sha256: "732ad8361c99b269e0b919d3ec512b2917ad2593167223774d81dabef87a4dfd"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.7.2"
   expand_tap_area:
     dependency: "direct main"
     description:

@@ -41,6 +41,7 @@ dependencies:
   flutter_riverpod: 3.4.3
   clock: ^1.1.3
   dio: ^5.11.1
+  enough_convert: ^1.7.2
   expand_tap_area: ^1.1.1
   window_manager: ^0.5.2
   screen_retriever: ^0.2.2

@@ -101,6 +101,10 @@ void main() {
   });
 
   test('reports the request target for absolute url failures', () async {
+    final failures = <ApiException>[];
+    final subscription = apiClient.connectionFailures.listen(failures.add);
+    addTearDown(subscription.cancel);
+
     const url =
         'https://raw.githubusercontent.com/example/market/main/index.json';
     adapter.enqueueResponder(
@@ -131,6 +135,7 @@ void main() {
             ),
       ),
     );
+    expect(failures, isEmpty);
   });
 
   test('does not map non-network unknown failures to connection', () async {

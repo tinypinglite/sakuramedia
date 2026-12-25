@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/media/providers/player_subtitle_preference_provider.dart';
 import 'package:sakuramedia/features/player/providers/movie_player_provider.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_coordinators.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_mobile_drawers.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_subtitle_button.dart';
 import 'package:sakuramedia/theme.dart';
@@ -45,19 +46,31 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  MoviePlayerSubtitleCoordinator buildCoordinator({
+    MoviePlayerSubtitleState initialState = sampleSubtitleState,
+    VoidCallback? onSearchOnlineSubtitles,
+    Future<void> Function(int? subtitleId)? onSubtitleApplied,
+    Future<bool> Function(double offsetSeconds)? setSubtitleDelay,
+  }) {
+    final coordinator = MoviePlayerSubtitleCoordinator(
+      initialState: initialState,
+      setSubtitleTrack: (_) async {},
+      loadSubtitleText: (_) async => '1\n00:00:01,000 --> 00:00:02,000\nhi\n',
+      setSubtitleDelay: setSubtitleDelay,
+      onSearchOnlineSubtitles: onSearchOnlineSubtitles,
+      onError: () {},
+      onApplied: (subtitleId) => onSubtitleApplied?.call(subtitleId),
+      enabled: true,
+    );
+    addTearDown(coordinator.dispose);
+    return coordinator;
+  }
+
   MoviePlayerSubtitleButton buildSubtitleButton({
     Future<void> Function(int? subtitleId)? onSubtitleSelected,
   }) {
-    final stateNotifier = ValueNotifier<MoviePlayerSubtitleState>(
-      sampleSubtitleState,
-    );
-    final applyingNotifier = ValueNotifier<bool>(false);
-    addTearDown(stateNotifier.dispose);
-    addTearDown(applyingNotifier.dispose);
     return MoviePlayerSubtitleButton(
-      subtitleStateListenable: stateNotifier,
-      isApplyingListenable: applyingNotifier,
-      onSubtitleSelected: onSubtitleSelected ?? (_) async {},
+      coordinator: buildCoordinator(onSubtitleApplied: onSubtitleSelected),
     );
   }
 
@@ -79,7 +92,11 @@ void main() {
             alignment: Alignment.bottomCenter,
             child: Padding(
               padding: const EdgeInsets.only(bottom: 80),
-              child: SizedBox(width: 180, height: 40, child: buildSubtitleButton()),
+              child: SizedBox(
+                width: 180,
+                height: 40,
+                child: buildSubtitleButton(),
+              ),
             ),
           ),
         ],
@@ -189,8 +206,7 @@ void main() {
   });
 
   testWidgets('移动字幕抽屉内联切换设置，返回后仍可选择字幕', (tester) async {
-    final applyingNotifier = ValueNotifier<bool>(false);
-    addTearDown(applyingNotifier.dispose);
+    final coordinator = buildCoordinator();
     int? selectedSubtitleId;
 
     await pumpSubtitleApp(
@@ -199,9 +215,8 @@ void main() {
         builder: (context) => buildMoviePlayerMobileDrawerOverlay(
           context: context,
           activeDrawer: MoviePlayerMobileDrawerType.subtitle,
-          subtitleState: sampleSubtitleState,
           currentRate: 1,
-          isApplyingSubtitleListenable: applyingNotifier,
+          subtitleCoordinator: coordinator,
           onDismiss: () {},
           onRateSelected: (_) async {},
           onSubtitleSelected: (subtitleId) async {
@@ -229,5 +244,69 @@ void main() {
     await tester.tap(find.text('SSNI-644-2.srt'));
     await tester.pumpAndSettle();
     expect(selectedSubtitleId, 7);
+  });
+
+  testWidgets('字幕菜单可检索在线字幕；未选字幕时偏移禁用，选中后支持两档偏移、归零与恢复默认', (tester) async {
+    var searchCount = 0;
+    final coordinator = buildCoordinator(
+      onSearchOnlineSubtitles: () => searchCount++,
+    );
+    await pumpSubtitleApp(
+      tester,
+      Builder(
+        builder: (context) => buildMoviePlayerMobileDrawerOverlay(
+          context: context,
+          activeDrawer: MoviePlayerMobileDrawerType.subtitle,
+          currentRate: 1,
+          subtitleCoordinator: coordinator,
+          onDismiss: () {},
+          onRateSelected: (_) async {},
+          onSubtitleSelected: (_) async {},
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('搜索在线字幕'));
+    await tester.tap(find.text('字幕设置'));
+    await tester.pumpAndSettle();
+    expect(searchCount, 1);
+
+    await tester.tap(find.text('-0.5s'));
+    await tester.pumpAndSettle();
+    expect(coordinator.currentOffsetSeconds, 0.0);
+
+    coordinator.updateState(
+      const MoviePlayerSubtitleState(
+        options: <MoviePlayerSubtitleOption>[
+          MoviePlayerSubtitleOption(
+            subtitleId: 7,
+            label: 'SSNI-644-2.srt',
+            resolvedUrl: 'https://example.com/subtitle-2.vtt',
+          ),
+        ],
+        selectedSubtitleId: 7,
+        isLoading: false,
+        fetchStatus: 'ready',
+        errorMessage: null,
+      ),
+      isSurfaceReady: true,
+    );
+    await tester.pumpAndSettle();
+
+    for (final (label, expected) in [
+      ('-0.5s', -0.5),
+      ('-10s', -10.5),
+      ('归零', 0.0),
+      ('+10s', 10.0),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(coordinator.currentOffsetSeconds, expected);
+    }
+    await tester.tap(
+      find.byKey(const Key('movie-player-subtitle-settings-reset')),
+    );
+    await tester.pumpAndSettle();
+    expect(coordinator.currentOffsetSeconds, 0);
   });
 }
