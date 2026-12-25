@@ -66,9 +66,6 @@ Future<void> showMoviePlotPreviewOverlay({
       onRequestImageMenu: onRequestImageMenu,
       headerActionBuilder: headerActionBuilder,
       thumbnailStripLayout: thumbnailStripLayout,
-      enablePinchToFullscreen:
-          AppAdaptiveModalShellScope.maybeIsDrawer(modalContext) &&
-          isMobileAppPlatform(),
     ),
   );
 }
@@ -80,7 +77,6 @@ class _MoviePlotPreviewContent extends StatefulWidget {
     required this.onRequestImageMenu,
     required this.headerActionBuilder,
     required this.thumbnailStripLayout,
-    required this.enablePinchToFullscreen,
   });
 
   final List<MovieImageDto> plotImages;
@@ -93,7 +89,6 @@ class _MoviePlotPreviewContent extends StatefulWidget {
   onRequestImageMenu;
   final Widget? Function(BuildContext context, int index)? headerActionBuilder;
   final MoviePlotPreviewThumbnailStripLayout thumbnailStripLayout;
-  final bool enablePinchToFullscreen;
 
   @override
   State<_MoviePlotPreviewContent> createState() =>
@@ -245,7 +240,7 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
   }
 
   void _handleKeyEvent(KeyEvent event) {
-    if (event is! KeyDownEvent) {
+    if (event is! KeyDownEvent || _isFullscreenActive) {
       return;
     }
 
@@ -327,7 +322,6 @@ class _MoviePlotPreviewContentState extends State<_MoviePlotPreviewContent> {
                   fallbackAspectRatio:
                       tokens.movieDetailPlotThumbnailWidth /
                       tokens.movieDetailPlotThumbnailHeight,
-                  enablePinchToFullscreen: widget.enablePinchToFullscreen,
                   onFullscreenChanged: (isActive) {
                     if (!mounted || _isFullscreenActive == isActive) {
                       return;
@@ -423,7 +417,6 @@ class _PreviewMainImageActionTarget extends StatefulWidget {
     required this.fullscreenGalleryItems,
     required this.fullscreenGalleryIndex,
     required this.fallbackAspectRatio,
-    required this.enablePinchToFullscreen,
     this.onFullscreenImageIndexChanged,
     this.onFullscreenChanged,
     this.onRequestMenu,
@@ -433,7 +426,6 @@ class _PreviewMainImageActionTarget extends StatefulWidget {
   final List<AppFullscreenImageItem> fullscreenGalleryItems;
   final int fullscreenGalleryIndex;
   final double fallbackAspectRatio;
-  final bool enablePinchToFullscreen;
   final ValueChanged<int>? onFullscreenImageIndexChanged;
   final ValueChanged<bool>? onFullscreenChanged;
   final void Function(int index, Offset globalPosition)? onRequestMenu;
@@ -603,7 +595,6 @@ class _PreviewMainImageActionTargetState
   @override
   Widget build(BuildContext context) {
     return AppPinchToFullscreenImage(
-      enabled: widget.enablePinchToFullscreen,
       url: widget.imageUrl,
       imageProvider: _resolvedImageProvider,
       imageAspectRatio: _imageAspectRatio,
@@ -612,7 +603,11 @@ class _PreviewMainImageActionTargetState
       fullscreenGalleryItems: widget.fullscreenGalleryItems,
       fullscreenGalleryIndex: widget.fullscreenGalleryIndex,
       onFullscreenImageIndexChanged: widget.onFullscreenImageIndexChanged,
-      onFullscreenImageMenuRequested: widget.onRequestMenu,
+      // 桌面弹窗菜单走 rootNavigator，会被全屏层遮挡，仅底部抽屉态开放全屏长按菜单。
+      onFullscreenImageMenuRequested:
+          AppAdaptiveModalShellScope.maybeIsDrawer(context)
+          ? widget.onRequestMenu
+          : null,
       onFullscreenChanged: (isActive) {
         if (!mounted) {
           widget.onFullscreenChanged?.call(isActive);

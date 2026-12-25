@@ -2,8 +2,42 @@ part of 'app_image_fullscreen.dart';
 
 const double _fullscreenTapDismissSlop = 10.0;
 const double _fullscreenSwipeDismissThreshold = 96.0;
+const double _fullscreenMaxScale = 6.0;
+const double _fullscreenDoubleTapScale = 2.5;
+const double _fullscreenZoomedThreshold = 1.01;
+
+Matrix4 _buildFullscreenZoomMatrix({
+  required Size viewport,
+  required double scale,
+  required Offset focalPoint,
+}) {
+  final clampedScale = scale.clamp(1.0, _fullscreenMaxScale).toDouble();
+  if (clampedScale <= 1.0) return Matrix4.identity();
+  final tx = (focalPoint.dx * (1.0 - clampedScale))
+      .clamp(viewport.width * (1.0 - clampedScale), 0.0)
+      .toDouble();
+  final ty = (focalPoint.dy * (1.0 - clampedScale))
+      .clamp(viewport.height * (1.0 - clampedScale), 0.0)
+      .toDouble();
+  return Matrix4.identity()
+    ..setEntry(0, 0, clampedScale)
+    ..setEntry(1, 1, clampedScale)
+    ..setEntry(0, 3, tx)
+    ..setEntry(1, 3, ty);
+}
 
 extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
+  void _syncZoomState(_FullscreenSession session) {
+    if (_session != session) return;
+    final zoomed =
+        session.transformController.value.getMaxScaleOnAxis() >
+        _fullscreenZoomedThreshold;
+    if (session.isZoomed != zoomed) {
+      session.isZoomed = zoomed;
+      _refresh();
+    }
+  }
+
   void _handlePointerDown(PointerDownEvent event) {
     final session = _session;
     if (session == null) {
@@ -14,15 +48,13 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
         session.activePointers.isEmpty) {
       _gesturePointer = event.pointer;
       _gestureStart = event.position;
-      _tapDismissCancelled = false;
       _swipeDismissActive = false;
       session.activePointers[event.pointer] = event.position;
-      _startImageMenuLongPress(event, session);
     } else {
       _clearPointerGesture();
-      _tapDismissCancelled = true;
       session.activePointers[event.pointer] = event.position;
     }
+    _syncMultiTouchState(session);
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
@@ -33,11 +65,6 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
 
     session.activePointers[event.pointer] = event.position;
     if (_gesturePointer == event.pointer && _gestureStart != null) {
-      if ((event.position - _gestureStart!).distance >
-          _fullscreenTapDismissSlop) {
-        _tapDismissCancelled = true;
-        _cancelImageMenuLongPress();
-      }
       if (_updateSwipeDismissCandidate(event.position)) {
         _refresh();
       }
@@ -51,13 +78,11 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
     }
 
     session.activePointers.remove(event.pointer);
-    if (_gesturePointer == event.pointer) {
-      _cancelImageMenuLongPress();
-    }
     final shouldDismiss = _shouldDismissOnPointerUp(event);
     if (_gesturePointer == event.pointer) {
       _clearPointerGesture();
     }
+    _syncMultiTouchState(session);
     if (shouldDismiss) {
       dismiss();
       return;
@@ -67,14 +92,25 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
     }
   }
 
+  void _syncMultiTouchState(_FullscreenSession session) {
+    final nextMultiTouch = session.activePointers.length >= 2;
+    if (session.isMultiTouchActive == nextMultiTouch) {
+      return;
+    }
+    session.isMultiTouchActive = nextMultiTouch;
+    _refresh();
+  }
+
   bool _updateSwipeDismissCandidate(Offset position) {
     final session = _session;
     final start = _gestureStart;
     if (session == null ||
         session.phase != _FullscreenPhase.active ||
+        _bottomDrawerSession != null ||
         _gesturePointer == null ||
         start == null ||
         session.isZoomed ||
+        session.isMultiTouchActive ||
         session.activePointers.length != 1) {
       return false;
     }
@@ -89,7 +125,6 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
       return shouldRefresh;
     }
 
-    _tapDismissCancelled = true;
     _swipeDismissActive = true;
     session.translation = Offset(0, delta.dy);
     return true;
@@ -103,68 +138,20 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
         session.phase != _FullscreenPhase.active ||
         _gesturePointer != event.pointer ||
         start == null ||
-        session.activePointers.isNotEmpty) {
+        session.activePointers.isNotEmpty ||
+        !_swipeDismissActive) {
       return false;
     }
 
     final delta = event.position - start;
-    if (_swipeDismissActive) {
-      return delta.dy >= _fullscreenSwipeDismissThreshold &&
-          delta.dy.abs() > delta.dx.abs();
-    }
-    return !_tapDismissCancelled && delta.distance <= _fullscreenTapDismissSlop;
-  }
-
-  void _startImageMenuLongPress(
-    PointerDownEvent event,
-    _FullscreenSession session,
-  ) {
-    _cancelImageMenuLongPress();
-    if (session.onImageMenuRequested == null) {
-      return;
-    }
-
-    _imageMenuLongPressTimer = Timer(kLongPressTimeout, () {
-      final currentSession = _session;
-      final callback = currentSession?.onImageMenuRequested;
-      if (currentSession == null ||
-          callback == null ||
-          currentSession.phase != _FullscreenPhase.active ||
-          !currentSession.activePointers.containsKey(event.pointer)) {
-        return;
-      }
-
-      _tapDismissCancelled = true;
-      _swipeDismissActive = false;
-      triggerSelectionHaptic();
-      callback(_resolveCurrentGalleryIndex(currentSession), event.position);
-    });
-  }
-
-  void _cancelImageMenuLongPress() {
-    _imageMenuLongPressTimer?.cancel();
-    _imageMenuLongPressTimer = null;
+    return delta.dy >= _fullscreenSwipeDismissThreshold &&
+        delta.dy.abs() > delta.dx.abs();
   }
 
   void _clearPointerGesture() {
-    _cancelImageMenuLongPress();
     _gesturePointer = null;
     _gestureStart = null;
-    _tapDismissCancelled = false;
     _swipeDismissActive = false;
-  }
-
-  int _resolveCurrentGalleryIndex(_FullscreenSession session) {
-    final page = session.pageController.hasClients
-        ? session.pageController.page
-        : null;
-    if (page == null) {
-      return session.galleryIndex;
-    }
-
-    final index = page.round().clamp(0, session.itemCount - 1);
-    session.galleryIndex = index;
-    return index;
   }
 
   void _startResetAnimation() {
@@ -208,7 +195,7 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
         ? ClipRect(
             child: KeyedSubtree(
               key: session.fullscreenImageKey,
-              child: _buildFullscreenGallery(session),
+              child: _buildFullscreenGallery(session, viewport),
             ),
           )
         : null;
@@ -311,48 +298,70 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
     );
   }
 
-  Widget _buildFullscreenGallery(_FullscreenSession session) {
-    return PhotoViewGallery.builder(
-      pageController: session.pageController,
-      itemCount: session.itemCount,
-      backgroundDecoration: const BoxDecoration(color: Colors.transparent),
-      scaleStateChangedCallback: (scaleState) {
-        session.isZoomed = scaleState != PhotoViewScaleState.initial;
+  Widget _buildFullscreenGallery(_FullscreenSession session, Size viewport) {
+    final lockPageScroll = session.isZoomed || session.isMultiTouchActive;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: dismiss,
+      onDoubleTapDown: (d) => session.doubleTapPosition = d.localPosition,
+      onDoubleTap: () {
+        session.transformController.value = session.isZoomed
+            ? Matrix4.identity()
+            : _buildFullscreenZoomMatrix(
+                viewport: viewport,
+                scale: _fullscreenDoubleTapScale,
+                focalPoint:
+                    session.doubleTapPosition ?? viewport.center(Offset.zero),
+              );
       },
-      onPageChanged: (index) {
-        if (session.galleryIndex == index) {
-          return;
-        }
-        session.galleryIndex = index;
-        session.isZoomed = false;
-        session.onImageIndexChanged?.call(index);
-      },
-      builder: (context, index) {
-        final item = session.itemAt(index);
-        final provider = resolveFullscreenImageProvider(
-          ref,
-          url: item.url,
-          imageProvider: item.imageProvider,
-        );
-        if (provider == null) {
-          return PhotoViewGalleryPageOptions.customChild(
-            child: _brokenImagePlaceholder,
-            initialScale: PhotoViewComputedScale.contained,
-            minScale: PhotoViewComputedScale.contained,
-            maxScale: PhotoViewComputedScale.covered * 4,
-          );
-        }
-
-        return PhotoViewGalleryPageOptions(
-          imageProvider: provider,
-          initialScale: PhotoViewComputedScale.contained,
-          minScale: PhotoViewComputedScale.contained,
-          maxScale: PhotoViewComputedScale.covered * 4,
-          basePosition: Alignment.center,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (_, _, _) => _brokenImagePlaceholder,
-        );
-      },
+      onLongPressStart: session.onImageMenuRequested == null
+          ? null
+          : (d) {
+              triggerSelectionHaptic();
+              session.onImageMenuRequested!(
+                session.galleryIndex,
+                d.globalPosition,
+              );
+            },
+      child: InteractiveViewer(
+        transformationController: session.transformController,
+        minScale: 1.0,
+        maxScale: _fullscreenMaxScale,
+        // 放在 PageView 外层让未放大时的水平滑翻页优先胜出，放大或双指时再锁页交由缩放/平移。
+        panEnabled: session.isZoomed,
+        scaleEnabled: true,
+        clipBehavior: Clip.none,
+        child: PageView.builder(
+          controller: session.pageController,
+          physics: lockPageScroll ? const NeverScrollableScrollPhysics() : null,
+          itemCount: session.itemCount,
+          onPageChanged: (index) {
+            if (session.galleryIndex == index) return;
+            session.transformController.value = Matrix4.identity();
+            session.galleryIndex = index;
+            session.isZoomed = false;
+            session.onImageIndexChanged?.call(index);
+            _refresh();
+          },
+          itemBuilder: (context, index) {
+            final item = session.itemAt(index);
+            final provider = resolveFullscreenImageProvider(
+              ref,
+              url: item.url,
+              imageProvider: item.imageProvider,
+            );
+            final image = provider == null
+                ? _brokenImagePlaceholder
+                : Image(
+                    image: provider,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => _brokenImagePlaceholder,
+                  );
+            return SizedBox.expand(child: image);
+          },
+        ),
+      ),
     );
   }
 }

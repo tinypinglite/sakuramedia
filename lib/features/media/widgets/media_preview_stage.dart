@@ -41,20 +41,18 @@ class MediaCenterPlayButton extends StatelessWidget {
   }
 }
 
-/// 预览弹层顶部的沉浸式纯黑图片舞台，支持移动端捏合全屏和叠加居中播放键。
+/// 预览弹层顶部的沉浸式纯黑图片舞台，支持点击/捏合全屏缩放和叠加居中播放键。
 class PreviewImageStage extends StatelessWidget {
   const PreviewImageStage({
     super.key,
     required this.imageUrl,
     required this.height,
     this.overlayChild,
-    this.enablePinchToFullscreen = false,
   });
 
   final String imageUrl;
   final double height;
   final Widget? overlayChild;
-  final bool enablePinchToFullscreen;
 
   @override
   Widget build(BuildContext context) {
@@ -66,13 +64,10 @@ class PreviewImageStage extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: Center(
-                child: AppPinchToFullscreenImage(
-                  enabled: enablePinchToFullscreen,
-                  url: imageUrl,
-                  fit: BoxFit.contain,
-                  child: MaskedImage(url: imageUrl, fit: BoxFit.contain),
-                ),
+              child: AppPinchToFullscreenImage(
+                url: imageUrl,
+                fit: BoxFit.contain,
+                child: MaskedImage(url: imageUrl, fit: BoxFit.contain),
               ),
             ),
             ?overlayChild,

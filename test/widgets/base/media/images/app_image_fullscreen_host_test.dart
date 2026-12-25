@@ -1,9 +1,8 @@
-import 'dart:typed_data';
-
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:photo_view/photo_view_gallery.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_fullscreen.dart';
 
@@ -46,11 +45,173 @@ void main() {
 
       await _openFullscreen(tester);
       await tester.tapAt(const Offset(120, 120));
+      await tester.pump(kDoubleTapTimeout);
       await tester.pumpAndSettle();
 
       expect(find.byKey(kAppImageFullscreenOverlayKey), findsNothing);
       expect(visibilityEvents, <bool>[true, false]);
     });
+
+    testWidgets('double tap zooms in and resets without closing', (
+      tester,
+    ) async {
+      await _pumpHostApp(tester);
+      await _openFullscreen(tester);
+
+      Future<void> doubleTap() async {
+        await tester.tapAt(const Offset(400, 300));
+        await tester.pump(const Duration(milliseconds: 60));
+        await tester.tapAt(const Offset(400, 300));
+        await tester.pumpAndSettle();
+      }
+
+      await doubleTap();
+      expect(find.byKey(kAppImageFullscreenOverlayKey), findsOneWidget);
+      expect(_currentZoomScale(tester), closeTo(2.5, 0.05));
+
+      await doubleTap();
+      expect(find.byKey(kAppImageFullscreenOverlayKey), findsOneWidget);
+      expect(_currentZoomScale(tester), closeTo(1.0, 0.01));
+    });
+
+    testWidgets('two-finger touch pinch opens fullscreen', (tester) async {
+      await _pumpHostApp(tester);
+      await _pinchOut(
+        tester,
+        tester.getCenter(find.byKey(const Key('thumb-image'))),
+      );
+
+      expect(find.byKey(kAppImageFullscreenOverlayKey), findsOneWidget);
+    });
+
+    testWidgets(
+      'trackpad pinch opens fullscreen and mouse wheel toggles gallery paging lock',
+      (tester) async {
+        await _pumpHostApp(
+          tester,
+          galleryItems: <AppFullscreenImageItem>[
+            AppFullscreenImageItem(imageProvider: MemoryImage(_k1x1Png)),
+            AppFullscreenImageItem(imageProvider: MemoryImage(_k1x1Png)),
+          ],
+        );
+
+        final center = tester.getCenter(find.byKey(const Key('thumb-image')));
+        await tester.sendEventToBinding(
+          PointerPanZoomStartEvent(pointer: 10, position: center),
+        );
+        await tester.sendEventToBinding(
+          PointerPanZoomUpdateEvent(pointer: 10, position: center, scale: 1.2),
+        );
+        await tester.sendEventToBinding(
+          PointerPanZoomEndEvent(pointer: 10, position: center),
+        );
+        await tester.pumpAndSettle();
+
+        PageView pageView() => tester.widget<PageView>(find.byType(PageView));
+        expect(find.byKey(kAppImageFullscreenOverlayKey), findsOneWidget);
+        expect(pageView().physics, isNull);
+
+        await tester.sendEventToBinding(
+          const PointerScrollEvent(
+            position: Offset(400, 300),
+            scrollDelta: Offset(0, -200),
+            kind: PointerDeviceKind.mouse,
+          ),
+        );
+        await tester.pump();
+        expect(_currentZoomScale(tester), greaterThan(1.2));
+        expect(pageView().physics, isA<NeverScrollableScrollPhysics>());
+
+        await tester.sendEventToBinding(
+          const PointerScrollEvent(
+            position: Offset(400, 300),
+            scrollDelta: Offset(0, 400),
+            kind: PointerDeviceKind.mouse,
+          ),
+        );
+        await tester.pump();
+        expect(_currentZoomScale(tester), closeTo(1.0, 0.01));
+        expect(pageView().physics, isNull);
+      },
+    );
+
+    testWidgets(
+      'two-finger pinch inside fullscreen zooms and locks paging for panning',
+      (tester) async {
+        final changedIndices = <int>[];
+        await _pumpHostApp(
+          tester,
+          galleryItems: <AppFullscreenImageItem>[
+            AppFullscreenImageItem(imageProvider: MemoryImage(_k1x1Png)),
+            AppFullscreenImageItem(imageProvider: MemoryImage(_k1x1Png)),
+          ],
+          onImageIndexChanged: changedIndices.add,
+        );
+        await _openFullscreen(tester);
+
+        await _pinchOut(tester, const Offset(400, 300));
+        expect(_currentZoomScale(tester), greaterThan(1.2));
+
+        final beforePan = _currentZoomTranslation(tester);
+        await tester.dragFrom(const Offset(400, 300), const Offset(-100, 0));
+        await tester.pumpAndSettle();
+        expect(changedIndices, isEmpty);
+        expect(_currentZoomTranslation(tester).dx, lessThan(beforePan.dx));
+      },
+    );
+
+    testWidgets(
+      'horizontal swipe flips gallery page and long press opens menu',
+      (tester) async {
+        final changedIndices = <int>[];
+        int? menuIndex;
+        await _pumpHostApp(
+          tester,
+          galleryItems: <AppFullscreenImageItem>[
+            AppFullscreenImageItem(imageProvider: MemoryImage(_k1x1Png)),
+            AppFullscreenImageItem(imageProvider: MemoryImage(_k1x1Png)),
+          ],
+          onImageIndexChanged: changedIndices.add,
+          onImageMenuRequested: (index, _) => menuIndex = index,
+        );
+
+        await _openFullscreen(tester);
+        await tester.dragFrom(const Offset(600, 300), const Offset(-500, 0));
+        await tester.pumpAndSettle();
+        expect(changedIndices, <int>[1]);
+
+        await tester.longPressAt(const Offset(400, 300));
+        await tester.pumpAndSettle();
+        expect(menuIndex, 1);
+      },
+    );
+
+    testWidgets(
+      'Escape key closes inline bottom drawer first, then dismisses fullscreen',
+      (tester) async {
+        await _pumpHostApp(tester);
+        await _openFullscreen(tester);
+
+        final drawerFuture = AppImageFullscreenHost.showBottomDrawer<String>(
+          context: tester.element(find.byKey(const Key('thumb-image'))),
+          drawerKey: const Key('escape-inline-drawer'),
+          heightFactor: 0.4,
+          builder: (_, _) => const SizedBox(height: 80),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('escape-inline-drawer')), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(await drawerFuture, isNull);
+        expect(find.byKey(const Key('escape-inline-drawer')), findsNothing);
+        expect(find.byKey(kAppImageFullscreenOverlayKey), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(kAppImageFullscreenOverlayKey), findsNothing);
+      },
+    );
 
     testWidgets('resets on short drag and dismisses on downward swipe', (
       tester,
@@ -226,7 +387,7 @@ void main() {
           final transform = tester.widget<Transform>(
             find
                 .ancestor(
-                  of: find.byType(PhotoViewGallery),
+                  of: find.byType(InteractiveViewer),
                   matching: find.byType(Transform),
                 )
                 .first,
@@ -254,9 +415,47 @@ void main() {
   });
 }
 
+double _currentZoomScale(WidgetTester tester) {
+  final viewer = tester.widget<InteractiveViewer>(
+    find.byType(InteractiveViewer),
+  );
+  return viewer.transformationController!.value.getMaxScaleOnAxis();
+}
+
+Offset _currentZoomTranslation(WidgetTester tester) {
+  final viewer = tester.widget<InteractiveViewer>(
+    find.byType(InteractiveViewer),
+  );
+  final translation = viewer.transformationController!.value.getTranslation();
+  return Offset(translation.x, translation.y);
+}
+
+Future<void> _pinchOut(WidgetTester tester, Offset center) async {
+  final p1 = await tester.startGesture(
+    center - const Offset(20, 0),
+    pointer: 11,
+    kind: PointerDeviceKind.touch,
+  );
+  final p2 = await tester.startGesture(
+    center + const Offset(20, 0),
+    pointer: 12,
+    kind: PointerDeviceKind.touch,
+  );
+  await tester.pump();
+  await p1.moveBy(const Offset(-25, 0));
+  await p2.moveBy(const Offset(25, 0));
+  await tester.pump();
+  await p1.up();
+  await p2.up();
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pumpHostApp(
   WidgetTester tester, {
   ValueChanged<bool>? onFullscreenChanged,
+  List<AppFullscreenImageItem> galleryItems = const <AppFullscreenImageItem>[],
+  ValueChanged<int>? onImageIndexChanged,
+  void Function(int index, Offset globalPosition)? onImageMenuRequested,
 }) async {
   tester.view.physicalSize = const Size(800, 600);
   tester.view.devicePixelRatio = 1.0;
@@ -275,7 +474,10 @@ Future<void> _pumpHostApp(
               height: 120,
               child: AppPinchToFullscreenImage(
                 imageProvider: MemoryImage(_k1x1Png),
+                fullscreenGalleryItems: galleryItems,
                 fullscreenImageKey: const Key('fullscreen-image'),
+                onFullscreenImageIndexChanged: onImageIndexChanged,
+                onFullscreenImageMenuRequested: onImageMenuRequested,
                 onFullscreenChanged: onFullscreenChanged,
                 child: const ColoredBox(
                   key: Key('thumb-image'),

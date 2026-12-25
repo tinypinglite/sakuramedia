@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/media/images/app_image_fullscreen.dart';
@@ -43,11 +44,19 @@ class AppPinchToFullscreenImage extends ConsumerStatefulWidget {
 
 class _AppPinchToFullscreenImageState
     extends ConsumerState<AppPinchToFullscreenImage> {
+  static const double _pinchTriggerScale = 1.06;
+
   ImageStream? _imageStream;
   ImageStreamListener? _imageStreamListener;
   ImageProvider<Object>? _resolvedImageProvider;
   double? _resolvedAspectRatio;
   bool _isFullscreenActive = false;
+
+  final Map<int, Offset> _touchPointers = <int, Offset>{};
+  double? _initialPinchSpan;
+  bool _hadMultiTouch = false;
+
+  bool get _canOpen => widget.enabled && !AppImageMask.enabled;
 
   @override
   void didChangeDependencies() {
@@ -136,13 +145,53 @@ class _AppPinchToFullscreenImageState
     _imageStreamListener = null;
   }
 
-  void _handleTapUp(TapUpDetails details) {
-    if (AppImageMask.enabled || !widget.enabled || _isFullscreenActive) {
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_touchPointers.isEmpty) _hadMultiTouch = false;
+    if (!_canOpen || event.kind != PointerDeviceKind.touch) return;
+    _touchPointers[event.pointer] = event.position;
+    if (_touchPointers.length >= 2) {
+      _hadMultiTouch = true;
+      _initialPinchSpan = _currentPinchSpan();
+    }
+  }
+
+  void _handlePointerMove(PointerMoveEvent event) {
+    if (!_touchPointers.containsKey(event.pointer)) return;
+    _touchPointers[event.pointer] = event.position;
+    if (!_canOpen || _isFullscreenActive || _touchPointers.length < 2) return;
+    final span = _currentPinchSpan();
+    final initial = _initialPinchSpan;
+    if (initial == null || initial <= 1) {
+      _initialPinchSpan = span;
       return;
     }
+    if (span / initial >= _pinchTriggerScale) {
+      _tryOpenAt(_touchPointers.values);
+    }
+  }
 
+  void _handlePointerEnd(PointerEvent event) {
+    if (_touchPointers.remove(event.pointer) == null) return;
+    _initialPinchSpan = _touchPointers.length >= 2 ? _currentPinchSpan() : null;
+  }
+
+  double _currentPinchSpan() {
+    final iterator = _touchPointers.values.iterator;
+    iterator.moveNext();
+    final first = iterator.current;
+    iterator.moveNext();
+    return (first - iterator.current).distance;
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    if (_hadMultiTouch) return;
+    _tryOpenAt(<Offset>[details.globalPosition]);
+  }
+
+  void _tryOpenAt(Iterable<Offset> hitPoints) {
+    if (!_canOpen || _isFullscreenActive) return;
     final imageRect = _resolveRenderedImageRect();
-    if (imageRect == null || !imageRect.contains(details.globalPosition)) {
+    if (imageRect == null || !hitPoints.any(imageRect.contains)) {
       return;
     }
 
@@ -203,10 +252,25 @@ class _AppPinchToFullscreenImageState
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTapUp: _handleTapUp,
-      child: widget.child,
+    return MouseRegion(
+      cursor: _canOpen ? SystemMouseCursors.zoomIn : MouseCursor.defer,
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _handlePointerDown,
+        onPointerMove: _handlePointerMove,
+        onPointerUp: _handlePointerEnd,
+        onPointerCancel: _handlePointerEnd,
+        onPointerPanZoomUpdate: (event) {
+          if (event.scale >= _pinchTriggerScale) {
+            _tryOpenAt(<Offset>[event.position]);
+          }
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: _handleTapUp,
+          child: widget.child,
+        ),
+      ),
     );
   }
 }

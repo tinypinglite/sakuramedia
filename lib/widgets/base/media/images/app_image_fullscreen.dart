@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:photo_view/photo_view.dart';
-import 'package:photo_view/photo_view_gallery.dart';
 import 'package:sakuramedia/core/media/app_image_provider.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/platform/haptic_feedback.dart';
@@ -107,10 +105,14 @@ class _FullscreenSession {
   final void Function(int index, Offset globalPosition)? onImageMenuRequested;
   final ValueChanged<bool>? onVisibilityChanged;
   final Map<int, Offset> activePointers = <int, Offset>{};
+  final TransformationController transformController =
+      TransformationController();
 
   _FullscreenPhase phase = _FullscreenPhase.entering;
   Offset translation = Offset.zero;
+  Offset? doubleTapPosition;
   bool isZoomed = false;
+  bool isMultiTouchActive = false;
 
   int get itemCount => galleryItems.isEmpty ? 1 : galleryItems.length;
 
@@ -118,6 +120,11 @@ class _FullscreenSession {
     return galleryItems.isEmpty
         ? AppFullscreenImageItem(imageProvider: imageProvider)
         : galleryItems[index];
+  }
+
+  void dispose() {
+    pageController.dispose();
+    transformController.dispose();
   }
 }
 
@@ -224,9 +231,7 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
   Offset _resetFrom = Offset.zero;
   int? _gesturePointer;
   Offset? _gestureStart;
-  bool _tapDismissCancelled = false;
   bool _swipeDismissActive = false;
-  Timer? _imageMenuLongPressTimer;
   bool _isSystemUiHidden = false;
 
   bool get isVisible => _session != null;
@@ -235,6 +240,7 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    HardwareKeyboard.instance.addHandler(_handleKeyEvent);
     _transitionController =
         AnimationController(vsync: this, duration: _transitionDuration)
           ..addStatusListener((status) {
@@ -270,20 +276,34 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     WidgetsBinding.instance.removeObserver(this);
     _stopResetAnimation();
-    _cancelImageMenuLongPress();
     final drawerCompleter = _bottomDrawerSession?.completer;
     _bottomDrawerSession = null;
     if (drawerCompleter != null && !drawerCompleter.isCompleted) {
       drawerCompleter.complete(null);
     }
-    _session?.pageController.dispose();
+    _session?.dispose();
     unawaited(_setSystemUiHidden(false));
     _bottomDrawerController.dispose();
     _resetController.dispose();
     _transitionController.dispose();
     super.dispose();
+  }
+
+  bool _handleKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        _session == null) {
+      return false;
+    }
+    if (_bottomDrawerSession != null) {
+      _closeBottomDrawer();
+    } else {
+      dismiss();
+    }
+    return true;
   }
 
   @override
@@ -305,6 +325,7 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
     _stopResetAnimation();
     _clearPointerGesture();
     _session = session;
+    session.transformController.addListener(() => _syncZoomState(session));
     session.onVisibilityChanged?.call(true);
     _transitionController.value = 0;
     _transitionController.forward();
@@ -345,7 +366,7 @@ class _AppImageFullscreenHostState extends ConsumerState<AppImageFullscreenHost>
     _completeBottomDrawer();
     final session = _session;
     _session = null;
-    session?.pageController.dispose();
+    session?.dispose();
     unawaited(_setSystemUiHidden(false));
     if (mounted) {
       setState(() {});

@@ -6,7 +6,6 @@ import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/media/image_save_service.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/media/widgets/media_preview_action_grid.dart';
 import 'package:sakuramedia/features/media/widgets/media_preview_stage.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
@@ -267,7 +266,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildImageStage(resolvedHeight, isDrawer: true),
+                _buildImageStage(resolvedHeight),
                 _buildSummaryBar(context, isDrawer: true),
                 movieInfoSection,
                 SizedBox(height: context.appSpacing.sm),
@@ -286,7 +285,7 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildImageStage(dialogHeight * 0.5, isDrawer: false),
+        _buildImageStage(dialogHeight * 0.5),
         _buildSummaryBar(context, isDrawer: false),
         Expanded(child: SingleChildScrollView(child: movieInfoSection)),
         actionsSection,
@@ -294,11 +293,10 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
     );
   }
 
-  Widget _buildImageStage(double height, {required bool isDrawer}) {
+  Widget _buildImageStage(double height) {
     return PreviewImageStage(
       imageUrl: widget.item.imageUrl,
       height: height,
-      enablePinchToFullscreen: isDrawer && isMobileAppPlatform(),
       overlayChild: _canPlay
           ? MediaCenterPlayButton(
               onTap: () => _popAction(MediaPreviewAction.play),
