@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:sakuramedia/core/platform/haptic_feedback.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_focus_ring.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart'
+    show AppPressOpacity;
 
 /// 图片 / 封面上的「tap + 右键 / 长按菜单」触发层。
 ///
@@ -123,10 +125,9 @@ class _AppImageActionTriggerState extends State<AppImageActionTrigger> {
           onSecondaryTapDown: onRequestMenu == null
               ? null
               : (details) => onRequestMenu(details.globalPosition),
-          child: AnimatedOpacity(
-            opacity: _pressed ? _pressedOpacity : 1,
-            duration: const Duration(milliseconds: 80),
-            curve: Curves.easeOut,
+          child: AppPressOpacity(
+            pressed: _pressed,
+            pressedOpacity: _pressedOpacity,
             child: widget.child,
           ),
         ),

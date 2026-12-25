@@ -1,7 +1,11 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
+import 'package:sakuramedia/core/session/session_store.dart';
 import 'package:sakuramedia/features/media/widgets/media_thumbnail_tab.dart';
 import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_grid.dart';
+import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
@@ -121,5 +125,78 @@ void main() {
     expect(find.byIcon(Icons.schedule_rounded), findsNothing);
     expect(find.byIcon(Icons.grid_view_rounded), findsNothing);
     expect(find.byIcon(Icons.content_cut_rounded), findsNothing);
+  });
+
+  testWidgets('锁定跟随时仍允许手动滚轮浏览并在静置窗口后自动恢复跟随', (tester) async {
+    final sessionStore = SessionStore.inMemory();
+    final items = List<MovieMediaThumbnailDto>.generate(
+      90,
+      (index) => MovieMediaThumbnailDto(
+        thumbnailId: index + 1,
+        mediaId: 10,
+        offsetSeconds: index * 10,
+        image: const MovieImageDto(id: 1, origin: ''),
+        width: 320,
+        height: 180,
+      ),
+    );
+
+    Widget buildGrid(int activeIndex) {
+      return SizedBox(
+        width: 360,
+        height: 240,
+        child: MovieMediaThumbnailGrid(
+          state: ThumbnailSectionState(
+            thumbnails: items,
+            isLoading: false,
+            errorMessage: null,
+            columns: 3,
+            activeIndex: activeIndex,
+            isScrollLocked: true,
+          ),
+          columns: 3,
+          onThumbnailTap: (_) {},
+        ),
+      );
+    }
+
+    await pumpWithProviders(
+      tester,
+      mobile: false,
+      overrides: [sessionStoreProvider.overrideWithValue(sessionStore)],
+      home: Center(child: buildGrid(0)),
+    );
+    await tester.pumpAndSettle();
+
+    final scrollableFinder = find.byType(Scrollable);
+    double currentOffset() =>
+        tester.state<ScrollableState>(scrollableFinder).position.pixels;
+
+    expect(currentOffset(), 0);
+
+    // 锁定态下直接滚轮向下浏览：不再被 NeverScrollableScrollPhysics 锁死。
+    final center = tester.getCenter(scrollableFinder);
+    tester.binding.handlePointerEvent(
+      PointerScrollEvent(position: center, scrollDelta: const Offset(0, 260)),
+    );
+    await tester.pump();
+    final manualOffset = currentOffset();
+    expect(manualOffset, greaterThan(200));
+
+    // 手动滚动后的 4s 浏览保护期内，播放进度推进不会立刻把滚动条拽回。
+    await pumpWithProviders(
+      tester,
+      mobile: false,
+      overrides: [sessionStoreProvider.overrideWithValue(sessionStore)],
+      home: Center(child: buildGrid(45)),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    expect(currentOffset(), manualOffset);
+
+    // 超过 4s 无手动滚动后，自动平滑滚回当前播放进度位置。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+    expect(currentOffset(), isNot(manualOffset));
+    expect(currentOffset(), greaterThan(300));
   });
 }

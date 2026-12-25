@@ -1,5 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/media/app_image_provider.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
@@ -122,6 +125,8 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
   ImageStream? _sizeStream;
   ImageStreamListener? _sizeListener;
   ImageProvider<Object>? _sizeListenerProvider;
+  late final DisposableBuildContext<State<MaskedImage>> _scrollAwareContext =
+      DisposableBuildContext<State<MaskedImage>>(this);
 
   @override
   void didUpdateWidget(covariant MaskedImage oldWidget) {
@@ -137,6 +142,7 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
     if (listener != null) {
       _sizeStream?.removeListener(listener);
     }
+    _scrollAwareContext.dispose();
     super.dispose();
   }
 
@@ -208,7 +214,10 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
     }
     _lastDecodeWidth = width;
     _lastDecodeHeight = height;
-    _wrappedProvider = _wrapDecodeHint(_baseProvider!, width, height);
+    _wrappedProvider = _FastScrollDeferringImageProvider(
+      context: _scrollAwareContext,
+      imageProvider: _wrapDecodeHint(_baseProvider!, width, height),
+    );
     return _wrappedProvider;
   }
 
@@ -465,4 +474,175 @@ class _MaskedImagePlaceholder extends StatelessWidget {
       child: const Center(),
     );
   }
+}
+
+final Expando<_ScrollSpeedTracker> _scrollSpeedTrackers =
+    Expando<_ScrollSpeedTracker>('MaskedImageScrollSpeed');
+
+class _ScrollSpeedTracker {
+  _ScrollSpeedTracker(ScrollPosition position)
+    : _frameStartPixels = position.pixels,
+      _latestPixels = position.pixels {
+    position.addListener(() {
+      final nowMicros =
+          SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
+      final nextPixels = position.pixels;
+      if (nowMicros == 0) {
+        _frameStartPixels = nextPixels;
+        _latestPixels = nextPixels;
+        return;
+      }
+      if (_lastFrameMicros == 0) {
+        _lastFrameMicros = nowMicros;
+        _frameStartPixels = nextPixels;
+        _latestPixels = nextPixels;
+        return;
+      }
+      final dtMicros = nowMicros - _lastFrameMicros;
+      if (dtMicros == 0) {
+        _latestPixels = nextPixels;
+        return;
+      }
+      if (dtMicros > 0 && dtMicros <= 120000) {
+        _speedPxPerSec =
+            (nextPixels - _frameStartPixels).abs() * 1000000 / dtMicros;
+      } else {
+        _speedPxPerSec = 0;
+      }
+      _frameStartPixels = _latestPixels;
+      _latestPixels = nextPixels;
+      _lastFrameMicros = nowMicros;
+    });
+  }
+
+  static const double fastScrollThresholdPxPerSec = 1400;
+  static const int _activeWindowMicros = 80000;
+
+  double _frameStartPixels;
+  double _latestPixels;
+  int _lastFrameMicros = 0;
+  double _speedPxPerSec = 0;
+
+  bool isFastScrollingNow() {
+    if (_lastFrameMicros == 0) return false;
+    final nowMicros =
+        SchedulerBinding.instance.currentSystemFrameTimeStamp.inMicroseconds;
+    final elapsed = nowMicros - _lastFrameMicros;
+    if (elapsed < 0 || elapsed > _activeWindowMicros) {
+      return false;
+    }
+    return _speedPxPerSec > fastScrollThresholdPxPerSec;
+  }
+}
+
+bool _shouldDeferUncachedImageLoad(BuildContext context) {
+  final position = Scrollable.maybeOf(context)?.position;
+  if (position == null || !position.hasPixels) {
+    return false;
+  }
+  if (Scrollable.recommendDeferredLoadingForContext(context)) {
+    return true;
+  }
+  final tracker = _scrollSpeedTrackers[position] ??= _ScrollSpeedTracker(
+    position,
+  );
+  return tracker.isFastScrollingNow();
+}
+
+/// 弥补 Flutter 原生 [ScrollAwareImageProvider] 在 4K 屏（阈值按物理像素边长 3840 比较）
+/// 及桌面滚轮/触控板拖拽（`activity.velocity == 0`）下失效的问题：
+/// - 内存缓存已命中的图片立即同步返回，来回滚动零闪烁；
+/// - 仅对未缓存图片在列表高速掠过（>1400 逻辑 px/s）时顺延至下一帧检查，已滑出视口卸载的条目直接跳过网络请求与解码。
+@immutable
+class _FastScrollDeferringImageProvider extends ImageProvider<Object> {
+  const _FastScrollDeferringImageProvider({
+    required this.context,
+    required this.imageProvider,
+  });
+
+  final DisposableBuildContext<State<MaskedImage>> context;
+  final ImageProvider<Object> imageProvider;
+
+  @override
+  void resolveStreamForKey(
+    ImageConfiguration configuration,
+    ImageStream stream,
+    Object key,
+    ImageErrorListener handleError,
+  ) {
+    if (stream.completer != null ||
+        PaintingBinding.instance.imageCache.containsKey(key)) {
+      imageProvider.resolveStreamForKey(
+        configuration,
+        stream,
+        key,
+        handleError,
+      );
+      return;
+    }
+    final buildContext = context.context;
+    if (buildContext == null) {
+      return;
+    }
+    if (_shouldDeferUncachedImageLoad(buildContext)) {
+      _scheduleNextCheck(configuration, stream, key, handleError);
+      return;
+    }
+    imageProvider.resolveStreamForKey(configuration, stream, key, handleError);
+  }
+
+  void _scheduleNextCheck(
+    ImageConfiguration configuration,
+    ImageStream stream,
+    Object key,
+    ImageErrorListener handleError,
+  ) {
+    SchedulerBinding.instance.scheduleFrameCallback((_) {
+      scheduleMicrotask(() {
+        if (stream.completer != null ||
+            PaintingBinding.instance.imageCache.containsKey(key)) {
+          imageProvider.resolveStreamForKey(
+            configuration,
+            stream,
+            key,
+            handleError,
+          );
+          return;
+        }
+        final buildContext = context.context;
+        if (buildContext == null) {
+          return;
+        }
+        if (_shouldDeferUncachedImageLoad(buildContext)) {
+          _scheduleNextCheck(configuration, stream, key, handleError);
+          return;
+        }
+        imageProvider.resolveStreamForKey(
+          configuration,
+          stream,
+          key,
+          handleError,
+        );
+      });
+    });
+  }
+
+  @override
+  Future<Object> obtainKey(ImageConfiguration configuration) =>
+      imageProvider.obtainKey(configuration);
+
+  @override
+  ImageStreamCompleter loadImage(Object key, ImageDecoderCallback decode) =>
+      imageProvider.loadImage(key, decode);
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is _FastScrollDeferringImageProvider &&
+        other.context == context &&
+        other.imageProvider == imageProvider;
+  }
+
+  @override
+  int get hashCode => Object.hash(context, imageProvider);
 }

@@ -145,4 +145,27 @@ void main() {
     expect(sampler.snapshot.value.audioCodecLabel, 'aac');
     expect(sampler.snapshot.value.interleaveStatusLabel, isNull);
   });
+
+  test('stop halts periodic native polling until restarted', () async {
+    var pollCount = 0;
+    final sampler = MoviePlayerNativeStatsSampler(
+      readNativeProperty: (property) async {
+        if (property == 'file-format') {
+          pollCount++;
+        }
+        return 'mov,mp4';
+      },
+      originalUrl: 'https://backend.example/media/1/play/',
+    );
+    addTearDown(sampler.dispose);
+
+    sampler.start();
+    await Future<void>.delayed(Duration.zero);
+    final countAfterStart = pollCount;
+    expect(countAfterStart, 1);
+
+    sampler.stop();
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    expect(pollCount, countAfterStart);
+  });
 }

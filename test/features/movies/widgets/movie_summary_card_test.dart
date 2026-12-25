@@ -654,73 +654,79 @@ void main() {
   });
 
   group('MovieSummaryCard actorNames 与右键操作菜单', () {
-    test('MovieListItemDto.fromJson 解析 actor_names 且 clearWatchProgress 可清空进度', () {
-      final parsed = MovieListItemDto.fromJson(const <String, dynamic>{
-        'id': 1,
-        'movie_number': 'ACT-001',
-        'title': 'Actor Test',
-        'actor_names': <String>[' 女优A ', '女优B'],
-        'watch_progress': <String, dynamic>{
-          'media_id': 1,
-          'position_seconds': 60,
-          'duration_seconds': 120,
-          'finished': true,
-        },
-      });
-      expect(parsed.actorNames, <String>['女优A', '女优B']);
-      expect(parsed.watchProgress?.finished, isTrue);
-      expect(parsed.copyWith(clearWatchProgress: true).watchProgress, isNull);
-    });
+    test(
+      'MovieListItemDto.fromJson 解析 actor_names 且 clearWatchProgress 可清空进度',
+      () {
+        final parsed = MovieListItemDto.fromJson(const <String, dynamic>{
+          'id': 1,
+          'movie_number': 'ACT-001',
+          'title': 'Actor Test',
+          'actor_names': <String>[' 女优A ', '女优B'],
+          'watch_progress': <String, dynamic>{
+            'media_id': 1,
+            'position_seconds': 60,
+            'duration_seconds': 120,
+            'finished': true,
+          },
+        });
+        expect(parsed.actorNames, <String>['女优A', '女优B']);
+        expect(parsed.watchProgress?.finished, isTrue);
+        expect(parsed.copyWith(clearWatchProgress: true).watchProgress, isNull);
+      },
+    );
 
-    testWidgets('桌面端收起态不展示演员名、悬停后展示；移动端收起态展示且受 secondaryLabel 与 showActorNames 约束', (
-      tester,
-    ) async {
-      final movie = buildMovie(actorNames: const <String>['女优甲', '女优乙']);
+    testWidgets(
+      '桌面端收起态不展示演员名、悬停后展示；移动端收起态展示且受 secondaryLabel 与 showActorNames 约束',
+      (tester) async {
+        final movie = buildMovie(actorNames: const <String>['女优甲', '女优乙']);
 
-      await pumpCard(
-        tester,
-        platform: AppPlatform.desktop,
-        card: MovieSummaryCard(movie: movie, onTap: () {}),
-      );
-      expect(find.text('女优甲、女优乙'), findsNothing);
+        await pumpCard(
+          tester,
+          platform: AppPlatform.desktop,
+          card: MovieSummaryCard(movie: movie, onTap: () {}),
+        );
+        expect(find.text('女优甲、女优乙'), findsNothing);
 
-      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
-      await gesture.addPointer(location: Offset.zero);
-      addTearDown(gesture.removePointer);
-      await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
-      await tester.pumpAndSettle();
-      expect(find.text('女优甲、女优乙'), findsOneWidget);
+        final gesture = await tester.createGesture(
+          kind: PointerDeviceKind.mouse,
+        );
+        await gesture.addPointer(location: Offset.zero);
+        addTearDown(gesture.removePointer);
+        await gesture.moveTo(tester.getCenter(find.byType(MovieSummaryCard)));
+        await tester.pumpAndSettle();
+        expect(find.text('女优甲、女优乙'), findsOneWidget);
 
-      await pumpCard(
-        tester,
-        platform: AppPlatform.mobile,
-        card: MovieSummaryCard(movie: movie, onTap: () {}),
-      );
-      expect(find.text('女优甲、女优乙'), findsOneWidget);
+        await pumpCard(
+          tester,
+          platform: AppPlatform.mobile,
+          card: MovieSummaryCard(movie: movie, onTap: () {}),
+        );
+        expect(find.text('女优甲、女优乙'), findsOneWidget);
 
-      await pumpCard(
-        tester,
-        platform: AppPlatform.mobile,
-        card: MovieSummaryCard(
-          movie: movie,
-          secondaryLabel: '自定义副文案',
-          onTap: () {},
-        ),
-      );
-      expect(find.text('女优甲、女优乙'), findsNothing);
-      expect(find.text('自定义副文案'), findsOneWidget);
+        await pumpCard(
+          tester,
+          platform: AppPlatform.mobile,
+          card: MovieSummaryCard(
+            movie: movie,
+            secondaryLabel: '自定义副文案',
+            onTap: () {},
+          ),
+        );
+        expect(find.text('女优甲、女优乙'), findsNothing);
+        expect(find.text('自定义副文案'), findsOneWidget);
 
-      await pumpCard(
-        tester,
-        platform: AppPlatform.mobile,
-        card: MovieSummaryCard(
-          movie: movie,
-          showActorNames: false,
-          onTap: () {},
-        ),
-      );
-      expect(find.text('女优甲、女优乙'), findsNothing);
-    });
+        await pumpCard(
+          tester,
+          platform: AppPlatform.mobile,
+          card: MovieSummaryCard(
+            movie: movie,
+            showActorNames: false,
+            onTap: () {},
+          ),
+        );
+        expect(find.text('女优甲、女优乙'), findsNothing);
+      },
+    );
 
     testWidgets('右键操作菜单展示片单/已看/磁力并保持订阅心形与已看事件广播', (tester) async {
       final bundle = await createTestApiBundle();
@@ -793,6 +799,61 @@ void main() {
       expect(receivedWatchEvents, hasLength(1));
       expect(receivedWatchEvents.single.movieNumber, 'ABP-991');
       expect(receivedWatchEvents.single.isWatched, isTrue);
+    });
+
+    testWidgets('桌面滚轮滚动卡片掠过静止指针时不触发悬停展开，停滚后移动指针立即展开', (tester) async {
+      final movies = List<MovieListItemDto>.generate(
+        12,
+        (index) => buildMovie(
+          movieNumber: 'SSIS-${100 + index}',
+          title: '滚动测试标题-$index',
+        ),
+      );
+
+      await pumpWithProviders(
+        tester,
+        mobile: false,
+        home: Scaffold(
+          body: SizedBox(
+            width: 240,
+            height: 320,
+            child: ListView.builder(
+              itemCount: movies.length,
+              itemBuilder: (context, index) => SizedBox(
+                height: 260,
+                child: MovieSummaryCard(movie: movies[index], onTap: () {}),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await gesture.addPointer(location: const Offset(10, 10));
+      await tester.pump();
+
+      // 先把鼠标放到列表外侧再移入第 0 张卡外空白，再放进列表并让滚轮把新卡推到静止指针下。
+      final listCenter = tester.getCenter(find.byType(ListView));
+      await gesture.moveTo(listCenter);
+      await tester.pumpAndSettle();
+      expect(find.text('滚动测试标题-0'), findsOneWidget);
+
+      // 滚轮大幅下滚，使第 1 张卡片滑入静止指针位置：旧卡退出收起，新卡在滚动帧内不自动展开。
+      tester.binding.handlePointerEvent(
+        PointerScrollEvent(
+          position: listCenter,
+          scrollDelta: const Offset(0, 260),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('滚动测试标题-1'), findsNothing);
+
+      // 停滚后用户微移鼠标，指针下的卡片立即正常展开悬停信息。
+      await gesture.moveBy(const Offset(2, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('滚动测试标题-1'), findsOneWidget);
     });
   });
 }

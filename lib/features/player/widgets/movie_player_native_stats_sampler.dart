@@ -154,6 +154,11 @@ class MoviePlayerNativeStatsSampler {
     refreshNative();
   }
 
+  void stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
   void updateTrack(Track track) {
     _track = track;
     _refreshSnapshot();

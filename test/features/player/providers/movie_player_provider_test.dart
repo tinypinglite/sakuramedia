@@ -371,10 +371,11 @@ void main() {
 
   group('clip selection', () {
     test(
-      'mode toggle releases scroll lock and clears endpoints on exit',
+      'mode toggle releases scroll lock, restores previous lock on exit, and clears endpoints',
       () async {
         final p = await buildLoaded();
         expect(p.read().clipSelectionMode, isFalse);
+        expect(p.read().isThumbnailScrollLocked, isTrue);
 
         p.notifier.toggleClipSelectionMode();
         expect(p.read().clipSelectionMode, isTrue);
@@ -383,8 +384,15 @@ void main() {
         p.notifier.handleClipSelectionTap(0);
         p.notifier.toggleClipSelectionMode();
         expect(p.read().clipSelectionMode, isFalse);
+        expect(p.read().isThumbnailScrollLocked, isTrue);
         expect(p.read().clipStartIndex, isNull);
         expect(p.read().clipEndIndex, isNull);
+
+        p.notifier.toggleThumbnailScrollLock();
+        expect(p.read().isThumbnailScrollLocked, isFalse);
+        p.notifier.toggleClipSelectionMode();
+        p.notifier.toggleClipSelectionMode();
+        expect(p.read().isThumbnailScrollLocked, isFalse);
       },
     );
 

@@ -15,8 +15,9 @@ import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 
 const double _kAdaptiveFitAspectThreshold = 1.5;
 
-/// 播放器缩略图统一按长边 512 物理像素解码，保持切换列数/分栏时缓存键稳定。
-const int kMoviePlayerThumbnailDecodeLongEdge = 512;
+/// 播放器缩略图统一按长边 320 物理像素解码：既满足右侧窄栏 2x HiDPI 清晰度，
+/// 又保持切换列数/分栏时缓存键稳定，并让整部影片缩略图可常驻内存缓存。
+const int kMoviePlayerThumbnailDecodeLongEdge = 320;
 
 @visibleForTesting
 BoxFit resolveAdaptiveThumbnailFit(double? aspectRatio) {
@@ -60,7 +61,6 @@ class MovieMediaThumbnailTile extends StatelessWidget {
     super.key,
     required this.thumbnail,
     required this.useAdaptiveFit,
-    required this.shouldBuildImage,
     required this.isActive,
     required this.isClipStart,
     required this.isClipEnd,
@@ -71,7 +71,6 @@ class MovieMediaThumbnailTile extends StatelessWidget {
 
   final MovieMediaThumbnailDto thumbnail;
   final bool useAdaptiveFit;
-  final bool shouldBuildImage;
   final bool isActive;
   final bool isClipStart;
   final bool isClipEnd;
@@ -103,23 +102,19 @@ class MovieMediaThumbnailTile extends StatelessWidget {
       imageWidth: thumbnail.width,
       imageHeight: thumbnail.height,
     );
-    final image = shouldBuildImage
-        ? useAdaptiveFit
-              ? _AdaptiveFitThumbnailImage(
-                  url: thumbnail.image.origin,
-                  memCacheWidth: decodeHint.width,
-                  memCacheHeight: decodeHint.height,
-                  knownAspectRatio: aspectRatio,
-                )
-              : MaskedImage(
-                  url: thumbnail.image.origin,
-                  fit: BoxFit.cover,
-                  memCacheWidth: decodeHint.width,
-                  memCacheHeight: decodeHint.height,
-                )
-        : ColoredBox(
-            color: context.appColors.surfaceMuted,
-            child: const Center(),
+    final Widget image = useAdaptiveFit
+        ? _AdaptiveFitThumbnailImage(
+            url: thumbnail.image.origin,
+            memCacheWidth: decodeHint.width,
+            memCacheHeight: decodeHint.height,
+            knownAspectRatio: aspectRatio,
+          )
+        : MaskedImage(
+            url: thumbnail.image.origin,
+            fit: BoxFit.cover,
+            memCacheWidth: decodeHint.width,
+            memCacheHeight: decodeHint.height,
+            animateReveal: false,
           );
 
     final radius = context.appRadius.xsBorder;
@@ -392,6 +387,7 @@ class _AdaptiveFitThumbnailImageState
       fit: resolveAdaptiveThumbnailFit(widget.knownAspectRatio ?? _aspectRatio),
       memCacheWidth: widget.memCacheWidth,
       memCacheHeight: widget.memCacheHeight,
+      animateReveal: false,
     );
   }
 }

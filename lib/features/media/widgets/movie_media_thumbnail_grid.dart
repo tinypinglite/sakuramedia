@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/media/widgets/movie_media_thumbnail_tile.dart';
@@ -81,7 +82,8 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
   static const Duration _autoScrollThrottleDuration = Duration(
     milliseconds: 180,
   );
-  static const int _visibleRowBuffer = 2;
+  static const Duration _manualBrowseHoldDuration = Duration(seconds: 4);
+  static const double _gridCacheExtent = 240;
 
   ThumbnailSectionState get _state => widget.state;
   List<MovieMediaThumbnailDto> get _thumbnails => _state.thumbnails;
@@ -91,22 +93,14 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
 
   final ScrollController _scrollController = ScrollController();
   Timer? _autoScrollThrottleTimer;
+  Timer? _manualBrowseHoldTimer;
   bool _hasPendingAutoScroll = false;
-  bool _hasPendingVisibleRangeRefresh = false;
-  Size? _lastGridLayoutSize;
-  int? _visibleStartIndex;
-  int? _visibleEndIndex;
-  final Set<int> _renderedImageIndices = <int>{};
   StaggeredLayoutResult? _staggeredLayout;
   double? _staggeredLayoutWidth;
-  final Set<int> _staggeredVisibleIndices = <int>{};
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _refreshVisibleRange();
-    });
     if (_isScrollLocked) {
       _scheduleScrollToActive(immediate: true);
     }
@@ -115,6 +109,7 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
   @override
   void dispose() {
     _autoScrollThrottleTimer?.cancel();
+    _manualBrowseHoldTimer?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -122,19 +117,22 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
   @override
   void didUpdateWidget(covariant MovieMediaThumbnailGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncRenderedImageCache(oldWidget);
     if (oldWidget.state.thumbnails.length != _thumbnails.length ||
         oldWidget.columns != widget.columns ||
         oldWidget.layout != widget.layout ||
         oldWidget.spacing != widget.spacing) {
       _staggeredLayout = null;
       _staggeredLayoutWidth = null;
-      _scheduleVisibleRangeRefreshAfterLayout();
     }
-    if (oldWidget.state.isScrollLocked && !_isScrollLocked) {
+    if (!oldWidget.state.isScrollLocked && _isScrollLocked) {
+      _clearManualBrowseHold();
+    } else if (oldWidget.state.isScrollLocked && !_isScrollLocked) {
+      _clearManualBrowseHold();
       _cancelAutoScrollThrottle();
     }
-    if (_isScrollLocked && _shouldAutoScroll(oldWidget)) {
+    if (_isScrollLocked &&
+        _shouldAutoScroll(oldWidget) &&
+        !_isHoldingForManualBrowse) {
       _scheduleScrollToActive(
         immediate:
             !oldWidget.state.isScrollLocked ||
@@ -151,36 +149,29 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
         oldWidget.state.thumbnails.length != _thumbnails.length;
   }
 
-  void _syncRenderedImageCache(MovieMediaThumbnailGrid oldWidget) {
-    if (_thumbnails.isEmpty || _didThumbnailDatasetChange(oldWidget)) {
-      _renderedImageIndices.clear();
-      return;
-    }
-    _renderedImageIndices.removeWhere((index) => index >= _thumbnails.length);
+  bool get _isHoldingForManualBrowse =>
+      _manualBrowseHoldTimer?.isActive ?? false;
+
+  void _recordManualBrowseScroll() {
+    if (!_isScrollLocked) return;
+    _cancelAutoScrollThrottle();
+    _manualBrowseHoldTimer?.cancel();
+    _manualBrowseHoldTimer = Timer(_manualBrowseHoldDuration, () {
+      _manualBrowseHoldTimer = null;
+      if (mounted && _isScrollLocked) {
+        _scrollToActive();
+      }
+    });
   }
 
-  bool _didThumbnailDatasetChange(MovieMediaThumbnailGrid oldWidget) {
-    final oldItems = oldWidget.state.thumbnails;
-    final nextItems = _thumbnails;
-    if (oldItems.length != nextItems.length) return true;
-    for (var i = 0; i < nextItems.length; i++) {
-      final a = oldItems[i];
-      final b = nextItems[i];
-      if (a.thumbnailId != b.thumbnailId ||
-          a.mediaId != b.mediaId ||
-          a.offsetSeconds != b.offsetSeconds ||
-          a.image.origin != b.image.origin ||
-          a.width != b.width ||
-          a.height != b.height) {
-        return true;
-      }
-    }
-    return false;
+  void _clearManualBrowseHold() {
+    _manualBrowseHoldTimer?.cancel();
+    _manualBrowseHoldTimer = null;
   }
 
   void _scheduleScrollToActive({required bool immediate}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_isScrollLocked) return;
+      if (!mounted || !_isScrollLocked || _isHoldingForManualBrowse) return;
       if (immediate) {
         _cancelAutoScrollThrottle();
         _scrollToActive();
@@ -199,7 +190,9 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
     _autoScrollThrottleTimer?.cancel();
     _autoScrollThrottleTimer = Timer(_autoScrollThrottleDuration, () {
       if (!mounted) return;
-      if (!_hasPendingAutoScroll || !_isScrollLocked) {
+      if (!_hasPendingAutoScroll ||
+          !_isScrollLocked ||
+          _isHoldingForManualBrowse) {
         _autoScrollThrottleTimer = null;
         _hasPendingAutoScroll = false;
         return;
@@ -217,7 +210,7 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
   }
 
   void _scrollToActive() {
-    if (!_isScrollLocked) return;
+    if (!_isScrollLocked || _isHoldingForManualBrowse) return;
     if (!_scrollController.hasClients) {
       _scheduleScrollToActive(immediate: true);
       return;
@@ -263,133 +256,34 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
 
     if (distance > viewportDimension) {
       _scrollController.jumpTo(targetOffset);
-      _refreshVisibleRange();
       return;
     }
-    _scrollController
-        .animateTo(
-          targetOffset,
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-        )
-        .whenComplete(() {
-          if (mounted) _refreshVisibleRange();
-        });
+    _scrollController.animateTo(
+      targetOffset,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
-    if (_thumbnails.isEmpty ||
-        _isScrollLocked ||
-        notification.metrics.axis != Axis.vertical) {
+    if (!_isScrollLocked || notification.metrics.axis != Axis.vertical) {
       return false;
     }
-    if (notification is ScrollUpdateNotification ||
-        notification is ScrollStartNotification ||
-        notification is ScrollEndNotification ||
-        notification is UserScrollNotification ||
-        notification is OverscrollNotification) {
-      _refreshVisibleRange(metrics: notification.metrics);
+    if ((notification is ScrollStartNotification &&
+            notification.dragDetails != null) ||
+        (notification is ScrollUpdateNotification &&
+            notification.dragDetails != null)) {
+      _recordManualBrowseScroll();
     }
     return false;
   }
 
-  void _scheduleVisibleRangeRefreshIfLayoutChanged(BoxConstraints constraints) {
-    if (!constraints.hasBoundedWidth ||
-        !constraints.hasBoundedHeight ||
-        constraints.maxWidth <= 0 ||
-        constraints.maxHeight <= 0) {
-      return;
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (_isScrollLocked &&
+        event is PointerScrollEvent &&
+        event.scrollDelta.dy != 0) {
+      _recordManualBrowseScroll();
     }
-    final nextSize = Size(constraints.maxWidth, constraints.maxHeight);
-    if (_lastGridLayoutSize == nextSize) return;
-    _lastGridLayoutSize = nextSize;
-    _scheduleVisibleRangeRefreshAfterLayout();
-  }
-
-  void _scheduleVisibleRangeRefreshAfterLayout() {
-    if (_hasPendingVisibleRangeRefresh) return;
-    _hasPendingVisibleRangeRefresh = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _hasPendingVisibleRangeRefresh = false;
-      _refreshVisibleRange();
-    });
-  }
-
-  void _refreshVisibleRange({ScrollMetrics? metrics}) {
-    if (_updateVisibleIndexRange(metrics: metrics) && mounted) {
-      setState(() {});
-    }
-  }
-
-  bool _updateVisibleIndexRange({ScrollMetrics? metrics}) {
-    if (_thumbnails.isEmpty) {
-      final changed =
-          _visibleStartIndex != null ||
-          _visibleEndIndex != null ||
-          _staggeredVisibleIndices.isNotEmpty;
-      _visibleStartIndex = null;
-      _visibleEndIndex = null;
-      _staggeredVisibleIndices.clear();
-      _renderedImageIndices.clear();
-      return changed;
-    }
-
-    final effectiveMetrics =
-        metrics ??
-        (_scrollController.hasClients ? _scrollController.position : null);
-    final gridSize = context.size;
-    if (effectiveMetrics == null || gridSize == null) return false;
-
-    final spacing = _gridSpacing;
-    final viewportDimension = effectiveMetrics.viewportDimension;
-    final offset = effectiveMetrics.pixels.clamp(
-      effectiveMetrics.minScrollExtent,
-      effectiveMetrics.maxScrollExtent,
-    );
-
-    if (widget.layout == ThumbnailGridLayout.staggered) {
-      final layout = _ensureStaggeredLayout(gridSize.width, spacing);
-      if (layout == null) return false;
-      final averageTileHeight = layout.tiles.isEmpty
-          ? 0.0
-          : layout.tiles.map((t) => t.height).reduce((a, b) => a + b) /
-                layout.tiles.length;
-      final buffer = (averageTileHeight + spacing) * _visibleRowBuffer;
-      final from = offset - buffer;
-      final to = offset + viewportDimension + buffer;
-      final nextVisible = <int>{
-        for (var i = 0; i < layout.tiles.length; i++)
-          if (layout.tiles[i].bottomOffset >= from &&
-              layout.tiles[i].topOffset <= to)
-            i,
-      };
-      final changed =
-          nextVisible.length != _staggeredVisibleIndices.length ||
-          !nextVisible.containsAll(_staggeredVisibleIndices);
-      _staggeredVisibleIndices
-        ..clear()
-        ..addAll(nextVisible);
-      return changed;
-    }
-
-    final aspectRatio =
-        context.appComponentTokens.moviePlayerThumbnailAspectRatio;
-    final tileWidth =
-        (gridSize.width - spacing * (widget.columns - 1)) / widget.columns;
-    final rowExtent = tileWidth / aspectRatio + spacing;
-    final startRow = (offset / rowExtent).floor();
-    final endRow =
-        ((offset + viewportDimension) / rowExtent).ceil().clamp(1, 1 << 20) - 1;
-    final nextStart =
-        (startRow - _visibleRowBuffer).clamp(0, 1 << 20) * widget.columns;
-    final nextEnd = (((endRow + _visibleRowBuffer + 1) * widget.columns) - 1)
-        .clamp(0, _thumbnails.length - 1);
-    final changed =
-        _visibleStartIndex != nextStart || _visibleEndIndex != nextEnd;
-    _visibleStartIndex = nextStart;
-    _visibleEndIndex = nextEnd;
-    return changed;
   }
 
   StaggeredLayoutResult? _ensureStaggeredLayout(
@@ -415,19 +309,6 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
     return result;
   }
 
-  bool _shouldBuildImageForIndex(int index) {
-    if (_renderedImageIndices.contains(index)) return true;
-    final isVisible = widget.layout == ThumbnailGridLayout.staggered
-        ? (_staggeredVisibleIndices.isEmpty && _staggeredLayout == null) ||
-              _staggeredVisibleIndices.contains(index)
-        : _visibleStartIndex == null ||
-              _visibleEndIndex == null ||
-              (index >= _visibleStartIndex! && index <= _visibleEndIndex!);
-    if (!isVisible) return false;
-    _renderedImageIndices.add(index);
-    return true;
-  }
-
   bool _isWithinClipBand(int index) {
     final start = widget.clipStartIndex;
     final end = widget.clipEndIndex;
@@ -441,12 +322,14 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
     return MovieMediaThumbnailTile(
       thumbnail: _thumbnails[index],
       useAdaptiveFit: useAdaptiveFit,
-      shouldBuildImage: _shouldBuildImageForIndex(index),
       isActive: _activeIndex == index,
       isClipStart: widget.clipStartIndex == index,
       isClipEnd: widget.clipEndIndex == index,
       isInClipBand: _isWithinClipBand(index),
-      onTap: () => widget.onThumbnailTap(index),
+      onTap: () {
+        _clearManualBrowseHold();
+        widget.onThumbnailTap(index);
+      },
       onMenuRequested: menuHandler == null
           ? null
           : (pos) => menuHandler(index, pos),
@@ -493,62 +376,59 @@ class _MovieMediaThumbnailGridState extends State<MovieMediaThumbnailGrid> {
       );
     }
 
-    final physics = _isScrollLocked
-        ? const NeverScrollableScrollPhysics()
-        : const ClampingScrollPhysics();
+    const physics = ClampingScrollPhysics();
     final spacing = _gridSpacing;
+    final Widget scrollView = widget.layout == ThumbnailGridLayout.staggered
+        ? CustomScrollView(
+            controller: _scrollController,
+            cacheExtent: _gridCacheExtent,
+            physics: physics,
+            slivers: [
+              SliverMasonryGrid.count(
+                crossAxisCount: widget.columns,
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
+                childCount: _thumbnails.length,
+                itemBuilder: (context, index) {
+                  final t = _thumbnails[index];
+                  final aspect =
+                      (t.width != null &&
+                          t.height != null &&
+                          t.width! > 0 &&
+                          t.height! > 0)
+                      ? t.width! / t.height!
+                      : kStaggeredFallbackAspect;
+                  return AspectRatio(
+                    aspectRatio: aspect,
+                    child: _buildTile(index, useAdaptiveFit: false),
+                  );
+                },
+              ),
+            ],
+          )
+        : GridView.builder(
+            controller: _scrollController,
+            cacheExtent: _gridCacheExtent,
+            physics: physics,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: widget.columns,
+              crossAxisSpacing: spacing,
+              mainAxisSpacing: spacing,
+              childAspectRatio:
+                  context.appComponentTokens.moviePlayerThumbnailAspectRatio,
+            ),
+            itemCount: _thumbnails.length,
+            itemBuilder: (context, index) =>
+                _buildTile(index, useAdaptiveFit: true),
+          );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _scheduleVisibleRangeRefreshIfLayoutChanged(constraints);
-        return NotificationListener<ScrollNotification>(
-          onNotification: _handleScrollNotification,
-          child: widget.layout == ThumbnailGridLayout.staggered
-              ? CustomScrollView(
-                  controller: _scrollController,
-                  cacheExtent: 500,
-                  physics: physics,
-                  slivers: [
-                    SliverMasonryGrid.count(
-                      crossAxisCount: widget.columns,
-                      mainAxisSpacing: spacing,
-                      crossAxisSpacing: spacing,
-                      childCount: _thumbnails.length,
-                      itemBuilder: (context, index) {
-                        final t = _thumbnails[index];
-                        final aspect =
-                            (t.width != null &&
-                                t.height != null &&
-                                t.width! > 0 &&
-                                t.height! > 0)
-                            ? t.width! / t.height!
-                            : kStaggeredFallbackAspect;
-                        return AspectRatio(
-                          aspectRatio: aspect,
-                          child: _buildTile(index, useAdaptiveFit: false),
-                        );
-                      },
-                    ),
-                  ],
-                )
-              : GridView.builder(
-                  controller: _scrollController,
-                  cacheExtent: 500,
-                  physics: physics,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: widget.columns,
-                    crossAxisSpacing: spacing,
-                    mainAxisSpacing: spacing,
-                    childAspectRatio: context
-                        .appComponentTokens
-                        .moviePlayerThumbnailAspectRatio,
-                  ),
-                  itemCount: _thumbnails.length,
-                  itemBuilder: (context, index) =>
-                      _buildTile(index, useAdaptiveFit: true),
-                ),
-        );
-      },
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerSignal: _handlePointerSignal,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _handleScrollNotification,
+        child: scrollView,
+      ),
     );
   }
 }

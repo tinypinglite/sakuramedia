@@ -162,10 +162,9 @@ class _AppInteractiveSurfaceState extends State<AppInteractiveSurface> {
           focusNode: widget.focusNode,
           onFocusChange: interactive ? _handleFocusChange : null,
           excludeFromSemantics: widget.excludeFromSemantics,
-          child: AnimatedOpacity(
-            opacity: _pressed ? widget.pressedOpacity : 1,
-            duration: const Duration(milliseconds: 80),
-            curve: Curves.easeOut,
+          child: AppPressOpacity(
+            pressed: _pressed,
+            pressedOpacity: widget.pressedOpacity,
             child: widget.child,
           ),
         ),
@@ -182,5 +181,83 @@ class _AppInteractiveSurfaceState extends State<AppInteractiveSurface> {
       color: widget.focusRingColor,
       child: surface,
     );
+  }
+}
+
+/// 惰性按压透明度包装：静息态（`opacity == 1.0`）走 [RenderOpacity] 零离屏合成路径，
+/// 不分配 [AnimationController] 也不推入常驻 `OpacityLayer`；仅在真实按下期间驱动 80ms 过渡。
+class AppPressOpacity extends StatefulWidget {
+  const AppPressOpacity({
+    super.key,
+    required this.pressed,
+    required this.child,
+    this.pressedOpacity = 0.7,
+  });
+
+  final bool pressed;
+  final double pressedOpacity;
+  final Widget child;
+
+  @override
+  State<AppPressOpacity> createState() => _AppPressOpacityState();
+}
+
+class _AppPressOpacityState extends State<AppPressOpacity>
+    with SingleTickerProviderStateMixin {
+  static const Duration _duration = Duration(milliseconds: 80);
+
+  AnimationController? _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pressed && widget.pressedOpacity < 1) {
+      _ensureController().value = 1;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppPressOpacity oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pressed == widget.pressed) {
+      return;
+    }
+    if (widget.pressed) {
+      if (widget.pressedOpacity < 1) {
+        _ensureController().forward();
+      }
+    } else {
+      _controller?.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  AnimationController _ensureController() {
+    return _controller ??= AnimationController(vsync: this, duration: _duration)
+      ..addListener(_handleTick);
+  }
+
+  void _handleTick() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = _controller;
+    final double opacity;
+    if (controller == null || controller.value <= 0) {
+      opacity = 1;
+    } else {
+      final t = Curves.easeOut.transform(controller.value);
+      opacity = 1 - (1 - widget.pressedOpacity) * t;
+    }
+    return Opacity(opacity: opacity, child: widget.child);
   }
 }

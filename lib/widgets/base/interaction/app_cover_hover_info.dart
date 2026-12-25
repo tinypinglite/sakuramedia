@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/theme.dart';
@@ -50,20 +53,109 @@ class AppCoverHoverInfo extends StatefulWidget {
   State<AppCoverHoverInfo> createState() => _AppCoverHoverInfoState();
 }
 
-class _AppCoverHoverInfoState extends State<AppCoverHoverInfo> {
+final Expando<_CoverScrollFrameFlag> _coverScrollFlags =
+    Expando<_CoverScrollFrameFlag>('AppCoverHoverScrollFlag');
+
+class _CoverScrollFrameFlag {
+  _CoverScrollFrameFlag(ScrollPosition position) {
+    position.addListener(() {
+      if (scrolledThisFrame) return;
+      scrolledThisFrame = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        scheduleMicrotask(() => scrolledThisFrame = false);
+      });
+    });
+  }
+
+  bool scrolledThisFrame = false;
+}
+
+class _AppCoverHoverInfoState extends State<AppCoverHoverInfo>
+    with SingleTickerProviderStateMixin {
   bool _hovered = false;
+  AnimationController? _controller;
+  Widget? _cachedHoverPanel;
 
   bool get _expanded => _hovered && widget.enabled;
 
-  void _setHovered(bool value) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position != null) {
+      _coverScrollFlags[position] ??= _CoverScrollFrameFlag(position);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppCoverHoverInfo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) {
+      _hovered = false;
+      _controller?.reset();
+      _cachedHoverPanel = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  bool _isScrollSuppressingHover({required bool fromEnter}) {
+    final position = Scrollable.maybeOf(context)?.position;
+    if (position == null) return false;
+    if (position.isScrollingNotifier.value) return true;
+    final flag = _coverScrollFlags[position] ??= _CoverScrollFrameFlag(
+      position,
+    );
+    if (fromEnter &&
+        flag.scrolledThisFrame &&
+        SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.postFrameCallbacks) {
+      return true;
+    }
+    return Scrollable.recommendDeferredLoadingForContext(context);
+  }
+
+  AnimationController _ensureController() {
+    return _controller ??=
+        AnimationController(vsync: this, duration: AppCoverHoverInfo._duration)
+          ..addListener(() {
+            if (mounted) setState(() {});
+          })
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.dismissed && !_expanded) {
+              _cachedHoverPanel = null;
+              if (mounted) setState(() {});
+            }
+          });
+  }
+
+  void _setHovered(bool value, {bool fromEnter = false}) {
     if (_hovered == value) {
       return;
     }
-    // 桌面快速滚动掠过卡片时不触发悬停展开，避免滚动帧内密集重绘动画。
-    if (value && Scrollable.recommendDeferredLoadingForContext(context)) {
+    // 桌面滚动（含滚轮单步位移与触控板拖拽）掠过静止指针时不触发悬停展开，避免滚动帧内密集重绘动画。
+    if (value &&
+        (!widget.enabled || _isScrollSuppressingHover(fromEnter: fromEnter))) {
       return;
     }
-    setState(() => _hovered = value);
+    _hovered = value;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _controller?.value = value ? 1 : 0;
+      if (!value) _cachedHoverPanel = null;
+      setState(() {});
+      return;
+    }
+    if (value) {
+      _ensureController().forward();
+    } else {
+      _controller?.reverse();
+    }
+    setState(() {});
   }
 
   Widget _buildWithOverlays({
@@ -88,7 +180,6 @@ class _AppCoverHoverInfoState extends State<AppCoverHoverInfo> {
     final collapsed = widget.collapsedOverlay;
     final overlaysBuilder = widget.overlaysBuilder;
     final isMobile = AppPlatformScope.maybeOf(context) == AppPlatform.mobile;
-    // 触摸端或禁用悬停时跳过 MouseRegion、AnimatedScale 与双 AnimatedSwitcher，减轻卡片树开销。
     if (isMobile || !widget.enabled) {
       if (collapsed == null && overlaysBuilder == null) {
         return widget.cover;
@@ -107,81 +198,63 @@ class _AppCoverHoverInfoState extends State<AppCoverHoverInfo> {
     }
 
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final duration = reduceMotion ? Duration.zero : AppCoverHoverInfo._duration;
     final expanded = _expanded;
-    // 仅在展开态按需构建悬停面板；收起过渡期间由 AnimatedSwitcher 复用旧节点淡出。
-    final Widget overlayChild = expanded
-        ? KeyedSubtree(
-            key: const ValueKey<bool>(true),
-            child: _CoverHoverPanel(child: widget.infoBuilder(context)),
-          )
-        : const SizedBox.shrink(key: ValueKey<bool>(false));
+    final rawT = reduceMotion
+        ? (expanded ? 1.0 : 0.0)
+        : (_controller?.value ?? 0.0);
+    final t = reduceMotion ? rawT : Curves.easeOutCubic.transform(rawT);
 
-    final Widget overlay = reduceMotion
-        ? overlayChild
-        : AnimatedSwitcher(
-            duration: duration,
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeIn,
-            transitionBuilder: (child, animation) => FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, 0.12),
-                  end: Offset.zero,
-                ).animate(animation),
-                child: child,
-              ),
-            ),
-            layoutBuilder: (currentChild, previousChildren) => Stack(
-              alignment: Alignment.bottomLeft,
-              children: <Widget>[...previousChildren, ?currentChild],
-            ),
-            child: overlayChild,
-          );
+    Widget? hoverPanel;
+    if (expanded) {
+      hoverPanel = _CoverHoverPanel(child: widget.infoBuilder(context));
+      _cachedHoverPanel = hoverPanel;
+    } else if (t > 0) {
+      hoverPanel = _cachedHoverPanel;
+    }
 
     return MouseRegion(
-      onEnter: (_) => _setHovered(true),
+      onEnter: (_) => _setHovered(true, fromEnter: true),
+      onHover: (_) {
+        if (!_hovered) {
+          _setHovered(true);
+        }
+      },
       onExit: (_) => _setHovered(false),
       child: _buildWithOverlays(
         overlaysBuilder: overlaysBuilder,
         builder: (overlays) => Stack(
           fit: StackFit.expand,
           children: [
-            AnimatedScale(
-              scale: expanded ? AppCoverHoverInfo._coverScale : 1,
-              duration: duration,
-              curve: Curves.easeOutCubic,
+            Transform.scale(
+              scale: 1 + (AppCoverHoverInfo._coverScale - 1) * t,
               child: widget.cover,
             ),
-            if (collapsed != null)
+            if (collapsed != null && t < 1)
               Positioned.fill(
                 child: IgnorePointer(
-                  // 展开后收起态层整体移除，既避免与信息面板重复，也不再参与命中。
                   ignoring: expanded,
-                  child: reduceMotion
-                      ? (expanded ? const SizedBox.shrink() : collapsed)
-                      : AnimatedSwitcher(
-                          duration: duration,
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeIn,
-                          transitionBuilder: (child, animation) =>
-                              FadeTransition(opacity: animation, child: child),
-                          child: KeyedSubtree(
-                            key: ValueKey<bool>(expanded),
-                            child: expanded
-                                ? const SizedBox.shrink()
-                                : collapsed,
-                          ),
-                        ),
+                  child: Opacity(
+                    opacity: (1 - t).clamp(0.0, 1.0),
+                    child: collapsed,
+                  ),
                 ),
               ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: IgnorePointer(ignoring: !expanded, child: overlay),
-            ),
+            if (hoverPanel != null && t > 0)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  ignoring: !expanded,
+                  child: Opacity(
+                    opacity: t.clamp(0.0, 1.0),
+                    child: FractionalTranslation(
+                      translation: Offset(0, 0.12 * (1 - t)),
+                      child: hoverPanel,
+                    ),
+                  ),
+                ),
+              ),
             ...overlays,
           ],
         ),

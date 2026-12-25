@@ -37,6 +37,7 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
   MovieMediaThumbnailDto? _pending;
   MovieMediaThumbnailDto? _preview;
   double _cursorX = 0;
+  double? _previewLeft;
 
   @override
   void dispose() {
@@ -51,8 +52,12 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
       _switchTimer?.cancel();
       _pending = null;
       _preview = null;
+      _previewLeft = null;
     }
   }
+
+  double _resolveCardLeft(double cursorX, double width) =>
+      (cursorX - _cardWidth / 2).clamp(0.0, max(0.0, width - _cardWidth));
 
   void _handleHover(double localX, double width) {
     if (width <= 0 || widget.thumbnails.isEmpty) {
@@ -66,9 +71,11 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
     final targetSeconds = duration.inMilliseconds * fraction / 1000;
     final nearest = _nearestThumbnail(targetSeconds.toDouble());
     _cursorX = localX;
+    final nextLeft = _resolveCardLeft(localX, width);
     if (nearest.offsetSeconds == (_preview ?? _pending)?.offsetSeconds) {
-      if (_preview != null) {
-        setState(() {});
+      if (_preview != null &&
+          (_previewLeft == null || (nextLeft - _previewLeft!).abs() >= 0.5)) {
+        setState(() => _previewLeft = nextLeft);
       }
       return;
     }
@@ -76,33 +83,48 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
     _switchTimer?.cancel();
     _switchTimer = Timer(_switchDelay, () {
       if (mounted) {
-        setState(() => _preview = _pending);
+        setState(() {
+          _preview = _pending;
+          _previewLeft = _resolveCardLeft(_cursorX, width);
+        });
       }
     });
-    if (_preview != null) {
-      setState(() {});
+    if (_preview != null &&
+        (_previewLeft == null || (nextLeft - _previewLeft!).abs() >= 0.5)) {
+      setState(() => _previewLeft = nextLeft);
     }
   }
 
   void _handleExit() {
     _switchTimer?.cancel();
     _pending = null;
+    _previewLeft = null;
     if (_preview != null) {
       setState(() => _preview = null);
     }
   }
 
   MovieMediaThumbnailDto _nearestThumbnail(double targetSeconds) {
-    var nearest = widget.thumbnails.first;
-    var nearestDistance = (nearest.offsetSeconds - targetSeconds).abs();
-    for (final thumbnail in widget.thumbnails.skip(1)) {
-      final distance = (thumbnail.offsetSeconds - targetSeconds).abs();
-      if (distance < nearestDistance) {
-        nearest = thumbnail;
-        nearestDistance = distance;
+    final items = widget.thumbnails;
+    var low = 0;
+    var high = items.length - 1;
+    while (low < high) {
+      final mid = (low + high) >> 1;
+      if (items[mid].offsetSeconds < targetSeconds) {
+        low = mid + 1;
+      } else {
+        high = mid;
       }
     }
-    return nearest;
+    if (low > 0) {
+      final prev = items[low - 1];
+      final curr = items[low];
+      if ((prev.offsetSeconds - targetSeconds).abs() <=
+          (curr.offsetSeconds - targetSeconds).abs()) {
+        return prev;
+      }
+    }
+    return items[low];
   }
 
   @override
@@ -111,6 +133,7 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final preview = _preview;
+        final cardLeft = _previewLeft ?? _resolveCardLeft(_cursorX, width);
         return MouseRegion(
           onHover: (event) => _handleHover(event.localPosition.dx, width),
           onExit: (_) => _handleExit(),
@@ -121,10 +144,7 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
               if (preview != null)
                 Positioned(
                   top: -(_cardHeight + _cardGap),
-                  left: (_cursorX - _cardWidth / 2).clamp(
-                    0.0,
-                    max(0.0, width - _cardWidth),
-                  ),
+                  left: cardLeft,
                   child: IgnorePointer(
                     child: _buildPreviewCard(context, preview),
                   ),
@@ -156,6 +176,7 @@ class _MoviePlayerSeekBarPreviewState extends State<MoviePlayerSeekBarPreview> {
             url: thumbnail.image.origin,
             fit: BoxFit.cover,
             memCacheWidth: (_cardWidth * 2).round(),
+            animateReveal: false,
             keepPreviousFrame: true,
           ),
           Align(

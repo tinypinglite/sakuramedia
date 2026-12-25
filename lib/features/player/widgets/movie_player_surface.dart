@@ -180,7 +180,6 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
       _player.stream.rate.listen(_playbackRate.onRateStreamEvent),
       _player.stream.error.listen(_markPlaybackFailed),
     ]);
-    _statsSampler.start();
     _openMedia();
   }
 
@@ -374,7 +373,9 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
         playbackAttemptId: playbackAttemptId,
       );
     }
-    _statsSampler.refreshNative();
+    if (_isInfoSideOpen) {
+      _statsSampler.refreshNative();
+    }
   }
 
   Future<void> _refreshPlaybackMode({
@@ -529,6 +530,13 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
   }) {
     if (_activeDrawer == activeDrawer && _isInfoSideOpen == infoSideOpen) {
       return;
+    }
+    if (infoSideOpen != _isInfoSideOpen) {
+      if (infoSideOpen) {
+        _statsSampler.start();
+      } else {
+        _statsSampler.stop();
+      }
     }
     setState(() {
       _activeDrawer = activeDrawer;
