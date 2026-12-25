@@ -57,25 +57,31 @@ class MovieSubscriptionEvents
   }
 }
 
-/// 跨页合集类型（单体/合集）变更广播。
+/// 跨页合集类型（单体/合集）变更广播：单条切换与规则前缀批量标记统一为列表广播。
 final movieCollectionTypeEventsProvider =
     StreamNotifierProvider<
       MovieCollectionTypeEvents,
-      MovieCollectionTypeChange
+      List<MovieCollectionTypeChange>
     >(MovieCollectionTypeEvents.new);
 
 class MovieCollectionTypeEvents
-    extends BroadcastEventNotifier<MovieCollectionTypeChange> {
+    extends BroadcastEventNotifier<List<MovieCollectionTypeChange>> {
   void reportChange({
     required String movieNumber,
     required MovieCollectionType targetType,
   }) {
-    emit(
+    emit(<MovieCollectionTypeChange>[
       MovieCollectionTypeChange(
         movieNumber: movieNumber,
         targetType: targetType,
       ),
-    );
+    ]);
+  }
+
+  /// 批量变更一次广播；空列表 no-op。
+  void reportBatch(List<MovieCollectionTypeChange> changes) {
+    if (changes.isEmpty) return;
+    emit(changes);
   }
 }
 

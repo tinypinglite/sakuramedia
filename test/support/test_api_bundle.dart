@@ -129,6 +129,16 @@ Future<TestApiBundle> createTestApiBundle([SessionStore? sessionStore]) async {
   );
   adapter.setFallbackJson(
     method: 'GET',
+    path: '/movies/collection-rules',
+    body: const <String, dynamic>{
+      'duration_threshold_minutes': 300,
+      'number_prefixes': <String>['CJOB', 'DVAJ', 'OFJE', 'REBD'],
+      'number_suffixes': <String>[],
+      'tag_names': <String>[],
+    },
+  );
+  adapter.setFallbackJson(
+    method: 'GET',
     path: '/status/announcements',
     body: const <String, dynamic>{'items': <dynamic>[]},
   );

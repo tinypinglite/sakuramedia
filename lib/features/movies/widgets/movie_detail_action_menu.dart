@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
+import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_interaction_provider.dart';
+import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_manual_scrape_sheet.dart';
 import 'package:sakuramedia/features/player/data/cast_director.dart';
@@ -30,6 +32,7 @@ enum MovieDetailActionType {
   toggleFavorite,
   openMagnetSearch,
   toggleCollectionType,
+  addCollectionPrefix,
   markWatched,
   markUnwatched,
   toggleBlacklist,
@@ -59,6 +62,7 @@ List<MovieDetailActionDescriptor> buildMovieDetailActionDescriptors({
   required bool isSubscribed,
   required bool isCollection,
   required bool isBlacklisted,
+  String? collectionPrefix,
   bool isWatched = false,
   bool canCast = false,
   bool canUseExternalPlayer = false,
@@ -108,6 +112,12 @@ List<MovieDetailActionDescriptor> buildMovieDetailActionDescriptors({
           ? Icons.video_library_outlined
           : Icons.collections_bookmark_outlined,
     ),
+    if (collectionPrefix != null)
+      MovieDetailActionDescriptor(
+        type: MovieDetailActionType.addCollectionPrefix,
+        label: l10n.movieActionAddCollectionPrefix(collectionPrefix),
+        icon: Icons.library_add_outlined,
+      ),
     MovieDetailActionDescriptor(
       type: isWatched
           ? MovieDetailActionType.markUnwatched
@@ -176,6 +186,7 @@ Future<MovieDetailActionType?> showMovieDetailActionMenu({
   required bool isSubscribed,
   required bool isCollection,
   required bool isBlacklisted,
+  String? collectionPrefix,
   bool isWatched = false,
   bool canUseExternalPlayer = false,
   bool canMergePlayback = false,
@@ -189,6 +200,7 @@ Future<MovieDetailActionType?> showMovieDetailActionMenu({
       isSubscribed: isSubscribed,
       isCollection: isCollection,
       isBlacklisted: isBlacklisted,
+      collectionPrefix: collectionPrefix,
       isWatched: isWatched,
       canCast: canCast,
       canUseExternalPlayer: canUseExternalPlayer,
@@ -339,6 +351,7 @@ Future<void> showAndExecuteMovieDetailActionMenu(
   final castSession = ref.read(castSessionControllerProvider);
   final hasActiveCastSession =
       castSession != null && castSession.movieNumber == movie.movieNumber;
+  final collectionPrefix = extractMovieCollectionPrefix(movie.movieNumber);
   final action = await showMovieDetailActionMenu(
     context: context,
     mobile: mobile,
@@ -346,6 +359,7 @@ Future<void> showAndExecuteMovieDetailActionMenu(
     isSubscribed: derived.isSubscribed,
     isCollection: derived.isCollection,
     isBlacklisted: derived.isBlacklisted,
+    collectionPrefix: collectionPrefix,
     isWatched: derived.isWatched,
     canUseExternalPlayer:
         const ExternalPlayerChannel().isSupported && hasPlayable,
@@ -443,6 +457,13 @@ Future<void> showAndExecuteMovieDetailActionMenu(
     case MovieDetailActionType.toggleCollectionType:
       await runWithFeedback(
         () => notifier.toggleCollection(isCollection: derived.isCollection),
+      );
+    case MovieDetailActionType.addCollectionPrefix:
+      if (collectionPrefix == null) return;
+      await confirmAndAddMovieCollectionPrefix(
+        context: context,
+        prefix: collectionPrefix,
+        mobile: mobile,
       );
     case MovieDetailActionType.markWatched:
       await runWithFeedback(

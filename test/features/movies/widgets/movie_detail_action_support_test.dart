@@ -100,4 +100,19 @@ void main() {
       expect(activeCast.first.label, 'Living room TV');
     },
   );
+
+  test('inserts addCollectionPrefix after toggleCollectionType', () {
+    final items = buildMovieDetailActionDescriptors(
+      l10n: AppLocalizationsZh(),
+      isSubscribed: false,
+      isCollection: false,
+      isBlacklisted: false,
+      collectionPrefix: 'OFJE',
+    );
+    final i = items.indexWhere(
+      (a) => a.type == MovieDetailActionType.toggleCollectionType,
+    );
+    expect(items[i + 1].type, MovieDetailActionType.addCollectionPrefix);
+    expect(items[i + 1].label, '将前缀 OFJE 加入合集规则');
+  });
 }

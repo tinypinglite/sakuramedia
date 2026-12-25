@@ -13,6 +13,7 @@ import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel.dart';
 import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
+import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -27,6 +28,7 @@ enum _MovieCollectionFeatureMenuAction {
   toggleWatchState,
   openMagnetSearch,
   toggleCollectionType,
+  addCollectionPrefix,
   blacklist,
   unblacklist,
 }
@@ -95,6 +97,7 @@ Future<void> showMovieCollectionFeatureActionMenu({
   final isMobile =
       mobile ?? (AppPlatformScope.maybeOf(context) == AppPlatform.mobile);
   final deferLookup = onEnterSelection != null;
+  final suggestedPrefix = extractMovieCollectionPrefix(movieNumber);
 
   _MovieCollectionStatusLookupResult? statusResult;
   if (!deferLookup) {
@@ -111,6 +114,7 @@ Future<void> showMovieCollectionFeatureActionMenu({
   final action = await _showMovieCollectionFeatureMenu(
     context: context,
     isCollection: statusResult?.status?.isCollection,
+    suggestedPrefix: suggestedPrefix,
     isSubscribed: isSubscribed,
     isBlacklisted: isBlacklisted,
     isWatched: isWatched,
@@ -225,6 +229,16 @@ Future<void> showMovieCollectionFeatureActionMenu({
         moviesApi: moviesApi,
       );
       return;
+    case _MovieCollectionFeatureMenuAction.addCollectionPrefix:
+      if (suggestedPrefix == null) {
+        return;
+      }
+      await confirmAndAddMovieCollectionPrefix(
+        context: context,
+        prefix: suggestedPrefix,
+        mobile: isMobile,
+      );
+      return;
     case _MovieCollectionFeatureMenuAction.blacklist:
       await blacklistMovie(
         context: context,
@@ -336,6 +350,73 @@ Future<void> unblacklistMovie({
   }
 }
 
+/// 轻量确认弹窗：先拉取命中预览，确认后立即加入规则、标记存量影片并广播刷新列表。
+Future<void> confirmAndAddMovieCollectionPrefix({
+  required BuildContext context,
+  required String prefix,
+  required bool mobile,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final api = container.read(moviesApiProvider);
+  final l10n = AppLocalizations.of(context);
+  final MovieCollectionPrefixPreviewDto preview;
+  try {
+    preview = await api.previewMovieCollectionPrefix(prefix);
+  } catch (error) {
+    if (context.mounted) {
+      showToast(
+        apiErrorMessage(error, fallback: l10n.baseActionFailed, l10n: l10n),
+        tone: AppToastTone.error,
+      );
+    }
+    return;
+  }
+  if (!context.mounted) return;
+  if (preview.alreadyExists && preview.willMarkCount == 0) {
+    showToast(l10n.collectionPrefixAlreadyApplied(preview.prefix));
+    return;
+  }
+  MovieCollectionPrefixAddResultDto? addedResult;
+  final confirmed = await showAppConfirmDialog(
+    context,
+    dialogKey: const Key('collection-prefix-confirm-dialog'),
+    title: l10n.movieActionAddCollectionPrefix(preview.prefix),
+    message: l10n.collectionPrefixPreview(
+      preview.matchedTotal,
+      preview.willMarkCount,
+      preview.alreadyCollectionCount,
+      preview.skippedOwnedCount,
+    ),
+    confirmLabel: l10n.collectionPrefixConfirm,
+    variant: mobile
+        ? AppAdaptiveModalVariant.drawer
+        : AppAdaptiveModalVariant.dialog,
+    onConfirm: () async {
+      final result = await api.addMovieCollectionPrefix(preview.prefix);
+      addedResult = result;
+      container.invalidate(movieCollectionRulesProvider);
+      if (result.updatedMovieNumbers.isNotEmpty) {
+        container.read(movieCollectionTypeEventsProvider.notifier).reportBatch([
+          for (final movieNumber in result.updatedMovieNumbers)
+            MovieCollectionTypeChange(
+              movieNumber: movieNumber,
+              targetType: MovieCollectionType.collection,
+            ),
+        ]);
+      }
+    },
+  );
+  if (confirmed && addedResult != null && context.mounted) {
+    showToast(
+      l10n.collectionPrefixAdded(
+        addedResult!.prefix,
+        addedResult!.updatedMovieNumbers.length,
+      ),
+      tone: AppToastTone.success,
+    );
+  }
+}
+
 Future<void> _handleToggleSubscriptionAction({
   required BuildContext context,
   required String movieNumber,
@@ -439,6 +520,7 @@ Future<_MovieCollectionStatusLookupResult> _lookupCollectionStatus({
 Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
   required BuildContext context,
   required bool? isCollection,
+  required String? suggestedPrefix,
   required bool? isSubscribed,
   required bool isBlacklisted,
   required bool? isWatched,
@@ -495,6 +577,12 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
         icon: Icons.category_outlined,
         showDividerBefore: true,
       ),
+      if (suggestedPrefix != null)
+        AppMenuItem(
+          value: _MovieCollectionFeatureMenuAction.addCollectionPrefix,
+          label: l10n.movieActionAddCollectionPrefix(suggestedPrefix),
+          icon: Icons.library_add_outlined,
+        ),
       if (isBlacklisted)
         AppMenuItem(
           value: _MovieCollectionFeatureMenuAction.unblacklist,

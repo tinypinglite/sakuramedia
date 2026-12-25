@@ -261,8 +261,8 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
       });
     }
     ref.listen(movieCollectionTypeEventsProvider, (_, next) {
-      final change = next.value;
-      if (change != null) _applyCollectionTypeChange(change);
+      final changes = next.value;
+      if (changes != null) _applyCollectionTypeChanges(changes);
     });
     ref.listen(movieMediaEventsProvider, (_, next) {
       final change = next.value;
@@ -487,12 +487,13 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
     });
   }
 
-  void _applyCollectionTypeChange(MovieCollectionTypeChange change) {
-    if (change.targetType != MovieCollectionType.collection ||
-        !_removesCollectionMovies) {
-      return;
-    }
-    removeMovies(<String>[change.movieNumber]);
+  void _applyCollectionTypeChanges(List<MovieCollectionTypeChange> changes) {
+    if (!_removesCollectionMovies || changes.isEmpty) return;
+    final targets = <String>[
+      for (final c in changes)
+        if (c.targetType == MovieCollectionType.collection) c.movieNumber,
+    ];
+    if (targets.isNotEmpty) removeMovies(targets);
   }
 
   void _applyWatchStateChange(MovieWatchStateChange change) {

@@ -12,6 +12,114 @@ import 'package:sakuramedia/features/movies/data/movie_filter_state.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/l10n/app_localizations_zh.dart';
 
+class MovieCollectionRulesDto {
+  const MovieCollectionRulesDto({
+    required this.durationThresholdMinutes,
+    required this.numberPrefixes,
+    required this.numberSuffixes,
+    required this.tagNames,
+    this.recalculationQueued = false,
+  });
+
+  final int? durationThresholdMinutes;
+  final List<String> numberPrefixes;
+  final List<String> numberSuffixes;
+  final List<String> tagNames;
+  final bool recalculationQueued;
+
+  factory MovieCollectionRulesDto.fromJson(Map<String, dynamic> json) {
+    return MovieCollectionRulesDto(
+      durationThresholdMinutes: asIntOrNull(json['duration_threshold_minutes']),
+      numberPrefixes: asStringList(json['number_prefixes'], trim: true),
+      numberSuffixes: asStringList(json['number_suffixes'], trim: true),
+      tagNames: asStringList(json['tag_names'], trim: true),
+      recalculationQueued: asBool(json['recalculation_queued']),
+    );
+  }
+}
+
+class MovieCollectionPrefixPreviewDto {
+  const MovieCollectionPrefixPreviewDto({
+    required this.prefix,
+    required this.alreadyExists,
+    required this.matchedTotal,
+    required this.willMarkCount,
+    required this.alreadyCollectionCount,
+    required this.skippedOwnedCount,
+  });
+
+  final String prefix;
+  final bool alreadyExists;
+  final int matchedTotal;
+  final int willMarkCount;
+  final int alreadyCollectionCount;
+  final int skippedOwnedCount;
+
+  factory MovieCollectionPrefixPreviewDto.fromJson(Map<String, dynamic> json) {
+    return MovieCollectionPrefixPreviewDto(
+      prefix: asStringOrNull(json['prefix'], trim: true) ?? '',
+      alreadyExists: asBool(json['already_exists']),
+      matchedTotal: asInt(json['matched_total']),
+      willMarkCount: asInt(json['will_mark_count']),
+      alreadyCollectionCount: asInt(json['already_collection_count']),
+      skippedOwnedCount: asInt(json['skipped_owned_count']),
+    );
+  }
+}
+
+class MovieCollectionPrefixAddResultDto {
+  const MovieCollectionPrefixAddResultDto({
+    required this.prefix,
+    required this.updatedCount,
+    required this.updatedMovieNumbers,
+  });
+
+  final String prefix;
+  final int updatedCount;
+  final List<String> updatedMovieNumbers;
+
+  factory MovieCollectionPrefixAddResultDto.fromJson(
+    Map<String, dynamic> json,
+  ) {
+    return MovieCollectionPrefixAddResultDto(
+      prefix: asStringOrNull(json['prefix'], trim: true) ?? '',
+      updatedCount: asInt(json['updated_count']),
+      updatedMovieNumbers: asStringList(
+        json['updated_movie_numbers'],
+        trim: true,
+      ),
+    );
+  }
+}
+
+final RegExp _numericUncensoredPattern = RegExp(r'^\d+[-_]\d+$');
+final RegExp _hyphenatedCollectionPrefixPattern = RegExp(
+  r'^([A-Z0-9]+(?:-(?!S?\d+[A-Z]?(?:-|$))[A-Z0-9]*[A-Z][A-Z0-9]*)*)-S?\d+[A-Z]?(?:-[A-Z0-9]+)*$',
+);
+final RegExp _compactCollectionPrefixPattern = RegExp(
+  r'^([A-Z]{2,10})\d{2,6}[A-Z]?$',
+);
+final RegExp _asciiLetterPattern = RegExp(r'[A-Z]');
+
+/// 提取可用于合集规则的厂牌前缀；FC2、纯数字无码与单字母前缀返回 null。
+String? extractMovieCollectionPrefix(String movieNumber) {
+  final trimmed = movieNumber.trim().toUpperCase().replaceAll(' ', '');
+  if (trimmed.isEmpty ||
+      _numericUncensoredPattern.hasMatch(trimmed) ||
+      trimmed.startsWith('FC2')) {
+    return null;
+  }
+  final normalized = trimmed.replaceAll('_', '-');
+  final hyphenMatch = _hyphenatedCollectionPrefixPattern.firstMatch(normalized);
+  if (hyphenMatch != null) {
+    final prefix = hyphenMatch.group(1)!;
+    return prefix.length >= 2 && _asciiLetterPattern.hasMatch(prefix)
+        ? prefix
+        : null;
+  }
+  return _compactCollectionPrefixPattern.firstMatch(normalized)?.group(1);
+}
+
 class MovieMakerOptionDto {
   const MovieMakerOptionDto({required this.name, required this.movieCount});
 
@@ -490,6 +598,41 @@ class MoviesApi {
       },
     );
     return UpdateMovieCollectionTypeResultDto.fromJson(response);
+  }
+
+  Future<MovieCollectionRulesDto> getMovieCollectionRules() async {
+    final response = await _apiClient.get('/movies/collection-rules');
+    return MovieCollectionRulesDto.fromJson(response);
+  }
+
+  Future<MovieCollectionRulesDto> updateMovieCollectionRules(
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _apiClient.put(
+      '/movies/collection-rules',
+      data: data,
+    );
+    return MovieCollectionRulesDto.fromJson(response);
+  }
+
+  Future<MovieCollectionPrefixPreviewDto> previewMovieCollectionPrefix(
+    String prefix,
+  ) async {
+    final response = await _apiClient.post(
+      '/movies/collection-rules/prefixes/preview',
+      data: <String, dynamic>{'prefix': prefix},
+    );
+    return MovieCollectionPrefixPreviewDto.fromJson(response);
+  }
+
+  Future<MovieCollectionPrefixAddResultDto> addMovieCollectionPrefix(
+    String prefix,
+  ) async {
+    final response = await _apiClient.post(
+      '/movies/collection-rules/prefixes',
+      data: <String, dynamic>{'prefix': prefix},
+    );
+    return MovieCollectionPrefixAddResultDto.fromJson(response);
   }
 
   Stream<MovieSearchStreamUpdate> searchOnlineMoviesStream({

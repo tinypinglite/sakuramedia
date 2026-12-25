@@ -6,6 +6,7 @@ import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
 import 'package:sakuramedia/features/settings/widgets/metadata_field_priorities_section.dart';
 import 'package:sakuramedia/features/settings/widgets/mobile_config_widgets.dart';
+import 'package:sakuramedia/features/settings/widgets/movie_collection_rules_section.dart';
 import 'package:sakuramedia/features/settings/widgets/movie_translation_settings_section.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_bindings_section.dart';
 import 'package:sakuramedia/features/settings/widgets/plugin_restart_notice_dialog.dart';
@@ -50,6 +51,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   bool _saving = false;
   bool _fieldPrioritiesDirty = false;
   bool _translationDirty = false;
+  bool _collectionRulesDirty = false;
   bool _bindingsDirty = false;
   bool _fieldPrioritiesSaving = false;
   bool _translationSaving = false;
@@ -62,6 +64,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _orderDirty ||
       _fieldPrioritiesDirty ||
       _translationDirty ||
+      _collectionRulesDirty ||
       _bindingsDirty;
 
   @override
@@ -83,6 +86,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _draftSources = null;
       _fieldPrioritiesDirty = false;
       _translationDirty = false;
+      _collectionRulesDirty = false;
       _bindingsDirty = false;
       // 避免在 build/didUpdateWidget 期间同步触发父级 setState。
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -113,6 +117,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _draftSources = null;
       _fieldPrioritiesDirty = false;
       _translationDirty = false;
+      _collectionRulesDirty = false;
       _bindingsDirty = false;
     });
     _notifyDirtyChanged();
@@ -133,6 +138,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
         ref.read(metadataSourcesProvider).isLoading ||
         ref.read(metadataFieldPrioritiesProvider).isLoading ||
         ref.read(movieTranslationSettingsProvider).isLoading ||
+        ref.read(movieCollectionRulesProvider).isLoading ||
         ref.read(pluginBindingsProvider).isLoading) {
       return;
     }
@@ -150,6 +156,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       ref.read(metadataSourcesProvider.notifier).reload(),
       ref.read(metadataFieldPrioritiesProvider.notifier).reload(),
       ref.read(movieTranslationSettingsProvider.notifier).reload(),
+      ref.read(movieCollectionRulesProvider.notifier).reload(),
       ref
           .read(pluginBindingsProvider.future)
           .then<void>((_) {}, onError: (_) {}),
@@ -159,6 +166,7 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
       _draftSources = null;
       _fieldPrioritiesDirty = false;
       _translationDirty = false;
+      _collectionRulesDirty = false;
       _bindingsDirty = false;
       _refreshRevision++;
     });
@@ -216,6 +224,12 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
   void _handleTranslationDirtyChanged(bool dirty) {
     if (_translationDirty == dirty) return;
     _translationDirty = dirty;
+    _notifyDirtyChanged();
+  }
+
+  void _handleCollectionRulesDirtyChanged(bool dirty) {
+    if (_collectionRulesDirty == dirty) return;
+    _collectionRulesDirty = dirty;
     _notifyDirtyChanged();
   }
 
@@ -363,6 +377,12 @@ class _MetadataSourcesPageState extends ConsumerState<MetadataSourcesPage> {
           mobile: widget.mobile,
           onDirtyChanged: _handleTranslationDirtyChanged,
           onSavingChanged: (saving) => _translationSaving = saving,
+        ),
+        SizedBox(height: spacing.lg),
+        MovieCollectionRulesSection(
+          key: ValueKey<String>('collection-rules-$_refreshRevision'),
+          mobile: widget.mobile,
+          onDirtyChanged: _handleCollectionRulesDirtyChanged,
         ),
         SizedBox(height: spacing.md),
         Text(_l10n.metadataSourcesPluginsHint, style: context.appText.caption),

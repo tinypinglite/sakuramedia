@@ -210,15 +210,22 @@ class _MovieSummaryListContentState
         : null;
 
     ref.listen(movieCollectionTypeEventsProvider, (_, next) {
-      final change = next.value;
-      if (change == null ||
-          change.targetType != MovieCollectionType.collection ||
+      final changes = next.value;
+      if (changes == null ||
+          changes.isEmpty ||
           filter.collectionType != MovieCollectionTypeFilter.single ||
-          !selectionMode ||
-          !selectedIds.contains(change.movieNumber)) {
+          !selectionMode) {
         return;
       }
-      removeSelection([change.movieNumber]);
+      final removed = <String>[
+        for (final change in changes)
+          if (change.targetType == MovieCollectionType.collection &&
+              selectedIds.contains(change.movieNumber))
+            change.movieNumber,
+      ];
+      if (removed.isNotEmpty) {
+        removeSelection(removed);
+      }
     });
 
     final header = _buildHeader(filter, paged);

@@ -3,6 +3,7 @@ import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/app/providers/api_providers.dart';
 import 'package:sakuramedia/features/activity/data/status_api.dart';
 import 'package:sakuramedia/features/activity/data/status_dto.dart';
+import 'package:sakuramedia/features/movies/data/movies_api.dart';
 import 'package:sakuramedia/features/settings/data/agent_connect_api.dart';
 import 'package:sakuramedia/features/settings/data/config_api.dart';
 import 'package:sakuramedia/features/settings/data/media_provider_catalog_api.dart';
@@ -161,6 +162,35 @@ class MovieTranslationSettings
     Map<String, dynamic>? payload,
   ]) {
     return _api.testConnection(payload);
+  }
+}
+
+/// 内置合集影片判定规则配置。
+final movieCollectionRulesProvider =
+    AsyncNotifierProvider.autoDispose<
+      MovieCollectionRules,
+      MovieCollectionRulesDto
+    >(MovieCollectionRules.new, retry: kNoAsyncNotifierRetry);
+
+class MovieCollectionRules extends AsyncNotifier<MovieCollectionRulesDto> {
+  MoviesApi get _api => ref.read(moviesApiProvider);
+
+  @override
+  Future<MovieCollectionRulesDto> build() {
+    invalidateOnSessionChange(ref);
+    return _api.getMovieCollectionRules();
+  }
+
+  Future<void> reload() async {
+    state = const AsyncLoading<MovieCollectionRulesDto>();
+    final next = await AsyncValue.guard(_api.getMovieCollectionRules);
+    if (ref.mounted) state = next;
+  }
+
+  Future<MovieCollectionRulesDto> save(Map<String, dynamic> payload) async {
+    final updated = await _api.updateMovieCollectionRules(payload);
+    if (ref.mounted) state = AsyncData(updated);
+    return updated;
   }
 }
 
