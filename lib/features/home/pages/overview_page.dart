@@ -36,9 +36,6 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
-    final recentPlaylist = ref
-        .watch(overviewRecentlyPlayedPlaylistProvider)
-        .value;
     final isQuickstartDismissed = ref.watch(
       onboardingQuickstartDismissedProvider,
     );
@@ -115,10 +112,7 @@ class _DesktopOverviewPageState extends ConsumerState<DesktopOverviewPage> {
               ),
             ),
           SliverToBoxAdapter(
-            child: OverviewPersonalMovieRails(
-              mobile: false,
-              continuePlaylistId: recentPlaylist?.id,
-            ),
+            child: const OverviewPersonalMovieRails(mobile: false),
           ),
           SliverToBoxAdapter(
             child: RecentViewsSection(

@@ -92,16 +92,11 @@ Future<List<String?>> refreshOverviewPersonalMovieRails(
   ]);
 }
 
-/// 概览页与移动「我的」Tab 共用的三个横向影片预览分区：继续观看（有内容时展示）/ 最近添加 / 最近订阅。
+/// 概览页与移动「我的」Tab 共用的三个横向影片预览分区：继续观看（加载中先占位、有内容时展示）/ 最近添加 / 最近订阅。
 class OverviewPersonalMovieRails extends ConsumerWidget {
-  const OverviewPersonalMovieRails({
-    super.key,
-    required this.mobile,
-    required this.continuePlaylistId,
-  });
+  const OverviewPersonalMovieRails({super.key, required this.mobile});
 
   final bool mobile;
-  final int? continuePlaylistId;
 
   Future<void> _toggleSubscription(
     BuildContext context,
@@ -122,7 +117,7 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
     required String title,
     String? trailingText,
     required VoidCallback onMore,
-    required MovieSummaryScope scope,
+    required MovieSummaryScope? scope,
     required AsyncValue<MovieSummaryState> async,
     required String emptyMessage,
     String? errorMessageOverride,
@@ -131,10 +126,11 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final spacing = context.appSpacing;
     final summary = async.value;
-    final isLoading = async.isLoading && summary == null;
-    final errorMessage = async.hasError && summary == null
-        ? (errorMessageOverride ?? scope.errorText(l10n))
-        : null;
+    final isLoading = async.isLoading && !async.hasValue;
+    String? errorMessage;
+    if (scope != null && async.hasError && !async.hasValue) {
+      errorMessage = errorMessageOverride ?? scope.errorText(l10n);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -177,7 +173,7 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
                       movieCoverUrl: movie.preferredCoverUrl,
                       mobile: mobile,
                     ),
-              onSubscriptionTap: mobile
+              onSubscriptionTap: mobile || scope == null
                   ? null
                   : (movie) => _toggleSubscription(
                       context,
@@ -207,47 +203,75 @@ class OverviewPersonalMovieRails extends ConsumerWidget {
     final recentlySubscribedAsync = ref.watch(
       movieSummaryProvider(overviewRecentlySubscribedScope),
     );
-    final continueId = continuePlaylistId;
+    final continuePlaylistAsync = ref.watch(
+      overviewRecentlyPlayedPlaylistProvider,
+    );
+    final continueId = continuePlaylistAsync.value?.id;
     final continueScope = continueId == null
         ? null
         : _continueScope(continueId, mobile);
     final continueAsync = continueScope == null
         ? null
         : ref.watch(movieSummaryProvider(continueScope));
-    final showContinueWatching =
-        continueId != null &&
-        continueScope != null &&
+    final continueTotal = continueAsync?.value?.paged.total;
+    final continuePlaylistLoading =
+        continuePlaylistAsync.isLoading &&
+        !continuePlaylistAsync.hasValue &&
+        !continuePlaylistAsync.hasError;
+    final continueLoading =
+        continuePlaylistLoading ||
+        (continueAsync != null &&
+            continueAsync.isLoading &&
+            !continueAsync.hasValue);
+    final continueFailed =
         continueAsync != null &&
-        ((continueAsync.isLoading && continueAsync.value == null) ||
-            (continueAsync.hasError && continueAsync.value == null) ||
-            (continueAsync.value?.paged.items.isNotEmpty ?? false));
+        continueAsync.hasError &&
+        !continueAsync.hasValue;
+    final showContinueWatching =
+        continueLoading ||
+        continueFailed ||
+        (continueAsync?.value?.paged.items.isNotEmpty ?? false);
+    final collapseDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : context.appMotion.normal;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!mobile) SizedBox(height: sectionGap),
-        if (showContinueWatching) ...[
-          _buildRailSection(
-            context,
-            ref,
-            title: l10n.overviewContinueWatching,
-            trailingText: mobile || continueAsync.value == null
-                ? null
-                : l10n.overviewMovieCount(
-                    formatAppCount(continueAsync.value!.paged.total),
+        AnimatedSize(
+          duration: collapseDuration,
+          curve: context.appMotion.standard,
+          alignment: Alignment.topCenter,
+          child: showContinueWatching
+              ? Padding(
+                  padding: EdgeInsets.only(bottom: sectionGap),
+                  child: _buildRailSection(
+                    context,
+                    ref,
+                    title: l10n.overviewContinueWatching,
+                    trailingText: mobile || continueTotal == null
+                        ? null
+                        : l10n.overviewMovieCount(
+                            formatAppCount(continueTotal),
+                          ),
+                    scope: continueScope,
+                    async:
+                        continueAsync ??
+                        const AsyncLoading<MovieSummaryState>(),
+                    emptyMessage: l10n.overviewContinueWatchingEmpty,
+                    onMore: () => context.push(
+                      mobile
+                          ? mobileRecentlyPlayedPath
+                          : continueId == null
+                          ? desktopRecentlyPlayedPath
+                          : AppPaths.playlistDetail(continueId),
+                      extra: mobile ? null : desktopOverviewPath,
+                    ),
                   ),
-            scope: continueScope,
-            async: continueAsync,
-            emptyMessage: l10n.overviewContinueWatchingEmpty,
-            onMore: () => context.push(
-              mobile
-                  ? mobileRecentlyPlayedPath
-                  : AppPaths.playlistDetail(continueId),
-              extra: mobile ? null : desktopOverviewPath,
-            ),
-          ),
-          SizedBox(height: sectionGap),
-        ],
+                )
+              : const SizedBox.shrink(),
+        ),
         _buildRailSection(
           context,
           ref,

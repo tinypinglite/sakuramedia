@@ -62,10 +62,6 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
   Widget build(BuildContext context) {
     final spacing = context.appSpacing;
     final l10n = AppLocalizations.of(context);
-    final continuePlaylistId = ref
-        .watch(overviewRecentlyPlayedPlaylistProvider)
-        .value
-        ?.id;
     final imageSearchEnabled = ref.watch(imageSearchEnabledProvider);
     final isQuickstartDismissed = ref.watch(
       onboardingQuickstartDismissedProvider,
@@ -129,10 +125,7 @@ class _MobileOverviewMyTabState extends ConsumerState<MobileOverviewMyTab> {
                 const OnboardingQuickstartCard(mobile: true),
                 SizedBox(height: spacing.sm),
               ],
-              OverviewPersonalMovieRails(
-                mobile: true,
-                continuePlaylistId: continuePlaylistId,
-              ),
+              const OverviewPersonalMovieRails(mobile: true),
               RecentViewsSection(
                 spacingBefore: spacing.sm,
                 actionSize: AppTextButtonSize.xSmall,

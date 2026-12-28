@@ -40,6 +40,9 @@ void main() {
         bundle: bundle,
         mobile: false,
       );
+      // 首帧片单未返回时已预留继续观看占位；加载完成后最近添加位置不跳动。
+      expect(find.text('继续观看'), findsOneWidget);
+      final latestTopBefore = tester.getTopLeft(find.text('最近添加')).dy;
       await _pumpFrames(tester);
 
       // Quick-access pills visible
@@ -62,6 +65,7 @@ void main() {
       expect(continueDy, lessThan(addedDy));
       expect(addedDy, lessThan(subscribedDy));
       expect(find.text('CW-001'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('最近添加')).dy, latestTopBefore);
       expect(tester.takeException(), isNull);
     },
   );

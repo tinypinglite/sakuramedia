@@ -40,6 +40,7 @@ void main() {
 
       _expectSourceCounts(bundle, 1);
       expect(find.byType(MobileOverviewPlaylistsSliver), findsNothing);
+      expect(find.text('继续观看'), findsNothing);
 
       _enqueueMyTabResponses(bundle);
       final refreshFuture = tester
@@ -50,6 +51,7 @@ void main() {
       await _pumpFrames(tester);
 
       _expectSourceCounts(bundle, 2);
+      expect(find.text('继续观看'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
