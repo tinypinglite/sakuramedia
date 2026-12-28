@@ -58,10 +58,13 @@ android/keystore/
 # Python helper scripts
 __pycache__/
 
-# 本地资源和临时图片不纳入版本库；品牌资源例外，随应用打包。
+# 本地资源和临时图片不纳入版本库；品牌资源与开发期遮罩图目录说明例外。
 assets/*
 !assets/brand/
 !assets/brand/**
+!assets/blur_placeholders/
+assets/blur_placeholders/*
+!assets/blur_placeholders/README.md
 
 .vscode
 .worktrees/

@@ -164,7 +164,12 @@ class _MoviePlotThumbnailState extends State<MoviePlotThumbnail> {
           borderRadius: radius,
           child: AspectRatio(
             aspectRatio: widget.fallbackAspectRatio,
-            child: ColoredBox(color: AppImageMask.colorFor(context, _maskSeed)),
+            child: AppImageMask.buildMask(
+              context,
+              seed: _maskSeed,
+              fit: widget.fit,
+              cacheHeight: _resolveDecodeHeight(),
+            ),
           ),
         ),
       );

@@ -100,6 +100,7 @@ flutter:
 
   assets:
     - assets/brand/sakuramedia-logo.png
+    - assets/blur_placeholders/
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

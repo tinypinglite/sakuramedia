@@ -260,11 +260,11 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
                       child: Opacity(
                         opacity: alpha,
                         child: SizedBox.expand(
-                          child: Image(
+                          child: _buildFullscreenContent(
+                            context,
+                            provider: session.imageProvider,
+                            maskSeed: session.maskSeed,
                             key: session.fullscreenImageKey,
-                            image: session.imageProvider,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, _, _) => _brokenImagePlaceholder,
                           ),
                         ),
                       ),
@@ -344,24 +344,68 @@ extension _AppImageFullscreenOverlayMixin on _AppImageFullscreenHostState {
             _refresh();
           },
           itemBuilder: (context, index) {
-            final item = session.itemAt(index);
-            final provider = resolveFullscreenImageProvider(
-              ref,
-              url: item.url,
-              imageProvider: item.imageProvider,
+            final ImageProvider<Object>? provider;
+            final String? maskSeed;
+            if (session.galleryItems.isEmpty) {
+              provider = session.imageProvider;
+              maskSeed = session.maskSeed;
+            } else {
+              final item = session.galleryItems[index];
+              provider = resolveFullscreenImageProvider(
+                ref,
+                url: item.url,
+                imageProvider: item.imageProvider,
+              );
+              maskSeed = AppImageMask.enabled
+                  ? resolveFullscreenMaskSeed(
+                      url: item.url,
+                      imageProvider: item.imageProvider,
+                    )
+                  : null;
+            }
+            return SizedBox.expand(
+              child: _buildFullscreenContent(
+                context,
+                provider: provider,
+                maskSeed: maskSeed,
+                filterQuality: FilterQuality.medium,
+                aspectRatio: session.aspectRatio,
+              ),
             );
-            final image = provider == null
-                ? _brokenImagePlaceholder
-                : Image(
-                    image: provider,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    errorBuilder: (_, _, _) => _brokenImagePlaceholder,
-                  );
-            return SizedBox.expand(child: image);
           },
         ),
       ),
     );
+  }
+
+  Widget _buildFullscreenContent(
+    BuildContext context, {
+    required ImageProvider<Object>? provider,
+    required String? maskSeed,
+    Key? key,
+    FilterQuality filterQuality = FilterQuality.low,
+    double? aspectRatio,
+  }) {
+    if (provider != null) {
+      return Image(
+        key: key,
+        image: provider,
+        fit: BoxFit.contain,
+        filterQuality: filterQuality,
+        errorBuilder: (_, _, _) => _brokenImagePlaceholder,
+      );
+    }
+    if (AppImageMask.enabled && maskSeed != null && maskSeed.isNotEmpty) {
+      final box = ColoredBox(
+        key: key,
+        color: AppImageMask.colorFor(context, maskSeed),
+      );
+      return aspectRatio == null
+          ? box
+          : Center(
+              child: AspectRatio(aspectRatio: aspectRatio, child: box),
+            );
+    }
+    return _brokenImagePlaceholder;
   }
 }

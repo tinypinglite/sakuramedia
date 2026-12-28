@@ -8,6 +8,7 @@ import 'package:sakuramedia/core/network/debug_capture_proxy.dart';
 import 'package:sakuramedia/app/web_font_loader.dart';
 import 'package:sakuramedia/app/window_bootstrap_desktop.dart'
     as window_bootstrap;
+import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 
 Future<void> bootstrapApplication() async {
   installDebugCaptureHttpProxy();
@@ -19,6 +20,9 @@ Future<void> bootstrapApplication() async {
     WidgetsFlutterBinding.ensureInitialized();
   }
   configureImageCacheBudget();
+  if (AppImageMask.enabled) {
+    await AppImageMask.ensureInitialized();
+  }
   MediaKit.ensureInitialized();
   await loadWebUiFonts();
 

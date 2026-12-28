@@ -49,6 +49,7 @@ class _AppPinchToFullscreenImageState
   ImageStream? _imageStream;
   ImageStreamListener? _imageStreamListener;
   ImageProvider<Object>? _resolvedImageProvider;
+  String _maskSeed = '';
   double? _resolvedAspectRatio;
   bool _isFullscreenActive = false;
 
@@ -56,7 +57,15 @@ class _AppPinchToFullscreenImageState
   double? _initialPinchSpan;
   bool _hadMultiTouch = false;
 
-  bool get _canOpen => widget.enabled && !AppImageMask.enabled;
+  bool get _usesColorMask =>
+      AppImageMask.enabled &&
+      _resolvedImageProvider == null &&
+      _maskSeed.isNotEmpty;
+
+  bool get _hasDisplayableSource =>
+      _resolvedImageProvider != null || _usesColorMask;
+
+  bool get _canOpen => widget.enabled && _hasDisplayableSource;
 
   @override
   void didChangeDependencies() {
@@ -81,24 +90,25 @@ class _AppPinchToFullscreenImageState
   }
 
   void _resolveImageProvider() {
-    if (AppImageMask.enabled) {
-      _stopListeningToImageStream();
-      _resolvedImageProvider = null;
-      _resolvedAspectRatio = null;
-      return;
-    }
-
+    final nextMaskSeed = AppImageMask.enabled
+        ? resolveFullscreenMaskSeed(
+            url: widget.url,
+            imageProvider: widget.imageProvider,
+          )
+        : '';
     final provider = resolveFullscreenImageProvider(
       ref,
       url: widget.url,
       imageProvider: widget.imageProvider,
     );
     final resolvedAspectRatio = widget.imageAspectRatio;
-    if (_resolvedImageProvider == provider &&
+    if (_maskSeed == nextMaskSeed &&
+        _resolvedImageProvider == provider &&
         _resolvedAspectRatio == resolvedAspectRatio) {
       return;
     }
 
+    _maskSeed = nextMaskSeed;
     _resolvedImageProvider = provider;
     _resolvedAspectRatio = resolvedAspectRatio;
     if (resolvedAspectRatio != null && resolvedAspectRatio > 0) {
@@ -195,16 +205,15 @@ class _AppPinchToFullscreenImageState
       return;
     }
 
-    final provider = _resolvedImageProvider;
-    if (provider == null) {
-      return;
-    }
-
+    final aspectRatio = _usesColorMask && imageRect.height > 0
+        ? imageRect.width / imageRect.height
+        : _effectiveAspectRatio;
     final started = AppImageFullscreenHost.startSession(
       context,
       sourceRect: imageRect,
-      imageProvider: provider,
-      aspectRatio: _effectiveAspectRatio,
+      imageProvider: _resolvedImageProvider,
+      maskSeed: _usesColorMask ? _maskSeed : null,
+      aspectRatio: aspectRatio,
       galleryItems: widget.fullscreenGalleryItems,
       galleryIndex: widget.fullscreenGalleryIndex,
       fullscreenImageKey: widget.fullscreenImageKey,
@@ -233,7 +242,8 @@ class _AppPinchToFullscreenImageState
     final size = renderObject.size;
     final aspectRatio = _effectiveAspectRatio;
     final localRect =
-        widget.fit == BoxFit.contain &&
+        !_usesColorMask &&
+            widget.fit == BoxFit.contain &&
             size.width > 0 &&
             size.height > 0 &&
             aspectRatio > 0

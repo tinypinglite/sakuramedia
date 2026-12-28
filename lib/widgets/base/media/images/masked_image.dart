@@ -30,7 +30,8 @@ import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 /// 矩形做对齐（如影片详情 hero 的左右羽化）；命中内存缓存时可用
 /// [resolveCachedMaskedImageSize] 在 build 期同步拿到同一个尺寸，首帧就对齐。
 /// 新增可选 `filterQuality`——小图放大的假模糊底座传 `FilterQuality.high`。
-/// 开发期 `ENABLE_BLUR=true` 时不解析 provider、不下载图片，直接渲染纯色遮罩。
+/// 开发期 `ENABLE_BLUR=true` 时不解析远端 provider、不下载图片，优先渲染本地风景图，
+/// 目录无图时回退纯色遮罩。
 class MaskedImage extends ConsumerStatefulWidget {
   const MaskedImage({
     super.key,
@@ -182,18 +183,18 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
     });
   }
 
-  void _rebuildBaseProviderIfNeeded(String baseUrl) {
-    final resolvedUrl = resolveMediaUrl(rawUrl: widget.url, baseUrl: baseUrl);
-    if (resolvedUrl == _resolvedUrl) {
+  void _syncBaseProvider({
+    required String? resolvedKey,
+    required ImageProvider<Object> Function() createProvider,
+  }) {
+    if (resolvedKey == _resolvedUrl) {
       return;
     }
-    _resolvedUrl = resolvedUrl;
-    if (resolvedUrl == null || !widget.keepPreviousFrame) {
+    _resolvedUrl = resolvedKey;
+    if (resolvedKey == null || !widget.keepPreviousFrame) {
       _lastCompletedProvider = null;
     }
-    _baseProvider = resolvedUrl == null
-        ? null
-        : buildRemoteImageProvider(resolvedUrl);
+    _baseProvider = resolvedKey == null ? null : createProvider();
     // decodeHint 关联的派生 provider 需要跟着重算。
     _wrappedProvider = null;
     _lastDecodeWidth = null;
@@ -224,17 +225,30 @@ class _MaskedImageState extends ConsumerState<MaskedImage> {
   @override
   Widget build(BuildContext context) {
     if (AppImageMask.enabled) {
-      return _buildPlaceholder(
-        context,
-        defaultColor: AppImageMask.colorFor(
+      final seed = AppImageMask.seedForUrl(widget.url);
+      final maskAssetPath = AppImageMask.assetPathFor(seed);
+      if (maskAssetPath == null) {
+        return _buildPlaceholder(
           context,
-          AppImageMask.seedForUrl(widget.url),
-        ),
+          defaultColor: AppImageMask.colorFor(context, seed),
+        );
+      }
+      _syncBaseProvider(
+        resolvedKey: 'mask:$maskAssetPath',
+        createProvider: () => AssetImage(maskAssetPath),
+      );
+    } else {
+      // baseUrl 细粒度订阅（登录切后端时精准重建）；url/decodeHint 的缓存策略不变。
+      final resolvedUrl = resolveMediaUrl(
+        rawUrl: widget.url,
+        baseUrl: ref.watch(baseUrlProvider),
+      );
+      _syncBaseProvider(
+        resolvedKey: resolvedUrl,
+        createProvider: () => buildRemoteImageProvider(resolvedUrl!),
       );
     }
 
-    // baseUrl 细粒度订阅（登录切后端时精准重建）；url/decodeHint 的缓存策略不变。
-    _rebuildBaseProviderIfNeeded(ref.watch(baseUrlProvider));
     if (_baseProvider == null) {
       return _buildPlaceholder(context);
     }
@@ -371,21 +385,29 @@ Size? resolveCachedMaskedImageSize(
   int? memCacheWidth,
   int? memCacheHeight,
 }) {
+  final ImageProvider<Object> baseProvider;
   if (AppImageMask.enabled) {
-    return null;
-  }
-
-  final baseUrl = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(baseUrlProvider);
-  final resolvedUrl = resolveMediaUrl(rawUrl: url, baseUrl: baseUrl);
-  if (resolvedUrl == null) {
-    return null;
+    final maskProvider = AppImageMask.imageProviderFor(
+      AppImageMask.seedForUrl(url),
+    );
+    if (maskProvider == null) {
+      return null;
+    }
+    baseProvider = maskProvider;
+  } else {
+    final baseUrl = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(baseUrlProvider);
+    final resolvedUrl = resolveMediaUrl(rawUrl: url, baseUrl: baseUrl);
+    if (resolvedUrl == null) {
+      return null;
+    }
+    baseProvider = buildRemoteImageProvider(resolvedUrl);
   }
   final decodeHint = _resolveDecodeHint(context, constraints);
   final provider = _wrapDecodeHint(
-    buildRemoteImageProvider(resolvedUrl),
+    baseProvider,
     memCacheWidth ?? decodeHint.width,
     memCacheHeight ?? decodeHint.height,
   );

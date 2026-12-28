@@ -48,7 +48,7 @@ class PlaylistBannerCard extends StatelessWidget {
         filterQuality: FilterQuality.high,
         animateReveal: false,
       );
-      background = AppImageMask.enabled
+      background = AppImageMask.enabled && !AppImageMask.hasImages
           ? image
           : ImageFiltered(
               imageFilter: _playlistBannerBackgroundBlur,

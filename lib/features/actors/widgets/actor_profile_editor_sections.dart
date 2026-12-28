@@ -169,11 +169,13 @@ class ActorProfileAvatarSection extends StatelessWidget {
         child: AppImageMask.enabled
             ? SizedBox.square(
                 dimension: avatarSize,
-                child: ColoredBox(
-                  color: AppImageMask.colorFor(
-                    context,
-                    AppImageMask.seedForBytes(selectedImage!.bytes),
-                  ),
+                child: AppImageMask.buildMask(
+                  context,
+                  seed: AppImageMask.seedForBytes(selectedImage!.bytes),
+                  fit: BoxFit.cover,
+                  cacheWidth:
+                      (avatarSize * MediaQuery.devicePixelRatioOf(context))
+                          .round(),
                 ),
               )
             : Image.memory(

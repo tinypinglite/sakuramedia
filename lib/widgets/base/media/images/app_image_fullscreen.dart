@@ -9,6 +9,7 @@ import 'package:sakuramedia/core/platform/haptic_feedback.dart';
 import 'package:sakuramedia/core/platform/immersive_system_ui.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/media/images/app_image_mask.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_bottom_drawer.dart';
 
 export 'app_pinch_to_fullscreen_image.dart';
@@ -64,11 +65,27 @@ Rect resolveContainRect(Size viewport, double aspectRatio) {
   );
 }
 
+String resolveFullscreenMaskSeed({
+  String? url,
+  ImageProvider<Object>? imageProvider,
+}) {
+  if (url != null && url.trim().isNotEmpty) {
+    return AppImageMask.seedForUrl(url);
+  }
+  return AppImageMask.seedForProvider(imageProvider);
+}
+
 ImageProvider<Object>? resolveFullscreenImageProvider(
   WidgetRef ref, {
   String? url,
   ImageProvider<Object>? imageProvider,
 }) {
+  if (AppImageMask.enabled) {
+    return AppImageMask.imageProviderFor(
+      resolveFullscreenMaskSeed(url: url, imageProvider: imageProvider),
+    );
+  }
+
   if (imageProvider != null) {
     return imageProvider;
   }
@@ -86,6 +103,7 @@ class _FullscreenSession {
     required this.imageProvider,
     required this.aspectRatio,
     required this.pageController,
+    this.maskSeed,
     this.galleryItems = const <AppFullscreenImageItem>[],
     this.galleryIndex = 0,
     this.fullscreenImageKey,
@@ -95,7 +113,8 @@ class _FullscreenSession {
   });
 
   final Rect sourceRect;
-  final ImageProvider<Object> imageProvider;
+  final ImageProvider<Object>? imageProvider;
+  final String? maskSeed;
   final double aspectRatio;
   final PageController pageController;
   final List<AppFullscreenImageItem> galleryItems;
@@ -115,12 +134,6 @@ class _FullscreenSession {
   bool isMultiTouchActive = false;
 
   int get itemCount => galleryItems.isEmpty ? 1 : galleryItems.length;
-
-  AppFullscreenImageItem itemAt(int index) {
-    return galleryItems.isEmpty
-        ? AppFullscreenImageItem(imageProvider: imageProvider)
-        : galleryItems[index];
-  }
 
   void dispose() {
     pageController.dispose();
@@ -148,7 +161,8 @@ class AppImageFullscreenHost extends ConsumerStatefulWidget {
   static bool startSession(
     BuildContext context, {
     required Rect sourceRect,
-    required ImageProvider<Object> imageProvider,
+    ImageProvider<Object>? imageProvider,
+    String? maskSeed,
     required double aspectRatio,
     List<AppFullscreenImageItem> galleryItems =
         const <AppFullscreenImageItem>[],
@@ -160,7 +174,12 @@ class AppImageFullscreenHost extends ConsumerStatefulWidget {
   }) {
     final host = context
         .findAncestorStateOfType<_AppImageFullscreenHostState>();
-    if (host == null || host._session != null || aspectRatio <= 0) {
+    final hasMaskFallback =
+        AppImageMask.enabled && maskSeed != null && maskSeed.isNotEmpty;
+    if (host == null ||
+        host._session != null ||
+        aspectRatio <= 0 ||
+        (imageProvider == null && !hasMaskFallback)) {
       return false;
     }
 
@@ -170,6 +189,7 @@ class AppImageFullscreenHost extends ConsumerStatefulWidget {
       _FullscreenSession(
         sourceRect: sourceRect,
         imageProvider: imageProvider,
+        maskSeed: maskSeed,
         aspectRatio: aspectRatio,
         pageController: PageController(initialPage: resolvedIndex),
         galleryItems: galleryItems,
