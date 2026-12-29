@@ -7591,6 +7591,21 @@
   "movieTranslationMinReleaseYearHint": "留空表示不限年份",
   "movieTranslationMinReleaseYearHelper": "仅批处理翻译该年份及之后发行的影片，留空则不限",
   "movieTranslationMinReleaseYearRange": "发行年份需在 1950 到 2100 之间",
+  "movieTranslationTargetLanguageLabel": "目标语言",
+  "movieTranslationSavedLanguageChanged": "翻译配置已保存，如需重翻已翻译影片请点击「重置翻译状态」",
+  "movieTranslationResetAction": "重置翻译状态",
+  "movieTranslationResetConfirmTitle": "重置翻译状态",
+  "movieTranslationResetConfirmMessage": "将所有由内置翻译托管且含原文的影片重新标为待翻译，以便翻译任务按当前目标语言重新翻译。不会修改手动编辑、NFO 锁定或已补齐的原文简介。",
+  "movieTranslationResetSuccess": "已重置 {count} 部影片的翻译状态",
+  "@movieTranslationResetSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieTranslationResetEmpty": "没有需要重置的翻译记录",
+  "movieTranslationResetFailed": "重置翻译状态失败",
   "movieTranslationTestAction": "测试连接",
   "movieTranslationSaveAction": "保存翻译配置",
   "movieTranslationSaved": "翻译配置已保存",

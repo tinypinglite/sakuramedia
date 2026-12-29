@@ -836,6 +836,9 @@ class DemoSystemRoutes {
       };
       return (200, state.movieTranslationSettings);
     }
+    if (method == 'POST' && path == '/system/movie-translation/reset') {
+      return (200, const <String, dynamic>{'reset_count': 12});
+    }
     if (method == 'GET' && path == '/download-clients') {
       return (200, const <Map<String, dynamic>>[
         <String, dynamic>{

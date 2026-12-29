@@ -429,6 +429,7 @@ void main() {
       );
       expect(testReq.body['model'], 'deepseek-chat');
       expect(testReq.body['api_type'], 'responses');
+      expect(testReq.body['target_language'], 'zh-CN');
       expect(find.text('返回示例：你好'), findsOneWidget);
 
       final clearKeyButton = find.descendant(
@@ -461,9 +462,195 @@ void main() {
         'api_type': 'responses',
         'reasoning_effort': 'low',
         'timeout_seconds': 45.0,
+        'target_language': 'zh-CN',
         'min_release_year': null,
       });
       expect(dirtyState, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'switches target language cleanly, disables reset while dirty, and handles reset results and conflicts',
+    (tester) async {
+      _enqueueSources(bundle, <Map<String, dynamic>>[
+        <String, dynamic>{'plugin_id': 'source_a', 'display_name': 'Source A'},
+      ]);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/system/movie-translation/settings',
+        body: const <String, dynamic>{
+          'enabled': true,
+          'has_api_key': true,
+          'base_url': 'https://api.deepseek.com',
+          'model': 'deepseek-flash',
+          'api_type': 'chat_completions',
+          'reasoning_effort': 'none',
+          'timeout_seconds': 60.0,
+          'min_release_year': 2015,
+          'target_language': 'zh-CN',
+          'updated_at': '2026-12-13T05:00:00Z',
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/movie-translation/test',
+        body: const <String, dynamic>{
+          'ok': true,
+          'duration_ms': 180,
+          'sample_output': 'Hello',
+          'error_code': null,
+          'error_message': null,
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'PUT',
+        path: '/system/movie-translation/settings',
+        body: const <String, dynamic>{
+          'enabled': true,
+          'has_api_key': true,
+          'base_url': 'https://api.deepseek.com',
+          'model': 'deepseek-flash',
+          'api_type': 'chat_completions',
+          'reasoning_effort': 'none',
+          'timeout_seconds': 60.0,
+          'min_release_year': 2015,
+          'target_language': 'en',
+          'updated_at': '2026-12-13T05:05:00Z',
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/movie-translation/reset',
+        body: const <String, dynamic>{'reset_count': 5},
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/movie-translation/reset',
+        body: const <String, dynamic>{'reset_count': 0},
+      );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/movie-translation/reset',
+        statusCode: 409,
+        body: const <String, dynamic>{
+          'error': <String, dynamic>{
+            'code': 'movie_translation_sync_running',
+            'message': '影片翻译任务正在运行，请先等待或取消后再重置翻译状态',
+          },
+        },
+      );
+
+      await _pumpPage(tester, bundle);
+
+      final card = find.byKey(const Key('movie-translation-settings-card'));
+      await tester.ensureVisible(card);
+
+      final langField = find.descendant(
+        of: card,
+        matching: find.widgetWithText(
+          AppSelectField<MovieTranslationTargetLanguage>,
+          '目标语言',
+        ),
+      );
+      await tester.ensureVisible(langField);
+      await tester.tap(langField);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English').last);
+      await tester.pumpAndSettle();
+
+      // 脏态下独立「重置翻译状态」按钮禁用。
+      final resetButton = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppButton, '重置翻译状态'),
+      );
+      expect(tester.widget<AppButton>(resetButton).onPressed, isNull);
+
+      // 测试连接携带草稿中的 target_language。
+      final testButton = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppButton, '测试连接'),
+      );
+      await tester.ensureVisible(testButton);
+      await tester.tap(testButton);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      final testReq = bundle.adapter.requests.singleWhere(
+        (item) =>
+            item.method == 'POST' &&
+            item.path == '/system/movie-translation/test',
+      );
+      expect(testReq.body['target_language'], 'en');
+
+      // 直接保存：无拦截弹窗、仅发 PUT 且不自动调用 reset，并展示引导提示。
+      final saveButton = find.descendant(
+        of: card,
+        matching: find.widgetWithText(AppButton, '保存翻译配置'),
+      );
+      await tester.ensureVisible(saveButton);
+      await tester.tap(saveButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('翻译配置已保存，如需重翻已翻译影片请点击「重置翻译状态」'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+
+      final putReq = bundle.adapter.requests.singleWhere(
+        (item) =>
+            item.method == 'PUT' &&
+            item.path == '/system/movie-translation/settings',
+      );
+      expect(putReq.body['target_language'], 'en');
+      expect(
+        bundle.adapter.requests.where(
+          (item) =>
+              item.method == 'POST' &&
+              item.path == '/system/movie-translation/reset',
+        ),
+        isEmpty,
+      );
+      expect(tester.widget<AppButton>(resetButton).onPressed, isNotNull);
+
+      // 独立重置成功（reset_count > 0）。
+      await tester.ensureVisible(resetButton);
+      await tester.tap(resetButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, '重置翻译状态').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('已重置 5 部影片的翻译状态'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+
+      // 独立重置空结果（reset_count == 0）。
+      await tester.tap(resetButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, '重置翻译状态').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('没有需要重置的翻译记录'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+
+      // 翻译任务进行中返回 409：弹窗保持打开并提示服务端错误文案。
+      await tester.tap(resetButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(AppButton, '重置翻译状态').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text('影片翻译任务正在运行，请先等待或取消后再重置翻译状态'), findsOneWidget);
+      expect(find.widgetWithText(AppButton, '重置翻译状态'), findsNWidgets(2));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.tap(find.widgetWithText(AppButton, '取消'));
+      await tester.pumpAndSettle();
+
+      final resetRequests = bundle.adapter.requests
+          .where(
+            (item) =>
+                item.method == 'POST' &&
+                item.path == '/system/movie-translation/reset',
+          )
+          .toList();
+      expect(resetRequests, hasLength(3));
       expect(tester.takeException(), isNull);
     },
   );
