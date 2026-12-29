@@ -734,6 +734,17 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: spacing.md,
         children: [
+          _SingleChoiceChipRow<MovieSubtitleStatusFilter>(
+            label: l10n.movieFilterSubtitleStatusTitle,
+            keyPrefix: 'smart-playlist-subtitle-status',
+            options: MovieSubtitleStatusFilter.values,
+            selected: _draft.subtitleStatus,
+            labelBuilder: (v) => v == MovieSubtitleStatusFilter.all
+                ? l10n.sharedInteractionUnlimited
+                : v.labelWith(l10n),
+            keySuffixBuilder: (v) => v.name,
+            onSelected: (v) => _updateDraft(_draft.copyWith(subtitleStatus: v)),
+          ),
           _SingleChoiceChipRow<MovieCollectionTypeFilter>(
             label: l10n.widgetMovieFilterCollectionTypeTitle,
             keyPrefix: 'smart-playlist-collection',

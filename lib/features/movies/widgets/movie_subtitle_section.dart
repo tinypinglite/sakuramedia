@@ -7,13 +7,17 @@ import 'package:sakuramedia/core/media/subtitle_text_decoder.dart';
 import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
 import 'package:sakuramedia/features/movies/providers/movie_detail_provider.dart';
+import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_detail_section.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_inline_spinner.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/layout/scrolling/app_selectable_text_scroll_configuration.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
 
@@ -34,7 +38,7 @@ class MovieSubtitleSection extends ConsumerWidget {
       final items = movieSubtitlePlaceholders();
       return MovieDetailSection(
         title: l10n.moviePageSectionSubtitlesCount(items.length),
-        child: _buildPills(context, items, interactive: false),
+        child: _buildPills(context, ref, items, interactive: false),
       );
     }
 
@@ -54,6 +58,7 @@ class MovieSubtitleSection extends ConsumerWidget {
         enabled: true,
         child: _buildPills(
           context,
+          ref,
           movieSubtitlePlaceholders(),
           interactive: false,
         ),
@@ -67,7 +72,7 @@ class MovieSubtitleSection extends ConsumerWidget {
         variant: AppStatePanelVariant.section,
       );
     } else {
-      content = _buildPills(context, items, interactive: true);
+      content = _buildPills(context, ref, items, interactive: true);
     }
 
     return MovieDetailSection(
@@ -80,6 +85,7 @@ class MovieSubtitleSection extends ConsumerWidget {
 
   Widget _buildPills(
     BuildContext context,
+    WidgetRef ref,
     List<MovieSubtitleItemDto> pills, {
     required bool interactive,
   }) {
@@ -93,9 +99,86 @@ class MovieSubtitleSection extends ConsumerWidget {
             onTap: interactive
                 ? () => showMovieSubtitleViewer(context, item: item)
                 : null,
+            trailing: interactive
+                ? _buildTrailing(context, ref, item, l10n)
+                : null,
           ),
       ],
     );
+  }
+
+  Widget? _buildTrailing(
+    BuildContext context,
+    WidgetRef ref,
+    MovieSubtitleItemDto item,
+    AppLocalizations l10n,
+  ) {
+    final tokens = context.appComponentTokens;
+    final padding = EdgeInsets.only(
+      left: context.appSpacing.xs,
+      right: tokens.movieDetailPillHorizontalPadding,
+      top: tokens.movieDetailPillVerticalPadding,
+      bottom: tokens.movieDetailPillVerticalPadding,
+    );
+    if (item.isDeletable) {
+      return Tooltip(
+        message: l10n.movieWidgetDeleteSubtitle,
+        child: AppInteractiveSurface(
+          semanticLabel: l10n.movieWidgetDeleteSubtitle,
+          onTap: () => _confirmDeleteSubtitle(context, ref, item),
+          child: Padding(
+            padding: padding,
+            child: Icon(
+              Icons.close_rounded,
+              size: tokens.iconSizeXs,
+              color: context.appTextPalette.secondary,
+            ),
+          ),
+        ),
+      );
+    }
+    if (item.isExternalScan) {
+      return Tooltip(
+        message: l10n.movieWidgetExternalScanSubtitleBadge,
+        child: Padding(
+          padding: padding,
+          child: Icon(
+            Icons.folder_outlined,
+            size: tokens.iconSizeXs,
+            color: context.appTextPalette.muted,
+          ),
+        ),
+      );
+    }
+    return null;
+  }
+
+  Future<void> _confirmDeleteSubtitle(
+    BuildContext context,
+    WidgetRef ref,
+    MovieSubtitleItemDto item,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: l10n.movieWidgetDeleteSubtitleConfirmTitle,
+      message: l10n.movieWidgetDeleteSubtitleConfirmMessage(
+        item.displayName(l10n),
+      ),
+      confirmLabel: l10n.commonDelete,
+      danger: true,
+      failureFallback: l10n.movieWidgetDeleteSubtitleFailed,
+      onConfirm: () => ref
+          .read(moviesApiProvider)
+          .deleteMovieSubtitle(
+            movieNumber: movieNumber,
+            subtitleId: item.subtitleId,
+          ),
+    );
+    if (!context.mounted || !confirmed) return;
+    ref.invalidate(movieSubtitlesProvider(movieNumber));
+    ref.invalidate(movieSummaryProvider);
+    showToast(l10n.movieWidgetDeleteSubtitleSuccess);
   }
 }
 

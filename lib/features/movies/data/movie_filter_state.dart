@@ -90,6 +90,30 @@ extension MovieWatchStatusFilterX on MovieWatchStatusFilter {
   };
 }
 
+enum MovieSubtitleStatusFilter { all, hasSubtitle, noSubtitle }
+
+extension MovieSubtitleStatusFilterX on MovieSubtitleStatusFilter {
+  static MovieSubtitleStatusFilter fromApiValue(String value) =>
+      switch (value) {
+        'has_subtitle' => MovieSubtitleStatusFilter.hasSubtitle,
+        'no_subtitle' => MovieSubtitleStatusFilter.noSubtitle,
+        _ => MovieSubtitleStatusFilter.all,
+      };
+
+  String get apiValue => switch (this) {
+    MovieSubtitleStatusFilter.all => 'all',
+    MovieSubtitleStatusFilter.hasSubtitle => 'has_subtitle',
+    MovieSubtitleStatusFilter.noSubtitle => 'no_subtitle',
+  };
+
+  String labelWith(AppLocalizations l10n) => switch (this) {
+    MovieSubtitleStatusFilter.all => l10n.widgetMovieFilterAll,
+    MovieSubtitleStatusFilter.hasSubtitle =>
+      l10n.movieFilterSubtitleHasSubtitle,
+    MovieSubtitleStatusFilter.noSubtitle => l10n.movieFilterSubtitleNoSubtitle,
+  };
+}
+
 enum MovieCollectionTypeFilter { all, single }
 
 extension MovieCollectionTypeFilterX on MovieCollectionTypeFilter {
@@ -248,6 +272,7 @@ class MovieFilterState {
   const MovieFilterState({
     this.status = MovieStatusFilter.all,
     this.watchStatus = MovieWatchStatusFilter.all,
+    this.subtitleStatus = MovieSubtitleStatusFilter.all,
     this.collectionType = MovieCollectionTypeFilter.single,
     this.numberSource = MovieNumberSourceFilter.all,
     this.sortField = MovieSortField.releaseDate,
@@ -265,6 +290,7 @@ class MovieFilterState {
 
   final MovieStatusFilter status;
   final MovieWatchStatusFilter watchStatus;
+  final MovieSubtitleStatusFilter subtitleStatus;
   final MovieCollectionTypeFilter collectionType;
   final MovieNumberSourceFilter numberSource;
   final MovieSortField sortField;
@@ -300,6 +326,7 @@ class MovieFilterState {
   ]) =>
       status != baseline.status ||
       watchStatus != baseline.watchStatus ||
+      subtitleStatus != baseline.subtitleStatus ||
       collectionType != baseline.collectionType ||
       numberSource != baseline.numberSource ||
       !setEquals(years, baseline.years) ||
@@ -342,6 +369,8 @@ class MovieFilterState {
   String triggerLabel(AppLocalizations l10n) {
     final label = watchStatus != MovieWatchStatusFilter.all
         ? watchStatus.labelWith(l10n)
+        : subtitleStatus != MovieSubtitleStatusFilter.all
+        ? subtitleStatus.labelWith(l10n)
         : switch ((years.isNotEmpty, hasInteractionRange, hasActorAgeRange)) {
             (true, _, _) => movieFilterYearsLabel(years, l10n),
             (_, true, _) => interaction.localizedSummaryLabel(l10n),
@@ -363,6 +392,7 @@ class MovieFilterState {
   bool matches(MovieFilterState other) =>
       status == other.status &&
       watchStatus == other.watchStatus &&
+      subtitleStatus == other.subtitleStatus &&
       collectionType == other.collectionType &&
       numberSource == other.numberSource &&
       sortField == other.sortField &&
@@ -380,6 +410,7 @@ class MovieFilterState {
   MovieFilterState copyWith({
     MovieStatusFilter? status,
     MovieWatchStatusFilter? watchStatus,
+    MovieSubtitleStatusFilter? subtitleStatus,
     MovieCollectionTypeFilter? collectionType,
     MovieNumberSourceFilter? numberSource,
     MovieSortField? sortField,
@@ -397,6 +428,7 @@ class MovieFilterState {
     return MovieFilterState(
       status: status ?? this.status,
       watchStatus: watchStatus ?? this.watchStatus,
+      subtitleStatus: subtitleStatus ?? this.subtitleStatus,
       resolution: (status ?? this.status) != MovieStatusFilter.playable
           ? null
           : identical(resolution, _movieFilterUnset)

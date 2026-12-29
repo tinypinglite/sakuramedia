@@ -138,12 +138,14 @@ class MovieDetailPillItem {
     required this.label,
     this.isSelected = false,
     this.onTap,
+    this.trailing,
   });
 
   final Key? key;
   final String label;
   final bool isSelected;
   final VoidCallback? onTap;
+  final Widget? trailing;
 }
 
 class MovieDetailPillWrap extends StatelessWidget {
@@ -204,9 +206,13 @@ class _MovieDetailPill extends StatelessWidget {
                 : context.appText.captionMid)
             .copyWith(color: foregroundColor);
     final content = Padding(
-      padding: EdgeInsets.symmetric(
-        horizontal: tokens.movieDetailPillHorizontalPadding,
-        vertical: tokens.movieDetailPillVerticalPadding,
+      padding: EdgeInsets.only(
+        left: tokens.movieDetailPillHorizontalPadding,
+        right: item.trailing != null
+            ? context.appSpacing.xs
+            : tokens.movieDetailPillHorizontalPadding,
+        top: tokens.movieDetailPillVerticalPadding,
+        bottom: tokens.movieDetailPillVerticalPadding,
       ),
       child: AnimatedDefaultTextStyle(
         duration: duration,
@@ -215,6 +221,9 @@ class _MovieDetailPill extends StatelessWidget {
         child: Text(item.label),
       ),
     );
+    final body = isInteractive
+        ? AppInteractiveSurface(onTap: item.onTap, child: content)
+        : content;
 
     final decoration = BoxDecoration(
       color: backgroundColor,
@@ -226,9 +235,12 @@ class _MovieDetailPill extends StatelessWidget {
       duration: duration,
       curve: context.appMotion.standard,
       decoration: decoration,
-      child: isInteractive
-          ? AppInteractiveSurface(onTap: item.onTap, child: content)
-          : content,
+      child: item.trailing == null
+          ? body
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [body, item.trailing!],
+            ),
     );
   }
 }

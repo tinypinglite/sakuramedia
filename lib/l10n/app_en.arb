@@ -3942,6 +3942,7 @@
   "movieActionRefreshMetadataDescription": "Refreshing fetches the movie again from the current metadata source and updates automatically managed fields, cast, tags, and images. Manually managed or claimed fields are preserved.",
   "movieActionRefreshMetadataDescriptionManualActors": "Refreshing fetches the movie again and updates automatically managed fields, tags, and images. The cast list is managed manually and will not be overwritten.",
   "movieActionRefreshMetadataHint": "Each refresh downloads the automatically managed cover again; plot images are replaced when the remote source provides them.",
+  "movieActionRefreshMetadataExternalScanHint": "For scan-library movies, matching subtitles in the same folder are synced first. If \"Prefer sidecar NFO and local artwork\" is enabled and a valid .nfo exists, only local NFO and local artwork are refreshed (preserving manually, translation, or plugin-managed fields) without querying online sources; otherwise online metadata sources are used.",
   "movieActionRefreshMetadataConfirm": "Refresh",
   "movieActionMovieMetadataRefreshed": "Movie metadata refreshed",
   "movieActionRefreshMovieMetadataFailed": "Failed to refresh movie metadata",
@@ -7687,5 +7688,15 @@
   "@collectionPrefixPreview": { "placeholders": { "total": { "type": "int" }, "willMark": { "type": "int" }, "already": { "type": "int" }, "skipped": { "type": "int" } } },
   "collectionPrefixConfirm": "Add & apply",
   "collectionPrefixAdded": "Applied prefix {prefix}; marked {count} new collection movies",
-  "@collectionPrefixAdded": { "placeholders": { "prefix": { "type": "String" }, "count": { "type": "int" } } }
+  "@collectionPrefixAdded": { "placeholders": { "prefix": { "type": "String" }, "count": { "type": "int" } } },
+  "movieFilterSubtitleStatusTitle": "Subtitles",
+  "movieFilterSubtitleHasSubtitle": "Has subtitles",
+  "movieFilterSubtitleNoSubtitle": "No subtitles",
+  "movieWidgetDeleteSubtitle": "Delete subtitle",
+  "movieWidgetDeleteSubtitleConfirmTitle": "Delete subtitle?",
+  "movieWidgetDeleteSubtitleConfirmMessage": "This permanently deletes \"{fileName}\" and cannot be undone.",
+  "@movieWidgetDeleteSubtitleConfirmMessage": { "placeholders": { "fileName": { "type": "String" } } },
+  "movieWidgetDeleteSubtitleSuccess": "Subtitle deleted",
+  "movieWidgetDeleteSubtitleFailed": "Failed to delete subtitle, please try again",
+  "movieWidgetExternalScanSubtitleBadge": "Scan library"
 }

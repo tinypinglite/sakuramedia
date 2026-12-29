@@ -185,6 +185,29 @@ void main() {
         container.read(movieDetailProvider('ABC-001')).movie?.title,
         'Refreshed movie',
       );
+      // 刷新元数据后会重新拉取字幕列表以反映本地扫描库同级目录变化。
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001/subtitles',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'items': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'subtitle_id': 9,
+              'file_name': 'ABC-001.srt',
+              'created_at': '2026-12-30T10:00:00Z',
+              'url': '/files/subtitles/9',
+              'source_kind': 'external_scan',
+            },
+          ],
+        },
+      );
+      final refreshedSubs = await container.read(
+        movieSubtitlesProvider('ABC-001').future,
+      );
+      expect(refreshedSubs.items.map((e) => e.fileName), <String>[
+        'ABC-001.srt',
+      ]);
       expect(state().selectedMediaId, 20);
 
       bundle.adapter.enqueueJson(

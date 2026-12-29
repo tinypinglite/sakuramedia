@@ -9,6 +9,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/layout/surface/app_surface.dart';
+import 'package:sakuramedia/widgets/base/navigation/app_mobile_list_header.dart';
 
 import '../../../support/test_api_bundle.dart';
 
@@ -179,6 +180,66 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.routeInformationProvider.value.uri.path, mobileSearchPath);
   });
+
+  testWidgets(
+    'mobile filter summary retains subtitle status alongside tag selection',
+    (tester) async {
+      final bundle = await createTestApiBundle();
+      addTearDown(bundle.dispose);
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/movies',
+        body: _emptyMoviesPage(),
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/tags',
+        body: const <Map<String, dynamic>>[
+          <String, dynamic>{'tag_id': 1, 'name': '标签一', 'movie_count': 10},
+        ],
+      );
+      bundle.adapter.setFallbackJson(
+        method: 'GET',
+        path: '/media-tags',
+        body: const <dynamic>[],
+      );
+
+      await _pumpMoviesPage(tester, bundle: bundle, mobile: true);
+
+      await tester.tap(find.byType(AppGlassFilterIconButton));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('有字幕'));
+      await tester.tap(find.text('有字幕'));
+      await tester.pumpAndSettle();
+
+      // 关闭筛选抽屉，同时选中 1 个标签，确认按钮摘要仍保留「有字幕」与标签计数。
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MoviesPage)),
+      );
+      container
+          .read(
+            tagSelectionProvider(
+              const TagSelectionScope.custom(
+                instanceKey: 'mobile:movies:tags',
+                preload: false,
+              ),
+            ).notifier,
+          )
+          .toggle(1);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      final filterButton = tester.widget<AppGlassFilterIconButton>(
+        find.byType(AppGlassFilterIconButton),
+      );
+      expect(filterButton.isActive, isTrue);
+      expect(filterButton.summary, contains('有字幕'));
+      expect(filterButton.summary, contains('1'));
+    },
+  );
 }
 
 Future<GoRouter> _pumpMoviesPage(

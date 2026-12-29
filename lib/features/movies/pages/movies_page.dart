@@ -252,6 +252,7 @@ String _filterSummaryLabel({
   final hasOtherFilterSummary =
       filter.status != MovieStatusFilter.all ||
       filter.watchStatus != MovieWatchStatusFilter.all ||
+      filter.subtitleStatus != MovieSubtitleStatusFilter.all ||
       filter.years.isNotEmpty ||
       filter.hasInteractionRange ||
       filter.hasActorAgeRange ||

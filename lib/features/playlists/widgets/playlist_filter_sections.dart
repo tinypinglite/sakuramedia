@@ -10,6 +10,7 @@ import 'package:sakuramedia/features/playlists/providers/playlist_filter_state.d
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_text_button.dart';
+import 'package:sakuramedia/widgets/base/forms/app_filter_choice_section.dart';
 import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_glass_filter_controls.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_mobile_filter_drawer_scaffold.dart';
@@ -97,6 +98,14 @@ class PlaylistFilterSectionGroup extends StatelessWidget {
           onMatchModeChanged: (value) =>
               onChanged(filterState.copyWith(watchMatch: value)),
         ),
+        AppFilterOptionSection<MovieSubtitleStatusFilter>(
+          title: l10n.movieFilterSubtitleStatusTitle,
+          options: MovieSubtitleStatusFilter.values,
+          selectedValue: filterState.subtitleStatus,
+          labelBuilder: (value) => value.labelWith(l10n),
+          onSelected: (value) =>
+              onChanged(filterState.copyWith(subtitleStatus: value)),
+        ),
         PlaylistMultiChoiceSection<PlaylistResolutionFilter>(
           title: l10n.playlistFilterResolution,
           values: PlaylistResolutionFilter.values,
@@ -161,11 +170,17 @@ class DesktopPlaylistFilterBar extends ConsumerWidget {
       !listEquals(filterState.mediaTagIds, savedFilterState.mediaTagIds) ||
       filterState.mediaTagMatch != savedFilterState.mediaTagMatch;
 
+  static bool _subtitleStatusChanged(
+    PlaylistFilterState filterState,
+    PlaylistFilterState savedFilterState,
+  ) => filterState.subtitleStatus != savedFilterState.subtitleStatus;
+
   static int _countMoreFilters(
     PlaylistFilterState filterState,
     PlaylistFilterState savedFilterState,
   ) {
     var count = 0;
+    if (_subtitleStatusChanged(filterState, savedFilterState)) count += 1;
     if (_resolutionsChanged(filterState, savedFilterState)) count += 1;
     if (_mediaTagsChanged(filterState, savedFilterState)) count += 1;
     return count;
@@ -182,6 +197,16 @@ class DesktopPlaylistFilterBar extends ConsumerWidget {
   }) {
     final l10n = AppLocalizations.of(context);
     final chips = <AppGlassActiveFilterChip>[
+      if (_subtitleStatusChanged(filterState, savedFilterState))
+        AppGlassActiveFilterChip(
+          label:
+              '${l10n.movieFilterSubtitleStatusTitle}: ${filterState.subtitleStatus.labelWith(l10n)}',
+          onRemove: () => onChanged(
+            filterState.copyWith(
+              subtitleStatus: savedFilterState.subtitleStatus,
+            ),
+          ),
+        ),
       if (_resolutionsChanged(filterState, savedFilterState))
         AppGlassActiveFilterChip(
           label:
@@ -350,6 +375,7 @@ class DesktopPlaylistFilterBar extends ConsumerWidget {
           isDefault: moreCount == 0,
           onReset: () => onChanged(
             filterState.copyWith(
+              subtitleStatus: savedFilterState.subtitleStatus,
               resolutions: savedFilterState.resolutions,
               mediaTagIds: savedFilterState.mediaTagIds,
               mediaTagMatch: savedFilterState.mediaTagMatch,
@@ -359,6 +385,15 @@ class DesktopPlaylistFilterBar extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AppFilterOptionSection<MovieSubtitleStatusFilter>(
+                title: l10n.movieFilterSubtitleStatusTitle,
+                options: MovieSubtitleStatusFilter.values,
+                selectedValue: filterState.subtitleStatus,
+                labelBuilder: (value) => value.labelWith(l10n),
+                onSelected: (value) =>
+                    onChanged(filterState.copyWith(subtitleStatus: value)),
+              ),
+              SizedBox(height: spacing.lg),
               PlaylistMultiChoiceSection<PlaylistResolutionFilter>(
                 title: l10n.playlistFilterResolution,
                 values: PlaylistResolutionFilter.values,

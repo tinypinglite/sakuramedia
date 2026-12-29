@@ -604,6 +604,7 @@ class MovieDetailInteraction extends Notifier<MovieDetailInteractionState> {
         ref
             .read(movieDetailProvider(movieNumber).notifier)
             .applyMovie(movie, resetPreview: true);
+        ref.invalidate(movieSubtitlesProvider(movieNumber));
         ref.invalidate(movieSummaryProvider);
         return MovieDetailActionResult.success(
           _l10n.movieActionMovieMetadataRefreshed,

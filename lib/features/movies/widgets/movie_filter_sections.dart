@@ -123,6 +123,14 @@ class MovieFilterSectionGroup extends ConsumerWidget {
         onSelected: (value) =>
             onChanged(filterState.copyWith(watchStatus: value)),
       ),
+      AppFilterOptionSection<MovieSubtitleStatusFilter>(
+        title: l10n.movieFilterSubtitleStatusTitle,
+        options: MovieSubtitleStatusFilter.values,
+        selectedValue: filterState.subtitleStatus,
+        labelBuilder: (value) => value.labelWith(l10n),
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(subtitleStatus: value)),
+      ),
       AppFilterOptionSection<PlaylistResolutionFilter?>(
         title: l10n.widgetMovieFilterResolutionTitle,
         options: const [null, ...PlaylistResolutionFilter.values],

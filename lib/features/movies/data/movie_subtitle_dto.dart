@@ -37,12 +37,17 @@ class MovieSubtitleItemDto {
     required this.fileName,
     required this.createdAt,
     required this.url,
+    this.sourceKind = 'legacy',
   });
 
   final int subtitleId;
   final String fileName;
   final DateTime? createdAt;
   final String url;
+  final String sourceKind;
+
+  bool get isExternalScan => sourceKind == 'external_scan';
+  bool get isDeletable => !isExternalScan;
 
   String displayName(AppLocalizations l10n) {
     final value = fileName.trim();
@@ -55,6 +60,7 @@ class MovieSubtitleItemDto {
       fileName: json['file_name'] as String? ?? '',
       createdAt: asDateTime(json['created_at']),
       url: json['url'] as String? ?? '',
+      sourceKind: asStringOrNull(json['source_kind'], trim: true) ?? 'legacy',
     );
   }
 }

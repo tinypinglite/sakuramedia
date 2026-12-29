@@ -45,6 +45,7 @@ void main() {
         statusMatch: 'and',
         watchStatuses: <String>['unwatched', 'watching'],
         watchMatch: 'or',
+        subtitleStatus: 'has_subtitle',
         collectionType: 'all',
         numberSource: 'fc2',
         sort: 'heat:asc',
@@ -79,6 +80,7 @@ void main() {
       'status_match': 'and',
       'watch_statuses': <String>['unwatched', 'watching'],
       'watch_match': 'or',
+      'subtitle_status': 'has_subtitle',
       'collection_type': 'all',
       'number_source': 'fc2',
       'sort': 'heat:asc',
@@ -207,6 +209,7 @@ void main() {
       'smart-playlist-status-playable',
       'smart-playlist-resolution-k4k',
       'smart-playlist-watch-status-unwatched',
+      'smart-playlist-subtitle-status-hasSubtitle',
     ]) {
       final finder = find.byKey(Key(key));
       await tester.ensureVisible(finder);
@@ -225,6 +228,7 @@ void main() {
     final filter = request.body['filter'] as Map<String, dynamic>;
     expect(filter['statuses'], <String>['playable']);
     expect(filter['watch_statuses'], <String>['unwatched']);
+    expect(filter['subtitle_status'], 'has_subtitle');
     expect(filter['resolutions'], <String>['4K']);
     expect(filter['collection_type'], 'single');
     expect(filter['actor_ids'], isEmpty);
