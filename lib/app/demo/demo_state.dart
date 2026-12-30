@@ -946,6 +946,7 @@ class DemoState {
       'reasoning_effort': 'none',
       'timeout_seconds': 60.0,
       'min_release_year': 2015,
+      'target_language': 'zh-CN',
       'updated_at': null,
     };
 

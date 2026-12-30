@@ -37,6 +37,22 @@ enum MovieTranslationReasoningEffort {
   }
 }
 
+enum MovieTranslationTargetLanguage {
+  zhCN('zh-CN'),
+  en('en');
+
+  const MovieTranslationTargetLanguage(this.apiValue);
+
+  final String apiValue;
+
+  static MovieTranslationTargetLanguage fromApiValue(String? raw) {
+    for (final value in values) {
+      if (value.apiValue == raw) return value;
+    }
+    return MovieTranslationTargetLanguage.zhCN;
+  }
+}
+
 class MovieTranslationApi {
   const MovieTranslationApi({required this.apiClient});
 
@@ -69,6 +85,11 @@ class MovieTranslationApi {
     );
     return MovieTranslationTestResultDto.fromJson(response);
   }
+
+  Future<int> resetTranslations() async {
+    final response = await apiClient.post('/system/movie-translation/reset');
+    return asInt(response['reset_count']);
+  }
 }
 
 class MovieTranslationSettingsDto {
@@ -81,6 +102,7 @@ class MovieTranslationSettingsDto {
     this.reasoningEffort = MovieTranslationReasoningEffort.none,
     this.timeoutSeconds = 60.0,
     this.minReleaseYear,
+    this.targetLanguage = MovieTranslationTargetLanguage.zhCN,
     this.updatedAt,
   });
 
@@ -92,6 +114,7 @@ class MovieTranslationSettingsDto {
   final MovieTranslationReasoningEffort reasoningEffort;
   final double timeoutSeconds;
   final int? minReleaseYear;
+  final MovieTranslationTargetLanguage targetLanguage;
   final DateTime? updatedAt;
 
   factory MovieTranslationSettingsDto.fromJson(Map<String, dynamic> json) {
@@ -108,6 +131,9 @@ class MovieTranslationSettingsDto {
       ),
       timeoutSeconds: asDoubleOrNull(json['timeout_seconds']) ?? 60.0,
       minReleaseYear: asIntOrNull(json['min_release_year']),
+      targetLanguage: MovieTranslationTargetLanguage.fromApiValue(
+        asStringOrNull(json['target_language'], trim: true),
+      ),
       updatedAt: asDateTime(json['updated_at']),
     );
   }

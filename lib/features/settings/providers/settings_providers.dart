@@ -163,6 +163,10 @@ class MovieTranslationSettings
   ]) {
     return _api.testConnection(payload);
   }
+
+  Future<int> resetTranslations() {
+    return _api.resetTranslations();
+  }
 }
 
 /// 内置合集影片判定规则配置。

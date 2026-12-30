@@ -11,6 +11,7 @@ import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_button.dart';
 import 'package:sakuramedia/widgets/base/actions/app_switch.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_confirm_dialog.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
@@ -58,6 +59,8 @@ class _MovieTranslationSettingsSectionState
   MovieTranslationApiType _apiType = MovieTranslationApiType.chatCompletions;
   MovieTranslationReasoningEffort _reasoningEffort =
       MovieTranslationReasoningEffort.none;
+  MovieTranslationTargetLanguage _targetLanguage =
+      MovieTranslationTargetLanguage.zhCN;
   bool _clearApiKey = false;
   bool _saving = false;
   bool _testing = false;
@@ -90,6 +93,7 @@ class _MovieTranslationSettingsSectionState
             _formatTimeout(saved.timeoutSeconds) ||
         _minReleaseYearController.text.trim() !=
             (saved.minReleaseYear?.toString() ?? '') ||
+        _targetLanguage != saved.targetLanguage ||
         _apiKeyController.text.trim().isNotEmpty ||
         _clearApiKey;
   }
@@ -117,6 +121,7 @@ class _MovieTranslationSettingsSectionState
     _reasoningEffort = settings.reasoningEffort;
     _timeoutController.text = _formatTimeout(settings.timeoutSeconds);
     _minReleaseYearController.text = settings.minReleaseYear?.toString() ?? '';
+    _targetLanguage = settings.targetLanguage;
   }
 
   String? _validateBaseUrl(String? raw) {
@@ -188,6 +193,7 @@ class _MovieTranslationSettingsSectionState
       'api_type': _apiType.apiValue,
       'reasoning_effort': _reasoningEffort.apiValue,
       'timeout_seconds': double.parse(_timeoutController.text.trim()),
+      'target_language': _targetLanguage.apiValue,
       if (includeSaveFields)
         'min_release_year': yearText.isEmpty ? null : int.parse(yearText),
       if (typedKey.isNotEmpty)
@@ -200,6 +206,8 @@ class _MovieTranslationSettingsSectionState
   Future<void> _save() async {
     if (_saving || _testing || !_dirty) return;
     if (!_validateForm(forTest: false)) return;
+    final languageChanged =
+        _saved != null && _targetLanguage != _saved!.targetLanguage;
     setState(() => _saving = true);
     widget.onSavingChanged?.call(true);
 
@@ -214,7 +222,12 @@ class _MovieTranslationSettingsSectionState
       });
       widget.onSavingChanged?.call(false);
       _syncDirty();
-      showToast(_l10n.movieTranslationSaved, tone: AppToastTone.success);
+      showToast(
+        languageChanged && updated.enabled
+            ? _l10n.movieTranslationSavedLanguageChanged
+            : _l10n.movieTranslationSaved,
+        tone: AppToastTone.success,
+      );
     } catch (error) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -228,6 +241,30 @@ class _MovieTranslationSettingsSectionState
         tone: AppToastTone.error,
       );
     }
+  }
+
+  Future<void> _resetTranslations() async {
+    if (_saving || _testing || _dirty) return;
+    final l10n = _l10n;
+    await showAppConfirmDialog(
+      context,
+      title: l10n.movieTranslationResetConfirmTitle,
+      message: l10n.movieTranslationResetConfirmMessage,
+      confirmLabel: l10n.movieTranslationResetAction,
+      failureFallback: l10n.movieTranslationResetFailed,
+      onConfirm: () async {
+        final resetCount = await ref
+            .read(movieTranslationSettingsProvider.notifier)
+            .resetTranslations();
+        if (!mounted) return;
+        showToast(
+          resetCount > 0
+              ? _l10n.movieTranslationResetSuccess(resetCount)
+              : _l10n.movieTranslationResetEmpty,
+          tone: AppToastTone.success,
+        );
+      },
+    );
   }
 
   Future<void> _testConnection() async {
@@ -395,6 +432,25 @@ class _MovieTranslationSettingsSectionState
             SizedBox(height: spacing.md),
             AdvancedSettingsFieldGrid(
               children: [
+                AppSelectField<MovieTranslationTargetLanguage>(
+                  label: l10n.movieTranslationTargetLanguageLabel,
+                  value: _targetLanguage,
+                  onChanged: busy
+                      ? null
+                      : (next) {
+                          if (next == null || next == _targetLanguage) return;
+                          setState(() => _targetLanguage = next);
+                          _syncDirty();
+                        },
+                  items: <DropdownMenuItem<MovieTranslationTargetLanguage>>[
+                    for (final language
+                        in MovieTranslationTargetLanguage.values)
+                      DropdownMenuItem<MovieTranslationTargetLanguage>(
+                        value: language,
+                        child: Text(_targetLanguageLabel(language, l10n)),
+                      ),
+                  ],
+                ),
                 AppTextField(
                   controller: _baseUrlController,
                   label: l10n.movieTranslationBaseUrlLabel,
@@ -527,20 +583,21 @@ class _MovieTranslationSettingsSectionState
                 alignment: WrapAlignment.end,
                 children: [
                   AppButton(
+                    label: l10n.movieTranslationResetAction,
+                    variant: AppButtonVariant.secondary,
+                    onPressed: busy || _dirty ? null : _resetTranslations,
+                  ),
+                  AppButton(
                     label: l10n.movieTranslationTestAction,
                     variant: AppButtonVariant.tonal,
                     isLoading: _testing,
-                    onPressed: loading || _saving || _testing
-                        ? null
-                        : _testConnection,
+                    onPressed: busy ? null : _testConnection,
                   ),
                   AppButton(
                     label: l10n.movieTranslationSaveAction,
                     variant: AppButtonVariant.primary,
                     isLoading: _saving,
-                    onPressed: _dirty && !loading && !_saving && !_testing
-                        ? _save
-                        : null,
+                    onPressed: _dirty && !busy ? _save : null,
                   ),
                 ],
               ),
@@ -592,6 +649,17 @@ String _formatTimeout(double value) {
   return value == value.truncateToDouble()
       ? value.toInt().toString()
       : value.toString();
+}
+
+String _targetLanguageLabel(
+  MovieTranslationTargetLanguage language,
+  AppLocalizations l10n,
+) {
+  return switch (language) {
+    MovieTranslationTargetLanguage.zhCN =>
+      l10n.settingsLanguageSimplifiedChinese,
+    MovieTranslationTargetLanguage.en => l10n.settingsLanguageEnglish,
+  };
 }
 
 String _apiTypeLabel(MovieTranslationApiType type, AppLocalizations l10n) {

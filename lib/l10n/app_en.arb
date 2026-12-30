@@ -7438,6 +7438,21 @@
   "movieTranslationMinReleaseYearHint": "Leave empty for no limit",
   "movieTranslationMinReleaseYearHelper": "Only batch-translate movies released in or after this year; leave blank for all",
   "movieTranslationMinReleaseYearRange": "Release year must be between 1950 and 2100",
+  "movieTranslationTargetLanguageLabel": "Target language",
+  "movieTranslationSavedLanguageChanged": "Translation settings saved. Click \"Reset translation status\" to re-translate existing movies.",
+  "movieTranslationResetAction": "Reset translation status",
+  "movieTranslationResetConfirmTitle": "Reset translation status",
+  "movieTranslationResetConfirmMessage": "Mark all built-in translated movies with source text as pending so the translation task re-translates them in the current target language. Manual edits, NFO locks, and backfilled summaries will not be affected.",
+  "movieTranslationResetSuccess": "Reset translation status for {count} movies",
+  "@movieTranslationResetSuccess": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movieTranslationResetEmpty": "No translation records needed resetting",
+  "movieTranslationResetFailed": "Failed to reset translation status",
   "movieTranslationTestAction": "Test connection",
   "movieTranslationSaveAction": "Save translation settings",
   "movieTranslationSaved": "Translation settings saved",

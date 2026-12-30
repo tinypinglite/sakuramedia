@@ -137,6 +137,7 @@ void main() {
           'reasoning_effort': 'medium',
           'timeout_seconds': 45.5,
           'min_release_year': 2018,
+          'target_language': 'en',
           'updated_at': '2026-12-13T05:00:00Z',
         },
       );
@@ -152,6 +153,7 @@ void main() {
           'reasoning_effort': 'auto',
           'timeout_seconds': 60.0,
           'min_release_year': null,
+          'target_language': 'zh-CN',
           'updated_at': '2026-12-13T05:05:00Z',
         },
       );
@@ -166,6 +168,11 @@ void main() {
           'error_message': null,
         },
       );
+      bundle.adapter.enqueueJson(
+        method: 'POST',
+        path: '/system/movie-translation/reset',
+        body: const <String, dynamic>{'reset_count': 7},
+      );
 
       final loaded = await translationApi.getSettings();
       expect(loaded.enabled, isTrue);
@@ -174,6 +181,7 @@ void main() {
       expect(loaded.reasoningEffort, MovieTranslationReasoningEffort.medium);
       expect(loaded.timeoutSeconds, 45.5);
       expect(loaded.minReleaseYear, 2018);
+      expect(loaded.targetLanguage, MovieTranslationTargetLanguage.en);
       expect(loaded.updatedAt, DateTime.utc(2026, 12, 13, 5));
 
       final updated = await translationApi
@@ -186,20 +194,47 @@ void main() {
             'reasoning_effort': 'auto',
             'timeout_seconds': 60.0,
             'min_release_year': null,
+            'target_language': 'zh-CN',
           });
       expect(updated.hasApiKey, isFalse);
       expect(updated.minReleaseYear, isNull);
+      expect(updated.targetLanguage, MovieTranslationTargetLanguage.zhCN);
 
-      final testResult = await translationApi.testConnection(
-        const <String, dynamic>{
-          'base_url': 'http://127.0.0.1:11434',
-          'model': 'qwen3',
-        },
-      );
+      final testResult = await translationApi
+          .testConnection(const <String, dynamic>{
+            'base_url': 'http://127.0.0.1:11434',
+            'model': 'qwen3',
+            'target_language': 'en',
+          });
       expect(testResult.ok, isTrue);
       expect(testResult.durationMs, 312);
       expect(testResult.sampleOutput, '你好');
+      final testReq = bundle.adapter.requests.singleWhere(
+        (item) =>
+            item.method == 'POST' &&
+            item.path == '/system/movie-translation/test',
+      );
+      expect(testReq.body['target_language'], 'en');
+
+      expect(await translationApi.resetTranslations(), 7);
     });
+
+    test(
+      'defaults target_language to zh-CN when omitted by legacy backend',
+      () {
+        final dto =
+            MovieTranslationSettingsDto.fromJson(const <String, dynamic>{
+              'enabled': false,
+              'has_api_key': false,
+              'base_url': 'https://api.deepseek.com',
+              'model': 'deepseek-flash',
+              'api_type': 'chat_completions',
+              'reasoning_effort': 'none',
+              'timeout_seconds': 60.0,
+            });
+        expect(dto.targetLanguage, MovieTranslationTargetLanguage.zhCN);
+      },
+    );
   });
 
   group('AdvancedSchedulerConfigDto movie translation crons', () {
