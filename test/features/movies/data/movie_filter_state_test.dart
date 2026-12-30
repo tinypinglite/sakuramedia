@@ -145,4 +145,33 @@ void main() {
       expect(nonHeatFilter.withoutStatsFeatures(), same(nonHeatFilter));
     });
   });
+
+  group('MovieSubtitleStatusFilter 三态筛选', () {
+    test('apiValue 往返、hasActiveFilters、triggerLabel 与 resetFilters', () {
+      expect(
+        MovieSubtitleStatusFilterX.fromApiValue('has_subtitle'),
+        MovieSubtitleStatusFilter.hasSubtitle,
+      );
+      expect(
+        MovieSubtitleStatusFilterX.fromApiValue('no_subtitle'),
+        MovieSubtitleStatusFilter.noSubtitle,
+      );
+      expect(
+        MovieSubtitleStatusFilterX.fromApiValue('unknown'),
+        MovieSubtitleStatusFilter.all,
+      );
+      expect(MovieSubtitleStatusFilter.hasSubtitle.apiValue, 'has_subtitle');
+      expect(MovieSubtitleStatusFilter.noSubtitle.apiValue, 'no_subtitle');
+
+      final hasSub = MovieFilterState.initial.copyWith(
+        subtitleStatus: MovieSubtitleStatusFilter.hasSubtitle,
+      );
+      expect(hasSub.hasActiveFilters, isTrue);
+      expect(hasSub.triggerLabel(zh), '有字幕');
+      expect(
+        hasSub.resetFilters().subtitleStatus,
+        MovieSubtitleStatusFilter.all,
+      );
+    });
+  });
 }

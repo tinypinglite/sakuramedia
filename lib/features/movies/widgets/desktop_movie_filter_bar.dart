@@ -72,6 +72,9 @@ class DesktopMovieFilterBar extends ConsumerWidget {
     if (compact && filterState.years.isNotEmpty) {
       count += 1;
     }
+    if (filterState.subtitleStatus != MovieSubtitleStatusFilter.all) {
+      count += 1;
+    }
     if (filterState.collectionType != defaultCollectionType) {
       count += 1;
     }
@@ -139,6 +142,14 @@ class DesktopMovieFilterBar extends ConsumerWidget {
               '${l10n.filterPillYear}: ${movieFilterYearsLabel(filterState.years, l10n)}',
           onRemove: () => onChanged(filterState.copyWith(years: const <int>{})),
         ),
+      if (filterState.subtitleStatus != MovieSubtitleStatusFilter.all)
+        AppGlassActiveFilterChip(
+          label:
+              '${l10n.movieFilterSubtitleStatusTitle}: ${filterState.subtitleStatus.labelWith(l10n)}',
+          onRemove: () => onChanged(
+            filterState.copyWith(subtitleStatus: MovieSubtitleStatusFilter.all),
+          ),
+        ),
       if (filterState.collectionType != defaultCollectionType)
         AppGlassActiveFilterChip(
           label:
@@ -203,6 +214,7 @@ class DesktopMovieFilterBar extends ConsumerWidget {
       filterState.copyWith(
         resolution: compact ? null : filterState.resolution,
         years: compact ? const <int>{} : filterState.years,
+        subtitleStatus: MovieSubtitleStatusFilter.all,
         collectionType: defaultCollectionType,
         numberSource: MovieNumberSourceFilter.all,
         interaction: statsEnabled
@@ -424,6 +436,14 @@ class DesktopMovieFilterBar extends ConsumerWidget {
           onSelected: (value) =>
               onChanged(filterState.copyWith(resolution: value)),
         ),
+      AppFilterOptionSection<MovieSubtitleStatusFilter>(
+        title: l10n.movieFilterSubtitleStatusTitle,
+        options: MovieSubtitleStatusFilter.values,
+        selectedValue: filterState.subtitleStatus,
+        labelBuilder: (value) => value.labelWith(l10n),
+        onSelected: (value) =>
+            onChanged(filterState.copyWith(subtitleStatus: value)),
+      ),
       AppFilterOptionSection<MovieCollectionTypeFilter>(
         title: l10n.widgetMovieFilterCollectionTypeTitle,
         options: MovieCollectionTypeFilter.values,

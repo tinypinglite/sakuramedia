@@ -169,6 +169,7 @@ class MoviesApi {
   Future<PaginatedResponseDto<MovieListItemDto>> getMovies({
     MovieStatusFilter? status,
     MovieWatchStatusFilter? watchStatus,
+    MovieSubtitleStatusFilter? subtitleStatus,
     MovieCollectionTypeFilter? collectionType,
     MovieNumberSourceFilter? numberSource,
     String? sort,
@@ -204,6 +205,10 @@ class MoviesApi {
     }
     if (watchStatus != null && watchStatus != MovieWatchStatusFilter.all) {
       queryParameters['watch_status'] = watchStatus.apiValue;
+    }
+    if (subtitleStatus != null &&
+        subtitleStatus != MovieSubtitleStatusFilter.all) {
+      queryParameters['subtitle_status'] = subtitleStatus.apiValue;
     }
     if (collectionType != null) {
       queryParameters['collection_type'] = collectionType.apiValue;
@@ -567,6 +572,15 @@ class MoviesApi {
   }) async {
     final response = await _apiClient.get('/movies/$movieNumber/subtitles');
     return MovieSubtitleListDto.fromJson(response);
+  }
+
+  Future<void> deleteMovieSubtitle({
+    required String movieNumber,
+    required int subtitleId,
+  }) {
+    return _apiClient.deleteNoContent(
+      '/movies/$movieNumber/subtitles/$subtitleId',
+    );
   }
 
   Future<ParsedMovieNumberDto> parseMovieNumber({required String query}) async {

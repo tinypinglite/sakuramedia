@@ -443,6 +443,9 @@ Future<void> showAndExecuteMovieDetailActionMenu(
         context,
         mobile: mobile,
         isActorsManuallyManaged: movie.isActorsManuallyManaged,
+        hasExternalScanMedia: movie.mediaItems.any(
+          (item) => item.valid && item.isExternalScan,
+        ),
       );
       if (!context.mounted || !confirmed) return;
       await runWithFeedback(notifier.refreshMetadata);
@@ -497,6 +500,7 @@ Future<bool> confirmMovieRefreshMetadata(
   BuildContext context, {
   required bool mobile,
   required bool isActorsManuallyManaged,
+  bool hasExternalScanMedia = false,
 }) {
   final l10n = AppLocalizations.of(context);
   return showAppConfirmDialog(
@@ -509,7 +513,9 @@ Future<bool> confirmMovieRefreshMetadata(
     cancelLabel: l10n.commonCancel,
     dialogKey: const Key('movie-detail-refresh-metadata-dialog'),
     extraContent: Text(
-      l10n.movieActionRefreshMetadataHint,
+      hasExternalScanMedia
+          ? l10n.movieActionRefreshMetadataExternalScanHint
+          : l10n.movieActionRefreshMetadataHint,
       style: context.appText.captionMuted,
     ),
     variant: mobile

@@ -16,6 +16,7 @@ class SmartPlaylistDraft {
     this.statusMatch = TagMatchMode.or,
     this.watchStatuses = const <MovieWatchStatusFilter>{},
     this.watchMatch = TagMatchMode.or,
+    this.subtitleStatus = MovieSubtitleStatusFilter.all,
     this.collectionType = MovieCollectionTypeFilter.single,
     this.numberSource = MovieNumberSourceFilter.all,
     this.sortField = PlaylistSortField.releaseDate,
@@ -48,6 +49,9 @@ class SmartPlaylistDraft {
           .map(MovieWatchStatusFilterX.fromApiValue)
           .toSet(),
       watchMatch: TagMatchModeX.fromApiValue(filter.watchMatch),
+      subtitleStatus: MovieSubtitleStatusFilterX.fromApiValue(
+        filter.subtitleStatus,
+      ),
       collectionType: MovieCollectionTypeFilterX.fromApiValue(
         filter.collectionType,
       ),
@@ -93,6 +97,7 @@ class SmartPlaylistDraft {
   final TagMatchMode statusMatch;
   final Set<MovieWatchStatusFilter> watchStatuses;
   final TagMatchMode watchMatch;
+  final MovieSubtitleStatusFilter subtitleStatus;
   final MovieCollectionTypeFilter collectionType;
   final MovieNumberSourceFilter numberSource;
   final PlaylistSortField sortField;
@@ -136,6 +141,7 @@ class SmartPlaylistDraft {
           if (watchStatuses.contains(value)) value.apiValue,
       ],
       'watch_match': watchMatch.apiValue,
+      'subtitle_status': subtitleStatus.apiValue,
       'collection_type': collectionType.apiValue,
       'number_source': numberSource.apiValue,
       'sort': sortExpression,
@@ -178,6 +184,7 @@ class SmartPlaylistDraft {
     TagMatchMode? statusMatch,
     Set<MovieWatchStatusFilter>? watchStatuses,
     TagMatchMode? watchMatch,
+    MovieSubtitleStatusFilter? subtitleStatus,
     MovieCollectionTypeFilter? collectionType,
     MovieNumberSourceFilter? numberSource,
     PlaylistSortField? sortField,
@@ -204,6 +211,7 @@ class SmartPlaylistDraft {
       statusMatch: statusMatch ?? this.statusMatch,
       watchStatuses: watchStatuses ?? this.watchStatuses,
       watchMatch: watchMatch ?? this.watchMatch,
+      subtitleStatus: subtitleStatus ?? this.subtitleStatus,
       collectionType: collectionType ?? this.collectionType,
       numberSource: numberSource ?? this.numberSource,
       sortField: sortField ?? this.sortField,

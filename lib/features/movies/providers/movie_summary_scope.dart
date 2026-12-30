@@ -182,6 +182,7 @@ class MovieSummaryScope {
     initialTagMatch,
     initialMovieFilter?.sortExpression,
     initialMovieFilter?.watchStatus,
+    initialMovieFilter?.subtitleStatus,
     initialPlaylistFilter?.hashCode,
   );
 }
@@ -263,6 +264,7 @@ class MovieSummaryFilter {
   int get hashCode => Object.hash(
     movie.status,
     movie.watchStatus,
+    movie.subtitleStatus,
     movie.collectionType,
     movie.numberSource,
     movie.sortField,

@@ -586,6 +586,121 @@ void main() {
       expect(find.textContaining('任务中心'), findsNothing);
     },
   );
+
+  testWidgets(
+    'subtitle section deletes non-external subtitles and keeps external_scan readonly',
+    (tester) async {
+      _primeContentRequests(bundle);
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001/subtitles',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'items': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'subtitle_id': 11,
+              'file_name': 'ABC-001-cd1.srt',
+              'created_at': '2026-12-30T10:00:00Z',
+              'url': '/files/subtitles/11',
+              'source_kind': 'external_scan',
+            },
+            <String, dynamic>{
+              'subtitle_id': 12,
+              'file_name': 'ABC-001-plugin.srt',
+              'created_at': '2026-12-30T10:01:00Z',
+              'url': '/files/subtitles/12',
+              'source_kind': 'plugin',
+            },
+          ],
+        },
+      );
+      bundle.adapter.enqueueJson(
+        method: 'DELETE',
+        path: '/movies/ABC-001/subtitles/12',
+        statusCode: 204,
+      );
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001/subtitles',
+        body: const <String, dynamic>{
+          'movie_number': 'ABC-001',
+          'items': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'subtitle_id': 11,
+              'file_name': 'ABC-001-cd1.srt',
+              'created_at': '2026-12-30T10:00:00Z',
+              'url': '/files/subtitles/11',
+              'source_kind': 'external_scan',
+            },
+          ],
+        },
+      );
+
+      await _pumpPage(tester, bundle, mobile: false);
+
+      expect(find.text('ABC-001-cd1.srt'), findsOneWidget);
+      expect(find.text('ABC-001-plugin.srt'), findsOneWidget);
+      // 仅 plugin 字幕显示删除按钮，external_scan 显示只读文件夹图标。
+      expect(find.byTooltip('删除字幕'), findsOneWidget);
+      expect(find.byTooltip('扫描库'), findsOneWidget);
+
+      await tester.ensureVisible(find.byTooltip('删除字幕'));
+      await tester.tap(find.byTooltip('删除字幕'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('确认删除字幕'), findsOneWidget);
+      await tester.tap(find.text('删除'));
+      await tester.pumpAndSettle();
+      await _drainToast(tester);
+
+      expect(
+        bundle.adapter.requests.any(
+          (req) =>
+              req.method == 'DELETE' &&
+              req.path == '/movies/ABC-001/subtitles/12',
+        ),
+        isTrue,
+      );
+      expect(find.text('ABC-001-plugin.srt'), findsNothing);
+      expect(find.text('ABC-001-cd1.srt'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'refresh metadata confirmation explains external scan local sync when movie has external_scan media',
+    (tester) async {
+      _primeSupportingRequests(bundle);
+      final externalMovie = _movieJson()
+        ..['media_items'] = <Map<String, dynamic>>[
+          <String, dynamic>{
+            ..._mediaJson(mediaId: 10, fileName: 'ABC-001.mp4'),
+            'library_mode': 'external_scan',
+          },
+        ];
+      bundle.adapter.enqueueJson(
+        method: 'GET',
+        path: '/movies/ABC-001',
+        body: externalMovie,
+      );
+
+      await _pumpPage(tester, bundle, mobile: false);
+
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-more-actions-button')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('movie-detail-hero-action-refreshMetadata')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('movie-detail-refresh-metadata-dialog')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('扫描库影片会先扫描同目录同步外挂字幕'), findsOneWidget);
+    },
+  );
 }
 
 Future<void> _pumpPage(

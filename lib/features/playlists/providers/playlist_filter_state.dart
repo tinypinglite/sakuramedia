@@ -9,6 +9,8 @@ export 'package:sakuramedia/features/movies/data/movie_filter_state.dart'
     show
         MovieStatusFilter,
         MovieStatusFilterX,
+        MovieSubtitleStatusFilter,
+        MovieSubtitleStatusFilterX,
         MovieWatchStatusFilter,
         MovieWatchStatusFilterX,
         TagMatchMode,
@@ -131,6 +133,9 @@ String smartPlaylistFilterSummary(
   final collectionType = MovieCollectionTypeFilterX.fromApiValue(
     filter.collectionType,
   );
+  final subtitleStatus = MovieSubtitleStatusFilterX.fromApiValue(
+    filter.subtitleStatus,
+  );
   final numberSource = MovieNumberSourceFilterX.fromApiValue(
     filter.numberSource,
   );
@@ -148,6 +153,8 @@ String smartPlaylistFilterSummary(
       summarizePlaylistLabels(statusLabels, l10n, maxVisible: 1),
     if (watchLabels.isNotEmpty)
       summarizePlaylistLabels(watchLabels, l10n, maxVisible: 1),
+    if (subtitleStatus != MovieSubtitleStatusFilter.all)
+      subtitleStatus.labelWith(l10n),
     if (filter.releaseRecentDays != null)
       l10n.smartPlaylistRecentReleaseSummary(filter.releaseRecentDays!)
     else if (filter.years.isNotEmpty)
@@ -201,6 +208,7 @@ class PlaylistFilterState {
     this.statusMatch = TagMatchMode.or,
     this.watchStatuses = const <MovieWatchStatusFilter>{},
     this.watchMatch = TagMatchMode.or,
+    this.subtitleStatus = MovieSubtitleStatusFilter.all,
     this.years = const <int>{},
     this.resolutions = const <PlaylistResolutionFilter>{},
     this.mediaTagIds = const <int>[],
@@ -224,6 +232,9 @@ class PlaylistFilterState {
             v,
       },
       watchMatch: TagMatchModeX.fromApiValue(filter.watchMatch),
+      subtitleStatus: MovieSubtitleStatusFilterX.fromApiValue(
+        filter.subtitleStatus,
+      ),
       years: filter.years.toSet(),
       resolutions: {
         for (final raw in filter.resolutions)
@@ -240,6 +251,7 @@ class PlaylistFilterState {
   final TagMatchMode statusMatch;
   final Set<MovieWatchStatusFilter> watchStatuses;
   final TagMatchMode watchMatch;
+  final MovieSubtitleStatusFilter subtitleStatus;
   final Set<int> years;
   final Set<PlaylistResolutionFilter> resolutions;
   final List<int> mediaTagIds;
@@ -251,6 +263,7 @@ class PlaylistFilterState {
   bool get hasActiveFilters =>
       statuses.isNotEmpty ||
       watchStatuses.isNotEmpty ||
+      subtitleStatus != MovieSubtitleStatusFilter.all ||
       years.isNotEmpty ||
       resolutions.isNotEmpty ||
       mediaTagIds.isNotEmpty;
@@ -273,6 +286,8 @@ class PlaylistFilterState {
         summarizePlaylistLabels([
           for (final v in statuses) v.labelWith(l10n),
         ], l10n),
+      if (subtitleStatus != MovieSubtitleStatusFilter.all)
+        subtitleStatus.labelWith(l10n),
       if (years.isNotEmpty) movieFilterYearsLabel(years, l10n),
       if (resolutions.isNotEmpty)
         summarizePlaylistLabels([for (final v in resolutions) v.label], l10n),
@@ -298,6 +313,7 @@ class PlaylistFilterState {
       statusMatch == other.statusMatch &&
       setEquals(watchStatuses, other.watchStatuses) &&
       watchMatch == other.watchMatch &&
+      subtitleStatus == other.subtitleStatus &&
       setEquals(years, other.years) &&
       setEquals(resolutions, other.resolutions) &&
       listEquals(mediaTagIds, other.mediaTagIds) &&
@@ -310,6 +326,7 @@ class PlaylistFilterState {
     TagMatchMode? statusMatch,
     Set<MovieWatchStatusFilter>? watchStatuses,
     TagMatchMode? watchMatch,
+    MovieSubtitleStatusFilter? subtitleStatus,
     Set<int>? years,
     Set<PlaylistResolutionFilter>? resolutions,
     List<int>? mediaTagIds,
@@ -324,6 +341,7 @@ class PlaylistFilterState {
       statusMatch: statusMatch ?? this.statusMatch,
       watchStatuses: watchStatuses ?? this.watchStatuses,
       watchMatch: watchMatch ?? this.watchMatch,
+      subtitleStatus: subtitleStatus ?? this.subtitleStatus,
       years: years ?? this.years,
       resolutions: resolutions ?? this.resolutions,
       mediaTagIds: mediaTagIds ?? this.mediaTagIds,
@@ -343,6 +361,7 @@ class PlaylistFilterState {
     statusMatch,
     Object.hashAllUnordered(watchStatuses),
     watchMatch,
+    subtitleStatus,
     Object.hashAllUnordered(years),
     Object.hashAllUnordered(resolutions),
     Object.hashAll(mediaTagIds),

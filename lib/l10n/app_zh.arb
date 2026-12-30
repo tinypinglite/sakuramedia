@@ -3942,6 +3942,7 @@
   "movieActionRefreshMetadataDescription": "刷新会按当前元数据源重新获取资料，更新自动管理的标题、简介、演员、标签和图片；人工管理或已被接管的字段会保留。",
   "movieActionRefreshMetadataDescriptionManualActors": "刷新会重新获取资料并更新自动管理的标题、简介、标签和图片；演员表已手动管理，本次不会覆盖。",
   "movieActionRefreshMetadataHint": "每次刷新都会重新下载自动管理的封面；远端提供剧照时会一并替换。",
+  "movieActionRefreshMetadataExternalScanHint": "扫描库影片会先扫描同目录同步外挂字幕；若开启「优先读取同目录 NFO 与本地封面」且目录内有有效 .nfo，则仅用本地 NFO 与本地图片刷新（保留人工、翻译或插件接管字段），不再请求在线元数据；否则继续按当前元数据源刷新。",
   "movieActionRefreshMetadataConfirm": "确认刷新",
   "movieActionMovieMetadataRefreshed": "影片元数据已刷新",
   "movieActionRefreshMovieMetadataFailed": "刷新影片元数据失败",
@@ -7840,5 +7841,15 @@
   "@collectionPrefixPreview": { "placeholders": { "total": { "type": "int" }, "willMark": { "type": "int" }, "already": { "type": "int" }, "skipped": { "type": "int" } } },
   "collectionPrefixConfirm": "加入并应用",
   "collectionPrefixAdded": "已应用前缀 {prefix}，新标记 {count} 部合集影片",
-  "@collectionPrefixAdded": { "placeholders": { "prefix": { "type": "String" }, "count": { "type": "int" } } }
+  "@collectionPrefixAdded": { "placeholders": { "prefix": { "type": "String" }, "count": { "type": "int" } } },
+  "movieFilterSubtitleStatusTitle": "字幕",
+  "movieFilterSubtitleHasSubtitle": "有字幕",
+  "movieFilterSubtitleNoSubtitle": "无字幕",
+  "movieWidgetDeleteSubtitle": "删除字幕",
+  "movieWidgetDeleteSubtitleConfirmTitle": "确认删除字幕",
+  "movieWidgetDeleteSubtitleConfirmMessage": "将永久删除字幕文件「{fileName}」，删除后不可恢复。",
+  "@movieWidgetDeleteSubtitleConfirmMessage": { "placeholders": { "fileName": { "type": "String" } } },
+  "movieWidgetDeleteSubtitleSuccess": "字幕已删除",
+  "movieWidgetDeleteSubtitleFailed": "删除字幕失败，请稍后重试",
+  "movieWidgetExternalScanSubtitleBadge": "扫描库"
 }

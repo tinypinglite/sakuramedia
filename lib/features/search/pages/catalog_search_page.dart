@@ -507,6 +507,8 @@ class _CatalogSearchPageState extends ConsumerState<CatalogSearchPage>
       if (f.status != MovieStatusFilter.all) f.status.labelWith(l10n),
       if (f.watchStatus != MovieWatchStatusFilter.all)
         f.watchStatus.labelWith(l10n),
+      if (f.subtitleStatus != MovieSubtitleStatusFilter.all)
+        f.subtitleStatus.labelWith(l10n),
       if (f.collectionType != MovieCollectionTypeFilter.all)
         f.collectionType.labelWith(l10n),
       if (f.numberSource != MovieNumberSourceFilter.all)

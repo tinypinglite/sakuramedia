@@ -129,6 +129,7 @@ class SmartPlaylistFilterDto {
     this.statusMatch = 'or',
     this.watchStatuses = const <String>[],
     this.watchMatch = 'or',
+    this.subtitleStatus = 'all',
     this.collectionType = 'all',
     this.numberSource = 'all',
     this.sort,
@@ -157,6 +158,7 @@ class SmartPlaylistFilterDto {
   final String statusMatch;
   final List<String> watchStatuses;
   final String watchMatch;
+  final String subtitleStatus;
   final String collectionType;
   final String numberSource;
   final String? sort;
@@ -194,6 +196,7 @@ class SmartPlaylistFilterDto {
         legacyAllValue: 'all',
       ),
       watchMatch: json['watch_match'] as String? ?? 'or',
+      subtitleStatus: json['subtitle_status'] as String? ?? 'all',
       collectionType: json['collection_type'] as String? ?? 'all',
       numberSource: json['number_source'] as String? ?? 'all',
       sort: json['sort'] as String?,

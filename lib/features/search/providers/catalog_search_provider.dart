@@ -122,6 +122,7 @@ class CatalogSearchState {
   static bool hasActiveMovieFilterConditions(MovieFilterState filter) =>
       filter.status != MovieStatusFilter.all ||
       filter.watchStatus != MovieWatchStatusFilter.all ||
+      filter.subtitleStatus != MovieSubtitleStatusFilter.all ||
       filter.collectionType != MovieCollectionTypeFilter.all ||
       filter.numberSource != MovieNumberSourceFilter.all ||
       filter.years.isNotEmpty ||
@@ -487,6 +488,7 @@ class CatalogSearch extends Notifier<CatalogSearchState> {
       pageSize: _localSearchPageSize,
       status: filter.status,
       watchStatus: filter.watchStatus,
+      subtitleStatus: filter.subtitleStatus,
       collectionType: filter.collectionType,
       numberSource: filter.numberSource,
       sort: sort,

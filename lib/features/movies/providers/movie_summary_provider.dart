@@ -190,6 +190,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
                   .map((v) => v.apiValue)
                   .toList(),
               watchMatch: playlist.watchMatch.apiValue,
+              subtitleStatus: playlist.subtitleStatus.apiValue,
               years: playlist.years.toList(),
               resolutions: playlist.resolutions.map((v) => v.apiValue).toList(),
               tagIds: filter.tagIds,
@@ -226,6 +227,7 @@ class MovieSummary extends AsyncNotifier<MovieSummaryState>
         pageSize: pageSize,
         status: movie.status,
         watchStatus: movie.watchStatus,
+        subtitleStatus: movie.subtitleStatus,
         collectionType: movie.collectionType,
         numberSource: movie.numberSource,
         sort: movie.sortExpression,
