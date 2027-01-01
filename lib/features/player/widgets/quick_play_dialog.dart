@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/features/player/widgets/media_playback_info_button.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/player/widgets/single_media_player_host.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -98,6 +99,7 @@ class QuickPlayDialog extends StatelessWidget {
                     topControls: [
                       const Spacer(),
                       MediaPlaybackInfoButton(player: controller.player),
+                      const MoviePlayerVideoFitButton(),
                       const MoviePlayerShortcutsButton(),
                     ],
                     bottomControls: const <Widget>[

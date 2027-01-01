@@ -11,19 +11,21 @@ import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dar
 import 'package:sakuramedia/widgets/base/media/video/sakura_desktop_shortcut_help.dart';
 import 'package:sakuramedia/widgets/base/media/video/video_controls_theme.dart';
 
-/// 播放器窗口态顶栏：左「返回 + 番号」，右「视频信息 / 快捷键」/方向锁。
+/// 播放器窗口态顶栏：左「返回 + 番号」，右「视频信息 / 画面比例 / 快捷键」/方向锁。
 List<Widget> buildMoviePlayerTopControls({
   required String movieNumber,
   required VoidCallback? onBackPressed,
   VoidCallback? onInfoPressed,
   bool compact = false,
   List<Widget> trailingControls = const <Widget>[],
+  bool includeVideoFitButton = true,
   bool includeShortcutsButton = true,
   PlayerOrientationLock? orientationLock,
 }) {
   if (onBackPressed == null &&
       onInfoPressed == null &&
       trailingControls.isEmpty &&
+      !includeVideoFitButton &&
       !includeShortcutsButton &&
       orientationLock == null) {
     return const <Widget>[];
@@ -31,6 +33,7 @@ List<Widget> buildMoviePlayerTopControls({
   final resolvedTrailing = <Widget>[
     if (onInfoPressed != null) MoviePlayerInfoButton(onPressed: onInfoPressed),
     ...trailingControls,
+    if (includeVideoFitButton) const MoviePlayerVideoFitButton(),
     if (includeShortcutsButton) const MoviePlayerShortcutsButton(),
     if (orientationLock != null)
       MoviePlayerOrientationLockButton(lock: orientationLock),

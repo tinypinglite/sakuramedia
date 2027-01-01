@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
+import 'package:sakuramedia/core/media/providers/player_video_fit_preference_provider.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_system_controls.dart';
@@ -12,6 +13,15 @@ import 'package:sakuramedia/widgets/base/media/video/video_loading_indicator.dar
 /// (`base/media/video/themed_video_player.dart`)与 `MoviePlayerSurface`
 /// (`domain/movies/player/movie_player_surface.dart`)共用,断开 base→domain 的
 /// 反向依赖。改控制条样式 / 按钮只改这里,一处生效(进度条 / 全屏 / 音量样式一致)。
+
+/// 将纯领域层的画面填充模式映射为渲染层 [BoxFit]。
+extension PlayerVideoFitModeBoxFitX on PlayerVideoFitMode {
+  BoxFit get boxFit => switch (this) {
+    PlayerVideoFitMode.contain => BoxFit.contain,
+    PlayerVideoFitMode.cover => BoxFit.cover,
+    PlayerVideoFitMode.fill => BoxFit.fill,
+  };
+}
 
 @visibleForTesting
 Widget buildMoviePlayerMobileVideoControls(VideoState state) {

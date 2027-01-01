@@ -23,7 +23,6 @@ import 'package:sakuramedia/features/player/widgets/movie_player_playback_info.d
 import 'package:sakuramedia/features/player/widgets/movie_player_seek_preview.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_status_overlays.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_surface_support.dart';
-import 'package:sakuramedia/features/player/widgets/movie_player_video_fit_button.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/shared/data/media_thumbnail_generation_state.dart';
@@ -671,9 +670,6 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     final subtitlePreference =
         ref.watch(playerSubtitlePreferenceControllerProvider).value ??
         const PlayerSubtitlePreference();
-    final videoFitMode =
-        ref.watch(playerVideoFitPreferenceControllerProvider).value ??
-        PlayerVideoFitMode.contain;
     final backgroundColor = context.appColors.movieDetailHeroBackgroundStart;
 
     return MoviePlayerStatusOverlayLayer(
@@ -691,7 +687,6 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
         backgroundColor: backgroundColor,
         playerState: playerState,
         subtitlePreference: subtitlePreference,
-        videoFitMode: videoFitMode,
       ),
     );
   }
@@ -701,9 +696,11 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     required Color backgroundColor,
     required MoviePlayerState? playerState,
     required PlayerSubtitlePreference subtitlePreference,
-    required PlayerVideoFitMode videoFitMode,
   }) {
     final theme = Theme.of(context);
+    final videoFitMode =
+        ref.watch(playerVideoFitPreferenceControllerProvider).value ??
+        PlayerVideoFitMode.contain;
     final resumePosition = playerState?.resumePlaybackPosition;
     final thumbnails =
         playerState?.thumbnails ?? const <MovieMediaThumbnailDto>[];
@@ -713,7 +710,6 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
           onBackPressed: widget.onBackPressed,
           onInfoPressed: includeInfo ? _toggleInfoSideDrawer : null,
           compact: widget.compactControls,
-          trailingControls: const <Widget>[MoviePlayerVideoFitButton()],
           orientationLock: widget.orientationLock,
         );
     List<Widget> mobileBottomFor({required bool includeDrawers}) =>

@@ -18,7 +18,6 @@ import 'package:sakuramedia/features/player/widgets/media_playback_info_button.d
 import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
-import 'package:sakuramedia/features/player/widgets/movie_player_video_fit_button.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_error_state.dart';
@@ -269,7 +268,6 @@ class _ClipCollectionPlayPageState extends ConsumerState<ClipCollectionPlayPage>
           onBackPressed: _handleBack,
           trailingControls: <Widget>[
             MediaPlaybackInfoButton(player: videoController.player),
-            const MoviePlayerVideoFitButton(),
           ],
           orientationLock: orientationLock,
         ),

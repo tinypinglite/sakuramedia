@@ -6,7 +6,6 @@ import 'package:sakuramedia/core/session/providers/session_store_provider.dart';
 import 'package:sakuramedia/features/player/widgets/media_playback_info_button.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
-import 'package:sakuramedia/features/player/widgets/movie_player_video_fit_button.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/single_media_player_host.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
@@ -75,7 +74,6 @@ class MobileClipPlayerPage extends ConsumerWidget {
               onBackPressed: () => _handleBack(context),
               trailingControls: <Widget>[
                 MediaPlaybackInfoButton(player: controller.player),
-                const MoviePlayerVideoFitButton(),
               ],
               orientationLock: orientationLock,
             ),

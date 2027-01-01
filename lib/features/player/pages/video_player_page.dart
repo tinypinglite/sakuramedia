@@ -18,7 +18,6 @@ import 'package:sakuramedia/features/player/widgets/collapsible_player_split_vie
 import 'package:sakuramedia/features/player/widgets/media_playback_info_button.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
-import 'package:sakuramedia/features/player/widgets/movie_player_video_fit_button.dart';
 import 'package:sakuramedia/features/player/widgets/player_page_shell.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/player/widgets/single_media_player_host.dart';
@@ -379,7 +378,6 @@ class _VideoPlayerPageState extends ConsumerState<VideoPlayerPage> {
           compact: compactTopControls,
           trailingControls: <Widget>[
             MediaPlaybackInfoButton(player: videoController.player),
-            const MoviePlayerVideoFitButton(),
           ],
           orientationLock: orientationLock,
         ),
