@@ -76,17 +76,11 @@ class AppGlassFilterPill extends StatelessWidget {
                       ),
                       SizedBox(width: spacing.xs),
                     ],
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth:
-                            componentTokens.mobileFilterEntryMaxLabelWidth,
-                      ),
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textStyle,
-                      ),
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyle,
                     ),
                     if (badgeCount != null && badgeCount! > 0) ...[
                       SizedBox(width: spacing.xs),

@@ -3,7 +3,7 @@ import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 
-/// 筛选面板里的单选分节：小标题 + 分段控件。
+/// 筛选面板里的单选分节：小标题 + 分段控件（单行放不下或超过 6 项时自动换行胶囊）。
 ///
 /// 所有筛选面板统一走这里，避免不同页面各自拼 chip、标题字号和间距。
 class AppFilterChoiceSection<T> extends StatelessWidget {
@@ -45,7 +45,7 @@ class AppFilterChoiceSection<T> extends StatelessWidget {
             items: resolvedItems,
             selected: resolvedSelected as T,
             onChanged: canInteract ? onChanged : (_) {},
-            layout: AppSegmentedLayout.auto,
+            layout: AppSegmentedLayout.autoWrap,
             enabled: canInteract,
           );
     return Column(
@@ -115,10 +115,7 @@ class AppFilterOptionSection<T> extends StatelessWidget {
       title: title,
       items: <AppSegmentedItem<T>>[
         for (final value in options)
-          AppSegmentedItem<T>(
-            value: value,
-            label: labelBuilder(value),
-          ),
+          AppSegmentedItem<T>(value: value, label: labelBuilder(value)),
       ],
       selected: selectedValue,
       onChanged: onSelected,

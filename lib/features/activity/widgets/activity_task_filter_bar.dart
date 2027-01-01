@@ -160,7 +160,7 @@ class ActivityTaskFilterBar extends ConsumerWidget {
                 ? l10n.activityTaskTriggerLabel
                 : activityTriggerTypeLabel(filter.triggerType!, l10n),
             active: filter.triggerType != null,
-            width: AppGlassPopover.compactWidth,
+            width: AppGlassPopover.mediumWidth,
             contentBuilder: (context, close) => AppFilterOptionSection<String?>(
               title: l10n.activityTaskTriggerLabel,
               options: triggerOptions,

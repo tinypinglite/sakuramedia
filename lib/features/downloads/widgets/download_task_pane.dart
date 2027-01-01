@@ -150,7 +150,8 @@ Widget buildDownloadTaskHeader({
                       : (clientNames[filter.clientId] ??
                             l10n.downloadFilterClientSpecified),
                   active: filter.clientId != null,
-                  width: AppGlassPopover.compactWidth,
+                  width: AppGlassPopover.mediumWidth,
+                  scrollable: true,
                   contentBuilder: (context, close) =>
                       AppFilterOptionSection<int?>(
                         title: l10n.downloadClientFilterLabel,

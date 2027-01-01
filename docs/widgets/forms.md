@@ -37,7 +37,7 @@
 
 路径：`lib/widgets/base/forms/app_filter_choice_section.dart`、`lib/widgets/base/forms/app_filter_chip.dart`
 
-筛选面板正文的统一选择组件。`AppFilterChoiceSection<T>` 负责 `s12/medium/secondary` 分节标题、加载骨架和分段控件；分段控件自带中性平面轨道与选中胶囊，分节不再额外包一层轨道。`AppFilterOptionSection<T>` 是“选项 + 标签映射”的薄封装，供业务域复用同一分节；`AppFilterChip` 是轻量中性多选胶囊，不做背景模糊，选中态使用中性高亮面 + 边框 + 半粗体文字，适合年份、标签、杯数这类长列表。`optionKeyBuilder` 映射为分段节点的 Widget key。
+筛选面板正文的统一选择组件。`AppFilterChoiceSection<T>` 负责 `s12/medium/secondary` 分节标题、加载骨架和单选控件：6 项以内且单行可完整容纳时使用 `AppSegmentedControl`（自带中性平面轨道与选中胶囊），单行放不下或超过 6 项时自动切换为可换行的 `AppFilterChip`，避免横向裁切。`AppFilterOptionSection<T>` 是“选项 + 标签映射”的薄封装，供业务域复用同一分节；`AppFilterChip` 是轻量中性胶囊，不做背景模糊，选中态使用中性高亮面 + 边框 + 半粗体文字，适合换行单选及年份、标签、杯数这类长列表。
 
 ## `AppFilterRangeSection`
 

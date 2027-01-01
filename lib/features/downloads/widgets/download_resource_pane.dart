@@ -384,7 +384,8 @@ class _DownloadResourceHeader extends ConsumerWidget {
                     l10n,
                   ),
                   active: !filter.clientFilter.isAll,
-                  width: AppGlassPopover.compactWidth,
+                  width: AppGlassPopover.mediumWidth,
+                  scrollable: true,
                   contentBuilder: (context, close) =>
                       AppFilterOptionSection<DownloadResourceClientFilter>(
                         title: l10n.downloadClientFilterLabel,
@@ -415,7 +416,8 @@ class _DownloadResourceHeader extends ConsumerWidget {
                       ? l10n.downloadResourceFilterIndexerLabel
                       : downloadResourceIndexerLabel(filter.indexerName!, l10n),
                   active: filter.indexerName != null,
-                  width: AppGlassPopover.compactWidth,
+                  width: AppGlassPopover.mediumWidth,
+                  scrollable: true,
                   contentBuilder: (context, close) =>
                       AppFilterOptionSection<String?>(
                         title: l10n.downloadResourceFilterIndexerLabel,

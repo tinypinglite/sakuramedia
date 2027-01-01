@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/forms/app_filter_chip.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 
 /// 分段控件的一项。
@@ -26,9 +27,10 @@ enum AppSegmentedSize { compact, regular, large }
 /// 分段控件的布局方式。
 ///
 /// [auto] 在 2–6 项且容器放得下时按等宽或内容比例撑满轨道，放不下或超过 6 项时
-/// 自动横向滚动；[fixed] 强制等宽（超出 2–6 项范围时回退滚动）；
-/// [scrollable] 始终保持自然宽度并滚动。
-enum AppSegmentedLayout { auto, fixed, scrollable }
+/// 自动横向滚动；[autoWrap] 在 6 项以内且单行放得下时以分段控件展示，放不下或
+/// 超过 6 项时自动切换为可换行的 [AppFilterChip] 完整展示；[fixed] 强制等宽
+/// （超出 2–6 项范围时回退滚动）；[scrollable] 始终保持自然宽度并滚动。
+enum AppSegmentedLayout { auto, autoWrap, fixed, scrollable }
 
 /// 单选分段控件。
 ///
@@ -132,6 +134,11 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
         ? colors.borderStrong
         : colors.borderSubtle;
 
+    Key segmentKeyFor(AppSegmentedItem<T> item) {
+      final segmentId = item.key ?? (item.value ?? item.label);
+      return segmentId is Key ? segmentId : ValueKey<Object>(segmentId);
+    }
+
     Widget buildSegment(int index) {
       final item = widget.items[index];
       final selected = index == resolvedSelectedIndex;
@@ -187,11 +194,23 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
       if (!widget.enabled) {
         segmentChild = Opacity(opacity: 0.5, child: segmentChild);
       }
-      final segmentId = item.key ?? (item.value ?? item.label);
-      final segmentKey = segmentId is Key
-          ? segmentId
-          : ValueKey<Object>(segmentId);
-      return KeyedSubtree(key: segmentKey, child: segmentChild);
+      return KeyedSubtree(key: segmentKeyFor(item), child: segmentChild);
+    }
+
+    Widget buildTrack(Widget row) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: highContrast ? colors.surfaceElevated : colors.surfaceMuted,
+          borderRadius: context.appRadius.pillBorder,
+          border: Border.all(
+            color: highContrast ? colors.borderStrong : colors.borderSubtle,
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(context.appSpacing.xs / 2),
+          child: SizedBox(height: controlHeight, child: row),
+        ),
+      );
     }
 
     Widget buildScrollableRow() {
@@ -217,6 +236,89 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
       );
     }
 
+    Widget buildWrappedChips() {
+      final spacing = context.appSpacing;
+      return Wrap(
+        spacing: spacing.sm,
+        runSpacing: spacing.sm,
+        children: <Widget>[
+          for (var index = 0; index < widget.items.length; index++)
+            KeyedSubtree(
+              key: segmentKeyFor(widget.items[index]),
+              child: AppFilterChip(
+                label: widget.items[index].label,
+                selected: index == resolvedSelectedIndex,
+                enabled: widget.enabled,
+                onPressed: widget.enabled ? () => _selectSegment(index) : null,
+              ),
+            ),
+        ],
+      );
+    }
+
+    List<double> measureRequiredWidths(BuildContext context) {
+      final textScaler = MediaQuery.textScalerOf(context);
+      final textDirection = Directionality.of(context);
+      return <double>[
+        for (final item in widget.items)
+          _measureSegmentWidth(
+            item: item,
+            textStyle: selectedTextStyle,
+            spec: spec,
+            textScaler: textScaler,
+            textDirection: textDirection,
+          ),
+      ];
+    }
+
+    Widget? buildFittedRow(double innerMaxWidth, List<double> requiredWidths) {
+      final equalSlotWidth = innerMaxWidth / widget.items.length;
+      if (requiredWidths.every((width) => width <= equalSlotWidth)) {
+        return buildEqualRow();
+      }
+      final totalRequiredWidth = requiredWidths.fold<double>(
+        0,
+        (sum, width) => sum + width,
+      );
+      if (totalRequiredWidth <= innerMaxWidth) {
+        return Row(
+          children: <Widget>[
+            for (var index = 0; index < widget.items.length; index++)
+              Expanded(
+                flex: math.max(1, (requiredWidths[index] * 100).ceil()),
+                child: buildSegment(index),
+              ),
+          ],
+        );
+      }
+      return null;
+    }
+
+    if (widget.layout == AppSegmentedLayout.autoWrap) {
+      if (widget.items.length > 6) {
+        return buildWrappedChips();
+      }
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          if (!constraints.hasBoundedWidth) {
+            return buildTrack(buildScrollableRow());
+          }
+          final innerMaxWidth = constraints.maxWidth - context.appSpacing.xs;
+          if (innerMaxWidth <= 0) {
+            return buildWrappedChips();
+          }
+          final fittedRow = buildFittedRow(
+            innerMaxWidth,
+            measureRequiredWidths(context),
+          );
+          if (fittedRow == null) {
+            return buildWrappedChips();
+          }
+          return buildTrack(fittedRow);
+        },
+      );
+    }
+
     final Widget row;
     if (widget.layout == AppSegmentedLayout.scrollable || !supportsFixedCount) {
       row = buildScrollableRow();
@@ -228,55 +330,16 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
           if (!constraints.hasBoundedWidth || constraints.maxWidth <= 0) {
             return buildScrollableRow();
           }
-          final textScaler = MediaQuery.textScalerOf(context);
-          final textDirection = Directionality.of(context);
-          final requiredWidths = <double>[
-            for (final item in widget.items)
-              _measureSegmentWidth(
-                item: item,
-                textStyle: selectedTextStyle,
-                spec: spec,
-                textScaler: textScaler,
-                textDirection: textDirection,
-              ),
-          ];
-          final equalSlotWidth = constraints.maxWidth / widget.items.length;
-          if (requiredWidths.every((width) => width <= equalSlotWidth)) {
-            return buildEqualRow();
-          }
-          final totalRequiredWidth = requiredWidths.fold<double>(
-            0,
-            (sum, width) => sum + width,
-          );
-          if (totalRequiredWidth <= constraints.maxWidth) {
-            return Row(
-              children: <Widget>[
-                for (var index = 0; index < widget.items.length; index++)
-                  Expanded(
-                    flex: math.max(1, (requiredWidths[index] * 100).ceil()),
-                    child: buildSegment(index),
-                  ),
-              ],
-            );
-          }
-          return buildScrollableRow();
+          return buildFittedRow(
+                constraints.maxWidth,
+                measureRequiredWidths(context),
+              ) ??
+              buildScrollableRow();
         },
       );
     }
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: highContrast ? colors.surfaceElevated : colors.surfaceMuted,
-        borderRadius: context.appRadius.pillBorder,
-        border: Border.all(
-          color: highContrast ? colors.borderStrong : colors.borderSubtle,
-        ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.all(context.appSpacing.xs / 2),
-        child: SizedBox(height: controlHeight, child: row),
-      ),
-    );
+    return buildTrack(row);
   }
 
   double _measureSegmentWidth({
@@ -292,12 +355,11 @@ class _AppSegmentedControlState<T> extends State<AppSegmentedControl<T>> {
       textScaler: textScaler,
       maxLines: 1,
     )..layout();
+    final textWidth = painter.width.ceilToDouble();
+    painter.dispose();
     final iconWidth = item.icon == null ? 0.0 : spec.iconSize * 1.3;
     // 选中态左右各占 1px 边框，另留 1px 余量避免浮点舍入触发省略号。
-    return painter.width.ceilToDouble() +
-        spec.horizontalPadding * 2 +
-        iconWidth +
-        3.0;
+    return textWidth + spec.horizontalPadding * 2 + iconWidth + 3.0;
   }
 }
 

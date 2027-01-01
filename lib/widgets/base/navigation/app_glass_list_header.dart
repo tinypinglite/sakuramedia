@@ -192,16 +192,11 @@ class AppGlassHeaderButton extends StatelessWidget {
               color: foregroundColor,
             ),
           SizedBox(width: spacing.xs),
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: componentTokens.mobileFilterEntryMaxLabelWidth,
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: bodyStyle,
-            ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: bodyStyle,
           ),
           if (trailingIcon != null) ...[
             SizedBox(width: spacing.xs),
@@ -232,18 +227,13 @@ class AppGlassHeaderText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: context.appSpacing.md),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: context.appComponentTokens.mobileFilterEntryMaxLabelWidth,
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.appText.caption.copyWith(
-            fontWeight: FontWeight.w500,
-            color: context.appTextPalette.primary,
-          ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: context.appText.caption.copyWith(
+          fontWeight: FontWeight.w500,
+          color: context.appTextPalette.primary,
         ),
       ),
     );

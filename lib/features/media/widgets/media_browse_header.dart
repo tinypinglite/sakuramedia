@@ -325,8 +325,8 @@ class MediaBrowseHeader extends ConsumerWidget {
           AppGlassFilterPopoverPill(
             label: selectedLibrary?.name ?? l10n.filterPillLibrary,
             active: selectedLibraryId != null,
-            width: AppGlassPopover.compactWidth,
-            scrollable: libraries.length > 6,
+            width: AppGlassPopover.mediumWidth,
+            scrollable: true,
             contentBuilder: (context, close) => AppFilterOptionSection<int?>(
               title: l10n.mediaListFilterSectionLibrary,
               options: libraryIds,

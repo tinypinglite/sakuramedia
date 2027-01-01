@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
@@ -76,6 +77,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(tapped, 1);
   });
+
+  testWidgets(
+    'AppGlassFilterPill and AppGlassHeaderButton show long desktop labels without truncation',
+    (tester) async {
+      const longBoardLabel = 'JavLibrary 月度 TOP100';
+      const longActionLabel = 'Subscription rules & settings';
+
+      await pumpWithProviders(
+        tester,
+        mobile: false,
+        home: AppGlassListHeader(
+          leading: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppGlassFilterPill(
+                label: longBoardLabel,
+                showChevron: true,
+                onTap: () {},
+              ),
+            ],
+          ),
+          trailing: AppGlassHeaderGroup(
+            children: [
+              AppGlassHeaderButton(
+                icon: Icons.tune_rounded,
+                label: longActionLabel,
+                onTap: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final label in const [longBoardLabel, longActionLabel]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(label),
+        );
+        expect(
+          paragraph.didExceedMaxLines,
+          isFalse,
+          reason: '$label should render completely without ellipsis',
+        );
+      }
+    },
+  );
 
   testWidgets(
     'AppGlassFilterPopoverPill opens compact width popover and closes on action',

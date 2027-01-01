@@ -142,9 +142,6 @@ class AppComponentTokens extends ThemeExtension<AppComponentTokens> {
   final double playlistDialogWidth = 520;
   final double clipPlayerDialogWidth = 880;
   final double mobileTopTabHeight = 44;
-
-  /// 顶栏筛选入口里筛选摘要的最大宽度，超出省略号，避免挤掉右侧信息/操作。
-  final double mobileFilterEntryMaxLabelWidth = 140;
   final double mobileSubpageLeadingWidth = 60;
   final double moviePlayerThumbnailAspectRatio = 16 / 9;
 

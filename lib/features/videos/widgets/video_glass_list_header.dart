@@ -99,8 +99,8 @@ class VideoGlassListHeader extends ConsumerWidget {
             AppGlassFilterPopoverPill(
               label: selectedLibraryLabel,
               active: selectedLibraryId != null,
-              width: AppGlassPopover.compactWidth,
-              scrollable: libraries.length > 6,
+              width: AppGlassPopover.mediumWidth,
+              scrollable: true,
               contentBuilder: (context, close) =>
                   _buildVideoLibraryOptionSection(
                     context,

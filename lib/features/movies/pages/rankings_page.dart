@@ -251,7 +251,8 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
         AppGlassFilterPopoverPill(
           key: const Key('rankings-filter-source'),
           label: filters.selectedSource?.name ?? l10n.rankingFilterSource,
-          width: AppGlassPopover.compactWidth,
+          width: AppGlassPopover.defaultWidth,
+          scrollable: true,
           enabled: !filters.isLoading,
           contentBuilder: (context, close) => AppFilterOptionSection<String>(
             title: l10n.rankingFilterSource,
@@ -303,7 +304,8 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
         AppGlassFilterPopoverPill(
           key: const Key('rankings-filter-board'),
           label: filters.selectedBoard?.name ?? l10n.rankingFilterBoard,
-          width: AppGlassPopover.compactWidth,
+          width: AppGlassPopover.defaultWidth,
+          scrollable: true,
           enabled: !filters.isLoading,
           contentBuilder: (context, close) => AppFilterOptionSection<String>(
             title: l10n.rankingFilterBoard,
@@ -347,7 +349,8 @@ class _RankingsPageState extends ConsumerState<RankingsPage>
           label: filters.selectedPeriod != null
               ? rankingPeriodLabel(filters.selectedPeriod!, l10n)
               : l10n.rankingFilterPeriod,
-          width: AppGlassPopover.compactWidth,
+          width: AppGlassPopover.mediumWidth,
+          scrollable: true,
           enabled: !filters.isLoading,
           contentBuilder: (context, close) => AppFilterOptionSection<String>(
             title: l10n.rankingFilterPeriod,
