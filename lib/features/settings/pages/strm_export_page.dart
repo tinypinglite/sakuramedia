@@ -19,6 +19,7 @@ import 'package:sakuramedia/widgets/base/feedback/app_mobile_section_error.dart'
 import 'package:sakuramedia/widgets/base/feedback/app_section_error.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_skeletonizer.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
+import 'package:sakuramedia/widgets/base/forms/app_segmented_control.dart';
 import 'package:sakuramedia/widgets/base/forms/app_text_field.dart';
 import 'package:sakuramedia/widgets/base/interaction/refresh/app_page_refresh_scope.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_content_card.dart';
@@ -68,6 +69,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
   bool _hasAttemptedSubmit = false;
   bool _enabled = false;
   bool _exportExtrafanart = false;
+  StrmExportNfoNaming _nfoNaming = StrmExportNfoNaming.movieNfo;
   List<int> _selectedLibraryIds = <int>[];
   bool _isSaving = false;
   bool _isTriggeringSync = false;
@@ -302,6 +304,14 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
               asyncLibraries: asyncLibraries,
               disabled: disabled,
             ),
+            if (settings.nfoNaming != null) ...[
+              SizedBox(height: spacing.lg),
+              _buildNfoNamingSelector(
+                context,
+                settings: settings,
+                disabled: disabled,
+              ),
+            ],
             SizedBox(height: spacing.lg),
             Divider(height: 1, thickness: 1, color: context.appColors.divider),
             SizedBox(height: spacing.xs),
@@ -425,6 +435,48 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
     );
   }
 
+  Widget _buildNfoNamingSelector(
+    BuildContext context, {
+    required StrmExportSettingsDto settings,
+    required bool disabled,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final spacing = context.appSpacing;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l10n.strmExportNfoNamingLabel, style: context.appText.caption),
+        SizedBox(height: spacing.xs),
+        Text(
+          l10n.strmExportNfoNamingHelper,
+          style: context.appText.captionMuted,
+        ),
+        SizedBox(height: spacing.sm),
+        AppSegmentedControl<StrmExportNfoNaming>(
+          items: <AppSegmentedItem<StrmExportNfoNaming>>[
+            AppSegmentedItem<StrmExportNfoNaming>(
+              value: StrmExportNfoNaming.movieNfo,
+              label: l10n.strmExportNfoNamingMovieNfo,
+            ),
+            AppSegmentedItem<StrmExportNfoNaming>(
+              value: StrmExportNfoNaming.sameAsStrm,
+              label: l10n.strmExportNfoNamingSameAsStrm,
+            ),
+            AppSegmentedItem<StrmExportNfoNaming>(
+              value: StrmExportNfoNaming.both,
+              label: l10n.strmExportNfoNamingBoth,
+            ),
+          ],
+          selected: _nfoNaming,
+          layout: AppSegmentedLayout.autoWrap,
+          enabled: !disabled,
+          onChanged: (value) => _setNfoNaming(value, settings),
+        ),
+      ],
+    );
+  }
+
   void _hydrate(StrmExportSettingsDto settings) {
     _hasHydrated = true;
     _hasAttemptedSubmit = false;
@@ -433,6 +485,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
     _baseUrlController.text = settings.baseUrl;
     _selectedLibraryIds = List<int>.of(settings.libraryIds);
     _exportExtrafanart = settings.exportExtrafanart;
+    _nfoNaming = settings.nfoNaming ?? StrmExportNfoNaming.movieNfo;
   }
 
   bool _computeDirty(StrmExportSettingsDto? saved) {
@@ -443,6 +496,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
         _exportRootPathController.text.trim() != saved.exportRootPath ||
         _baseUrlController.text.trim() != saved.baseUrl ||
         _exportExtrafanart != saved.exportExtrafanart ||
+        (saved.nfoNaming != null && _nfoNaming != saved.nfoNaming) ||
         savedLibraries.length != draftLibraries.length ||
         !savedLibraries.containsAll(draftLibraries);
   }
@@ -476,6 +530,12 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
 
   void _setExportExtrafanart(bool value, StrmExportSettingsDto saved) {
     setState(() => _exportExtrafanart = value);
+    _syncDirty(saved);
+  }
+
+  void _setNfoNaming(StrmExportNfoNaming value, StrmExportSettingsDto saved) {
+    if (_nfoNaming == value) return;
+    setState(() => _nfoNaming = value);
     _syncDirty(saved);
   }
 
@@ -584,6 +644,7 @@ class _StrmExportPageState extends ConsumerState<StrmExportPage> {
             'base_url': _baseUrlController.text.trim(),
             'library_ids': List<int>.of(_selectedLibraryIds),
             'export_extrafanart': _exportExtrafanart,
+            if (saved.nfoNaming != null) 'nfo_naming': _nfoNaming.apiValue,
           });
       if (!mounted) return;
       setState(() {

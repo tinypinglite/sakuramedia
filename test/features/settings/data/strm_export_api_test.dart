@@ -30,6 +30,7 @@ void main() {
             'base_url': 'https://media.example.com',
             'library_ids': <dynamic>[1, '2', 'invalid'],
             'export_extrafanart': true,
+            'nfo_naming': 'same_as_strm',
             'secret_rotated_at': '2026-12-04T02:30:00Z',
             'cron_expr': '*/30 * * * *',
             'last_task_run': <String, dynamic>{
@@ -67,6 +68,7 @@ void main() {
         expect(dto.baseUrl, 'https://media.example.com');
         expect(dto.libraryIds, <int>[1, 2]);
         expect(dto.exportExtrafanart, isTrue);
+        expect(dto.nfoNaming, StrmExportNfoNaming.sameAsStrm);
         expect(dto.secretRotatedAt, DateTime.utc(2026, 12, 4, 2, 30));
         expect(dto.cronExpr, '*/30 * * * *');
         expect(dto.lastTaskRun, isNotNull);
@@ -92,8 +94,37 @@ void main() {
       expect(dto.exportRootPath, '');
       expect(dto.baseUrl, '');
       expect(dto.libraryIds, isEmpty);
+      expect(dto.nfoNaming, isNull);
       expect(dto.secretRotatedAt, isNull);
       expect(dto.lastTaskRun, isNull);
+    });
+
+    test('parses both and falls back to movie_nfo on unknown nfo_naming', () {
+      final both = StrmExportSettingsDto.fromJson(const <String, dynamic>{
+        'enabled': true,
+        'export_root_path': '/data/strm',
+        'base_url': 'https://media.example.com',
+        'library_ids': <dynamic>[],
+        'export_extrafanart': false,
+        'nfo_naming': 'both',
+        'secret_rotated_at': null,
+        'cron_expr': '0 6 * * *',
+        'last_task_run': null,
+      });
+      expect(both.nfoNaming, StrmExportNfoNaming.both);
+
+      final unknown = StrmExportSettingsDto.fromJson(const <String, dynamic>{
+        'enabled': true,
+        'export_root_path': '/data/strm',
+        'base_url': 'https://media.example.com',
+        'library_ids': <dynamic>[],
+        'export_extrafanart': false,
+        'nfo_naming': 'future_mode',
+        'secret_rotated_at': null,
+        'cron_expr': '0 6 * * *',
+        'last_task_run': null,
+      });
+      expect(unknown.nfoNaming, StrmExportNfoNaming.movieNfo);
     });
 
     test(
@@ -108,6 +139,7 @@ void main() {
             'base_url': 'https://media.example.com',
             'library_ids': <int>[3],
             'export_extrafanart': false,
+            'nfo_naming': 'both',
             'secret_rotated_at': null,
             'cron_expr': '*/30 * * * *',
             'last_task_run': null,
@@ -120,6 +152,7 @@ void main() {
           'base_url': 'https://media.example.com',
           'library_ids': <int>[3],
           'export_extrafanart': false,
+          'nfo_naming': 'both',
         });
 
         final request = bundle.adapter.requests.single;
@@ -131,9 +164,11 @@ void main() {
           'base_url': 'https://media.example.com',
           'library_ids': <int>[3],
           'export_extrafanart': false,
+          'nfo_naming': 'both',
         });
         expect(updated.enabled, isTrue);
         expect(updated.libraryIds, <int>[3]);
+        expect(updated.nfoNaming, StrmExportNfoNaming.both);
       },
     );
 

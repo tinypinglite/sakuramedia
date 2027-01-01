@@ -1,6 +1,6 @@
 ---
 outline: [2, 3]
-description: "Export incremental .strm, movie.nfo, artwork, and subtitles with isolated read-only signatures for Emby, Jellyfin, fnOS, Kodi, and Infuse, or connect AI Agents."
+description: "Export incremental .strm, NFO, artwork, and subtitles with isolated read-only signatures for Emby, Jellyfin, fnOS, ZSpace, Kodi, and Infuse, or connect AI Agents."
 ---
 
 # STRM Export & Agent Connect
@@ -21,7 +21,7 @@ When STRM export is enabled, the backend incrementally exports all unblocked JAV
 └── 115-cloud-library/
     └── SKR-042/
         ├── SKR-042.strm             # Single-line backend proxy playback URL (isolated read-only HMAC signature)
-        ├── movie.nfo                # Metadata NFO compatible with Kodi / Emby / Jellyfin / fnOS
+        ├── movie.nfo                # Metadata NFO (configurable: movie.nfo, matching .strm name, or both)
         ├── poster.jpg / fanart.jpg / thumb.jpg
         ├── SKR-042.srt              # Attached external subtitles (hardlinked on the same filesystem)
         └── extrafanart/             # Optional: generated when "Export plot images (extrafanart/)" is enabled
@@ -34,21 +34,21 @@ Open **Manage → System Settings → STRM export** on desktop (same entry in th
 1. Toggle on **Enable STRM export**.
 2. **Export root path**: Enter an absolute container path (if you mounted `./sakuramedia-data:/data` per Quick Start, `/data/strm` maps to `./sakuramedia-data/strm` on the host; or mount a dedicated shared volume read-only into Emby. **Must not overlap with or contain your image cache, clips folder, or any local managed/scan library roots**).
 3. **External Base URL**: Enter the address your TV app or third-party media server uses to reach SakuraMedia (e.g., `http://192.168.1.10:38000`).
-4. Optionally choose specific media libraries and whether to export `extrafanart/` plot images (keep off by default on spinning HDDs to avoid excess tiny files).
+4. Optionally choose specific media libraries, pick **NFO file naming** (`movie.nfo` by default; choose **Match .strm** or **Export both** for clients such as ZSpace that only read same-name NFO files), and toggle `extrafanart/` plot images (keep off by default on spinning HDDs to avoid excess tiny files).
 5. Click **Save** (takes effect immediately without restart), then click **Sync now** for the initial export. Subsequent incremental syncs run automatically every day at `06:00`.
 
 ::: danger Disable these 3 settings in third-party media servers (prevent cloud rate-limits!)
 When adding the exported directory to Emby, Jellyfin, or fnOS, **always disable** these three options and let the server read local NFO and artwork files instead:
 1. **Disable batch video preview/chapter thumbnail generation (Trickplay / BIF) on library scan**;
 2. **Disable forced batch remote media probing (`ffprobe`) during scans** (keep default on-demand probe at first playback);
-3. **Disable online metadata scrapers** (so they don't overwrite exported `movie.nfo` files or actor portraits).
+3. **Disable online metadata scrapers** (so they don't overwrite exported NFO files or actor portraits).
 
 Otherwise, scanning hundreds or thousands of `.strm` files will concurrently hammer playback streams—triggering 115 / Guangya Cloud anti-abuse blocks or saturating your home connection!
 :::
 
 ### Isolated Signing Secret & Instant Revocation
 
-Playback URLs inside `.strm` files and actor avatar URLs inside `movie.nfo` use a **dedicated read-only signing secret**, completely isolated from your login credentials, JWT secret, and API keys. If a link ever leaks, click **Reset signing secret** at the bottom of the page and run **Sync now** to invalidate every old URL immediately; turning off the master switch also disables all `/strm/*` endpoints at once.
+Playback URLs inside `.strm` files and actor avatar URLs inside NFO files use a **dedicated read-only signing secret**, completely isolated from your login credentials, JWT secret, and API keys. If a link ever leaks, click **Reset signing secret** at the bottom of the page and run **Sync now** to invalidate every old URL immediately; turning off the master switch also disables all `/strm/*` endpoints at once.
 
 ---
 
