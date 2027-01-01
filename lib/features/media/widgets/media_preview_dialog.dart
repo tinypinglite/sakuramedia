@@ -12,6 +12,7 @@ import 'package:sakuramedia/features/movies/data/movie_detail_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_plot_thumbnail.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_empty_state.dart';
@@ -307,6 +308,16 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
 
   Widget _buildSummaryBar(BuildContext context, {required bool isDrawer}) {
     final spacing = context.appSpacing;
+    final movieNumber = widget.item.movieNumber?.trim();
+    final copyableMovieNumber =
+        !widget.item.isVideo && movieNumber != null && movieNumber.isNotEmpty
+        ? movieNumber
+        : null;
+    final summaryText = Text(
+      _summaryText(context),
+      textAlign: TextAlign.center,
+      style: isDrawer ? context.appText.captionMuted : context.appText.bodySoft,
+    );
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(
@@ -314,13 +325,17 @@ class _MediaPreviewDialogState extends ConsumerState<MediaPreviewDialog> {
         vertical: spacing.sm,
       ),
       color: isDrawer ? null : context.appColors.surfaceMuted,
-      child: Text(
-        _summaryText(context),
-        textAlign: TextAlign.center,
-        style: isDrawer
-            ? context.appText.captionMuted
-            : context.appText.bodySoft,
-      ),
+      child: copyableMovieNumber == null
+          ? summaryText
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(child: summaryText),
+                SizedBox(width: spacing.xs),
+                MovieNumberCopyButton(movieNumber: copyableMovieNumber),
+              ],
+            ),
     );
   }
 

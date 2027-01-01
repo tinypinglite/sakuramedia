@@ -4,6 +4,7 @@ import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
 import 'package:sakuramedia/features/media/providers/media_libraries_provider.dart';
 import 'package:sakuramedia/features/media/widgets/media_list_item_card.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -64,6 +65,7 @@ class MediaFileGroupCard extends ConsumerWidget {
             movie: movie,
             countLabel: countLabel,
             mobile: mobile,
+            inSelection: selectedIds != null,
             onOpen: onOpen,
             statusLabel: statusLabel,
           ),
@@ -106,6 +108,7 @@ class _GroupHeader extends StatelessWidget {
     required this.movie,
     required this.countLabel,
     required this.mobile,
+    required this.inSelection,
     required this.onOpen,
     required this.statusLabel,
   });
@@ -113,6 +116,7 @@ class _GroupHeader extends StatelessWidget {
   final MediaListItemDto movie;
   final String countLabel;
   final bool mobile;
+  final bool inSelection;
   final VoidCallback? onOpen;
   final String? statusLabel;
 
@@ -124,6 +128,7 @@ class _GroupHeader extends StatelessWidget {
     final width = tokens.listGroupHeaderCoverWidth;
     final height = tokens.listGroupHeaderCoverHeight;
     final subtitle = movie.displaySubtitle;
+    final movieNumber = movie.javMovieNumber;
     return AppLeftCoverCard(
       shell: false,
       coverWidth: width,
@@ -146,11 +151,23 @@ class _GroupHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  movie.displayHeading(AppLocalizations.of(context)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.subtitle,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        movie.displayHeading(AppLocalizations.of(context)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.appText.subtitle,
+                      ),
+                    ),
+                    if (!inSelection && movieNumber != null) ...[
+                      SizedBox(width: spacing.xs),
+                      MovieNumberCopyButton(movieNumber: movieNumber),
+                    ],
+                  ],
                 ),
                 if (subtitle != null) ...[
                   SizedBox(height: spacing.xs / 2),

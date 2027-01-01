@@ -1236,7 +1236,6 @@
   },
   "pluginCommunityWarning": "这是社区插件，未经官方审计，请确认来源可信。",
   "pluginHomepageCopied": "项目主页已复制",
-  "pluginCopyFailed": "复制失败",
   "pluginZipUnreadable": "无法读取所选插件包，请换一个文件再试",
   "pluginZipPickerUnavailable": "文件选择器尚未加载，请完整重启应用后再试",
   "pluginZipOpenFailed": "打开文件选择器失败，请稍后再试",
@@ -7267,14 +7266,6 @@
   },
   "directoryPickerSelectCurrent": "添加当前目录",
   "directoryPickerTitle": "选择存储目录",
-  "actorDetailCopiedName": "已复制「{name}」",
-  "@actorDetailCopiedName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "actorDetailAliasesPrefix": "别名",
   "actorProfileIdentitySectionTitle": "姓名与别名",
   "actorProfilePrimaryNameLabel": "主名",
@@ -7862,5 +7853,10 @@
   "@movieWidgetDeleteSubtitleConfirmMessage": { "placeholders": { "fileName": { "type": "String" } } },
   "movieWidgetDeleteSubtitleSuccess": "字幕已删除",
   "movieWidgetDeleteSubtitleFailed": "删除字幕失败，请稍后重试",
-  "movieWidgetExternalScanSubtitleBadge": "扫描库"
+  "movieWidgetExternalScanSubtitleBadge": "扫描库",
+  "commonCopyMovieNumber": "复制番号",
+  "commonTextCopied": "已复制「{text}」",
+  "@commonTextCopied": { "placeholders": { "text": { "type": "String" } } },
+  "commonCopyFailed": "复制失败",
+  "widgetMoviePlayerMovieNumber": "番号"
 }

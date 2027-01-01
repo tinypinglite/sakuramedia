@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_context_menu_trigger.dart';
@@ -9,7 +10,14 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_cover_card.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
-enum _ClipCardAction { play, openMovie, addToCollection, rename, delete }
+enum _ClipCardAction {
+  play,
+  openMovie,
+  copyMovieNumber,
+  addToCollection,
+  rename,
+  delete,
+}
 
 /// 切片卡：整卡即封面，桌面端指针悬停时底部渐显单行「标题 + 番号 · 时长 ·
 /// 大小」与动作按钮，收起态不铺任何文字。
@@ -55,6 +63,8 @@ class ClipGridCard extends StatelessWidget {
 
   /// 整卡长按（移动端打开操作抽屉），走 [AppInteractiveSurface] 的统一触感。
   final VoidCallback? onLongPress;
+
+  bool get _hasMovieNumber => clip.movieNumber?.trim().isNotEmpty ?? false;
 
   bool get _hasMenu =>
       onPlay != null ||
@@ -167,6 +177,11 @@ class ClipGridCard extends StatelessWidget {
             value: _ClipCardAction.openMovie,
             label: l10n.widgetClipActionMovie,
           ),
+        if (_hasMovieNumber)
+          AppMenuItem(
+            value: _ClipCardAction.copyMovieNumber,
+            label: l10n.commonCopyMovieNumber,
+          ),
         if (onAddToCollection != null)
           AppMenuItem(
             value: _ClipCardAction.addToCollection,
@@ -191,6 +206,10 @@ class ClipGridCard extends StatelessWidget {
         onPlay?.call();
       case _ClipCardAction.openMovie:
         onOpenMovie?.call();
+      case _ClipCardAction.copyMovieNumber:
+        if (context.mounted && _hasMovieNumber) {
+          await copyMovieNumber(context, clip.movieNumber!);
+        }
       case _ClipCardAction.addToCollection:
         onAddToCollection?.call();
       case _ClipCardAction.rename:

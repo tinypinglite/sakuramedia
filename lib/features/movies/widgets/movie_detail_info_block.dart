@@ -11,6 +11,7 @@ import 'package:sakuramedia/features/movies/widgets/movie_detail_action_menu.dar
 import 'package:sakuramedia/features/movies/widgets/movie_rating_inline_panel.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/theme.dart';
@@ -115,11 +116,25 @@ class MovieDetailInfoBlock extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (eyebrow.isNotEmpty) ...[
-                Text(
-                  eyebrow,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appText.captionMid,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Flexible(
+                      child: SelectionArea(
+                        child: Text(
+                          eyebrow,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.appText.captionMid,
+                        ),
+                      ),
+                    ),
+                    if (!isPlaceholder) ...[
+                      SizedBox(width: spacing.xs),
+                      MovieNumberCopyButton(movieNumber: eyebrow),
+                    ],
+                  ],
                 ),
                 if (title.isNotEmpty) SizedBox(height: spacing.xs),
               ],
@@ -208,7 +223,12 @@ class _MovieDetailMetaColumn extends StatelessWidget {
             children: [
               for (var index = 0; index < metaItems.length; index++) ...[
                 if (index > 0) Text('·', style: context.appText.captionMuted),
-                _buildMetaItemWidget(context, metaItems[index], tokens, spacing),
+                _buildMetaItemWidget(
+                  context,
+                  metaItems[index],
+                  tokens,
+                  spacing,
+                ),
               ],
             ],
           ),
@@ -272,13 +292,7 @@ _MetaItem _metaItem(
   Color? iconColor,
   Key? key,
   VoidCallback? onTap,
-}) => (
-  icon: icon,
-  iconColor: iconColor,
-  text: text,
-  key: key,
-  onTap: onTap,
-);
+}) => (icon: icon, iconColor: iconColor, text: text, key: key, onTap: onTap);
 
 Widget _buildMetaItemWidget(
   BuildContext context,

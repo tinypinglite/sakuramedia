@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:oktoast/oktoast.dart';
+import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 
 import 'app_glass_toast.dart';
 
@@ -24,6 +25,21 @@ void showToast(
     animationCurve: Curves.easeOutCubic,
     animationBuilder: _buildToastAnimation,
   );
+}
+
+/// 复制文本到剪贴板并弹出全局轻提示（不依赖调用方 `BuildContext` 存活，弹层关闭后仍可提示）。
+Future<bool> copyTextWithToast(
+  String text, {
+  required String successMessage,
+  required String failureMessage,
+  AppToastTone successTone = AppToastTone.info,
+}) async {
+  final copied = await copyTextToClipboard(text);
+  showToast(
+    copied ? successMessage : failureMessage,
+    tone: copied ? successTone : AppToastTone.error,
+  );
+  return copied;
 }
 
 Widget _buildToastAnimation(

@@ -120,6 +120,13 @@ class MediaListItemDto with MovieCoverSelection {
   bool get isVideo => kind == MediaListItemKind.video;
   bool get isExternalScan => libraryMode == 'external_scan';
 
+  /// 仅当归属为 JAV 且番号非空时返回去首尾空白的番号，否则返回 `null`。
+  String? get javMovieNumber {
+    if (!isJav) return null;
+    final number = movieNumber?.trim();
+    return (number == null || number.isEmpty) ? null : number;
+  }
+
   /// 展示用主标题：优先番号（JAV），否则视频原始标题，最后兜底为「未命名媒体」。
   String displayHeading(AppLocalizations l10n) {
     final number = movieNumber?.trim();

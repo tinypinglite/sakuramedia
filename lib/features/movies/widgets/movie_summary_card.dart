@@ -10,6 +10,7 @@ import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_collection_feature_actions.dart';
 import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
@@ -27,7 +28,7 @@ import 'package:sakuramedia/widgets/base/media/images/app_image_action_trigger.d
 /// - 收起态底部：左侧番号（含可选排名徽标、推荐理由/评分副行）；
 /// - 右下订阅按钮：独立拇指区常驻右下角，桌面悬停时不淡出也不重复出现在悬停动作栏；
 /// - 桌面悬停：收起态底部文字淡出，底部浮起标题/元信息与动作栏
-///   （播放 / 标记合集-单体 / 屏蔽）；
+///   （播放 / 复制番号 / 标记合集-单体 / 屏蔽）；
 /// - 贴底进度条：仅在观看中显示，常驻卡底不随悬停消失。
 ///
 /// 右键与长按打开影片操作菜单（或进入移动端多选）。
@@ -298,6 +299,12 @@ class MovieSummaryCard extends ConsumerWidget {
           primary: true,
           tooltip: l10n.widgetMoviePlay,
           onTap: () => _handlePlay(context),
+        ),
+      if (showBadges && movie.movieNumber.trim().isNotEmpty)
+        AppCoverHoverActionButton(
+          icon: Icons.copy_rounded,
+          tooltip: l10n.commonCopyMovieNumber,
+          onTap: () => copyMovieNumber(context, movie.movieNumber),
         ),
       if (enableFeatureActions)
         AppCoverHoverActionButton(

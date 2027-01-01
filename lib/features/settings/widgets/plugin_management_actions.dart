@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/app/language/providers/language_providers.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/features/settings/data/plugin_dto.dart';
 import 'package:sakuramedia/features/settings/providers/plugin_market_provider.dart';
 import 'package:sakuramedia/features/settings/providers/plugins_provider.dart';
@@ -374,13 +373,13 @@ class PluginManagementActions {
     if (url == null) {
       return;
     }
-    final copied = await copyTextToClipboard(url);
-    if (context.mounted) {
-      showToast(
-        copied ? _l10n.pluginHomepageCopied : _l10n.pluginCopyFailed,
-        tone: copied ? AppToastTone.success : AppToastTone.error,
-      );
-    }
+    final l10n = _l10n;
+    await copyTextWithToast(
+      url,
+      successMessage: l10n.pluginHomepageCopied,
+      failureMessage: l10n.commonCopyFailed,
+      successTone: AppToastTone.success,
+    );
   }
 
   /// 刷新插件市场索引。

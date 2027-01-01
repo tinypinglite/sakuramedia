@@ -14,6 +14,7 @@ import 'package:sakuramedia/features/movies/widgets/movie_detail_inspector_panel
 import 'package:sakuramedia/features/playlists/providers/playlists_overview_provider.dart';
 import 'package:sakuramedia/features/playlists/widgets/movie_playlist_pickers.dart';
 import 'package:sakuramedia/features/settings/providers/settings_providers.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
@@ -27,6 +28,7 @@ enum _MovieCollectionFeatureMenuAction {
   managePlaylists,
   toggleWatchState,
   openMagnetSearch,
+  copyMovieNumber,
   toggleCollectionType,
   addCollectionPrefix,
   blacklist,
@@ -209,6 +211,9 @@ Future<void> showMovieCollectionFeatureActionMenu({
         movieTitle: movieTitle,
         movieCoverUrl: movieCoverUrl,
       );
+      return;
+    case _MovieCollectionFeatureMenuAction.copyMovieNumber:
+      await copyMovieNumber(context, movieNumber);
       return;
     case _MovieCollectionFeatureMenuAction.toggleCollectionType:
       // 菜单打开时已预查过状态（长按场景除外），这里复用，避免重复请求。
@@ -566,6 +571,11 @@ Future<_MovieCollectionFeatureMenuAction?> _showMovieCollectionFeatureMenu({
         value: _MovieCollectionFeatureMenuAction.openMagnetSearch,
         label: l10n.widgetMovieMagnetSearchResources,
         icon: Icons.search_rounded,
+      ),
+      AppMenuItem(
+        value: _MovieCollectionFeatureMenuAction.copyMovieNumber,
+        label: l10n.commonCopyMovieNumber,
+        icon: Icons.copy_rounded,
       ),
       AppMenuItem(
         value: _MovieCollectionFeatureMenuAction.toggleCollectionType,

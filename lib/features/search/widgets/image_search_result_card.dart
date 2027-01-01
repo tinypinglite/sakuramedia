@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
 import 'package:sakuramedia/features/media/widgets/media_preview_dialog.dart';
 import 'package:sakuramedia/features/search/data/image_search_dto.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_cover_hover_info.dart';
@@ -104,6 +105,12 @@ class ImageSearchResultCard extends StatelessWidget {
           icon: Icons.info_outline_rounded,
           onTap: onMovieDetail!,
           tooltip: l10n.imageSearchMovieDetail,
+        ),
+      if (item.movieNumber.trim().isNotEmpty)
+        AppCoverHoverActionButton(
+          icon: Icons.copy_rounded,
+          onTap: () => copyMovieNumber(context, item.movieNumber),
+          tooltip: l10n.commonCopyMovieNumber,
         ),
     ];
     return Column(

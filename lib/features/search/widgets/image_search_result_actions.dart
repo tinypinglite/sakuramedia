@@ -11,13 +11,23 @@ import 'package:sakuramedia/features/player/widgets/playback_launchers.dart';
 import 'package:sakuramedia/features/search/data/image_search_dto.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_launcher.dart';
 import 'package:sakuramedia/features/search/widgets/image_search_result_card.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
 import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
-import 'package:sakuramedia/widgets/base/media/images/app_image_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+
+enum _ImageSearchMenuAction {
+  searchSimilar,
+  saveToLocal,
+  toggleMark,
+  addToCollection,
+  play,
+  movieDetail,
+  copyMovieNumber,
+}
 
 /// 图搜结果卡的预览、右键菜单、相似图搜、保存本地与标记/合集动作。
 class ImageSearchResultActions {
@@ -121,22 +131,22 @@ class ImageSearchResultActions {
     if (!context.mounted) return;
     final l10n = AppLocalizations.of(context);
     final hasMedia = item.mediaId > 0;
-    final action = await showAppActionMenu<AppImageActionType>(
+    final action = await showAppActionMenu<_ImageSearchMenuAction>(
       context: context,
       globalPosition: globalPosition,
-      items: buildImageActionMenuItems([
-        AppImageActionDescriptor(
-          type: AppImageActionType.searchSimilar,
+      items: <AppMenuItem<_ImageSearchMenuAction>>[
+        AppMenuItem(
+          value: _ImageSearchMenuAction.searchSimilar,
           label: l10n.imageSearchSimilarAction,
           icon: Icons.image_search_outlined,
         ),
-        AppImageActionDescriptor(
-          type: AppImageActionType.saveToLocal,
+        AppMenuItem(
+          value: _ImageSearchMenuAction.saveToLocal,
           label: l10n.imageSearchSaveToLocal,
           icon: Icons.download_outlined,
         ),
-        AppImageActionDescriptor(
-          type: AppImageActionType.toggleMark,
+        AppMenuItem(
+          value: _ImageSearchMenuAction.toggleMark,
           label: point == null
               ? l10n.imageSearchAddMark
               : l10n.imageSearchRemoveMark,
@@ -145,41 +155,49 @@ class ImageSearchResultActions {
               : Icons.bookmark_remove_outlined,
           enabled: hasMedia,
         ),
-        AppImageActionDescriptor(
-          type: AppImageActionType.addToCollection,
+        AppMenuItem(
+          value: _ImageSearchMenuAction.addToCollection,
           label: l10n.imageSearchAddToCollection,
           icon: Icons.collections_bookmark_outlined,
           enabled: hasMedia && item.thumbnailId > 0,
+          showDividerBefore: true,
         ),
-        AppImageActionDescriptor(
-          type: AppImageActionType.play,
+        AppMenuItem(
+          value: _ImageSearchMenuAction.play,
           label: l10n.imageSearchPlay,
           icon: Icons.play_circle_outline_rounded,
           enabled: hasMedia,
         ),
-        AppImageActionDescriptor(
-          type: AppImageActionType.movieDetail,
+        AppMenuItem(
+          value: _ImageSearchMenuAction.movieDetail,
           label: l10n.imageSearchMovieDetail,
           icon: Icons.info_outline_rounded,
+          showDividerBefore: true,
         ),
-      ]),
+        if (item.movieNumber.trim().isNotEmpty)
+          AppMenuItem(
+            value: _ImageSearchMenuAction.copyMovieNumber,
+            label: l10n.commonCopyMovieNumber,
+            icon: Icons.copy_rounded,
+          ),
+      ],
     );
     if (!context.mounted || action == null) return;
     switch (action) {
-      case AppImageActionType.searchSimilar:
+      case _ImageSearchMenuAction.searchSimilar:
         await searchSimilar(context, item);
-      case AppImageActionType.saveToLocal:
+      case _ImageSearchMenuAction.saveToLocal:
         await saveToLocal(context, ref, item);
-      case AppImageActionType.toggleMark:
+      case _ImageSearchMenuAction.toggleMark:
         await _togglePoint(context, ref, item, point);
-      case AppImageActionType.addToCollection:
+      case _ImageSearchMenuAction.addToCollection:
         await _addToCollection(context, ref, item, point: point);
-      case AppImageActionType.play:
+      case _ImageSearchMenuAction.play:
         openPlayer(context, item);
-      case AppImageActionType.setCover:
-        break;
-      case AppImageActionType.movieDetail:
+      case _ImageSearchMenuAction.movieDetail:
         openMovieDetail(context, item);
+      case _ImageSearchMenuAction.copyMovieNumber:
+        await copyMovieNumber(context, item.movieNumber);
     }
   }
 

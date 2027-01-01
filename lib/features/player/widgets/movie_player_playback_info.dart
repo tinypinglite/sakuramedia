@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:sakuramedia/core/format/app_number_format.dart';
@@ -28,6 +27,7 @@ enum MoviePlayerInterleaveMode { normal, splitAudio, audioDisabled }
 @immutable
 class MoviePlayerMediaInfo {
   const MoviePlayerMediaInfo({
+    this.movieNumber,
     required this.sourceLabel,
     required this.libraryLabel,
     required this.fileSizeLabel,
@@ -35,6 +35,7 @@ class MoviePlayerMediaInfo {
     required this.resolutionLabel,
   });
 
+  final String? movieNumber;
   final String sourceLabel;
   final String libraryLabel;
   final String fileSizeLabel;
@@ -515,6 +516,14 @@ class MoviePlayerPlaybackInfoPanel extends StatelessWidget {
                     _PlaybackInfoSection(
                       title: l10n.widgetMoviePlayerSectionMedia,
                       rows: [
+                        if (mediaInfo.movieNumber?.trim() case final number?
+                            when number.isNotEmpty)
+                          _PlaybackInfoRow(
+                            l10n.widgetMoviePlayerMovieNumber,
+                            number,
+                            'media-movie-number',
+                            copyable: true,
+                          ),
                         _PlaybackInfoRow(
                           l10n.widgetMoviePlayerStorageSource,
                           mediaInfo.sourceLabel,
@@ -711,10 +720,14 @@ class _PlaybackInfoRow extends StatelessWidget {
   final bool copyable;
   final bool warning;
 
-  Future<void> _handleCopy(BuildContext context) async {
+  Future<void> _handleCopy(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    await Clipboard.setData(ClipboardData(text: value));
-    showToast(l10n.widgetMoviePlayerCopied, tone: AppToastTone.success);
+    return copyTextWithToast(
+      value,
+      successMessage: l10n.widgetMoviePlayerCopied,
+      failureMessage: l10n.commonCopyFailed,
+      successTone: AppToastTone.success,
+    );
   }
 
   @override
@@ -757,7 +770,7 @@ class _PlaybackInfoRow extends StatelessWidget {
             tooltip: AppLocalizations.of(context).commonCopy,
             onPressed: () => _handleCopy(context),
             iconColor: palette.secondary,
-            icon: const Icon(Icons.copy),
+            icon: const Icon(Icons.copy_rounded),
           ),
         ],
       ],

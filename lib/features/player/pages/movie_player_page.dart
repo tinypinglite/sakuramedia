@@ -187,6 +187,7 @@ class _MoviePlayerPageState extends ConsumerState<MoviePlayerPage> {
     final source = media.providerKey?.trim();
     final resolution = media.resolution?.trim();
     return MoviePlayerMediaInfo(
+      movieNumber: widget.movieNumber,
       sourceLabel: (source != null && source.isNotEmpty) ? source : '--',
       libraryLabel: media.libraryId == null
           ? '--'

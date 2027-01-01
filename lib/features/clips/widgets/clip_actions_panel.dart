@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/features/clips/data/media_clip_dto.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
@@ -76,6 +77,16 @@ class ClipActionsPanel extends StatelessWidget {
                   label: l10n.widgetClipActionMovie,
                   icon: Icons.movie_outlined,
                   onTap: () => _run(context, onOpenMovie!),
+                ),
+              if (clip.movieNumber?.trim() case final movieNumber?
+                  when movieNumber.isNotEmpty)
+                MediaPreviewActionItem(
+                  label: l10n.commonCopyMovieNumber,
+                  icon: Icons.copy_rounded,
+                  onTap: () => _run(
+                    context,
+                    () => copyMovieNumber(context, movieNumber),
+                  ),
                 ),
               if (onAddToCollection != null)
                 MediaPreviewActionItem(

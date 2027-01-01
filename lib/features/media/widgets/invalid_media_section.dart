@@ -317,6 +317,7 @@ class _InvalidMediaSectionState extends ConsumerState<InvalidMediaSection>
       library: item.libraryId == null ? null : librariesById[item.libraryId],
       mobile: widget.mobile,
       selected: interactive && selectedIds.contains(item.id),
+      selectionMode: interactive && selectionMode,
       onTap: interactive
           ? SelectionInteraction.tap(
               active: selectionMode,

@@ -3,10 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
-import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/features/downloads/data/download_resource_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_resource_library_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_resource_dialogs.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -58,6 +58,12 @@ class DownloadResourceCard extends ConsumerWidget {
     );
     final protocolHint = _protocolHint(resource.protocol, l10n);
 
+    final numberBadge = AppBadge(
+      label: hasMovieNumber ? movieNumber! : l10n.downloadResourceVideoBadge,
+      tone: AppBadgeTone.neutral,
+      size: AppBadgeSize.compact,
+    );
+
     return AppSkeletonUnite(
       borderRadius: context.appRadius.mdBorder,
       child: AppLeftCoverCard(
@@ -92,13 +98,18 @@ class DownloadResourceCard extends ConsumerWidget {
               runSpacing: spacing.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                AppBadge(
-                  label: hasMovieNumber
-                      ? movieNumber!
-                      : l10n.downloadResourceVideoBadge,
-                  tone: AppBadgeTone.neutral,
-                  size: AppBadgeSize.compact,
-                ),
+                if (hasMovieNumber && !selectionMode)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Flexible(child: numberBadge),
+                      SizedBox(width: spacing.xs),
+                      MovieNumberCopyButton(movieNumber: movieNumber!),
+                    ],
+                  )
+                else
+                  numberBadge,
                 AppStatusChip(
                   label: _availabilityLabel(resource, l10n),
                   palette: _availabilityPalette(resource.availability),
@@ -199,7 +210,10 @@ class DownloadResourceCard extends ConsumerWidget {
                     icon: const Icon(Icons.copy_rounded),
                     size: AppIconButtonSize.compact,
                     tooltip: l10n.downloadResourceCopyLink,
-                    onPressed: () => _copyLink(context),
+                    onPressed: () => copyDownloadResourceLink(
+                      context,
+                      resource.redownloadUri,
+                    ),
                   ),
                   SizedBox(width: spacing.xs),
                   AppIconButton(
@@ -218,18 +232,6 @@ class DownloadResourceCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Future<void> _copyLink(BuildContext context) async {
-    final l10n = AppLocalizations.of(context);
-    final copied = await copyTextToClipboard(resource.redownloadUri);
-    if (!context.mounted) return;
-    showToast(
-      copied
-          ? l10n.downloadResourceLinkCopied
-          : l10n.downloadResourceLinkCopyFailed,
-      tone: copied ? AppToastTone.success : AppToastTone.error,
     );
   }
 

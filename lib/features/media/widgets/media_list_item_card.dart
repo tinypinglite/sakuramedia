@@ -5,6 +5,7 @@ import 'package:sakuramedia/core/format/media_timecode.dart';
 import 'package:sakuramedia/core/format/updated_at_label.dart';
 import 'package:sakuramedia/features/settings/data/media_libraries_api.dart';
 import 'package:sakuramedia/features/media/data/media_list_item_dto.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/actions/app_icon_button.dart';
@@ -93,11 +94,7 @@ class MediaCoverThumbnail extends StatelessWidget {
 
 /// 媒体文件的单行标签展示；[maxTags] 为 null 时展示全部，超出时追加溢出徽标。
 class MediaTagsLine extends StatelessWidget {
-  const MediaTagsLine({
-    super.key,
-    required this.item,
-    this.maxTags,
-  });
+  const MediaTagsLine({super.key, required this.item, this.maxTags});
 
   final MediaListItemDto item;
   final int? maxTags;
@@ -185,6 +182,7 @@ class MediaListItemCard extends StatelessWidget {
     required this.mobile,
     this.library,
     this.selected = false,
+    this.selectionMode = false,
     this.onTap,
     this.onLongPress,
     this.actions = const MediaListItemActions(),
@@ -196,6 +194,7 @@ class MediaListItemCard extends StatelessWidget {
   final bool mobile;
   final MediaLibraryDto? library;
   final bool selected;
+  final bool selectionMode;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final MediaListItemActions actions;
@@ -298,6 +297,7 @@ class MediaListItemCard extends StatelessWidget {
 
   Widget _buildHeading(BuildContext context, AppLocalizations l10n) {
     final spacing = context.appSpacing;
+    final movieNumber = item.javMovieNumber;
     return Row(
       children: [
         Flexible(
@@ -308,6 +308,10 @@ class MediaListItemCard extends StatelessWidget {
             style: context.appText.subtitle,
           ),
         ),
+        if (!selectionMode && movieNumber != null) ...[
+          SizedBox(width: spacing.xs),
+          MovieNumberCopyButton(movieNumber: movieNumber),
+        ],
         if (item.kind == MediaListItemKind.video) ...[
           SizedBox(width: spacing.sm),
           AppBadge(

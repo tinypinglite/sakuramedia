@@ -32,8 +32,8 @@ Future<void> openMediaRowActions(
   void Function(BuildContext context, String movieNumber)? onOpenMovieDetail,
   bool previewWhenNoActions = false,
 }) async {
-  final movieNumber = item.movieNumber;
-  if (item.isJav && movieNumber != null && movieNumber.isNotEmpty) {
+  final movieNumber = item.javMovieNumber;
+  if (movieNumber != null) {
     final action = await showMediaMovieActionsOverlay(
       context: context,
       item: item,

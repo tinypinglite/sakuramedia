@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/features/actors/data/actor_dto.dart';
 import 'package:sakuramedia/features/actors/widgets/actor_summary_card.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
@@ -12,6 +11,7 @@ import 'package:sakuramedia/widgets/base/layout/cards/app_pill.dart';
 import 'package:sakuramedia/widgets/base/layout/grids/app_adaptive_card_grid.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_card.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_card_badges.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 class ActorDetailHeader extends StatelessWidget {
   const ActorDetailHeader({
@@ -72,13 +72,16 @@ class ActorDetailHeader extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: spacing.xs),
-                  AppIconButton(
-                    icon: const Icon(Icons.copy_rounded),
-                    size: AppIconButtonSize.mini,
-                    iconColor: context.appTextPalette.muted,
-                    tooltip: l10n.commonCopy,
-                    semanticLabel: l10n.commonCopy,
-                    onPressed: () => _copyName(l10n, actor.summary.displayName),
+                  Skeleton.ignore(
+                    child: AppIconButton(
+                      icon: const Icon(Icons.copy_rounded),
+                      size: AppIconButtonSize.mini,
+                      iconColor: context.appTextPalette.muted,
+                      tooltip: l10n.commonCopy,
+                      semanticLabel: l10n.commonCopy,
+                      onPressed: () =>
+                          _copyName(l10n, actor.summary.displayName),
+                    ),
                   ),
                 ],
               ),
@@ -178,12 +181,12 @@ class ActorDetailHeader extends StatelessWidget {
     );
   }
 
-  Future<void> _copyName(AppLocalizations l10n, String value) async {
-    final copied = await copyTextToClipboard(value);
-    if (copied) {
-      showToast(l10n.actorDetailCopiedName(value), tone: AppToastTone.info);
-    }
-  }
+  Future<void> _copyName(AppLocalizations l10n, String value) =>
+      copyTextWithToast(
+        value,
+        successMessage: l10n.commonTextCopied(value),
+        failureMessage: l10n.commonCopyFailed,
+      );
 }
 
 class ActorProfileDetails extends StatefulWidget {

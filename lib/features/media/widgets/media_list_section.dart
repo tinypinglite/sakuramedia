@@ -480,6 +480,7 @@ class _MediaListSectionState extends ConsumerState<MediaListSection> {
               : librariesById[item.libraryId],
           mobile: mobile,
           selected: _selection.isSelected(item.id),
+          selectionMode: _selection.active,
           onTap: _selection.tapHandler(
             item.id,
             () => openMediaRowActions(

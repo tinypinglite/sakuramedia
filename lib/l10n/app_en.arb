@@ -1236,7 +1236,6 @@
   },
   "pluginCommunityWarning": "This community plugin has not been officially audited. Make sure you trust its source.",
   "pluginHomepageCopied": "Project homepage copied",
-  "pluginCopyFailed": "Copy failed",
   "pluginZipUnreadable": "Could not read the selected plugin package. Try another file.",
   "pluginZipPickerUnavailable": "The file picker is not loaded yet. Fully restart the app and try again.",
   "pluginZipOpenFailed": "Failed to open the file picker. Try again later.",
@@ -7114,14 +7113,6 @@
   },
   "directoryPickerSelectCurrent": "Select current folder",
   "directoryPickerTitle": "Choose folder",
-  "actorDetailCopiedName": "Copied \"{name}\"",
-  "@actorDetailCopiedName": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "actorDetailAliasesPrefix": "Aliases",
   "actorProfileIdentitySectionTitle": "Names & aliases",
   "actorProfilePrimaryNameLabel": "Primary name",
@@ -7709,5 +7700,10 @@
   "@movieWidgetDeleteSubtitleConfirmMessage": { "placeholders": { "fileName": { "type": "String" } } },
   "movieWidgetDeleteSubtitleSuccess": "Subtitle deleted",
   "movieWidgetDeleteSubtitleFailed": "Failed to delete subtitle, please try again",
-  "movieWidgetExternalScanSubtitleBadge": "Scan library"
+  "movieWidgetExternalScanSubtitleBadge": "Scan library",
+  "commonCopyMovieNumber": "Copy movie number",
+  "commonTextCopied": "Copied \"{text}\"",
+  "@commonTextCopied": { "placeholders": { "text": { "type": "String" } } },
+  "commonCopyFailed": "Copy failed",
+  "widgetMoviePlayerMovieNumber": "Movie number"
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/moments/data/moment_listing_models.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_context_menu_trigger.dart';
@@ -12,7 +13,13 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_scroll_rail.dart';
 import 'package:sakuramedia/widgets/base/media/images/masked_image.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 
-enum _MomentCardAction { play, openMovie, addToCollection, delete }
+enum _MomentCardAction {
+  play,
+  openMovie,
+  copyMovieNumber,
+  addToCollection,
+  delete,
+}
 
 /// 时刻卡：整卡即封面，收起态不铺任何文字；桌面端指针悬停时底部渐显单行
 /// 「番号 / 视频号 + 内容类型 · 时刻位置」与动作行，并在未传 [onLongPress] 时
@@ -97,6 +104,11 @@ class MomentCard extends StatelessWidget {
             value: _MomentCardAction.openMovie,
             label: l10n.widgetMomentActionMovie,
           ),
+        if (item.hasSourceMovie)
+          AppMenuItem(
+            value: _MomentCardAction.copyMovieNumber,
+            label: l10n.commonCopyMovieNumber,
+          ),
         if (onAddToCollection != null)
           AppMenuItem(
             value: _MomentCardAction.addToCollection,
@@ -116,6 +128,10 @@ class MomentCard extends StatelessWidget {
         onPlay?.call();
       case _MomentCardAction.openMovie:
         onOpenMovie?.call();
+      case _MomentCardAction.copyMovieNumber:
+        if (context.mounted && item.hasSourceMovie) {
+          await copyMovieNumber(context, item.movieNumber!);
+        }
       case _MomentCardAction.addToCollection:
         onAddToCollection?.call();
       case _MomentCardAction.delete:
@@ -146,6 +162,12 @@ class MomentCard extends StatelessWidget {
             icon: Icons.movie_outlined,
             onTap: onOpenMovie,
             tooltip: l10n.widgetMomentActionMovie,
+          ),
+        if (item.hasSourceMovie)
+          AppCoverHoverActionButton(
+            icon: Icons.copy_rounded,
+            onTap: () => copyMovieNumber(context, item.movieNumber!),
+            tooltip: l10n.commonCopyMovieNumber,
           ),
         if (onAddToCollection != null)
           AppCoverHoverActionButton(

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sakuramedia/core/network/api_error_message.dart';
-import 'package:sakuramedia/core/platform/clipboard_copy.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 import 'package:sakuramedia/features/downloads/data/download_resource_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_resource_library_provider.dart';
@@ -14,6 +13,17 @@ import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dar
 import 'package:sakuramedia/widgets/base/layout/cards/app_badge.dart';
 import 'package:sakuramedia/widgets/base/layout/cards/app_notice_card.dart';
 import 'package:sakuramedia/widgets/base/overlays/app_adaptive_modal.dart';
+
+/// 复制资源链接到剪贴板并给出统一轻提示。
+Future<void> copyDownloadResourceLink(BuildContext context, String uri) {
+  final l10n = AppLocalizations.of(context);
+  return copyTextWithToast(
+    uri,
+    successMessage: l10n.downloadResourceLinkCopied,
+    failureMessage: l10n.downloadResourceLinkCopyFailed,
+    successTone: AppToastTone.success,
+  );
+}
 
 /// 完整资源链接查看弹窗，支持复制重投链接与原始链接。
 Future<void> showDownloadResourceLinkDialog(
@@ -32,18 +42,6 @@ class _DownloadResourceLinkBody extends StatelessWidget {
   const _DownloadResourceLinkBody({required this.resource});
 
   final DownloadResourceItemDto resource;
-
-  Future<void> _copy(BuildContext context, String uri) async {
-    final l10n = AppLocalizations.of(context);
-    final copied = await copyTextToClipboard(uri);
-    if (!context.mounted) return;
-    showToast(
-      copied
-          ? l10n.downloadResourceLinkCopied
-          : l10n.downloadResourceLinkCopyFailed,
-      tone: copied ? AppToastTone.success : AppToastTone.error,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -122,7 +120,8 @@ class _DownloadResourceLinkBody extends StatelessWidget {
               AppButton(
                 label: l10n.downloadResourceCopyLink,
                 icon: const Icon(Icons.copy_rounded),
-                onPressed: () => _copy(context, resource.redownloadUri),
+                onPressed: () =>
+                    copyDownloadResourceLink(context, resource.redownloadUri),
               ),
             ],
           ),

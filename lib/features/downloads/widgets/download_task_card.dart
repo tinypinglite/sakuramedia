@@ -8,6 +8,7 @@ import 'package:sakuramedia/core/platform/app_platform.dart';
 import 'package:sakuramedia/features/downloads/data/download_dto.dart';
 import 'package:sakuramedia/features/downloads/providers/download_task_center_provider.dart';
 import 'package:sakuramedia/features/downloads/widgets/download_task_dialogs.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -95,11 +96,23 @@ class DownloadTaskCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (hasMovieNumber) ...[
-              AppBadge(
-                key: Key('download-task-movie-number-${movieNumber!}'),
-                label: movieNumber,
-                tone: AppBadgeTone.neutral,
-                size: AppBadgeSize.compact,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: AppBadge(
+                      key: Key('download-task-movie-number-${movieNumber!}'),
+                      label: movieNumber,
+                      tone: AppBadgeTone.neutral,
+                      size: AppBadgeSize.compact,
+                    ),
+                  ),
+                  if (!selectionMode) ...[
+                    SizedBox(width: spacing.xs),
+                    MovieNumberCopyButton(movieNumber: movieNumber),
+                  ],
+                ],
               ),
               SizedBox(height: spacing.xs),
             ],

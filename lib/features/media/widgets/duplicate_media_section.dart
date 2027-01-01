@@ -168,14 +168,14 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
     final spacing = context.appSpacing;
     final onOpenMovieDetail = widget.onOpenMovieDetail;
     final first = group.mediaItems.first;
+    final firstMovieNumber = first.javMovieNumber;
     return MediaFileGroupCard(
       items: group.mediaItems,
       countLabel: l10n.mediaListDuplicateCopiesCount(group.mediaCount),
       deleteLabel: l10n.mediaListDuplicateDeleteItem,
       mobile: widget.mobile,
-      onOpen:
-          first.isJav && first.movieNumber != null && onOpenMovieDetail != null
-          ? () => onOpenMovieDetail(context, first.movieNumber!)
+      onOpen: firstMovieNumber != null && onOpenMovieDetail != null
+          ? () => onOpenMovieDetail(context, firstMovieNumber)
           : null,
       onDelete: (item) => _deleteMedia(group, item),
       selectedIds: _selection.selectionMode ? _selection.selectedIds : null,
@@ -185,19 +185,17 @@ class _DuplicateMediaSectionState extends ConsumerState<DuplicateMediaSection> {
             item.displayHeading(l10n) != first.displayHeading(l10n);
         final showCollections = item.isVideo && item.collections.isNotEmpty;
         if (!headingDiffers && !showCollections) return null;
+        final itemMovieNumber = item.javMovieNumber;
         return Row(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (headingDiffers)
-              if (item.isJav &&
-                  item.movieNumber != null &&
-                  onOpenMovieDetail != null)
+              if (itemMovieNumber != null && onOpenMovieDetail != null)
                 AppTextButton(
                   label: item.displayHeading(l10n),
                   size: AppTextButtonSize.xxSmall,
-                  onPressed: () =>
-                      onOpenMovieDetail(context, item.movieNumber!),
+                  onPressed: () => onOpenMovieDetail(context, itemMovieNumber),
                 )
               else
                 Text(

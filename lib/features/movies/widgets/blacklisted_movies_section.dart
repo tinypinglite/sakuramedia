@@ -7,6 +7,7 @@ import 'package:sakuramedia/features/movies/data/movie_list_item_dto.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_placeholders.dart';
 import 'package:sakuramedia/features/movies/providers/movie_summary_provider.dart';
 import 'package:sakuramedia/features/shared/providers/paged_async_notifier.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/features/shared/widgets/paged_async_section.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -19,7 +20,7 @@ import 'package:sakuramedia/widgets/base/layout/scrolling/app_paged_load_more_sc
 import 'package:sakuramedia/widgets/base/overlays/app_action_menu.dart';
 import 'package:sakuramedia/features/movies/widgets/movie_summary_grid.dart';
 
-enum _BlacklistedMovieAction { unblacklist }
+enum _BlacklistedMovieAction { copyMovieNumber, unblacklist }
 
 /// 系统设置「屏蔽影片」分类页：自持滚动容器，滚到底自动加载下一页
 /// （与其它列表页同一套 `AppPagedLoadMoreScope`）。
@@ -195,18 +196,29 @@ class _BlacklistedMoviesSectionState
     MovieListItemDto movie,
     Offset globalPosition,
   ) async {
+    final l10n = AppLocalizations.of(context);
     final action = await showAppActionMenu<_BlacklistedMovieAction>(
       context: context,
       globalPosition: globalPosition,
       items: <AppMenuItem<_BlacklistedMovieAction>>[
         AppMenuItem(
+          value: _BlacklistedMovieAction.copyMovieNumber,
+          label: l10n.commonCopyMovieNumber,
+        ),
+        AppMenuItem(
           value: _BlacklistedMovieAction.unblacklist,
-          label: AppLocalizations.of(context).moviePageUnblacklistAction,
+          label: l10n.moviePageUnblacklistAction,
         ),
       ],
     );
-    if (action == _BlacklistedMovieAction.unblacklist && mounted) {
-      await _unblacklistMovie(movie);
+    if (!mounted) return;
+    switch (action) {
+      case _BlacklistedMovieAction.copyMovieNumber:
+        await copyMovieNumber(context, movie.movieNumber);
+      case _BlacklistedMovieAction.unblacklist:
+        await _unblacklistMovie(movie);
+      case null:
+        break;
     }
   }
 }

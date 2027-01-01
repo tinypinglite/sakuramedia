@@ -14,6 +14,7 @@ import 'package:sakuramedia/features/downloads/widgets/subscription_feedback.dar
 import 'package:sakuramedia/features/movies/widgets/movie_magnet_search_panel.dart';
 import 'package:sakuramedia/features/shared/data/batch_operation_dto.dart';
 import 'package:sakuramedia/features/shared/providers/batch_operation_submission_provider.dart';
+import 'package:sakuramedia/features/shared/widgets/movie_number_copy_button.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/routes/app_route_paths.dart';
 import 'package:sakuramedia/routes/app_routes.dart';
@@ -362,7 +363,12 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeading(context, l10n, item),
+          _buildHeading(
+            context,
+            l10n,
+            item,
+            showCopyButton: !widget.isSkeleton && !selectionMode,
+          ),
           SizedBox(height: spacing.md),
           _buildSearchProgress(context, l10n, item),
           if (item.status == MovieSubscriptionStatus.importFailed &&
@@ -443,8 +449,9 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
   Widget _buildHeading(
     BuildContext context,
     AppLocalizations l10n,
-    MovieSubscriptionListItemDto item,
-  ) {
+    MovieSubscriptionListItemDto item, {
+    required bool showCopyButton,
+  }) {
     final spacing = context.appSpacing;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,12 +460,26 @@ class _MovieSubscriptionRowState extends ConsumerState<MovieSubscriptionRow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                item.movieNumber,
-                key: Key('movie-subscription-row-number-${item.movieNumber}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.appText.bodyBold,
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Flexible(
+                    child: Text(
+                      item.movieNumber,
+                      key: Key(
+                        'movie-subscription-row-number-${item.movieNumber}',
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appText.bodyBold,
+                    ),
+                  ),
+                  if (showCopyButton && item.movieNumber.trim().isNotEmpty) ...[
+                    SizedBox(width: spacing.xs),
+                    MovieNumberCopyButton(movieNumber: item.movieNumber),
+                  ],
+                ],
               ),
               SizedBox(height: spacing.xs),
               Text(
