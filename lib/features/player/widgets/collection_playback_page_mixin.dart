@@ -11,6 +11,7 @@ import 'package:sakuramedia/features/player/widgets/episode_selector_overlay.dar
 import 'package:sakuramedia/features/player/widgets/merged_position_indicator.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_back_overlay.dart';
 import 'package:sakuramedia/features/player/widgets/movie_player_controls.dart';
+import 'package:sakuramedia/features/player/widgets/movie_player_video_fit_button.dart';
 import 'package:sakuramedia/features/player/widgets/player_quick_actions.dart';
 import 'package:sakuramedia/features/player/widgets/thumbnail_clip_selection_section.dart';
 import 'package:sakuramedia/theme.dart';
@@ -407,6 +408,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
                 ),
         ),
         ...trailingControls,
+        const MoviePlayerVideoFitButton(),
         const MoviePlayerShortcutsButton(),
         if (orientationLock != null)
           MoviePlayerOrientationLockButton(lock: orientationLock),

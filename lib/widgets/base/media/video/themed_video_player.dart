@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:sakuramedia/core/media/providers/player_subtitle_preference_provider.dart';
+import 'package:sakuramedia/core/media/providers/player_video_fit_preference_provider.dart';
 import 'package:sakuramedia/widgets/base/l10n/app_l10n.dart';
 import 'package:sakuramedia/widgets/base/media/video/initial_seek_guard.dart';
 import 'package:sakuramedia/widgets/base/media/video/playback_resume_prompt.dart';
@@ -338,10 +339,13 @@ class _ThemedVideoPlayerState extends ConsumerState<ThemedVideoPlayer> {
       seekEnabled: _seekEnabled,
       showBufferingIndicator: showBufferingIndicator,
     );
+    final videoFitMode =
+        ref.watch(playerVideoFitPreferenceControllerProvider).value ??
+        PlayerVideoFitMode.contain;
     final videoSurface = Video(
       key: videoStateKey,
       controller: widget.videoController,
-      fit: BoxFit.contain,
+      fit: videoFitMode.boxFit,
       fill: Colors.black,
       subtitleViewConfiguration: subtitleConfiguration,
       controls: resolveMoviePlayerVideoControlsBuilder(
