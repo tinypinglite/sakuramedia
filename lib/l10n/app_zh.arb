@@ -6137,6 +6137,17 @@
   "widgetMoviePlayerSearchFrameUnavailable": "未能获取当前画面，请稍后重试",
   "widgetMoviePlayerLockOrientation": "锁定横屏",
   "widgetMoviePlayerUnlockOrientation": "跟随系统方向",
+  "widgetMoviePlayerVideoFitContain": "适应",
+  "widgetMoviePlayerVideoFitCover": "填充",
+  "widgetMoviePlayerVideoFitFill": "拉伸",
+  "widgetMoviePlayerVideoFitTooltip": "画面比例：{mode}",
+  "@widgetMoviePlayerVideoFitTooltip": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "widgetMoviePlayerPlaybackUnavailable": "暂时无法播放此媒体。",
   "widgetMoviePlayerPlaybackFailed": "播放失败",
   "widgetMoviePlayerNoSubtitle": "无可用字幕",

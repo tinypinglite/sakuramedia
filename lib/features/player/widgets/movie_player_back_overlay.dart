@@ -1,20 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sakuramedia/core/media/providers/player_video_fit_preference_provider.dart';
 import 'package:sakuramedia/l10n/app_localizations.dart';
 import 'package:sakuramedia/theme.dart';
+import 'package:sakuramedia/widgets/base/feedback/app_toast.dart';
 import 'package:sakuramedia/widgets/base/interaction/app_interactive_surface.dart';
 import 'package:sakuramedia/widgets/base/media/video/player_orientation_lock.dart';
 import 'package:sakuramedia/widgets/base/navigation/app_back_button.dart';
+
+const Duration _videoFitToastDuration = Duration(milliseconds: 1200);
 
 class _MoviePlayerOverlayIconButton extends StatelessWidget {
   const _MoviePlayerOverlayIconButton({
     required this.icon,
     required this.onPressed,
     this.tooltip,
+    this.active = false,
   });
 
   final IconData icon;
   final VoidCallback onPressed;
   final String? tooltip;
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +33,9 @@ class _MoviePlayerOverlayIconButton extends StatelessWidget {
         child: Icon(
           icon,
           size: context.appComponentTokens.iconSizeSm,
-          color: context.appTextPalette.onMedia,
+          color: active
+              ? context.appTextPalette.accent
+              : context.appTextPalette.onMedia,
         ),
       ),
     );
@@ -62,6 +71,47 @@ class MoviePlayerInfoButton extends StatelessWidget {
       icon: Icons.info_outline_rounded,
       onPressed: onPressed,
       tooltip: AppLocalizations.of(context).widgetMoviePlayerInfoTooltip,
+    );
+  }
+}
+
+/// 播放器顶栏画面填充模式切换按钮：适应 → 填充 → 拉伸。
+class MoviePlayerVideoFitButton extends ConsumerWidget {
+  const MoviePlayerVideoFitButton({super.key});
+
+  static String _modeLabel(AppLocalizations l10n, PlayerVideoFitMode mode) =>
+      switch (mode) {
+        PlayerVideoFitMode.contain => l10n.widgetMoviePlayerVideoFitContain,
+        PlayerVideoFitMode.cover => l10n.widgetMoviePlayerVideoFitCover,
+        PlayerVideoFitMode.fill => l10n.widgetMoviePlayerVideoFitFill,
+      };
+
+  static IconData _modeIcon(PlayerVideoFitMode mode) => switch (mode) {
+    PlayerVideoFitMode.contain => Icons.fit_screen_outlined,
+    PlayerVideoFitMode.cover => Icons.crop_free_rounded,
+    PlayerVideoFitMode.fill => Icons.open_in_full_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final mode =
+        ref.watch(playerVideoFitPreferenceControllerProvider).value ??
+        PlayerVideoFitMode.contain;
+    return _MoviePlayerOverlayIconButton(
+      icon: _modeIcon(mode),
+      active: mode != PlayerVideoFitMode.contain,
+      tooltip: l10n.widgetMoviePlayerVideoFitTooltip(_modeLabel(l10n, mode)),
+      onPressed: () {
+        final next = mode.next;
+        ref.read(playerVideoFitPreferenceControllerProvider.notifier).cycle();
+        dismissAllToast();
+        showToast(
+          l10n.widgetMoviePlayerVideoFitTooltip(_modeLabel(l10n, next)),
+          context: context,
+          duration: _videoFitToastDuration,
+        );
+      },
     );
   }
 }

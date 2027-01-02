@@ -9,6 +9,7 @@ import 'package:sakuramedia/core/media/media_url_resolver.dart';
 import 'package:sakuramedia/core/media/playback_interleave.dart';
 import 'package:sakuramedia/core/media/playback_user_agent.dart';
 import 'package:sakuramedia/core/media/providers/player_subtitle_preference_provider.dart';
+import 'package:sakuramedia/core/media/providers/player_video_fit_preference_provider.dart';
 import 'package:sakuramedia/core/media/subtitle_text_decoder.dart';
 import 'package:sakuramedia/features/activity/providers/server_capabilities_provider.dart';
 import 'package:sakuramedia/features/movies/data/movie_subtitle_dto.dart';
@@ -697,6 +698,9 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
     required PlayerSubtitlePreference subtitlePreference,
   }) {
     final theme = Theme.of(context);
+    final videoFitMode =
+        ref.watch(playerVideoFitPreferenceControllerProvider).value ??
+        PlayerVideoFitMode.contain;
     final resumePosition = playerState?.resumePlaybackPosition;
     final thumbnails =
         playerState?.thumbnails ?? const <MovieMediaThumbnailDto>[];
@@ -780,7 +784,7 @@ class _MoviePlayerSurfaceState extends ConsumerState<MoviePlayerSurface> {
                   controller: _controller,
                   width: double.infinity,
                   height: double.infinity,
-                  fit: BoxFit.fitWidth,
+                  fit: videoFitMode.boxFit,
                   fill: backgroundColor,
                   subtitleViewConfiguration:
                       buildPlayerSubtitleViewConfiguration(

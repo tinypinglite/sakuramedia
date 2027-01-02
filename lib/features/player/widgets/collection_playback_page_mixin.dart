@@ -396,6 +396,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
         ...buildMoviePlayerTopControls(
           movieNumber: '',
           onBackPressed: onBackPressed,
+          includeVideoFitButton: false,
           includeShortcutsButton: false,
         ),
         Expanded(
@@ -407,6 +408,7 @@ mixin CollectionPlaybackPageMixin<T extends StatefulWidget> on State<T> {
                 ),
         ),
         ...trailingControls,
+        const MoviePlayerVideoFitButton(),
         const MoviePlayerShortcutsButton(),
         if (orientationLock != null)
           MoviePlayerOrientationLockButton(lock: orientationLock),

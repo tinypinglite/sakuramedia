@@ -5984,6 +5984,17 @@
   "widgetMoviePlayerSearchFrameUnavailable": "Failed to capture the current frame, please try again later",
   "widgetMoviePlayerLockOrientation": "Lock landscape",
   "widgetMoviePlayerUnlockOrientation": "Follow device orientation",
+  "widgetMoviePlayerVideoFitContain": "Fit",
+  "widgetMoviePlayerVideoFitCover": "Cover",
+  "widgetMoviePlayerVideoFitFill": "Fill",
+  "widgetMoviePlayerVideoFitTooltip": "Aspect ratio: {mode}",
+  "@widgetMoviePlayerVideoFitTooltip": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
   "widgetMoviePlayerPlaybackUnavailable": "This media cannot be played right now.",
   "widgetMoviePlayerPlaybackFailed": "Playback failed",
   "widgetMoviePlayerNoSubtitle": "No subtitles available",
