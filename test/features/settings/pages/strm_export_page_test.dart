@@ -90,6 +90,10 @@ void main() {
       expect(find.text('全部媒体库'), findsOneWidget);
       expect(find.text('本地库'), findsOneWidget);
       expect(find.text('115 网盘'), findsOneWidget);
+      expect(find.text('NFO 文件命名'), findsOneWidget);
+      expect(find.text('movie.nfo'), findsOneWidget);
+      expect(find.text('与 .strm 同名'), findsOneWidget);
+      expect(find.text('两者都导出'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -200,6 +204,8 @@ void main() {
       );
       await tester.tap(find.text('本地库'));
       await tester.pump();
+      await tester.tap(find.text('与 .strm 同名'));
+      await tester.pump();
       await tester.tap(find.byType(AppSwitch).last);
       await tester.pump();
 
@@ -212,6 +218,7 @@ void main() {
           'base_url': 'https://media.example.com',
           'library_ids': <int>[1],
           'export_extrafanart': true,
+          'nfo_naming': 'same_as_strm',
           'secret_rotated_at': null,
           'cron_expr': '*/30 * * * *',
           'last_task_run': null,
@@ -231,12 +238,15 @@ void main() {
         'base_url': 'https://media.example.com',
         'library_ids': <int>[1],
         'export_extrafanart': true,
+        'nfo_naming': 'same_as_strm',
       });
       expect(dirtyStates.last, isFalse);
       expect(find.text('未保存'), findsNothing);
 
-      // 切回「全部媒体库」会清空 library_ids 并保存 []
+      // 切回「全部媒体库」并改为「两者都导出」
       await tester.tap(find.text('全部媒体库'));
+      await tester.pump();
+      await tester.tap(find.text('两者都导出'));
       await tester.pump();
       expect(dirtyStates.last, isTrue);
 
@@ -249,6 +259,7 @@ void main() {
           'base_url': 'https://media.example.com',
           'library_ids': <int>[],
           'export_extrafanart': true,
+          'nfo_naming': 'both',
           'secret_rotated_at': null,
           'cron_expr': '*/30 * * * *',
           'last_task_run': null,
@@ -262,6 +273,7 @@ void main() {
           .where((req) => req.method == 'PATCH' && req.path == '/strm-export')
           .last;
       expect(secondPatch.body['library_ids'], isEmpty);
+      expect(secondPatch.body['nfo_naming'], 'both');
       expect(tester.takeException(), isNull);
     },
   );
@@ -435,10 +447,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('基础配置'), findsOneWidget);
+    expect(find.text('NFO 文件命名'), findsOneWidget);
     expect(find.text('增量同步'), findsOneWidget);
 
-    // 产生未保存改动
-    await tester.tap(find.byType(AppSwitch).first);
+    // 窄屏下切换 NFO 命名选项触发未保存改动
+    final sameAsStrmOption = find.text('与 .strm 同名');
+    await tester.ensureVisible(sameAsStrmOption);
+    await tester.tap(sameAsStrmOption);
     await tester.pump();
     expect(find.text('未保存'), findsOneWidget);
 
@@ -567,6 +582,52 @@ void main() {
     expect(find.text('磁盘权限不足'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'hides nfo naming selector and omits nfo_naming when legacy backend omits field',
+    (tester) async {
+      _enqueueLibraries(bundle);
+      _enqueueSettings(
+        bundle,
+        enabled: true,
+        exportRootPath: '/data/strm',
+        baseUrl: 'https://media.example.com',
+        nfoNaming: null,
+      );
+
+      await _pumpDesktop(tester, bundle);
+
+      expect(find.text('NFO 文件命名'), findsNothing);
+
+      await tester.tap(find.byType(AppSwitch).last);
+      await tester.pump();
+
+      bundle.adapter.enqueueJson(
+        method: 'PATCH',
+        path: '/strm-export',
+        body: const <String, dynamic>{
+          'enabled': true,
+          'export_root_path': '/data/strm',
+          'base_url': 'https://media.example.com',
+          'library_ids': <int>[],
+          'export_extrafanart': true,
+          'secret_rotated_at': null,
+          'cron_expr': '*/30 * * * *',
+          'last_task_run': null,
+        },
+      );
+
+      await tester.tap(find.widgetWithText(AppButton, '保存'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 4));
+
+      final patch = bundle.adapter.requests.singleWhere(
+        (req) => req.method == 'PATCH' && req.path == '/strm-export',
+      );
+      expect(patch.body.containsKey('nfo_naming'), isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 Future<void> _pumpDesktop(
@@ -656,6 +717,7 @@ void _enqueueSettings(
   String baseUrl = '',
   List<int> libraryIds = const <int>[],
   bool exportExtrafanart = false,
+  String? nfoNaming = 'movie_nfo',
   String? secretRotatedAt,
   String cronExpr = '*/30 * * * *',
   Map<String, dynamic>? lastTaskRun,
@@ -669,6 +731,7 @@ void _enqueueSettings(
       'base_url': baseUrl,
       'library_ids': libraryIds,
       'export_extrafanart': exportExtrafanart,
+      'nfo_naming': ?nfoNaming,
       'secret_rotated_at': secretRotatedAt,
       'cron_expr': cronExpr,
       'last_task_run': lastTaskRun,
